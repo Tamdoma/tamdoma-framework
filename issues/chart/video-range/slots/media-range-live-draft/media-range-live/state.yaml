@@ -1,0 +1,8 @@
+slug: media-range-live
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: [media-range]
+sources:
+  - 'Tamdoma/tamdoma-framework#266'

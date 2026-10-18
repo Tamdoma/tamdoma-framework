@@ -1,0 +1,13 @@
+units:
+  - unit_id: index
+    unit_type: page
+    path: index.md
+    route: /
+    status: written
+    page_type: CUSTOM
+  - unit_id: about
+    unit_type: page
+    path: about.md
+    route: /about/
+    status: written
+    page_type: CUSTOM

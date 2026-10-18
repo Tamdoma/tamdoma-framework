@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "drain-and-sewer",
+  "meta_description": "What to ask before approving drain or sewer work so the quote and the final invoice stay close.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/drain-and-sewer",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "The EPA's page on how we use water",
+      "target_url": "https://www.epa.gov/watersense/how-we-use-water",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-drain-and-sewer-anchor-1"
+    },
+    {
+      "anchor_text": "wells and septic systems page",
+      "target_url": "https://extension.arizona.edu/topics/wells-septic-systems",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-drain-and-sewer-anchor-2"
+    },
+    {
+      "anchor_text": "The Tucson Water rebate program policy",
+      "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-drain-and-sewer-anchor-3"
+    },
+    {
+      "anchor_text": "The EPA's solar water heating specification",
+      "target_url": "https://www.epa.gov/system/files/documents/2024-07/renewable_energy_solar_water_heating.pdf",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-drain-and-sewer-anchor-4"
+    }
+  ],
+  "anchor_judgments_body_sha256": "961d16f2ddc1a63ff81e799cfcfc6a142a3d8fe9a2968812e5aa445e00229fed",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/drain-and-sewer",
+    "body_sha256": "961d16f2ddc1a63ff81e799cfcfc6a142a3d8fe9a2968812e5aa445e00229fed"
+  }
+}

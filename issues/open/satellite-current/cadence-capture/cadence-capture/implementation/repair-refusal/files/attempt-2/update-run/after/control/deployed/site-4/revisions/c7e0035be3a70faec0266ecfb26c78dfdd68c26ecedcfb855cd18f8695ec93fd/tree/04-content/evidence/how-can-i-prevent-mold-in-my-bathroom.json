@@ -1,0 +1,54 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "how-can-i-prevent-mold-in-my-bathroom",
+  "meta_description": "A line-item checklist for finding where bathroom moisture comes from and what to ask contractors to price before you pay.",
+  "applied_ideas": [],
+  "session_id": "meta-batch-slot-9",
+  "tool_use_id": "b12-u1",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "628d0c71b57398148a48a0df495092eed9eceae2c56ba5d1a0e3f87785cc7911",
+  "anchor_judgments": [
+    {
+      "anchor_text": "New Mexico Environment Department homeowner information on septic systems",
+      "target_url": "https://www.env.nm.gov/septic/information-for-homeowners/",
+      "verdict": "YES",
+      "rationale": "The sentence points readers on septic systems to a state homeowner page about septic systems, and the anchor names it accurately.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u1"
+    },
+    {
+      "anchor_text": "University of Arizona Cooperative Extension onsite wastewater program",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater",
+      "verdict": "YES",
+      "rationale": "The anchor names the program the page title names, and the sentence frames it as background on private-property wastewater.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u1"
+    },
+    {
+      "anchor_text": "Consumer Reports article on water heater regulations",
+      "target_url": "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+      "verdict": "NO",
+      "rationale": "Water heater regulations are only loosely related to bathroom mold. The anchor matches the linked title but the topical fit is weak.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u1"
+    }
+  ],
+  "refusals": [
+    {
+      "page_slug": "how-can-i-prevent-mold-in-my-bathroom",
+      "planned_anchor": "Consumer Reports article on water heater regulations",
+      "planned_position": "body",
+      "planned_target_url": "https://www.consumerreports.org/cro/news/2015/03/read-this-before-replacing-your-water-heater/index.htm",
+      "reason": "anchor_text_mismatch",
+      "candidate_section_excerpt": "",
+      "probe_response": "Water heater regulations are only loosely related to bathroom mold. The anchor matches the linked title but the topical fit is weak.",
+      "weaver_recommended_action": "Re-run link planning with a topically compatible body-link target."
+    }
+  ],
+  "generation": {
+    "source": "session",
+    "session_id": "meta-batch-slot-9",
+    "tool_use_id": "b12-u1",
+    "body_sha256": "628d0c71b57398148a48a0df495092eed9eceae2c56ba5d1a0e3f87785cc7911"
+  }
+}

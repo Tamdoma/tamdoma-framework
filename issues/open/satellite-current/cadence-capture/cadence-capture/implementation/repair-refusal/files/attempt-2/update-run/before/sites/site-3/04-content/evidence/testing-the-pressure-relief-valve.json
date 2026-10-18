@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "testing-the-pressure-relief-valve",
+  "meta_description": "What to read and ask before testing a water heater pressure relief valve, and when to leave it to a licensed plumber.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-3/testing-the-pressure-relief-valve",
+  "anchor_judgments": [
+    {
+      "anchor_text": "A city page on hard water",
+      "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "verdict": "YES",
+      "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+      "session_id": "content-fixture-network-2026-q1-r1-b7",
+      "tool_use_id": "testing-the-pressure-relief-valve"
+    },
+    {
+      "anchor_text": "A federal program page on showerheads",
+      "target_url": "https://www.epa.gov/watersense/showerheads",
+      "verdict": "YES",
+      "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+      "session_id": "content-fixture-network-2026-q1-r1-b7",
+      "tool_use_id": "testing-the-pressure-relief-valve"
+    },
+    {
+      "anchor_text": "A university research center article on gray water as a resource",
+      "target_url": "https://wrrc.arizona.edu/grey-water-as-resource",
+      "verdict": "YES",
+      "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+      "session_id": "content-fixture-network-2026-q1-r1-b7",
+      "tool_use_id": "testing-the-pressure-relief-valve"
+    },
+    {
+      "anchor_text": "a state page for finding an existing liquid waste permit",
+      "target_url": "https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/",
+      "verdict": "YES",
+      "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+      "session_id": "content-fixture-network-2026-q1-r1-b7",
+      "tool_use_id": "testing-the-pressure-relief-valve"
+    }
+  ],
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "f43e44a0701551bde2182956bc9de317a1d28da81d53b91787f1ed613d9d5fa3",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-3/testing-the-pressure-relief-valve",
+    "body_sha256": "f43e44a0701551bde2182956bc9de317a1d28da81d53b91787f1ed613d9d5fa3"
+  }
+}

@@ -1,0 +1,791 @@
+{
+  "_identity_binding_hash": "bd720ba7e094116a0cb58695d5e0be8855aff6492c2d09798dc3b1a401b1fab7",
+  "_schema_version": "0.1.0",
+  "pages": {
+    "calibrating-a-heater-thermostat": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/calibrating-a-heater-thermostat#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Calibrating a Heater Thermostat",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/calibrating-a-heater-thermostat#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/calibrating-a-heater-thermostat#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Calibrating a Heater Thermostat",
+          "url": "https://riograndepipenotes.example/water-heaters-hub-extra-0/calibrating-a-heater-thermostat"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "choosing-a-safer-drain-cleaner": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Choosing a Safer Drain Cleaner",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Choosing a Safer Drain Cleaner",
+          "url": "https://riograndepipenotes.example/drain-and-sewer-care-hub/choosing-a-safer-drain-cleaner"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "documenting-damage-for-insurance": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/documenting-damage-for-insurance#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Documenting Damage for Insurance",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/documenting-damage-for-insurance#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/documenting-damage-for-insurance#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Documenting Damage for Insurance",
+          "url": "https://riograndepipenotes.example/emergency-leak-response-hub/documenting-damage-for-insurance"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "drain-and-sewer-care-hub": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_hub",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Drain and Sewer Care",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "url": "https://riograndepipenotes.example/drain-and-sewer-care-hub"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub#articles",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_hub_articles"
+          }
+        }
+      ],
+      "template_id": "info-topic-hub"
+    },
+    "drying-out-a-soaked-cabinet": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/drying-out-a-soaked-cabinet#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Drying Out a Soaked Cabinet",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/drying-out-a-soaked-cabinet#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/drying-out-a-soaked-cabinet#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Drying Out a Soaked Cabinet",
+          "url": "https://riograndepipenotes.example/emergency-leak-response-hub/drying-out-a-soaked-cabinet"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "emergency-leak-response-hub": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_hub",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Emergency Leak Response",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "url": "https://riograndepipenotes.example/emergency-leak-response-hub"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub#articles",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_hub_articles"
+          }
+        }
+      ],
+      "template_id": "info-topic-hub"
+    },
+    "finding-the-main-shutoff-fast": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/finding-the-main-shutoff-fast#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Finding the Main Shutoff Fast",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/finding-the-main-shutoff-fast#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/finding-the-main-shutoff-fast#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Finding the Main Shutoff Fast",
+          "url": "https://riograndepipenotes.example/emergency-leak-response-hub/finding-the-main-shutoff-fast"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "flushing-sediment-from-a-tank": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/flushing-sediment-from-a-tank#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Flushing Sediment From a Tank",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/flushing-sediment-from-a-tank#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/flushing-sediment-from-a-tank#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Flushing Sediment From a Tank",
+          "url": "https://riograndepipenotes.example/water-heaters-hub-extra-0/flushing-sediment-from-a-tank"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "home": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "home",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Home",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/#articles",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_hub_articles"
+          }
+        }
+      ],
+      "template_id": "info-home"
+    },
+    "mission-vision-and-values": {
+      "entities": [
+        "Organization",
+        "AboutPage"
+      ],
+      "page_kind": "about",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/mission-vision-and-values#webpage",
+          "@type": "AboutPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "Mission Vision And Values",
+          "url": "https://riograndepipenotes.example/mission-vision-and-values"
+        }
+      ],
+      "template_id": "info-about"
+    },
+    "patching-a-pinhole-until-repair": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/patching-a-pinhole-until-repair#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Patching a Pinhole Until Repair",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/patching-a-pinhole-until-repair#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/emergency-leak-response-hub/patching-a-pinhole-until-repair#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Patching a Pinhole Until Repair",
+          "url": "https://riograndepipenotes.example/emergency-leak-response-hub/patching-a-pinhole-until-repair"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "reading-a-main-cleanout-cap": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/reading-a-main-cleanout-cap#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Reading a Main Cleanout Cap",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/reading-a-main-cleanout-cap#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/reading-a-main-cleanout-cap#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Reading a Main Cleanout Cap",
+          "url": "https://riograndepipenotes.example/drain-and-sewer-care-hub/reading-a-main-cleanout-cap"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "removing-hair-from-a-shower-trap": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Removing Hair From a Shower Trap",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Removing Hair From a Shower Trap",
+          "url": "https://riograndepipenotes.example/drain-and-sewer-care-hub/removing-hair-from-a-shower-trap"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "replacing-a-worn-anode-rod": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/replacing-a-worn-anode-rod#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Replacing a Worn Anode Rod",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/replacing-a-worn-anode-rod#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/replacing-a-worn-anode-rod#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Replacing a Worn Anode Rod",
+          "url": "https://riograndepipenotes.example/water-heaters-hub-extra-0/replacing-a-worn-anode-rod"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "service-area-map": {
+      "entities": [
+        "Organization",
+        "ContactPage"
+      ],
+      "page_kind": "contact",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/service-area-map#webpage",
+          "@type": "ContactPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:contact_body"
+          },
+          "name": "Service Area Map",
+          "url": "https://riograndepipenotes.example/service-area-map"
+        }
+      ],
+      "template_id": "info-contact"
+    },
+    "setting-a-safe-heater-temperature": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/setting-a-safe-heater-temperature#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Setting a Safe Heater Temperature",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/setting-a-safe-heater-temperature#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/setting-a-safe-heater-temperature#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Setting a Safe Heater Temperature",
+          "url": "https://riograndepipenotes.example/water-heaters-hub-extra-0/setting-a-safe-heater-temperature"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "testing-the-pressure-relief-valve": {
+      "entities": [
+        "Organization",
+        "Article",
+        "WebPage"
+      ],
+      "page_kind": "article",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/testing-the-pressure-relief-valve#article",
+          "@type": "Article",
+          "articleBody": {
+            "$ref": "content-weaver:article_body"
+          },
+          "author": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "headline": "Testing the Pressure Relief Valve",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          }
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/testing-the-pressure-relief-valve#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0/testing-the-pressure-relief-valve#article"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Testing the Pressure Relief Valve",
+          "url": "https://riograndepipenotes.example/water-heaters-hub-extra-0/testing-the-pressure-relief-valve"
+        }
+      ],
+      "template_id": "info-article"
+    },
+    "thank-you": {
+      "entities": [
+        "Organization",
+        "WebPage"
+      ],
+      "page_kind": "thank_you",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/service-area-map/thank-you#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "name": "Thank You",
+          "url": "https://riograndepipenotes.example/service-area-map/thank-you"
+        }
+      ],
+      "template_id": "info-thank-you"
+    },
+    "water-heater-upkeep-hub": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_hub",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heater-upkeep-hub#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Water Heater Upkeep",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "url": "https://riograndepipenotes.example/water-heater-upkeep-hub"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heater-upkeep-hub#articles",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_hub_articles"
+          }
+        }
+      ],
+      "template_id": "info-topic-hub"
+    },
+    "water-heaters-hub-extra-0": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_hub",
+      "payload": [
+        {
+          "@id": "https://riograndepipenotes.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Flush Journal",
+          "url": "https://riograndepipenotes.example/"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Water Heater Hub 0",
+          "publisher": {
+            "@id": "https://riograndepipenotes.example#publisher"
+          },
+          "url": "https://riograndepipenotes.example/water-heaters-hub-extra-0"
+        },
+        {
+          "@id": "https://riograndepipenotes.example/water-heaters-hub-extra-0#articles",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_hub_articles"
+          }
+        }
+      ],
+      "template_id": "info-topic-hub"
+    }
+  },
+  "site_id": "plumbing-albuquerque-nm-2cabe9657bed85ff",
+  "site_type": "info_or_blog"
+}

@@ -1,0 +1,8 @@
+slug: run-binding
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: [inventory-projection]
+sources:
+  - 'Tamdoma/tamdoma-framework#267'

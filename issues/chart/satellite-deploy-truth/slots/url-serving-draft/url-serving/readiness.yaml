@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: workers.dev routing of a static-assets Worker with assets.html_handling drop-trailing-slash
+    command: bun --env-file=<framework>/.env issues/chart/satellite-deploy-truth/slots/url-serving-probe.ts <framework> (wrangler deploy, 3 GETs with redirects off, wrangler delete, absence read)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, framework .env
+    target: Cloudflare account tamdoma-primary, Worker probe-20261018-urlserve on workers.dev
+    version: Wrangler 4.54.0, renderer 1.7.0 output (fixture-network site-1 dist at origin/main 10aa51d88), real renderWorkersStaticAssetsConfig plus html_handling
+    date: '2026-10-18T06:25Z'
+    result: 'pre-absence 404/10007; deploy exit 0 version 6884c6b8-ce6f-403a-b79c-c6cb463e3841; /custom-shower-systems-and-body-sprays/pie-allen 200; same path with slash 307 Location slashless; /no-such-page-20261018 404'
+    cleanup: wrangler delete exit 0, then authenticated GET of the script 404 code 10007
+    limits: proves Cloudflare routing for this config on workers.dev, not custom-domain behaviour, the satellite entry point, or the smoke
+    record: issues/chart/satellite-deploy-truth/forks/trailing-slash.md

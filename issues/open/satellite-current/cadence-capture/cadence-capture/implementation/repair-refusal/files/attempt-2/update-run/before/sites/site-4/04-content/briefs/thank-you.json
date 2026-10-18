@@ -1,0 +1,42 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "thank-you",
+  "page_kind": "thank_you",
+  "url_path": "/plumbing-emergency/thank-you",
+  "title": "Thank You",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/pdsd/documents/permits/residential-permits/gas_handout_2018_irc_2019.2.4.pdf",
+      "title": "Updated 2019.2.4 CITY OF TUCSON Planning and Development Services"
+    },
+    {
+      "url": "https://www.tucsonaz.gov/water/low-income-high-efficiency-toilet-rebate",
+      "title": "Low-Income Conservation Programs City of Tucson"
+    },
+    {
+      "url": "https://pubs.nmsu.edu/_circulars/CR667/index.html",
+      "title": "Onsite Wastewater Management- A Manual for Tribes | New Mexico State University - BE BOLD. Shape the Future."
+    },
+    {
+      "url": "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
+      "title": "WaterSense Challenges Homeowners: Take 10 Minutes to Find and Fix a Leak this Week | US EPA"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Albuquerque",
+    "Thank You"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-06",
+    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
+    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
+    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+    "voice": "A numbers-first explainer that shows its math."
+  }
+}

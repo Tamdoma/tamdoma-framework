@@ -1,0 +1,63 @@
+inputs:
+  - kind: env
+    name: FORMSPARK_TOKEN
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Bearer token for every Formspark API call
+    consumers: [formspark-settings-update]
+    steps: Already present. Formspark dashboard -> API tokens -> token with scopes workspaces:read, forms:read, forms:write; paste as FORMSPARK_TOKEN in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /me returns those scopes (G7a proof 2026-10-18)
+  - kind: env
+    name: FORMSPARK_WORKSPACE_ID
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Paid workspace where the disposable proof form is created
+    consumers: [formspark-settings-update]
+    steps: Already present. Formspark dashboard -> workspace settings -> copy the workspace ID; paste as FORMSPARK_WORKSPACE_ID in the holder .env
+    source: holder repo .env (gitignored)
+    done: POST /forms in that workspace returns 201 (G7a proof 2026-10-18)
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: 2026-10-18
+      answer: "3 yes (G7c: formspark-settings-update may run its update on one disposable form per pass)"
+    principal: Formspark API token FORMSPARK_TOKEN (scopes workspaces:read, forms:read, forms:write)
+    account: Formspark workspace FORMSPARK_WORKSPACE_ID
+    credential:
+      name: FORMSPARK_TOKEN
+      holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    targets: [the one disposable form this pass creates]
+    fixtures:
+      - account: Formspark workspace FORMSPARK_WORKSPACE_ID
+        purpose: disposable form for the criterion 7 live update
+        marker: name prefix akrogon-proof-
+        naming: akrogon-proof-<YYYYMMDD>-<n>
+        count: 1
+        cleanup:
+          - step: DELETE /forms/<created id>
+            identity: FORMSPARK_TOKEN
+        absence_check: GET /forms/<created id> returns 404 and GET /forms lists no form with that id
+    operations:
+      - GET /me
+      - GET /workspaces (read-only access check of the configured workspace)
+      - GET /forms (fully paginated list, before, for an unknown POST outcome, and after)
+      - POST /forms (recipients hello@tamdoma.ai, the account default, so no confirmation email)
+      - GET /forms/<created id>
+      - the leaf's update command (PATCH /forms/<created id> on requested writable fields only)
+      - GET /forms/<created id> read-back
+      - DELETE /forms/<created id>
+    effects: No public, billing, DNS or destructive effect beyond deleting the created form. No submissions. Other forms untouched.
+    bounds: One disposable form per pass. Cleanup runs on success and on failure. A leftover form is a blocker recorded with its id.
+    stop_line: Other forms, workspace settings, tokens and Botpoison configuration stay with the operator.
+retained: []
+proofs:
+  - operation: Formspark form create, PATCH of writable fields, read-back, delete
+    command: bun --env-file=/home/ivan/Work/personal/MDConsultingNY/formspark-proof/.env issues/chart/forms-wiring/slots/settings-update-probe.ts
+    identity: FORMSPARK_TOKEN, FORMSPARK_WORKSPACE_ID
+    target: disposable form akrogon-proof-20261018-1 (id ZQE52AcuP)
+    version: Formspark public API v1 (https://api.formspark.io/public/v1)
+    date: 2026-10-18T06:31Z
+    result: POST 201. PATCH with only emailThreading and customSpamWords returned 200, read-back showed only those two fields changed.
+    cleanup: DELETE 204, GET 404, absent from the list, count back to 15
+    limits: No submission, no Botpoison form, no interrupted-run reconcile.
+    record: issues/chart/forms-wiring/forks/settings-update.md (Proof records, G7a)

@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "can-i-upgrade-my-toilet-to-a-more-efficient-model",
+  "meta_description": "A four-line payback calculation for deciding whether a more efficient toilet is worth the cost.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/can-i-upgrade-my-toilet-to-a-more-efficient-model",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "EPA WaterSense program page on Wikipedia",
+      "target_url": "https://en.wikipedia.org/wiki/EPA_WaterSense",
+      "verdict": "YES",
+      "rationale": "Anchor names the EPA WaterSense Wikipedia page and the target is that article.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-can-i-upgrade-my-toilet-to-a-more-efficient-model"
+    },
+    {
+      "anchor_text": "Canada Green Building Council's explainer on the WaterSense label",
+      "target_url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
+      "verdict": "YES",
+      "rationale": "Anchor names the CAGBC explainer on the WaterSense label and the target is that article.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-can-i-upgrade-my-toilet-to-a-more-efficient-model"
+    },
+    {
+      "anchor_text": "Department of Energy's guide to selecting a new water heater",
+      "target_url": "https://www.energy.gov/energysaver/selecting-new-water-heater",
+      "verdict": "YES",
+      "rationale": "Anchor names the Department of Energy guide to selecting a new water heater and the target is that page; the sentence says it is a different appliance.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-can-i-upgrade-my-toilet-to-a-more-efficient-model"
+    }
+  ],
+  "anchor_judgments_body_sha256": "5804b97ce7d71b972b13bbf0a4ae3f8ca238942f83fb5f8cc3e677e8816e780f",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/can-i-upgrade-my-toilet-to-a-more-efficient-model",
+    "body_sha256": "5804b97ce7d71b972b13bbf0a4ae3f8ca238942f83fb5f8cc3e677e8816e780f"
+  }
+}

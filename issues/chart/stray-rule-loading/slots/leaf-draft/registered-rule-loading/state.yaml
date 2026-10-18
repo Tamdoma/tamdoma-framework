@@ -1,0 +1,8 @@
+slug: registered-rule-loading
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: []
+sources:
+  - 'Tamdoma/tamdoma-framework#283'

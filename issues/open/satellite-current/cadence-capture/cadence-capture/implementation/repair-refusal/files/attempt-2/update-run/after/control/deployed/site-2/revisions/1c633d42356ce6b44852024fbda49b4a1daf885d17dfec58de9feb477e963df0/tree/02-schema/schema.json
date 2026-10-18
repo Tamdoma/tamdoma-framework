@@ -1,0 +1,559 @@
+{
+  "_identity_binding_hash": "480f68452079541876c9d76306dd402a4a24b298d3f743c2c68ca64aa500c6f5",
+  "_schema_version": "0.1.0",
+  "pages": {
+    "approach-to-sustainability": {
+      "entities": [
+        "Organization",
+        "AboutPage"
+      ],
+      "page_kind": "about",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/approach-to-sustainability#webpage",
+          "@type": "AboutPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "Approach To Sustainability",
+          "url": "https://tucsonplumbingscout.example/approach-to-sustainability"
+        }
+      ],
+      "template_id": "review-about"
+    },
+    "camera-inspection-vs-dye-test": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "comparison",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/camera-inspection-vs-dye-test#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Camera Inspection vs Dye Test",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/drain-specialists/camera-inspection-vs-dye-test"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/camera-inspection-vs-dye-test#comparison",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:comparison_table"
+          }
+        }
+      ],
+      "template_id": "review-comparison"
+    },
+    "catalina-pipe-services": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/catalina-pipe-services#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Catalina Pipe Services",
+            "url": "https://catalinapipeservices.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Catalina Pipe Services",
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/catalina-pipe-services"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "copper-state-rooter": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/copper-state-rooter#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Copper State Rooter",
+            "url": "https://copperstaterooter.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Copper State Rooter",
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/copper-state-rooter"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "cottonwood-plumbing-drain": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/cottonwood-plumbing-drain#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Cottonwood Plumbing & Drain",
+            "url": "https://cottonwoodplumbingdrain.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Cottonwood Plumbing Drain",
+          "url": "https://tucsonplumbingscout.example/drain-specialists/cottonwood-plumbing-drain"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "desert-line-plumbing": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/desert-line-plumbing#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Desert Line Plumbing",
+            "url": "https://desertlineplumbing.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Desert Line Plumbing",
+          "url": "https://tucsonplumbingscout.example/drain-specialists/desert-line-plumbing"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "drain-specialists": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Drain Specialists Ranked",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/drain-specialists"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    },
+    "home": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "home",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Home",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/#providers",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-home"
+    },
+    "leak-detection-services": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Leak Detection Services",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/leak-detection-services"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    },
+    "meter-check-vs-moisture-mapping": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "comparison",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/meter-check-vs-moisture-mapping#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Meter Check vs Moisture Mapping",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/meter-check-vs-moisture-mapping"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/meter-check-vs-moisture-mapping#comparison",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:comparison_table"
+          }
+        }
+      ],
+      "template_id": "review-comparison"
+    },
+    "mission-district-plumbing": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/leak-detection-services/mission-district-plumbing#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Mission District Plumbing",
+            "url": "https://missiondistrictplumbing.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Mission District Plumbing",
+          "url": "https://tucsonplumbingscout.example/leak-detection-services/mission-district-plumbing"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "old-pueblo-drain-co": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers/old-pueblo-drain-co#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Old Pueblo Drain Co",
+            "url": "https://oldpueblodrainco.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Old Pueblo Drain Co",
+          "url": "https://tucsonplumbingscout.example/water-heater-installers/old-pueblo-drain-co"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "saguaro-mechanical": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/drain-specialists/saguaro-mechanical#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Saguaro Mechanical",
+            "url": "https://saguaromechanical.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Saguaro Mechanical",
+          "url": "https://tucsonplumbingscout.example/drain-specialists/saguaro-mechanical"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "service-hours": {
+      "entities": [
+        "Organization",
+        "ContactPage"
+      ],
+      "page_kind": "contact",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/service-hours#webpage",
+          "@type": "ContactPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:contact_body"
+          },
+          "name": "Service Hours",
+          "url": "https://tucsonplumbingscout.example/service-hours"
+        }
+      ],
+      "template_id": "review-contact"
+    },
+    "sonoran-flow-works": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "LocalBusiness"
+      ],
+      "page_kind": "provider_review",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers/sonoran-flow-works#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@type": "LocalBusiness",
+            "name": "Sonoran Flow Works",
+            "url": "https://sonoranflowworks.example/"
+          },
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Sonoran Flow Works",
+          "url": "https://tucsonplumbingscout.example/water-heater-installers/sonoran-flow-works"
+        }
+      ],
+      "template_id": "review-provider"
+    },
+    "thank-you": {
+      "entities": [
+        "Organization",
+        "WebPage"
+      ],
+      "page_kind": "thank_you",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/service-hours/thank-you#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "name": "Thank You",
+          "url": "https://tucsonplumbingscout.example/service-hours/thank-you"
+        }
+      ],
+      "template_id": "review-thank-you"
+    },
+    "water-heater-installers": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topn_list",
+      "payload": [
+        {
+          "@id": "https://tucsonplumbingscout.example#publisher",
+          "@type": "Organization",
+          "name": "Sharp Porch Sewer Review",
+          "url": "https://tucsonplumbingscout.example/"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Water Heater Installers in Town",
+          "publisher": {
+            "@id": "https://tucsonplumbingscout.example#publisher"
+          },
+          "url": "https://tucsonplumbingscout.example/water-heater-installers"
+        },
+        {
+          "@id": "https://tucsonplumbingscout.example/water-heater-installers#itemlist",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topn_list_items"
+          }
+        }
+      ],
+      "template_id": "review-topn-list"
+    }
+  },
+  "site_id": "plumbing-tucson-az-d52f8f920cbfb357",
+  "site_type": "review_or_comparison"
+}

@@ -1,0 +1,29 @@
+slug: meta-summary-table
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#243"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJ1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p13W
+  B: wA:p13X
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:38:44.872Z
+frozen:
+  .claude/skills/test-verify/test/meta-content-coverage.test.ts: d38223ae4981da9933aba4390bb7989d062768ae
+frozen_cited: []

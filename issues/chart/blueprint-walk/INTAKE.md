@@ -1,51 +1,20 @@
 # Intake: blueprint-walk
 
 ## Scope
-A fresh blueprint walk reaches its first real work phase without a fabricated dispatch, and an advertising landing page walk passes copy prep, copy execution and copy verify from the section sequence, with no wireframe.
+An advertising landing page walk gets every input it needs from an earlier phase: copy prep, copy execution and copy verify pass from the section sequence with no wireframe, and composition maps receive their IA and content inputs under the names the hooks require.
 
 Grouping approved by operator 2026-10-15 ("1a | 2a |"). #260 added by the new-seed grouping answer "1a | 2a |" the same day.
 
+Autopilot split 2026-10-17, A's pick "1a 2a 3a" (not an operator answer), recorded in [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md): adds #273 and #277 (landing route inputs) and gives #258 with the phase-zero fork to walk-resume. B conceded keeping this chart apart from check-accuracy (rebuttal R10).
+
 ## Provenance
-- GitHub: Tamdoma/tamdoma-framework#258
 - GitHub: Tamdoma/tamdoma-framework#259
 - Operator: 2026-10-15 chart-issues door, "I want to chart all the pulled issues." Grouping answer "1a | 2a |".
 - GitHub: Tamdoma/tamdoma-framework#260
 - Operator: 2026-10-15 chart-issues door, "Let's also do the consulting for the new issues that just came in." Grouping answer "1a | 2a |".
-
-## Source: Tamdoma/tamdoma-framework#258
-# Blueprint walk cannot leave phase 0 project-init (manual, system, no checkpoint): no completion path, so info-gathering is unreachable
-
-Source: Tamdoma/tamdoma-framework#258
-URL: https://github.com/Tamdoma/tamdoma-framework/issues/258
-
-Unverified intake.
-
-## Observation
-A fresh blueprint walk stays at phase 0 `project-init` (`skill: manual`, `checkpoint: false`, `actor: system`) and cannot move on to `info-gathering`. The reporter found no completion path:
-- The skill-completion hook matches a phase only when `phase.skill === skillName` (posttool-core.ts:125-140). No skill is named `manual`.
-- `bun .claude/workflow/scripts/enter-blueprint.ts ...` was followed by `advance-phase.ts --from project-init`, which refuses with "advances from its completion" because no `skill_dispatches` record exists for the phase (advance-phase.ts:134-153, 750-754).
-- Checkpoint approval needs a `checkpoint_gate`, and that gate is armed only for `manual` + `checkpoint: true` (hook-state-checkpoint.ts:217, 477-483).
-- `enter-blueprint.ts --at <phase>` needs `entry_phases:`, which these blueprints do not declare.
-
-The docs say non-checkpoint phases auto-advance from the completion hook (state-and-modes.md:27, orchestrator.md:34). A manual phase has no completion event, so that never happens.
-
-Business writes stay blocked by `user-phase-write` during `project-init` (blank-template writes only), so intake cannot start.
-
-## Location
-The blueprint walk at phase 0 `project-init`. Seen in `landing-pages/advertising-landing-page`. The same phase 0 definition is in `website/ecommerce-website`, `website/local-business-website` and `website/national-brand-website`.
-
-## Reproduction
-1. `/admin-activate-workspace landing-pages`
-2. `/admin-select-blueprint advertising-landing-page`. Its steps were run by hand because the Skill call hit the effort-pin block (#256): wrote `.spec/schema.md`, set `mode: blueprint`, then ran `bun .claude/workflow/scripts/enter-blueprint.ts advertising-landing-page --bind offer_slug=<slug>`.
-3. Try to reach `info-gathering`. `advance-phase.ts --from project-init` refuses, and nothing else advances the phase.
-
-This happens every time on a fresh entry.
-
-## Expected behavior
-Once setup is done, `project-init` should complete and the walk should enter `info-gathering`, which arms its user checkpoint gate.
-
-## Urgency
-It blocks every walk of the affected blueprints at phase 0, so no intake or later phases can run. Known local workaround: add `entry_phases: [info-gathering]` to the blueprint and re-enter with `enter-blueprint.ts ... --at info-gathering`. A framework update reverts that edit.
+- GitHub: Tamdoma/tamdoma-framework#273
+- GitHub: Tamdoma/tamdoma-framework#277
+- Operator: 2026-10-17 chart-issues door, autopilot switch-on (verbatim under Source: operator 2026-10-17 autopilot).
 
 ## Source: Tamdoma/tamdoma-framework#259
 # advertising-landing-page blueprint blocks at copy-prep: write-draft-landing-copy requires wireframe_path but no phase produces one
@@ -113,12 +82,82 @@ Let's also do the consulting for the new issues that just came in. Map them out 
 
 Grouping answer: "1a | 2a |" (#260 into blueprint-walk, #261 and #262 into walk-resume, #265 into check-accuracy, new charts emdash-speed for #263 and #264, video-range for #266 and redirect-inventory for #267; #268 checked with one fresh test run before closing).
 
+## Source: Tamdoma/tamdoma-framework#273
+# advertising-landing-page blocks at composition-maps: design-create-compositions requires ia_path and a content manifest that no phase produces
+
+Source: Tamdoma/tamdoma-framework#273
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/273
+
+Unverified intake.
+
+## Observation
+At Phase 3d (composition-maps) of the advertising-landing-page blueprint, design-create-compositions requires two inputs that no phase of this blueprint produces:
+
+- `ia_path`: listed in SKILL.md `inputs.required`. Step 1 checks "IA deliverable exists at ia_path" and halts with `HALT: MISSING_INPUT`.
+- `manifest.yaml` at `content_path`: Step 1 checks for a write-content manifest, and `prep/page-planner` reads `units[].path` and `units[].route` from it.
+
+The blueprint omits the IA phase ("Information architecture phase | Omitted", blueprint line 1355), and the 3d input list names no IA. Landing copy comes from write-draft-landing-copy, which writes no `manifest.yaml`.
+
+Resolver output:
+
+```
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft design-create-compositions --mode blueprint --blueprint advertising-landing-page --phase composition-maps --workspace landing-pages --project pazimojrep-signup
+```
+
+This returns `status: MISSING` for `ia_path` (producer_skill `arch-create-ia`) and `content_path` (producer_skill `write-content`).
+
+Same class as #259 (copy-prep `wireframe_path`). Related to #260 (missing manifest at copy-verify).
+
+## Location
+advertising-landing-page blueprint, Phase 3d composition-maps, skill design-create-compositions (SKILL.md Step 1, `subroutines/prep/page-planner.md`).
+
+## Reproduction
+Run the advertising-landing-page blueprint through design-components, then draft the composition-maps handoff with the command above. Reproduced 2026-10-16 on release 02952c8ef. Happens on every run of this blueprint.
+
+## Expected behavior
+Not provided.
+
+## Urgency
+Every run of this blueprint blocks at composition-maps. The workaround is for the operator to hand-write an IA page list and a write-content-style `manifest.yaml` for the landing copy.
+
+## Source: Tamdoma/tamdoma-framework#277
+# design-create-compositions: handoff resolver drafts component_library_path/ia_path but the pretool hook requires component_map and ia_pages
+
+Source: Tamdoma/tamdoma-framework#277
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/277
+
+Unverified intake.
+
+## Observation
+`bun .claude/hooks/infrastructure/handoff-resolver.ts draft design-create-compositions --mode blueprint --blueprint advertising-landing-page --phase composition-maps --workspace landing-pages --project pazimojrep-signup` drafts the inputs `component_library_path` and `ia_path`. The pretool hook rejects that handoff with `handoff-schema-invalid` because `component_map` and `ia_pages` are missing from `inputs` and `verified_inputs`. SKILL.md subroutines expect `component_map` (path to `_component-map.json`) and `ia_pages`, and no subroutine uses `component_library_path`.
+
+## Location
+handoff-resolver draft for design-create-compositions. The pretool handoff schema check. `.claude/skills/design-create-compositions/SKILL.md` subroutine table.
+
+## Reproduction
+1. Draft the handoff with the command above.
+2. Dispatch design-create-compositions with it. The hook blocks the skill.
+Reproduced 2026-10-16 on release 02952c8ef. Related to #273.
+
+## Expected behavior
+The resolver drafts the input names the hook and skill require.
+
+## Urgency
+Every dispatch from a drafted handoff is blocked. Workaround: add `component_map` and `ia_pages` to the handoff by hand.
+
+## Source: operator 2026-10-17 autopilot
+Before we continue charting onI pulled another series of issues. I want you to use autopilot mode from now on for these charts. Make sure you consolidate everything and do systemic fixes without changing or the framework or breaking anything. Look at these issues as systemic issues and think like a system stinker. Look at all the reinforcing loops and all of the balancing loops and fix all the issues. What are the wrong inflows and outflows and what actually makes the stock and flow analysis go wrong? Also look at the sensors for balancing loops and look at if the targets are wrong in the balancing loops. Consult with slot B (codex)
+
 ## Agent findings
 Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259: [map-merged](../walk-resume/slots/map-merged.md), [map-A](../walk-resume/slots/map-A.md), [map-B](../walk-resume/slots/map-B.md), [map-C](../walk-resume/slots/map-C.md), rebuttals [B](../walk-resume/slots/map-rebuttal-B.md) and [C](../walk-resume/slots/map-rebuttal-C.md).
-- #258 (A,B,C): project-init is phase 0 with `skill: manual`, `checkpoint: false`, `actor: system` in all four blueprints (C, A spot-check). posttool-core.ts needs a matching phase skill, `hook-state-checkpoint.ts:217` arms only manual checkpoints, and `advance-phase.ts:749-753` needs a completed dispatch (B,C). Phase 0 prose asks the operator to run commands that already ran before entry (C).
 - #259 (A,B,C): `write-draft-landing-copy/SKILL.md:21` requires `wireframe_path`, while the blueprint replaces wireframing with copy-prep sequencing (`advertising-landing-page.md:497,531,1355`). Execution must read the section sequence from prep and prep gets the campaign and business inputs, with manifests and body instructions changed together (B,C). Making the field optional alone leaves execution dependent on it (B).
 
 New-seed map by A, B and C at 28d1f011c, 2026-10-15, covering seeds #260 to #268: [map-merged](../emdash-speed/slots/map-merged.md), [map-A](../emdash-speed/slots/map-A.md), [map-B](../emdash-speed/slots/map-B.md), [map-C](../emdash-speed/slots/map-C.md), rebuttals [B](../emdash-speed/slots/map-rebuttal-B.md) and [C](../emdash-speed/slots/map-rebuttal-C.md).
 - #260 (A,B,C): copy-verify runs `test-verify/scripts/check-writing-pages.ts`, which resolves a write-content manifest (`:38-46`) and exits 2 when it is missing (`:132,161-164`). Landing copy writes no manifest (`write-draft-landing-copy/SKILL.md:296-304`). The seed's `landing-copy/` path is wrong, the blueprint uses `landing-page-copy/` (A).
 - #260 fix (B,C): the verifier gets a landing-copy route that checks the landing deliverables against `prep/section-sequence.md`, and still fails closed when neither a manifest nor a section sequence exists (C). A's manifest option was dropped: the blueprint separates landing copy from write-content on purpose (`advertising-landing-page.md:1357`, C).
 - Fixture gap (A): the landing happy spine fixture reports copy-verify PASS without running the checker (`hooks/tests/fixtures/client-voice-spine/landing/happy/04-copy-verify/return.txt`). Tests must run the real checker on handoffs built from the real blueprint phase.
+
+Systems map by A and B at ef896529d, 2026-10-17, covering the autopilot handed list (seeds #269 to #298 except #296, and the 17 open charts): [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md), [sysmap-A](../framework-update-clean/slots/sysmap-A.md), [sysmap-B](../framework-update-clean/slots/sysmap-B.md), rebuttal [B](../framework-update-clean/slots/sysmap-rebuttal-B.md), handed list [sysmap-index](../framework-update-clean/slots/sysmap-index.md). The cross-chart rules are in sysmap-merged under `## Cross-chart rules`, as corrected by rebuttal R2 and R3.
+- #273 (A,B): design-create-compositions requires `ia_path` and a content manifest that no advertising-landing-page phase produces. The missing input is found at run time, not when the blueprint is written (late sensor).
+- #277 (A,B): the handoff resolver drafts `component_library_path` and `ia_path` while the pretool hook requires `component_map` and `ia_pages`, two names for one input. A's fact pass did not trace where the required names come from.
+- Producer-chain class (A,B): a phase with no producer for a required input. The fix is in the producer chain, not a one-run overlay.

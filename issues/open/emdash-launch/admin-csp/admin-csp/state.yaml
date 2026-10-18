@@ -1,0 +1,29 @@
+slug: admin-csp
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#274"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p15G
+  B: wA:p15H
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T23:35:51.924Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts: 022e3fb87e6896660db8390fe2f06c51cdc729e9
+frozen_cited: []

@@ -1,0 +1,3 @@
+# Slot B: leaf review, satellite-hosting-assignment
+
+Review as the implementer: `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/773ba851-3d2f-4491-861b-1432f9e5c45a/scratchpad/sha/` (EPIC.md, frozen-assignment/ISSUE.md, frozen-assignment/frozen-assignment/{brief,design,readiness,state}). Taken: `issues/chart/satellite-hosting-assignment/forks/hosting-assignment.md`. Check cited lines, that each done-criterion is provable with existing machinery, and that nothing guesses. Write disagreements only, as F1.. each with evidence and an exact fix, to `issues/chart/satellite-hosting-assignment/slots/leaf-review-B.md`, or "agree". Read-only. No `.env*`, skip `.spec/orchestrator`.

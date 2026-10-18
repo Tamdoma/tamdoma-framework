@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "thank-you",
+  "meta_description": "Your form went through. Here is where to go next for low-tool, renter-safe upkeep that fits a small budget.",
+  "applied_ideas": [],
+  "session_id": "content-fixture-network-2026-q1-r1-b5",
+  "tool_use_id": "site-2-thank-you",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "City of Tucson's page on hard water",
+      "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "verdict": "YES",
+      "rationale": "Anchor names the destination, a city page on hard water, and the sentence tells the reader to read it before buying a fix.",
+      "session_id": "content-fixture-network-2026-q1-r1-b5",
+      "tool_use_id": "site-2-thank-you"
+    },
+    {
+      "anchor_text": "American Society of Plumbing Engineers overview",
+      "target_url": "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers",
+      "verdict": "YES",
+      "rationale": "Anchor names the destination, an encyclopedia overview of the society, and the sentence frames it as background for asking better questions.",
+      "session_id": "content-fixture-network-2026-q1-r1-b5",
+      "tool_use_id": "site-2-thank-you"
+    }
+  ],
+  "anchor_judgments_body_sha256": "d017519163cf8ee08dc6f33b222f0e6836e85f4dc1ef01dd9aa7f2af8101aaf3",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b5",
+    "tool_use_id": "site-2-thank-you",
+    "body_sha256": "d017519163cf8ee08dc6f33b222f0e6836e85f4dc1ef01dd9aa7f2af8101aaf3"
+  }
+}

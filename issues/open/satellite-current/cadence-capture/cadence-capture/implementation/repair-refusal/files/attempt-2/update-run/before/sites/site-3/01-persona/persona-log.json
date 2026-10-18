@@ -1,0 +1,10 @@
+{
+  "skill": "arch-define-entity",
+  "status": "DONE",
+  "persona_path": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer/seo/satellite-network/fixture-network-2026-q1/site-3/01-persona/persona.json",
+  "log_path": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer/seo/satellite-network/fixture-network-2026-q1/site-3/01-persona/persona-log.json",
+  "persona_id": "2cabe9657bed85ff",
+  "brand_archetype": "disruptor",
+  "temperament": "warm",
+  "deterministic_seed": "69a9faf4fe2fab525bc0458aa3b365f9a834751a3d0a9cd4b9cabab05b6046d9"
+}

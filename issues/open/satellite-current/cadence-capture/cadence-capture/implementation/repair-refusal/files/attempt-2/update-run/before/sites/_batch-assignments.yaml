@@ -1,0 +1,115 @@
+batches:
+  - batch_id: 1
+    unit_ids:
+      - site-1/home
+      - site-1/hydrostatic-pressure-testing
+      - site-1/plumbing-inspection-for-real-estate
+      - site-1/backflow-testing-and-certification
+      - site-1/slab-leak-detection
+      - site-1/iron-horse
+      - site-1/armory-park
+      - site-1/civano
+  - batch_id: 2
+    unit_ids:
+      - site-1/establishment-date
+      - site-1/our-service-areas
+      - site-1/signs-of-a-hidden-water-leak
+      - site-1/symptoms-of-a-clogged-drain-vent-pipe
+      - site-1/thank-you
+  - batch_id: 3
+    unit_ids:
+      - site-2/home
+      - site-2/water-heater-installers
+      - site-2/leak-detection-services
+      - site-2/drain-specialists
+      - site-2/cottonwood-plumbing-drain
+      - site-2/copper-state-rooter
+      - site-2/sonoran-flow-works
+      - site-2/desert-line-plumbing
+  - batch_id: 4
+    unit_ids:
+      - site-2/catalina-pipe-services
+      - site-2/old-pueblo-drain-co
+      - site-2/saguaro-mechanical
+      - site-2/mission-district-plumbing
+      - site-2/camera-inspection-vs-dye-test
+      - site-2/meter-check-vs-moisture-mapping
+      - site-2/approach-to-sustainability
+      - site-2/service-hours
+  - batch_id: 5
+    unit_ids:
+      - site-2/thank-you
+  - batch_id: 6
+    unit_ids:
+      - site-3/home
+      - site-3/drain-and-sewer-care-hub
+      - site-3/water-heaters-hub-extra-0
+      - site-3/emergency-leak-response-hub
+      - site-3/water-heater-upkeep-hub
+      - site-3/choosing-a-safer-drain-cleaner
+      - site-3/documenting-damage-for-insurance
+      - site-3/calibrating-a-heater-thermostat
+  - batch_id: 7
+    unit_ids:
+      - site-3/finding-the-main-shutoff-fast
+      - site-3/reading-a-main-cleanout-cap
+      - site-3/drying-out-a-soaked-cabinet
+      - site-3/flushing-sediment-from-a-tank
+      - site-3/patching-a-pinhole-until-repair
+      - site-3/removing-hair-from-a-shower-trap
+      - site-3/replacing-a-worn-anode-rod
+      - site-3/testing-the-pressure-relief-valve
+  - batch_id: 8
+    unit_ids:
+      - site-3/setting-a-safe-heater-temperature
+      - site-3/mission-vision-and-values
+      - site-3/service-area-map
+      - site-3/thank-you
+  - batch_id: 9
+    unit_ids:
+      - site-4/home
+      - site-4/maintenance-and-prevention
+      - site-4/water-heaters
+      - site-4/bathroom-plumbing
+      - site-4/drain-and-sewer
+      - site-4/valencia-county
+      - site-4/licensed-bonded-and-insured
+      - site-4/plumbing-emergency
+  - batch_id: 10
+    unit_ids:
+      - site-4/why-is-my-drain-always-clogging
+      - site-4/what-are-some-tips-to-conserve-water-at-home
+      - site-4/how-do-i-unclog-a-toilet
+      - site-4/what-is-the-best-way-to-prevent-sewer-backups
+      - site-4/why-do-i-not-have-hot-water
+      - site-4/why-is-my-toilet-backing-up-into-the-bathtub
+      - site-4/what-is-a-p-trap-and-why-is-it-important
+      - site-4/how-long-does-a-water-heater-typically-last
+  - batch_id: 11
+    unit_ids:
+      - site-4/how-can-i-prevent-foul-odors-from-my-drains
+      - site-4/how-do-i-increase-the-efficiency-of-my-water-heater
+      - site-4/what-to-do-before-leaving-for-an-extended-vacation
+      - site-4/what-causes-my-drains-to-gurgle
+      - site-4/should-i-turn-off-the-water-for-vacations
+      - site-4/how-can-i-prevent-sewer-line-damage
+      - site-4/how-often-should-i-flush-my-tankless-water-heater
+      - site-4/what-are-signs-of-a-sewer-line-blockage
+  - batch_id: 12
+    unit_ids:
+      - site-4/how-can-i-prevent-mold-in-my-bathroom
+      - site-4/what-is-the-anode-rod-in-a-water-heater
+      - site-4/how-can-i-locate-a-sewer-line-clog
+      - site-4/why-wont-my-toilet-stop-running
+      - site-4/whats-the-importance-of-water-pressure-maintenance
+      - site-4/what-is-a-tankless-water-heater
+      - site-4/what-size-water-heater-do-i-need
+      - site-4/how-do-i-locate-my-main-water-shut-off-valve
+  - batch_id: 13
+    unit_ids:
+      - site-4/can-i-install-a-water-heater-myself
+      - site-4/how-often-should-i-clean-my-drains
+      - site-4/how-do-i-shut-off-the-water-supply-to-my-house
+      - site-4/can-i-upgrade-my-toilet-to-a-more-efficient-model
+      - site-4/can-i-use-chemical-drain-cleaners
+      - site-4/thank-you

@@ -1,0 +1,22 @@
+diff --git i/integrations/seo-spider/shared.ts w/integrations/seo-spider/shared.ts
+index 7ed5baf33..90b982bb1 100644
+--- i/integrations/seo-spider/shared.ts
++++ w/integrations/seo-spider/shared.ts
+@@ -171,7 +171,16 @@ const EXPORT_TIER_FLAGS: Record<ExportTier, { exportTabs: string[]; bulkExport:
+       'Sitemaps:All',
+       'Security:All',
+       'URL:All',
+-      'Hreflang:All'
++      'Hreflang:All',
++      'Content:All',
++      'Images:All',
++      'JavaScript:All',
++      'Pagination:All',
++      'Security:Missing HSTS Header',
++      'Security:Missing X-Content-Type-Options Header',
++      'Security:Missing X-Frame-Options Header',
++      'Security:Missing Content-Security-Policy Header',
++      'Security:Missing Secure Referrer-Policy Header'
+     ],
+     bulkExport: ['Links:All Inlinks', 'Links:All Outlinks', 'Response Codes:Redirection (3xx) Inlinks', 'Structured Data:Contains Structured Data'],
+     saveReport: ['Crawl Overview', 'Redirects:All Redirects', 'Redirects:Redirect Chains', 'Structured Data:Validation Errors & Warnings']

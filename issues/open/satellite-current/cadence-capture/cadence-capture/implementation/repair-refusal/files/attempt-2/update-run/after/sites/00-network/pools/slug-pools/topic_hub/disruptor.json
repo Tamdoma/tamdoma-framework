@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topic_hub",
+  "route_key": "disruptor",
+  "slugs": [
+    "home-technology",
+    "technology",
+    "leak-detection-and-flow-monitoring-devices",
+    "decarbonization-electrification",
+    "high-efficiency-homes",
+    "pex-tubing",
+    "irrigation-controllers",
+    "point-of-use-reverse-osmosis-systems",
+    "geothermal-solar-thermal",
+    "radiant-and-hydronics",
+    "energy-and-power",
+    "major-systems",
+    "water-treatment"
+  ],
+  "sources": [
+    "https://www.bobvila.com/category/plumbing/",
+    "https://www.pmmag.com/topics/2650-plumbing-news",
+    "https://www.epa.gov/watersense/fix-leak-week",
+    "https://www.finehomebuilding.com/project-guides/plumbing",
+    "https://www.epa.gov/watersense/watersense-products"
+  ]
+}

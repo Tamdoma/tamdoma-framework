@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Pages production Wrangler argv at 4.54.0, success and reported failures (whoami --json refusal, deployments status on an absent Worker)
+    command: cd <scratch> && bun --env-file=<framework>/.env p1.ts (recorded per case in meta.json capture_command)
+    identity: throwaway network config whose one cf_hosting_pool entry, label capture-tamdoma-primary, names the tamdoma-primary key names, resolved through the production Pages resolver
+    target: Cloudflare account tamdoma-primary, workers.dev only
+    version: wrangler 4.54.0
+    date: '2026-10-16'
+    result: '9 cases recorded. F1 reproduced (whoami --json, "Unknown argument: json", exit 1). S1 observed (deployments status on an absent Worker, 10007, exit 1).'
+    cleanup: Worker deleted with an authenticated read-back; final probe-prefix sweep empty
+    limits: no custom domains; versions-view author fields re-sanitized at the end of the run (report X5)
+    record: issues/chart/shared-contracts/forks/capture-plan.md

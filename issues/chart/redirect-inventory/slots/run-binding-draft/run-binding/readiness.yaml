@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: SEO Spider pull of a real site with the approved profile and full tier, binding by run id
+    command: bun run integration seo-spider pull --url https://modernmedicalfl.com/ --config technical-audit-v1 --export-tier full
+    identity: SEO_SPIDER_SSH_HOST, SEO_SPIDER_SSH_USER and SEO_SPIDER_SSH_KEY_PATH, framework .env
+    target: Screaming Frog 24.3 on the SSH host, site https://modernmedicalfl.com/
+    version: Screaming Frog SEO Spider 24.3, profile technical-audit-v1 digest 1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511
+    date: '2026-10-18T06:33:38Z'
+    result: 'exit 0 in 5m28s; result JSON crawl.runId 2026-10-18T06-33-38Z-6fcb2760; manifest status complete, config_profile technical-audit-v1, config_sha256 matches in uppercase, 152 URLs, internal_all.csv with BOM'
+    cleanup: none on the site, read-only crawl; the remote run folder stays on the crawl host as every pull does
+    limits: one site, one run; does not prove concurrent pulls or other profiles
+    record: issues/chart/redirect-inventory/forks/crawl-input.md

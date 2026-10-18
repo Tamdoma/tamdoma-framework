@@ -1,0 +1,9 @@
+## F1 — Decide the first-launch input contract before handoff
+
+The pre-launch representation must be decided now. `d1-location-draft/d1-location/design.md:49` leaves the input contract open, while `database-location.md:21` requires the complete writer path. The existing done-criteria (`d1-location-draft/d1-location/brief.md:12-16`) can all pass even if a first launch loses the hint before allocation.
+
+Evidence at `10aa51d88`: `.claude/skills/dev-build-emdash/scripts/launch-core.ts:108-132` accepts partial config without validating `worker.emdash`, and `:232-239` preserves that partial block. Its prep handoff at `:577-608` has no location input. `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:439-458` constructs a fresh EmDash block and preserves only resource IDs. The full project schema requires seven EmDash fields (`.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json:54-56`), so a location-only seed is not a valid full deploy config.
+
+Exact fix: replace the open item with this binding contract: the existing partial launch intake may contain `worker.emdash: { location: <hint> }`. Launch validates a supplied hint against the six allowed values at its partial-config boundary, preserves it through preflight, and passes it as `emdash_location` to prep. Prep keeps a stored location when present and uses the handoff value only when none is stored. Absence stays legal until a new-create path requires it. Keep the full post-prep schema's existing required fields.
+
+Add a done-criterion starting from that location-only intake, exercising the real preflight write, launch handoff construction and prep config writer, then checking that allocation receives the same hint. Keep external services stubbed. Include rejection of an invalid intake hint and a rerun with a conflicting handoff hint that retains the stored value. This checks the missing first-launch path and makes rerun precedence explicit.

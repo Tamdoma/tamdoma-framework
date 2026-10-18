@@ -1,0 +1,64 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "copper-state-rooter",
+  "meta_description": "A review of Copper State Rooter in Tucson based on its Google rating and listing data, with pros, cons, and questions to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/copper-state-rooter",
+  "claim_bindings": [
+    {
+      "claim": "4.6 Google rating",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "431 reviews",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "preventing and thawing frozen pipes",
+      "target_url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
+      "verdict": "YES",
+      "rationale": "Conditional on cold-weather trouble; the link is a page on preventing and thawing frozen pipes.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/copper-state-rooter"
+    },
+    {
+      "anchor_text": "installing a septic tank and drainfield",
+      "target_url": "https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf",
+      "verdict": "YES",
+      "rationale": "Conditional on a septic system; the link is a homeowners guide to installing a septic tank and drainfield.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/copper-state-rooter"
+    },
+    {
+      "anchor_text": "about the water-saving label program",
+      "target_url": "https://www.epa.gov/watersense/about-watersense",
+      "verdict": "YES",
+      "rationale": "Conditional on swapping fixtures; the link is an About page for the water-saving label program.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/copper-state-rooter"
+    }
+  ],
+  "anchor_judgments_body_sha256": "7f30f85214071c58178b5b1c6e1daf7e5a48a238285cdf0e68c2dd3f4fcda3ad",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/copper-state-rooter",
+    "body_sha256": "7f30f85214071c58178b5b1c6e1daf7e5a48a238285cdf0e68c2dd3f4fcda3ad"
+  }
+}

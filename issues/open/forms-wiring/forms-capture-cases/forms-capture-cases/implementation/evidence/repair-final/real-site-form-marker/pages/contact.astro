@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import CompSectionForm from '../components/CompSectionForm.astro';
+import { itemText } from '../utils/section-content';
+import data from '../data/_approved/contact.json';
+
+const heroText: string = data.sections.hero.blocks.map(itemText).join('\n\n');
+const formHeading: string = data.sections.form.blocks.map(itemText).join('\n\n');
+
+const siteUrl = 'http://localhost:8143';
+const formKey = 'site/contact';
+const formAction = 'https://submit-form.com/DflCxYxDi';
+const botpoisonPublicKey = 'pk_13134554-8c05-400b-ae0e-0144ddd00756';
+const formRedirect = `${siteUrl}/thank-you/?form=${encodeURIComponent(formKey)}`;
+const formError = `${siteUrl}/form-error/`;
+
+const schemaGraph = [
+  {
+    '@type': 'LocalBusiness',
+    '@id': 'http://localhost:8143#organization',
+    name: 'Fixture Business',
+    url: 'http://localhost:8143',
+  },
+  {
+    '@type': 'WebPage',
+    '@id': 'http://localhost:8143/contact/#webpage',
+    url: 'http://localhost:8143/contact/',
+  },
+];
+const jsonLd: string = JSON.stringify({ '@context': 'https://schema.org', '@graph': schemaGraph }).replace(/<\/script/gi, '<\\/script');
+JSON.parse(jsonLd);
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+  <script type="application/ld+json" slot="head" set:html={jsonLd} />
+  <PageHero eyebrow="" title={data.meta.title} lead={heroText} />
+  <CompSectionForm
+    heading={formHeading}
+    action={formAction}
+    submitLabel="Send"
+    botpoisonKey={botpoisonPublicKey}
+    redirect={formRedirect}
+    errorUrl={formError}
+  />
+</BaseLayout>

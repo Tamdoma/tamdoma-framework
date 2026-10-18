@@ -1,0 +1,31 @@
+slug: unit-runtime
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#198"
+  - "Tamdoma/tamdoma-framework#200"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p158
+  B: wA:p159
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T22:25:43.286Z
+frozen:
+  .claude/skills/admin-emdash-fleet/test/schedule-install.test.ts: 25ab1a77a58b92278938eea95c7c889c0b809e73
+  .claude/skills/admin-emdash-fleet/test/unit-runtime-proof.ts: f186285afa6a5dcdfc0b2cdc00f570541b05edb0
+frozen_cited: []

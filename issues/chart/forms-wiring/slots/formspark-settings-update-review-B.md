@@ -1,0 +1,25 @@
+Source references use origin/main `f53f0619439bbc6218ce23c2dff63cd5909b97bf`. Draft paths are relative to `slots/formspark-settings-update-draft/formspark-settings-update/`.
+
+## F1 — Include command registration and exercise the real runner
+
+`design.md:27` owns the module entry but omits `integrations/formspark/config.yaml`. Its commands list contains only doctor and provision (`:10-12`). `integrations/_internal/registry.ts:50-59,85` requires the declared and exported commands to match, so adding update only to `index.ts` prevents the integration from loading.
+
+Exact fix: add `config.yaml` to owned surfaces, register update in both command lists and in `index.ts`'s `writeCommands`, and name its CLI input. Add a runner-level case with the HTTP boundary stubbed, including rejection without the existing write acknowledgement. Direct tests of the update function alone do not prove a usable command.
+
+## F2 — Fix the writable subset and receipt representation
+
+`brief.md:4,10-11` does not identify the writable set. Provider writability is broader than this leaf's invariants: the API accepts name, honeypot and protection changes, plus settings absent from the receipt. It also accepts null for clearable strings. See the [Formspark reference](https://documentation.formspark.io/api/reference.html#form-settings). Meanwhile, `integrations/formspark/receipt.ts:9-27` records only five applied settings, fixes `custom_honeypot` to null, and represents spam words only by a hash. `settings.ts:75-78` treats a null spam-word value as drift.
+
+Exact fix: declare the supported subset now. The minimal compatible set is `notificationEmails`, `customSpamWords`, `automaticSpamFilter` and `emailThreading`, with provider limits and existing spam-word trimming applied before PATCH and hashing. Explicitly decide whether clearing spam words is supported and how its receipt compares on the next provision run. Reject identity, workspace, honeypot, protection and other untracked fields before requests. Tests must cover each allowed field's receipt mapping and protected-field rejection, not just one arbitrary writable field. Do not copy the entire remote response into the receipt.
+
+## F3 — Define identity and interrupted-update reconciliation
+
+`brief.md:12` promises an account mismatch check, but the receipt stores no account identity (`receipt.ts:17-33`), and `/me` describes the token rather than an account identifier. The current provision code checks scopes and membership of the configured workspace (`provision-run.ts:219-222`). See the [API authentication contract](https://documentation.formspark.io/api/#authentication). Also, criterion 5 covers only PATCH-completed/receipt-unsaved recovery. It leaves a conflicting next request and a crash after receipt save but before intent removal undefined.
+
+Exact fix: define the identity check as required token scopes, access to the configured workspace, equality of configured and receipt workspace IDs, and a GET whose form ID, workspace and recorded name match. Reject incomplete create receipts. Bind the update intent to that receipt identity, its prior applied settings and the normalized requested delta. A pending intent cannot be overwritten by a different update. Reconciliation reads first, accepts only the intended post-state, saves only the intended fields, and leaves unrelated drift unchanged. An already-saved intended receipt retires the intent without another PATCH. An unexpected remote or receipt state stops for resolution rather than being adopted. Add cases for conflicting pending input and interruption after receipt save. The exact adjacent intent filename can safely remain a plan choice once these rules are fixed.
+
+## F4 — Reconcile the live-proof contract with G7c and cover an unknown create result
+
+`design.md:22-24,35` still says G1 is pending and uses the framework `.env`. `readiness.yaml:23-28` records G7c with credentials held at `/home/ivan/Work/personal/MDConsultingNY/formspark-proof`. The design also requires `/workspaces`, absent from the grant's operation list. The reference probe has a cleanup hole: it learns the ID only after a successful POST response and skips cleanup while the ID is null (`slots/settings-update-probe.ts:30-35,42-48`). A lost response after creation can therefore leave the form behind.
+
+Exact fix: update the active design to G7c and the recorded credential holder, and list the required read-only workspace check. Specify a live harness that creates one uniquely named form, records its ownership before POST, seeds an isolated receipt from verified read-back, and runs the real update command on that key. Use `emailThreading` for this proof, leaving recipients and Botpoison unchanged. If POST's outcome is unknown, do not create again. Reconcile through a fully paginated workspace form list using the unique pre-checked name, then delete the owned form and require both GET 404 and list absence. If identity or absence cannot be established, retain the ownership evidence and report a blocker. This fulfills the existing failure-cleanup promise without extending the grant.

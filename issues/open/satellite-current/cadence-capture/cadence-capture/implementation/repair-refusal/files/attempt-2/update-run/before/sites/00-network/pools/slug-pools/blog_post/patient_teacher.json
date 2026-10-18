@@ -1,0 +1,29 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "patient_teacher",
+  "slugs": [
+    "how-to-fix-a-dripping-faucet-step-by-step-guide",
+    "how-to-use-a-plumbing-snake",
+    "how-to-read-your-water-meter-like-a-pro",
+    "how-to-install-a-toilet-flange",
+    "how-to-replace-a-washer-in-a-leaky-faucet",
+    "how-to-install-a-new-shower-head-beginners-guide",
+    "how-to-shut-off-water-to-house",
+    "how-does-a-toilet-work",
+    "basics-about-water-heaters-types-parts-and-how-they-work",
+    "replacing-a-toilet-flapper-easy-home-plumbing-fix",
+    "knowing-your-plumbing-tools-simple-diy-guide",
+    "how-to-insulate-your-pipes-for-winter",
+    "what-is-pex-tubing",
+    "how-to-light-the-pilot-light-on-your-hot-water-heater"
+  ],
+  "sources": [
+    "https://valveandmeter.com/blog/marketing/plumbing/blog-ideas/",
+    "https://hookagency.com/blog/plumbing-blogs/",
+    "https://comradeweb.com/blog/plumbing-blog-topics/",
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://thecontentpanel.com/blog-post-ideas/plumbing-topics/"
+  ]
+}

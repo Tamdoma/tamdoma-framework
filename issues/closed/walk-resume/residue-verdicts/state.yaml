@@ -1,0 +1,33 @@
+slug: residue-verdicts
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#240"
+  - "Tamdoma/tamdoma-framework#258"
+  - "Tamdoma/tamdoma-framework#261"
+  - "Tamdoma/tamdoma-framework#262"
+  - "Tamdoma/tamdoma-framework#298"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tHA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11Y
+  B: wA:p11Z
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:46:00.363Z
+frozen:
+  .claude/hooks/tests/residue-verdicts.test.ts: 23496e3b4fa6bf2ea118ce806370f415642cd85a
+frozen_cited: []

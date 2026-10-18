@@ -1,0 +1,50 @@
+slug: backup-real-layouts
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#196"
+  - "Tamdoma/tamdoma-framework#197"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tH5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11G
+  B: wA:p11H
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T18:17:48.904Z
+frozen:
+  .claude/skills/admin-emdash-fleet/test/backup-site.test.ts: 7880ff80a2bf4e336077b68264b77df4a891f436
+  .claude/skills/admin-emdash-fleet/test/export-tool.test.ts: ca8d8e1db65c40f04f66e2d7dc98366130713a41
+  .claude/skills/admin-emdash-fleet/test/fixtures/export-by-name.sql: a6717c6ae41a4326f6157f957fd676d1a89c1c86
+  .claude/skills/admin-emdash-fleet/test/helpers/fleet-dump.ts: 1eefef8fa5c8db432aab5b47e69d4a381cca6b7d
+  .claude/skills/admin-emdash-fleet/test/live-probe.ts: 8649643f16187af4432c9b0754e109e76cb76d13
+  .claude/skills/admin-emdash-fleet/test/restore-drill.test.ts: e3f09f2bc249f52e791b33e772535f41969f354d
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/cases.json: 8f02cc67c23a1e0d1ba9c664a05c9328be10e3f9
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-discover-schema/case.json: 355b6a583bc8a016a4415f82974ab9fe5cc2bb34
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-discover-schema/meta.json: 78baa302bd62cd5450513eff0e3b410d93d9135b
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-discover-schema/stderr.txt: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-discover-schema/stdout.txt: 7e3a13e54ea36d566cfb22cb88544dd8d66bec08
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-execute-restore/case.json: 4bdd979f63e2a58e3d134214355ef23ae664784a
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-execute-restore/files/reordered.sql: 8498d68199ad3be8bdefab9c766299a1d8588422
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-execute-restore/meta.json: ececbf277db7eb105e02542bfa3728499eb58020
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-execute-restore/stderr.txt: 3cb339725900b89a83b7b5c1468d2321da06ed79
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-execute-restore/stdout.txt: 58581ad81abd5ebab9a8749c6f6f23d153597f0a
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-export-by-name/case.json: 0820cd49ade8fb532a868d474b8e9b1ed2d85bbf
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-export-by-name/files/export.sql: caf23a5a244d1b73505859f90babdfe8848fd85f
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-export-by-name/meta.json: 6369d485895e8b0202b44603e77fd92d4659c2a6
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-export-by-name/stderr.txt: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/fts-export-by-name/stdout.txt: 8167144de361f8d37293d23082d97b65eb173809
+frozen_cited: []

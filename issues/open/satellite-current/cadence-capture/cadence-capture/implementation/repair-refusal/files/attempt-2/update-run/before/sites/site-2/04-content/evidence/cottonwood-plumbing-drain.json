@@ -1,0 +1,64 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "cottonwood-plumbing-drain",
+  "meta_description": "A review of Cottonwood Plumbing & Drain in Tucson based on its Google rating and listing data, with pros, cons, and questions to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/cottonwood-plumbing-drain",
+  "claim_bindings": [
+    {
+      "claim": "4.9 Google rating",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "612 reviews",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "monitoring building water",
+      "target_url": "https://www.cdc.gov/control-legionella/php/guidance/monitor-water-guidance.html",
+      "verdict": "YES",
+      "rationale": "Fits a sentence about building-wide water concerns; the link is public health guidance on monitoring building water.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/cottonwood-plumbing-drain"
+    },
+    {
+      "anchor_text": "monitoring your well water",
+      "target_url": "https://pubs.nmsu.edu/_m/M118/index.html",
+      "verdict": "YES",
+      "rationale": "Conditional on a private well; the link is an extension page on monitoring well water and the text calls it a separate topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/cottonwood-plumbing-drain"
+    },
+    {
+      "anchor_text": "protecting yourself from home construction scams",
+      "target_url": "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
+      "verdict": "YES",
+      "rationale": "Sentence is about caution before signing for home work; the link is a state attorney general release on home construction scams.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/cottonwood-plumbing-drain"
+    }
+  ],
+  "anchor_judgments_body_sha256": "21dc65337bfb4852e35a031434f053f4f95f06d65bef91461e4e1140afe27e69",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/cottonwood-plumbing-drain",
+    "body_sha256": "21dc65337bfb4852e35a031434f053f4f95f06d65bef91461e4e1140afe27e69"
+  }
+}

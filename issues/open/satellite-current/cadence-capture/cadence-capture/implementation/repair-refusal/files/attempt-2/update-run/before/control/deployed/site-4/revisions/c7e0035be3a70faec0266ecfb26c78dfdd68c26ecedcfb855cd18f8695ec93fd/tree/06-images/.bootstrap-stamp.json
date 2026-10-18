@@ -1,0 +1,10 @@
+{
+  "_schema_version": "1.0.0",
+  "svg_only": true,
+  "inputs": {
+    "tokens_sha256": "bdb73aba7e1a2d0d7672ea322ebb0570401669fb6f3dc1437de22796cc73bd30",
+    "persona_sha256": "b81fd7ead9f7abc37514350f41ff256e8959c2b86dc5d6bdc99b36c7906a59c2",
+    "library_sha256": "79b492b22e4dc730e284db3681aa52f3443efb1dafd97c285d818d43d6f64d7a",
+    "photos_sha256": "c475225717c96950bccc3d36e801f551a32c8dee3d96eb464171a2ec547bd680"
+  }
+}

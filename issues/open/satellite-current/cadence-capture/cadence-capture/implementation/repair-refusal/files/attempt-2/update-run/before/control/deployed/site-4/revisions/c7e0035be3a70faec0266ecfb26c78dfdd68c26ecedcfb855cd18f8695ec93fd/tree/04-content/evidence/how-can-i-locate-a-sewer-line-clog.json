@@ -1,0 +1,62 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "how-can-i-locate-a-sewer-line-clog",
+  "meta_description": "A checklist for locating a sewer line clog and getting the locating step priced separately from clearing or repair.",
+  "applied_ideas": [],
+  "session_id": "meta-batch-slot-9",
+  "tool_use_id": "b12-u3",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "13527bf45df4b56341d9fa6275f0fe4fe8863df0f0e5db4a2157e24046d59754",
+  "anchor_judgments": [
+    {
+      "anchor_text": "PHCC about page",
+      "target_url": "https://www.phccweb.org/about/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u3"
+    },
+    {
+      "anchor_text": "International Plumbing Code overview",
+      "target_url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u3"
+    },
+    {
+      "anchor_text": "American Society of Plumbing Engineers site",
+      "target_url": "https://aspe.org/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u3"
+    },
+    {
+      "anchor_text": "Consumer Reports water heater ratings",
+      "target_url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
+      "verdict": "NO",
+      "rationale": "Water heater ratings do not relate to sewer line clogs. The fit is weak.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u3"
+    }
+  ],
+  "refusals": [
+    {
+      "page_slug": "how-can-i-locate-a-sewer-line-clog",
+      "planned_anchor": "Consumer Reports water heater ratings",
+      "planned_position": "body",
+      "planned_target_url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
+      "reason": "anchor_text_mismatch",
+      "candidate_section_excerpt": "",
+      "probe_response": "Water heater ratings do not relate to sewer line clogs. The fit is weak.",
+      "weaver_recommended_action": "Re-run link planning with a topically compatible body-link target."
+    }
+  ],
+  "generation": {
+    "source": "session",
+    "session_id": "meta-batch-slot-9",
+    "tool_use_id": "b12-u3",
+    "body_sha256": "13527bf45df4b56341d9fa6275f0fe4fe8863df0f0e5db4a2157e24046d59754"
+  }
+}

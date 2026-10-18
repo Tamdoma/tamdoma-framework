@@ -1,0 +1,36 @@
+slug: forked-decisions
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#240"
+  - "Tamdoma/tamdoma-framework#258"
+  - "Tamdoma/tamdoma-framework#261"
+  - "Tamdoma/tamdoma-framework#262"
+  - "Tamdoma/tamdoma-framework#298"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tHE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p126
+  B: wA:p127
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T19:07:32.039Z
+frozen:
+  .claude/hooks/tests/scan-skill-shape.test.ts: 70dd6e9adbfdaa56eb83c491a4242da207b0a4b6
+  .claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts: 41533788b648b1d0b18dd9924c5d5693632f46c8
+frozen_cited:
+  - ".claude/hooks/tests/scan-skill-shape.test.ts adds six forked-decisions cases proving the forked_tools blocking check at the frontmatter boundary; red on the current tree per the plan's red-evidence section."
+  - .claude/skills/dev-cf-domain-purchase/test/purchase-approval.test.ts adds thirteen legacy-contract approval-gate cases plus fixture-builder parameters for network id and schema version; red until libraries/legacy-purchase-approval.ts lands.

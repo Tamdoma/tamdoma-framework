@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "backflow-testing-and-certification",
+  "meta_description": "What to ask for when you book backflow testing and certification in Tucson, starting from the smallest oddity in your water.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-1/backflow-testing-and-certification",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "selecting a new water heater",
+      "target_url": "https://www.energy.gov/energysaver/selecting-new-water-heater",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the sentence is conditional on a water heater coming up during the visit.",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-1/backflow-testing-and-certification"
+    },
+    {
+      "anchor_text": "whether a heat pump water heater is right for your home",
+      "target_url": "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the sentence is conditional on a heat pump model coming up.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/backflow-testing-and-certification"
+    }
+  ],
+  "anchor_judgments_body_sha256": "93189246640a562f29921abaa7ec727ac918a3483ac3df8d33cb4f9005463851",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-1/backflow-testing-and-certification",
+    "body_sha256": "93189246640a562f29921abaa7ec727ac918a3483ac3df8d33cb4f9005463851"
+  }
+}

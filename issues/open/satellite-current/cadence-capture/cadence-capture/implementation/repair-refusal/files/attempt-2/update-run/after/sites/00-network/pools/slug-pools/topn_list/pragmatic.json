@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "pragmatic",
+  "slugs": [
+    "best-drain-snakes",
+    "best-drain-cleaners",
+    "best-plumbing-tool-kits",
+    "best-pipe-wrenches",
+    "best-garbage-disposals",
+    "best-sump-pumps",
+    "best-toilets",
+    "best-water-heater-brands",
+    "most-popular-water-heater-brands",
+    "best-tank-water-heater-brands",
+    "best-sump-pump-brands",
+    "best-water-softeners"
+  ],
+  "sources": [
+    "https://www.bobvila.com/reviews/best-drain-snake/",
+    "https://www.bobvila.com/articles/best-drain-cleaner/",
+    "https://www.plumbingtoolsreview.com/best-plumbing-tool-kits/",
+    "https://www.bobvila.com/reviews/best-pipe-wrenches/",
+    "https://www.consumerreports.org/appliances/garbage-disposals/best-garbage-disposals-from-consumer-reports-tests-a6080080424/",
+    "https://www.thisoldhouse.com/plumbing/best-sump-pump",
+    "https://qz.com/best-toilets-consumer-reports",
+    "https://www.bobvila.com/reviews/best-tankless-water-heater-2026/",
+    "https://epb.com/get-connected/energy-tips/most-popular-water-heater-brands-2026/",
+    "https://modernize.com/plumbing/water-heaters/best-tank-water-heaters",
+    "https://modernize.com/foundations/basement-waterproofing/best-sump-pump-brands",
+    "https://www.hardwaterhq.com/articles/best-water-softeners-2026/"
+  ]
+}

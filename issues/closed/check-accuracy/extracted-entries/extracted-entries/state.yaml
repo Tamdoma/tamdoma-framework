@@ -1,0 +1,76 @@
+slug: extracted-entries
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - component-loader
+  - gate-anchors-labels
+  - coverage-roles
+sources:
+  - "Tamdoma/tamdoma-framework#288"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tM3
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p170
+  B: wA:p181
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T06:45:11.401Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-check-extracted-entries-fixtures.ts: fa6cc05205593b0c79c5198ce742a8f3708a1877
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/composition/landing.json: b32864555d61efaa88ff865d88c0ece84a20a459
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-bad-props/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-bad-props/landing.json: d186c9a48f893e8dc2872555784ca805dee86128
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-bad-props/privacy-policy.json: dfb35d2f05bdf7be78d728f287ebc81affda757c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-blank-label/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-blank-label/landing.json: 0b9c2faae58ea9d454101eaaa72da0341d9a8ef0
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-blank-label/privacy-policy.json: dfb35d2f05bdf7be78d728f287ebc81affda757c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-broken-route/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-broken-route/landing.json: f52b4b700366755588bac6478815acb0e65ac6ca
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-broken-route/privacy-policy.json: dfb35d2f05bdf7be78d728f287ebc81affda757c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-drop-note/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-drop-note/landing.json: 5b76f24ea8322c94cc745982eeb19ea82131770d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-drop-note/privacy-policy.json: dfb35d2f05bdf7be78d728f287ebc81affda757c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-media/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-media/landing.json: d847e556463952463470b71ca8bdb2722bd169be
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-media/privacy-policy.json: dfb35d2f05bdf7be78d728f287ebc81affda757c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-secondary/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data-missing-secondary/landing.json: 58d9e7f991a30ae18c5525f1f3305e0137143e39
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data/disclaimer.json: 7c4949098b5c425c8c642d2f0fdc3dade69abfcc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data/landing.json: 58d9e7f991a30ae18c5525f1f3305e0137143e39
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/data/privacy-policy.json: dfb35d2f05bdf7be78d728f287ebc81affda757c
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/deliverables/design/components/landing/_component-map.json: 5ba41838b438c5f1448042dc9d9ff0c728afe3ea
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/fixture.json: 61df07adbb85345796b33ecfb06956c122eecff8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/ia.md: c1d3074c23a18debde3a9a0a713d356593ecf700
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/log.md: c656ef8798b5b2fbaaa5525f96a21a026daec335
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/manifest.yaml: 605acf841337deec78aca2ad706830e989b9886f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/public/photos/ledgerline-desk.png: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/secondary.txt: 7bb2effeb8f95d22c9c10cee647ca5f17e633c4d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-benefits.astro: d6b708d602d1f5bd12a7eb9732149b1bf5cc09c5
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-faq.astro: 57db806fbb24da1d185b4a4ab35c9a828b8038be
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-finalcta.astro: 5558a168d32d5e55988aac0866530ab244e92dc5
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-footer.astro: c6eb8a7abcca40c66959de68f8b5e1e57d5f10cc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-form.astro: 3e7199802f14f035c0624f093b4ca312e6347941
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-gallery.astro: 28168f7b876e5f913346cad793f4717b77181aa1
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-hero.astro: 7f3601738960ca822a098878155aa8fbe13f79ee
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-mechanism.astro: e11d11077ba31aa8f34e15da2886b2ecd5f76370
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-notes.astro: 5c43f43eebcf5e732a272c9dfdb4d89834c0464d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-problem.astro: c82353bf1d3d78a943674ba7fc087366f1d7e2a9
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-social.astro: 10bf48836830a5dbc376dc16e46ccdf2b50b30cb
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/src/components/comp-section-solution.astro: 10bf48836830a5dbc376dc16e46ccdf2b50b30cb
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/writer-manifest.yaml: 1fca390e0998234eeaf69345a0c2f96b405c5ed8
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/writer/disclaimer.md: 80b620ce20e0146b44008b528d7a27c12a9c6850
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/writer/landing.md: cbee62259816cae2d8ec01d6f42e8b6ca601ef79
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-full/writer/privacy-policy.md: e7f83cf0e10c9c5655fec4a863283fe26e9e0a85
+frozen_cited: []

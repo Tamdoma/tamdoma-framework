@@ -1,0 +1,28 @@
+slug: phase-capture
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14M
+  B: wA:p14N
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:47:40.139Z
+frozen:
+  .claude/hooks/tests/phase-capture.test.ts: 333b73cf5497e07361723a226542348bc20f189b
+frozen_cited: []

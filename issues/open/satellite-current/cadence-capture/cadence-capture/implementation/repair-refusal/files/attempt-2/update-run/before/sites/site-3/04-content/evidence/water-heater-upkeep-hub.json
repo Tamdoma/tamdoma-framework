@@ -1,0 +1,51 @@
+{
+  "slug": "water-heater-upkeep-hub",
+  "meta_description": "A hub on residential water heater maintenance with water quality, rebate and homeowner references worth checking.",
+  "applied_ideas": [],
+  "_schema_version": "1.0.0",
+  "session_id": "content-fixture-network-2026-q1-r1-b6",
+  "tool_use_id": "water-heater-upkeep-hub",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Albuquerque Bernalillo County Water Utility Authority water quality report",
+      "target_url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "water-heater-upkeep-hub",
+      "rationale": "The anchor names the linked page, titled: Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County Water Utility Authority."
+    },
+    {
+      "anchor_text": "conservation rebates and WaterSmart workshops and events",
+      "target_url": "https://www.abcwua.org/conservation-rebates-workshops/",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "water-heater-upkeep-hub",
+      "rationale": "The anchor names the linked page, titled: CONSERVATION & REBATES-WaterSmart WORKSHOPS AND EVENTS - Albuquerque Bernalillo County Water Utility Authority."
+    },
+    {
+      "anchor_text": "New Mexico Environment Department homeowners guide to installing a septic tank and drainfield",
+      "target_url": "https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "water-heater-upkeep-hub",
+      "rationale": "The anchor names the linked page, titled: A Homeowners Guide: Installing a Septic Tank and Drainfield."
+    },
+    {
+      "anchor_text": "Family Handyman article on how to unclog a drain",
+      "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "water-heater-upkeep-hub",
+      "rationale": "The anchor names the linked page, titled: How to Unclog a Drain | The Family Handyman."
+    }
+  ],
+  "anchor_judgments_body_sha256": "c0d72c2a305e1c0c2c456d59555b377d86d77cdf488bedbb69fc5d791414bad1",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b6",
+    "tool_use_id": "water-heater-upkeep-hub",
+    "body_sha256": "c0d72c2a305e1c0c2c456d59555b377d86d77cdf488bedbb69fc5d791414bad1"
+  }
+}

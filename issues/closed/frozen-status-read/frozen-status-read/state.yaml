@@ -1,0 +1,46 @@
+slug: frozen-status-read
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#194"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJ0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p15T
+  B: wA:p15V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T01:11:55.902Z
+frozen:
+  .claude/hooks/tests/frozen-status-admission.test.ts: 810834fd786c5b5ba82b16342423c2839c0e857b
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-2-0/network-config.json: 1bf651ea0e870e43ac404643265772882a887a56
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-2-0/sites/site-1/01-persona/persona.json: 0e16decae29c58b6239a9f96639cda649c243a4e
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-2-0/sites/site-2/01-persona/persona.json: bd127806700d56c19d474ad09292753b12dd1b44
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-2-0/sites/site-3/01-persona/persona.json: feae149779957460a1bb1ef3e89afa7102761ee5
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-3-0/network-config.json: 8ea4579c2278f8d023ef90d34fde378afa81e5aa
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-3-0/sites/site-1/01-persona/persona.json: 0e16decae29c58b6239a9f96639cda649c243a4e
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-3-0/sites/site-2/01-persona/persona.json: bd127806700d56c19d474ad09292753b12dd1b44
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/teardown-fixture/network-config.json: 4e0c93c598dc082314ff744058bfc095d4524946
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/teardown-fixture/sites/site-1/01-persona/persona.json: 0e16decae29c58b6239a9f96639cda649c243a4e
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/teardown-fixture/sites/site-2/01-persona/persona.json: bd127806700d56c19d474ad09292753b12dd1b44
+  .claude/skills/admin-satellite-network-decommission/test/fixtures/teardown-fixture/sites/site-3/01-persona/persona.json: feae149779957460a1bb1ef3e89afa7102761ee5
+  .claude/skills/admin-satellite-network-decommission/test/shutdown-proof.ts: 514ffe0f2c1b40605a12697f826f5aa6234e50ce
+  .claude/skills/cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json: 2ebc8531cf6b138d87ab5332273515865b5ab009
+  .claude/skills/cast-satellite-status-report/test/run-fixtures.ts: 16ca8efa6bff966cc10697a2101882382ffae47d
+frozen_cited:
+  - .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-2-0/network-config.json gains the six status-read fields so status can read the shared fixture (criteria 3-4)
+  - .claude/skills/admin-satellite-network-decommission/test/fixtures/shutdown-proof/network-0-3-0/network-config.json gains the six status-read fields so status can read the shared fixture (criteria 3-4)
+  - .claude/skills/admin-satellite-network-decommission/test/fixtures/teardown-fixture/network-config.json gains the six status-read fields so status can read the shared fixture (criteria 3-4)

@@ -1,0 +1,67 @@
+slug: preflight-transition
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tKY
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p17P
+  B: wA:p17Q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T06:29:56.071Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-href-gate.js: c180ecfe5095c98276452de514cfe4e48ae33ecd
+  .claude/skills/dev-build-emdash/scripts/crawl-compare.ts: 820f35b29e5f1c254e60c83ea756f224f83f0038
+  .claude/skills/dev-build-emdash/test/client-acceptance.test.ts: 659fcc07f735fec1c4739ac8936e5e28fd539ee4
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: 20f8fa429fe6742bced2d84da59e1e01d12d7aba
+  .claude/skills/dev-build-emdash/test/crawl-compare.test.ts: 773361faa1a87c34eac2fac3f9f6c5e627a3200b
+  .claude/skills/dev-build-emdash/test/e2e.spec.ts: 25f316a001681ad9f65f35afd0b9bb6b53e07046
+  .claude/skills/dev-build-emdash/test/fixture-simple-banner/build-origin.cjs: 1df1942f09e1b6958a4e0bd3ce6eb55da636e276
+  .claude/skills/dev-build-emdash/test/fixture-simple-banner/src/components/comp-hero-location.astro: null
+  .claude/skills/dev-build-emdash/test/fixture-simple-banner/src/data/locations/north-town.json: d67554cbcf0cd00a167ed9d23c108e3d33902a4b
+  ".claude/skills/dev-build-emdash/test/fixture-simple-banner/src/pages/locations/[slug].astro": b9d5705f10ef68d4271a9e23565524f845e4429f
+  .claude/skills/dev-build-emdash/test/fixture-structure.test.ts: 83c06443f4cebbfeb3f4eb9f5149a2b1699c5821
+  .claude/skills/dev-build-emdash/test/fixture/build-origin.cjs: 1df1942f09e1b6958a4e0bd3ce6eb55da636e276
+  .claude/skills/dev-build-emdash/test/fixture/src/components/comp-hero-location.astro: null
+  .claude/skills/dev-build-emdash/test/fixture/src/data/locations/north-town.json: 45d1a5f8eb3157636e8ed3886eab25e637771746
+  .claude/skills/dev-build-emdash/test/fixture/src/data/locations/south-ville.json: a7cf03a13c43f8bc888bdf610028c8edf6d722e1
+  ".claude/skills/dev-build-emdash/test/fixture/src/pages/locations/[slug].astro": 260fc399adca833685517fd4cac2325a9ed4d449
+  .claude/skills/dev-build-emdash/test/launch-preflight.test.ts: cec0eabf13bb71d8856819554eb91087f6088de5
+  .claude/skills/dev-build-emdash/test/route-cli.test.ts: 3c491cd86b606056cc013b5866e7271fd775d63b
+  .claude/skills/dev-build-emdash/test/simple-banner.test.ts: 86223db9e8fd7bc909a71e806261247842719555
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: a9adeb5b83d7bf80abb8f9567cfb5b04bbf29f08
+frozen_cited:
+  - .claude/skills/dev-build-emdash/test/launch-preflight.test.ts leaf preflight-transition criteria 1/2/4 - AC3 byte-identity and evidence runtime/reviewMode assertions plus the failed-conversion byte check
+  - .claude/skills/dev-build-emdash/test/route-cli.test.ts leaf preflight-transition criterion 1 - preflight.json runtime reports the unchanged config
+  - .claude/skills/dev-build-emdash/test/convert-fit.test.ts leaf preflight-transition criterion 5 - WORKER_UPLOADS fix keeps static until old upload links work
+  - .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts leaf preflight-transition criterion 3 - emdash prep review on/off/absent and review writers gain prep
+  - .claude/skills/dev-build-emdash/test/fixture-structure.test.ts baseline repair - drop comp-hero-location after hero homogenization
+  - .claude/skills/dev-build-emdash/test/fixture/build-origin.cjs baseline repair - resync byte copy to pattern-build-origin.cjs format/trailing_slash
+  - .claude/skills/dev-build-emdash/test/fixture-simple-banner/build-origin.cjs baseline repair - resync byte copy to pattern-build-origin.cjs format/trailing_slash
+  - .claude/skills/dev-build-emdash/test/fixture/src/components/comp-hero-location.astro baseline repair - deleted after comp-hero homogenization
+  - .claude/skills/dev-build-emdash/test/fixture/src/data/locations/north-town.json baseline repair - comp-hero-location to comp-hero
+  - .claude/skills/dev-build-emdash/test/fixture/src/data/locations/south-ville.json baseline repair - comp-hero-location to comp-hero
+  - ".claude/skills/dev-build-emdash/test/fixture/src/pages/locations/[slug].astro baseline repair - comp-hero-location import to comp-hero"
+  - .claude/skills/dev-build-emdash/test/fixture/inputs/composition-maps/templates/locations.json baseline repair - hero stays comp-hero-location->comp-hero consistent with route/data
+  - .claude/skills/dev-build-emdash/test/fixture-simple-banner/src/components/comp-hero-location.astro baseline repair - deleted after comp-hero homogenization
+  - .claude/skills/dev-build-emdash/test/fixture-simple-banner/src/data/locations/north-town.json baseline repair - comp-hero-location to comp-hero
+  - ".claude/skills/dev-build-emdash/test/fixture-simple-banner/src/pages/locations/[slug].astro baseline repair - comp-hero-location import to comp-hero"
+  - .claude/skills/dev-build-emdash/test/fixture-simple-banner/inputs/composition-maps/templates/locations.json baseline repair - hero consistent with route/data
+  - .claude/skills/dev-build-emdash/test/simple-banner.test.ts baseline repair - required --composition-maps on write-profile
+  - .claude/skills/dev-build-emdash/test/crawl-compare.test.ts baseline repair - required --composition-maps on write-profile
+  - .claude/skills/dev-build-emdash/test/client-acceptance.test.ts baseline repair - required --composition-maps on write-profile
+  - .claude/skills/dev-build-emdash/test/e2e.spec.ts baseline repair - required --composition-maps on write-profile

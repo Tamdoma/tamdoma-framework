@@ -1,0 +1,13 @@
+$schema: forms-config-v1
+generated: "2026-10-18"
+forms:
+  - provider: formspark
+    form_id: "DflCxYxDi"
+    form_key: "site/contact"
+    name: Contact
+    owner: site
+    action: "https://submit-form.com/DflCxYxDi"
+    source: /contact/
+    source_ref: /.spec/shared/business/integrations/formspark.yaml
+    thank_you_path: /thank-you/
+    spam_protection: botpoison

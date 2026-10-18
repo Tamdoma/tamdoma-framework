@@ -1,0 +1,29 @@
+slug: registered-rule-loading
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#283"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tKS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p17C
+  B: wA:p17D
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T09:39:35.012Z
+frozen:
+  .claude/hooks/tests/engine.test.ts: b64d5d14dba773d46fb50fe0626d47b94f88cb65
+frozen_cited: []

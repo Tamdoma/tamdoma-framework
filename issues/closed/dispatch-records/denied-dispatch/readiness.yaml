@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Claude Code Skill call denied by permission mode, by a deny rule inside a subagent, and by the operator at the prompt
+    command: p5 claude -p "Call the Skill tool with skill probe-skill and args x. If the call is refused, reply REFUSED." --setting-sources project --model claude-haiku-5-5 --permission-mode dontAsk --output-format json; p14 claude -p "<launch a foreground general-purpose subagent that calls the Skill tool with skill probe-skill>" --setting-sources project --model claude-haiku-5-5 --allowedTools Agent --disallowedTools "Skill(probe-skill)" --output-format json; p8 interactive default mode with an ask rule on Skill, operator chose No
+    identity: operator's local Claude Code login (run by slot A)
+    target: Claude Code host, scratch project in the charting session scratchpad
+    version: Claude Code 2.1.302
+    date: '2026-10-17'
+    result: is_error tool_result with toolDenialKind permission-rule (p5 main, p14 subagent transcript) and user-rejected (p8), no PostToolUse or PostToolUseFailure; census of 3292 stamped entries from 2.1.263 to 2.1.302, all is_error
+    cleanup: tmux session killed by exact name, files only in the scratchpad, logs and transcripts copied to the chart probes folder
+    limits: toolDenialKind is undocumented; no automode-* stamp on a Skill call captured; one host version
+    record: issues/chart/dispatch-records/forks/never-started-dispatch.md

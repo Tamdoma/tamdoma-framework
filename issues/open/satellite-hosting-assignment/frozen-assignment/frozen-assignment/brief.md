@@ -1,0 +1,21 @@
+# Brief: frozen-assignment
+
+## What
+- `.claude/skills/arch-plan-satellite-network/scripts/init.ts`, fresh-ledger path only (no `ledger.json`): after the existing input validation and binding and root checks, init resolves every explicit `per_site_overrides[].overrides.cf_hosting_label` first and reserves those account IDs. It then gives each site without a label one from `infrastructure.cf_hosting_pool`, choosing entries whose `account_id` is not yet reserved, in config site order and pool order. A label merges into an existing override object without replacing its other fields. The complete candidate is built in memory, validated (schema, label resolution, site coverage, distinct account IDs), then published by temp file and rename, and the hash is taken of that same validated value. (A; B D3, leaf review F1, F2)
+- On the fresh path, init halts with a named code and writes nothing (no config change, no ledger) when the pool has fewer distinct account IDs than sites, when two sites resolve to one account ID (also under different labels), when an override names a label absent from the pool, or when a site is left without a label. The halt names the sites, labels and account IDs, never token values. (A,B)
+- The written labels use the existing schema fields (`.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json:460-498,1146-1149`). Purchase approval (`.claude/skills/dev-cf-domain-purchase/libraries/purchase-approval.ts:87-112`) and deploy (`.claude/skills/dev-cf-pages-deploy/subroutines/prep/pick-hosting-account/index.ts:31-52`) already honor a site's label, so they read the frozen mapping with no change. (B)
+- The existing-ledger path (`.claude/skills/arch-plan-satellite-network/scripts/init.ts:102-118`) keeps its config, ledger, hash checks and halts unchanged, and makes no assignment. It adds one non-blocking diagnostic on stderr, apart from the ledger path on stdout (`init.ts:189`), naming sites that share an account ID by their labels or recorded ledger `cf_account_id`. The picker's round-robin behavior for unlabelled sites is unchanged. (B R1, leaf review F3)
+- `.claude/skills/arch-plan-satellite-network/SKILL.md` Route init text and the satellite-network runbook's pool section say that init freezes one distinct account per site on a new network.
+
+## Why
+Two sites in one network on one Cloudflare account link them together. The framework had no step or check for it. The picker counts labels in one ledger and reuses accounts by design, and purchase and deploy each pick again (#279). The operator worked around it with scripts outside the framework.
+
+## Done-criteria
+1. A fresh fixture network of three sites with a pool of four accounts: init writes three distinct labels into the config, creates the ledger, and the ledger's `config_hash` equals the hash of the written config. A second init run makes no writes. A second fixture with sites `[site-1, site-2]`, pool `[A, B]`, an explicit `site-2 -> A` and a domain override on site-2 yields `site-1 -> B`, keeps `site-2 -> A` and keeps the domain override (`.claude/skills/arch-plan-satellite-network/test/init.test.ts:220-231` style).
+2. The real purchase-approval account resolver and the deploy picker, run against both emitted configs and ledgers, return for each site the same account init froze.
+3. Fresh-path halts with the input config byte-identical and no ledger or seeds written: a pool of two accounts for three sites, two labels sharing one `account_id`, an override naming a missing label.
+4. An existing hashed fixture network whose ten sites round-robin across two accounts: init exits as before with config and ledger bytes unchanged, prints the sharing diagnostic on stderr, and the picker resolves its remaining sites unchanged (`.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts:52-75` keeps passing).
+5. `bun run test:satellite-network-plan`, `bun run test:cf-pages-deploy` and `bun run test:cf-domain-purchase` pass.
+6. Deliberate breaks: skip the distinct-account check (criterion 3 red), hash before writing labels (criterion 1 red).
+
+Not promised: cross-network balancing, an account inventory, reservations, release on decommission (held leaf hosting-inventory).

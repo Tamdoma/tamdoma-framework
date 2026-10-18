@@ -1,0 +1,35 @@
+toolDenialKind on transcript entries in ~/.claude/projects, counted 2026-10-17 (1267 files). Method: json-parse every line holding the key, pair its tool_result with the tool_use name.
+
+Totals by kind:
+  permission-rule: 3035  versions 2.1.263..2.1.302
+  automode-blocked: 142  versions 2.1.263..2.1.302
+  user-rejected: 77  versions 2.1.263..2.1.302
+  automode-unavailable: 26  versions 2.1.280..2.1.289
+  interrupted: 7  versions 2.1.285..2.1.296
+  cancelled: 5  versions 2.1.285..2.1.291
+
+By kind and tool_result is_error:
+  ('permission-rule', True): 3035
+  ('automode-blocked', True): 142
+  ('user-rejected', True): 77
+  ('automode-unavailable', True): 26
+  ('interrupted', True): 7
+  ('cancelled', True): 5
+
+Skill calls by kind and permissionDecision.source:
+  ('permission-rule', 'hook'): 329
+  ('permission-rule', None): 221
+  ('cancelled', None): 4
+  ('interrupted', None): 3
+  ('permission-rule', 'config'): 1
+  ('user-rejected', None): 1
+
+First toolUseResult text per kind:
+  user-rejected: 'User rejected tool use'
+  permission-rule: "Error: Permission to use Bash with command sudo -n iw dev wlp10s0 scan 2>/dev/null | grep -E '^BSS|signal|primary channel|SSID: Juras' | paste - - - - | grep -i"
+  cancelled: "The user doesn't want to take this action right now. STOP what you are doing and wait for the user to tell you how to proceed."
+  automode-blocked: 'Error: Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Irreversible Local Destruction]. If you have other tasks that don'
+  automode-unavailable: 'Error: The server-side auto mode classifier gave no verdict (error), so auto mode cannot determine the safety of Bash. This is a transient failure of the check,'
+  interrupted: "[Tool call interrupted: the session ended before this call's result was recorded, so its outcome is unknown. Check whether it took effect before relying on it o"
+
+Subagent transcripts (subagents/agent-*.jsonl), same method, counted 2026-10-17: 725 files, permission-rule 1932, user-rejected 36, automode-blocked 3, automode-unavailable 1, none on a Skill call. p14 adds one Skill permission-rule entry after this count.

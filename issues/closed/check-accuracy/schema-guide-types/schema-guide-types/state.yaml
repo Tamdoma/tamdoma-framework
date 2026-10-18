@@ -1,0 +1,29 @@
+slug: schema-guide-types
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#253"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJ3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p130
+  B: wA:p141
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:35:36.912Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/schema-guide-types.test.ts: 19a88bde476e2655c6960f51ae23fa366699a784
+frozen_cited: []

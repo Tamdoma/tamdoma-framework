@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContentBlock from '../components/ContentBlock.astro';
+import { sectionBody } from '../utils/section-content';
+import data from '../data/_approved/about.json';
+
+const schemaJson: string = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'LocalBusiness',
+      '@id': 'http://localhost:8143#organization',
+      name: 'Fixture Business',
+      url: 'http://localhost:8143',
+    },
+    {
+      '@type': 'WebPage',
+      '@id': 'http://localhost:8143/about/#webpage',
+      url: 'http://localhost:8143/about/',
+    },
+  ],
+}).replace(/<\/script/gi, '<\\/script');
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+  <script type="application/ld+json" slot="head" set:html={schemaJson} />
+  <ContentBlock heading="" body={sectionBody(data.sections.body)} />
+</BaseLayout>

@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "our-service-areas",
+  "meta_description": "Send a question about a small water or air problem through the form on this page. Our attention is on Tucson.",
+  "applied_ideas": [],
+  "session_id": "content-fixture-network-2026-q1-r1-b2",
+  "tool_use_id": "our-service-areas",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "City of Albuquerque building safety and permits FAQ",
+      "target_url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
+      "verdict": "YES",
+      "rationale": "Anchor matches the target page title; context presents it as an example of how one city answers permit questions.",
+      "session_id": "content-fixture-network-2026-q1-r1-b2",
+      "tool_use_id": "our-service-areas"
+    },
+    {
+      "anchor_text": "Tucson Water-approved backflow certified testers list",
+      "target_url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+      "verdict": "YES",
+      "rationale": "Anchor matches the target page title; Tucson is the site's geography and the context claims only that the city lists approved testers.",
+      "session_id": "content-fixture-network-2026-q1-r1-b2",
+      "tool_use_id": "our-service-areas"
+    }
+  ],
+  "anchor_judgments_body_sha256": "d6c05317e6ff8e23d9c17ebbba00e7812d887e4a01e9cf948da85ad72af03bf3",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b2",
+    "tool_use_id": "our-service-areas",
+    "body_sha256": "d6c05317e6ff8e23d9c17ebbba00e7812d887e4a01e9cf948da85ad72af03bf3"
+  }
+}

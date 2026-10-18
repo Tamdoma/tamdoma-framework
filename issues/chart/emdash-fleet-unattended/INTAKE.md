@@ -5,10 +5,13 @@ admin-emdash-fleet backup and health timers run unattended on real hosts: repo p
 
 Grouping approved by operator 2026-10-10 ("1a"), split from `emdash-fleet-hosts` by systems round 5a 2026-10-10.
 
+Autopilot split 2026-10-17, A's pick "1a 2a 3a" (not an operator answer), recorded in [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md): no new seed. Scope unchanged.
+
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#198
 - GitHub: Tamdoma/tamdoma-framework#200
 - Operator: 2026-10-10 chart-issues door, "Let's chart out the remaining issues that haven't been charted out yet."
+- Operator: 2026-10-17 chart-issues door, autopilot switch-on (verbatim under Source: operator 2026-10-17 autopilot).
 
 ## Source: Tamdoma/tamdoma-framework#198
 # admin-emdash-fleet schedule-install writes unquoted systemd ExecStart, so backup and health timers never start when the repo path contains a space
@@ -94,6 +97,13 @@ Medium-high for laptop-hosted fleets: the daily backup is silently lost on any d
 ## Source: operator 2026-10-10
 1a | 2a | 3b | 4a - seed it in blepsis and move the issue there. | My comments, you need to take the systems thinking approach to all of these problems. We want to fix these issues from a systemic level, even if it reuires a deeper die or dive or a bigger rewrite to make sure that everything works. Look at the stock and flow analysis of every problem and see whether the reinforcing loops are reinforcing bad behavior if we continue like this with the current system, or if the balancing loops are balancing from for wrong targets and are not optimizing the system. Consult with slot B and C both are active in this herdr tab.
 
+## Source: operator 2026-10-17 autopilot
+Before we continue charting onI pulled another series of issues. I want you to use autopilot mode from now on for these charts. Make sure you consolidate everything and do systemic fixes without changing or the framework or breaking anything. Look at these issues as systemic issues and think like a system stinker. Look at all the reinforcing loops and all of the balancing loops and fix all the issues. What are the wrong inflows and outflows and what actually makes the stock and flow analysis go wrong? Also look at the sensors for balancing loops and look at if the targets are wrong in the balancing loops. Consult with slot B (codex)
+
 ## Agent findings
 Opening map by A, B and C at abf845de2, 2026-10-10: [map-merged](slots/map-merged.md), [map-A](slots/map-A.md), [map-B](slots/map-B.md), [map-C](slots/map-C.md), rebuttals [B](slots/map-rebuttal-B.md) and [C](slots/map-rebuttal-C.md) (C arrived late, read 2026-10-10 after the systems round).
 Systems pass A, B, C 2026-10-10: [merged](../shared-contracts/slots/systems-merged.md), rebuttals [B](../shared-contracts/slots/systems-rebuttal-B.md) and [C](../shared-contracts/slots/systems-rebuttal-C.md). Cross-chart decision: [systemic structure](../shared-contracts/forks/systemic-structure.md).
+
+Systems map by A and B at ef896529d, 2026-10-17, covering the autopilot handed list (seeds #269 to #298 except #296, and the 17 open charts): [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md), [sysmap-A](../framework-update-clean/slots/sysmap-A.md), [sysmap-B](../framework-update-clean/slots/sysmap-B.md), rebuttal [B](../framework-update-clean/slots/sysmap-rebuttal-B.md), handed list [sysmap-index](../framework-update-clean/slots/sysmap-index.md). The cross-chart rules are in sysmap-merged under `## Cross-chart rules`, as corrected by rebuttal R2 and R3.
+- Unit runtime (A,B after rebuttal R13): `process.execPath` covers Bun children only. The shared runner launches the project-local Wrangler through PATH (`dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts:38`), and backup also launches python3 and git (`admin-emdash-fleet/scripts/backup-site.ts:86`, `:93`). Leaning: a verified unit PATH covering the actual descendant executables, proven on the whole scheduled chain before login, and re-rendered when installed runtime paths change.
+- Wrong target (A,B): install verification ran under the session environment, not the boot environment the timers use (#200).

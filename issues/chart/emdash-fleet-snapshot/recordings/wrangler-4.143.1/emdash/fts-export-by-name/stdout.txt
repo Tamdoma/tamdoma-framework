@@ -1,0 +1,15 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+? ⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.
+  Ok to proceed?
+🤖 Using fallback value in non-interactive context: yes
+🌀 Executing on remote database probe-20261017-fts-src (b2b97aa9-5a9f-4d35-b120-411cb9b633fa):
+├ Creating export
+│
+You can also download your export from the following URL manually. This link will be valid for one hour: https://signed-url.invalid/sanitized
+├ Downloading SQL to <scratch>/dl-byname-aRF9Lc/export.sql
+│
+🌀 Downloaded to <scratch>/dl-byname-aRF9Lc/export.sql successfully!

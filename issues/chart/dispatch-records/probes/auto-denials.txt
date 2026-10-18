@@ -1,0 +1,5 @@
+Recorded auto-classifier denial results in ~/.claude/projects transcripts, counted 2026-10-17 by tool name and is_error (results whose text starts with the denial):
+Agent is_error=True: 3
+Bash is_error=True: 132
+Edit is_error=True: 5
+Write is_error=True: 3

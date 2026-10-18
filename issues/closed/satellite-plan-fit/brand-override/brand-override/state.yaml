@@ -1,0 +1,30 @@
+slug: brand-override
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#280"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14T
+  B: wA:p14V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:41:18.256Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 01ede05e44b9b82468377624b98fa978573f2e17
+  .claude/workspaces/seo/satellite-network/test/satellite-ledger-core.test.ts: 84b7ba941c7d27d84af4ad608ca5beb3a2a34964
+frozen_cited: []

@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "armory-park",
+  "meta_description": "Questions to bring to a Tucson plumber about hydrostatic pressure testing in Armory Park, starting from the smallest sign.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-1/armory-park",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "troubleshooting a running toilet",
+      "target_url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the sentence is about checking a running toilet first.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/armory-park"
+    },
+    {
+      "anchor_text": "lead service lines",
+      "target_url": "https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the bullet is about the pipe that brings water into the building.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/armory-park"
+    },
+    {
+      "anchor_text": "revised lead and copper rule",
+      "target_url": "https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; same bullet as the lead service line pointer.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/armory-park"
+    },
+    {
+      "anchor_text": "water use and conservation for homeowners",
+      "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target page; the bullet is about comparing home water habits with the bill and calls the page a reference, not local guidance.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/armory-park"
+    }
+  ],
+  "anchor_judgments_body_sha256": "b6df1ab141b86d483386a54f2e77aa9626b5c2f7b953ddb7753a8c34d95c115d",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-1/armory-park",
+    "body_sha256": "b6df1ab141b86d483386a54f2e77aa9626b5c2f7b953ddb7753a8c34d95c115d"
+  }
+}

@@ -1,0 +1,9 @@
+slug: pool-parity
+phase: plan.synthesis
+created: '2026-10-17'
+repo: framework
+debate: 'no'
+blocked-by: [page-draw-preview, dilutor-fit]
+sources:
+  - 'Tamdoma/tamdoma-framework#282'
+  - 'Tamdoma/tamdoma-framework#285'

@@ -1,0 +1,64 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "catalina-pipe-services",
+  "meta_description": "A review of Catalina Pipe Services in Tucson based on its Google rating and listing data, with pros, cons, and questions to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/catalina-pipe-services",
+  "claim_bindings": [
+    {
+      "claim": "4.3 Google rating",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "290 reviews",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "City of Tucson backflow prevention page",
+      "target_url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Backflow-Prevention-Most-Requested-Information",
+      "verdict": "YES",
+      "rationale": "The anchor names the city backflow prevention page it links to, framed as a conditional starting point for readers whose job involves a backflow device.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/catalina-pipe-services"
+    },
+    {
+      "anchor_text": "county wastewater reclamation page",
+      "target_url": "https://www.pima.gov/1766/Wastewater-Reclamation",
+      "verdict": "YES",
+      "rationale": "The anchor describes a county wastewater reclamation page and the sentence makes no claim beyond that topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/catalina-pipe-services"
+    },
+    {
+      "anchor_text": "plumbing codes and standards development page",
+      "target_url": "https://iapmo.org/codes-standards-development",
+      "verdict": "YES",
+      "rationale": "The anchor matches the target, a codes and standards development page, and the sentence only offers it as background.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/catalina-pipe-services"
+    }
+  ],
+  "anchor_judgments_body_sha256": "684153e3a97a26ce2a9d3ebb3dc7f2c7d4eee8779dee0489b535106a0793f130",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/catalina-pipe-services",
+    "body_sha256": "684153e3a97a26ce2a9d3ebb3dc7f2c7d4eee8779dee0489b535106a0793f130"
+  }
+}

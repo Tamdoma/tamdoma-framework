@@ -1,0 +1,38 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "eco",
+  "slugs": [
+    "future-of-plumbing-adapting-to-water-conservation-trends",
+    "how-to-save-water-and-energy-with-low-flow-plumbing-fixtures",
+    "plumbing-upgrades-to-help-improve-water-conservation",
+    "understanding-water-conservation-and-your-plumbing-system",
+    "faq-on-water-conservation-in-plumbing",
+    "how-to-pick-plumbing-fixtures-that-conserve-water",
+    "water-conservation-tips-reducing-waste-with-efficient-plumbing-solutions",
+    "rainwater-harvesting-101-can-you-actually-use-it-inside-your-home",
+    "greywater-systems-explained-can-you-reuse-water-in-your-home",
+    "low-flow-fixtures-do-they-save-30-percent-on-water",
+    "water-efficient-toilets-how-you-really-save-per-flush",
+    "high-efficiency-toilets-saving-water-and-reducing-bills",
+    "6-ways-to-create-an-eco-friendly-spa-bathroom",
+    "five-simple-ways-to-reduce-water-usage",
+    "eco-friendly-plumbing-tips-to-lower-your-water-bill",
+    "plumbing-features-to-enhance-water-efficiency-in-homes"
+  ],
+  "sources": [
+    "https://fieldedge.com/blog/the-future-of-plumbing-adapting-to-water-conservation-trends/",
+    "https://www.serviceexperts.com/blog/categories/plumbing/how-to-save-energy-and-water-with-low-flow-plumb/",
+    "https://www.customhomegroup.com/blog/plumbing-upgrades-to-help-improve-water-conservation/",
+    "https://www.thelindicorp.com/blog/understanding-water-conservation-and-your-plumbing-system",
+    "https://www.christianplumbing.com/blog/faq-on-water-conservation-in-plumbing",
+    "https://www.christianplumbing.com/blog/how-to-pick-plumbing-fixtures-that-conserve-water",
+    "https://www.afphpro.com/blog/2024/august/water-conservation-tips-reducing-waste-with-effi/",
+    "https://comradeweb.com/blog/plumbing-blog-topics/",
+    "https://valveandmeter.com/blog/marketing/plumbing/blog-ideas/",
+    "https://www.rotorooter.com/blog/plumbing/4-essentials-to-create-a-luxury-bathroom/",
+    "https://rocketmanplumbing.com/eco-friendly-plumbing-tips-to-lower-your-water-bill/",
+    "https://www.christianplumbing.com/blog"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "what-is-a-tankless-water-heater",
+  "meta_description": "What to ask for on a tankless water heater quote so each cost line can be checked against the final invoice.",
+  "applied_ideas": [],
+  "session_id": "meta-batch-slot-9",
+  "tool_use_id": "b12-u6",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "056825d8a452761e8796661e1995a4dd2caf8d6327e38173147563d14251e554",
+  "anchor_judgments": [
+    {
+      "anchor_text": "NSF/ANSI 61-2010 standard listing",
+      "target_url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u6"
+    },
+    {
+      "anchor_text": "CDC guidelines for testing well water",
+      "target_url": "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u6"
+    }
+  ],
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "meta-batch-slot-9",
+    "tool_use_id": "b12-u6",
+    "body_sha256": "056825d8a452761e8796661e1995a4dd2caf8d6327e38173147563d14251e554"
+  }
+}

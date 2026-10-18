@@ -1,0 +1,41 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "how-can-i-locate-a-sewer-line-clog",
+  "page_kind": "question_detail",
+  "url_path": "/drain-and-sewer/how-can-i-locate-a-sewer-line-clog",
+  "title": "How can I locate a sewer line clog?",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://www.consumerreports.org/appliances/water-heaters/c201059/",
+      "title": "Water Heater Ratings & Reviews - Consumer Reports"
+    },
+    {
+      "url": "https://www.phccweb.org/about/",
+      "title": "About PHCC - PHCC"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+      "title": "International Plumbing Code"
+    },
+    {
+      "url": "https://aspe.org/",
+      "title": "ASPE - American Society of Plumbing Engineers"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Albuquerque"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-06",
+    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
+    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
+    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+    "voice": "A numbers-first explainer that shows its math."
+  }
+}

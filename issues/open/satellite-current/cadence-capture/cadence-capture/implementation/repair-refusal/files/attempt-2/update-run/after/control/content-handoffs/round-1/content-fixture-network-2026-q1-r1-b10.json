@@ -1,0 +1,102 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-fixture-network-2026-q1-r1-b10",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 10,
+    "manifest_path": "/seo/satellite-network/fixture-network-2026-q1/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/fixture-network-2026-q1/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/fixture-network-2026-q1/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/fixture-network-2026-q1/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-18-content-fixture-network-2026-q1-r1-b10.md"
+  },
+  "work": {
+    "batchId": "b10",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-4/why-is-my-drain-always-clogging",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/why-is-my-drain-always-clogging.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/why-is-my-drain-always-clogging.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/why-is-my-drain-always-clogging.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/why-is-my-drain-always-clogging.md"
+      },
+      {
+        "unit_id": "site-4/what-are-some-tips-to-conserve-water-at-home",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/what-are-some-tips-to-conserve-water-at-home.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/what-are-some-tips-to-conserve-water-at-home.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/what-are-some-tips-to-conserve-water-at-home.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/what-are-some-tips-to-conserve-water-at-home.md"
+      },
+      {
+        "unit_id": "site-4/how-do-i-unclog-a-toilet",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/how-do-i-unclog-a-toilet.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/how-do-i-unclog-a-toilet.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/how-do-i-unclog-a-toilet.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/how-do-i-unclog-a-toilet.md"
+      },
+      {
+        "unit_id": "site-4/what-is-the-best-way-to-prevent-sewer-backups",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/what-is-the-best-way-to-prevent-sewer-backups.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/what-is-the-best-way-to-prevent-sewer-backups.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/what-is-the-best-way-to-prevent-sewer-backups.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/what-is-the-best-way-to-prevent-sewer-backups.md"
+      },
+      {
+        "unit_id": "site-4/why-do-i-not-have-hot-water",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/why-do-i-not-have-hot-water.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/why-do-i-not-have-hot-water.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/why-do-i-not-have-hot-water.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/why-do-i-not-have-hot-water.md"
+      },
+      {
+        "unit_id": "site-4/why-is-my-toilet-backing-up-into-the-bathtub",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/why-is-my-toilet-backing-up-into-the-bathtub.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/why-is-my-toilet-backing-up-into-the-bathtub.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/why-is-my-toilet-backing-up-into-the-bathtub.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/why-is-my-toilet-backing-up-into-the-bathtub.md"
+      },
+      {
+        "unit_id": "site-4/what-is-a-p-trap-and-why-is-it-important",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/what-is-a-p-trap-and-why-is-it-important.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/what-is-a-p-trap-and-why-is-it-important.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/what-is-a-p-trap-and-why-is-it-important.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/what-is-a-p-trap-and-why-is-it-important.md"
+      },
+      {
+        "unit_id": "site-4/how-long-does-a-water-heater-typically-last",
+        "unit_type": "question_detail",
+        "group": "site-4",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/how-long-does-a-water-heater-typically-last.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/briefs/how-long-does-a-water-heater-typically-last.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-4/04-content/evidence/how-long-does-a-water-heater-typically-last.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-4/04-content/pages/how-long-does-a-water-heater-typically-last.md"
+      }
+    ]
+  }
+}

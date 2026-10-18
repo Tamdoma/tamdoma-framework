@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "preflight": {
+    "at": "2026-10-18T14:54:43.899Z"
+  },
+  "prep": {
+    "handoffPath": "/home/ivan/.akrogon/worktrees/framework/fresh-bringup/.temp/fresh-bringup-ruFwed/handoffs/prep-handoff.json",
+    "at": "2026-10-18T14:54:44.811Z"
+  },
+  "gate": {
+    "recordPath": "/home/ivan/.akrogon/worktrees/framework/fresh-bringup/.temp/fresh-bringup-ruFwed/project/spec/workspaces/website/infrastructure/access-gate.json",
+    "openedAt": "2026-10-18T14:54:45.547Z"
+  },
+  "bringup": {
+    "startedAt": "2026-10-18T14:54:49.203Z",
+    "commit": "566d89762fc1727cb61bf2e82f6c7344c0da3b8d",
+    "workerTag": "87c124574e2f45e8a87d6dd8ab4ecf33",
+    "at": "2026-10-18T14:57:45.750Z"
+  },
+  "claim": {
+    "adminId": "01M57RA2Y70PWJ4G5V4NDCSN2T",
+    "claimedAt": "2026-10-18T14:58:09.920Z",
+    "skipped": false
+  },
+  "import": {
+    "verification": "verified",
+    "receiptDigestValid": true,
+    "packageDigest": "sha256:dff18d26a73d3c10367977a1cded2026b81e321880ce59fffcfd96ee5c299685",
+    "at": "2026-10-18T15:01:02.493Z"
+  },
+  "liveness": {
+    "url": "https://probe-20261018-fresh-bringup-1.withered-silence-050f.workers.dev/",
+    "status_code": 200,
+    "at": "2026-10-18T15:01:04.846Z"
+  },
+  "gateClose": {
+    "closedAt": "2026-10-18T15:01:08.937Z"
+  }
+}

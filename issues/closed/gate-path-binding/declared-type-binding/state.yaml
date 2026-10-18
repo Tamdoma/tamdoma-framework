@@ -1,0 +1,35 @@
+slug: declared-type-binding
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#181"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tH4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11E
+  B: wA:p11F
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T16:30:03.851Z
+frozen:
+  .claude/hooks/tests/gate-declared-type-binding.test.ts: cc688a741046b3ab9350fbe5687007276b6149d4
+  .claude/hooks/tests/gate-route-binding-live-list.test.ts: d5501c1b1c76e98dbd971856bf41a2d1ff026aec
+  .claude/hooks/tests/gate-route-binding.test.ts: 851acf94d4483ba3ea1ef15a2f3f22608db4e1f9
+  .claude/hooks/tests/residue-gate-runner.test.ts: 7d7b0a0a307965d72c81c4331bfb6dde49d6e9e3
+frozen_cited:
+  - ".claude/hooks/tests/gate-route-binding.test.ts declares token/project_path inputs and deliverable_dir/log_path subroutine outputs on test-gate-worker and expects absolute argv plus an 'undeclared' reason. Source: declared-type-binding brief, declared-type binding changes expectations."
+  - ".claude/hooks/tests/gate-route-binding-live-list.test.ts gains the criterion-6 live check that every real gate placeholder resolves to a declared type via loadDeclaredArgTypes. Source: declared-type-binding brief criterion 6."
+  - ".claude/hooks/tests/residue-gate-runner.test.ts declares project_path on the fixture skill so its ${project_path} gate stays bound under declared-type binding. Source: declared-type-binding brief."

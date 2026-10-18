@@ -1,0 +1,37 @@
+slug: d1-location
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#239"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tM6
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p186
+  B: wA:p187
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T13:37:57.833Z
+frozen:
+  .claude/skills/admin-emdash-fleet/test/restore-drill.test.ts: 94c4d3c50ebc6f6250095551f54d15b32f1d7200
+  .claude/skills/dev-build-emdash/test/launch-preflight.test.ts: 17bfacdc02c288589ff4fe4ffb1599f57367ae29
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: 57493a367b96e237ef3ddf126a862ad782bfd3eb
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/cases.json: d780c51e3a170f9bd3d6253033d10dade02d7663
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/p3-d1-create-location/case.json: 6fe824f4ea56387269e65c928de78d7b6e43d78e
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/p3-d1-create-location/meta.json: 97f282af3fea015d9695724891fa361676d67eae
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/p3-d1-create-location/stderr.txt: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+  .claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/emdash/p3-d1-create-location/stdout.txt: 34a0e5cca0501207d382ae0cc99cab63a43b2e9d
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: b3d656f92ce3cff59791649da1c284153c33122b
+frozen_cited: []

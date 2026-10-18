@@ -1,0 +1,15 @@
+{
+  "$schema": "navigation-spec-v1",
+  "pages": [
+    {
+      "unit_id": "index",
+      "url": "/",
+      "title": "Fixture Home"
+    },
+    {
+      "unit_id": "about",
+      "url": "/about/",
+      "title": "Fixture About"
+    }
+  ]
+}

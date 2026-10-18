@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: wrangler d1 create with --location on tamdoma-primary
+    command: bun --env-file=<framework>/.env issues/chart/emdash-launch/slots/d1-location-probe.ts <wrangler-bin> (pre-absence list, d1 create probe-20261018-d1loc --location enam, authenticated GET, d1 delete -y, absence read)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, framework .env
+    target: Cloudflare account tamdoma-primary, throwaway D1 probe-20261018-d1loc
+    version: Wrangler 4.143.1
+    date: '2026-10-18T06:34Z'
+    result: 'pre-absence 0 matches; create exit 0 uuid 7593a6f6-3a94-4fe5-906a-36ec6e57ff90; GET 200 running_in_region ENAM'
+    cleanup: wrangler d1 delete exit 0, then authenticated GET 404 code 7404
+    limits: proves the flag places a new D1 in the hinted region on this account, not the bring-up or drill wiring
+    record: issues/chart/emdash-launch/forks/database-location.md

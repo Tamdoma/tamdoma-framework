@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-3",
+  "slug": "drain-and-sewer-care-hub",
+  "page_kind": "topic_hub",
+  "url_path": "/drain-and-sewer-care-hub",
+  "title": "Drain and Sewer Care",
+  "subject": "household drain and sewer maintenance",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+      "title": "Private Well Water Testing Program | Environmental Health Practice | CDC"
+    },
+    {
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow_prevention_brochure_101811.pdf",
+      "title": "Tucson Water Backflow Prevention"
+    },
+    {
+      "url": "https://codes.iapmo.org/",
+      "title": "IAPMO Codes"
+    },
+    {
+      "url": "https://map-testing.com/watersense/",
+      "title": "WaterSense | MaP Toilet Testing"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Albuquerque",
+    "Sewer Care"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-08",
+    "site_reason": "This site exists to explain what energy upgrades actually pay back and which are mostly marketing.",
+    "topic_focus": "Efficiency upgrades, realistic payback windows, and rebate program fine print.",
+    "research_method": "Reads utility program rules and independent efficiency studies before estimating payback.",
+    "voice": "A measured explainer that distrusts headline savings figures."
+  }
+}

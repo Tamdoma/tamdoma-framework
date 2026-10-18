@@ -1,0 +1,115 @@
+{
+  "anchor_summary": {
+    "branded": 1,
+    "exact_match": 0,
+    "naked": 0,
+    "partial_match": 0
+  },
+  "client_url": "https://cottonwood-plumbing.example/",
+  "generated_at": "2026-10-18T13:39:18.098Z",
+  "mode": "production",
+  "pages": [
+    {
+      "cross_links": [],
+      "page_kind": "home",
+      "slug": "home"
+    },
+    {
+      "client_link": {
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "anchor_type": "branded",
+        "body_link_planning": {
+          "context_hint": "Place on the client item in the ranked list only.",
+          "suggested_anchor": "Cottonwood Plumbing & Drain",
+          "suggested_anchor_type": "branded",
+          "target_slug": "water-heater-installers"
+        },
+        "position": "body",
+        "url": "https://cottonwood-plumbing.example/"
+      },
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "water-heater-installers"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "leak-detection-services"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topn_list",
+      "slug": "drain-specialists"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "cottonwood-plumbing-drain"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "copper-state-rooter"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "sonoran-flow-works"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "desert-line-plumbing"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "catalina-pipe-services"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "old-pueblo-drain-co"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "saguaro-mechanical"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "provider_review",
+      "slug": "mission-district-plumbing"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "comparison",
+      "slug": "camera-inspection-vs-dye-test"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "comparison",
+      "slug": "meter-check-vs-moisture-mapping"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "about",
+      "slug": "approach-to-sustainability"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "contact",
+      "slug": "service-hours"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "thank_you",
+      "slug": "thank-you"
+    }
+  ],
+  "rank_topn_slug": "water-heater-installers",
+  "schema_version": "0.2.0",
+  "site_id": "site-2",
+  "site_placement": "rank",
+  "total_pages": 17
+}

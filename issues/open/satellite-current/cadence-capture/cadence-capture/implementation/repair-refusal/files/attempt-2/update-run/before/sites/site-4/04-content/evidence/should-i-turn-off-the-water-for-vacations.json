@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "should-i-turn-off-the-water-for-vacations",
+  "meta_description": "No sourced rule on shutting off water for a trip. The questions that decide it for your house and who to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/should-i-turn-off-the-water-for-vacations",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "overview of your drinking water",
+      "target_url": "https://www.abcwua.org/your-drinking-water/",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"Your Drinking Water - Overview - Albuquerque Bernalillo County Water Utility Authority\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-should-i-turn-off-the-water-for-vacations"
+    },
+    {
+      "anchor_text": "downloadable water quality report in English and Spanish",
+      "target_url": "https://www.abcwua.org/your-drinking-water-download-report-english-spanish/",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"Your Drinking Water - Download Report English / Spanish - Albuquerque Bernalillo County Water Utility Authority\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-should-i-turn-off-the-water-for-vacations"
+    }
+  ],
+  "anchor_judgments_body_sha256": "3868fe6934f6a735d4689fec88537f1090057c0b0c3c8ab4590cea74186bf84c",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/should-i-turn-off-the-water-for-vacations",
+    "body_sha256": "3868fe6934f6a735d4689fec88537f1090057c0b0c3c8ab4590cea74186bf84c"
+  }
+}

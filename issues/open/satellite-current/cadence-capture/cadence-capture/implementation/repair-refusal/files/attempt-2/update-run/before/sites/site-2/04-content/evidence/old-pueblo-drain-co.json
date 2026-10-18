@@ -1,0 +1,64 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "old-pueblo-drain-co",
+  "meta_description": "A review of Old Pueblo Drain Co in Tucson based on its Google rating and listing data, with pros, cons, and questions to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/old-pueblo-drain-co",
+  "claim_bindings": [
+    {
+      "claim": "4.2 Google rating",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "264 reviews",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "water quality parameter explanation",
+      "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+      "verdict": "YES",
+      "rationale": "The anchor matches the PDF title and the sentence says only that the city publishes it.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/old-pueblo-drain-co"
+    },
+    {
+      "anchor_text": "Uniform Plumbing Code",
+      "target_url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
+      "verdict": "YES",
+      "rationale": "The anchor names the code the target page covers; the sentence offers it as background on installation rules without stating what the rules require.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/old-pueblo-drain-co"
+    },
+    {
+      "anchor_text": "how North American plumbing codes work",
+      "target_url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+      "verdict": "YES",
+      "rationale": "The anchor paraphrases the target title, Understanding North American Plumbing Codes.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/old-pueblo-drain-co"
+    }
+  ],
+  "anchor_judgments_body_sha256": "5503ea162b10be2f146720dd38ffcd7f97d4f40a592c31b6a0546552c5d61ed8",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/old-pueblo-drain-co",
+    "body_sha256": "5503ea162b10be2f146720dd38ffcd7f97d4f40a592c31b6a0546552c5d61ed8"
+  }
+}

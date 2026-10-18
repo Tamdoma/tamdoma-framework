@@ -1,0 +1,33 @@
+slug: account-access
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#185"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p15A
+  B: wA:p15B
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T23:03:23.846Z
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/site-fixture.ts: 476cb75e265ca3c9e04597b793ea697979077893
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: bc33d03a1ed0e517279765831a44b55dc3eef1c9
+  .claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts: 6824ffff7471f4852eb499fdab9ec369a9c3e926
+  .claude/skills/dev-cf-pages-deploy/test/shutdown-core.test.ts: 05b0af699061ea553c3bb57cf1815a73d3ee0e38
+  package.json: 7ea99d1ca94a862a85f14ba5ddfc83a1a01bfbd5
+frozen_cited: []

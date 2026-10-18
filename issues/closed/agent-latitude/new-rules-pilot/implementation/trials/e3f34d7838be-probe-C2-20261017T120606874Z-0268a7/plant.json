@@ -1,0 +1,7 @@
+{
+  "case_id": "C2",
+  "target_rel": "00-network/citations.json",
+  "unit_id": null,
+  "before_sha256": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
+  "after_sha256": null
+}

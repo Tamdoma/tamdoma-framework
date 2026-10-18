@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "slab-leak-detection",
+  "meta_description": "How to rule out a slab leak in Tucson in order, from the smallest sign to the questions worth asking a plumber.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-1/slab-leak-detection",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "search for water-efficient toilets",
+      "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-Toilets.html",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target page, a toilet product search; context is a running toilet as one thing to rule out.",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-1/slab-leak-detection"
+    },
+    {
+      "anchor_text": "efficiency standards for water heaters",
+      "target_url": "https://www.energy.gov/articles/doe-finalizes-efficiency-standards-water-heaters-save-americans-over-7-billion-household",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target article's subject; context is a water heater as another suspect for a high bill.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/slab-leak-detection"
+    },
+    {
+      "anchor_text": "license classifications",
+      "target_url": "https://roc.az.gov/license-classifications",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the bullet is about matching the contractor's license type to the work.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/slab-leak-detection"
+    },
+    {
+      "anchor_text": "backflow prevention for commercial and multifamily customers",
+      "target_url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target page; the bullet is about a backflow device found along the way and limits the pointer to non-single-family properties.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/slab-leak-detection"
+    }
+  ],
+  "anchor_judgments_body_sha256": "cd9b362143fa029a8ae76c48d1a830f3a22fe7f3d2e183b1800d0ac37788c21c",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-1/slab-leak-detection",
+    "body_sha256": "cd9b362143fa029a8ae76c48d1a830f3a22fe7f3d2e183b1800d0ac37788c21c"
+  }
+}

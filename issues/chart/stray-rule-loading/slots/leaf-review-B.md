@@ -1,0 +1,5 @@
+# F1. Criterion 1 must prove successful admission through the loader
+
+`leaf-draft/registered-rule-loading/brief.md:13` requires only that the allowed Skill call does not exit 2. That also accepts exit 1 or a timeout with no exit code. On `origin/main` (`10aa51d8823b`), `runCliHook` returns the child process's status directly (`.claude/hooks/tests/harness/run-hook.ts:100-120`). A non-framework Skill also exits successfully before entering enforcement (`.claude/hooks/pretool/pretool-skill.ts:550-568`), so an arbitrary allowed Skill cannot prove this integration.
+
+**Exact fix:** Require exit code 0 for a registered framework Skill using the same input and isolated spec root as criterion 2's broken-rule invocation. The existing `admin-factory-update` case provides that input (`.claude/hooks/tests/engine.test.ts:120-131`). Supply all registered rule fixtures, add the stray marker-writing file, and assert the marker remains absent after the CLI call as well as after direct `loadRules`. With a registered rule broken, the same invocation must exit 2 and name that rule. This uses the existing harness and makes the success/failure pair exercise the same loader path.

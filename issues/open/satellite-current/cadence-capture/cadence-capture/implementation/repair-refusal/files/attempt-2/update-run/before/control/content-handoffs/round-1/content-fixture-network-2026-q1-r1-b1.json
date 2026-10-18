@@ -1,0 +1,102 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-fixture-network-2026-q1-r1-b1",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/seo/satellite-network/fixture-network-2026-q1/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/fixture-network-2026-q1/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/fixture-network-2026-q1/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/fixture-network-2026-q1/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-18-content-fixture-network-2026-q1-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-1/home",
+        "unit_type": "home",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/home.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/home.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/home.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/home.md"
+      },
+      {
+        "unit_id": "site-1/hydrostatic-pressure-testing",
+        "unit_type": "service",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/hydrostatic-pressure-testing.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/hydrostatic-pressure-testing.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/hydrostatic-pressure-testing.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/hydrostatic-pressure-testing.md"
+      },
+      {
+        "unit_id": "site-1/plumbing-inspection-for-real-estate",
+        "unit_type": "service",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/plumbing-inspection-for-real-estate.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/plumbing-inspection-for-real-estate.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/plumbing-inspection-for-real-estate.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/plumbing-inspection-for-real-estate.md"
+      },
+      {
+        "unit_id": "site-1/backflow-testing-and-certification",
+        "unit_type": "service",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/backflow-testing-and-certification.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/backflow-testing-and-certification.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/backflow-testing-and-certification.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/backflow-testing-and-certification.md"
+      },
+      {
+        "unit_id": "site-1/slab-leak-detection",
+        "unit_type": "service",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/slab-leak-detection.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/slab-leak-detection.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/slab-leak-detection.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/slab-leak-detection.md"
+      },
+      {
+        "unit_id": "site-1/iron-horse",
+        "unit_type": "service_city",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/iron-horse.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/iron-horse.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/iron-horse.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/iron-horse.md"
+      },
+      {
+        "unit_id": "site-1/armory-park",
+        "unit_type": "service_city",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/armory-park.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/armory-park.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/armory-park.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/armory-park.md"
+      },
+      {
+        "unit_id": "site-1/civano",
+        "unit_type": "service_city",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/civano.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/civano.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/civano.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/civano.md"
+      }
+    ]
+  }
+}

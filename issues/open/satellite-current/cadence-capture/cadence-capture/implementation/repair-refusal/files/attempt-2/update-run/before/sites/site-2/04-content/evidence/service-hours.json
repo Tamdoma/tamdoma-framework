@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "service-hours",
+  "meta_description": "Send a question to the editors of this Tucson upkeep site through the contact form.",
+  "applied_ideas": [],
+  "session_id": "content-fixture-network-2026-q1-r1-b4",
+  "tool_use_id": "site-2/service-hours",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "tankless water heating",
+      "target_url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
+      "verdict": "YES",
+      "rationale": "The anchor matches the target article, offered as an overview to read while waiting.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/service-hours"
+    },
+    {
+      "anchor_text": "private well outreach",
+      "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html",
+      "verdict": "YES",
+      "rationale": "The anchor matches the target page topic, a federal private well outreach page, offered as optional reading.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/service-hours"
+    },
+    {
+      "anchor_text": "whole-home tankless gas water heaters",
+      "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+      "verdict": "YES",
+      "rationale": "The anchor matches the target, an ENERGY STAR listing of whole-home tankless gas water heaters.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/service-hours"
+    }
+  ],
+  "anchor_judgments_body_sha256": "b477d45f84cc697d8384f17fb06d3e1706d9fb364977ff0532c08d38be734b46",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b4",
+    "tool_use_id": "site-2/service-hours",
+    "body_sha256": "b477d45f84cc697d8384f17fb06d3e1706d9fb364977ff0532c08d38be734b46"
+  }
+}

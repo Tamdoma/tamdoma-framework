@@ -1,0 +1,38 @@
+{
+  "$schema": "composition-v1",
+  "page": "/contact/",
+  "pageType": "CUSTOM",
+  "title": "Fixture Contact",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero",
+      "content_source": "hero"
+    },
+    {
+      "order": 2,
+      "component": "comp-section-form",
+      "content_source": "form",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "form",
+        "sources": [
+          "form"
+        ],
+        "component": "comp-section-form",
+        "props": {
+          "heading": {
+            "ref": "form"
+          },
+          "action": {
+            "literal": "https://submit-form.com/DflCxYxDi"
+          },
+          "submitLabel": {
+            "literal": "Send"
+          }
+        },
+        "shown": []
+      }
+    }
+  ]
+}

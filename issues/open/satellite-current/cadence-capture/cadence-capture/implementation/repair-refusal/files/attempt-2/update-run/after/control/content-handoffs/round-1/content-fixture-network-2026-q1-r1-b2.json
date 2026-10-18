@@ -1,0 +1,75 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-fixture-network-2026-q1-r1-b2",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 2,
+    "manifest_path": "/seo/satellite-network/fixture-network-2026-q1/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/fixture-network-2026-q1/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/fixture-network-2026-q1/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/fixture-network-2026-q1/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-18-content-fixture-network-2026-q1-r1-b2.md"
+  },
+  "work": {
+    "batchId": "b2",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-1/establishment-date",
+        "unit_type": "about",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/establishment-date.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/establishment-date.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/establishment-date.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/establishment-date.md"
+      },
+      {
+        "unit_id": "site-1/our-service-areas",
+        "unit_type": "contact",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/our-service-areas.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/our-service-areas.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/our-service-areas.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/our-service-areas.md"
+      },
+      {
+        "unit_id": "site-1/signs-of-a-hidden-water-leak",
+        "unit_type": "blog_post",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/signs-of-a-hidden-water-leak.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/signs-of-a-hidden-water-leak.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/signs-of-a-hidden-water-leak.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/signs-of-a-hidden-water-leak.md"
+      },
+      {
+        "unit_id": "site-1/symptoms-of-a-clogged-drain-vent-pipe",
+        "unit_type": "blog_post",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/symptoms-of-a-clogged-drain-vent-pipe.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/symptoms-of-a-clogged-drain-vent-pipe.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/symptoms-of-a-clogged-drain-vent-pipe.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/symptoms-of-a-clogged-drain-vent-pipe.md"
+      },
+      {
+        "unit_id": "site-1/thank-you",
+        "unit_type": "thank_you",
+        "group": "site-1",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/thank-you.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/briefs/thank-you.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-1/04-content/evidence/thank-you.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-1/04-content/pages/thank-you.md"
+      }
+    ]
+  }
+}

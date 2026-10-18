@@ -1,0 +1,40 @@
+slug: new-rules-pilot
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - block-ledger
+  - pilot-trials
+  - outcome-delivery
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tH1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p118
+  B: wA:p119
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T17:38:03.516Z
+frozen:
+  .claude/hooks/tests/apply-change-routes.test.ts: 6dfb43314fa7934a5f56b090cdb33c2084c2db43
+  .claude/hooks/tests/failure-path-close.test.ts: bf563f4db5003c3ba48e5bfe2afa2148b19a2bd0
+  .claude/hooks/tests/handoff-resolver.test.ts: 9f012921dc8165055b50021541a208ec7bc4a3c8
+  .claude/hooks/tests/thin-admission.test.ts: 68916108c026d3bbcc05c33fcf32747e8015cbc6
+  .claude/hooks/tests/validate-handoff-schema-landing.test.ts: dd9e8109e925a5cda108a4b4b35e90ac093d85b7
+  .claude/hooks/tests/validate-handoff-schema-variant-inputs.test.ts: 72b33caa929d86d9e236019a5f44ffefd0dd12a3
+  .claude/hooks/tests/validate-handoff-schema.test.ts: e1364ebdcf06c77583f5c70f61167025792fda29
+  .claude/skills/arch-plan-satellite-network/test/artifact-contracts.test.ts: d6500f0134d840fc6e6c32a7bfb6d27163ecc974
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: ab34bf8dcb9c03edef6b19ab972902a69effe5dc
+  .claude/skills/write-satellite-content/test/expected-work.test.ts: 4eb13b405f0b4a65bf6089608704d28634658117
+frozen_cited: []

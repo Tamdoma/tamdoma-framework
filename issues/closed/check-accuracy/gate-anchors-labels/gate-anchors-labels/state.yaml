@@ -1,0 +1,64 @@
+slug: gate-anchors-labels
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#278"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tH0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p13T
+  B: wA:p13V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:14:41.181Z
+frozen:
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-anchors-labels/case.json: 73fdd73831033986be62051802cc8322b3735fcb
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-anchors-labels/component-map.json: 042f2b74ee5970eeaca135375164ff2f4a35aef1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-anchors-labels/composition.json: 09aebf414ea4ace1e0fb5bcb67aa16674b00e6c7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-anchors-labels/mockup/landing-page.html: 6a9e9389138415802cb871938b16df253ffe6adc
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-anchors-labels/writer/landing-page.md: 7aeb286f0867c135dedf202d16569eb31cc81f27
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-bridge/case.json: d03c94d795e0a1eab49e6ce2b54c6ae313b178ac
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-bridge/component-map.json: 042f2b74ee5970eeaca135375164ff2f4a35aef1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-bridge/composition.json: 09aebf414ea4ace1e0fb5bcb67aa16674b00e6c7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-bridge/mockup/landing-page.html: 6a9e9389138415802cb871938b16df253ffe6adc
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-bridge/writer/landing-page.md: b82fa84b65c3fbfe3c810290a158905be1248c3b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-heading/case.json: 9505b3ef2c0c6aa05b0f5caaa54fbe527887e420
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-heading/component-map.json: 042f2b74ee5970eeaca135375164ff2f4a35aef1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-heading/composition.json: 09aebf414ea4ace1e0fb5bcb67aa16674b00e6c7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-heading/mockup/landing-page.html: 6a9e9389138415802cb871938b16df253ffe6adc
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-heading/writer/landing-page.md: 97d23ebb4b6f44ac83bd51eb12f2f24adffd4166
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-note/case.json: 81adab17ae8628ebe80d689b83b8de4bbd90e5fe
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-note/component-map.json: 042f2b74ee5970eeaca135375164ff2f4a35aef1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-note/composition.json: 09aebf414ea4ace1e0fb5bcb67aa16674b00e6c7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-note/mockup/landing-page.html: 6a9e9389138415802cb871938b16df253ffe6adc
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-dropped-note/writer/landing-page.md: a2a030b2fa6b4a49cf51bd54408e664ac0d66a64
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-missing-anchor/case.json: ff14ab82ba810ceaa24c3bf9a972a801c1031e4f
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-missing-anchor/component-map.json: 042f2b74ee5970eeaca135375164ff2f4a35aef1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-missing-anchor/composition.json: 09aebf414ea4ace1e0fb5bcb67aa16674b00e6c7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-missing-anchor/mockup/landing-page.html: 8f8c02fac32a537cbc4e37e859e891b1fd8ea4c4
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/landing-missing-anchor/writer/landing-page.md: 7aeb286f0867c135dedf202d16569eb31cc81f27
+  .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js: 285ad337fc8ba395e39e964a38eb5ce5778b3af3
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/component-map.json: c796b151a7f8f55ad0c3dd5e373f5834f32db15f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/components/comp-section-content.astro: 4e91c4370402acc7bcda009592427ce231f3a7bc
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/composition.json: b8a8bbf297e4705e32e1ba277c7c85aa5894372b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/data/page.json: f1c1f0166d354f2adff9e25392819db756c5c56d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/fixture.json: 5a27b288d2e95381845d71e1f7d7b4a62c326f77
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/ia.md: 02c689cdb81bfb41a8e298e4e0e30dbd0cf15ebb
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/log.md: cf33f6d5ab54ac10191ba56d13114a973bbf2e3e
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/manifest.yaml: b5b12a288e7c6fe05bbfd2955b26a9e4b1f6a962
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/writer-manifest.yaml: ae1de0c82e9de02f497f85e42cf30b40b1cdd7f7
+  .claude/skills/dev-build-astro/test/check-extracted-entries/landing-labels/writer/landing.md: bf9708814037c09961d3900594f5356fa00a6173
+frozen_cited: []

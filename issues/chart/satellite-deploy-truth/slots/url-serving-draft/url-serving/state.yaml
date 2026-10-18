@@ -1,0 +1,8 @@
+slug: url-serving
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: [account-access]
+sources:
+  - 'Tamdoma/tamdoma-framework#193'

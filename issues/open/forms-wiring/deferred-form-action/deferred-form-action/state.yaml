@@ -1,0 +1,64 @@
+slug: deferred-form-action
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - forms-capture-cases
+sources:
+  - "Tamdoma/tamdoma-framework#248"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tKW
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p17J
+  B: wA:p17K
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T04:40:59.559Z
+frozen:
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-deferred-ok/case.json: db59dbd02833c71132893bfec2c5a7bd04a16af2
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-deferred-ok/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-deferred-ok/composition.json: a82c5b376d70e72b4c5719f1e14f83d39817fc6e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-deferred-ok/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-final-declaration/case.json: 6a46612ba43044cf61cb0367922f8ca71f0862dc
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-final-declaration/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-final-declaration/composition.json: a82c5b376d70e72b4c5719f1e14f83d39817fc6e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-final-declaration/forms.yaml: 651a43c08bcf8bd98e55c6b3d817188fe15fdbda
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-final-declaration/intake/formspark.yaml: 2c848ced63f07a92e43572d3a223c119cd2ccf2a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-final-declaration/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-link-href/case.json: 35825871bd8bad2475f5a00250d0e0ec0def6f0e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-link-href/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-link-href/composition.json: 71861917aec9b852dcbe283cb14aaf1e52148510
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-link-href/writer/contact.md: 29af49973372c24190393fddf17ee9a15c5d5174
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-link-href/writer/page1.md: da6229219013806dcc89c368f7a3643c8c5bc8c1
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-missing-submit/case.json: 563e5317ec01812c223e61abc3dda3ab463a7d9c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-missing-submit/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-missing-submit/composition.json: caccf06096cae2e66061a313458deecb658af754
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-missing-submit/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-provenance-ok/case.json: 61d8c52efcdc919396b4ead68ebc8696ce8095a7
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-provenance-ok/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-provenance-ok/composition.json: a82c5b376d70e72b4c5719f1e14f83d39817fc6e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-provenance-ok/forms.yaml: 1d87b9c3061f10fc2d1f8d598ef3ed58a901eb32
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-provenance-ok/intake/formspark.yaml: 2c848ced63f07a92e43572d3a223c119cd2ccf2a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-provenance-ok/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unknown-provider/case.json: 051080da637868b0dc595afa550b99ce97c8eb8b
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unknown-provider/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unknown-provider/composition.json: a690ce0f0538e49bd66dfc1479752efbf4023c00
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unknown-provider/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unready-receipt/case.json: 8b1865f4c1f341fc187b302853248fb8605d0145
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unready-receipt/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unready-receipt/composition.json: a82c5b376d70e72b4c5719f1e14f83d39817fc6e
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unready-receipt/forms.yaml: 1d87b9c3061f10fc2d1f8d598ef3ed58a901eb32
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unready-receipt/intake/formspark.yaml: e09e10e6eabb202d08d1140abaa0106f223c43a4
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/marker-unready-receipt/writer/page1.md: 32865b3af63ae4bd8f5f0584361c3cb4ade94b38
+frozen_cited: []

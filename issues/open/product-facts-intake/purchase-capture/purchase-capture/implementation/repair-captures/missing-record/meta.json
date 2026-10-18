@@ -1,0 +1,49 @@
+{
+  "case": "ecommerce",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --records missing-record --prep-only",
+  "source_revision": "0cc83248a47e081496346c5ad1ae5ec467304f64",
+  "recorded_at": "2026-10-18T08:32:41.951Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "granite-run-supply",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 168541,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-prep-001.json",
+      "session_id": "5c9853f2-c434-4ab4-a630-15f782c1847c",
+      "wall_ms": 168215,
+      "total_cost_usd": 0.7559608999999999,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 34,
+          "outputTokens": 23996,
+          "cacheReadInputTokens": 1414484,
+          "cacheCreationInputTokens": 137126,
+          "webSearchRequests": 0,
+          "costUSD": 0.7559608999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 10183,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    }
+  ]
+}

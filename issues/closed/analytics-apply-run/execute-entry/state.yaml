@@ -1,0 +1,30 @@
+slug: execute-entry
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#179"
+  - "Tamdoma/tamdoma-framework#180"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tH3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11C
+  B: wA:p11D
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T16:11:45.886Z
+frozen:
+  .claude/hooks/tests/analytics-config-contracts.test.ts: 0fa4a676cea02f692ce86820cc70687281b2f106
+frozen_cited: []

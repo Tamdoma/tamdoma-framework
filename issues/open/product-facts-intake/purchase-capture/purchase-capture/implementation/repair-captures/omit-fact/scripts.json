@@ -1,0 +1,50 @@
+[
+  {
+    "label": "batch-lane create",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "create",
+      "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml",
+      "/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/_batch-assignments.yaml",
+      "/.spec/workspaces/website/orchestrator/handoffs",
+      "ecommerce-writing",
+      "1",
+      "/.temp/ecommerce-inputs/writer-objective.md",
+      "/.spec/workspaces/website/logs/writing/write-batch",
+      "content-writing",
+      "write-batch"
+    ],
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json 4\n"
+  },
+  {
+    "label": "batch-lane sync",
+    "argv": [
+      ".claude/skills/_shared/scripts/batch-lane.ts",
+      "sync",
+      "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml"
+    ],
+    "stdout": "4 complete\n"
+  },
+  {
+    "label": "check-review-edit record",
+    "argv": [
+      ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
+      "record",
+      "website",
+      "/var/tmp/akr-1000/6855/909647cf/run-wjEFO8/website-writing-brief-NoQzoL/ecommerce-sonnet-5-5-high/consumer/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply",
+      "/var/tmp/akr-1000/6855/909647cf/run-wjEFO8/website-writing-brief-NoQzoL/ecommerce-sonnet-5-5-high/consumer/.temp/review-ecommerce.before.json"
+    ],
+    "stdout": ""
+  },
+  {
+    "label": "check-review-edit check",
+    "argv": [
+      ".claude/skills/write-review-copy/scripts/check-review-edit.ts",
+      "check",
+      "website",
+      "/var/tmp/akr-1000/6855/909647cf/run-wjEFO8/website-writing-brief-NoQzoL/ecommerce-sonnet-5-5-high/consumer/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply",
+      "/var/tmp/akr-1000/6855/909647cf/run-wjEFO8/website-writing-brief-NoQzoL/ecommerce-sonnet-5-5-high/consumer/.temp/review-ecommerce.before.json"
+    ],
+    "stdout": ""
+  }
+]

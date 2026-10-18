@@ -1,0 +1,20 @@
+# Brief: media-range-live
+
+## What
+- A live proof script under `.claude/skills/dev-cf-workers-deploy/test/live/` deploys the merged media-range kit to one disposable Worker `probe-<YYYYMMDD>-mediarange-<n>` on tamdoma-primary with the Workers Wrangler pin, serving the committed fixture `.claude/hooks/tests/fixtures/mockup-video/delivery/assets/videos/tour/intro-clip-f91f0815.mp4` (624,577 bytes) at a nested path and two HTML pages. It runs four configurations in one pass: assets-only baseline (no `main`), review on (the review wrapper, `run_worker_first: true`), review off (the kit media entry with the pattern constant), and an upload-site config with its combined list. (A,B)
+- In each configuration every request case (bounded, open-ended, suffix, unsatisfiable, HEAD, no Range, from media-range criteria 1-2) reads its own untouched copy of the fixture path once, then repeats warm. Readiness polls only a separate deployment-specific sentinel, never a case path. It records status, `Content-Range`, byte count, byte equality with the fixture slice, HEAD's empty body and `cf-cache-status`. (A; B F1)
+- A probe entry inside the live harness delegates to the unchanged kit entry and the real ASSETS binding. It adds an `x-probe-worker` marker to every response that traverses the Worker, without changing status or body, and records the ordered cache headers of every ASSETS fetch the kit makes. The report records the delegated kit revision. (A; B F1, F2)
+- The upload configuration is media-routing only: the unchanged upload entry, its settings, ASSETS binding and exact combined Worker-first list, with R2 and rate-limit bindings omitted. It sends only media and HTML requests. It proves upload-entry media routing, not upload storage. (A; B F3)
+- It runs the merged deploy-phase media-range checker against the live review-off Worker, and once against a planted Worker (the fifth version of the same script) that returns the full 200 for Range, which must fail with the checker's named code. (A)
+- The pass deletes every Worker it created on success and on failure, then reads each script back with an authenticated GET and requires 404 code 10007. Created script names and versions go into the leaf's implementation report. (operator G3b)
+
+## Why
+#266: deployed Workers static assets ignore Range for MP4 (G3, fork Proof records), so iOS seeking breaks. media-range proves the handler locally. Production routing of the pattern list, cold-cache behavior and the deploy checker against a real edge are only provable live.
+
+## Done-criteria
+1. Baseline: the assets-only configuration answers every Range with the full 200 and no `Content-Range` on first and repeat requests, as recorded in G3. A 206 is recorded and the remaining criteria still run.
+2. Review on, review off and upload configurations each answer the bounded, open-ended and suffix ranges with 206, the exact fixture bytes and matching `Content-Range`, on first and repeat requests. `bytes=99999999-` returns 416 with `bytes */624577`. No Range returns the full 200 with `Accept-Ranges: bytes`. HEAD returns the headers with an empty body.
+3. Routing: the marker is on nested media in every Worker configuration, on HTML in review on (positive control), and absent from both HTML pages in review off and upload.
+4. Cold coverage: the report separates first-request results from observed cache states, using the recorded ASSETS fetch headers. Cold is claimed only where the first ASSETS fetch of a case shows MISS. If no MISS is observed, the report states cold coverage unproven and criterion 4 is not passed. `cf-cache-status` is probabilistic (https://developers.cloudflare.com/workers/static-assets/headers/#default-headers), a recorded limit.
+5. The deploy checker, run after the request cases because it starts with a full GET, passes on the live review-off Worker and fails with its named code on the planted 200-for-Range version.
+6. After the pass no `probe-` Worker it created exists: each authenticated script read returns 404 code 10007, recorded in the report.

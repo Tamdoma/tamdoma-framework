@@ -1,0 +1,8 @@
+slug: dilutor-fit
+phase: plan.synthesis
+created: '2026-10-17'
+repo: framework
+debate: 'no'
+blocked-by: [page-draw-preview, replay-cases]
+sources:
+  - 'Tamdoma/tamdoma-framework#292'

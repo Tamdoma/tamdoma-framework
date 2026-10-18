@@ -1,0 +1,34 @@
+slug: font-variables
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#265"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJ4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p142
+  B: wA:p143
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:44:41.549Z
+frozen:
+  .claude/skills/_shared/scripts/check-font-delivery.ts: b6e352350a6ab8b8a6c67e84679a9caed67be722
+  .claude/skills/_shared/scripts/fixtures/font-delivery/synthetic-custom-prop-stale-inactive/variant-x.html: 993a4e3144100036de765bc8d33ce0261f3faa8a
+  .claude/skills/_shared/scripts/fixtures/font-delivery/synthetic-var-generic-only/variant-x.html: 1399885ddc4c5b72b040974dec8154ef99ae721c
+  .claude/skills/_shared/scripts/fixtures/font-delivery/synthetic-var-nested-fallback/variant-x.html: 52136b6abff30d752f5fc9531a2e6f86af8e0572
+  .claude/skills/_shared/scripts/fixtures/font-delivery/synthetic-var-undeclared-fallback/variant-x.html: 1653342958ea8d83bab9378f702a80c324a00125
+  .claude/skills/_shared/scripts/fixtures/font-delivery/synthetic-var-undeclared-no-fallback/variant-x.html: 371aa33727ce5bd7d3fbfa094c6c60f4d3b62bea
+frozen_cited: []

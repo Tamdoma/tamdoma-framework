@@ -1,0 +1,171 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:9c9ba2302a73a9f65f1599aee76191887080e00f62e6f519eb83c59e4a52b5b9"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-d52f8f920cbfb357
+  project: Sharp Porch Sewer Review
+  scale: single
+  theme_mode: dark
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#fdf0de'
+        '200': '#fae1bc'
+        '300': '#f7cb8c'
+        '400': '#f3b153'
+        '50': '#fef8f1'
+        '500': '#ef971a'
+        '600': '#d2810e'
+        '700': '#ac6a0c'
+        '800': '#865209'
+        '900': '#603b06'
+        '950': '#392304'
+      primary:
+        '100': '#e2f8f4'
+        '200': '#c5f2e9'
+        '300': '#9ce8da'
+        '400': '#6adcc7'
+        '50': '#f3fcfa'
+        '500': '#38d1b4'
+        '600': '#2ab69c'
+        '700': '#239580'
+        '800': '#1b7463'
+        '900': '#135347'
+        '950': '#0c322b'
+      secondary:
+        '100': '#edf7e3'
+        '200': '#daf0c7'
+        '300': '#c0e49f'
+        '400': '#a1d76f'
+        '50': '#f7fcf3'
+        '500': '#81ca3f'
+        '600': '#6db031'
+        '700': '#599028'
+        '800': '#46701f'
+        '900': '#325016'
+        '950': '#1e300d'
+    neutral:
+      '100': '#ecf0eb'
+      '200': '#d9e0d6'
+      '300': '#becab9'
+      '400': '#9eb097'
+      '50': '#f7f8f6'
+      '500': '#7e9574'
+      '600': '#6a8061'
+      '700': '#57684f'
+      '800': '#43513e'
+      '900': '#303a2c'
+      '950': '#1d231a'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#f1f3f0'
+        subtle: '#f9faf9'
+      brand:
+        accent: '#fcead1'
+        accentHover: '#f8d199'
+        onAccent: '#32292b'
+      surface:
+        base: '#161815'
+        card: '#20231f'
+        elevated: '#2a2e29'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#d2c9d9'
+        muted: '#fdfcfc'
+        primary: '#dfd5d6'
+        secondary: '#efeaeb'
+    light:
+      border:
+        default: '#6a7c62'
+        subtle: '#66785f'
+      brand:
+        accent: '#7d4d08'
+        accentHover: '#5b3806'
+        onAccent: '#eeebeb'
+      surface:
+        base: '#f6f7f6'
+        card: '#fbfbfb'
+        elevated: '#ffffff'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#3b2f43'
+        muted: '#7e6064'
+        primary: '#4e3b3e'
+        secondary: '#684f52'

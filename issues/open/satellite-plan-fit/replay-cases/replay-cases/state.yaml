@@ -1,0 +1,32 @@
+slug: replay-cases
+phase: implement
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since:
+  A: 2026-10-18T12:54:09.402Z
+busy_notified:
+  A: 2026-10-18T14:13:03.145Z
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tKV
+worktree: /home/ivan/.akrogon/worktrees/framework/replay-cases
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p17G
+  B: wA:p17H
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-replay-cases--/2026-10-18T09-38-23-342Z_01a14e60-67ee-7761-92d2-cddb568b1535.jsonl
+prompted_at:
+  A: 2026-10-18T12:54:09.403Z
+delivery_error: {}
+frozen:
+  .claude/hooks/tests/satellite-live-replay-cases.test.ts: ad5828f6cb860968dca307ec390eec754a5a4752
+frozen_cited: []

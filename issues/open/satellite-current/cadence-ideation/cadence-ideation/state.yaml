@@ -1,0 +1,8 @@
+slug: cadence-ideation
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: [cadence-inputs, cadence-capture]
+sources:
+  - 'Tamdoma/tamdoma-framework#188'

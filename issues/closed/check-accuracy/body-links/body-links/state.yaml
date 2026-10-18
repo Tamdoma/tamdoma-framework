@@ -1,0 +1,32 @@
+slug: body-links
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#289"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14E
+  B: wA:p14F
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:04:03.872Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: eda0e77d353394a1c12d104a37f01a5761d30bcb
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 1b7365656b812e464f9c899d59afd25e2fe4619a
+frozen_cited:
+  - ".claude/skills/write-satellite-content/test/assemble-page.test.ts brief criteria 1 and 2: real assembly on a parenthesized dilutor URL reds today with dilutor_link_missing on the truncated target; removed/retargeted variants stay red."
+  - ".claude/skills/write-satellite-content/test/content-weaver-contract.test.ts brief criteria 3 and 4: bodyLinks image/footer/order asserts plus recorded-writer golden links and the recording replay as the keep-equal guard."

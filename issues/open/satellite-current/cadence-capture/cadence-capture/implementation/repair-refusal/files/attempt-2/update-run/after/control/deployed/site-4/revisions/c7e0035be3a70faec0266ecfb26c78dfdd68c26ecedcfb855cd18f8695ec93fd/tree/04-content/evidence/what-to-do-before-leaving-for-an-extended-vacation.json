@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "what-to-do-before-leaving-for-an-extended-vacation",
+  "meta_description": "No sourced pre-vacation plumbing checklist here. Questions to settle before you leave and how to keep a quote itemized.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/what-to-do-before-leaving-for-an-extended-vacation",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Is a Heat Pump Water Heater Right for Your Home? from ENERGY STAR",
+      "target_url": "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"Is a Heat Pump Water Heater Right for Your Home? | ENERGY STAR\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-to-do-before-leaving-for-an-extended-vacation"
+    },
+    {
+      "anchor_text": "notice of transfer and inspection for onsite wastewater",
+      "target_url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-to-do-before-leaving-for-an-extended-vacation"
+    },
+    {
+      "anchor_text": "conservation rebates from Metro Water",
+      "target_url": "https://metrowater.com/conservation/conservation-rebates/",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"Conservation Rebates - Metro Water\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-to-do-before-leaving-for-an-extended-vacation"
+    }
+  ],
+  "anchor_judgments_body_sha256": "eecf59e8368c770a8d6f9a6712b3b0d881632a3801c92076b596ae512514b4ba",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/what-to-do-before-leaving-for-an-extended-vacation",
+    "body_sha256": "eecf59e8368c770a8d6f9a6712b3b0d881632a3801c92076b596ae512514b4ba"
+  }
+}

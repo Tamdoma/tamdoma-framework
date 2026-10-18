@@ -1,0 +1,3 @@
+# Slot B: rebuttal, emdash-live-adoption
+
+Read `issues/chart/emdash-live-adoption/slots/forks-merged.md` and `forks-map-A.md`. Reply with disagreements only, each with path:line evidence. Specifically A's Q4 pick (keep the post-cutover marker check unchanged), and whether preflight-transition really needs nothing from launch-inputs (`issues/open/emdash-launch/launch-inputs/launch-inputs/brief.md`), and whether anything in the convert or launch phases reads `runtime: emdash` between preflight and prep. Write to `issues/chart/emdash-live-adoption/slots/forks-rebuttal-B.md`. Read-only. No `.env*`, skip `.spec/orchestrator`.

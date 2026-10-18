@@ -1,0 +1,1736 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-3",
+  "placed_dilutor_urls": [
+    {
+      "site_id": "site-3",
+      "page_slug": "home",
+      "url": "https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "home",
+      "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "home",
+      "url": "https://www.epa.gov/privatewells/protect-your-homes-water",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "home",
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/2015_het_commercial_toilet_rebate.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "drain-and-sewer-care-hub",
+      "url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "drain-and-sewer-care-hub",
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow_prevention_brochure_101811.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "drain-and-sewer-care-hub",
+      "url": "https://codes.iapmo.org/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "drain-and-sewer-care-hub",
+      "url": "https://map-testing.com/watersense/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "water-heaters-hub-extra-0",
+      "url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "water-heaters-hub-extra-0",
+      "url": "https://www.pima.gov/1766/Wastewater-Reclamation",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "emergency-leak-response-hub",
+      "url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "emergency-leak-response-hub",
+      "url": "https://extension.arizona.edu/pubs/managing-your-household-septic-system",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "emergency-leak-response-hub",
+      "url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "emergency-leak-response-hub",
+      "url": "https://en.wikipedia.org/wiki/Plumbing_code",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "water-heater-upkeep-hub",
+      "url": "https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "water-heater-upkeep-hub",
+      "url": "https://www.abcwua.org/conservation-rebates-workshops/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "water-heater-upkeep-hub",
+      "url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "water-heater-upkeep-hub",
+      "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "choosing-a-safer-drain-cleaner",
+      "url": "https://iapmo.org/codes-standards-development/code-development",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "choosing-a-safer-drain-cleaner",
+      "url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "choosing-a-safer-drain-cleaner",
+      "url": "https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "documenting-damage-for-insurance",
+      "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "documenting-damage-for-insurance",
+      "url": "https://www.phccweb.org/news-topic/codes-standards/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "documenting-damage-for-insurance",
+      "url": "https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "documenting-damage-for-insurance",
+      "url": "https://www.pima.gov/1076/Sewer-Connection-Permits",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "calibrating-a-heater-thermostat",
+      "url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "calibrating-a-heater-thermostat",
+      "url": "https://www.cabq.gov/planning/building-safety-division",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "calibrating-a-heater-thermostat",
+      "url": "https://www.abcwua.org/conservation-rebates-rebates/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "calibrating-a-heater-thermostat",
+      "url": "https://roc.az.gov/before-hire",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "finding-the-main-shutoff-fast",
+      "url": "https://www.abcwua.org/conservation-rebates-cpr/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "finding-the-main-shutoff-fast",
+      "url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "reading-a-main-cleanout-cap",
+      "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "reading-a-main-cleanout-cap",
+      "url": "https://blog.ansi.org/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "reading-a-main-cleanout-cap",
+      "url": "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "drying-out-a-soaked-cabinet",
+      "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "drying-out-a-soaked-cabinet",
+      "url": "https://codes.iccsafe.org/content/Ipc2018",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "flushing-sediment-from-a-tank",
+      "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "flushing-sediment-from-a-tank",
+      "url": "https://www.pima.gov/992/Building-Site-Development",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "patching-a-pinhole-until-repair",
+      "url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "patching-a-pinhole-until-repair",
+      "url": "https://www.epa.gov/watersense/about-watersense",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "patching-a-pinhole-until-repair",
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow-ordinance.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "patching-a-pinhole-until-repair",
+      "url": "https://www.env.nm.gov/septic/apply-for-a-permit/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "removing-hair-from-a-shower-trap",
+      "url": "https://www.cdc.gov/control-legionella/php/wmp/wmp-steps.html",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "removing-hair-from-a-shower-trap",
+      "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "removing-hair-from-a-shower-trap",
+      "url": "https://pubs.nmsu.edu/_m/M113.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "removing-hair-from-a-shower-trap",
+      "url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "replacing-a-worn-anode-rod",
+      "url": "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "replacing-a-worn-anode-rod",
+      "url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "replacing-a-worn-anode-rod",
+      "url": "https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "replacing-a-worn-anode-rod",
+      "url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "testing-the-pressure-relief-valve",
+      "url": "https://wrrc.arizona.edu/grey-water-as-resource",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "testing-the-pressure-relief-valve",
+      "url": "https://www.epa.gov/watersense/showerheads",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "testing-the-pressure-relief-valve",
+      "url": "https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "testing-the-pressure-relief-valve",
+      "url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "setting-a-safe-heater-temperature",
+      "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "setting-a-safe-heater-temperature",
+      "url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "setting-a-safe-heater-temperature",
+      "url": "https://extension.arizona.edu/sites/default/files/2024-09/az1258-2018_Antibacterial%20Products%20in%20Septic%20Systems.pdf",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "setting-a-safe-heater-temperature",
+      "url": "https://www.epa.gov/watersense/fix-leak-week",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "mission-vision-and-values",
+      "url": "https://www.env.nm.gov/septic/approved-products/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "mission-vision-and-values",
+      "url": "https://roc.az.gov/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "mission-vision-and-values",
+      "url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "service-area-map",
+      "url": "https://www.env.nm.gov/septic/information-for-homeowners/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "service-area-map",
+      "url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "service-area-map",
+      "url": "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "thank-you",
+      "url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "thank-you",
+      "url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "thank-you",
+      "url": "https://www.epa.gov/watersense/data-and-information-used-watersense",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    },
+    {
+      "site_id": "site-3",
+      "page_slug": "thank-you",
+      "url": "https://www.srca.nm.gov/parts/title14/14.006.0004.html",
+      "iso_timestamp": "2026-10-18T14:22:49.448Z"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b6",
+        "tool_use_id": "home",
+        "body_sha256": "fa8c9128b4863257ea946525c8a680726e01ace309f316910bf99bd8ae035618"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "CDC toolkit for developing a Legionella water management program",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "guide to water quality and uses",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "protect your home's water",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/privatewells/protect-your-homes-water",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tucson Water toilet rebate document",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/2015_het_commercial_toilet_rebate.pdf",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "fa8c9128b4863257ea946525c8a680726e01ace309f316910bf99bd8ae035618",
+      "anchor_judgments": [
+        {
+          "anchor_text": "CDC toolkit for developing a Legionella water management program",
+          "target_url": "https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "home",
+          "rationale": "The anchor names the linked page, titled: Toolkit: Developing a Legionella Water Management Program | Control Legionella | CDC."
+        },
+        {
+          "anchor_text": "guide to water quality and uses",
+          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "home",
+          "rationale": "The anchor names the linked page, titled: AN ARIZONA GUIDE TO WATER QUALITy AND USES."
+        },
+        {
+          "anchor_text": "protect your home's water",
+          "target_url": "https://www.epa.gov/privatewells/protect-your-homes-water",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "home",
+          "rationale": "The anchor names the linked page, titled: Protect Your Home's Water | US EPA."
+        },
+        {
+          "anchor_text": "Tucson Water toilet rebate document",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/2015_het_commercial_toilet_rebate.pdf",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "home",
+          "rationale": "The anchor names the linked page, titled: Replace Your Toilet Today Tucson Water offers a toilet rebate."
+        }
+      ]
+    },
+    {
+      "slug": "drain-and-sewer-care-hub",
+      "kind": "topic_hub",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b6",
+        "tool_use_id": "drain-and-sewer-care-hub",
+        "body_sha256": "7a72ab3552adac9dd96b4deb7d7fe9e1edca4959143c7d5378677b8b4ca2a547"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "private well water testing program",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Tucson Water backflow prevention brochure",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow_prevention_brochure_101811.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "IAPMO codes site",
+          "anchor_type": "dilutor",
+          "target_url": "https://codes.iapmo.org/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "WaterSense listings at MaP Toilet Testing",
+          "anchor_type": "dilutor",
+          "target_url": "https://map-testing.com/watersense/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "7a72ab3552adac9dd96b4deb7d7fe9e1edca4959143c7d5378677b8b4ca2a547",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Tucson Water backflow prevention brochure",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow_prevention_brochure_101811.pdf",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "drain-and-sewer-care-hub",
+          "rationale": "The anchor names the linked page, titled: Tucson Water Backflow Prevention."
+        },
+        {
+          "anchor_text": "private well water testing program",
+          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "drain-and-sewer-care-hub",
+          "rationale": "The anchor names the linked page, titled: Private Well Water Testing Program | Environmental Health Practice | CDC."
+        },
+        {
+          "anchor_text": "IAPMO codes site",
+          "target_url": "https://codes.iapmo.org/",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "drain-and-sewer-care-hub",
+          "rationale": "The anchor names the linked page, titled: IAPMO Codes."
+        },
+        {
+          "anchor_text": "WaterSense listings at MaP Toilet Testing",
+          "target_url": "https://map-testing.com/watersense/",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "drain-and-sewer-care-hub",
+          "rationale": "The anchor names the linked page, titled: WaterSense | MaP Toilet Testing."
+        }
+      ]
+    },
+    {
+      "slug": "water-heaters-hub-extra-0",
+      "kind": "topic_hub",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b6",
+        "tool_use_id": "water-heaters-hub-extra-0",
+        "body_sha256": "78c13e15e475d35c7b82af4f976e1cbf50400769a5c4b337043108d5f2673ab4"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "City of Albuquerque building safety resource page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Pima County wastewater reclamation page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.pima.gov/1766/Wastewater-Reclamation",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "78c13e15e475d35c7b82af4f976e1cbf50400769a5c4b337043108d5f2673ab4",
+      "anchor_judgments": [
+        {
+          "anchor_text": "City of Albuquerque building safety resource page",
+          "target_url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "water-heaters-hub-extra-0",
+          "rationale": "The anchor names the linked page, titled: Building Safety Resource Page — City of Albuquerque."
+        },
+        {
+          "anchor_text": "Pima County wastewater reclamation page",
+          "target_url": "https://www.pima.gov/1766/Wastewater-Reclamation",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "water-heaters-hub-extra-0",
+          "rationale": "The anchor names the linked page, titled: Wastewater Reclamation | Pima County, AZ."
+        }
+      ]
+    },
+    {
+      "slug": "emergency-leak-response-hub",
+      "kind": "topic_hub",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b6",
+        "tool_use_id": "emergency-leak-response-hub",
+        "body_sha256": "d699ec23f9006218ae4d36ea762323a4ba871ca50a9745ebab2953a243c86594"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "International Plumbing Code",
+          "anchor_type": "dilutor",
+          "target_url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "University of Arizona guide to managing a household septic system",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/pubs/managing-your-household-septic-system",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "New Mexico Office of the State Engineer water conservation guide",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "plumbing code",
+          "anchor_type": "dilutor",
+          "target_url": "https://en.wikipedia.org/wiki/Plumbing_code",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d699ec23f9006218ae4d36ea762323a4ba871ca50a9745ebab2953a243c86594",
+      "anchor_judgments": [
+        {
+          "anchor_text": "International Plumbing Code",
+          "target_url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "emergency-leak-response-hub",
+          "rationale": "The anchor names the linked page, titled: International Plumbing Code."
+        },
+        {
+          "anchor_text": "plumbing code",
+          "target_url": "https://en.wikipedia.org/wiki/Plumbing_code",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "emergency-leak-response-hub",
+          "rationale": "The anchor names the linked page, titled: Plumbing code."
+        },
+        {
+          "anchor_text": "University of Arizona guide to managing a household septic system",
+          "target_url": "https://extension.arizona.edu/pubs/managing-your-household-septic-system",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "emergency-leak-response-hub",
+          "rationale": "The anchor names the linked page, titled: Managing Your Household Septic System | Cooperative Extension | The University of Arizona."
+        },
+        {
+          "anchor_text": "New Mexico Office of the State Engineer water conservation guide",
+          "target_url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "emergency-leak-response-hub",
+          "rationale": "The anchor names the linked page, titled: NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR."
+        }
+      ]
+    },
+    {
+      "slug": "water-heater-upkeep-hub",
+      "kind": "topic_hub",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b6",
+        "tool_use_id": "water-heater-upkeep-hub",
+        "body_sha256": "c0d72c2a305e1c0c2c456d59555b377d86d77cdf488bedbb69fc5d791414bad1"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "New Mexico Environment Department homeowners guide to installing a septic tank and drainfield",
+          "anchor_type": "dilutor",
+          "target_url": "https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "conservation rebates and WaterSmart workshops and events",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/conservation-rebates-workshops/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Albuquerque Bernalillo County Water Utility Authority water quality report",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Family Handyman article on how to unclog a drain",
+          "anchor_type": "dilutor",
+          "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "c0d72c2a305e1c0c2c456d59555b377d86d77cdf488bedbb69fc5d791414bad1",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Albuquerque Bernalillo County Water Utility Authority water quality report",
+          "target_url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "water-heater-upkeep-hub",
+          "rationale": "The anchor names the linked page, titled: Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County Water Utility Authority."
+        },
+        {
+          "anchor_text": "conservation rebates and WaterSmart workshops and events",
+          "target_url": "https://www.abcwua.org/conservation-rebates-workshops/",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "water-heater-upkeep-hub",
+          "rationale": "The anchor names the linked page, titled: CONSERVATION & REBATES-WaterSmart WORKSHOPS AND EVENTS - Albuquerque Bernalillo County Water Utility Authority."
+        },
+        {
+          "anchor_text": "New Mexico Environment Department homeowners guide to installing a septic tank and drainfield",
+          "target_url": "https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "water-heater-upkeep-hub",
+          "rationale": "The anchor names the linked page, titled: A Homeowners Guide: Installing a Septic Tank and Drainfield."
+        },
+        {
+          "anchor_text": "Family Handyman article on how to unclog a drain",
+          "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "water-heater-upkeep-hub",
+          "rationale": "The anchor names the linked page, titled: How to Unclog a Drain | The Family Handyman."
+        }
+      ]
+    },
+    {
+      "slug": "choosing-a-safer-drain-cleaner",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b6",
+        "tool_use_id": "choosing-a-safer-drain-cleaner",
+        "body_sha256": "d09a74cfc07fde3e7584506127c80ea247d9e6b621260612219467f6e417b959"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "IAPMO code development page",
+          "anchor_type": "dilutor",
+          "target_url": "https://iapmo.org/codes-standards-development/code-development",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Arizona Department of Environmental Quality page on notice of transfer and inspection for onsite wastewater",
+          "anchor_type": "dilutor",
+          "target_url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "NSF page about NSF/ANSI/CAN 61 certification for drinking water components",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "d09a74cfc07fde3e7584506127c80ea247d9e6b621260612219467f6e417b959",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Arizona Department of Environmental Quality page on notice of transfer and inspection for onsite wastewater",
+          "target_url": "https://azdeq.gov/wqd-onsite-wastewater-notice-transfer-and-inspection",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "choosing-a-safer-drain-cleaner",
+          "rationale": "The anchor names the linked page, titled: WQD | Onsite Wastewater | Notice of Transfer and Inspection | ADEQ."
+        },
+        {
+          "anchor_text": "IAPMO code development page",
+          "target_url": "https://iapmo.org/codes-standards-development/code-development",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "choosing-a-safer-drain-cleaner",
+          "rationale": "The anchor names the linked page, titled: Code Development | IAPMO."
+        },
+        {
+          "anchor_text": "NSF page about NSF/ANSI/CAN 61 certification for drinking water components",
+          "target_url": "https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "choosing-a-safer-drain-cleaner",
+          "rationale": "The anchor names the linked page, titled: NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF."
+        }
+      ]
+    },
+    {
+      "slug": "documenting-damage-for-insurance",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/documenting-damage-for-insurance",
+        "body_sha256": "ad06528c74ca5990a057f8ea24a241cf19f2f7939216e977d8bcabdc7e648ce8"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "New Mexico Office of the State Engineer homeowner page on water use and conservation",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "PHCC codes and standards archive",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/news-topic/codes-standards/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA WaterSense product search for showerheads",
+          "anchor_type": "dilutor",
+          "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Pima County sewer connection permits page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.pima.gov/1076/Sewer-Connection-Permits",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "ad06528c74ca5990a057f8ea24a241cf19f2f7939216e977d8bcabdc7e648ce8",
+      "anchor_judgments": [
+        {
+          "anchor_text": "New Mexico Office of the State Engineer homeowner page on water use and conservation",
+          "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+          "verdict": "YES",
+          "session_id": "capture-content-review-1",
+          "tool_use_id": "write-review-copy:site-3/documenting-damage-for-insurance",
+          "rationale": "The anchor names the linked page, titled: Water Use and Conservation - NM Office of the State Engineer. Rechecked after the review completed the link sentence."
+        },
+        {
+          "anchor_text": "EPA WaterSense product search for showerheads",
+          "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "documenting-damage-for-insurance",
+          "rationale": "The anchor names the linked page, titled: WaterSense Product Search - Showerheads | US EPA."
+        },
+        {
+          "anchor_text": "PHCC codes and standards archive",
+          "target_url": "https://www.phccweb.org/news-topic/codes-standards/",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "documenting-damage-for-insurance",
+          "rationale": "The anchor names the linked page, titled: Codes and Standards Archives - PHCC."
+        },
+        {
+          "anchor_text": "Pima County sewer connection permits page",
+          "target_url": "https://www.pima.gov/1076/Sewer-Connection-Permits",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "documenting-damage-for-insurance",
+          "rationale": "The anchor names the linked page, titled: Sewer Connection Permits | Pima County, AZ."
+        }
+      ]
+    },
+    {
+      "slug": "calibrating-a-heater-thermostat",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+        "body_sha256": "7998c3b03987e89baa2bcec830273421e2f0e675a38d416dedc03f2b35b0664e"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Fats, Oil and Grease Policy",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "City of Albuquerque Building Safety Division page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cabq.gov/planning/building-safety-division",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Albuquerque Bernalillo County Water Utility Authority conservation rebates page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/conservation-rebates-rebates/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Arizona Registrar of Contractors page on hiring a contractor",
+          "anchor_type": "dilutor",
+          "target_url": "https://roc.az.gov/before-hire",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "7998c3b03987e89baa2bcec830273421e2f0e675a38d416dedc03f2b35b0664e",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Albuquerque Bernalillo County Water Utility Authority conservation rebates page",
+          "target_url": "https://www.abcwua.org/conservation-rebates-rebates/",
+          "verdict": "YES",
+          "session_id": "capture-content-review-1",
+          "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+          "rationale": "The anchor names the linked page, titled: CONSERVATION & REBATES - REBATES - Albuquerque Bernalillo County Water Utility Authority. Rechecked after the review completed the link sentence."
+        },
+        {
+          "anchor_text": "City of Albuquerque Building Safety Division page",
+          "target_url": "https://www.cabq.gov/planning/building-safety-division",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "calibrating-a-heater-thermostat",
+          "rationale": "The anchor names the linked page, titled: Building Safety Division — City of Albuquerque."
+        },
+        {
+          "anchor_text": "Arizona Registrar of Contractors page on hiring a contractor",
+          "target_url": "https://roc.az.gov/before-hire",
+          "verdict": "YES",
+          "session_id": "capture-content-review-1",
+          "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+          "rationale": "The anchor names the linked page, titled: Before You Hire a Contractor | Arizona Registrar of Contractors. Rechecked after the review completed the link sentence."
+        },
+        {
+          "anchor_text": "Fats, Oil and Grease Policy",
+          "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
+          "verdict": "YES",
+          "session_id": "content-fixture-network-2026-q1-r1-b6",
+          "tool_use_id": "calibrating-a-heater-thermostat",
+          "rationale": "The anchor names the linked page, titled: Fats, Oil and Grease Policy."
+        }
+      ]
+    },
+    {
+      "slug": "finding-the-main-shutoff-fast",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b7",
+        "tool_use_id": "finding-the-main-shutoff-fast",
+        "body_sha256": "44732f6fe0b948e5fa39f180d9cac6c61d3b415b6e45a75b4ea630aad39b98e3"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "Albuquerque water utility's conservation and rebates page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/conservation-rebates-cpr/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Fix a Leak Week",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "44732f6fe0b948e5fa39f180d9cac6c61d3b415b6e45a75b4ea630aad39b98e3",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Albuquerque water utility's conservation and rebates page",
+          "target_url": "https://www.abcwua.org/conservation-rebates-cpr/",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "finding-the-main-shutoff-fast"
+        },
+        {
+          "anchor_text": "Fix a Leak Week",
+          "target_url": "https://www.epa.gov/newsreleases/watersense-program-encourages-homeowners-join-fix-leak-week-and-save-water",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "finding-the-main-shutoff-fast"
+        }
+      ]
+    },
+    {
+      "slug": "reading-a-main-cleanout-cap",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/reading-a-main-cleanout-cap",
+        "body_sha256": "c44d6b2aafcaea926fa4902a5ba7ff9897dec51461a98c200a4819baa0ec9ec5"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "university extension guide to household septic systems",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "blog summary of the uniform plumbing code",
+          "anchor_type": "dilutor",
+          "target_url": "https://blog.ansi.org/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "a federal overview of Legionella in the indoor environment",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "c44d6b2aafcaea926fa4902a5ba7ff9897dec51461a98c200a4819baa0ec9ec5",
+      "anchor_judgments": [
+        {
+          "anchor_text": "university extension guide to household septic systems",
+          "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "reading-a-main-cleanout-cap"
+        },
+        {
+          "anchor_text": "blog summary of the uniform plumbing code",
+          "target_url": "https://blog.ansi.org/ansi/uniform-plumbing-code-iapmo-ansi-upc-1-2021/",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "reading-a-main-cleanout-cap"
+        },
+        {
+          "anchor_text": "a federal overview of Legionella in the indoor environment",
+          "target_url": "https://www.epa.gov/indoor-air-quality-iaq/legionella-indoor-environment",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "reading-a-main-cleanout-cap"
+        }
+      ]
+    },
+    {
+      "slug": "drying-out-a-soaked-cabinet",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/drying-out-a-soaked-cabinet",
+        "body_sha256": "445652b26960a54d3721fcc48b27342b933799992eeda7e1cdce07a872eef8a8"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "a how-to guide to cleaning and unclogging a kitchen sink drain",
+          "anchor_type": "dilutor",
+          "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "an online edition of a model plumbing code",
+          "anchor_type": "dilutor",
+          "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "445652b26960a54d3721fcc48b27342b933799992eeda7e1cdce07a872eef8a8",
+      "anchor_judgments": [
+        {
+          "anchor_text": "a how-to guide to cleaning and unclogging a kitchen sink drain",
+          "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "drying-out-a-soaked-cabinet"
+        },
+        {
+          "anchor_text": "an online edition of a model plumbing code",
+          "target_url": "https://codes.iccsafe.org/content/Ipc2018",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "drying-out-a-soaked-cabinet"
+        }
+      ]
+    },
+    {
+      "slug": "flushing-sediment-from-a-tank",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/flushing-sediment-from-a-tank",
+        "body_sha256": "facc133e4163c7291edb8686e15329401e0f73682b0c8ffc0bd5d6eb5e7282d2"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "a city page on permit exemptions",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "a county building and site development page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.pima.gov/992/Building-Site-Development",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "facc133e4163c7291edb8686e15329401e0f73682b0c8ffc0bd5d6eb5e7282d2",
+      "anchor_judgments": [
+        {
+          "anchor_text": "a city page on permit exemptions",
+          "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Tucson-Permit-Exemptions",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "flushing-sediment-from-a-tank"
+        },
+        {
+          "anchor_text": "a county building and site development page",
+          "target_url": "https://www.pima.gov/992/Building-Site-Development",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "flushing-sediment-from-a-tank"
+        }
+      ]
+    },
+    {
+      "slug": "patching-a-pinhole-until-repair",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/patching-a-pinhole-until-repair",
+        "body_sha256": "289dcb65c1be0400ab2cc7732aff6c0966c6dd26291f74139fc1d3c7f8956f31"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "An NSF overview of North American plumbing codes",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "the about page for a federal water-efficiency program",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/about-watersense",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A city ordinance on backflow prevention and cross-connection control",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow-ordinance.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A state environment department page on applying for a septic permit",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.env.nm.gov/septic/apply-for-a-permit/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "289dcb65c1be0400ab2cc7732aff6c0966c6dd26291f74139fc1d3c7f8956f31",
+      "anchor_judgments": [
+        {
+          "anchor_text": "An NSF overview of North American plumbing codes",
+          "target_url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "patching-a-pinhole-until-repair"
+        },
+        {
+          "anchor_text": "the about page for a federal water-efficiency program",
+          "target_url": "https://www.epa.gov/watersense/about-watersense",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "patching-a-pinhole-until-repair"
+        },
+        {
+          "anchor_text": "A city ordinance on backflow prevention and cross-connection control",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow-ordinance.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "patching-a-pinhole-until-repair"
+        },
+        {
+          "anchor_text": "A state environment department page on applying for a septic permit",
+          "target_url": "https://www.env.nm.gov/septic/apply-for-a-permit/",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "patching-a-pinhole-until-repair"
+        }
+      ]
+    },
+    {
+      "slug": "removing-hair-from-a-shower-trap",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/removing-hair-from-a-shower-trap",
+        "body_sha256": "964ee3eb59920ee8d9a8c6681cf152f9c9fbffcc42599255c06d61d767d606fe"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "A federal health agency's steps for developing a water management program",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cdc.gov/control-legionella/php/wmp/wmp-steps.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "a city's water quality parameter explanation sheet",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A state university's septic tank maintenance publication",
+          "anchor_type": "dilutor",
+          "target_url": "https://pubs.nmsu.edu/_m/M113.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "the Albuquerque water utility's page on efficient washing machine rebates",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "964ee3eb59920ee8d9a8c6681cf152f9c9fbffcc42599255c06d61d767d606fe",
+      "anchor_judgments": [
+        {
+          "anchor_text": "A federal health agency's steps for developing a water management program",
+          "target_url": "https://www.cdc.gov/control-legionella/php/wmp/wmp-steps.html",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "removing-hair-from-a-shower-trap"
+        },
+        {
+          "anchor_text": "a city's water quality parameter explanation sheet",
+          "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "removing-hair-from-a-shower-trap"
+        },
+        {
+          "anchor_text": "A state university's septic tank maintenance publication",
+          "target_url": "https://pubs.nmsu.edu/_m/M113.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "removing-hair-from-a-shower-trap"
+        },
+        {
+          "anchor_text": "the Albuquerque water utility's page on efficient washing machine rebates",
+          "target_url": "https://www.abcwua.org/conservation-rebates-washing-machines/",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "removing-hair-from-a-shower-trap"
+        }
+      ]
+    },
+    {
+      "slug": "replacing-a-worn-anode-rod",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/replacing-a-worn-anode-rod",
+        "body_sha256": "1d7a6261ae5156d275dd280a21d67bf63d73df2848527c17b24818a25f93784d"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "A federal efficiency program's key product criteria for residential water heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A federal health agency's private well outreach page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A university newsletter article on gray water",
+          "anchor_type": "dilutor",
+          "target_url": "https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A program page on savings from gas tankless water heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "1d7a6261ae5156d275dd280a21d67bf63d73df2848527c17b24818a25f93784d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "A federal efficiency program's key product criteria for residential water heaters",
+          "target_url": "https://www.energystar.gov/products/water_heaters/residential_water_heaters_key_product_criteria",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "replacing-a-worn-anode-rod"
+        },
+        {
+          "anchor_text": "A program page on savings from gas tankless water heaters",
+          "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "replacing-a-worn-anode-rod"
+        },
+        {
+          "anchor_text": "A federal health agency's private well outreach page",
+          "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "replacing-a-worn-anode-rod"
+        },
+        {
+          "anchor_text": "A university newsletter article on gray water",
+          "target_url": "https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "replacing-a-worn-anode-rod"
+        }
+      ]
+    },
+    {
+      "slug": "testing-the-pressure-relief-valve",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "capture-content-review-1",
+        "tool_use_id": "write-review-copy:site-3/testing-the-pressure-relief-valve",
+        "body_sha256": "f43e44a0701551bde2182956bc9de317a1d28da81d53b91787f1ed613d9d5fa3"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "A university research center article on gray water as a resource",
+          "anchor_type": "dilutor",
+          "target_url": "https://wrrc.arizona.edu/grey-water-as-resource",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A federal program page on showerheads",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/showerheads",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "a state page for finding an existing liquid waste permit",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "A city page on hard water",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "f43e44a0701551bde2182956bc9de317a1d28da81d53b91787f1ed613d9d5fa3",
+      "anchor_judgments": [
+        {
+          "anchor_text": "A city page on hard water",
+          "target_url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "testing-the-pressure-relief-valve"
+        },
+        {
+          "anchor_text": "A federal program page on showerheads",
+          "target_url": "https://www.epa.gov/watersense/showerheads",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "testing-the-pressure-relief-valve"
+        },
+        {
+          "anchor_text": "A university research center article on gray water as a resource",
+          "target_url": "https://wrrc.arizona.edu/grey-water-as-resource",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "testing-the-pressure-relief-valve"
+        },
+        {
+          "anchor_text": "a state page for finding an existing liquid waste permit",
+          "target_url": "https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/",
+          "verdict": "YES",
+          "rationale": "Anchor describes the page it links to and the sentence uses it for that purpose.",
+          "session_id": "content-fixture-network-2026-q1-r1-b7",
+          "tool_use_id": "testing-the-pressure-relief-valve"
+        }
+      ]
+    },
+    {
+      "slug": "setting-a-safe-heater-temperature",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b8",
+        "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature",
+        "body_sha256": "946c5e56029a54de3ac60b59856364c6ee9b38a77b209d55049f55ee18913476"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "ASPE Pipeline report on the EPA revising its WaterSense faucet specification",
+          "anchor_type": "dilutor",
+          "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "online planning services, permitting and applications",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "AZ1258 on antibacterial products in septic systems",
+          "anchor_type": "dilutor",
+          "target_url": "https://extension.arizona.edu/sites/default/files/2024-09/az1258-2018_Antibacterial%20Products%20in%20Septic%20Systems.pdf",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA Fix a Leak Week page",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/fix-leak-week",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "946c5e56029a54de3ac60b59856364c6ee9b38a77b209d55049f55ee18913476",
+      "anchor_judgments": [
+        {
+          "anchor_text": "ASPE Pipeline report on the EPA revising its WaterSense faucet specification",
+          "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+        },
+        {
+          "anchor_text": "online planning services, permitting and applications",
+          "target_url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+        },
+        {
+          "anchor_text": "AZ1258 on antibacterial products in septic systems",
+          "target_url": "https://extension.arizona.edu/sites/default/files/2024-09/az1258-2018_Antibacterial%20Products%20in%20Septic%20Systems.pdf",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+        },
+        {
+          "anchor_text": "EPA Fix a Leak Week page",
+          "target_url": "https://www.epa.gov/watersense/fix-leak-week",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+        }
+      ]
+    },
+    {
+      "slug": "mission-vision-and-values",
+      "kind": "about",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b8",
+        "tool_use_id": "write-satellite-batch-mission-vision-and-values",
+        "body_sha256": "5c39a03d2a6696732e2f4909252220f28cb1da9417dcf4411062c0a4434a1269"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "New Mexico Environment Department's list of approved septic products",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.env.nm.gov/septic/approved-products/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Arizona Registrar of Contractors",
+          "anchor_type": "dilutor",
+          "target_url": "https://roc.az.gov/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "KRQE report on water authority advice for avoiding frozen pipes",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "5c39a03d2a6696732e2f4909252220f28cb1da9417dcf4411062c0a4434a1269",
+      "anchor_judgments": [
+        {
+          "anchor_text": "New Mexico Environment Department's list of approved septic products",
+          "target_url": "https://www.env.nm.gov/septic/approved-products/",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-mission-vision-and-values"
+        },
+        {
+          "anchor_text": "Arizona Registrar of Contractors",
+          "target_url": "https://roc.az.gov/",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-mission-vision-and-values"
+        },
+        {
+          "anchor_text": "KRQE report on water authority advice for avoiding frozen pipes",
+          "target_url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-mission-vision-and-values"
+        }
+      ]
+    },
+    {
+      "slug": "service-area-map",
+      "kind": "contact",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b8",
+        "tool_use_id": "write-satellite-batch-service-area-map",
+        "body_sha256": "1642f58d447185ae741bb7e1ac9ffffd37d9c422666bde66a1c232de5b9dd380"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "New Mexico Environment Department's homeowners information",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.env.nm.gov/septic/information-for-homeowners/",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "preface to the 2021 International Plumbing Code",
+          "anchor_type": "dilutor",
+          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "page from the Albuquerque Bernalillo County Water Utility Authority on fats, oils and grease in the sewer system",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "1642f58d447185ae741bb7e1ac9ffffd37d9c422666bde66a1c232de5b9dd380",
+      "anchor_judgments": [
+        {
+          "anchor_text": "New Mexico Environment Department's homeowners information",
+          "target_url": "https://www.env.nm.gov/septic/information-for-homeowners/",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-service-area-map"
+        },
+        {
+          "anchor_text": "preface to the 2021 International Plumbing Code",
+          "target_url": "https://codes.iccsafe.org/content/IPC2021P1/preface",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-service-area-map"
+        },
+        {
+          "anchor_text": "page from the Albuquerque Bernalillo County Water Utility Authority on fats, oils and grease in the sewer system",
+          "target_url": "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-service-area-map"
+        }
+      ]
+    },
+    {
+      "slug": "thank-you",
+      "kind": "thank_you",
+      "generation": {
+        "source": "session",
+        "session_id": "content-fixture-network-2026-q1-r1-b8",
+        "tool_use_id": "write-satellite-batch-thank-you",
+        "body_sha256": "25ce1acbde744e292e7b3eefce548f4e3e324b6d91894914436fc64eb86fd602"
+      },
+      "links": [
+        {
+          "kind": "dilutor",
+          "anchor_text": "ENERGY STAR page on whole home tankless gas water heaters",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "This Old House's guide to troubleshooting a running toilet",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "EPA's page on data and information used by WaterSense",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/watersense/data-and-information-used-watersense",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "14.6.4 NMAC from the State Records Center & Archives",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.srca.nm.gov/parts/title14/14.006.0004.html",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "25ce1acbde744e292e7b3eefce548f4e3e324b6d91894914436fc64eb86fd602",
+      "anchor_judgments": [
+        {
+          "anchor_text": "ENERGY STAR page on whole home tankless gas water heaters",
+          "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-thank-you"
+        },
+        {
+          "anchor_text": "This Old House's guide to troubleshooting a running toilet",
+          "target_url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-thank-you"
+        },
+        {
+          "anchor_text": "EPA's page on data and information used by WaterSense",
+          "target_url": "https://www.epa.gov/watersense/data-and-information-used-watersense",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-thank-you"
+        },
+        {
+          "anchor_text": "14.6.4 NMAC from the State Records Center & Archives",
+          "target_url": "https://www.srca.nm.gov/parts/title14/14.006.0004.html",
+          "verdict": "YES",
+          "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+          "session_id": "content-fixture-network-2026-q1-r1-b8",
+          "tool_use_id": "write-satellite-batch-thank-you"
+        }
+      ]
+    }
+  ]
+}

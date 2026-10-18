@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "what-is-a-p-trap-and-why-is-it-important",
+  "meta_description": "A P-trap is a curved drain pipe that holds water. Where plumbing code covers traps and how to ask for trap work as its own quote line.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/what-is-a-p-trap-and-why-is-it-important",
+  "anchor_judgments": [
+    {
+      "anchor_text": "International Plumbing Code",
+      "target_url": "https://codes.iccsafe.org/content/IPC2021P3",
+      "verdict": "YES",
+      "rationale": "The anchor names what the linked page covers and sits in a sentence that tells the reader to read it as background, with no claim attached.",
+      "session_id": "write-satellite-batch-b10",
+      "tool_use_id": "b10-what-is-a-p-trap-and-why-is-it-important"
+    },
+    {
+      "anchor_text": "savings from gas tankless water heaters",
+      "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings",
+      "verdict": "YES",
+      "rationale": "Anchor names the target page's subject; the sentence offers it as reading only when the larger job is a water heater, with no claim attached.",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-4/what-is-a-p-trap-and-why-is-it-important"
+    }
+  ],
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "3cb7fbc74e16de56978644f10f706165da241b674210547c1fa570238e3ed103",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/what-is-a-p-trap-and-why-is-it-important",
+    "body_sha256": "3cb7fbc74e16de56978644f10f706165da241b674210547c1fa570238e3ed103"
+  }
+}

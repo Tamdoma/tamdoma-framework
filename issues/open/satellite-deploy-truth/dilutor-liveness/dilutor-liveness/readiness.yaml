@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: direct HTTP GET of a third-party URL, redirects followed (Bun fetch, redirect follow, browser user agent, 20 s timeout)
+    command: bun -e fetch over https://www.njcu.edu/ and a missing developers.cloudflare.com page
+    identity: none (anonymous public GET)
+    target: public third-party pages
+    version: bun 1.4.3
+    date: '2026-10-17'
+    result: 'njcu.edu 200 final https://www.kean.edu/jersey-city redirected true; missing page 404 not redirected'
+    cleanup: read-only, nothing created
+    limits: no challenge or 403 response observed; third-party answers change over time
+    record: issues/chart/satellite-deploy-truth/forks/dilutor-audit.md

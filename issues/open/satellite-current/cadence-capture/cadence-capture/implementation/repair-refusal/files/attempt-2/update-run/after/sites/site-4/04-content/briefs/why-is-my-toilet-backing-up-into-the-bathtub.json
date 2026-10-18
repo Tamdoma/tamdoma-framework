@@ -1,0 +1,37 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "why-is-my-toilet-backing-up-into-the-bathtub",
+  "page_kind": "question_detail",
+  "url_path": "/drain-and-sewer/why-is-my-toilet-backing-up-into-the-bathtub",
+  "title": "Why is my toilet backing up into the bathtub?",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://www.pima.gov/2887/Wastewater-Newsroom",
+      "title": "Wastewater Newsroom | Pima County, AZ"
+    },
+    {
+      "url": "https://www.abcwua.org/conservation-rebates-report-water-waste/",
+      "title": "CONSERVATION & REBATES-REPORT WATER WASTE - Albuquerque Bernalillo County Water Utility Authority"
+    },
+    {
+      "url": "https://www.krqe.com/news/albuquerque-metro/water-authority-offers-tips-to-avoid-frozen-pipes/",
+      "title": "Water authority offers tips to avoid frozen pipes"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Albuquerque"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-06",
+    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
+    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
+    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+    "voice": "A numbers-first explainer that shows its math."
+  }
+}

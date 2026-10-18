@@ -1,0 +1,6 @@
+{
+  "status": "completed",
+  "gate": "content-verify",
+  "gate_handoff_id": "content-verify-gate-capture-1",
+  "repairs": 0
+}

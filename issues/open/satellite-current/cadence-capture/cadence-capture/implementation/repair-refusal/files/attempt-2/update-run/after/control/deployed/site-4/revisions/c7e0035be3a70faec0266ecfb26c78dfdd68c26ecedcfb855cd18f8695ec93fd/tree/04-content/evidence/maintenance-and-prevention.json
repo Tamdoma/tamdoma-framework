@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "maintenance-and-prevention",
+  "meta_description": "Questions to ask and lines to add up before you pay for plumbing maintenance or prevention work in Albuquerque.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/maintenance-and-prevention",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NMSU Extension's energy and water pages",
+      "target_url": "https://extension.nmsu.edu/areas/energywater.html",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-maintenance-and-prevention-anchor-1"
+    },
+    {
+      "anchor_text": "The City of Tucson's commercial high-efficiency toilet rebate",
+      "target_url": "https://www.tucsonaz.gov/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Commercial-Toilet-Rebate",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-maintenance-and-prevention-anchor-2"
+    },
+    {
+      "anchor_text": "The American Society of Plumbing Engineers",
+      "target_url": "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-maintenance-and-prevention-anchor-3"
+    },
+    {
+      "anchor_text": "ENERGY STAR's page on whole-home tankless gas water heaters",
+      "target_url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-maintenance-and-prevention-anchor-4"
+    }
+  ],
+  "anchor_judgments_body_sha256": "6677922a76355c8f9df3a6ce422bce0853d6b127f9f8a5b5a08188691718e3b8",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/maintenance-and-prevention",
+    "body_sha256": "6677922a76355c8f9df3a6ce422bce0853d6b127f9f8a5b5a08188691718e3b8"
+  }
+}

@@ -1,0 +1,33 @@
+slug: typed-entry-refusal
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#241"
+  - "Tamdoma/tamdoma-framework#290"
+  - "Tamdoma/tamdoma-framework#291"
+  - "Tamdoma/tamdoma-framework#293"
+  - "Tamdoma/tamdoma-framework#295"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tHQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p132
+  B: wA:p133
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:03:11.578Z
+frozen:
+  .claude/hooks/tests/typed-entry.test.ts: 5e501c28e2573723f39be8daf1c10ade6c40b7fe
+frozen_cited: []

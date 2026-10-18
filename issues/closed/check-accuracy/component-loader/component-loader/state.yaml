@@ -1,0 +1,72 @@
+slug: component-loader
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#276"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tHZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p13R
+  B: wA:p13S
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:52:17.611Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: fc0b0f71e5fb40545f9f5e7b4325613d162d87cf
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/action-missing/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/broken-fragment/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/broken-internal-link/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/conditional-optional/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/conditional-required/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/contact-match/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/email-mismatch/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/form-unwired/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/phone-format-match/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/phone-mismatch/component-map.json: ff1756a996586413ccec1d3e8307d54a8883746c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/placeholder-bare/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/placeholder-host/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/placeholder-token/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/provenance-mismatch/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/provenance-ok/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/provenance-shared-form/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/provenance-unverified/component-map.json: 23b26c7cb8eab5c75cee9de2c3aacfd4282de78a
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/real-fragment/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/writer-email-match/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/writer-email-mismatch/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/writer-phone-match/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/action-check-fixtures/cases/writer-phone-mismatch/component-map.json: b8fbdf7599b501c16b87feacadbc2e8541a1fc2c
+  .claude/skills/design-create-compositions/test/verify-action-check-fixtures.js: 896238ef2987154b9658167fb79011a3a5351ffa
+  .claude/skills/dev-build-astro/scripts/verify-check-extracted-entries-fixtures.ts: 0acfadae16f2c224036943ef41d6843d7f10f439
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-anchor-comment/component-map.json: 9cabc032427bfa724b972659dd32d890969e9771
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-h1-subheadline/component-map.json: b01f5118ed678dd6ea95017c361c4d4184a6ca13
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-h2-kept/component-map.json: 9cabc032427bfa724b972659dd32d890969e9771
+  .claude/skills/dev-build-astro/test/check-extracted-entries/165-hero-role/component-map.json: f52261b04cef3d2fa46840cc3fa4cf6414d4cc8f
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-blank-shown/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-crossed-caption/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-detached-price/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-dropped-block/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-lost-link-target/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-missing-unit/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-n1-ambiguous/component-map.json: 5863a7d8d9c05afe108ad5191f44c958c78a7d6b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-n1-missing/component-map.json: 5863a7d8d9c05afe108ad5191f44c958c78a7d6b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-n1-overlap/component-map.json: 5863a7d8d9c05afe108ad5191f44c958c78a7d6b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-props-misfit/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/fail-reordered-steps/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/form-mismatch-completes/component-map.json: 5863a7d8d9c05afe108ad5191f44c958c78a7d6b
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-comments-ignored/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-composition-dir/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+  .claude/skills/dev-build-astro/test/check-extracted-entries/pass-full/component-map.json: d97a895422b1cade1cd280a7d40f4a3a9ca7111d
+frozen_cited: []

@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "meta_description": "A checklist for setting a heater temperature dial: read the label, record the setting, check local rules, and ask a plumber in writing.",
+  "applied_ideas": [],
+  "session_id": "content-fixture-network-2026-q1-r1-b8",
+  "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "ASPE Pipeline report on the EPA revising its WaterSense faucet specification",
+      "target_url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+      "verdict": "YES",
+      "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+      "session_id": "content-fixture-network-2026-q1-r1-b8",
+      "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+    },
+    {
+      "anchor_text": "online planning services, permitting and applications",
+      "target_url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
+      "verdict": "YES",
+      "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+      "session_id": "content-fixture-network-2026-q1-r1-b8",
+      "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+    },
+    {
+      "anchor_text": "AZ1258 on antibacterial products in septic systems",
+      "target_url": "https://extension.arizona.edu/sites/default/files/2024-09/az1258-2018_Antibacterial%20Products%20in%20Septic%20Systems.pdf",
+      "verdict": "YES",
+      "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+      "session_id": "content-fixture-network-2026-q1-r1-b8",
+      "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+    },
+    {
+      "anchor_text": "EPA Fix a Leak Week page",
+      "target_url": "https://www.epa.gov/watersense/fix-leak-week",
+      "verdict": "YES",
+      "rationale": "Public reference; the surrounding sentence claims only what the linked title states.",
+      "session_id": "content-fixture-network-2026-q1-r1-b8",
+      "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature"
+    }
+  ],
+  "anchor_judgments_body_sha256": "946c5e56029a54de3ac60b59856364c6ee9b38a77b209d55049f55ee18913476",
+  "slug": "setting-a-safe-heater-temperature",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b8",
+    "tool_use_id": "write-satellite-batch-setting-a-safe-heater-temperature",
+    "body_sha256": "946c5e56029a54de3ac60b59856364c6ee9b38a77b209d55049f55ee18913476"
+  }
+}

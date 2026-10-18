@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "how-can-i-prevent-foul-odors-from-my-drains",
+  "meta_description": "No tested figures on drain odors here. What to record, and the questions that keep a plumbing quote itemized and checkable.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/how-can-i-prevent-foul-odors-from-my-drains",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Albuquerque Bernalillo County Water Utility Authority drinking water FAQ",
+      "target_url": "https://www.abcwua.org/your-drinking-water-faqs/",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-how-can-i-prevent-foul-odors-from-my-drains",
+      "rationale": "Anchor names the utility's drinking water FAQ, matching the target title. Framed as a place to look if the odor is in the water."
+    },
+    {
+      "anchor_text": "how researchers identify lead service lines",
+      "target_url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-how-can-i-prevent-foul-odors-from-my-drains",
+      "rationale": "Anchor matches the EPA article title and the sentence says plainly it is a side read, not an odor answer."
+    },
+    {
+      "anchor_text": "Contracting in Arizona? Here's What You Need to Know",
+      "target_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-how-can-i-prevent-foul-odors-from-my-drains",
+      "rationale": "Anchor is the target's title; the sentence notes it is Arizona-specific and asks the reader to confirm local rules."
+    }
+  ],
+  "anchor_judgments_body_sha256": "d366a1f17cc9370e068794b53340eb76420942fe7997ad486857d099b8b624c2",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/how-can-i-prevent-foul-odors-from-my-drains",
+    "body_sha256": "d366a1f17cc9370e068794b53340eb76420942fe7997ad486857d099b8b624c2"
+  }
+}

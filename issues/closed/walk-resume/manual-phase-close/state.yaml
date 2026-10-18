@@ -1,0 +1,34 @@
+slug: manual-phase-close
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#240"
+  - "Tamdoma/tamdoma-framework#258"
+  - "Tamdoma/tamdoma-framework#261"
+  - "Tamdoma/tamdoma-framework#262"
+  - "Tamdoma/tamdoma-framework#298"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tHC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p122
+  B: wA:p123
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:23:51.061Z
+frozen:
+  .claude/hooks/tests/blueprint-checkpoint-cadence.test.ts: a74fd92be0a8cf7d0877f20c0a90a200f935601e
+  .claude/hooks/tests/manual-phase-close.test.ts: 80c20efa99c7ad5a85016ef8347ee64143995a66
+frozen_cited: []

@@ -1,0 +1,6 @@
+p1-typed exit=0
+p2-typed-block exit=0
+p3-subagent exit=0
+p4-denied-skill exit=0
+p13-nested-deny exit=0
+p14-nested-deny-rule exit=0

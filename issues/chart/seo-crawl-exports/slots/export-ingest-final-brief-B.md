@@ -1,0 +1,3 @@
+# Slot B: export-ingest final check
+
+A applied F1 (complete G2b fixture under raw/, re-downloaded from the same run with --skip-crawl; driver contract fixed), F2 (required and optional columns, extraction notes, criterion 2) and F3 (full-tier stop before triage, Run Artifacts excluded, criterion 4). Re-read /home/ivan/Work/infra/tamdoma/framework/issues/chart/seo-crawl-exports/slots/export-ingest-draft/ and /home/ivan/Work/infra/tamdoma/framework/issues/chart/seo-crawl-exports/recordings/modernmedicalfl-2026-10-18-candidates/. Write "agree" alone to /home/ivan/Work/infra/tamdoma/framework/issues/chart/seo-crawl-exports/slots/export-ingest-final-B.md, or disagreements with evidence and exact fix. Do not read .env files or .spec/orchestrator.

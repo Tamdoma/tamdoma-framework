@@ -1,0 +1,102 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-fixture-network-2026-q1-r1-b7",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 7,
+    "manifest_path": "/seo/satellite-network/fixture-network-2026-q1/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/fixture-network-2026-q1/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/fixture-network-2026-q1/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/fixture-network-2026-q1/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-18-content-fixture-network-2026-q1-r1-b7.md"
+  },
+  "work": {
+    "batchId": "b7",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-3/finding-the-main-shutoff-fast",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/finding-the-main-shutoff-fast.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/finding-the-main-shutoff-fast.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/finding-the-main-shutoff-fast.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/finding-the-main-shutoff-fast.md"
+      },
+      {
+        "unit_id": "site-3/reading-a-main-cleanout-cap",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/reading-a-main-cleanout-cap.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/reading-a-main-cleanout-cap.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/reading-a-main-cleanout-cap.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/reading-a-main-cleanout-cap.md"
+      },
+      {
+        "unit_id": "site-3/drying-out-a-soaked-cabinet",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/drying-out-a-soaked-cabinet.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/drying-out-a-soaked-cabinet.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/drying-out-a-soaked-cabinet.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/drying-out-a-soaked-cabinet.md"
+      },
+      {
+        "unit_id": "site-3/flushing-sediment-from-a-tank",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/flushing-sediment-from-a-tank.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/flushing-sediment-from-a-tank.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/flushing-sediment-from-a-tank.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/flushing-sediment-from-a-tank.md"
+      },
+      {
+        "unit_id": "site-3/patching-a-pinhole-until-repair",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/patching-a-pinhole-until-repair.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/patching-a-pinhole-until-repair.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/patching-a-pinhole-until-repair.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/patching-a-pinhole-until-repair.md"
+      },
+      {
+        "unit_id": "site-3/removing-hair-from-a-shower-trap",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/removing-hair-from-a-shower-trap.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/removing-hair-from-a-shower-trap.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/removing-hair-from-a-shower-trap.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/removing-hair-from-a-shower-trap.md"
+      },
+      {
+        "unit_id": "site-3/replacing-a-worn-anode-rod",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/replacing-a-worn-anode-rod.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/replacing-a-worn-anode-rod.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/replacing-a-worn-anode-rod.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/replacing-a-worn-anode-rod.md"
+      },
+      {
+        "unit_id": "site-3/testing-the-pressure-relief-valve",
+        "unit_type": "article",
+        "group": "site-3",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/testing-the-pressure-relief-valve.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/briefs/testing-the-pressure-relief-valve.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-3/04-content/evidence/testing-the-pressure-relief-valve.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-3/04-content/pages/testing-the-pressure-relief-valve.md"
+      }
+    ]
+  }
+}

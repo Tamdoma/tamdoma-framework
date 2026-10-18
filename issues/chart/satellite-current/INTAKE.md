@@ -5,10 +5,13 @@ A live satellite network keeps working after the blueprint: the drip cadence run
 
 Grouping approved by operator 2026-10-10 ("1a"), split from `satellite-maintenance` by systems round 5a 2026-10-10.
 
+Autopilot split 2026-10-17, A's pick "1a 2a 3a" (not an operator answer), recorded in [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md): no new seed. Scope unchanged.
+
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#188
 - GitHub: Tamdoma/tamdoma-framework#214
 - Operator: 2026-10-10 chart-issues door, "Let's chart out the remaining issues that haven't been charted out yet."
+- Operator: 2026-10-17 chart-issues door, autopilot switch-on (verbatim under Source: operator 2026-10-17 autopilot).
 
 ## Source: Tamdoma/tamdoma-framework#188
 # write-satellite-publish-cadence cannot run on a real satellite network, and without canned fixtures it emits placeholder ideas
@@ -104,8 +107,14 @@ Medium. Drip cadence cannot run on live networks without local patches, and unde
 ## Source: operator 2026-10-12
 1a | 2a |
 
+## Source: operator 2026-10-17 autopilot
+Before we continue charting onI pulled another series of issues. I want you to use autopilot mode from now on for these charts. Make sure you consolidate everything and do systemic fixes without changing or the framework or breaking anything. Look at these issues as systemic issues and think like a system stinker. Look at all the reinforcing loops and all of the balancing loops and fix all the issues. What are the wrong inflows and outflows and what actually makes the stock and flow analysis go wrong? Also look at the sensors for balancing loops and look at if the targets are wrong in the balancing loops. Consult with slot B (codex)
+
 ## Agent findings
 Opening map by A, B and C at abf845de2, 2026-10-10: [map-merged](slots/map-merged.md), [map-A](slots/map-A.md), [map-B](slots/map-B.md), [map-C](slots/map-C.md), rebuttals [B](slots/map-rebuttal-B.md) and [C](slots/map-rebuttal-C.md) (C arrived late, read 2026-10-10 after the systems round).
 Systems pass A, B, C 2026-10-10: [merged](../shared-contracts/slots/systems-merged.md), rebuttals [B](../shared-contracts/slots/systems-rebuttal-B.md) and [C](../shared-contracts/slots/systems-rebuttal-C.md). Cross-chart decision: [systemic structure](../shared-contracts/forks/systemic-structure.md).
 
 2026-10-12 (A,B): #214 overlaps #188 and adds explicit config and ledger path flags; the parser takes only `--network-root` and hardcodes both filenames (`run-drip-cadence.ts:251-255`, `:773-774`). Carried into [drip-inputs](forks/drip-inputs.md). Map: [map-merged](../audit-dispatch-contracts/slots/map-merged.md).
+
+Systems map by A and B at ef896529d, 2026-10-17, covering the autopilot handed list (seeds #269 to #298 except #296, and the 17 open charts): [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md), [sysmap-A](../framework-update-clean/slots/sysmap-A.md), [sysmap-B](../framework-update-clean/slots/sysmap-B.md), rebuttal [B](../framework-update-clean/slots/sysmap-rebuttal-B.md), handed list [sysmap-index](../framework-update-clean/slots/sysmap-index.md). The cross-chart rules are in sysmap-merged under `## Cross-chart rules`, as corrected by rebuttal R2 and R3.
+- Producer-chain class (A,B): the drip engine reads inputs no framework step produces, the same gap as #273.

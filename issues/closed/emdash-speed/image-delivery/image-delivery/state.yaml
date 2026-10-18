@@ -1,0 +1,51 @@
+slug: image-delivery
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#264"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tK1
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p15W
+  B: wA:p15X
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T09:34:55.438Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts: 1a3b18bf86bef2af49ac0786e00ea89e9d1154d4
+  .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts: 29f8442eae253d6ac0a418a79f1f76ba9052e037
+  .claude/skills/dev-build-astro/test/emdash-kit/site/seed-fill.json: 1845a4a86b7d8231dc2eaacb86e55c778871d347
+  .claude/skills/dev-build-astro/test/emdash-kit/site/seed/seed.json: 1845a4a86b7d8231dc2eaacb86e55c778871d347
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/components/blocks/PlainImage.astro: 3ebcc142d97b9d1a143ce63340e65747c953f162
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/block-registry.ts: 1a2b54802f4e2777df3fb3dab5f7e2a9b0eee893
+  .claude/skills/dev-build-emdash/test/crawl-compare.test.ts: 0a425259c357cc8d627c8dd8c2867f694cf100e8
+  .claude/skills/dev-build-emdash/test/fixture/dist/images/gallery-2.jpg: 9110d0d2c85894490d5b61b0386195c663d5ffea
+  .claude/skills/dev-build-emdash/test/fixture/dist/index.html: 077750d369e206158cfc41437d50e5cf4cb907e3
+  .claude/skills/dev-build-emdash/test/fixture/public/images/gallery-2.jpg: 9110d0d2c85894490d5b61b0386195c663d5ffea
+  .claude/skills/dev-build-emdash/test/fixture/src/data/pages/home.json: 1b9f159646cc84fa6500e5ff4be48c9c5e6fc369
+  ".claude/skills/dev-build-emdash/test/fixture/src/pages/locations/[slug].astro": 260fc399adca833685517fd4cac2325a9ed4d449
+  .claude/skills/dev-build-emdash/test/unit/compare.test.ts: e696e9c3472c0c8cec78427f9ba92dd34b3d4586
+frozen_cited:
+  - ".claude/skills/dev-build-astro/test/emdash-kit/adapters.test.ts image-delivery plan C1 — /_image delivery-URL cases (stored record, file-route string, unchanged values)"
+  - ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts image-delivery plan C2 — adapter-fed <img> delivery test and wrapper probes (keyed record, string-derived, explicit src, transformed input, no nested /_image)"
+  - .claude/skills/dev-build-astro/test/emdash-kit/site/seed-fill.json image-delivery plan C2 — plain_image block type and >1920px seeded media fixture
+  - .claude/skills/dev-build-astro/test/emdash-kit/site/seed/seed.json image-delivery plan C2 — plain_image block type and >1920px seeded media fixture
+  - .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/block-registry.ts image-delivery plan C2 — plain_image registered in the block registry
+  - ".claude/skills/dev-build-emdash/test/crawl-compare.test.ts image-delivery plan C3 — /_image assert on crawled page, same-sized swap image-digest case, write-profile --composition-maps repair"
+  - .claude/skills/dev-build-emdash/test/fixture/dist/index.html image-delivery plan C3 — second same-sized gallery image for the swap case
+  - .claude/skills/dev-build-emdash/test/fixture/src/data/pages/home.json image-delivery plan C3 — second gallery entry /images/gallery-2.jpg
+  - ".claude/skills/dev-build-emdash/test/fixture/src/pages/locations/[slug].astro image-delivery plan — pre-existing fit break: import aligned to the composition map's comp-hero (REPLACED_FILE_EXTRA)"
+  - ".claude/skills/dev-build-emdash/test/unit/compare.test.ts image-delivery plan C4 — transform-unwrap, image-delivery, malformed-href, failed-fetch cases"

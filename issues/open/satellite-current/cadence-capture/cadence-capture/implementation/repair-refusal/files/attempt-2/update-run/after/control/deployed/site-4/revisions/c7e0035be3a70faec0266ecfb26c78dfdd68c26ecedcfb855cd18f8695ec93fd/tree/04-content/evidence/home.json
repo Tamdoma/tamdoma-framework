@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "home",
+  "meta_description": "A numbers-first guide to Albuquerque plumbing costs: line items, permit fees, and where quotes drift from final invoices.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/home",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "NMSU's tips to save water and money",
+      "target_url": "https://pubs.nmsu.edu/_g/G533/index.html",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-home-anchor-1"
+    },
+    {
+      "anchor_text": "The City of Tucson permits page",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-home-anchor-2"
+    },
+    {
+      "anchor_text": "Cottonwood Plumbing & Drain",
+      "target_url": "https://cottonwood-plumbing.example/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-home-anchor-3"
+    }
+  ],
+  "anchor_judgments_body_sha256": "77e0804f438d2558c95b7308dddde7b787d68b8dffd3ff31d6a12444d2c2c5e3",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/home",
+    "body_sha256": "77e0804f438d2558c95b7308dddde7b787d68b8dffd3ff31d6a12444d2c2c5e3"
+  }
+}

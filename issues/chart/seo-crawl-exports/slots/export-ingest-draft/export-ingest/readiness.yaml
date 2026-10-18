@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Screaming Frog 24.3 CLI accepts the nine candidate export tabs in a real full-tier crawl under the approved profile
+    command: bun --env-file=<framework>/.env integrations/_runner.ts seo-spider pull --url https://modernmedicalfl.com/ --config technical-audit-v1 --export-tier full, from a scratch worktree adding the nine tabs (issues/chart/seo-crawl-exports/recordings/candidate-flags.diff)
+    identity: SEO_SPIDER_SSH_HOST, SEO_SPIDER_SSH_USER and SEO_SPIDER_SSH_KEY_PATH, framework .env
+    target: Screaming Frog 24.3 on the SSH host, site https://modernmedicalfl.com/
+    version: Screaming Frog SEO Spider 24.3, profile technical-audit-v1 digest 1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511
+    date: '2026-10-18T11:03:29Z'
+    result: 'exit 0 in 5m48s; run 2026-10-18T11-03-29Z-d91f1b47 complete, 152 URLs; all nine files written with BOM; missing CSP 152 rows, other four missing-header files header-only'
+    cleanup: none on the site, read-only crawl; scratch worktree removed
+    limits: one site; near-duplicate and semantic columns empty without post-crawl analysis
+    record: issues/chart/seo-crawl-exports/forks/export-set.md
+  - operation: installed CLI help lists every candidate name
+    command: ssh plus powershell -EncodedCommand running the CLI with --help export-tabs, --help bulk-export, --help save-report
+    identity: SEO_SPIDER_SSH_HOST, SEO_SPIDER_SSH_USER and SEO_SPIDER_SSH_KEY_PATH, framework .env
+    target: Screaming Frog 24.3 on the SSH host
+    version: Screaming Frog SEO Spider 24.3
+    date: '2026-10-18'
+    result: captures in issues/chart/seo-crawl-exports/slots/help-24.3/ list all nine names
+    cleanup: none, read-only
+    limits: names only
+    record: issues/chart/seo-crawl-exports/forks/export-set.md

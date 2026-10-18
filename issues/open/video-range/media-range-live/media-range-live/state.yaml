@@ -1,0 +1,33 @@
+slug: media-range-live
+phase: implement
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - media-range
+sources:
+  - "Tamdoma/tamdoma-framework#266"
+busy_since:
+  A: 2026-10-18T15:15:48.286Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tM4
+worktree: /home/ivan/.akrogon/worktrees/framework/media-range-live
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p182
+  B: wA:p183
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-media-range-live--/2026-10-18T12-05-20-631Z_01a14ee6-f276-724e-ab09-24c97fbaff9f.jsonl
+prompted_at:
+  A: 2026-10-18T15:15:48.286Z
+delivery_error: {}
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/live/media-range-live.test.ts: 353aeaab98d6d8195118eb67de378c04b1082c2d
+frozen_cited: []

@@ -1,0 +1,72 @@
+{
+  "meta_description": "Upkeep guides for Tucson renters and new owners, with ranked plumbing comparisons and low-tool tips that respect a lease.",
+  "applied_ideas": [],
+  "session_id": "content-fixture-network-2026-q1-r1-b3",
+  "tool_use_id": "site-2/home",
+  "claim_bindings": [
+    {
+      "claim": "4.9 Google rating",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "612 reviews",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "how to unclog a kitchen sink",
+      "target_url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
+      "verdict": "YES",
+      "rationale": "The sentence is about a slow kitchen sink and the link is a guide to unclogging one; the text tells the reader to check it against their own tools and lease.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/home"
+    },
+    {
+      "anchor_text": "water-saving labeled bathroom sink faucets and accessories",
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "verdict": "YES",
+      "rationale": "The factsheet is about labeled bathroom sink faucets and accessories, matching a renter asking a landlord about a faucet change.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/home"
+    },
+    {
+      "anchor_text": "building and site development page",
+      "target_url": "https://www.pima.gov/992/Building-Site-Development",
+      "verdict": "YES",
+      "rationale": "County building page fits the sentence about work beyond a repair; the text only says to check what applies.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/home"
+    },
+    {
+      "anchor_text": "Tucson permits page",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
+      "verdict": "YES",
+      "rationale": "Permits page fits the same sentence; the text makes no claim about what is required.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/home"
+    }
+  ],
+  "anchor_judgments_body_sha256": "d648e2c3a869e3f39cd15e228a8547d9219bcafd24a77d425c3d30ea911b4226",
+  "slug": "home",
+  "_schema_version": "1.0.0",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b3",
+    "tool_use_id": "site-2/home",
+    "body_sha256": "d648e2c3a869e3f39cd15e228a8547d9219bcafd24a77d425c3d30ea911b4226"
+  }
+}

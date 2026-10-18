@@ -1,0 +1,30 @@
+slug: media-identity
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#286"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJ8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14A
+  B: wA:p14B
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:52:17.820Z
+frozen:
+  .claude/hooks/tests/image-slot-assignment.test.ts: 94136a1e3879914d583ce4029a868e4a4a420997
+  .claude/hooks/tests/site-media-publisher.test.ts: 07ca11d0e4098e9228a3c3afcd2132676a583fb2
+frozen_cited: []

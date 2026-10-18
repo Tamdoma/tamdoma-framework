@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "civano",
+  "meta_description": "Questions to bring to a Tucson plumber about backflow testing and certification in Civano, starting from the smallest sign.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-1/civano",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "water quality report",
+      "target_url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target page; the bullet presents it as an example of a published report and asks the reader to request their own provider's.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/civano"
+    },
+    {
+      "anchor_text": "labeled bathroom sink faucets and accessories",
+      "target_url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the bullet is conditional on faucets being on the visit list.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/civano"
+    },
+    {
+      "anchor_text": "what a water efficiency label is and how it applies",
+      "target_url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target article; same conditional faucet bullet.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/civano"
+    },
+    {
+      "anchor_text": "plumbing contractors' association",
+      "target_url": "https://www.phccweb.org/",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target site; the bullet frames it as one more place to browse when comparing companies.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/civano"
+    }
+  ],
+  "anchor_judgments_body_sha256": "68d84872afe4dd9783b48cffc395156e18db9183dafda8b6712d520c2e3fab8f",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-1/civano",
+    "body_sha256": "68d84872afe4dd9783b48cffc395156e18db9183dafda8b6712d520c2e3fab8f"
+  }
+}

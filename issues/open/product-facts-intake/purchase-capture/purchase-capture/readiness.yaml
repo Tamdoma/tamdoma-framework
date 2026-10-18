@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: replay session launch, claude -p --output-format json --model claude-opus-5-5 --effort medium <prompt> --dangerously-skip-permissions (session-trace.ts:160-172)
+    command: recorded research session of run-satellite-live-replay.ts trial --record-snapshot
+    identity: operator's local Claude Code login
+    target: disposable pilot-trials consumer at fcdfb5ae
+    version: Claude Code 2.1.301
+    date: '2026-10-16'
+    result: 'session a7e911fb-11f9-42ee-99f7-013237fa742e, permissionMode bypassPermissions, model claude-opus-5-5, 14:59:30Z to 15:00:34Z, snapshot manifest written'
+    cleanup: disposable consumer, no outside resource created
+    limits: proves the Opus 5.5 medium pin only
+    record: issues/chart/satellite-plan-fit/forks/live-proofs.md
+  - operation: Sonnet 5.5 high session launch, claude -p --output-format json --model claude-sonnet-5-5 --effort high <prompt> --dangerously-skip-permissions (session-trace.ts:160-172)
+    command: claude -p --output-format json --model claude-sonnet-5-5 --effort high "Reply with the single word READY." --dangerously-skip-permissions
+    identity: operator's local Claude Code login
+    target: operator session, framework checkout, no resource
+    version: Claude Code 2.1.302
+    date: '2026-10-18'
+    result: 'is_error false, result READY, 1981 ms, $0.0857, model claude-sonnet-5-5, session b1f85c5a-cded-44f9-8684-dce49cd675b1'
+    cleanup: no resource created
+    limits: proves the Sonnet 5.5 high launch flags on this host, not a skill run or output quality
+    record: issues/chart/satellite-plan-fit/forks/live-proofs.md

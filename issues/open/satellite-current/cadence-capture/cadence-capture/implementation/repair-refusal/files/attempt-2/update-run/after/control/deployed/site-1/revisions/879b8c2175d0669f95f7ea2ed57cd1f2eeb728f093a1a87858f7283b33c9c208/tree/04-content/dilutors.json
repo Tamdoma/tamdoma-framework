@@ -1,0 +1,311 @@
+{
+  "dilutor_count_range": {
+    "max": 4,
+    "min": 2
+  },
+  "generated_at": "2026-10-18T13:39:18.098Z",
+  "mode": "production",
+  "pages": [
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Multifamily High-efficiency Toilet Rebate City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Water/Conservation/Commercial-Multifamily-Customer-Rebates/Multifamily-Toilet-Rebate",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Which type of water heater is right for you? - Consumer Reports",
+          "url": "https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Monitoring Building Water | Control Legionella | CDC",
+          "url": "https://www.cdc.gov/control-legionella/php/guidance/monitor-water-guidance.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "home"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects",
+          "url": "https://webstore.ansi.org/standards/nsf/nsfansi612010",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "EPA Researchers Share Approaches to Identify Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/sciencematters/epa-researchers-share-approaches-identify-lead-service-lines",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Onsite Wastewater Management: A Manual for Tribes Circular 667",
+          "url": "https://pubs.nmsu.edu/_circulars/CR667.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "hydrostatic-pressure-testing"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Sewer System - Fats, Oils and Grease (FOG) - Albuquerque Bernalillo County Water Utility Authority",
+          "url": "https://www.abcwua.org/sewer-system-fats-oils-and-grease-fog/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Planning and Conducting Lead Service Line Replacement | US EPA",
+          "url": "https://www.epa.gov/ground-water-and-drinking-water/planning-and-conducting-lead-service-line-replacement",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "plumbing-inspection-for-real-estate"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Selecting a New Water Heater | Department of Energy",
+          "url": "https://www.energy.gov/energysaver/selecting-new-water-heater",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Is a Heat Pump Water Heater Right for Your Home? | ENERGY STAR",
+          "url": "https://www.energystar.gov/products/ask-the-experts/heat-pump-water-heater-right-your-home",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "backflow-testing-and-certification"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "License Classifications | Arizona Registrar of Contractors",
+          "url": "https://roc.az.gov/license-classifications",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Backflow Prevention City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "DOE Finalizes Efficiency Standards for Water Heaters to Save Americans Over $7 Billion on Household Utility Bills Annually | Department of Energy",
+          "url": "https://www.energy.gov/articles/doe-finalizes-efficiency-standards-water-heaters-save-americans-over-7-billion-household",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "WaterSense Product Search - Toilets | US EPA",
+          "url": "https://lookforwatersense.epa.gov/Product-Search-Results-Toilets.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "slab-leak-detection"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Toolkit: Developing a Legionella Water Management Program | Control Legionella | CDC",
+          "url": "https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Building Permit Information | Taos County, NM",
+          "url": "https://www.taoscounty.org/420/Building-Permit-Information",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing",
+          "url": "https://en.wikipedia.org/wiki/Plumbing",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Inspections — City of Albuquerque",
+          "url": "https://www.cabq.gov/planning/building-safety-division/inspections",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "iron-horse"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Water Use and Conservation - NM Office of the State Engineer",
+          "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Lead Service Lines | US EPA",
+          "url": "https://www.epa.gov/ground-water-and-drinking-water/lead-service-lines",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Revised Lead and Copper Rule | US EPA",
+          "url": "https://www.epa.gov/ground-water-and-drinking-water/revised-lead-and-copper-rule",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "How to Troubleshoot a Running Toilet - This Old House",
+          "url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "armory-park"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+          "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County Water Utility Authority",
+          "url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "PHCC Home - PHCC",
+          "url": "https://www.phccweb.org/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "What is the WaterSense Label and How Does it Apply? - Canada Green Building Council (CAGBC)",
+          "url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "civano"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Your Drinking Water - FAQ's - Albuquerque Bernalillo County Water Utility Authority",
+          "url": "https://www.abcwua.org/your-drinking-water-faqs/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Building Permits | Gallup, NM - Official Website",
+          "url": "https://gallupnm.gov/779/Building-Permits",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "establishment-date"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Building Safety & Permits FAQs — City of Albuquerque",
+          "url": "https://www.cabq.gov/planning/planning-faqs/building-safety-faqs",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Tucson Water-Approved Backflow Certified Testers City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "our-service-areas"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "IAPMO",
+          "url": "https://en.wikipedia.org/wiki/IAPMO",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Selecting a New Water Heater - National Renewable Energy Laboratory",
+          "url": "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "How to Unclog a Drain | The Family Handyman",
+          "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "signs-of-a-hidden-water-leak"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Heat Pump Water Heaters | ENERGY STAR",
+          "url": "https://www.energystar.gov/products/heat_pump_water_heaters",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "How to Unclog a Drain Without Harsh Chemicals | Family Handyman",
+          "url": "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Your Drinking Water - Overview - Albuquerque Bernalillo County Water Utility Authority",
+          "url": "https://www.abcwua.org/your-drinking-water/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Water Conservation Rebate Requirements",
+          "url": "https://www.abcwua.org/wp-content/uploads/2024/01/Water-Conservation-Rebate-Administrative-Procedures_Effective-April-19-2023.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "symptoms-of-a-clogged-drain-vent-pipe"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "WQD | Be Septic Smart | ADEQ",
+          "url": "https://azdeq.gov/septicsmart",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Sewer Connection Permits | Pima County, AZ",
+          "url": "https://www.pima.gov/1076/Sewer-Connection-Permits",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "thank-you"
+    }
+  ],
+  "schema_version": "0.1.0",
+  "site_id": "site-1"
+}

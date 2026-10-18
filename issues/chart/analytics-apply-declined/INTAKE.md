@@ -5,6 +5,10 @@ Analytics apply runs end to end on both branches, including no Google OAuth: the
 
 Grouping approved by operator 2026-10-10 ("1a").
 
+Split and proof approved by operator 2026-10-17 ("1a | 2a |"): issue `analytics-apply-run` (#179, #180) with parallel leaves `preflight-inputs` and `execute-entry`, and issue `gate-path-binding` (#181) with one leaf, lifecycle route. The execute route is proven by one live run of the decline branch on the existing session launcher (`.claude/workflow/scripts/lib/session-trace.ts`), judged by plain code over the files it writes, where any Google call fails the proof, plus plain-code checks for the rest.
+
+Handoff review approved by operator 2026-10-17 ("1a | 2a | 3a | 4a"): 1a keeps four live runs, two per analytics leaf, side by side per leaf on `createReplayConsumer` (`.claude/workflow/scripts/lib/satellite-replay-consumer.ts`), every run with placeholder or absent Google credentials; 2a notes the #240 item 3 overlap in both charts; 3a files a seed for the two fork skills that list `AskUserQuestion`; 4a hands off with no grants, no seat block and debate no.
+
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#179
 - GitHub: Tamdoma/tamdoma-framework#180

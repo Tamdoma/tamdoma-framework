@@ -1,0 +1,30 @@
+slug: coverage-roles
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#242"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tHY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p13P
+  B: wA:p13Q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T22:55:17.384Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: fa024bee6e4241a3cc8e9365f9415dc42764b5ac
+  .claude/hooks/tests/section-field-roles.test.ts: d98f11e497e95106525cd0fb5acbaedb4b2e6087
+frozen_cited: []

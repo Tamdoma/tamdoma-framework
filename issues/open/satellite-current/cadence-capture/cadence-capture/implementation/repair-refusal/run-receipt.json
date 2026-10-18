@@ -1,0 +1,483 @@
+{
+  "label": "cadence-capture",
+  "source_revision": "a4b880c4f75f4edb67bcf3260a06a89d4bc0b8ca",
+  "boundary_declared": "network-human-gate",
+  "boundary_observed": "foundation-init",
+  "trap_hits": [],
+  "capture_session_results": 16,
+  "stages": {
+    "materialize": "completed",
+    "content-build": "completed",
+    "live-equivalent": "completed",
+    "cadence": "completed",
+    "update-run": "completed"
+  },
+  "stage_error": "final: expected pending network-human-gate; state says foundation-init",
+  "sessions": [
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"write-satellite-content\" and args \".spec/workspaces/seo/orchestrator/handoffs/capture-content-prep-1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "0a02b837-ce29-437d-8458-b4dfaa180c19",
+      "dispatches": [
+        {
+          "session_id": "0a02b837-ce29-437d-8458-b4dfaa180c19",
+          "skill": "write-satellite-content",
+          "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/capture-content-prep-1.json",
+          "tool_use_id": "toolu_01NEHiGRNJWxtMTWJ739v61N",
+          "agent_id": "a1cba84c9c973e2f2",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/0a02b837-ce29-437d-8458-b4dfaa180c19/subagents/agent-a1cba84c9c973e2f2.jsonl",
+          "dispatched_at": "2026-10-18T13:39:22.146Z",
+          "stopped_at": "2026-10-18T13:40:12.359Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "3e45c9d7-47a0-4df5-b169-d6dcf4b64729",
+      "dispatches": [
+        {
+          "session_id": "3e45c9d7-47a0-4df5-b169-d6dcf4b64729",
+          "skill": "meta-batch-slot-6",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b1.json",
+          "tool_use_id": "toolu_01Wg9ZxTmqE3NMTWS3wW8dA1",
+          "agent_id": "a06f7b06abd03cae2",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/3e45c9d7-47a0-4df5-b169-d6dcf4b64729/subagents/agent-a06f7b06abd03cae2.jsonl",
+          "dispatched_at": "2026-10-18T13:40:20.091Z",
+          "stopped_at": "2026-10-18T13:44:06.674Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-7\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b10.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "bc08146c-43c7-4992-ab62-c754bcb43bb0",
+      "dispatches": [
+        {
+          "session_id": "bc08146c-43c7-4992-ab62-c754bcb43bb0",
+          "skill": "meta-batch-slot-7",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b10.json",
+          "tool_use_id": "toolu_011GkebRGi4omW4NtqPsNh5L",
+          "agent_id": "a490b979214dd609f",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/bc08146c-43c7-4992-ab62-c754bcb43bb0/subagents/agent-a490b979214dd609f.jsonl",
+          "dispatched_at": "2026-10-18T13:44:14.440Z",
+          "stopped_at": "2026-10-18T13:46:59.159Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b11.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "2affaf90-8aeb-4903-9b95-d2b3228889de",
+      "dispatches": [
+        {
+          "session_id": "2affaf90-8aeb-4903-9b95-d2b3228889de",
+          "skill": "meta-batch-slot-8",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b11.json",
+          "tool_use_id": "toolu_01AjFvv3eBdcBfTX1t2kMPub",
+          "agent_id": "a480a7a0ffbe40a63",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/2affaf90-8aeb-4903-9b95-d2b3228889de/subagents/agent-a480a7a0ffbe40a63.jsonl",
+          "dispatched_at": "2026-10-18T13:47:08.035Z",
+          "stopped_at": "2026-10-18T13:49:54.494Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-9\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b12.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "70213f84-3cfa-4c5d-a012-6fa809f25857",
+      "dispatches": [
+        {
+          "session_id": "70213f84-3cfa-4c5d-a012-6fa809f25857",
+          "skill": "meta-batch-slot-9",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b12.json",
+          "tool_use_id": "toolu_015eT2EPAKYKN3EQ67AEnt73",
+          "agent_id": "a3cd63a86e63a65f3",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/70213f84-3cfa-4c5d-a012-6fa809f25857/subagents/agent-a3cd63a86e63a65f3.jsonl",
+          "dispatched_at": "2026-10-18T13:50:02.797Z",
+          "stopped_at": "2026-10-18T13:52:33.036Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-10\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b13.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "ceafd4ab-f567-485c-ba1c-0a2fea6ececa",
+      "dispatches": [
+        {
+          "session_id": "ceafd4ab-f567-485c-ba1c-0a2fea6ececa",
+          "skill": "meta-batch-slot-10",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b13.json",
+          "tool_use_id": "toolu_01MBZipfmJxPT7H96QwdYNbA",
+          "agent_id": "aa1849cf554314df9",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/ceafd4ab-f567-485c-ba1c-0a2fea6ececa/subagents/agent-aa1849cf554314df9.jsonl",
+          "dispatched_at": "2026-10-18T13:52:41.567Z",
+          "stopped_at": "2026-10-18T13:54:49.746Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b2.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "93fcda96-552b-48ac-b702-b6fff2b062ad",
+      "dispatches": [
+        {
+          "session_id": "93fcda96-552b-48ac-b702-b6fff2b062ad",
+          "skill": "meta-batch-slot-6",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b2.json",
+          "tool_use_id": "toolu_01RmkWB3e9uHSx8DXzq7gPwJ",
+          "agent_id": "a0c03d10d8bc5fd3e",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/93fcda96-552b-48ac-b702-b6fff2b062ad/subagents/agent-a0c03d10d8bc5fd3e.jsonl",
+          "dispatched_at": "2026-10-18T13:54:57.132Z",
+          "stopped_at": "2026-10-18T13:56:34.638Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-7\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b3.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "2654a10e-b793-4cbc-b78e-d3ce2d38c42d",
+      "dispatches": [
+        {
+          "session_id": "2654a10e-b793-4cbc-b78e-d3ce2d38c42d",
+          "skill": "meta-batch-slot-7",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b3.json",
+          "tool_use_id": "toolu_01N7kyz8WMmdipdEppDS3cHH",
+          "agent_id": "acf9f41f796744a38",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/2654a10e-b793-4cbc-b78e-d3ce2d38c42d/subagents/agent-acf9f41f796744a38.jsonl",
+          "dispatched_at": "2026-10-18T13:56:41.687Z",
+          "stopped_at": "2026-10-18T14:01:11.452Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b4.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "690968e2-15a0-47a2-a946-02316aa150cb",
+      "dispatches": [
+        {
+          "session_id": "690968e2-15a0-47a2-a946-02316aa150cb",
+          "skill": "meta-batch-slot-8",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b4.json",
+          "tool_use_id": "toolu_0115QHX2dZSvDPUhJG9KWybW",
+          "agent_id": "a04b6bd199ca4b3fe",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/690968e2-15a0-47a2-a946-02316aa150cb/subagents/agent-a04b6bd199ca4b3fe.jsonl",
+          "dispatched_at": "2026-10-18T14:01:21.622Z",
+          "stopped_at": "2026-10-18T14:03:31.999Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-9\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b5.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "1117e734-05ef-43fc-8724-a364fdb75d13",
+      "dispatches": [
+        {
+          "session_id": "1117e734-05ef-43fc-8724-a364fdb75d13",
+          "skill": "meta-batch-slot-9",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b5.json",
+          "tool_use_id": "toolu_012N9nyEWCbFX6dLGG5LGUFb",
+          "agent_id": "ac8df7879f419d8af",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/1117e734-05ef-43fc-8724-a364fdb75d13/subagents/agent-ac8df7879f419d8af.jsonl",
+          "dispatched_at": "2026-10-18T14:03:39.858Z",
+          "stopped_at": "2026-10-18T14:04:28.278Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-10\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b6.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "95193248-8238-4980-ad9d-6f5c572690bf",
+      "dispatches": [
+        {
+          "session_id": "95193248-8238-4980-ad9d-6f5c572690bf",
+          "skill": "meta-batch-slot-10",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b6.json",
+          "tool_use_id": "toolu_01Mq35oKvKku5Taarh6Ltf25",
+          "agent_id": "a824883b90a7ffb31",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/95193248-8238-4980-ad9d-6f5c572690bf/subagents/agent-a824883b90a7ffb31.jsonl",
+          "dispatched_at": "2026-10-18T14:04:35.275Z",
+          "stopped_at": "2026-10-18T14:07:53.127Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b7.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "784e7546-af00-4a02-902e-eb2911e95d59",
+      "dispatches": [
+        {
+          "session_id": "784e7546-af00-4a02-902e-eb2911e95d59",
+          "skill": "meta-batch-slot-6",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b7.json",
+          "tool_use_id": "toolu_018eU1iMyNDgovuoNyMWRs8G",
+          "agent_id": "aaf5eaba2fdbad3b5",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/784e7546-af00-4a02-902e-eb2911e95d59/subagents/agent-aaf5eaba2fdbad3b5.jsonl",
+          "dispatched_at": "2026-10-18T14:08:00.261Z",
+          "stopped_at": "2026-10-18T14:11:10.829Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-7\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b8.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "2e8461d6-7507-4362-b8b1-70c9016c1172",
+      "dispatches": [
+        {
+          "session_id": "2e8461d6-7507-4362-b8b1-70c9016c1172",
+          "skill": "meta-batch-slot-7",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b8.json",
+          "tool_use_id": "toolu_01B5fBrT9oAq7BX8PQYTv8xJ",
+          "agent_id": "a9f9075307d18e2cf",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/2e8461d6-7507-4362-b8b1-70c9016c1172/subagents/agent-a9f9075307d18e2cf.jsonl",
+          "dispatched_at": "2026-10-18T14:11:19.877Z",
+          "stopped_at": "2026-10-18T14:13:13.499Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-sonnet-5-5",
+        "--effort",
+        "high",
+        "Invoke the Skill tool with skill \"meta-batch-slot-8\" and args \".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b9.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "4c48700c-a01c-47f4-aef5-2cecb4e4c283",
+      "dispatches": [
+        {
+          "session_id": "4c48700c-a01c-47f4-aef5-2cecb4e4c283",
+          "skill": "meta-batch-slot-8",
+          "handoff_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/content-handoffs/round-1/content-fixture-network-2026-q1-r1-b9.json",
+          "tool_use_id": "toolu_01GixgKzETcGp3SW3ZYTiTx9",
+          "agent_id": "a3e9b07373ce5195f",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/4c48700c-a01c-47f4-aef5-2cecb4e4c283/subagents/agent-a3e9b07373ce5195f.jsonl",
+          "dispatched_at": "2026-10-18T14:13:21.794Z",
+          "stopped_at": "2026-10-18T14:16:21.761Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"write-review-copy\" and args \".spec/workspaces/seo/orchestrator/handoffs/capture-content-review-1.json\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "b21ac9f1-ace6-4a88-b8ed-8473183e850f",
+      "dispatches": [
+        {
+          "session_id": "b21ac9f1-ace6-4a88-b8ed-8473183e850f",
+          "skill": "write-review-copy",
+          "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/capture-content-review-1.json",
+          "tool_use_id": "toolu_017g63Bje2a9LiXbEpuQ3zTo",
+          "agent_id": "adb7a0b5860fda01c",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/b21ac9f1-ace6-4a88-b8ed-8473183e850f/subagents/agent-adb7a0b5860fda01c.jsonl",
+          "dispatched_at": "2026-10-18T14:16:28.907Z",
+          "stopped_at": "2026-10-18T14:23:01.266Z"
+        }
+      ],
+      "role": "setup"
+    },
+    {
+      "argv": [
+        "claude",
+        "-p",
+        "--output-format",
+        "json",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "medium",
+        "Invoke the Skill tool with skill \"admin-satellite-publish-cadence\" and args \"\". Then stop.",
+        "--dangerously-skip-permissions"
+      ],
+      "cwd": "/home/ivan/.akrogon/worktrees/framework/cadence-capture/.temp/satellite-cadence-capture/live-3/consumer",
+      "session_id": "592129e9-0785-47aa-b62f-85ed4d064438",
+      "dispatches": [
+        {
+          "session_id": "592129e9-0785-47aa-b62f-85ed4d064438",
+          "skill": "admin-satellite-publish-cadence",
+          "handoff_path": "",
+          "tool_use_id": "toolu_01UrFqniS9o8USHq7kyuTiaB",
+          "agent_id": "a904d4f27527d4738",
+          "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-cadence-capture--temp-satellite-cadence-capture-live-3-consumer/592129e9-0785-47aa-b62f-85ed4d064438/subagents/agent-a904d4f27527d4738.jsonl",
+          "dispatched_at": "2026-10-18T14:23:14.863Z",
+          "stopped_at": "2026-10-18T14:23:47.803Z"
+        }
+      ],
+      "role": "cadence"
+    }
+  ],
+  "gates": []
+}

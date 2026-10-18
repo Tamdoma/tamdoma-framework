@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Claude Code hook events and transcripts for a forked skill waiting on background Agent and Bash work, with and without handback
+    command: interactive claude --setting-sources project --model claude-haiku-5-5 --permission-mode <auto|default> in a scratch project with a logging hook on every event, prompt "Call the Skill tool with skill <probe-fork|probe-bgbash|probe-nest>. When it finishes, reply TOP-DONE."
+    identity: operator's local Claude Code login (run by slot A)
+    target: Claude Code host, scratch project in the charting session scratchpad
+    version: Claude Code 2.1.302
+    date: '2026-10-17'
+    result: forks stop at every turn end; the terminal rule passes only at the final stop of p6, p10, p11 and p12; handback runs end with stop_reason null
+    cleanup: tmux sessions killed by exact name, files only in the scratchpad, logs and transcripts copied to the chart probes folder
+    limits: one host version and model; toolDenialKind, background_tasks and the handback gate are undocumented; background kinds other than Agent and Bash not probed
+    record: issues/chart/dispatch-records/forks/terminal-evidence.md

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tucsonplumbingscout.example/sitemap.xml

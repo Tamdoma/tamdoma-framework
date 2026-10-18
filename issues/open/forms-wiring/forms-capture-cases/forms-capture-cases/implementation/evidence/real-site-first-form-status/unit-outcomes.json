@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:d9fd38466ecbe88b18df53fae6ec1a7b6300979308865dad1277853cd163c393": {
+      "phase": "development-page-assembly",
+      "manifest_path": "/website/f3-first-form-status/manifest.yaml",
+      "units": {
+        "home": {
+          "unit_id": "home",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:d9fd38466ecbe88b18df53fae6ec1a7b6300979308865dad1277853cd163c393",
+          "attempt_id": "f3-real-site-first-form-status-r1-b1-reeval",
+          "artifact_revision": {
+            "/website/f3-first-form-status/src/pages/index.astro": "17e490666b6f843695e5d688916f68778b9db87931dc14d3deb74981c21c3f66"
+          },
+          "input_revision": "sha256:80ecea8b96c78427f2f3b2dd427b32aa02630ed397c7facc43ead56e1012fd8a",
+          "evidence": {
+            "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-first-form-status-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/f3-first-form-status/src/pages/index.astro"
+            ],
+            "findings": [
+              "PageHero.eyebrow and ContentBlock.heading have no data source; passed empty strings"
+            ]
+          },
+          "recorded_at": "2026-10-18T01:27:02.275Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "f3-real-site-first-form-status-r1-b1",
+              "artifact_revision": {
+                "/website/f3-first-form-status/src/pages/index.astro": "17e490666b6f843695e5d688916f68778b9db87931dc14d3deb74981c21c3f66"
+              },
+              "input_revision": "sha256:80ecea8b96c78427f2f3b2dd427b32aa02630ed397c7facc43ead56e1012fd8a",
+              "evidence": {
+                "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-first-form-status-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/f3-first-form-status/src/pages/index.astro"
+                ],
+                "findings": [
+                  "PageHero.eyebrow and ContentBlock.heading have no data source; passed empty strings"
+                ]
+              },
+              "recorded_at": "2026-10-18T01:26:57.564Z"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "f3-real-site-first-form-status-r1-b1-reeval",
+              "artifact_revision": {
+                "/website/f3-first-form-status/src/pages/index.astro": "17e490666b6f843695e5d688916f68778b9db87931dc14d3deb74981c21c3f66"
+              },
+              "input_revision": "sha256:80ecea8b96c78427f2f3b2dd427b32aa02630ed397c7facc43ead56e1012fd8a",
+              "evidence": {
+                "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-first-form-status-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/f3-first-form-status/src/pages/index.astro"
+                ],
+                "findings": [
+                  "PageHero.eyebrow and ContentBlock.heading have no data source; passed empty strings"
+                ]
+              },
+              "recorded_at": "2026-10-18T01:27:02.275Z"
+            }
+          ]
+        },
+        "contact": {
+          "unit_id": "contact",
+          "kind": "ordinary",
+          "disposition": "complete",
+          "request_id": "sha256:d9fd38466ecbe88b18df53fae6ec1a7b6300979308865dad1277853cd163c393",
+          "attempt_id": "f3-real-site-first-form-status-r1-b1-reeval",
+          "artifact_revision": {
+            "/website/f3-first-form-status/src/pages/contact.astro": "d2e560d8a147e3ce6f35471f3c1326c3a23fd1d44a04ebf3abc462a076b6ffe2"
+          },
+          "input_revision": "sha256:6a6cd78dd8c2c02843c13b471a837e430e916125de298c0eda687c63249b2431",
+          "evidence": {
+            "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-first-form-status-r1-b1.md",
+            "result": "done",
+            "outputs": [
+              "/website/f3-first-form-status/src/pages/contact.astro"
+            ],
+            "findings": [
+              "PageHero.eyebrow has no data source; passed empty string",
+              "form wiring depends on CompSectionForm, which does not emit source-fields inputs"
+            ]
+          },
+          "recorded_at": "2026-10-18T01:27:02.275Z",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "f3-real-site-first-form-status-r1-b1",
+              "artifact_revision": {
+                "/website/f3-first-form-status/src/pages/contact.astro": "d2e560d8a147e3ce6f35471f3c1326c3a23fd1d44a04ebf3abc462a076b6ffe2"
+              },
+              "input_revision": "sha256:6a6cd78dd8c2c02843c13b471a837e430e916125de298c0eda687c63249b2431",
+              "evidence": {
+                "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-first-form-status-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/f3-first-form-status/src/pages/contact.astro"
+                ],
+                "findings": [
+                  "PageHero.eyebrow has no data source; passed empty string",
+                  "form wiring depends on CompSectionForm, which does not emit source-fields inputs"
+                ]
+              },
+              "recorded_at": "2026-10-18T01:26:57.564Z"
+            },
+            {
+              "kind": "ordinary",
+              "disposition": "complete",
+              "attempt_id": "f3-real-site-first-form-status-r1-b1-reeval",
+              "artifact_revision": {
+                "/website/f3-first-form-status/src/pages/contact.astro": "d2e560d8a147e3ce6f35471f3c1326c3a23fd1d44a04ebf3abc462a076b6ffe2"
+              },
+              "input_revision": "sha256:6a6cd78dd8c2c02843c13b471a837e430e916125de298c0eda687c63249b2431",
+              "evidence": {
+                "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-first-form-status-r1-b1.md",
+                "result": "done",
+                "outputs": [
+                  "/website/f3-first-form-status/src/pages/contact.astro"
+                ],
+                "findings": [
+                  "PageHero.eyebrow has no data source; passed empty string",
+                  "form wiring depends on CompSectionForm, which does not emit source-fields inputs"
+                ]
+              },
+              "recorded_at": "2026-10-18T01:27:02.275Z"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

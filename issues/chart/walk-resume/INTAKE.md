@@ -1,17 +1,23 @@
 # Intake: walk-resume
 
 ## Scope
-A project in progress can always close its current phase: after framework:update changes the blueprint, after a gate rerun or an accepted residue, after a rerun replaced an attempt that hit a hard break, when a skill was started as a typed slash command, and when design-system creation runs its token-contrast gate.
+A project in progress can always close its current phase, and a fresh walk reaches its first real work phase without a fabricated dispatch. This holds after framework:update changes the blueprint, after a gate rerun or an accepted residue, after a rerun replaced an attempt that hit a hard break, when a forked skill needs operator decisions, and when design-system creation runs its token-contrast gate.
 
 Grouping approved by operator 2026-10-15 ("1a | 2a |"). #261, #262 added by the new-seed grouping answer "1a | 2a |" the same day.
 
+Autopilot split 2026-10-17, A's pick "1a 2a 3a" (not an operator answer), recorded in [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md): adds #290, #291, #293, #295 and #298, and takes #258 with its phase-zero fork from blueprint-walk, because deleting phase 0 shifts the phase indexes that phase-reconcile owns (B, agreed by A in rebuttal R5).
+
+Autopilot split 2026-10-17T18:04:35Z, A's pick (not an operator answer): #241, #290, #291, #293 and #295 moved to [dispatch-records](../dispatch-records/CHART.md) with the typed-skill-entry fork. They share one stock, the skill dispatch record, and two of them need host checks before a fork can be taken, so this chart can hand off without waiting on them. Their provenance, source text and findings moved there.
+
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#240
-- GitHub: Tamdoma/tamdoma-framework#241
 - Operator: 2026-10-15 chart-issues door, "I want to chart all the pulled issues." Grouping answer "1a | 2a |".
 - GitHub: Tamdoma/tamdoma-framework#261
 - GitHub: Tamdoma/tamdoma-framework#262
 - Operator: 2026-10-15 chart-issues door, "Let's also do the consulting for the new issues that just came in." Grouping answer "1a | 2a |".
+- GitHub: Tamdoma/tamdoma-framework#258
+- GitHub: Tamdoma/tamdoma-framework#298
+- Operator: 2026-10-17 chart-issues door, autopilot switch-on (verbatim under Source: operator 2026-10-17 autopilot).
 
 ## Source: Tamdoma/tamdoma-framework#240
 # Blueprint resume after framework:update cannot close a phase: stale phase index, accepted residue still blocks, slash-prefixed gate paths, unbound findings never clear
@@ -58,35 +64,6 @@ Frequency: every attempt in this session.
 ## Urgency
 
 High for this project. The blueprint cannot advance past `development-page-assembly-finalize`, and no dev-build-astro dispatch is admitted, so `development-forms-declaration` and every later dev-build-astro phase are blocked. The workaround so far is running work as direct-mode handoffs outside the blueprint tuple. That is now blocked too for dev-build-astro by the unresolved-checker block.
-
-## Source: Tamdoma/tamdoma-framework#241
-# Skills started as user slash commands are never registered as dispatches, so their logs are refused and their dispatches never complete
-
-Source: Tamdoma/tamdoma-framework#241
-URL: https://github.com/Tamdoma/tamdoma-framework/issues/241
-
-Unverified intake.
-
-## Observation
-Observed 2026-10-13 on archival-aesthetics, blueprint local-business-website, release 02d7fcb8.
-
-The operator ran `/test-verify .spec/workspaces/website/orchestrator/handoffs/2026-10-13T17-30-00Z__render-verify.json` as a typed slash command. The skill ran its gates, but every write of its declared log was refused by `validate-log-route.ts` with `log-facts-context-missing: log_path is not the declared output of a dispatched handoff`. `.hook-state.json` `skill_dispatches` holds no entry for that handoff.
-
-`/dev-build-astro .../2026-10-13T17-00-00Z__forms-declaration.json`, run the same way, wrote its log only because an earlier agent Skill call for the same handoff had registered the dispatch (pretool allowed it, then the permission layer denied the call). That dispatch still shows `completed_at: null`. A later agent Skill call for the same handoff is refused with `log-collision: Declared log path already holds a DONE log`, so the rerun needed a new handoff id and log path.
-
-## Location
-`.claude/hooks/pretool/pretool-skill.ts` (dispatch registration), `.claude/hooks/validation/validate-log-route.ts` (`log-facts-context-missing`), user-invoked forked skills `test-verify` and `dev-build-astro`.
-
-## Reproduction
-1. Prepare a valid blueprint handoff for any skill.
-2. Type `/<skill> <handoff path>` in the prompt instead of having the agent call the Skill tool.
-3. The skill runs. Its log write is blocked, or, if a prior agent call registered the handoff, the dispatch stays open.
-
-## Expected behavior
-A user-typed skill invocation that names a handoff is registered and completed like an agent Skill call, or it is refused up front with a message saying to dispatch through the agent.
-
-## Urgency
-Blueprint progress stalls whenever the agent's Skill calls are blocked by the permission mode and the operator runs the skill directly. Workaround: allow the Skill tool for the agent and re-dispatch with a fresh handoff id and log path.
 
 ## Source: Tamdoma/tamdoma-framework#261
 # advance-phase.ts refuses to close a phase forever once any earlier attempt on that handoff hit a hard break, even after a successful rerun
@@ -165,6 +142,86 @@ Let's also do the consulting for the new issues that just came in. Map them out 
 
 Grouping answer: "1a | 2a |" (#260 into blueprint-walk, #261 and #262 into walk-resume, #265 into check-accuracy, new charts emdash-speed for #263 and #264, video-range for #266 and redirect-inventory for #267; #268 checked with one fresh test run before closing).
 
+## Source: Tamdoma/tamdoma-framework#258
+# Blueprint walk cannot leave phase 0 project-init (manual, system, no checkpoint): no completion path, so info-gathering is unreachable
+
+Source: Tamdoma/tamdoma-framework#258
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/258
+
+Unverified intake.
+
+## Observation
+A fresh blueprint walk stays at phase 0 `project-init` (`skill: manual`, `checkpoint: false`, `actor: system`) and cannot move on to `info-gathering`. The reporter found no completion path:
+- The skill-completion hook matches a phase only when `phase.skill === skillName` (posttool-core.ts:125-140). No skill is named `manual`.
+- `bun .claude/workflow/scripts/enter-blueprint.ts ...` was followed by `advance-phase.ts --from project-init`, which refuses with "advances from its completion" because no `skill_dispatches` record exists for the phase (advance-phase.ts:134-153, 750-754).
+- Checkpoint approval needs a `checkpoint_gate`, and that gate is armed only for `manual` + `checkpoint: true` (hook-state-checkpoint.ts:217, 477-483).
+- `enter-blueprint.ts --at <phase>` needs `entry_phases:`, which these blueprints do not declare.
+
+The docs say non-checkpoint phases auto-advance from the completion hook (state-and-modes.md:27, orchestrator.md:34). A manual phase has no completion event, so that never happens.
+
+Business writes stay blocked by `user-phase-write` during `project-init` (blank-template writes only), so intake cannot start.
+
+## Location
+The blueprint walk at phase 0 `project-init`. Seen in `landing-pages/advertising-landing-page`. The same phase 0 definition is in `website/ecommerce-website`, `website/local-business-website` and `website/national-brand-website`.
+
+## Reproduction
+1. `/admin-activate-workspace landing-pages`
+2. `/admin-select-blueprint advertising-landing-page`. Its steps were run by hand because the Skill call hit the effort-pin block (#256): wrote `.spec/schema.md`, set `mode: blueprint`, then ran `bun .claude/workflow/scripts/enter-blueprint.ts advertising-landing-page --bind offer_slug=<slug>`.
+3. Try to reach `info-gathering`. `advance-phase.ts --from project-init` refuses, and nothing else advances the phase.
+
+This happens every time on a fresh entry.
+
+## Expected behavior
+Once setup is done, `project-init` should complete and the walk should enter `info-gathering`, which arms its user checkpoint gate.
+
+## Urgency
+It blocks every walk of the affected blueprints at phase 0, so no intake or later phases can run. Known local workaround: add `entry_phases: [info-gathering]` to the blueprint and re-enter with `enter-blueprint.ts ... --at info-gathering`. A framework update reverts that edit.
+
+## Source: Tamdoma/tamdoma-framework#298
+# dev-cf-workers-setup and dev-cf-domain-purchase run forked but list AskUserQuestion and describe asking the operator
+
+Source: Tamdoma/tamdoma-framework#298
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/298
+
+Origin repo: Tamdoma/tamdoma-framework
+
+Unverified intake.
+
+## Observation
+
+Found by code reading on 2026-10-17 at main d8815709c, not run.
+
+- `.claude/skills/dev-cf-workers-setup/SKILL.md` and `.claude/skills/dev-cf-domain-purchase/SKILL.md` both set `context: fork` (line 12) and list `AskUserQuestion` in `tools` (line 9) and `allowed-tools` (line 13).
+- `dev-cf-workers-setup/SKILL.md:46` describes the skill as "asking the operator only for secrets, approvals, dashboard actions, or external state".
+- `dev-cf-domain-purchase/subroutines/phases/per-network.md:53` (Legacy contract, ledger `_schema_version: 0.3.0`) says to "present one network-level operator approval matrix" for `new`-mode sites. The current Renderer contract (0.4.0) at `:35-39` says the human gate is the sole approval, read from the ledger's `purchase_approval` record, with no selection prompt.
+- Neither skill body calls `AskUserQuestion` by name.
+
+## Location
+
+Framework skills `dev-cf-workers-setup` and `dev-cf-domain-purchase`, SKILL.md frontmatter and the operator-interaction prose named above.
+
+## Reproduction
+
+Not provided. Not run. A run that reaches the asking step in `dev-cf-workers-setup`, or a legacy 0.3.0 ledger run of `dev-cf-domain-purchase` per-network for a `new`-mode site, would show it.
+
+## Expected behavior
+
+A forked skill's contract never depends on asking the operator mid-run. Approvals, secrets and choices arrive before dispatch or through a recorded file, and the frontmatter does not list a tool the forked run cannot use.
+
+## Urgency
+
+Low to medium, not yet seen failing. If the asking step is reached in a forked run, the run cannot ask and halts or guesses. That is the same mechanism that stalled analytics preflight in #179. Workaround: the operator supplies approvals, secrets and dashboard results before dispatch.
+
+## Suspected cause
+
+Supported hypothesis (agent view): both skills run with `context: fork`, where Claude Code removes `AskUserQuestion` from the subagent (code.claude.com/docs/en/sub-agents, read 2026-10-16 in the analytics-apply-declined chart), while their frontmatter still lists the tool and their prose still describes asking the operator. The domain-purchase current contract already moved approval to a ledger record, which suggests the listing and the legacy prose outlived that move.
+Files read: both SKILL.md files (lines 1-15, workers-setup :46 and :76-77), `dev-cf-domain-purchase/subroutines/phases/per-network.md:29-54`, `dev-cf-domain-purchase/subroutines/prep/operator-approve.md`.
+Not inspected: how `dev-cf-workers-setup` actually obtains each operator answer at run time, and whether any blueprint still dispatches a 0.3.0 ledger. A real forked run reaching either step would confirm or disprove this.
+Related reports: Tamdoma/tamdoma-framework#179 (same forked `AskUserQuestion` mechanism in `arch-create-analytics-config` check-credentials, different skill). Searched Tamdoma/tamdoma-framework, `--state all`, query "AskUserQuestion fork", limit 10, plus the filing account's reports since 2026-10-15, limit 40.
+
+## Source: operator 2026-10-17 autopilot
+Before we continue charting onI pulled another series of issues. I want you to use autopilot mode from now on for these charts. Make sure you consolidate everything and do systemic fixes without changing or the framework or breaking anything. Look at these issues as systemic issues and think like a system stinker. Look at all the reinforcing loops and all of the balancing loops and fix all the issues. What are the wrong inflows and outflows and what actually makes the stock and flow analysis go wrong? Also look at the sensors for balancing loops and look at if the targets are wrong in the balancing loops. Consult with slot B (codex)
+
 ## Agent findings
 Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259: [map-merged](slots/map-merged.md), [map-A](slots/map-A.md), [map-B](slots/map-B.md), [map-C](slots/map-C.md), rebuttals [B](slots/map-rebuttal-B.md) and [C](slots/map-rebuttal-C.md).
 - #240 S1 phase tuple (A,B,C): `phase-actor.ts:469-475` trusts the persisted index and allows a null entry time, and selection is by index (`:707`). readEffectivePhaseSnapshot needs the name at that index to match, and `enter-blueprint --at` refuses ENTRY_PHASE_NOT_DECLARED (C).
@@ -172,7 +229,6 @@ Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259:
 - #240 S3 path binding (A,B,C): resolveGateProjectPath (`skill-completion.ts:970-978`) and resolveGateArg (`:1029-1054`) pass raw handoff strings, so `dist-dir.js` resolves `/website` at the filesystem root. Normalize declared path inputs with the existing repo-path resolver at the boundary (B,C). `output_path` versus `project_path` mismatch (C).
 - #240 S4 finding replacement (B,C): clearGateFindings runs only on a pass (`:1478`). Replace the current finding set per gate run while keeping history (B). Refresh bindings on acceptance in `record-residue-acceptance.ts:127-149` (C).
 - #240 side note on admin-project-status effort-pin-missing goes to script-lane-effort (B,C).
-- #241 (A,B,C): only `pretool-skill.ts:375-381` opens the declared-output window (openDeclaredOutputAuthority, `declared-output-window.ts:16`). Typed slash commands bypass the Skill pretool, and `validate-log-route.ts:92-99` blocks the log write later. A real host probe is needed before choosing a hook (B). Keep skill-fork-lifecycle's per-worker completion lock (B).
 - Pitfall (B,C): one accepted-current evaluation shared by admission and completion, bound to evidence identity.
 
 New-seed map by A, B and C at 28d1f011c, 2026-10-15, covering seeds #260 to #268: [map-merged](../emdash-speed/slots/map-merged.md), [map-A](../emdash-speed/slots/map-A.md), [map-B](../emdash-speed/slots/map-B.md), [map-C](../emdash-speed/slots/map-C.md), rebuttals [B](../emdash-speed/slots/map-rebuttal-B.md) and [C](../emdash-speed/slots/map-rebuttal-C.md).
@@ -180,3 +236,9 @@ New-seed map by A, B and C at 28d1f011c, 2026-10-15, covering seeds #260 to #268
 - #261 fix (A,B,C): one shared rule for admission and close. A hard break is stale only when a later completed attempt on the same handoff, or a newer handoff for the same phase and skill, replaced it. An unfinished rerun or an unrelated handoff never clears it, and a still-live hard break stays blocking (locked, `phase-outcomes/forks/accepted-residue.md:33`). Same class as S2 above.
 - #262 (A,B,C): token-contrast runs on every phase with three alternative paths (`design-create-design-system/verification-gates.json:15-24`), and resolveGateArg fails closed on the unbound `design_system_path` (`skill-completion.ts:1038-1044`, fail-closed locked by `split-phase-gates/gate-route-binding/plan.md:17` D5). Fix: split the gate by route with the existing `routes` field (`skill-completion.ts:1100-1111`), one tokens path per route (A,C).
 - #262 trap (B, A checked): `verify-token-contrast.ts --verify` returns 0 when none of its candidate files exists, so each route's gate must require its file or the block becomes a false pass. `hooks/tests/verification-gates.test.ts:97` supplies the key the real run lacks (A). satellite-tokens-schema is pinned to `phase: per-site-design-system`, not every phase (A checked, against C).
+
+Systems map by A and B at ef896529d, 2026-10-17, covering the autopilot handed list (seeds #269 to #298 except #296, and the 17 open charts): [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md), [sysmap-A](../framework-update-clean/slots/sysmap-A.md), [sysmap-B](../framework-update-clean/slots/sysmap-B.md), rebuttal [B](../framework-update-clean/slots/sysmap-rebuttal-B.md), handed list [sysmap-index](../framework-update-clean/slots/sysmap-index.md). The cross-chart rules are in sysmap-merged under `## Cross-chart rules`, as corrected by rebuttal R2 and R3.
+- #298 (A,B): both SKILL.md files set `context: fork` and list AskUserQuestion. Same mechanism as #179, fixed in `issues/closed/analytics-apply-run/preflight-inputs/design.md`. Decisions are collected before fork dispatch (B).
+- #258 (A,B,C, 2026-10-15 opening map, moved from blueprint-walk): project-init is phase 0 with `skill: manual`, `checkpoint: false`, `actor: system` in all four blueprints (C, A spot-check). posttool-core.ts needs a matching phase skill, `hook-state-checkpoint.ts:217` arms only manual checkpoints, and `advance-phase.ts:749-753` needs a completed dispatch (B,C). Phase 0 prose asks the operator to run commands that already ran before entry (C).
+- Re-grounded at `e5c0d452d` (new-rules-pilot and declared-type-binding merged), 2026-10-17: current line cites, the post-pilot state and corrections are in each fork's Findings. The cites above are history.
+- Moved 2026-10-17: the findings for #241, #290, #291, #293 and #295, the stuck-state loop and the new-rules-pilot dependency are in [dispatch-records INTAKE](../dispatch-records/INTAKE.md) `## Agent findings`.

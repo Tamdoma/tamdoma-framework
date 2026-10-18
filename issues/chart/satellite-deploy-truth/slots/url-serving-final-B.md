@@ -1,0 +1,5 @@
+# F1. G6 is recorded as a completed charting proof, not a recurring per-pass grant
+
+`CHART.md:28` records permission for one disposable Worker and the sequence “A runs the charting proof, then transfers url-serving.” That run and its authenticated cleanup are recorded at `forks/trailing-slash.md:24-29`. The new `slots/url-serving-draft/url-serving/readiness.yaml:42` instead permits “one Worker per pass,” and `design.md:25` requires another live run each pass. The cited operator answer does not establish that recurring scope.
+
+**Exact fix:** Keep G6 and its completed run as historical proof, remove the recurring grant interpretation, and make the Live line reuse that proof for criterion 2 while local checks establish that the implementation emits the same routing configuration. The recorded inputs, 200/307/404 results and authenticated absence read support criterion 2's stated workers.dev routing scope (`readiness.yaml:46-54`, `brief.md:11`). If a later change invalidates that evidence and needs another live run, establish its authorization then rather than describing repeat runs as part of this recorded G6 grant.

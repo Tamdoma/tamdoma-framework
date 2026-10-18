@@ -1,9 +1,11 @@
 # Intake: forms-wiring
 
 ## Scope
-A site with or without forms passes composition, status-page generation, forms declaration and coverage checks without residue acceptance, and an already-provisioned Formspark form can have its settings updated on request.
+A site with or without forms passes composition, status-page generation, forms declaration and coverage checks without residue acceptance, an already-provisioned Formspark form can have its settings updated on request, an EmDash site keeps its contact or quote form, and no satellite page shows a form or receipt copy for a message nothing sends.
 
 Grouping approved by operator 2026-10-15 ("1a | 2a |").
+
+Autopilot split 2026-10-17, A's pick "1a 2a 3a" (not an operator answer), recorded in [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md): adds #269 and #297 (A,B).
 
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#238
@@ -11,6 +13,9 @@ Grouping approved by operator 2026-10-15 ("1a | 2a |").
 - GitHub: Tamdoma/tamdoma-framework#247
 - GitHub: Tamdoma/tamdoma-framework#248
 - Operator: 2026-10-15 chart-issues door, "I want to chart all the pulled issues." Grouping answer "1a | 2a |".
+- GitHub: Tamdoma/tamdoma-framework#269
+- GitHub: Tamdoma/tamdoma-framework#297
+- Operator: 2026-10-17 chart-issues door, autopilot switch-on (verbatim under Source: operator 2026-10-17 autopilot).
 
 ## Source: Tamdoma/tamdoma-framework#238
 # Formspark integration cannot update fields on an already-provisioned form
@@ -156,6 +161,94 @@ I want to chart all the pulled issues. Consolidate them and use slot B and C, th
 
 Grouping answer: "1a | 2a |" (eight new charts with #257 in its own chart, four fold-ins into open charts, #244 closed as already delivered).
 
+## Source: Tamdoma/tamdoma-framework#269
+# EmDash sites built by the framework have no contact or quote form
+
+Source: Tamdoma/tamdoma-framework#269
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/269
+
+Origin repo: Tamdoma/tamdoma-framework
+
+Unverified intake.
+
+## Observation
+Sites built on the EmDash runtime by the framework have no working contact or quote form. Seen 2026-10-15 while charting form uploads (`issues/chart/form-uploads/forks/emdash-scope.md`, Findings).
+
+- The EmDash kit block map has 13 block roles (body-prose, list-items, callout, section-intro, faq, stats, process-steps, cta, related-links, child-listing, client-gallery, service-area-grid, hero) and no form block (`.claude/skills/dev-build-astro/kit/emdash/block-map.json`).
+- The dev-build-emdash conversion fixture renders its static contact-form section as the CTA block, and its header says "the form id is not rendered" (`.claude/skills/dev-build-emdash/test/fixture/src/components/comp-contact-form.astro:1-5`).
+- EmDash add-offer declares no form entries among an offer's additions: `NO_ADDITIONS` and the served-result `declared.formEntries: []` (`.claude/skills/dev-build-emdash/scripts/add-offer.ts:90,958`).
+- EmDash 1.0.1, the kit pin, ships no forms feature. Per the installed source, comments are its only public write path.
+
+## Location
+EmDash runtime build and conversion: `dev-build-emdash` (convert, build-seed, add-offer) and the EmDash kit in `dev-build-astro/kit/emdash`.
+
+## Reproduction
+Not provided as a run. Seen by reading the files above at 28d1f011c.
+
+## Expected behavior
+An EmDash site can take leads through a form, for example a fixed quote form in the page template posting to Formspark. A CMS-editable form is not required.
+
+## Urgency
+- An EmDash site cannot take leads through a form.
+- A static site converted to EmDash loses its working form.
+- EmDash file attachments are blocked on this. The form-uploads chart's upload scope Taken, second round 1a, says EmDash attachments later use the same private-bucket approach after EmDash forms exist.
+- Workaround: keep lead-taking sites on the static runtime.
+- The operator asked for this report on 2026-10-15.
+
+## Suspected cause
+Supported hypothesis: the EmDash content model was built from a block registry with no form role. `build-seed.ts` and `add-offer.ts` read `block-map.json`, so a form section has no block to land in, and conversion falls back to a CTA render. No routine emits Formspark markup, Botpoison or the form's CSP contribution into EmDash pages. A contributing condition is that EmDash 1.0.1 itself has no forms feature to lean on.
+
+Whose view: both. The reporter observed the gap, and the agent traced it.
+
+Files read: `.claude/skills/dev-build-astro/kit/emdash/block-map.json`, `.claude/skills/dev-build-emdash/test/fixture/src/components/comp-contact-form.astro`, `.claude/skills/dev-build-emdash/scripts/add-offer.ts` (85-95, 950-962), and the callers of `block-map.json` (`dev-build-astro/scripts/generate-emdash-block-map.ts`, `dev-build-emdash/scripts/build-seed.ts`, `dev-build-emdash/scripts/add-offer.ts`), by grep. The EmDash 1.0.1 source was read from an installed copy at `/home/ivan/tmp-u11-scratch/landing/node_modules/emdash`, not the destination source.
+
+Not inspected: a real converted consumer site with a live Formspark form. The fixture's contact-form component already renders as a CTA in its static form, so the fixture alone does not prove a real form is dropped. That would be confirmed or disproved by converting a fixture whose static page has a real Formspark form.
+
+Related reports: none found covering this. Tamdoma/tamdoma-framework#155 (closed) touches CTA props only. Searched Tamdoma/tamdoma-framework, all states: `--author @me` created since 2026-10-13 (limit 40), and "emdash form" (limit 15).
+
+## Source: Tamdoma/tamdoma-framework#297
+# Satellite thank-you and contact copy says the message was received, but the rendered form sends nothing
+
+Source: Tamdoma/tamdoma-framework#297
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/297
+
+Unverified intake.
+
+## Observation
+The satellite contact form does not send anything. `contactForm()` in `.claude/skills/dev-render-satellite/renderers/1.7.0/render.js:17650` renders `<form method="get" action="<thank-you route>">`, and its inputs have no `name` attribute. Submitting just opens the thank-you page.
+
+The writer templates still tell the writer to claim delivery:
+
+- `.claude/skills/write-satellite-content/subroutines/targeted/page-kind-thank_you.md:17`: "`confirmation`: confirm the form submission went through".
+- `.claude/skills/write-satellite-content/subroutines/targeted/page-kind-contact.md:22`: "`response-note`: state that the submission is read on the site".
+- The same thank_you template, line 19, offers an optional `privacy-note`: "one sentence noting the form sends nothing anywhere".
+
+Pages that use both thank_you sections contradict themselves. Network `ayang-pbn-2026-q4` (blueprint `satellite-network-v2`, 10 sites):
+
+- 9 of 10 thank-you pages say the message was delivered or will be read: "Your message went through", "We have your submission", "We read each submission here", "We will read it", "Your message is read on this site".
+- 6 of those pages also say "This form sends nothing anywhere."
+
+The content-review pass (`write-review-copy`) flagged the site-4 contradiction but left it, because the page-kind template requires the confirmation section.
+
+## Location
+`write-satellite-content` page-kind templates `thank_you` and `contact`, rendered by `dev-render-satellite` renderer 1.7.0. Blueprint `satellite-network-v2`, content-writing and content-review phases.
+
+## Reproduction
+1. Run `satellite-network-v2` through content-writing.
+2. Read any site's `04-content/bodies/thank-you.body.md` and `contact` body.
+3. Compare them with the form markup from `contactForm()` in the renderer.
+
+This happened on every site in this network.
+
+## Expected behavior
+Contact and thank-you copy should not tell readers that a message was delivered or will be read when the rendered form sends nothing.
+
+## Urgency
+Real readers who fill in the form are told their message was received, but it is thrown away. This affects every satellite network. The workaround is to hand-edit each thank-you and contact body after content-writing.
+
+## Source: operator 2026-10-17 autopilot
+Before we continue charting onI pulled another series of issues. I want you to use autopilot mode from now on for these charts. Make sure you consolidate everything and do systemic fixes without changing or the framework or breaking anything. Look at these issues as systemic issues and think like a system stinker. Look at all the reinforcing loops and all of the balancing loops and fix all the issues. What are the wrong inflows and outflows and what actually makes the stock and flow analysis go wrong? Also look at the sensors for balancing loops and look at if the targets are wrong in the balancing loops. Consult with slot B (codex)
+
 ## Agent findings
 Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259: [map-merged](../walk-resume/slots/map-merged.md), [map-A](../walk-resume/slots/map-A.md), [map-B](../walk-resume/slots/map-B.md), [map-C](../walk-resume/slots/map-C.md), rebuttals [B](../walk-resume/slots/map-rebuttal-B.md) and [C](../walk-resume/slots/map-rebuttal-C.md).
 - #238 (A,B,C): `provision-run.ts:208-216` reports recipient-diff with no re-apply, and the commands are doctor and provision only. Lock: `issues/chart/formspark-api/forks/form-settings.md:26` "Re-applying a new policy to old forms is a separate operation the operator asks for" (C). An explicit update command keeps provision create-and-verify (A,B,C). Limit it to provider-writable fields (B).
@@ -164,3 +257,8 @@ Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259:
 - #248 action marker (A,B,C): candidate-binding.js treats `action` as a link target and rejects the `{ literal: "formspark" }` marker that `forms-provision.md:81-86` prescribes (C). Accept the marker before provisioning only. The built form still needs the real endpoint, and "formspark" is never exempt from final validation (B).
 - #248 shown fields: see fork Shown fields.
 - Pitfall (B,C): each generator's tests run the real checker that reads its output (verify-astro-architecture, Gate 12, composition coverage).
+
+Systems map by A and B at ef896529d, 2026-10-17, covering the autopilot handed list (seeds #269 to #298 except #296, and the 17 open charts): [sysmap-merged](../framework-update-clean/slots/sysmap-merged.md), [sysmap-A](../framework-update-clean/slots/sysmap-A.md), [sysmap-B](../framework-update-clean/slots/sysmap-B.md), rebuttal [B](../framework-update-clean/slots/sysmap-rebuttal-B.md), handed list [sysmap-index](../framework-update-clean/slots/sysmap-index.md). The cross-chart rules are in sysmap-merged under `## Cross-chart rules`, as corrected by rebuttal R2 and R3.
+- #269: the block map has no form role and an unmapped role raises ROLE_UNMAPPED (`dev-build-emdash/scripts/lib/convert-fit.ts:335-340`) rather than falling back (A). The test fixture maps the contact form to a CTA (`dev-build-emdash/test/fixture/src/components/comp-contact-form.astro:2-5`), so no test shows a real form preserved (B).
+- #297 (A,B): the satellite renderer's form sends a GET to the thank-you route with unnamed inputs (`dev-render-satellite/renderers/1.7.0/render.js:17650`), while the copy says the message was received. Leaning: render no form, ship it through the normal renderer publication path, and change the contact and thank-you templates and contact-page checks together so none requires the removed form or claims receipt (`write-satellite-content/subroutines/targeted/page-kind-contact.md:19`, `page-kind-thank_you.md:17`). No delivery backend (A, B agreed in rebuttal R12).
+- Wrong quality target (A,B): nothing checks that copy matches what the form actually delivers.

@@ -1,0 +1,29 @@
+slug: page-draw-preview
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14R
+  B: wA:p14S
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T22:11:31.980Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/fixtures/plumbing-plan-baseline.json: dcdb42fbcd21e7fe44322c6e05f768e3917d9b12
+  .claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts: 35f716226193ede3c0ce62a1bdbfd5c6a1d200c6
+frozen_cited: []

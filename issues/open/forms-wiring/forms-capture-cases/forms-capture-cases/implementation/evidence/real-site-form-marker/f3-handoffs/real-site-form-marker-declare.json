@@ -1,0 +1,68 @@
+{
+  "$schema": "handoff-v1",
+  "id": "real-site-form-marker-declare",
+  "skill": "dev-build-astro",
+  "mode": "blueprint",
+  "blueprint": "website/local-business-website",
+  "phase": "development-forms-declaration",
+  "workspace": "website",
+  "inputs": {
+    "workspace": "website",
+    "project_name": "f3-form-marker",
+    "output_path": "website/f3-form-marker",
+    "form_entries_log": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md"
+  },
+  "verified_inputs": [
+    "workspace",
+    "project_name",
+    "output_path",
+    "form_entries_log"
+  ],
+  "outputs": {
+    "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-declare.md",
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/development"
+  },
+  "user_confirmation": {
+    "proceed": true
+  },
+  "objective": "Fixture build for the deferred form-action marker capture. Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty. Write forms.yaml and offers.yaml through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.",
+  "skipped_phases": [
+    "project-init",
+    "info-gathering",
+    "info-gathering-research",
+    "information-architecture",
+    "wireframing",
+    "seo-planning",
+    "content-writing-prep",
+    "content-writing",
+    "content-writing-finalize",
+    "content-writing-review",
+    "content-writing-verify",
+    "design-system",
+    "design-system-impeccable-audit",
+    "mockups-prep",
+    "mockups",
+    "mockups-finalize",
+    "mockups-content-verify",
+    "mockups-impeccable-audit",
+    "lens-client-review",
+    "mockups-refine",
+    "design-components",
+    "design-components-impeccable-audit",
+    "composition-maps-prep",
+    "composition-maps",
+    "composition-maps-finalize",
+    "composition-maps-impeccable-audit",
+    "analytics-config",
+    "deployment-intake",
+    "development-data-extraction-prep",
+    "development-data-extraction",
+    "development-component-build",
+    "development-data-extraction-finalize",
+    "development-foundation-data-verify",
+    "development-foundation-component-verify",
+    "development-page-assembly-prep",
+    "development-page-assembly",
+    "development-page-assembly-finalize"
+  ]
+}

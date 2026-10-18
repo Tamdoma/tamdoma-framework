@@ -1,0 +1,1467 @@
+{
+  "_identity_binding_hash": "b451ee8502348805829991b58c5c90af19430ea3b40312657ecc122f4126cee0",
+  "_schema_version": "0.1.0",
+  "pages": {
+    "bathroom-plumbing": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_cluster",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/bathroom-plumbing#webpage",
+          "@type": "CollectionPage",
+          "about": "bathroom-plumbing",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Bathroom Plumbing",
+          "url": "https://abqplumbinganswers.example/bathroom-plumbing"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/bathroom-plumbing#questions",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ],
+      "template_id": "local-qa-topic-cluster"
+    },
+    "can-i-install-a-water-heater-myself": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/can-i-install-a-water-heater-myself#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Can I install a water heater myself?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "can-i-upgrade-my-toilet-to-a-more-efficient-model": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/bathroom-plumbing/can-i-upgrade-my-toilet-to-a-more-efficient-model#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Can I upgrade my toilet to a more efficient model?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "can-i-use-chemical-drain-cleaners": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/can-i-use-chemical-drain-cleaners#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Can I use chemical drain cleaners?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "drain-and-sewer": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_cluster",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer#webpage",
+          "@type": "CollectionPage",
+          "about": "drain-and-sewer",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Drain and Sewer",
+          "url": "https://abqplumbinganswers.example/drain-and-sewer"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer#questions",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ],
+      "template_id": "local-qa-topic-cluster"
+    },
+    "home": {
+      "entities": [
+        "Organization",
+        "WebPage",
+        "ItemList"
+      ],
+      "page_kind": "home",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/#webpage",
+          "@type": "WebPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Home",
+          "publisher": {
+            "@id": "https://abqplumbinganswers.example#publisher"
+          },
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/#questions",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ],
+      "template_id": "local-qa-home"
+    },
+    "how-can-i-locate-a-sewer-line-clog": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/how-can-i-locate-a-sewer-line-clog#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How can I locate a sewer line clog?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-can-i-prevent-foul-odors-from-my-drains": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/how-can-i-prevent-foul-odors-from-my-drains#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How can I prevent foul odors from my drains?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-can-i-prevent-mold-in-my-bathroom": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/bathroom-plumbing/how-can-i-prevent-mold-in-my-bathroom#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How can I prevent mold in my bathroom?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-can-i-prevent-sewer-line-damage": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/how-can-i-prevent-sewer-line-damage#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How can I prevent sewer line damage?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-do-i-increase-the-efficiency-of-my-water-heater": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/how-do-i-increase-the-efficiency-of-my-water-heater#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How do I increase the efficiency of my water heater?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-do-i-locate-my-main-water-shut-off-valve": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/how-do-i-locate-my-main-water-shut-off-valve#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How do I locate my main water shut-off valve?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-do-i-shut-off-the-water-supply-to-my-house": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/how-do-i-shut-off-the-water-supply-to-my-house#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How do I shut off the water supply to my house?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-do-i-unclog-a-toilet": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/bathroom-plumbing/how-do-i-unclog-a-toilet#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How do I unclog a toilet?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-long-does-a-water-heater-typically-last": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/how-long-does-a-water-heater-typically-last#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How long does a water heater typically last?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-often-should-i-clean-my-drains": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/how-often-should-i-clean-my-drains#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How often should I clean my drains?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "how-often-should-i-flush-my-tankless-water-heater": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/how-often-should-i-flush-my-tankless-water-heater#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "How often should I flush my tankless water heater?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "licensed-bonded-and-insured": {
+      "entities": [
+        "Organization",
+        "AboutPage",
+        "Person"
+      ],
+      "page_kind": "about",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "description": {
+            "$ref": "content-weaver:about_body"
+          },
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#answer-author",
+          "@type": "Person",
+          "jobTitle": "Master Plumber and Diagnostics Lead",
+          "name": "Marta Ruiz",
+          "sameAs": "https://cottonwood-plumbing.example/",
+          "url": "https://cottonwood-plumbing.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/licensed-bonded-and-insured#webpage",
+          "@type": "AboutPage",
+          "about": {
+            "@id": "https://abqplumbinganswers.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:expert_bio"
+          },
+          "name": "Licensed Bonded And Insured",
+          "url": "https://abqplumbinganswers.example/licensed-bonded-and-insured"
+        }
+      ],
+      "template_id": "local-qa-about"
+    },
+    "maintenance-and-prevention": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_cluster",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention#webpage",
+          "@type": "CollectionPage",
+          "about": "maintenance-and-prevention",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Maintenance and Prevention",
+          "url": "https://abqplumbinganswers.example/maintenance-and-prevention"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention#questions",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ],
+      "template_id": "local-qa-topic-cluster"
+    },
+    "plumbing-emergency": {
+      "entities": [
+        "Organization",
+        "ContactPage"
+      ],
+      "page_kind": "contact",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/plumbing-emergency#webpage",
+          "@type": "ContactPage",
+          "about": {
+            "@id": "https://abqplumbinganswers.example#publisher"
+          },
+          "description": {
+            "$ref": "content-weaver:contact_body"
+          },
+          "name": "Plumbing Emergency",
+          "url": "https://abqplumbinganswers.example/plumbing-emergency"
+        }
+      ],
+      "template_id": "local-qa-contact"
+    },
+    "should-i-turn-off-the-water-for-vacations": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/should-i-turn-off-the-water-for-vacations#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Should I turn off the water for vacations?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "thank-you": {
+      "entities": [
+        "Organization",
+        "WebPage"
+      ],
+      "page_kind": "thank_you",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/plumbing-emergency/thank-you#webpage",
+          "@type": "WebPage",
+          "about": {
+            "@id": "https://abqplumbinganswers.example#publisher"
+          },
+          "name": "Thank You",
+          "url": "https://abqplumbinganswers.example/plumbing-emergency/thank-you"
+        }
+      ],
+      "template_id": "local-qa-thank-you"
+    },
+    "valencia-county": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "geo_cluster",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/valencia-county#webpage",
+          "@type": "CollectionPage",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Valencia County",
+          "spatialCoverage": "Valencia County",
+          "url": "https://abqplumbinganswers.example/valencia-county"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/valencia-county#questions",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:geo_question_list"
+          }
+        }
+      ],
+      "template_id": "local-qa-geo-cluster"
+    },
+    "water-heaters": {
+      "entities": [
+        "Organization",
+        "CollectionPage",
+        "ItemList"
+      ],
+      "page_kind": "topic_cluster",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters#webpage",
+          "@type": "CollectionPage",
+          "about": "water-heaters",
+          "description": {
+            "$ref": "content-weaver:page_description"
+          },
+          "name": "Water Heaters",
+          "url": "https://abqplumbinganswers.example/water-heaters"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        },
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters#questions",
+          "@type": "ItemList",
+          "itemListElement": {
+            "$ref": "content-weaver:topic_question_list"
+          }
+        }
+      ],
+      "template_id": "local-qa-topic-cluster"
+    },
+    "what-are-signs-of-a-sewer-line-blockage": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/what-are-signs-of-a-sewer-line-blockage#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What are signs of a sewer line blockage?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-are-some-tips-to-conserve-water-at-home": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/what-are-some-tips-to-conserve-water-at-home#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What are some tips to conserve water at home?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-causes-my-drains-to-gurgle": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/what-causes-my-drains-to-gurgle#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What causes my drains to gurgle?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-is-a-p-trap-and-why-is-it-important": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/what-is-a-p-trap-and-why-is-it-important#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What is a P-trap and why is it important?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-is-a-tankless-water-heater": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/what-is-a-tankless-water-heater#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What is a tankless water heater?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-is-the-anode-rod-in-a-water-heater": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/what-is-the-anode-rod-in-a-water-heater#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What is the anode rod in a water heater?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-is-the-best-way-to-prevent-sewer-backups": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/what-is-the-best-way-to-prevent-sewer-backups#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What is the best way to prevent sewer backups?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-size-water-heater-do-i-need": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/what-size-water-heater-do-i-need#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What size water heater do I need?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "what-to-do-before-leaving-for-an-extended-vacation": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/what-to-do-before-leaving-for-an-extended-vacation#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What to do before leaving for an extended vacation?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "whats-the-importance-of-water-pressure-maintenance": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/maintenance-and-prevention/whats-the-importance-of-water-pressure-maintenance#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "What's the importance of water pressure maintenance?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "why-do-i-not-have-hot-water": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/water-heaters/why-do-i-not-have-hot-water#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Why do I not have hot water?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "why-is-my-drain-always-clogging": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/why-is-my-drain-always-clogging#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Why is my drain always clogging?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "why-is-my-toilet-backing-up-into-the-bathtub": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/drain-and-sewer/why-is-my-toilet-backing-up-into-the-bathtub#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Why is my toilet backing up into the bathtub?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    },
+    "why-wont-my-toilet-stop-running": {
+      "entities": [
+        "Organization",
+        "QAPage",
+        "Question",
+        "Answer"
+      ],
+      "page_kind": "question_detail",
+      "payload": [
+        {
+          "@id": "https://abqplumbinganswers.example/bathroom-plumbing/why-wont-my-toilet-stop-running#qapage",
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "author": {
+                "@type": "Person",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "name": "Marta Ruiz",
+                "sameAs": "https://cottonwood-plumbing.example/",
+                "url": "https://cottonwood-plumbing.example/"
+              },
+              "text": {
+                "$ref": "content-weaver:answer_body"
+              },
+              "url": "https://cottonwood-plumbing.example/"
+            },
+            "name": "Why won't my toilet stop running?"
+          }
+        },
+        {
+          "@id": "https://abqplumbinganswers.example#publisher",
+          "@type": "Organization",
+          "name": "Albuquerque Nm Drip Answers",
+          "url": "https://abqplumbinganswers.example/"
+        }
+      ],
+      "template_id": "local-qa-question-detail"
+    }
+  },
+  "site_id": "plumbing-albuquerque-nm-3c8be33eef5f4294",
+  "site_type": "local_qa"
+}

@@ -1,0 +1,30 @@
+slug: cadence-inputs
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#214"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tKP
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p176
+  B: wA:p177
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T09:41:24.269Z
+frozen:
+  .claude/skills/write-satellite-publish-cadence/scripts/fixture-inputs.ts: 02293a0b0369b97a77d04a6a149296e7765a5045
+  .claude/skills/write-satellite-publish-cadence/test/run-real-inputs.ts: 41e2ef1971f5cc1cec61ec6b1b7c42855e0f7291
+frozen_cited: []

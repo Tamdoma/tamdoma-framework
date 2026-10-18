@@ -1,0 +1,14 @@
+Claude Code 2.1.302 binary, read 2026-10-17 with python re over the file bytes; non-printable bytes shown as "."
+--- found at byte 241982697 | function dpt(){
+function dpt(){let e=or.CLAUDE_CODE_SENDMESSAGE_HANDBACK;if(e!==void 0)return e;return k("tengu_lively_waffle",!0)}function YPs(e){return e.mode==="auto"&&dpt()}var x=`Your final report is delivered through ${$v}`;f
+--- found at byte 241983445 | var QPs="[handback-send-enforce]",ZPs=3
+`${$v} is not available in this run`;function JPs(){return`${h}: an earlier instruction to report through it no longer applies. Write your final report as plain text; it will be delivered.`}var QPs="[handback-send-enforce]",ZPs=3
+--- found at byte 247506835 | Permission to use ${e} has been denied because Claude Code is running in don't ask mode
+--- found at byte 123382504 | Permission for this action was denied by the Claude Code auto mode classifier. Reason: 
+--- found at byte 123382600 | Permission for this action has been denied. Reason: 
+--- found at byte 236112055 | non_execution_kind is the harness-stamped
+non_execution_kind is the harness-stamped reason an is_error:true result did not carry the tool's own execution output (user-rejected / permission-rule / automode-* / interrupted / cancelled); absent means the tool ran to completion. remedy is the fix a host can offer for what the result reports (see SDKToolResultRemedy). An entry may carry a remedy alone, on a result that did run (a staged write, a sandbox violation on exit 0), so whether a call ran is read from non_execution_kind, never from an entry's presence. On a subagent's messages (parent_tool_us
+--- found at byte 236046407 | uUt=["user-rejected"
+uUt=["user-rejected","permission-rule","automode-blocked","automode-unavailable","automode-parsing-error","interrupted",
+--- found at byte 245544960 | function cQe(e,n){
+function cQe(e,n){let r=e instanceof fV&&e.interrupted;if(!(e instanceof qe||r||c5e(e)&&n.aborted))return;return n.aborted&&Ci(n.reason)==="background"?"cancelled":"interrupted"}function kPt(e){if(e instanceof 

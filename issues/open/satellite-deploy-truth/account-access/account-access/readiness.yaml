@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET /client/v4/accounts/<account_id>/workers/scripts (account-scoped Workers scripts list)
+    command: the 2026-10-16 capture run's read-only permission checks, before any write
+    identity: production Pages resolver, cf_hosting_pool entry label capture-tamdoma-primary (tamdoma-primary key names), full token
+    target: Cloudflare account tamdoma-primary
+    version: Cloudflare API v4
+    date: '2026-10-16'
+    result: 'full token 200; restricted token 401 code 10000; /user/tokens/verify 200 active for both tokens, so token verify is not account proof'
+    cleanup: read-only, nothing created
+    limits: proves the read and the identity, not the new envelope parser or shutdown binding
+    record: issues/chart/shared-contracts/slots/capture-run-report.md

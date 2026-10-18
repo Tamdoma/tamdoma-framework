@@ -1,0 +1,20 @@
+# Brief: inventory-projection
+
+## What
+- `.claude/skills/test-audit-technical-seo/scripts/build-redirect-inventory.ts` drops its private `parseCsv` (`:80-100`) and uses `scripts/lib/parse-csv.ts` (`:36`, BOM strip at `:56`). Required columns are `Address`, `Status Code` and `Content Type`. A missing one fails naming the file and headings. (A,B)
+- The projection (`:200-221`) keeps rows with status 200 whose media type, taken before `;`, trimmed and lowercased, is exactly `text/html` or `application/pdf`. Every other row is excluded with a reason: `status`, `media-type` (grouped by the normalized value, blank included) or `hashbang`. (A,B)
+- An ordinary anchor is removed from the source and from the canonical fallback (`:131-139`, `:214`), keeping `original_url` as the crawled URL in URI serialization (`new URL(address).href`, query and ordinary anchor kept). The canonical, explicit or fallback, is serialized the same way after anchor removal, so non-ASCII paths pass the schema's `format: uri` (`.claude/skills/test-audit-technical-seo/schemas/existing-url-inventory.schema.json:18,23`). Diagnostics keep the raw CSV strings. Rows that then share a path coalesce when status and canonical agree. If they disagree, the run fails listing every original URL. A source whose hash starts `#!` is excluded as `hashbang` and its original URL is listed. (B)
+- Distinct eligible HTML or PDF query variants that collapse to one path fail, naming the path and every original URL (replacing the file-only message at `:219`). (A,B)
+- The CLI's JSON line (`:286`) adds a summary: raw data rows, excluded rows by reason, coalesced rows, emitted entries, and the hashbang URLs. Raw rows equal excluded plus coalesced plus emitted. The counts come from the same classification that produces entries. The inventory file and its schema are unchanged. (A,B)
+- The prep subroutine (`.claude/skills/test-audit-technical-seo/subroutines/prep/redirect-inventory.md`) records the summary in the skill's execution log and names hashbang routes as client routes outside server-path coverage. The verifier's `coverage_basis.surface` (`.claude/skills/test-verify/scripts/verify-redirect-continuity.ts:361`) and the matching text in `.claude/skills/test-verify/subroutines/verify/redirect-continuity.md:47,49` and `.claude/extensions/redirect-continuity/extension.md:5,21` say eligible crawled HTML and PDF server paths, with collection exclusions in the prep log. (B R1)
+
+## Why
+The inventory is the redirect-coverage sensor. Counting every 200 row as a page made a real crawl fail on its first BOM, then on asset query variants, then on a hashbang store route (#267). Its scope is the server paths a redirect can serve.
+
+## Done-criteria
+1. Replaying the recorded real crawl CSV (`issues/chart/seo-crawl-evidence/recordings/sd-controlled-2026-10-13/internal_all.csv`, UTF-8 BOM, MIME parameters, a query URL) through the changed projection gives six HTML entries, the two `café` addresses serialized as `%C3%A9` paths in source, original and canonical, a summary whose counts balance, and an inventory that the real schema and `buildProposedMap`'s inventory read accept.
+2. Synthetic variations of that CSV: an asset pair `style.css?v=1` and `?v=2` is excluded as `media-type` with no collision. A PDF row is kept. A missing `Content Type` column fails. `/page#top` beside `/page` coalesces. `/page#top` alone yields `/page`. Two anchor rows on one path with different canonicals fail listing both URLs. `/store#!/~/cart` beside `/store` is excluded as `hashbang` and listed, and `/store` stays. A blank canonical on an anchor row resolves to the fragment-free URL. Two HTML query variants on one path fail listing both URLs. Two PDF query variants on one path fail the same way.
+3. `bun run test:redirect-continuity` passes, including the verifier's narrowed surface text.
+4. Deliberate breaks: restore the private parser (criterion 1 red on the BOM), drop the media-type filter (asset case red), throw on fragments again (anchor cases red).
+
+Not promised: profile selection and run binding (held leaf run-binding), proof on a real public crawl.

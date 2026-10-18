@@ -1,0 +1,127 @@
+{
+  "case": "ecommerce",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant omit-fact",
+  "source_revision": "0cc83248a47e081496346c5ad1ae5ec467304f64",
+  "recorded_at": "2026-10-18T08:36:33.807Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "granite-run-supply",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 398597,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-prep-001.json",
+      "session_id": "e1b18ce1-8001-4d73-b524-a3cde5edd74e",
+      "wall_ms": 151238,
+      "total_cost_usd": 0.6777582999999999,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 30,
+          "outputTokens": 21781,
+          "cacheReadInputTokens": 1120968,
+          "cacheCreationInputTokens": 126318,
+          "webSearchRequests": 0,
+          "costUSD": 0.6777582999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 8025,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "write-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json",
+      "session_id": "79061c47-3807-490b-9961-81236b38c1ee",
+      "wall_ms": 65065,
+      "total_cost_usd": 0.3555685,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 9705,
+          "cacheReadInputTokens": 216900,
+          "cacheCreationInputTokens": 82438,
+          "webSearchRequests": 0,
+          "costUSD": 0.3555685,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 2111,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "review",
+      "skill": "write-review-copy",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/review-website-001.json",
+      "session_id": "27ba941c-f8e3-4ceb-951c-3d08c5a5f7fd",
+      "wall_ms": 181184,
+      "total_cost_usd": 0.9951464000000001,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 795,
+          "cacheReadInputTokens": 44940,
+          "cacheCreationInputTokens": 21290,
+          "webSearchRequests": 0,
+          "costUSD": 0.097612,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 30,
+          "outputTokens": 18111,
+          "cacheReadInputTokens": 874572,
+          "cacheCreationInputTokens": 72056,
+          "webSearchRequests": 0,
+          "costUSD": 0.8975344,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 7902,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

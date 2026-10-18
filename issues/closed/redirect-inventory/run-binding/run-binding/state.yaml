@@ -1,0 +1,35 @@
+slug: run-binding
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - inventory-projection
+sources:
+  - "Tamdoma/tamdoma-framework#267"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tM5
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p184
+  B: wA:p185
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T08:13:08.613Z
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 4caa35f8d693283ba66aae38f685e6f0c9750109
+  integrations/tests/fixtures/seo-spider/modernmedicalfl-2026-10-18/internal_all.csv: 7931ad33195028f94dcc1fdd6eb17cba65fe2408
+  integrations/tests/fixtures/seo-spider/modernmedicalfl-2026-10-18/manifest.json: 86acd6ef8fd4638b85fd779be0b61a43c9bc0b21
+  integrations/tests/fixtures/seo-spider/modernmedicalfl-2026-10-18/pull-result.json: 25965c0e76ef22909b017b92a93007c67c319184
+  integrations/tests/seo-spider.test.ts: 3d23503fd4fa77fb18dd2d9d60c1999775a267a5
+frozen_cited:
+  - "integrations/tests/seo-spider.test.ts #267 run-binding brief B F1: pull streams remote progress to stderr and keeps the buffers; one stream-mode sshExec case added, no prior expectation changed"

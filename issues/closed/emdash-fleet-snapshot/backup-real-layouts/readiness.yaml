@@ -1,0 +1,92 @@
+inputs:
+  - kind: env
+    name: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    holder: framework
+    purpose: Cloudflare API token wrangler uses for the throwaway D1 runs on tamdoma-primary
+    consumers: [backup-real-layouts]
+    steps: Already present. If missing, the operator adds the deploy registry tamdoma-primary token to the framework .env.
+    source: Cloudflare dashboard, account tamdoma-primary, API tokens
+    done: akrogon status backup-real-layouts prints no Missing line for this name
+  - kind: env
+    name: TAMDOMA_CF_ACCOUNT_ID
+    holder: framework
+    purpose: account id wrangler uses for the throwaway D1 runs on tamdoma-primary
+    consumers: [backup-real-layouts]
+    steps: Already present. If missing, the operator adds the tamdoma-primary account id to the framework .env.
+    source: Cloudflare dashboard, account tamdoma-primary overview
+    done: akrogon status backup-real-layouts prints no Missing line for this name
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-17'
+      answer: '"1a | 2a |" to the emdash-fleet-snapshot split and proof round (issues/chart/emdash-fleet-snapshot/INTAKE.md, Split and proof)'
+    principal: the leaf's implementing seat, running the fleet runner with wrangler 4.143.1 rooted at a createFixtureRoot copy of the kit site, with bun --env-file
+    account: Cloudflare account tamdoma-primary
+    credential:
+      name: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+      holder: framework
+    targets:
+      - D1 databases the leaf creates on tamdoma-primary, named probe-<YYYYMMDD>-fleet-*
+    fixtures:
+      - account: Cloudflare account tamdoma-primary
+        purpose: source and restore databases for the real backup export and drill-load run, synthetic EmDash-shaped data only
+        marker: name prefix probe-<YYYYMMDD>-fleet-
+        naming: probe-<YYYYMMDD>-fleet-<role>, role src, restore or restore-old
+        count: 4
+        cleanup:
+          - step: wrangler d1 delete <name> -y for every database the run created, on success and on failure
+            identity: the creating seat with the same token
+        absence_check: wrangler d1 list --json shows no database whose name starts with the run's probe-<YYYYMMDD>-fleet- prefix
+    operations:
+      - wrangler 4.143.1 d1 create
+      - wrangler 4.143.1 d1 execute --remote with --command or --file
+      - wrangler 4.143.1 d1 export --remote, whole and with --table
+      - wrangler 4.143.1 d1 list --json
+      - wrangler 4.143.1 d1 delete -y
+    effects: throwaway D1 databases only. Nothing public, no Worker deploy, no R2, KV, DNS, billing change or real site data.
+    bounds: at most 4 databases per run and at most 5 runs. Each database is deleted and read back absent before the run ends. A leftover database is a blocker recorded with its name and id. Run bound raised from 3 to 5 by the operator on 2026-10-17 ("do it yourself", review-B.md OA1), covering live-probe-3, live-probe-4, live-probe-rerun2, live-probe-rerun3 and one final-head run live-probe-final; target, identity, resource-count and cleanup limits unchanged.
+    stop_line: any resource not named probe-<YYYYMMDD>-fleet-, any production or client resource, any token or account change
+    expires: leaf merge
+retained: []
+proofs:
+  - operation: wrangler d1 export --remote with --table for every non-FTS table, sqlite_master discovery with d1 execute --remote --command, by-name dump loaded with d1 execute --remote --file, re-exported and compared
+    command: cd <scratch>/fts-probe/proj && bun --env-file=<framework>/.env ../probe.ts <out-dir> (capture command in each recording's meta.json)
+    identity: deploy registry tamdoma-primary (TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID, holder framework)
+    target: Cloudflare account tamdoma-primary, D1 databases probe-20261017-fts-*
+    version: wrangler 4.143.1
+    date: '2026-10-17'
+    result: whole export refused with FTS5 present, one by-name export of 5 tables exit 0 with no _emdash_fts_ object, sqlite_master unchanged before and after, restore plus 2 index and trigger statements passed export-tool reorder, check and sorted-equal (a=10 b=10)
+    cleanup: both databases deleted, d1 list --json read-back clean
+    limits: synthetic schema, not EmDash's real tables. Does not prove EmDash's search rebuild or edit-then-search. Size and duration limits unproven.
+    record: issues/chart/emdash-fleet-snapshot/forks/fts5-export.md
+  - operation: fleet wrangler argv d1 create, d1 execute --remote --file, d1 export (success and FTS5 refusal), d1 delete
+    command: cd <scratch> && bun --env-file=<framework>/.env p3.ts (recorded per case in meta.json capture_command)
+    identity: deploy registry tamdoma-primary
+    target: Cloudflare account tamdoma-primary, workers.dev only
+    version: wrangler 4.143.1
+    date: '2026-10-16'
+    result: 34 emdash cases recorded, including the whole-export FTS5 refusal p3-d1-export-fts5
+    cleanup: every created resource deleted with an authenticated read-back
+    limits: no by-name export sequence (added by the 2026-10-17 probe)
+    record: issues/chart/shared-contracts/forks/capture-plan.md
+  - operation: local EmDash GET /_emdash/api/search?q= with no auth, lazy search rebuild after the FTS objects are removed, wrangler d1 execute --local --command
+    command: TMPDIR=<scratch>/tmp4 bun <scratch>/search-probe/probe.ts <out>
+    identity: operator local OS user, no credentials
+    target: kit site copy from createFixtureRoot, run by startLocalEmDash, local Miniflare D1
+    version: emdash 1.0.1, @emdash-cms/cloudflare 1.0.1, astro 7.3.3, wrangler 4.143.1
+    date: '2026-10-17'
+    result: search found the published entry, found it again after the FTS table and triggers were dropped and the site restarted (EmDash recreated them), and found an SQL-edited title by its new word while the old word returned nothing
+    cleanup: dev server stopped, fixture copy disposed, no probe process left
+    limits: local Miniflare D1, EmDash 1.0.1, FTS objects dropped in place rather than restored from a dump
+    record: issues/chart/emdash-fleet-snapshot/forks/fts5-export.md
+  - operation: local wrangler d1 export --local --table (73 tables), d1 execute --local --file of the by-name dump, export-tool reorder, check and sorted-equal, search on the restored local site
+    command: TMPDIR=<scratch>/tmp7 bun <scratch>/search-probe/probe2.ts <out>
+    identity: operator local OS user, no credentials
+    target: kit site copy from createFixtureRoot, run by startLocalEmDash, local Miniflare D1
+    version: emdash 1.0.1, @emdash-cms/cloudflare 1.0.1, astro 7.3.3, wrangler 4.143.1
+    date: '2026-10-17'
+    result: by-name export exit 0 with no _emdash_fts_ text and sqlite_master unchanged, load exit 0, sorted-equal a=516 b=516 once index SQL is trimmed, restored site rebuilt search, found the entry and found an SQL edit by its new word
+    cleanup: dev servers stopped, fixture copy disposed, no probe process left
+    limits: local Miniflare D1 and EmDash 1.0.1, one searchable collection and one entry. d1 export --local has no --persist-to.
+    record: issues/chart/emdash-fleet-snapshot/forks/fts5-export.md

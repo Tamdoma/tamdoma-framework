@@ -1,0 +1,56 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "saguaro-mechanical",
+  "meta_description": "A review of Saguaro Mechanical in Tucson based on its Google rating and listing data, with pros, cons, and questions to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/saguaro-mechanical",
+  "claim_bindings": [
+    {
+      "claim": "4.1 Google rating",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "233 reviews",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "septic permit application page",
+      "target_url": "https://www.env.nm.gov/septic/apply-for-a-permit/",
+      "verdict": "YES",
+      "rationale": "The anchor describes a septic permit application page and the sentence says it is from another state and its rules do not apply in Tucson.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/saguaro-mechanical"
+    },
+    {
+      "anchor_text": "codes and standards news archive",
+      "target_url": "https://www.phccweb.org/news-topic/codes-standards/",
+      "verdict": "YES",
+      "rationale": "The anchor matches the target title, a codes and standards archive from a trade group.",
+      "session_id": "content-fixture-network-2026-q1-r1-b4",
+      "tool_use_id": "site-2/saguaro-mechanical"
+    }
+  ],
+  "anchor_judgments_body_sha256": "5765bdbaddebc1053107d0992f3001f3e2ad8b8d2deb614657fb71eaeddce5ff",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/saguaro-mechanical",
+    "body_sha256": "5765bdbaddebc1053107d0992f3001f3e2ad8b8d2deb614657fb71eaeddce5ff"
+  }
+}

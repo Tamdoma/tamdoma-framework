@@ -1,0 +1,219 @@
+{
+  "anchor_summary": {
+    "branded": 1,
+    "exact_match": 0,
+    "naked": 0,
+    "partial_match": 0
+  },
+  "client_url": "https://cottonwood-plumbing.example/",
+  "generated_at": "2026-10-18T13:39:18.098Z",
+  "mode": "production",
+  "pages": [
+    {
+      "client_link": {
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "anchor_type": "branded",
+        "body_link_planning": {
+          "context_hint": "Place in the homepage body only.",
+          "suggested_anchor": "Cottonwood Plumbing & Drain",
+          "suggested_anchor_type": "branded",
+          "target_slug": "home"
+        },
+        "position": "body",
+        "url": "https://cottonwood-plumbing.example/"
+      },
+      "cross_links": [],
+      "page_kind": "home",
+      "slug": "home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_cluster",
+      "slug": "maintenance-and-prevention"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_cluster",
+      "slug": "water-heaters"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_cluster",
+      "slug": "bathroom-plumbing"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "topic_cluster",
+      "slug": "drain-and-sewer"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "geo_cluster",
+      "slug": "valencia-county"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "about",
+      "slug": "licensed-bonded-and-insured"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "contact",
+      "slug": "plumbing-emergency"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "why-is-my-drain-always-clogging"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-are-some-tips-to-conserve-water-at-home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-do-i-unclog-a-toilet"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-is-the-best-way-to-prevent-sewer-backups"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "why-do-i-not-have-hot-water"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "why-is-my-toilet-backing-up-into-the-bathtub"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-is-a-p-trap-and-why-is-it-important"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-long-does-a-water-heater-typically-last"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-can-i-prevent-foul-odors-from-my-drains"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-do-i-increase-the-efficiency-of-my-water-heater"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-to-do-before-leaving-for-an-extended-vacation"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-causes-my-drains-to-gurgle"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "should-i-turn-off-the-water-for-vacations"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-can-i-prevent-sewer-line-damage"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-often-should-i-flush-my-tankless-water-heater"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-are-signs-of-a-sewer-line-blockage"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-can-i-prevent-mold-in-my-bathroom"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-is-the-anode-rod-in-a-water-heater"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-can-i-locate-a-sewer-line-clog"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "why-wont-my-toilet-stop-running"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "whats-the-importance-of-water-pressure-maintenance"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-is-a-tankless-water-heater"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "what-size-water-heater-do-i-need"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-do-i-locate-my-main-water-shut-off-valve"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "can-i-install-a-water-heater-myself"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-often-should-i-clean-my-drains"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "how-do-i-shut-off-the-water-supply-to-my-house"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "can-i-upgrade-my-toilet-to-a-more-efficient-model"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "question_detail",
+      "slug": "can-i-use-chemical-drain-cleaners"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "thank_you",
+      "slug": "thank-you"
+    }
+  ],
+  "schema_version": "0.2.0",
+  "site_id": "site-4",
+  "site_placement": "home",
+  "total_pages": 38
+}

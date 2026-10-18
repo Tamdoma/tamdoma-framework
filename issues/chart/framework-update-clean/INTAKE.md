@@ -1,15 +1,20 @@
 # Intake: framework-update-clean
 
 ## Scope
-framework:update installs only files meant for consumers and removes retired framework files, on first adoption and on repos that already carry the installed-release marker.
+framework:update removes framework files that a published release shipped and a later release dropped, on first adoption and on repos that already carry the installed-release marker, and the release stops shipping the framework's own release workflow.
 
 Grouping approved by operator 2026-10-15 ("1a | 2a |").
+
+Autopilot split 2026-10-17, A's pick "1a 2a 3a" (not an operator answer), recorded in [sysmap-merged](slots/sysmap-merged.md): adds #283 (A,B). Worked first, because the stale-file loop limits how fast every other fix reaches consumers.
+
+Split 2026-10-17 by A under autopilot: #283 moved to [stray-rule-loading](../stray-rule-loading/INTAKE.md), because its four rule files predate the release genesis and the fix that removes the block changes what blocks, which the operator decides.
 
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#250
 - GitHub: Tamdoma/tamdoma-framework#255
 - GitHub: Tamdoma/tamdoma-framework#249
 - Operator: 2026-10-15 chart-issues door, "I want to chart all the pulled issues." Grouping answer "1a | 2a |".
+- Operator: 2026-10-17 chart-issues door, autopilot switch-on (verbatim under Source: operator 2026-10-17 autopilot).
 
 ## Source: Tamdoma/tamdoma-framework#250
 # Release snapshot ships the framework's own .github/workflows/release-branch.yml into consumer repos
@@ -140,8 +145,15 @@ I want to chart all the pulled issues. Consolidate them and use slot B and C, th
 
 Grouping answer: "1a | 2a |" (eight new charts with #257 in its own chart, four fold-ins into open charts, #244 closed as already delivered).
 
+## Source: operator 2026-10-17 autopilot
+Before we continue charting onI pulled another series of issues. I want you to use autopilot mode from now on for these charts. Make sure you consolidate everything and do systemic fixes without changing or the framework or breaking anything. Look at these issues as systemic issues and think like a system stinker. Look at all the reinforcing loops and all of the balancing loops and fix all the issues. What are the wrong inflows and outflows and what actually makes the stock and flow analysis go wrong? Also look at the sensors for balancing loops and look at if the targets are wrong in the balancing loops. Consult with slot B (codex)
+
 ## Agent findings
 Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259: [map-merged](../walk-resume/slots/map-merged.md), [map-A](../walk-resume/slots/map-A.md), [map-B](../walk-resume/slots/map-B.md), [map-C](../walk-resume/slots/map-C.md), rebuttals [B](../walk-resume/slots/map-rebuttal-B.md) and [C](../walk-resume/slots/map-rebuttal-C.md).
 - #255 (A,B,C): with no marker, `run-factory-update.ts:368-370` skips paths absent upstream and ownedPaths covers only incoming paths (`:325-340`). readShippedTuples (`:555`) already walks release history (C). Locks: `issues/chart/legacy-update-adoption/forks/first-adoption.md:21` forecloses trusting main history (B, A spot-check), and closed `framework-update-snapshot/chart/forks/ownership.md` round 2 says "First adoption without a marker removes nothing retired." Consumers already stamped keep the retired files unless repaired (C). Retired enforcement rules keep loading through `enforcement/engine.ts:58` (C). Map A's pick (last merged main commit as installed tree) is dropped for breaking the first-adoption lock.
 - #250 (A,B,C): `release-branch.yml:39` removes only `issues` from the release index. Closed ownership.md Taken: ".github/ ship" and "Foreclosed: producer strip list beyond issues/" (C, A spot-check). New evidence: consumer pushes fail without the GitHub workflow token scope, and deleting the file locally halts update with localEdits. Remove only release-branch.yml (B,C). Installed copies retire through normal update ownership (`run-factory-update.ts:404-412`, B,C).
 - #249 (A,B,C): `integrations/lens/commands/pull-asset.ts` is absent on main and `index.ts:12,32,40` registers no pull-asset. Commit 76b36b75f is absent from local history. A and C read it as consumer-local, B holds that absence does not prove provenance (B rebuttal R3). Registration alone would import a missing file (B).
+
+Systems map by A and B at ef896529d, 2026-10-17, covering the autopilot handed list (seeds #269 to #298 except #296, and the 17 open charts): [sysmap-merged](slots/sysmap-merged.md), [sysmap-A](slots/sysmap-A.md), [sysmap-B](slots/sysmap-B.md), rebuttal [B](slots/sysmap-rebuttal-B.md), handed list [sysmap-index](slots/sysmap-index.md). The cross-chart rules are in sysmap-merged under `## Cross-chart rules`, as corrected by rebuttal R2 and R3.
+- Stale-file loop (A,B): no retirement leaves stale rules that block Skill calls, which leads to hand deletes and local edits, then updates that halt on local edits, then consumers running older code that re-hits fixed defects.
+- Leanings from the map, not yet forks: retire exact shipped tuples on markerless and stamped repos while keeping local edits (A,B), stop shipping only the release workflow (B), keep #249 held on provenance (B).

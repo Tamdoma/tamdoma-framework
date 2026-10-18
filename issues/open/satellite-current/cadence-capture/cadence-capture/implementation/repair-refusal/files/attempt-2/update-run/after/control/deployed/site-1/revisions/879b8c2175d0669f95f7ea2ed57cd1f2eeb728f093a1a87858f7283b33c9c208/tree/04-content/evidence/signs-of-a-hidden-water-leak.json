@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "signs-of-a-hidden-water-leak",
+  "meta_description": "The smallest signs of a hidden water leak, what to check and write down, and questions to ask a professional.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-1/signs-of-a-hidden-water-leak",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "IAPMO overview",
+      "target_url": "https://en.wikipedia.org/wiki/IAPMO",
+      "verdict": "YES",
+      "rationale": "Target is an encyclopedia entry on the plumbing standards body; context says only that it explains what the body is.",
+      "session_id": "content-fixture-network-2026-q1-r1-b2",
+      "tool_use_id": "signs-of-a-hidden-water-leak"
+    },
+    {
+      "anchor_text": "NREL page on selecting a new water heater",
+      "target_url": "https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/",
+      "verdict": "YES",
+      "rationale": "Anchor matches the target page title; context offers it as a reference if the search leads to the water heater.",
+      "session_id": "content-fixture-network-2026-q1-r1-b2",
+      "tool_use_id": "signs-of-a-hidden-water-leak"
+    },
+    {
+      "anchor_text": "Family Handyman guide to unclogging a hopelessly clogged drain",
+      "target_url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+      "verdict": "YES",
+      "rationale": "Anchor matches the target page title; context offers it for a slow drain.",
+      "session_id": "content-fixture-network-2026-q1-r1-b2",
+      "tool_use_id": "signs-of-a-hidden-water-leak"
+    }
+  ],
+  "anchor_judgments_body_sha256": "7cb3a41b7824c6d77b009ea02511869e28504840aa3db90efc0bfbb984c24ace",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-1/signs-of-a-hidden-water-leak",
+    "body_sha256": "7cb3a41b7824c6d77b009ea02511869e28504840aa3db90efc0bfbb984c24ace"
+  }
+}

@@ -1,0 +1,3 @@
+# Slot B: leaf final check, emdash-speed
+
+Your F1-F3 in `leaf-review-B.md` were applied to the regenerated drafts at `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/773ba851-3d2f-4491-861b-1432f9e5c45a/scratchpad/es/`. One simplification: the wrapper replaces a recognized adapter delivery `src` with its `href` for both input shapes, instead of dropping it on keyed records. Check the final shape once. Write "agree" or late mechanism or contract disagreements only, with evidence and exact fix, to `issues/chart/emdash-speed/slots/leaf-final-B.md`. No repo edits, no `.env*`, skip `.spec/orchestrator`.

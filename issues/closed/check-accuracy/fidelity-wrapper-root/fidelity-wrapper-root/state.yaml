@@ -1,0 +1,33 @@
+slug: fidelity-wrapper-root
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#287"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJ9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14C
+  B: wA:p14D
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:45:58.670Z
+frozen:
+  .claude/hooks/tests/internal-gate-function.test.ts: 7a474c835df95eeaf55f12e803fd6a89ef49b14c
+  .claude/skills/dev-build-astro/test/internal-gate-function/fidelity-library-wrap-fail/fixture.json: 43fc4ced64af04f05ff489b7c4e9391c8d3477b5
+  .claude/skills/dev-build-astro/test/internal-gate-function/fidelity-library-wrap-pass/fixture.json: 18496ae34b9f40f599ca61d47dc7d4eb891d733c
+  .claude/skills/dev-build-astro/test/internal-gate-function/fidelity-library-wrap-synth/fixture.json: 4dd3cdb73422b7ebfad9232914982900ecd6a534
+frozen_cited:
+  - ".claude/hooks/tests/internal-gate-function.test.ts fidelity-wrapper-root plan C1-C4 and Tamdoma/tamdoma-framework#287: descriptor lane gains library/libraryFile and expectExcludes so the comp-wrapper descendant-root contract replays through the real verifier."

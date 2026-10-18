@@ -1,0 +1,662 @@
+{
+  "skill_dispatches": {
+    ".temp/f3-handoffs/real-site-repeat-empty-prep.json": {
+      "session_id": "bd130d65-f338-48d4-b249-78dff306d6ac",
+      "skill": "dev-build-astro",
+      "handoff_path": ".temp/f3-handoffs/real-site-repeat-empty-prep.json",
+      "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-prep.md",
+      "window_key": ".temp/f3-handoffs/real-site-repeat-empty-prep.json",
+      "opened_at": 1792286149585,
+      "tool_use_id": "toolu_012vzN5WRR7MyCbcyy9HWpXD",
+      "baseline": {
+        "roots": [],
+        "captured_at": 1792286149585,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/bd130d65-f338-48d4-b249-78dff306d6ac.jsonl",
+      "work_identity": {
+        "skill": "dev-build-astro",
+        "handoff_path": ".temp/f3-handoffs/real-site-repeat-empty-prep.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-page-assembly-prep",
+        "phase_entered_at": 1792286145879,
+        "units": []
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "ab60ff902e41aa996",
+      "forked": true,
+      "claimed_at": 1792286273264,
+      "verified_units": [],
+      "completed_at": 1792286273288,
+      "completion_outcome": "blocked",
+      "terminal_snapshot": {
+        "at": 1792286273288,
+        "entries": {},
+        "error": "no declared roots"
+      },
+      "notice_pending": true,
+      "notice_line": "Skill dev-build-astro blocked: VERIFICATION_FAILED — file: /.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/form-keys.yaml, field: obligation — verification failed in phase development-page-assembly-prep skill dev-build-astro: /.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/form-keys.yaml. Log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-prep.md"
+    },
+    ".temp/f3-handoffs/batches/f3-real-site-repeat-empty-r1-b1.json": {
+      "session_id": "90fc8d6c-81e9-4dd9-ad83-1a4b0eced56c",
+      "skill": "dev-assemble-batch",
+      "handoff_path": ".temp/f3-handoffs/batches/f3-real-site-repeat-empty-r1-b1.json",
+      "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-repeat-empty-r1-b1.md",
+      "window_key": ".temp/f3-handoffs/batches/f3-real-site-repeat-empty-r1-b1.json",
+      "opened_at": 1792286281854,
+      "tool_use_id": "toolu_015nHZKqezo8JYyhgdyG3Rj7",
+      "baseline": {
+        "roots": [
+          "website/f3-repeat-empty/src/pages/index.astro",
+          "website/f3-repeat-empty/src/pages/about.astro"
+        ],
+        "captured_at": 1792286281852,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/90fc8d6c-81e9-4dd9-ad83-1a4b0eced56c.jsonl",
+      "work_identity": {
+        "skill": "dev-assemble-batch",
+        "handoff_path": ".temp/f3-handoffs/batches/f3-real-site-repeat-empty-r1-b1.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-page-assembly",
+        "phase_entered_at": 1792286145879,
+        "units": [
+          "about",
+          "index"
+        ]
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "a6dd84110dc42be93",
+      "forked": true,
+      "claimed_at": 1792286329794,
+      "verified_units": [
+        "index",
+        "about"
+      ],
+      "frozen": [
+        {
+          "path": "website/f3-repeat-empty/src/pages/about.astro",
+          "sha256": "cf83c3c240b969b5416d71b60566db532e0681397ee5d5f1d9a9e657fe611af5",
+          "state": "commit"
+        },
+        {
+          "path": "website/f3-repeat-empty/src/pages/index.astro",
+          "sha256": "46517b2d623608b0ce93e5b791963ccd8402d48695beb2cf9c0e34ae500d07ed",
+          "state": "commit"
+        }
+      ],
+      "completed_at": 1792286329822,
+      "completion_outcome": "passed",
+      "notice_pending": true,
+      "notice_line": "Skill dev-assemble-batch passed — log: /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-repeat-empty-r1-b1.md"
+    },
+    ".temp/f3-handoffs/real-site-repeat-empty-finalize.json": {
+      "session_id": "c25371ad-0ee6-4b11-8d8a-03a05ba15fe5",
+      "skill": "dev-build-astro",
+      "handoff_path": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json",
+      "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "window_key": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json",
+      "opened_at": 1792286336224,
+      "tool_use_id": "toolu_014xNr2fE96GZgAPbtyVni8Y",
+      "baseline": {
+        "roots": [],
+        "captured_at": 1792286336223,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/c25371ad-0ee6-4b11-8d8a-03a05ba15fe5.jsonl",
+      "work_identity": {
+        "skill": "dev-build-astro",
+        "handoff_path": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-page-assembly-finalize",
+        "phase_entered_at": 1792286145879,
+        "units": []
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "ab4c2f2dcf3001ebe",
+      "forked": true,
+      "claimed_at": 1792286527241,
+      "failure_evidence": "FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "completed_at": 1792286527258,
+      "completion_outcome": "blocked",
+      "terminal_snapshot": {
+        "at": 1792286527258,
+        "entries": {},
+        "error": "no declared roots"
+      },
+      "verified_units": [],
+      "notice_pending": true,
+      "notice_line": "Skill dev-build-astro blocked: LOG_RESULT_FAILED — file: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md, field: result — FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md. Log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md"
+    },
+    ".temp/f3-handoffs/real-site-repeat-empty-declare.json": {
+      "session_id": "283f389d-0eef-4792-baad-84023175b008",
+      "skill": "dev-build-astro",
+      "handoff_path": ".temp/f3-handoffs/real-site-repeat-empty-declare.json",
+      "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-declare.md",
+      "window_key": ".temp/f3-handoffs/real-site-repeat-empty-declare.json",
+      "opened_at": 1792286535492,
+      "tool_use_id": "toolu_018yuz8YjxdrzTDBPCVTvmNA",
+      "baseline": {
+        "roots": [],
+        "captured_at": 1792286535492,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/283f389d-0eef-4792-baad-84023175b008.jsonl",
+      "work_identity": {
+        "skill": "dev-build-astro",
+        "handoff_path": ".temp/f3-handoffs/real-site-repeat-empty-declare.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-forms-declaration",
+        "phase_entered_at": 1792286145879,
+        "units": []
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "a3b369b1cac710314",
+      "forked": true,
+      "claimed_at": 1792286556142,
+      "verified_units": [],
+      "completed_at": 1792286556165,
+      "completion_outcome": "blocked",
+      "terminal_snapshot": {
+        "at": 1792286556165,
+        "entries": {},
+        "error": "no declared roots"
+      },
+      "notice_pending": true,
+      "notice_line": "Skill dev-build-astro blocked: VERIFICATION_FAILED — file: /.spec/workspaces/website/deliverables/development/offers.yaml, field: obligation — verification failed in phase development-forms-declaration skill dev-build-astro: /.spec/workspaces/website/deliverables/development/offers.yaml. Log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-declare.md"
+    }
+  },
+  "agent_lifecycle": {
+    "bd130d65-f338-48d4-b249-78dff306d6ac:ab60ff902e41aa996": {
+      "session_id": "bd130d65-f338-48d4-b249-78dff306d6ac",
+      "agent_id": "ab60ff902e41aa996",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792286149726
+        },
+        {
+          "kind": "stop",
+          "at": 1792286273179,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792286273179
+    },
+    "90fc8d6c-81e9-4dd9-ad83-1a4b0eced56c:a6dd84110dc42be93": {
+      "session_id": "90fc8d6c-81e9-4dd9-ad83-1a4b0eced56c",
+      "agent_id": "a6dd84110dc42be93",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792286281996
+        },
+        {
+          "kind": "stop",
+          "at": 1792286329712,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792286329712
+    },
+    "c25371ad-0ee6-4b11-8d8a-03a05ba15fe5:ab4c2f2dcf3001ebe": {
+      "session_id": "c25371ad-0ee6-4b11-8d8a-03a05ba15fe5",
+      "agent_id": "ab4c2f2dcf3001ebe",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792286336364
+        },
+        {
+          "kind": "stop",
+          "at": 1792286527147,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792286527147
+    },
+    "283f389d-0eef-4792-baad-84023175b008:a3b369b1cac710314": {
+      "session_id": "283f389d-0eef-4792-baad-84023175b008",
+      "agent_id": "a3b369b1cac710314",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792286535647
+        },
+        {
+          "kind": "stop",
+          "at": 1792286556053,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792286556053
+    }
+  },
+  "triage_problems": {
+    "171218de3d2de783": {
+      "problem_id": "171218de3d2de783",
+      "kind": "checker",
+      "location": "checker:deliverable-verification:e602b69cb624c6da",
+      "obligation": "/.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/form-keys.yaml",
+      "phase": "development-page-assembly-prep",
+      "effect": "verification failed (route page-assembly-prep entry prep/forms-provision): /.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/form-keys.yaml",
+      "recommendation": "fix",
+      "evidence": "verification of /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-prep.md failed (route page-assembly-prep entry prep/forms-provision): /.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/form-keys.yaml",
+      "uncertainty": "",
+      "evidence_revision": "e602b69cb624c6da",
+      "scope": {
+        "obligations": [
+          "/.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/form-keys.yaml"
+        ],
+        "artifact_revision": "e602b69cb624c6da"
+      },
+      "acceptable": true,
+      "skill": "dev-build-astro",
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-prep.json",
+      "answer": "good enough",
+      "answered_by": "proof-runner",
+      "date": "2026-10-18T01:17:58.189Z"
+    },
+    "07d851e4596a8cd4": {
+      "problem_id": "07d851e4596a8cd4",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:default-404:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check default-404 did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate default-404 has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:default-404:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:default-404:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "db67d8da3b2ec254": {
+      "problem_id": "db67d8da3b2ec254",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:composition-coverage:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check composition-coverage did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate composition-coverage has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:composition-coverage:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:composition-coverage:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "162991b8ba7199a9": {
+      "problem_id": "162991b8ba7199a9",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:data-granularity:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check data-granularity did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate data-granularity has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:data-granularity:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:data-granularity:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "d2bd41c98be41ce4": {
+      "problem_id": "d2bd41c98be41ce4",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:architecture-compliance:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check architecture-compliance did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate architecture-compliance has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:architecture-compliance:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:architecture-compliance:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "8b191d8c212fb8d9": {
+      "problem_id": "8b191d8c212fb8d9",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:markdown-leak-dist:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check markdown-leak-dist did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate markdown-leak-dist has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:markdown-leak-dist:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:markdown-leak-dist:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "93ed0f3cdc172616": {
+      "problem_id": "93ed0f3cdc172616",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:h1-meta-content:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check h1-meta-content did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate h1-meta-content has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:h1-meta-content:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:h1-meta-content:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "5b3dee0f6cfaa64a": {
+      "problem_id": "5b3dee0f6cfaa64a",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:motion-coverage:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check motion-coverage did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate motion-coverage has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:motion-coverage:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:motion-coverage:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "c4b99d8e33a0197e": {
+      "problem_id": "c4b99d8e33a0197e",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:sitemap-shape:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check sitemap-shape did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate sitemap-shape has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:sitemap-shape:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:sitemap-shape:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "4f91ffe76fe83f70": {
+      "problem_id": "4f91ffe76fe83f70",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:page-map:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check page-map did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate page-map has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:page-map:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:page-map:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "9e8fceef8ab2c964": {
+      "problem_id": "9e8fceef8ab2c964",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:archetype-intent:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check archetype-intent did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate archetype-intent has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:archetype-intent:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:archetype-intent:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "f2c9a1ff1175340e": {
+      "problem_id": "f2c9a1ff1175340e",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:nav-closure:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check nav-closure did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate nav-closure has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:nav-closure:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:nav-closure:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "a7b1179721abb9e9": {
+      "problem_id": "a7b1179721abb9e9",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:href-gate:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check href-gate did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate href-gate has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:href-gate:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:href-gate:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "4509c6a7c1ea9d5b": {
+      "problem_id": "4509c6a7c1ea9d5b",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:consent-lifecycle:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check consent-lifecycle did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate consent-lifecycle has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:consent-lifecycle:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:consent-lifecycle:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "83b83faf0ca22ede": {
+      "problem_id": "83b83faf0ca22ede",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:analytics-id-presence:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check analytics-id-presence did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate analytics-id-presence has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:analytics-id-presence:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:analytics-id-presence:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "1d30fbab5924d6d3": {
+      "problem_id": "1d30fbab5924d6d3",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:schema-conformance:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check schema-conformance did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate schema-conformance has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:schema-conformance:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:schema-conformance:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "d52c930e3b657b09": {
+      "problem_id": "d52c930e3b657b09",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:script-execution:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check script-execution did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate script-execution has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:script-execution:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:script-execution:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-finalize.json"
+    },
+    "1de92510d8ee973d": {
+      "problem_id": "1de92510d8ee973d",
+      "kind": "checker",
+      "location": "checker:deliverable-verification:9477a9605dfd2e5a",
+      "obligation": "/.spec/workspaces/website/deliverables/development/offers.yaml",
+      "phase": "development-forms-declaration",
+      "effect": "verification failed (route finalize/forms-declaration entry finalize/forms-declaration): /.spec/workspaces/website/deliverables/development/offers.yaml",
+      "recommendation": "fix",
+      "evidence": "verification of /.spec/development/logs/dev-build-astro/2026-10-18-real-site-repeat-empty-declare.md failed (route finalize/forms-declaration entry finalize/forms-declaration): /.spec/workspaces/website/deliverables/development/offers.yaml",
+      "uncertainty": "",
+      "evidence_revision": "9477a9605dfd2e5a",
+      "scope": {
+        "obligations": [
+          "/.spec/workspaces/website/deliverables/development/offers.yaml"
+        ],
+        "artifact_revision": "9477a9605dfd2e5a"
+      },
+      "acceptable": true,
+      "skill": "dev-build-astro",
+      "dispatch": ".temp/f3-handoffs/real-site-repeat-empty-declare.json",
+      "answer": "good enough",
+      "answered_by": "proof-runner",
+      "date": "2026-10-18T01:22:39.765Z"
+    }
+  },
+  "notices": {
+    "missing-halt": {
+      "last": 1792286273288,
+      "count": 1
+    }
+  },
+  "residue_acceptances": {
+    "171218de3d2de783": {
+      "bindings_sha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "problem_id": "171218de3d2de783",
+      "operator_words": "proof lane operator accept",
+      "recommendation": "fix",
+      "evidence_revision": "e602b69cb624c6da",
+      "operator": "proof-runner",
+      "date": "2026-10-18T01:17:58.189Z",
+      "phase": "development-page-assembly-prep",
+      "entered_at": null
+    },
+    "1de92510d8ee973d": {
+      "bindings_sha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "problem_id": "1de92510d8ee973d",
+      "operator_words": "proof lane operator accept",
+      "recommendation": "fix",
+      "evidence_revision": "9477a9605dfd2e5a",
+      "operator": "proof-runner",
+      "date": "2026-10-18T01:22:39.765Z",
+      "phase": "development-forms-declaration",
+      "entered_at": null
+    }
+  },
+  "step_commits": [
+    "dispatch:.temp/f3-handoffs/batches/f3-real-site-repeat-empty-r1-b1.json:1792286281854"
+  ]
+}

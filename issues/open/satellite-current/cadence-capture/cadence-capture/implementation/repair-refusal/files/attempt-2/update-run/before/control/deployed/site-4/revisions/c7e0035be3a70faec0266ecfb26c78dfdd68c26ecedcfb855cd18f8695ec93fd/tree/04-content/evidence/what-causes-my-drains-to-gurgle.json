@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "what-causes-my-drains-to-gurgle",
+  "meta_description": "No inspection data on gurgling drains here. What to record before a visit and questions that keep the quote checkable.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/what-causes-my-drains-to-gurgle",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "WaterSense product search for bathroom sink faucets and accessories",
+      "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-causes-my-drains-to-gurgle"
+    },
+    {
+      "anchor_text": "Be Septic Smart page",
+      "target_url": "https://azdeq.gov/septicsmart",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"WQD | Be Septic Smart | ADEQ\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-causes-my-drains-to-gurgle"
+    }
+  ],
+  "anchor_judgments_body_sha256": "9c3a67100279c127d4891a58994f3c64cbec468ac19809d60632e3657946aa23",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/what-causes-my-drains-to-gurgle",
+    "body_sha256": "9c3a67100279c127d4891a58994f3c64cbec468ac19809d60632e3657946aa23"
+  }
+}

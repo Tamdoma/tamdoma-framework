@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: disposable systemd user units, systemd-run --user --wait --pipe --collect, systemctl --user daemon-reload/start/show/stop
+    command: B probes P1-P5 (fleet-b-* units and transient services rendering the quoted ExecStart, unquoted WorkingDirectory and quoted Environment PATH)
+    identity: operator's local user and its systemd user manager
+    target: disposable fleet-b-* units and scratch folders under a path holding a space, %, a quote, a backslash, ${FLEET_PROBE}, # and +
+    version: systemd 262, Bun 1.4.3, Wrangler 4.143.1
+    date: '2026-10-17'
+    result: exact argv, cwd and PATH recovered; env -i child with the declared PATH launched bun, node, python3 and git through childEnv; Wrangler exit 127 with node removed; Bun refuses a backslash script path
+    cleanup: units stopped, runtime links removed, scratch deleted
+    limits: no fleet backup or health body, no provider call, no cold boot, no install on the real fleet host
+    record: issues/chart/emdash-fleet-unattended/forks/unit-runtime.md

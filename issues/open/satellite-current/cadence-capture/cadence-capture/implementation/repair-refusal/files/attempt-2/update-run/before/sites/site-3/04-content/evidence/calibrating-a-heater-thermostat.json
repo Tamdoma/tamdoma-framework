@@ -1,0 +1,51 @@
+{
+  "slug": "calibrating-a-heater-thermostat",
+  "meta_description": "How to check a heater thermostat against a measured water temperature, plus rebate, permit and contractor references.",
+  "applied_ideas": [],
+  "_schema_version": "1.0.0",
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Albuquerque Bernalillo County Water Utility Authority conservation rebates page",
+      "target_url": "https://www.abcwua.org/conservation-rebates-rebates/",
+      "verdict": "YES",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+      "rationale": "The anchor names the linked page, titled: CONSERVATION & REBATES - REBATES - Albuquerque Bernalillo County Water Utility Authority. Rechecked after the review completed the link sentence."
+    },
+    {
+      "anchor_text": "City of Albuquerque Building Safety Division page",
+      "target_url": "https://www.cabq.gov/planning/building-safety-division",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "calibrating-a-heater-thermostat",
+      "rationale": "The anchor names the linked page, titled: Building Safety Division — City of Albuquerque."
+    },
+    {
+      "anchor_text": "Arizona Registrar of Contractors page on hiring a contractor",
+      "target_url": "https://roc.az.gov/before-hire",
+      "verdict": "YES",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+      "rationale": "The anchor names the linked page, titled: Before You Hire a Contractor | Arizona Registrar of Contractors. Rechecked after the review completed the link sentence."
+    },
+    {
+      "anchor_text": "Fats, Oil and Grease Policy",
+      "target_url": "https://www.abcwua.org/wp-content/uploads/Sewer_system/20140521-Fats-Oil-and-Grease-Policy.pdf",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "calibrating-a-heater-thermostat",
+      "rationale": "The anchor names the linked page, titled: Fats, Oil and Grease Policy."
+    }
+  ],
+  "anchor_judgments_body_sha256": "7998c3b03987e89baa2bcec830273421e2f0e675a38d416dedc03f2b35b0664e",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-3/calibrating-a-heater-thermostat",
+    "body_sha256": "7998c3b03987e89baa2bcec830273421e2f0e675a38d416dedc03f2b35b0664e"
+  }
+}

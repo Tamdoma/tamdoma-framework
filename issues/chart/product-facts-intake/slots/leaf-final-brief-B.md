@@ -1,0 +1,3 @@
+# Slot B: final check, product-facts-intake
+
+A applied your F1, F2 and the citation refresh from `slots/leaf-review-B.md` to the drafts at `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/773ba851-3d2f-4491-861b-1432f9e5c45a/scratchpad/pf/` (purchase-capture brief What and criteria 3-6, design interpretation and architecture; purchase-facts criteria 7-8, design interpretation and owned surfaces). Repo now at origin/main edf36f806. Read the corrected drafts once. Write `agree`, or only remaining disagreements with path:line and the exact change, to `issues/chart/product-facts-intake/slots/leaf-final-B.md`. Do not edit drafts or repo files. Do not open, grep or list `.env*` files, and skip `.spec/orchestrator`.

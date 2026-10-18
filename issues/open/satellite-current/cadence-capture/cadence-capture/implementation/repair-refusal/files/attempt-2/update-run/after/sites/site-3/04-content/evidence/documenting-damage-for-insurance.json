@@ -1,0 +1,51 @@
+{
+  "slug": "documenting-damage-for-insurance",
+  "meta_description": "How to photograph and record leak damage for an insurance claim, with references for the repair and permit side.",
+  "applied_ideas": [],
+  "_schema_version": "1.0.0",
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-3/documenting-damage-for-insurance",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "New Mexico Office of the State Engineer homeowner page on water use and conservation",
+      "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "verdict": "YES",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-3/documenting-damage-for-insurance",
+      "rationale": "The anchor names the linked page, titled: Water Use and Conservation - NM Office of the State Engineer. Rechecked after the review completed the link sentence."
+    },
+    {
+      "anchor_text": "EPA WaterSense product search for showerheads",
+      "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "documenting-damage-for-insurance",
+      "rationale": "The anchor names the linked page, titled: WaterSense Product Search - Showerheads | US EPA."
+    },
+    {
+      "anchor_text": "PHCC codes and standards archive",
+      "target_url": "https://www.phccweb.org/news-topic/codes-standards/",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "documenting-damage-for-insurance",
+      "rationale": "The anchor names the linked page, titled: Codes and Standards Archives - PHCC."
+    },
+    {
+      "anchor_text": "Pima County sewer connection permits page",
+      "target_url": "https://www.pima.gov/1076/Sewer-Connection-Permits",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "documenting-damage-for-insurance",
+      "rationale": "The anchor names the linked page, titled: Sewer Connection Permits | Pima County, AZ."
+    }
+  ],
+  "anchor_judgments_body_sha256": "ad06528c74ca5990a057f8ea24a241cf19f2f7939216e977d8bcabdc7e648ce8",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-3/documenting-damage-for-insurance",
+    "body_sha256": "ad06528c74ca5990a057f8ea24a241cf19f2f7939216e977d8bcabdc7e648ce8"
+  }
+}

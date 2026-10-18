@@ -1,0 +1,34 @@
+slug: retry-ownership
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - fork-terminal-stop
+sources:
+  - "Tamdoma/tamdoma-framework#241"
+  - "Tamdoma/tamdoma-framework#290"
+  - "Tamdoma/tamdoma-framework#291"
+  - "Tamdoma/tamdoma-framework#293"
+  - "Tamdoma/tamdoma-framework#295"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14J
+  B: wA:p14K
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:16:26.874Z
+frozen:
+  .claude/hooks/tests/step-commit-retry-ownership.test.ts: 369320e36206cd28f6e697b5eb605d044f11a856
+frozen_cited: []

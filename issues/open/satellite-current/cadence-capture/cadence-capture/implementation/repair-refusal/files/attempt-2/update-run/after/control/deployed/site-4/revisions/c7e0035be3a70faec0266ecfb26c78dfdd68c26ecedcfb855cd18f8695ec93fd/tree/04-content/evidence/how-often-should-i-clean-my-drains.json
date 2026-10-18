@@ -1,0 +1,35 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "how-often-should-i-clean-my-drains",
+  "meta_description": "Build your own drain cleaning schedule from a simple log and compare its monthly cost to a plumber's quote.",
+  "applied_ideas": [],
+  "session_id": "batch-b13-slot-10",
+  "tool_use_id": "write-how-often-should-i-clean-my-drains",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "background on how tankless water heating works",
+      "target_url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
+      "verdict": "YES",
+      "rationale": "Anchor promises background on tankless water heating and the target is the Wikipedia article of that title.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-how-often-should-i-clean-my-drains"
+    },
+    {
+      "anchor_text": "a university extension page on water conservation",
+      "target_url": "https://moraextension.nmsu.edu/water.html",
+      "verdict": "YES",
+      "rationale": "Anchor describes a university extension page on water conservation and the target is that NMSU water page.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-how-often-should-i-clean-my-drains"
+    }
+  ],
+  "anchor_judgments_body_sha256": "c88f6369c6b74a86e3480e54aa7c893410cbf9a6c128e2da3d6f25a3dfdcd124",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "batch-b13-slot-10",
+    "tool_use_id": "write-how-often-should-i-clean-my-drains",
+    "body_sha256": "c88f6369c6b74a86e3480e54aa7c893410cbf9a6c128e2da3d6f25a3dfdcd124"
+  }
+}

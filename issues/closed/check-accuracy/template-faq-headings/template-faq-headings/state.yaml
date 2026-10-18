@@ -1,0 +1,35 @@
+slug: template-faq-headings
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#252"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJ2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p13Y
+  B: wA:p13Z
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:43:35.832Z
+frozen:
+  .claude/hooks/tests/extract-template-family-spine.test.ts: 25ce6b242595ede33fb304ef46195f8b68a10404
+  .claude/hooks/tests/fixtures/composition-spine/extract-script/drain-cleaning.json: a82c98c4f10d6e921d9c47bc2bee07c09e25f5c5
+  .claude/hooks/tests/fixtures/composition-spine/extract-script/plumbing.json: 5f09ba1f492a6e563bc1a1b3e29724e671d4b2a0
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/synthetic-faq-lead-ins/compositions/service.json: ff9ccdc9acbc9241a757d2453557e1ed63b5f25d
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/synthetic-faq-lead-ins/expected/src/data/services/plumbing.json: 1c1b3abe842ef4516ba4df3a95381d7f8c74e7df
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/synthetic-faq-lead-ins/fixture.json: 8ebec55350dd1f3ed9f9d73707d53d586a141bea
+  .claude/skills/dev-build-astro/test/extract-template-family-fixtures/synthetic-faq-lead-ins/writer/service-pages/plumbing.md: fd693b20a403627f3565a82bcbe6974a350f5c25
+frozen_cited: []

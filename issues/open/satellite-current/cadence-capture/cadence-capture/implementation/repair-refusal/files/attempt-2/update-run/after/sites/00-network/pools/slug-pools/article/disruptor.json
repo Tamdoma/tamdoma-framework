@@ -1,0 +1,36 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "disruptor",
+  "slugs": [
+    "how-smart-water-leak-detectors-work",
+    "science-behind-smart-water-sensors",
+    "choosing-the-right-smart-leak-detector",
+    "tips-for-maintaining-your-smart-water-leak-detector",
+    "how-whole-home-smart-leak-detectors-prevent-accidental-waste",
+    "real-time-alerts-and-automated-shut-offs",
+    "impact-of-hard-water-on-smart-plumbing-systems",
+    "what-is-a-smart-water-shutoff-valve",
+    "shelly-flood-gen4-review",
+    "plumbers-use-a-smart-device-to-check-for-leaks",
+    "implement-smart-technology",
+    "heat-pump-water-heaters-in-real-life",
+    "how-ai-and-gen-z-are-transforming-the-trades",
+    "what-is-hydro-jetting",
+    "what-is-pipe-lining",
+    "what-is-pipe-bursting",
+    "digital-shower-valves"
+  ],
+  "sources": [
+    "https://www.springwellwater.com/smart-water-leak-detectors-explained/",
+    "https://www.wolffheatingcooling.com/guide-albuquerque-water-restrictions-smart-plumbing/",
+    "https://www.econetshop.com/blogs/post/what-is-a-smart-water-shutoff-valve",
+    "https://www.bobvila.com/category/plumbing/",
+    "https://www.familyhandyman.com/list/things-plumbers-always-do-in-their-homes/",
+    "https://goettlshdm.com/expert-tips/best-plumbing-improvements-and-upgrades-for-water-conservation-in-desert-climates/",
+    "https://www.pmmag.com/topics/2650-plumbing-news",
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://luxurybathforless.com/blogs/kitchen-and-bath-blog/luxury-bathroom-shower-valve-guide"
+  ]
+}

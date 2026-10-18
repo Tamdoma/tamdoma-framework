@@ -1,0 +1,8 @@
+slug: cache-proof
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: [fresh-bringup]
+sources:
+  - 'Tamdoma/tamdoma-framework#263'

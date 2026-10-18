@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: proof session launch, claude -p --output-format json --model claude-sonnet-5-5 --effort medium <prompt> --allowedTools Skill (session-trace.ts, skipPermissions false)
+    command: claude -p --output-format json --model claude-sonnet-5-5 --effort medium "Reply with the single word READY." --allowedTools Skill
+    identity: operator's local Claude Code login
+    target: fresh scratch git folder, removed after
+    version: Claude Code 2.1.302
+    date: '2026-10-17'
+    result: exit 0, is_error false, result READY, 2568 ms, $0.078
+    cleanup: scratch folder removed, no outside resource created
+    limits: proves the launch flags of the wiring proof and composition recorder on this host, not a skill run or output quality
+    record: issues/chart/forms-wiring/forks/proof-cases.md

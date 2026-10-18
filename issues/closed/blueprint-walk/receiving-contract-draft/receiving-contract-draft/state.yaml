@@ -1,0 +1,31 @@
+slug: receiving-contract-draft
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - phase-capture
+sources:
+  - "Tamdoma/tamdoma-framework#277"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tJP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p156
+  B: wA:p157
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T23:36:16.018Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: b71473210a057fd0443f9c2bf5dca3ae0ba6fad7
+  .claude/hooks/tests/receiving-contract-draft.test.ts: f3c426e2326d679f80d851e183f4d80f26868676
+frozen_cited: []

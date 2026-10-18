@@ -1,0 +1,32 @@
+slug: media-range
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#266"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tKR
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p17A
+  B: wA:p17B
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T09:52:19.998Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 54ae3a8f5aec1028c404d2032afc9564ed5bfa17
+  .claude/skills/dev-cf-workers-deploy/test/fixtures/upload-review-miniflare/media/clip.mp4: 5b9724c8b0a852483ac19916798afe4e97faf65c
+  .claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts: 982b816c631c703caf1f5c46b4d9711eeb9366b4
+  .claude/skills/dev-cf-workers-deploy/test/media-range.test.ts: fb148e1b1d7c9233d97462cb1f3ba4a6d413711e
+frozen_cited: []

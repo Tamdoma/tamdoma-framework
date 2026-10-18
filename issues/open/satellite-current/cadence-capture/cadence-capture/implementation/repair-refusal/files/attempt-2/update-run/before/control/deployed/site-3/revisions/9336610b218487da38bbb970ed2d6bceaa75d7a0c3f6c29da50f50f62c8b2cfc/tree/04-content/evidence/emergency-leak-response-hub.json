@@ -1,0 +1,51 @@
+{
+  "slug": "emergency-leak-response-hub",
+  "meta_description": "A hub for burst pipe and leak emergencies with links to published plumbing code and water references.",
+  "applied_ideas": [],
+  "_schema_version": "1.0.0",
+  "session_id": "content-fixture-network-2026-q1-r1-b6",
+  "tool_use_id": "emergency-leak-response-hub",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "International Plumbing Code",
+      "target_url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "emergency-leak-response-hub",
+      "rationale": "The anchor names the linked page, titled: International Plumbing Code."
+    },
+    {
+      "anchor_text": "plumbing code",
+      "target_url": "https://en.wikipedia.org/wiki/Plumbing_code",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "emergency-leak-response-hub",
+      "rationale": "The anchor names the linked page, titled: Plumbing code."
+    },
+    {
+      "anchor_text": "University of Arizona guide to managing a household septic system",
+      "target_url": "https://extension.arizona.edu/pubs/managing-your-household-septic-system",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "emergency-leak-response-hub",
+      "rationale": "The anchor names the linked page, titled: Managing Your Household Septic System | Cooperative Extension | The University of Arizona."
+    },
+    {
+      "anchor_text": "New Mexico Office of the State Engineer water conservation guide",
+      "target_url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "emergency-leak-response-hub",
+      "rationale": "The anchor names the linked page, titled: NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR."
+    }
+  ],
+  "anchor_judgments_body_sha256": "d699ec23f9006218ae4d36ea762323a4ba871ca50a9745ebab2953a243c86594",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b6",
+    "tool_use_id": "emergency-leak-response-hub",
+    "body_sha256": "d699ec23f9006218ae4d36ea762323a4ba871ca50a9745ebab2953a243c86594"
+  }
+}

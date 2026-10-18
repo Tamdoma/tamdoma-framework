@@ -1,0 +1,27 @@
+I reviewed all 4 pages and made 19 edits. The structure check `check-review-edit.ts check` exits 0. I found no approved-text conflicts: there is no approved-copy file and no approved markers on any page.
+
+**Edits by page**
+1. **pantry-pack** had the most defects.
+   - The case of 24 pouches, the price and the shipping were missing, so I added them to the hero, specifications and CTA.
+   - I removed claims no record supports: the meal counts, "enough for a four-day trip for two" and "a single stove is enough".
+   - I put back the pouch-count customer review in its exact words.
+   - I added an "Add to Cart" button label and changed the CTA link text to the names in the internal links list.
+2. **cooler-tote and camp-kit**
+   - I removed repeated lines: the ice limit, the shipping line, the second-parcel line and a duplicate sentence in the CTA.
+   - I fixed two sentences that didn't make sense: "It says plainly…" and "add food and ice" (the store doesn't sell ice).
+   - I cut "you see everything in the bag", which no record supports.
+3. **camp-kitchen**
+   - The hero said products are tested "before it goes on sale", which the record doesn't say. It now says "each bought and tested by the owner, Priya Raman".
+   - I removed repeated lines and put back the owner's own wording ("the kit we actually cook on at camp").
+   - "Covers the ice" now reads "covers the cold food".
+
+**One decision to check:** the product pages linked "Add to Cart" to `/cart/`. That route is in neither the manifest nor the internal links list, so it breaks the brief's real-links rule. I changed those links to a plain "Add to Cart" label, which matches the product-page template. The build has to wire the cart button.
+
+**Open items for the owner or writer**
+1. The pantry-pack frontmatter is missing `created`, `skill`, `status` and `business`, and it has a `title` key. Frontmatter is outside what this review may edit.
+2. The pantry-pack product record says "nine meals, two people, four days" but the supplier sale unit is a case of 24 pouches. The owner has to settle this before any serving claim goes on the page.
+3. The cooler tote record says both "store at 4-8 °C" and "ice keeps overnight in a car in summer". No record says what the storage rule applies to, so the customer's question about leaving it in the car overnight is still unanswered.
+4. The camp-kitchen hero button says "Shop Camp Kitchen" but links to the Camp Kitchen Kit product page.
+
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md

@@ -1,0 +1,31 @@
+slug: launch-inputs
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#234"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tK3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p150
+  B: wA:p161
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T02:04:22.274Z
+frozen:
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: 276f0daccdcba2665005d5d140cec58464e78de7
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 7946de0e6313a397203b9138f1b7c9e40d18ed2d
+  .claude/skills/dev-cf-workers-deploy/test/emdash-build-site.test.ts: a9f66ca7d584dda0c3015c10d6655be7c7f1549b
+frozen_cited: []

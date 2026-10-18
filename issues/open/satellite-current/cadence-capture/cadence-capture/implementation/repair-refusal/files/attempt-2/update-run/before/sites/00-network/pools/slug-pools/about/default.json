@@ -1,0 +1,38 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "about",
+  "route_key": "default",
+  "slugs": [
+    "our-story",
+    "company-history-and-ownership",
+    "our-service-plumbers",
+    "warranty-and-promise",
+    "products-we-use",
+    "founders-story",
+    "why-we-started",
+    "licensed-bonded-and-insured",
+    "why-tucson-trusts-us",
+    "master-level-service",
+    "mission-vision-and-values",
+    "community-commitment",
+    "quality-craftsmanship",
+    "code-of-conduct",
+    "why-choose-spartan",
+    "testimonials",
+    "awards-and-recognition",
+    "approach-to-sustainability",
+    "unique-selling-points",
+    "establishment-date",
+    "licenses-certifications-and-insurance",
+    "introduce-the-team"
+  ],
+  "sources": [
+    "https://brainerplumbing.com/mission-vision-values/",
+    "https://tucsonplumbing.com/about-us/",
+    "https://trustedtucsonplumbing.com/about",
+    "https://www.spartanplumber.com/about-us/",
+    "https://www.housecallpro.com/resources/plumbing-company-bio/",
+    "https://www.housecallpro.com/resources/best-plumbing-websites/"
+  ]
+}

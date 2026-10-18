@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "clinical",
+  "slugs": [
+    "symptoms-of-a-clogged-drain-vent-pipe",
+    "slab-leak-symptoms",
+    "symptoms-of-high-water-pressure-in-house",
+    "signs-of-septic-system-failure",
+    "signs-of-a-broken-sewer-line",
+    "signs-of-a-hidden-water-leak",
+    "how-to-diagnose-plumbing-problems",
+    "what-is-a-sewer-camera-inspection",
+    "home-plumbing-inspection-checklist",
+    "health-issues-associated-with-sewage-exposure",
+    "hot-water-smells-like-rotten-eggs",
+    "why-is-my-tap-water-cloudy",
+    "why-does-my-water-taste-metallic",
+    "do-you-really-need-an-annual-plumbing-inspection"
+  ],
+  "sources": [
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://hookagency.com/blog/plumbing-blogs/",
+    "https://meticulousplumbing.com/blog/home-plumbing-inspection-checklist/",
+    "https://comradeweb.com/blog/plumbing-blog-topics/"
+  ]
+}

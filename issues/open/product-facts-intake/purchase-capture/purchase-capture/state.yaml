@@ -1,0 +1,28 @@
+slug: purchase-capture
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tKG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p16T
+  B: wA:p16V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T08:37:19.127Z
+frozen:
+  .claude/hooks/tests/capture-ecommerce.test.ts: 0f70fc769673710f4d4539758d5c3d185d38ffb3
+frozen_cited: []

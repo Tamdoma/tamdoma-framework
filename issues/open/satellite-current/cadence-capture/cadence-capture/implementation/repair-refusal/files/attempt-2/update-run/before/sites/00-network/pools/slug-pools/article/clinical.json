@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "clinical",
+  "slugs": [
+    "how-to-diagnose-plumbing-problems",
+    "how-to-find-a-water-leak-in-your-house",
+    "how-to-test-home-water-pressure",
+    "how-to-tell-if-you-have-hard-water",
+    "symptoms-of-a-clogged-drain-vent-pipe",
+    "slab-leak-symptoms",
+    "signs-of-a-hidden-water-leak",
+    "signs-of-a-main-sewer-line-clog",
+    "sewer-camera-inspection-cost",
+    "symptoms-of-high-water-pressure-in-house",
+    "why-is-my-tap-water-cloudy",
+    "why-does-my-water-taste-metallic",
+    "is-there-a-safe-level-of-lead-in-drinking-water",
+    "find-out-if-lead-is-in-your-drinking-water",
+    "how-to-tell-if-water-heater-has-sediment",
+    "hot-water-smells-like-rotten-eggs"
+  ],
+  "sources": [
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water"
+  ]
+}

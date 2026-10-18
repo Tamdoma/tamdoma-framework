@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "how-do-i-shut-off-the-water-supply-to-my-house",
+  "meta_description": "Why finding your home's water shutoff before an emergency saves money, and where to check permit and record sources.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/how-do-i-shut-off-the-water-supply-to-my-house",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "City of Albuquerque's online permitting and applications page",
+      "target_url": "https://www.cabq.gov/planning/online-planning-permitting-applications",
+      "verdict": "YES",
+      "rationale": "Anchor names the City of Albuquerque online permitting page and the sentence presents it as an example of how a city lists permit information.",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-4/how-do-i-shut-off-the-water-supply-to-my-house"
+    },
+    {
+      "anchor_text": "Tucson residential permits page",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "verdict": "YES",
+      "rationale": "Anchor names the Tucson residential permits page and the target is that page.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-how-do-i-shut-off-the-water-supply-to-my-house"
+    },
+    {
+      "anchor_text": "searchable record of existing liquid waste permits",
+      "target_url": "https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/",
+      "verdict": "YES",
+      "rationale": "Anchor describes a searchable record of existing liquid waste permits and the target is the Find an Existing Liquid Waste Permit page.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-how-do-i-shut-off-the-water-supply-to-my-house"
+    },
+    {
+      "anchor_text": "EPA WaterSense statistics and facts",
+      "target_url": "https://www.epa.gov/watersense/statistics-and-facts",
+      "verdict": "YES",
+      "rationale": "Anchor names EPA WaterSense statistics and facts and the target is that page.",
+      "session_id": "batch-b13-slot-10",
+      "tool_use_id": "judge-how-do-i-shut-off-the-water-supply-to-my-house"
+    }
+  ],
+  "anchor_judgments_body_sha256": "7ee00c397e64eff1a17656fc82d825a9d3fb7adfd97db6ebc644e59edd32433c",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/how-do-i-shut-off-the-water-supply-to-my-house",
+    "body_sha256": "7ee00c397e64eff1a17656fc82d825a9d3fb7adfd97db6ebc644e59edd32433c"
+  }
+}

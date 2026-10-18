@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GitHub Actions release-branch workflow, read of recent runs
+    command: gh run list -R Tamdoma/tamdoma-framework --workflow release-branch.yml -L 3
+    identity: operator's gh login
+    target: Tamdoma/tamdoma-framework Actions
+    version: release-branch.yml at ef896529d
+    date: '2026-10-17'
+    result: runs 39051462600, 39050566543 and 39049350484 completed with success, the latest on ef896529d. The job checks out full history, sets up bun 1.4.2 and installs no packages.
+    cleanup: none needed, read-only
+    limits: no workflow was triggered, so the changed publish step first runs on GitHub at merge
+    record: issues/chart/framework-update-clean/forks/release-workflow.md
+  - operation: release tree strip with the added path
+    command: git rm -rq --cached --ignore-unmatch -- issues .github/workflows/release-branch.yml on a temporary index, then git write-tree
+    identity: local git 2.56.0, no remote access
+    target: throwaway git clone --shared of ef896529d
+    version: ef896529d
+    date: '2026-10-17'
+    result: the tree had no .github path and no issues path, exactly one file fewer than HEAD without issues
+    cleanup: clone deleted and its absence checked
+    limits: no push and no Actions run, so the workflow's runner environment is not exercised
+    record: issues/chart/framework-update-clean/forks/release-workflow.md

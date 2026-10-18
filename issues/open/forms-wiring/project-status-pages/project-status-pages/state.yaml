@@ -1,0 +1,37 @@
+slug: project-status-pages
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - forms-capture-cases
+sources:
+  - "Tamdoma/tamdoma-framework#247"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tKC
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p16J
+  B: wA:p16K
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T10:19:56.811Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/generate-status-pages.mjs: 82f33a9898bf539c3c79d30578a1a5f8a3255926
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/distinct-ga4/src/data/pages/contact.json: bb6f97050f0047f7ce9978d0514180b2063a709b
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/distinct-ga4/src/data/pages/devis.json: 77485c87d5b4d4f3e48b92c496681a266ea90b69
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/distinct-ga4/src/data/pages/merci/contact.json: be855e1b5f024858939df2d6cd279aed897207fb
+  .claude/skills/dev-build-astro/test/lead-trigger/projects/distinct-ga4/src/data/pages/merci/devis.json: 0a672314964f69e0f3baa9f6816c2aa788e546ca
+  .claude/skills/dev-build-astro/test/scan-helpers-check2.test.js: fddece80f38764adf781d8d90604a3dfba8ce9a2
+frozen_cited:
+  - .claude/skills/dev-build-astro/test/lead-trigger/projects/distinct-ga4/src/data/pages/contact.json status copy moved to route-mirrored merci/contact.json under the new full-route data keying; node generator run check-status-route-contract-1792310380289-1285058.log showed the old flat import
+  - .claude/skills/dev-build-astro/test/lead-trigger/projects/distinct-ga4/src/data/pages/devis.json same split into merci/devis.json; node generator run check-status-route-contract-1792310380289-1285058.log

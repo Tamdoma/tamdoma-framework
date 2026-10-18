@@ -1,0 +1,37 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "field_veteran",
+  "slugs": [
+    "main-sewer-lines-repaired-or-replaced-tucson",
+    "plumbing-repiping-tucson",
+    "burst-pipe-repair-tucson",
+    "whole-house-repipe-tucson",
+    "trenchless-sewer-repair-tucson",
+    "sewer-repairs-and-replacements-tucson",
+    "perma-liner-tucson",
+    "pipe-lining-tucson",
+    "sewer-line-repair-tucson",
+    "pipe-rerouting-tucson",
+    "pipe-bursting-albuquerque",
+    "sewer-line-replacement-albuquerque",
+    "full-home-replumbing-albuquerque",
+    "pipe-restoration-and-excavation-albuquerque",
+    "sewer-and-water-main-replacement-albuquerque"
+  ],
+  "sources": [
+    "https://www.parkerandsons.com/tucson/plumbing",
+    "https://otwplumbing.com/",
+    "https://alcoronadoplumbing.com/",
+    "https://plumberoftucson.com/",
+    "https://cummingsplumbingtucsonaz.com/",
+    "https://calsplumbing.com/slab-leak-repair-detection-services-tucson/",
+    "https://www.woodsplumbing.com/locations/tucson/slab-leak-repair",
+    "https://expertplumbingaz.com/our-services/high-water-bills-and-slab-leaks/",
+    "https://www.tlcplumbing.com/services/plumbing/water-leak-repair/",
+    "https://rocketmanplumbing.com/slab-leak-detection-and-repair/",
+    "https://www.rotorooter.com/albuquerquenm/",
+    "https://www.stewardsplumbing.com/plumbing/backflow-services-and-testing/"
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "$schema": "handoff-v1",
+  "id": "f3-real-site-repeat-empty-r1-b1",
+  "mode": "blueprint",
+  "skill": "dev-assemble-batch",
+  "objective": "Assemble every unit the batch handoff carries. Fixture build for the repeat-empty declaration capture.\n",
+  "blueprint": "website/local-business-website",
+  "phase": "development-page-assembly",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/website/f3-repeat-empty/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/website/context/development/f3-repeat-empty/unit-specs/_batch-assignments.yaml",
+    "output_path": "/website/f3-repeat-empty/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/website/f3-repeat-empty/",
+    "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-repeat-empty-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "index",
+        "unit_type": "page",
+        "path": "/website/f3-repeat-empty/src/pages/index.astro",
+        "route": "/",
+        "composition_maps_path": ".temp/f3-fixtures/f3-repeat-empty/composition-maps",
+        "component_map": ".temp/f3-fixtures/f3-repeat-empty/component-library/_component-map.json",
+        "data_files_path": "website/f3-repeat-empty/src/data/_approved",
+        "design_system_path": ".temp/f3-fixtures/f3-repeat-empty/component-library/_component-library.html",
+        "site_url": "http://localhost:8143",
+        "thank_you_path": "/thank-you/",
+        "spec_path": ".temp/f3-fixtures/f3-repeat-empty/specs/index.md",
+        "schema_facts": {
+          "route": "/",
+          "template": "BASIC",
+          "graph": [
+            {
+              "@type": "LocalBusiness",
+              "@id": "http://localhost:8143#organization",
+              "name": "Fixture Business",
+              "url": "http://localhost:8143"
+            },
+            {
+              "@type": "WebPage",
+              "@id": "http://localhost:8143/#webpage",
+              "url": "http://localhost:8143/"
+            }
+          ],
+          "token_values": {
+            "site-url": "http://localhost:8143",
+            "page-url": "http://localhost:8143/"
+          },
+          "required_relationships": []
+        },
+        "output_path": "/website/f3-repeat-empty/src/pages/index.astro"
+      },
+      {
+        "unit_id": "about",
+        "unit_type": "page",
+        "path": "/website/f3-repeat-empty/src/pages/about.astro",
+        "route": "/about/",
+        "composition_maps_path": ".temp/f3-fixtures/f3-repeat-empty/composition-maps",
+        "component_map": ".temp/f3-fixtures/f3-repeat-empty/component-library/_component-map.json",
+        "data_files_path": "website/f3-repeat-empty/src/data/_approved",
+        "design_system_path": ".temp/f3-fixtures/f3-repeat-empty/component-library/_component-library.html",
+        "site_url": "http://localhost:8143",
+        "thank_you_path": "/thank-you/",
+        "spec_path": ".temp/f3-fixtures/f3-repeat-empty/specs/about.md",
+        "schema_facts": {
+          "route": "/about/",
+          "template": "BASIC",
+          "graph": [
+            {
+              "@type": "LocalBusiness",
+              "@id": "http://localhost:8143#organization",
+              "name": "Fixture Business",
+              "url": "http://localhost:8143"
+            },
+            {
+              "@type": "WebPage",
+              "@id": "http://localhost:8143/about/#webpage",
+              "url": "http://localhost:8143/about/"
+            }
+          ],
+          "token_values": {
+            "site-url": "http://localhost:8143",
+            "page-url": "http://localhost:8143/about/"
+          },
+          "required_relationships": []
+        },
+        "output_path": "/website/f3-repeat-empty/src/pages/about.astro"
+      }
+    ]
+  },
+  "skipped_phases": [
+    "project-init",
+    "info-gathering",
+    "info-gathering-research",
+    "information-architecture",
+    "wireframing",
+    "seo-planning",
+    "content-writing-prep",
+    "content-writing",
+    "content-writing-finalize",
+    "content-writing-review",
+    "content-writing-verify",
+    "design-system",
+    "design-system-impeccable-audit",
+    "mockups-prep",
+    "mockups",
+    "mockups-finalize",
+    "mockups-content-verify",
+    "mockups-impeccable-audit",
+    "lens-client-review",
+    "mockups-refine",
+    "design-components",
+    "design-components-impeccable-audit",
+    "composition-maps-prep",
+    "composition-maps",
+    "composition-maps-finalize",
+    "composition-maps-impeccable-audit",
+    "analytics-config",
+    "deployment-intake",
+    "development-data-extraction-prep",
+    "development-data-extraction",
+    "development-component-build",
+    "development-data-extraction-finalize",
+    "development-foundation-data-verify",
+    "development-foundation-component-verify",
+    "development-page-assembly-prep"
+  ]
+}

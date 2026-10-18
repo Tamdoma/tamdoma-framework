@@ -1,0 +1,56 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "desert-line-plumbing",
+  "meta_description": "A review of Desert Line Plumbing in Tucson based on its Google rating and listing data, with pros, cons, and questions to ask.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/desert-line-plumbing",
+  "claim_bindings": [
+    {
+      "claim": "4.4 Google rating",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "356 reviews",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "license classifications",
+      "target_url": "https://roc.az.gov/license-classifications",
+      "verdict": "YES",
+      "rationale": "Fits a sentence about asking a company which license it holds; the link lists license classifications and the text claims nothing about this company.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/desert-line-plumbing"
+    },
+    {
+      "anchor_text": "product search for water-saving showerheads",
+      "target_url": "https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html",
+      "verdict": "YES",
+      "rationale": "Conditional on new fixtures; the link is a product search for labeled showerheads and the anchor matches its title.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/desert-line-plumbing"
+    }
+  ],
+  "anchor_judgments_body_sha256": "b13b699287247298031d25de212208b6dd1805c689e0ac97c64f7ec4b69d4e4a",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/desert-line-plumbing",
+    "body_sha256": "b13b699287247298031d25de212208b6dd1805c689e0ac97c64f7ec4b69d4e4a"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "licensed-bonded-and-insured",
+  "page_kind": "about",
+  "url_path": "/licensed-bonded-and-insured",
+  "title": "Licensed Bonded And Insured",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://www.abcwua.org/notice-freeze-warning/",
+      "title": "NOTICE-FREEZE WARNING - Albuquerque Bernalillo County Water Utility Authority"
+    },
+    {
+      "url": "https://www.azwater.gov/sites/default/files/ADEQ%20Gray%20Water%20Brochure.pdf",
+      "title": "Publication No. C 07-01 Arizona Department of Environmental Quality's Guide"
+    },
+    {
+      "url": "https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471",
+      "title": "How to prevent frozen pipes during a winter storm and what to do if they freeze"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Licensed Bonded And Insured",
+    "Albuquerque"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-06",
+    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
+    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
+    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+    "voice": "A numbers-first explainer that shows its math."
+  }
+}

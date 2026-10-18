@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-3",
+  "slug": "emergency-leak-response-hub",
+  "page_kind": "topic_hub",
+  "url_path": "/emergency-leak-response-hub",
+  "title": "Emergency Leak Response",
+  "subject": "burst pipe and leak emergencies",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://en.wikipedia.org/wiki/International_Plumbing_Code",
+      "title": "International Plumbing Code"
+    },
+    {
+      "url": "https://extension.arizona.edu/pubs/managing-your-household-septic-system",
+      "title": "Managing Your Household Septic System | Cooperative Extension | The University of Arizona"
+    },
+    {
+      "url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+      "title": "NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/Plumbing_code",
+      "title": "Plumbing code"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Emergency Leak Response",
+    "Albuquerque"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-08",
+    "site_reason": "This site exists to explain what energy upgrades actually pay back and which are mostly marketing.",
+    "topic_focus": "Efficiency upgrades, realistic payback windows, and rebate program fine print.",
+    "research_method": "Reads utility program rules and independent efficiency studies before estimating payback.",
+    "voice": "A measured explainer that distrusts headline savings figures."
+  }
+}

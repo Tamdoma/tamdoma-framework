@@ -1,0 +1,22 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "fixture-network-2026-q1",
+  "last_curated_at": "2026-10-18T14:23:10.680Z",
+  "candidates": [
+    {
+      "url": "https://weather.gov/example",
+      "title": "Weather guidance",
+      "topic_category": "weather"
+    },
+    {
+      "url": "https://epa.gov/example",
+      "title": "Indoor air quality",
+      "topic_category": "air quality"
+    },
+    {
+      "url": "https://energy.gov/other",
+      "title": "Energy savings",
+      "topic_category": "energy"
+    }
+  ]
+}

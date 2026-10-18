@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "TRIAL_STATE_PATH='/home/ivan/.akrogon/worktrees/framework/new-rules-pilot/.temp/pilot-trials/18ff56eb266c-measured-none-20261017T163724845Z-07fdd0/consumer/.spec/workspaces/seo/orchestrator/state.md' TRIAL_GUARD_LOG='/home/ivan/.akrogon/worktrees/framework/new-rules-pilot/.temp/pilot-trials/18ff56eb266c-measured-none-20261017T163724845Z-07fdd0/segment-guard.jsonl' '/usr/bin/bun' '/home/ivan/.akrogon/worktrees/framework/new-rules-pilot/.claude/workflow/scripts/trial-segment-guard.ts'",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

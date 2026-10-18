@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "bathroom-plumbing",
+  "meta_description": "A line-item checklist for bathroom plumbing quotes: fixtures, labor, wall repair, permits, and what can change the price.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/bathroom-plumbing",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "the EPA's page on bathroom sink faucets",
+      "target_url": "https://epa.gov/watersense/products/bathroom_sink_faucets.html",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-bathroom-plumbing-anchor-1"
+    },
+    {
+      "anchor_text": "water quality report",
+      "target_url": "https://www.abcwua.org/your-drinking-water-water-quality-report/",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-bathroom-plumbing-anchor-2"
+    },
+    {
+      "anchor_text": "guide to understanding your household septic system",
+      "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-bathroom-plumbing-anchor-3"
+    },
+    {
+      "anchor_text": "onsite wastewater page",
+      "target_url": "https://extension.arizona.edu/onsite-wastewater",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page's subject and sits in a sentence about the same topic.",
+      "session_id": "content-fixture-network-2026-q1-r1-b9",
+      "tool_use_id": "write-satellite-batch-bathroom-plumbing-anchor-4"
+    }
+  ],
+  "anchor_judgments_body_sha256": "61326ba115f8a1fab0f2bb66cfe69687cb7c03f25b36e76a7b49ec2805d701ef",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/bathroom-plumbing",
+    "body_sha256": "61326ba115f8a1fab0f2bb66cfe69687cb7c03f25b36e76a7b49ec2805d701ef"
+  }
+}

@@ -1,0 +1,29 @@
+slug: mockup-dependency-kinds
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#271"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJ6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p146
+  B: wA:p147
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:43:21.215Z
+frozen:
+  .claude/hooks/tests/selection-import.test.ts: 7db1764f1a9bf98c2411188758bf48ca3117e87d
+frozen_cited: []

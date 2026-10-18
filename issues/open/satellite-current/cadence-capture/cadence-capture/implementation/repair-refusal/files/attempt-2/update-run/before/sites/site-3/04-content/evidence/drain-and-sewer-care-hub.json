@@ -1,0 +1,51 @@
+{
+  "slug": "drain-and-sewer-care-hub",
+  "meta_description": "A hub for household drain and sewer maintenance that points to published rules and programs instead of savings claims.",
+  "applied_ideas": [],
+  "_schema_version": "1.0.0",
+  "session_id": "content-fixture-network-2026-q1-r1-b6",
+  "tool_use_id": "drain-and-sewer-care-hub",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Tucson Water backflow prevention brochure",
+      "target_url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/documents/backflow_prevention_brochure_101811.pdf",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "drain-and-sewer-care-hub",
+      "rationale": "The anchor names the linked page, titled: Tucson Water Backflow Prevention."
+    },
+    {
+      "anchor_text": "private well water testing program",
+      "target_url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "drain-and-sewer-care-hub",
+      "rationale": "The anchor names the linked page, titled: Private Well Water Testing Program | Environmental Health Practice | CDC."
+    },
+    {
+      "anchor_text": "IAPMO codes site",
+      "target_url": "https://codes.iapmo.org/",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "drain-and-sewer-care-hub",
+      "rationale": "The anchor names the linked page, titled: IAPMO Codes."
+    },
+    {
+      "anchor_text": "WaterSense listings at MaP Toilet Testing",
+      "target_url": "https://map-testing.com/watersense/",
+      "verdict": "YES",
+      "session_id": "content-fixture-network-2026-q1-r1-b6",
+      "tool_use_id": "drain-and-sewer-care-hub",
+      "rationale": "The anchor names the linked page, titled: WaterSense | MaP Toilet Testing."
+    }
+  ],
+  "anchor_judgments_body_sha256": "7a72ab3552adac9dd96b4deb7d7fe9e1edca4959143c7d5378677b8b4ca2a547",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "content-fixture-network-2026-q1-r1-b6",
+    "tool_use_id": "drain-and-sewer-care-hub",
+    "body_sha256": "7a72ab3552adac9dd96b4deb7d7fe9e1edca4959143c7d5378677b8b4ca2a547"
+  }
+}

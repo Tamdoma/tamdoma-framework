@@ -1,0 +1,9 @@
+slug: fresh-bringup
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by: [d1-location]
+sources:
+  - 'Tamdoma/tamdoma-framework#236'
+  - 'Tamdoma/tamdoma-framework#237'

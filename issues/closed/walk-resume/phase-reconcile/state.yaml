@@ -1,0 +1,36 @@
+slug: phase-reconcile
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#240"
+  - "Tamdoma/tamdoma-framework#258"
+  - "Tamdoma/tamdoma-framework#261"
+  - "Tamdoma/tamdoma-framework#262"
+  - "Tamdoma/tamdoma-framework#298"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tHB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p110
+  B: wA:p121
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T19:15:07.994Z
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: c55809305e843ee9279bb020a2ea510fe3b4cf5e
+  .claude/hooks/tests/phase-advance-replays.test.ts: 1cfcc253fd459f86cdb58f3bf65fb6b09d62c5bb
+  .claude/hooks/tests/posttool-progression.test.ts: 9fa74033e605e858ab3c0300044d81012bcedf45
+  .claude/hooks/tests/validate-phase-sequence.test.ts: b68fe6770139183fe9b06038f0a64a2b8dcbb649
+frozen_cited: []

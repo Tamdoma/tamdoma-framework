@@ -1,0 +1,62 @@
+unit_id: "pantry-pack"
+unit_type: "product-page"
+content_origin: authored
+prep_run: "ecommerce-prep-001"
+output_relpath: "product-pages/pantry-pack.md"
+route: "/products/pantry-pack/"
+
+inputs:
+  seo:
+    title: "Pantry Pack"
+    description: "Shelf-stable camp meals in one case: breakfast grain, bean and rice dinners, noodle dinners and trail snacks. Boiling water only."
+    keywords: ["camp pantry pack", "camp food pack", "shelf stable camping meals"]
+
+  business:
+    name: "Granite Run Supply"
+
+  voice:
+    sources: ["/.spec/shared/business/brand/voice.md"]
+    neutral_draft_approval: null
+
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
+  sections:
+    - "product-title"
+    - "product-description"
+    - "specifications"
+    - "cta"
+
+  content_research: null
+
+  internal_links:
+    - to_route: "/categories/camp-kitchen/"
+      anchor_text: "Shop camp kitchen gear"
+    - to_route: "/products/cooler-tote/"
+      anchor_text: "Cooler Tote"
+    - to_route: "/products/camp-kit/"
+      anchor_text: "Camp Kitchen Kit"
+
+  product_name: "Pantry Pack"
+  product_category: "Camp Kitchen"
+  # No product record exists for the Pantry Pack. The fields below stay null; no source supplies them.
+  product_description_brief: null
+  product_features: null
+  product_specifications: null
+  product_price: null
+  purchase_facts: null
+
+  target_word_count: null
+
+source:
+  path: "/.temp/ecommerce-inputs/ia/ia.md"
+  section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
+  notes: "MISSING PRODUCT RECORD: catalog-overview.md lists sample-products/pantry-pack.md, but the file is not in /.spec/shared/business/products/sample-products/. Description, features, specifications, price and purchase_facts (sale quantity, storage and handling, bundle fulfilment) are null. The meta-mapping description names contents ('one case', breakfast grain, bean and rice dinners, noodle dinners, trail snacks, 'Boiling water only') that no product record supports. Do not state any quantity, pouch count, contents, storage or price claim from it, and do not read other files to fill the gap. Upstream fix: supply the product record with all three purchase_facts keys."
+
+status: pending
+reason: null
+
+batch:
+  batch_id: 1
+  sequence: 1

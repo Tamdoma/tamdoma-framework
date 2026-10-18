@@ -1,0 +1,33 @@
+# Slot B rebuttal: emdash-launch
+
+The inspected framework sources still match map baseline `a050863d7`, although `origin/main` has advanced to `77cde526f`. References below use D = `dev-cf-workers-deploy/scripts/deploy-core.ts`, L = `dev-build-emdash/scripts/launch-core.ts`, and W = `dev-build-astro/kit/emdash/pattern-emdash-worker.ts`, under `.claude/skills/`.
+
+## R1: replace my O7 preference with O10
+
+O10 resolves my missing-CSP objection without copying or merging core policy. I withdraw unconditional skipping of the site CSP. For an EmDash response without an upstream policy, O10 sets exactly the site header applied today (`W:55-68`). Setup returns before core's CSP assignment (`node_modules/emdash/src/astro/middleware/auth.ts:233-242`), so this branch preserves its current behavior. Outside the exact EmDash namespace, site CSP stays unchanged (`W:62-68`). For responses with upstream CSP, preserving that policy is the intended repair, including core's media sandbox.
+
+I have no evidence that the site CSP currently breaks setup HTML. The fixture permits same-origin resources and inline scripts/styles (`dev-build-astro/test/emdash-kit/site/src/emdash/csp-policy.json:37`). That is not a browser proof, but neither the reported admin-policy replacement nor a missing explicit `connect-src` proves setup is broken. O10 does not introduce a setup-policy change. No path without an upstream CSP gets a weaker policy than today under this condition. Do not extend that statement into a claim that all possible upstream policies are stricter than every site policy.
+
+**Fix to the merge:** select O10 and update B's attribution. Extend the existing wrapper test (`dev-build-astro/test/emdash-kit/worker-response.test.ts:204-220`) with upstream-present, upstream-absent, media sandbox and namespace-boundary cases. Preserve preview noindex. Keep real pinned-core response evidence separate from what the stub proves.
+
+## R2: Worker absence alone does not authorize gate closure
+
+O3's account read observes current serving state, not pending deployment work. The production trigger runs `npx wrangler deploy` and watches the production branch (`D:2984-2996`); launch pushes that branch and explicitly starts a build (`D:2830-2835,2859-2861`). An absent script read does not prove that a queued/in-flight build cannot publish the same Worker afterward. Whether a particular provider queue survives a script deletion is precisely an outside behavior to establish, not an invariant supplied by `listWorkerScripts`.
+
+Nor is this the usual “failed locally before upload” case: current launch requires an existing Worker tag before opening Access (`L:503,519`), and EmDash bring-up looks it up again before allocation (`D:2784-2787`). A local build failure does not normally make that pre-existing Worker absent.
+
+**Fix:** omit the fast path unless it also proves no pending or newly enabled deployment can recreate the unclaimed application. The same condition applies to O2: a placeholder must not be overwritten after closure. An uncertain result keeps Access in place. Deleting or disabling a trigger is not, by itself, proof that an already-running build stopped. The recovery leaf must own and prove the provider-specific sequence. `closeGate` only deletes/lists Access resources; it does not inspect Builds (`dev-cf-workers-deploy/scripts/libraries/access-gate.ts:315-334`). Keep D6's placeholder-first recovery as the default (`issues/chart/emdash-cms/CHART.md:75`). Qualify “no placeholder exists” as “no wired and proven recovery placeholder,” as in my map F2.
+
+## R3: splitting launch-checks is reasonable, but it is not wholly local behavior
+
+SITE propagation and deterministic pre-mutation refusals can be proven locally. Moving liveness and fixing redirect handling changes real HTTP calls: setup fetch carries Access headers (`D:2741-2758`), and content liveness fetches configured routes (`D:1021-1046`) that must now run between verified import and gate closure (`L:777-790`). The current spine replays all of `runBringUp`, so it cannot prove a corrected setup fetch inside that function (`dev-build-emdash/scripts/spine.ts:453-455`).
+
+There is also a missing consequence: `checkLiveness` follows redirects and accepts final HTTP 200 HTML (`D:1036-1039`). Moving that call after import does not prevent an Access login page from being recorded as live content. The no-login-redirect rule must cover the post-import check too, while allowing only whatever same-origin canonical redirects the content contract explicitly supports.
+
+**Fix:** keep the split, but describe launch-checks as local build/order proof plus gated HTTP proof. Run the real setup and content check functions against the pinned local kit for the good case and redirect/missing-content negatives. For the claimed production Access behavior, capture the actual requests and responses on a designated gated test Worker before claim and after import, through the changed consumers. This needs the Worker/origin, its Access credential identity and import identity; it does not need a fresh repo connection or new trigger. Existing recordings count only if they cover those exact boundaries. Cross-chart R3 requires actual producer-to-reader evidence (`framework-update-clean/slots/sysmap-merged.md:104`), and the standing design's outside-call rule requires a changed outside call to run through its consumer (`/home/ivan/.claude/skills/chart-issues/assets/standing-design.md:15`). A unit stub or whole-bring-up replay cannot be labelled that proof.
+
+## R4: do not move an enabled deployment trigger ahead of protection
+
+A's map leaf split says “connection and trigger creation before the gate.” That is not my prevalidation recommendation. Missing recorded connection/trigger IDs are valid fresh-launch inputs that require provisioning, not malformed configuration to reject (`D:2843-2852`). Read-only identity/token/config checks should move earlier. An enabled trigger is a provider mutation capable of deploying on a push (`D:2984-2996`). Creating it before Access creates another route to serving unclaimed setup before protection.
+
+**Fix:** keep the distinction explicit in the leaf contracts: validate deterministic inputs before mutations; prove Access before any upload or enabled automatic-deployment path can serve EmDash. Provisioning earlier is acceptable only with a proven disabled trigger that is enabled after gate proof. Coordinate this order with recovery's build-quiescence contract. Recovery is therefore not independent merely because its entry function is in L: it depends on the wiring leaf's trigger identity and deployment behavior.

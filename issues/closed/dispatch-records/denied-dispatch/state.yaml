@@ -1,0 +1,45 @@
+slug: denied-dispatch
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#241"
+  - "Tamdoma/tamdoma-framework#290"
+  - "Tamdoma/tamdoma-framework#291"
+  - "Tamdoma/tamdoma-framework#293"
+  - "Tamdoma/tamdoma-framework#295"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tHP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p120
+  B: wA:p131
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:23:06.078Z
+frozen:
+  .claude/hooks/tests/close-attempt-records.test.ts: 9ff2a654065a9ed2048f3e594b99d4b666173bc2
+  .claude/hooks/tests/fixtures/denied-dispatch/automode-blocked.jsonl: 35f528e277cf45dbc62a325aa5b19ffe66d825dd
+  .claude/hooks/tests/fixtures/denied-dispatch/automode-parsing-error.jsonl: 0fada03bbc7bfc6fa404ee2280520cd7bef454d7
+  .claude/hooks/tests/fixtures/denied-dispatch/automode-unavailable.jsonl: 2efc6d26633d560c5c0af0994e7e02f5c4473197
+  .claude/hooks/tests/fixtures/denied-dispatch/cancelled.jsonl: 52aaf62f89ef9029b3b70804a188bea850a39ab2
+  .claude/hooks/tests/fixtures/denied-dispatch/interrupted.jsonl: 883337579b097ac40bc060a4461036799d3f273f
+  .claude/hooks/tests/fixtures/denied-dispatch/p14-main.jsonl: abc104d9debe15430af261aaf2ac3cc72aaa0a40
+  .claude/hooks/tests/fixtures/denied-dispatch/p5-main.jsonl: 364589b23db9fc8f5be7ca0070b6a7c20c48c369
+  .claude/hooks/tests/fixtures/denied-dispatch/p8-main.jsonl: 0ad9580238a0cadaae10634acbdc8886db9c7766
+  .claude/hooks/tests/fixtures/denied-dispatch/subagents/agent-ada0c75421617e51e.jsonl: c9f2278c2dffb6ff9343aa3d81aca276829e3ab0
+  .claude/hooks/tests/fixtures/denied-dispatch/unstamped-error.jsonl: fa26c336aa51024dd3f15c7c3d9a0c8dc1563821
+  .claude/hooks/tests/phase-advance-decisions.test.ts: c7a72d9d5aefdfb1d8eecda42246a6a07d60f27c
+  .claude/hooks/tests/slot-dispatch.test.ts: d1c6007a234b5653f05a9b98bcc2742f9edd89a9
+frozen_cited: []

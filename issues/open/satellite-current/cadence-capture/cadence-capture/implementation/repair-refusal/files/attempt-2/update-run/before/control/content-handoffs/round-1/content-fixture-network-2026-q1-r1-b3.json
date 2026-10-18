@@ -1,0 +1,102 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-fixture-network-2026-q1-r1-b3",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 3,
+    "manifest_path": "/seo/satellite-network/fixture-network-2026-q1/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/fixture-network-2026-q1/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/fixture-network-2026-q1/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/fixture-network-2026-q1/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-18-content-fixture-network-2026-q1-r1-b3.md"
+  },
+  "work": {
+    "batchId": "b3",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-2/home",
+        "unit_type": "home",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/home.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/home.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/home.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/home.md"
+      },
+      {
+        "unit_id": "site-2/water-heater-installers",
+        "unit_type": "topn_list",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/water-heater-installers.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/water-heater-installers.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/water-heater-installers.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/water-heater-installers.md"
+      },
+      {
+        "unit_id": "site-2/leak-detection-services",
+        "unit_type": "topn_list",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/leak-detection-services.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/leak-detection-services.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/leak-detection-services.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/leak-detection-services.md"
+      },
+      {
+        "unit_id": "site-2/drain-specialists",
+        "unit_type": "topn_list",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/drain-specialists.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/drain-specialists.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/drain-specialists.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/drain-specialists.md"
+      },
+      {
+        "unit_id": "site-2/cottonwood-plumbing-drain",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/cottonwood-plumbing-drain.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/cottonwood-plumbing-drain.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/cottonwood-plumbing-drain.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/cottonwood-plumbing-drain.md"
+      },
+      {
+        "unit_id": "site-2/copper-state-rooter",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/copper-state-rooter.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/copper-state-rooter.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/copper-state-rooter.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/copper-state-rooter.md"
+      },
+      {
+        "unit_id": "site-2/sonoran-flow-works",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/sonoran-flow-works.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/sonoran-flow-works.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/sonoran-flow-works.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/sonoran-flow-works.md"
+      },
+      {
+        "unit_id": "site-2/desert-line-plumbing",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/desert-line-plumbing.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/desert-line-plumbing.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/desert-line-plumbing.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/desert-line-plumbing.md"
+      }
+    ]
+  }
+}

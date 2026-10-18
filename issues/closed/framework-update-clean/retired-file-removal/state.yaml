@@ -1,0 +1,32 @@
+slug: retired-file-removal
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#250"
+  - "Tamdoma/tamdoma-framework#255"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tH8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11R
+  B: wA:p11S
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T19:01:24.950Z
+frozen:
+  .claude/skills/admin-factory-update/test/markerless-pre-adoption-untouched.fixtures.ts: 7d0cd254477087ef1fd4f438091148b4e8f5b0fb
+  .claude/skills/admin-factory-update/test/retired-leftover.fixtures.ts: 7fa743d8b4b010c72fc8292f554545f6577db3cb
+  .claude/skills/admin-factory-update/test/retired-unresolved.fixtures.ts: e2476e81b0de3dc8cfa8db9f2542f2de0c99ebf3
+frozen_cited: []

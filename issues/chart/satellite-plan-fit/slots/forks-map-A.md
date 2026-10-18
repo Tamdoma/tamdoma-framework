@@ -1,0 +1,29 @@
+# Slot A blind map: satellite-plan-fit
+
+Repo at origin/main bfa6c4fbb. Paths are under `.claude/skills/` unless they start with `.claude/`.
+
+## Stocks, loops, sensors and targets
+- Stocks: frozen pools (`00-network/citations.json`, page_records), the network config (locked by hash, `arch-plan-satellite-network/scripts/init.ts:93`, `network-plan.ts:607`), the shipped persona data (`arch-define-entity/data/archetypes.json`, `editorial-identities.json`), the plan artifacts per site (persona, sitemap, dilutors), and the written pages.
+- B1 pool sufficiency. Sensor: `build-pools --check` (`arch-discover-providers/scripts/build-pools.ts:689-717`). Its target is a second model of the planner's need, `requiredPoolCounts` (`arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts:508`) reached through a copied seed scheme (`build-pools.ts:252-283`). It sets the citation need to 0 (`:354`), ignores per-group capacity (`GROUP_MINIMUMS` `:132` run only in build mode), and stops at the first failure. The planner draws per page and per group (`link-allocator.ts:190-193`, `generate-sitemap.ts:404`). Wrong target, so the loop never balances before the expensive run (#282, #285).
+- R1 quota loop (#292). Fixed 2 to 4 dilutors per page (`link-allocator.ts:190`, config `satellite-network-config.schema.json:284-296`) with site-wide uniqueness (one slice of a hash-ordered pool, `:184-205`) raises the citation need. A bigger pool means more off-topic citations, which raises writer refusals and rewrites, which raises the need again. No sensor reads fit: citations carry no topic field (`arch-discover-providers/schemas/citations.schema.json`), and verify demands every planned dilutor (`content-weaver-contract.ts:816`).
+- B2 persona schema (#281). Target `tone_of_voice` maxLength 200 (`arch-define-entity/data/persona.schema.json:57-61`). No reader uses the length (only writer `generate-persona.ts:427`). The template interpolates unbounded niche and geography, so a valid config fails. Wrong target: it bounds the rendered string, which the operator's input sets, not the template the framework ships.
+- Missing sensor (#284). Identity pool (20 records, all home-services copy) and four warm `writing_instructions_template` cells reach every brief. Nothing checks niche fit. The content-prep agent saw it and only logged it.
+- Missing flow (#280). `generate-persona.ts:549` honors `business_name_override`, but `network-plan.ts` never passes it (`:865-870`), and the config's required `working_title` is read by nothing. The shipped examples already pair title and domain (`.claude/workspaces/seo/satellite-network/examples/satellite-network-config.local-qa.example.json:166`, `:175`).
+- Missing flow and sensor (#294). The sitemap knows each child (`parent_url_path`, `arch-differentiate-satellite-anatomy/data/sitemap.schema.json:~105`). Briefs carry no child list (`write-satellite-content/scripts/prepare-briefs.ts:834-870`), and verify has no hub check (`verify-network.ts:107-126`).
+
+## Leaves and picks
+1. pool-capacity-check (#282, #285): `build-pools --check` runs the planner's own per-site draws, persona cell, `generateSitemap` and `allocateDilutors`, against the frozen pools and config, and reports every failing site with need and have. Delete the copied seed scheme by reusing the planner's. Depends on dilutor-fit, because the dilutor count and reuse policy sets the citation need.
+2. dilutor-fit (#292): per-page fit from a judged fit list produced in network-research (model step, one record per citation with topic terms) and deterministic ranking per page with reuse across pages of a site allowed when fitting citations run out. Open question: is the 2 to 4 count a real requirement? If not, a page takes 0 to max fitting citations.
+3. persona-fit (#281, #284): bound the template, not the rendered text. Options: (a) drop the 200 cap since no reader needs it (retiring a check is the operator's, so A rejects this under autopilot), (b) cap the template's fixed text and render niche and geography in short forms, (c) raise the cap to fit the longest valid input (no bound exists, rejected). Pick (b) only if a reader appears, else ask the operator. Identities and the four warm cells become niche-neutral with niche context interpolated, plus a test that renders every shipped cell and identity for a non-trade niche.
+4. brand-domain (#280): network-plan passes `working_title` as `business_name_override`. Pitfall: re-planning an existing network changes its brand names. The config hash already forces a new plan on config edits, so existing plans keep their names unless re-planned.
+5. hub-child-links (#294): briefs for `topic_hub` and `topic_cluster` carry the child list from the sitemap, the page-kind procedures link every child, and verify reports `hub_child_link_missing`. A model procedure changes, so one real write run re-records (`client-voice-spine/satellite-write/recording/`).
+
+## Real good cases
+- Satellite fixtures are invented (`client-voice-spine/satellite-write/README.md`). The one real model run is the satellite-write recording. No recorded real network-plan or build-pools output exists, so the capacity and fit good cases run the real planner on the shipped example configs plus frozen pools, labelled synthetic inputs.
+
+## Forks
+- F1 capacity sensor: (a) the check runs the planner's draws (A), (b) teach `requiredPoolCounts` the group and citation rules (a second model again, rejected).
+- F2 dilutor policy: count range and uniqueness kept vs relaxed; fit source (judged list vs tags on pool entries).
+- F3 persona cap: see leaf 3.
+- F4 identity fit: niche-neutral pool (A) vs niche filter with per-niche records (grows a stock every new niche must fill).
+- F5 hub links: brief child list plus verify (A) vs deterministic injection at assembly.

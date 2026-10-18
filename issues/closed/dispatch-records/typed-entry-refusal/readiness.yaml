@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Claude Code UserPromptExpansion hook on a typed skill command, with and without a block reply
+    command: 'p1 claude -p "/probe-skill hello" --setting-sources project --model claude-haiku-5-5 --output-format json; p2 the same with the hook replying {"decision":"block","reason":"probe: typed skill refused, dispatch through the Skill tool"}; p7 interactive auto mode typing /probe-skill hello'
+    identity: operator's local Claude Code login (run by slot A)
+    target: Claude Code host, scratch project in the charting session scratchpad
+    version: Claude Code 2.1.302
+    date: '2026-10-17'
+    result: 'UserPromptExpansion carries command_name, command_args, command_source and expansion_type slash_command; the block ends p2 with num_turns 0 and "UserPromptExpansion operation blocked by hook", with no later event'
+    cleanup: files only in the scratchpad, logs copied to the chart probes folder
+    limits: interactive block display seen in the p7 pane but not saved; one host version
+    record: issues/chart/dispatch-records/forks/typed-skill-entry.md

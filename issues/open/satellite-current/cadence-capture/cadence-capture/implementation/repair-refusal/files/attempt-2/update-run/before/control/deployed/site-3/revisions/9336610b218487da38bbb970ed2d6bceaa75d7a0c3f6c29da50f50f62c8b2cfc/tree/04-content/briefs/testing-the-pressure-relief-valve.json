@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-3",
+  "slug": "testing-the-pressure-relief-valve",
+  "page_kind": "article",
+  "url_path": "/water-heaters-hub-extra-0/testing-the-pressure-relief-valve",
+  "title": "Testing the Pressure Relief Valve",
+  "subject": "relief valve test",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://wrrc.arizona.edu/grey-water-as-resource",
+      "title": "Gray Water as a Resource in Arizona: Prospects and Challenges"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/showerheads",
+      "title": "Showerheads | US EPA"
+    },
+    {
+      "url": "https://www.env.nm.gov/septic/find-an-existing-liquid-waste-permit/",
+      "title": "Find an Existing Liquid Waste Permit"
+    },
+    {
+      "url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+      "title": "Hard Water City of Tucson"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Pressure Relief Valve",
+    "Albuquerque"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-08",
+    "site_reason": "This site exists to explain what energy upgrades actually pay back and which are mostly marketing.",
+    "topic_focus": "Efficiency upgrades, realistic payback windows, and rebate program fine print.",
+    "research_method": "Reads utility program rules and independent efficiency studies before estimating payback.",
+    "voice": "A measured explainer that distrusts headline savings figures."
+  }
+}

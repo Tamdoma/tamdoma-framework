@@ -1,0 +1,33 @@
+slug: landing-copy-verify
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - landing-census
+  - landing-copy-sequence
+  - phase-capture
+sources:
+  - "Tamdoma/tamdoma-framework#260"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tK8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p16A
+  B: wA:p16B
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T03:51:15.939Z
+frozen:
+  .claude/hooks/tests/check-writing-pages.test.ts: 7d9f9372b387d6ae978b9c52e99bd36470c815f1
+  .claude/hooks/tests/client-voice-spine.test.ts: 5f292d9b55a857fd1ce5684d5aa9acd912c66f3e
+frozen_cited: []

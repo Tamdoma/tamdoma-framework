@@ -1,0 +1,30 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "methodical_diagnostician",
+  "slugs": [
+    "fog-testing-vs-dye-testing-vs-camera-inspections",
+    "acoustic-vs-thermal-leak-detection",
+    "tracer-gas-vs-acoustic-leak-detection",
+    "professional-vs-visual-leak-detection",
+    "em-locating-vs-gpr",
+    "gpr-vs-x-ray-concrete-scanning",
+    "sewer-pipe-repair-vs-relining-vs-replacement",
+    "water-heater-repair-vs-replacement",
+    "pipe-bursting-vs-pipe-lining",
+    "reverse-osmosis-vs-water-softener",
+    "hydro-jetting-vs-snaking",
+    "sewer-line-repair-vs-replacement"
+  ],
+  "sources": [
+    "https://sewerassassin.com/best-plumbing-detection-methods/",
+    "https://leaks.ca/compare/acoustic-vs-thermal-leak-detection",
+    "https://piperestorationsolutions.com/pipe-repair-vs-relining-vs-replacement/",
+    "https://summersphc.com/franklin/water-heater-repair-vs-replacement/",
+    "https://www.callmother.com/blogs/pipe-bursting-vs-pipe-lining",
+    "https://www.culligan.com/blog/water-treatment-faq-reverse-osmosis-vs-water-softener",
+    "https://bens.plumbing/blog/hydro-jetting-vs-plumbing-snake-method/",
+    "https://www.accurateleak.com/blog/understanding-difference-sewer-line-repair-replacement/"
+  ]
+}

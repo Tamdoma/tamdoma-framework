@@ -1,0 +1,21 @@
+{
+  "capture_date": "2026-10-17",
+  "captured_at": "2026-10-17T15:45:32.919Z",
+  "capture_command": "cd <scratch>/fts-probe/proj && bun --env-file=<framework>/.env ../probe.ts <out-dir>",
+  "identity_label": "deploy registry tamdoma-primary",
+  "normalization": {
+    "method": "one replacement map per run over every stream and written file",
+    "kinds": [
+      "token",
+      "account-id",
+      "scratch-path",
+      "home-path",
+      "signed-url"
+    ],
+    "unchanged": "probe-prefixed resource names and their IDs (synthetic, deleted after the run)"
+  },
+  "duration_seconds": 3.063,
+  "notes": [
+    "WRANGLER_LOG_PATH points at a scratch directory so no unsanitized log lands in ~/.config/.wrangler/logs; production runners do not set it."
+  ]
+}

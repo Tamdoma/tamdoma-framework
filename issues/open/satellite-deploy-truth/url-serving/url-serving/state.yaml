@@ -1,0 +1,32 @@
+slug: url-serving
+phase: merge
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - account-access
+sources:
+  - "Tamdoma/tamdoma-framework#193"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tM7
+worktree: /home/ivan/.akrogon/worktrees/framework/url-serving
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p188
+  B: wA:p189
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T12:50:42.537Z
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts: 4b2f4c16494e518bfa3c741eb0ffd686ed929972
+  .claude/skills/dev-cf-pages-deploy/test/url-smoke.test.ts: 8faf3cb80d8c5c26b68293533fcaa7931385eaa9
+frozen_cited: []

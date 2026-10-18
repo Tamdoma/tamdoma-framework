@@ -1,0 +1,43 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "what-are-signs-of-a-sewer-line-blockage",
+  "meta_description": "No sourced symptom list for sewer line blockages here. What to record and what to ask before accepting a quote.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/what-are-signs-of-a-sewer-line-blockage",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "About WaterSense",
+      "target_url": "https://www.epa.gov/watersense/about-watersense",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"About WaterSense | US EPA\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-are-signs-of-a-sewer-line-blockage"
+    },
+    {
+      "anchor_text": "How to Unclog a Drain Without Harsh Chemicals",
+      "target_url": "https://www.familyhandyman.com/article/how-to-unclog-drains-without-chemicals/",
+      "verdict": "YES",
+      "rationale": "Anchor restates the target title; the sentence labels it as an article whose methods were not tested, claiming nothing the page does not carry.",
+      "session_id": "capture-content-review-1",
+      "tool_use_id": "write-review-copy:site-4/what-are-signs-of-a-sewer-line-blockage"
+    },
+    {
+      "anchor_text": "gray water guide from the Arizona Department of Environmental Quality",
+      "target_url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf",
+      "verdict": "YES",
+      "rationale": "Anchor names or describes the target page (\"Publication No. C 07-01 Arizona Department of Environmental Quality's Guide\") and the sentence labels it as a side reference, claiming nothing the page does not carry.",
+      "session_id": "content-fixture-network-2026-q1-r1-b11",
+      "tool_use_id": "b11-what-are-signs-of-a-sewer-line-blockage"
+    }
+  ],
+  "anchor_judgments_body_sha256": "82f02732bcde3d74b84e88e3f26058901af4960d1e3c48f2315af7287ddb7df1",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/what-are-signs-of-a-sewer-line-blockage",
+    "body_sha256": "82f02732bcde3d74b84e88e3f26058901af4960d1e3c48f2315af7287ddb7df1"
+  }
+}

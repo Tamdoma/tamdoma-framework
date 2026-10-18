@@ -1,0 +1,9 @@
+{
+  "outcome": {
+    "kind": "refused",
+    "detail": "no update_cycles entry appended; engine log absent"
+  },
+  "checkpoint_violations": [
+    "cadence must append exactly one update_cycles entry, got 0"
+  ]
+}

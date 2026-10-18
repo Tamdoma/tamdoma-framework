@@ -1,0 +1,41 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "slug": "why-wont-my-toilet-stop-running",
+  "page_kind": "question_detail",
+  "url_path": "/bathroom-plumbing/why-wont-my-toilet-stop-running",
+  "title": "Why won't my toilet stop running?",
+  "schema_payload_path": "02-schema/schema.json",
+  "dilutors": [
+    {
+      "url": "https://www.consumerreports.org/appliances/water-heaters/",
+      "title": "Best Water Heater Reviews – Consumer Reports"
+    },
+    {
+      "url": "https://codes.iccsafe.org/content/NSF612020P1",
+      "title": "2020 NSF/ANSI/CAN 61 Drinking Water System Components - Health Effects"
+    },
+    {
+      "url": "https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html",
+      "title": "Using Gray Water for Irrigation - May 31, 2006"
+    },
+    {
+      "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "title": "Water Use and Conservation - NM Office of the State Engineer"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Cottonwood Plumbing & Drain",
+    "Albuquerque"
+  ],
+  "provider_context": null,
+  "client_url": "https://cottonwood-plumbing.example/",
+  "planned_topn_slug": null,
+  "editorial_identity": {
+    "identity_id": "ed-06",
+    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
+    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
+    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+    "voice": "A numbers-first explainer that shows its math."
+  }
+}

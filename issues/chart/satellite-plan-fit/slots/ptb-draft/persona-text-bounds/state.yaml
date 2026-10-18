@@ -1,0 +1,9 @@
+slug: persona-text-bounds
+phase: plan.synthesis
+created: '2026-10-18'
+repo: framework
+debate: 'no'
+blocked-by:
+  - satellite-no-inert-form
+sources:
+  - 'Tamdoma/tamdoma-framework#281'

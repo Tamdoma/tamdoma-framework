@@ -1,0 +1,12 @@
+PRAGMA defer_foreign_keys=TRUE;
+CREATE TABLE _emdash_collections (slug TEXT PRIMARY KEY, search_config TEXT);
+CREATE TABLE media_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE media (id TEXT PRIMARY KEY, folder_id TEXT REFERENCES media_folders(id), storage_key TEXT NOT NULL);
+CREATE TABLE ec_blog (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT, status TEXT NOT NULL);
+CREATE TABLE audit_log (entry_id TEXT NOT NULL);
+INSERT INTO "_emdash_collections" ("slug","search_config") VALUES('blog','{"enabled":true}');
+INSERT INTO "media_folders" ("id","name") VALUES('f1','Brand');
+INSERT INTO "media" ("id","folder_id","storage_key") VALUES('m1','f1','logo.png');
+INSERT INTO "ec_blog" ("id","title","body","status") VALUES('b1','fleetprobeterm post','synthetic body','published');
+CREATE INDEX idx_ec_blog_status ON ec_blog(status);
+CREATE TRIGGER audit_blog_insert AFTER INSERT ON ec_blog BEGIN INSERT INTO audit_log VALUES (new.id); END;

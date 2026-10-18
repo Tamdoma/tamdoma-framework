@@ -1,0 +1,379 @@
+{
+  "dilutor_count_range": {
+    "max": 4,
+    "min": 2
+  },
+  "generated_at": "2026-10-18T13:39:18.098Z",
+  "mode": "production",
+  "pages": [
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Building & Site Development | Pima County, AZ",
+          "url": "https://www.pima.gov/992/Building-Site-Development",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "WaterSense Labeled Bathroom Sink Faucets & Accessories",
+          "url": "https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "How To Unclog a Kitchen Sink | Family Handyman",
+          "url": "https://www.familyhandyman.com/project/unclog-a-kitchen-sink/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Permits City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "home"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "IAPMO",
+          "url": "https://en.wikipedia.org/wiki/IAPMO",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Residential Permits City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "water-heater-installers"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Purchasing Energy-Efficient Residential Water Heaters | Department of Energy",
+          "url": "https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Guidelines for Testing Well Water | Drinking Water | CDC",
+          "url": "https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "leak-detection-services"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Septic Tank Maintenance - aces.nmsu.edu",
+          "url": "https://pubs.nmsu.edu/_m/M113.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Toolkit: Developing a Legionella Water Management Program | Control Legionella | CDC",
+          "url": "https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "ASPE - American Society of Plumbing Engineers",
+          "url": "https://aspe.org/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "How to Troubleshoot a Running Toilet - This Old House",
+          "url": "https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "drain-specialists"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Monitoring Building Water | Control Legionella | CDC",
+          "url": "https://www.cdc.gov/control-legionella/php/guidance/monitor-water-guidance.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Monitoring Your Well Water | New Mexico State University - BE BOLD. Shape the Future.",
+          "url": "https://pubs.nmsu.edu/_m/M118/index.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Attorney General Mayes Reminds Arizonans to Protect Themselves from Home Construction Scams | Attorney General's Office",
+          "url": "https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "cottonwood-plumbing-drain"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "A Homeowners Guide: Installing a Septic Tank and Drainfield",
+          "url": "https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Preventing & Thawing Frozen Pipes | American Red Cross",
+          "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "About WaterSense | US EPA",
+          "url": "https://www.epa.gov/watersense/about-watersense",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "copper-state-rooter"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Building Safety Resource Page — City of Albuquerque",
+          "url": "https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "What is the WaterSense Label and How Does it Apply? - Canada Green Building Council (CAGBC)",
+          "url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Planning & Development Services City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "sonoran-flow-works"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "WaterSense Product Search - Showerheads | US EPA",
+          "url": "https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "License Classifications | Arizona Registrar of Contractors",
+          "url": "https://roc.az.gov/license-classifications",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "desert-line-plumbing"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Backflow Prevention - Most Requested Information City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Backflow-Prevention-Most-Requested-Information",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Wastewater Reclamation | Pima County, AZ",
+          "url": "https://www.pima.gov/1766/Wastewater-Reclamation",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Codes & Standards | IAPMO",
+          "url": "https://iapmo.org/codes-standards-development",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "catalina-pipe-services"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "WATER QUALITY PARAMETER EXPLANATION",
+          "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/water-quality/parameter-explanation-table.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Uniform Plumbing Code (UPC) | IAPMO",
+          "url": "https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Understanding North American Plumbing Codes | NSF",
+          "url": "https://www.nsf.org/knowledge-library/understanding-north-american-plumbing-codes",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "old-pueblo-drain-co"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Codes and Standards Archives - PHCC",
+          "url": "https://www.phccweb.org/news-topic/codes-standards/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Apply for a Permit - New Mexico Environment Department",
+          "url": "https://www.env.nm.gov/septic/apply-for-a-permit/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "saguaro-mechanical"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Policies, Ordinances & Procedures | Pima County, AZ",
+          "url": "https://www.pima.gov/policies-ordinances-procedures",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR",
+          "url": "https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "mission-district-plumbing"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "WaterSense Product Search - Bathroom Sink Faucets/Accessories | US EPA",
+          "url": "https://lookforwatersense.epa.gov/Product-Search-Results-BathroomSinkAccessories.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "U.S. EPA Revising Specification for WaterSense-Labeled Faucets - ASPE Pipeline",
+          "url": "https://aspe.org/pipeline/u-s-epa-revising-specification-for-watersense-labeled-faucets/",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Updated 2019.2.4 CITY OF TUCSON Planning and Development Services",
+          "url": "https://www.tucsonaz.gov/files/sharedassets/public/v/1/pdsd/documents/permits/residential-permits/gas_handout_2018_irc_2019.2.4.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Using Gray Water for Irrigation - May 31, 2006",
+          "url": "https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "camera-inspection-vs-dye-test"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Showerheads | US EPA",
+          "url": "https://www.epa.gov/watersense/showerheads",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "NMSU: Water Conservation",
+          "url": "https://aces.nmsu.edu/county/mora/water-conserve.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "How To Fix a Running Toilet - This Old House",
+          "url": "https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "meter-check-vs-moisture-mapping"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Publication No. C 07-01 Arizona Department of Environmental Quality's Guide",
+          "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Water Management in Healthcare Facilities | Control Legionella | CDC",
+          "url": "https://www.cdc.gov/control-legionella/php/healthcare/water-management.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "approach-to-sustainability"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Tankless water heating",
+          "url": "https://en.wikipedia.org/wiki/Tankless_water_heating",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Private Well Outreach | Environmental Health Practice | CDC",
+          "url": "https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-outreach.html",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Whole Home Tankless Gas Water Heaters | ENERGY STAR",
+          "url": "https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "service-hours"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Hard Water City of Tucson",
+          "url": "https://www.tucsonaz.gov/Departments/Water/Water-Quality/Aesthetics/Hard-Water",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        },
+        {
+          "source": "fresh",
+          "title": "American Society of Plumbing Engineers",
+          "url": "https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers",
+          "verified_at": "2026-10-18T13:39:18.098Z"
+        }
+      ],
+      "slug": "thank-you"
+    }
+  ],
+  "schema_version": "0.1.0",
+  "site_id": "site-2"
+}

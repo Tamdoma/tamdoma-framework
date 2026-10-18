@@ -1,0 +1,204 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "water-heater-installers",
+  "meta_description": "A Tucson water heater installer comparison ranked by Google rating, with questions to ask before you hire.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-2/water-heater-installers",
+  "claim_bindings": [
+    {
+      "claim": "4.9 Google rating",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "612 reviews",
+      "provider": "Cottonwood Plumbing & Drain",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/cottonwood-plumbing-drain",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.6 Google rating",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "431 reviews",
+      "provider": "Copper State Rooter",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/copper-state-rooter",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.5 Google rating",
+      "provider": "Sonoran Flow Works",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/sonoran-flow-works",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "388 reviews",
+      "provider": "Sonoran Flow Works",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/sonoran-flow-works",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.4 Google rating",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "356 reviews",
+      "provider": "Desert Line Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/desert-line-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.3 Google rating",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "290 reviews",
+      "provider": "Catalina Pipe Services",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/catalina-pipe-services",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.2 Google rating",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "264 reviews",
+      "provider": "Old Pueblo Drain Co",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/old-pueblo-drain-co",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.1 Google rating",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "233 reviews",
+      "provider": "Saguaro Mechanical",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/saguaro-mechanical",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "4.0 Google rating",
+      "provider": "Mission District Plumbing",
+      "dossier_ref": {
+        "kind": "google_rating",
+        "key": "google_rating"
+      },
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    },
+    {
+      "claim": "201 reviews",
+      "provider": "Mission District Plumbing",
+      "dossier_ref": {
+        "kind": "google_review_count",
+        "key": "google_review_count"
+      },
+      "source_url": "https://maps.example/biz/mission-district-plumbing",
+      "observed_at": "2026-05-01"
+    }
+  ],
+  "anchor_judgments": [
+    {
+      "anchor_text": "Cottonwood Plumbing & Drain",
+      "target_url": "https://cottonwood-plumbing.example/",
+      "verdict": "YES",
+      "rationale": "Branded anchor naming the client at rank item 1 of the planned top-N page, matching the planned placement and anchor.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/water-heater-installers"
+    },
+    {
+      "anchor_text": "IAPMO",
+      "target_url": "https://en.wikipedia.org/wiki/IAPMO",
+      "verdict": "YES",
+      "rationale": "The sentence tells the reader to look up an unfamiliar industry group name; the link is a reference entry on that group and the text makes no claim about it.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/water-heater-installers"
+    },
+    {
+      "anchor_text": "residential permits page for Tucson",
+      "target_url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits",
+      "verdict": "YES",
+      "rationale": "Fits a sentence about checking whether a water heater replacement needs a permit; the text only says to check.",
+      "session_id": "content-fixture-network-2026-q1-r1-b3",
+      "tool_use_id": "site-2/water-heater-installers"
+    }
+  ],
+  "anchor_judgments_body_sha256": "36dcb85c521e0d74e58f710eac91c554b533ff413d71ef07627b19ac8474a4ee",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-2/water-heater-installers",
+    "body_sha256": "36dcb85c521e0d74e58f710eac91c554b533ff413d71ef07627b19ac8474a4ee"
+  }
+}

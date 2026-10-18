@@ -1,0 +1,32 @@
+slug: release-workflow-strip
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#250"
+  - "Tamdoma/tamdoma-framework#255"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tH9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11T
+  B: wA:p11V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T18:32:12.473Z
+frozen:
+  .claude/skills/admin-factory-update/test/fixture-harness.ts: c5f0d320eebbd8dc6d5798224a1a198fc47711e3
+  .claude/skills/admin-factory-update/test/release-publisher.ts: 11e8baf872dc416186a07d0566e22f4bf0eecdef
+  .claude/skills/admin-factory-update/test/release-strip.fixtures.ts: 4e656428a1ba21bcc33411d68800e51844667467
+frozen_cited: []

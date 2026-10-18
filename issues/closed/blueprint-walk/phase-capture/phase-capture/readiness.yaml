@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: claude -p session with the launchSkillSession argv (skipPermissions false)
+    command: 'claude -p --output-format json --model claude-haiku-5-5 --effort low "Reply with the single word READY." --allowedTools Skill'
+    identity: operator's local Claude Code login (run by slot A)
+    target: fresh scratch git folder on the charting host
+    version: Claude Code 2.1.302
+    date: '2026-10-17'
+    result: 'exit 0, is_error false, subtype success, result READY, 1369 ms, $0.0043'
+    cleanup: scratch folder removed, no resource created
+    limits: proves the launch flags and login on this host version, not a skill run in a consumer copy or output quality
+    record: issues/chart/blueprint-walk/forks/landing-source.md

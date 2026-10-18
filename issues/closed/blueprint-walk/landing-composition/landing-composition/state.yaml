@@ -1,0 +1,35 @@
+slug: landing-composition
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - landing-census
+  - receiving-contract-draft
+  - landing-copy-sequence
+  - phase-capture
+  - component-loader
+sources:
+  - "Tamdoma/tamdoma-framework#273"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tK9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p16C
+  B: wA:p16D
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T05:39:13.309Z
+frozen:
+  .claude/hooks/tests/composition-spine.test.ts: 406fd775a947cb88f9648d093efbe68c4636f148
+  .claude/hooks/tests/landing-composition.test.ts: 2320b39ce0b0a262db0bda638434f64c34abf8b0
+frozen_cited: []

@@ -1,0 +1,42 @@
+slug: producer-walk-check
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - receiving-contract-draft
+  - landing-copy-sequence
+  - landing-copy-verify
+  - landing-composition
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tKZ
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p17R
+  B: wA:p17S
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T06:33:30.310Z
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 8a5f9b35620c886e99495b8be2f5d97813a0fd33
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/brand/approved-copy.md: 0198cd5073e54fa972b796f6314aad59e2973626
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/brand/voice.md: 77c7a6908bdac75288b19decaa143e7cd1c1bca4
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/business/info.md: 0dae276681420b69d7c475cd42ba5d2cc570182b
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/campaigns/brief.md: d09accf13d1d0e36974e81eb02b589e99a0a9870
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/customers/testimonials.md: 23b9f93942db850339787669b0e1c83a6676bc15
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/goals/audience.md: 902fe6afefd45a1710c0376b22dee62277912f89
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/goals/conversion.md: ad78dd7db54f037b0f412efde3591492357ce6c5
+  .claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business/voc/research.md: 7c9c9cf6e886924d9cb520a801cf4f84938dec40
+  .claude/hooks/tests/producer-consumer-bindings.test.ts: 2e03a3e72c3cf600a06c259a3d95615305a01b1a
+  .claude/hooks/validation/validate-producer-consumer-bindings.ts: ea817935b04b22872d18716c1420605edc544497
+frozen_cited: []

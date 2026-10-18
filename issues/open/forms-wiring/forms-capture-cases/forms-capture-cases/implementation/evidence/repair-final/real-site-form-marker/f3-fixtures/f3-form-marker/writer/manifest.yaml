@@ -1,0 +1,13 @@
+units:
+  - unit_id: home
+    unit_type: page
+    path: home.md
+    route: /
+    status: written
+    page_type: CUSTOM
+  - unit_id: contact
+    unit_type: page
+    path: contact.md
+    route: /contact/
+    status: written
+    page_type: CUSTOM

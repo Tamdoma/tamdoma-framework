@@ -1,0 +1,35 @@
+slug: landing-copy-sequence
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - receiving-contract-draft
+  - phase-capture
+sources:
+  - "Tamdoma/tamdoma-framework#259"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tJX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p15M
+  B: wA:p15N
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T02:55:15.065Z
+frozen:
+  .claude/hooks/tests/apply-change-routes.test.ts: c030496118f782c19bac6dddc13d05c100c129d0
+  .claude/hooks/tests/client-voice-spine.test.ts: 8fc10266dfb9066ec83cddf487479007d893758f
+  .claude/hooks/tests/fixtures/apply-change-routes/writing/landing/landing-page.md: e7576123ddf0bc0ced158c19d36408449ef9c85a
+  .claude/hooks/tests/landing-writer-context.test.ts: e76438d3b8ca067b7dc0f0a62865bf2d61bd6b13
+  .claude/hooks/tests/landing-writer-contract.test.ts: d71d65536e23290229d9887578588a746f4b41e4
+frozen_cited: []

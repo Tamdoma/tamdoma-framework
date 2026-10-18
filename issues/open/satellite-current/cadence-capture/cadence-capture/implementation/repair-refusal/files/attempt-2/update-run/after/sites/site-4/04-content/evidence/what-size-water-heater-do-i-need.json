@@ -1,0 +1,54 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "what-size-water-heater-do-i-need",
+  "meta_description": "What to collect before asking for water heater sizing quotes, and how to compare three sizes line by line.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/what-size-water-heater-do-i-need",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "32674dc826a64226069ea59cb7a53a36219c4971510bae11054cad4bf1062861",
+  "anchor_judgments": [
+    {
+      "anchor_text": "Taos County building permit information",
+      "target_url": "https://www.taoscounty.org/420/Building-Permit-Information",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u7"
+    },
+    {
+      "anchor_text": "CDC guidance on building water systems and Legionella",
+      "target_url": "https://www.cdc.gov/control-legionella/php/guidance/building-water-system.html",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u7"
+    },
+    {
+      "anchor_text": "University of Arizona rules and aids page for onsite wastewater designers",
+      "target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "verdict": "NO",
+      "rationale": "Onsite wastewater designer rules are a different topic from water heater sizing. The fit is weak.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u7"
+    }
+  ],
+  "refusals": [
+    {
+      "page_slug": "what-size-water-heater-do-i-need",
+      "planned_anchor": "University of Arizona rules and aids page for onsite wastewater designers",
+      "planned_position": "body",
+      "planned_target_url": "https://extension.arizona.edu/programs/onsite-wastewater/rules-forms-other-aides-designers",
+      "reason": "anchor_text_mismatch",
+      "candidate_section_excerpt": "",
+      "probe_response": "Onsite wastewater designer rules are a different topic from water heater sizing. The fit is weak.",
+      "weaver_recommended_action": "Re-run link planning with a topically compatible body-link target."
+    }
+  ],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/what-size-water-heater-do-i-need",
+    "body_sha256": "32674dc826a64226069ea59cb7a53a36219c4971510bae11054cad4bf1062861"
+  }
+}

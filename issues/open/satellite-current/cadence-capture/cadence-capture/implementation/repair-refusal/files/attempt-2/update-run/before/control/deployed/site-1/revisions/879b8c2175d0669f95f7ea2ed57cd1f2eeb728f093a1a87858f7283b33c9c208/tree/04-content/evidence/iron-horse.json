@@ -1,0 +1,51 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "iron-horse",
+  "meta_description": "Questions to bring to a Tucson plumber about slab leak detection in Iron Horse, starting from the smallest sign.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-1/iron-horse",
+  "claim_bindings": [],
+  "anchor_judgments": [
+    {
+      "anchor_text": "one county's building permit information",
+      "target_url": "https://www.taoscounty.org/420/Building-Permit-Information",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target page; the sentence says it is only an example of what to look for and sends the reader to the local office.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/iron-horse"
+    },
+    {
+      "anchor_text": "A city's inspection page",
+      "target_url": "https://www.cabq.gov/planning/building-safety-division/inspections",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target page as an example of an inspection step; the paragraph points to the local office for Iron Horse.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/iron-horse"
+    },
+    {
+      "anchor_text": "overview of plumbing",
+      "target_url": "https://en.wikipedia.org/wiki/Plumbing",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target article; the bullet is about vocabulary.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/iron-horse"
+    },
+    {
+      "anchor_text": "toolkit for a building water management program",
+      "target_url": "https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html",
+      "verdict": "YES",
+      "rationale": "Anchor describes the target toolkit; the bullet is limited to shared or larger buildings.",
+      "session_id": "content-fixture-network-2026-q1-r1-b1",
+      "tool_use_id": "write-satellite-batch:site-1/iron-horse"
+    }
+  ],
+  "anchor_judgments_body_sha256": "798fa76a85c1d508700a2983c62413977d694cfe07b173fcf40faab6a131a352",
+  "refusals": [],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-1/iron-horse",
+    "body_sha256": "798fa76a85c1d508700a2983c62413977d694cfe07b173fcf40faab6a131a352"
+  }
+}

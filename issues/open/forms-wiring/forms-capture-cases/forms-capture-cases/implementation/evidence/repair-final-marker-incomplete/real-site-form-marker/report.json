@@ -1,0 +1,735 @@
+{
+  "proof": "formspark-build-wiring",
+  "consumer_revision": "e10463d43c4d3a6d135cd6f50c406fef5aaf4c36",
+  "consumer_pool": [
+    "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer"
+  ],
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "run_at_utc": "2026-10-18T02:17:37.815Z",
+  "call_log_mechanism": "bunfig preload + per-session $CALL_LOG on launch env (BUN_OPTIONS unsupported in bun)",
+  "pending_path_cleanup": "operator runs dashboard paste, rerun and DELETE of the leaf-created form manually",
+  "command": "run-formspark-build-wiring-proof.ts --consumer-root /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer --case real-site-form-marker",
+  "cases": [
+    {
+      "case": "real-site-form-marker",
+      "dispatch": "dev-build-astro",
+      "call_log": {
+        "total": 3,
+        "get": 3,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": [
+          {
+            "method": "GET",
+            "path": "api.formspark.io/public/v1/me"
+          },
+          {
+            "method": "GET",
+            "path": "api.formspark.io/public/v1/workspaces?limit=100"
+          },
+          {
+            "method": "GET",
+            "path": "api.formspark.io/public/v1/forms/DflCxYxDi"
+          }
+        ]
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": false,
+        "failures": [
+          "gate-12-marker: unresolved-ref action=formspark",
+          "page-wired: contact.astro absent",
+          "built-page",
+          "forms-yaml-entry",
+          "post-build-gate-clean: finalize log missing"
+        ]
+      },
+      "real": {
+        "consumer_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+        "blueprint": "website/local-business-website",
+        "assertions": [
+          {
+            "check": "read-only-refusal",
+            "pass": true,
+            "detail": "{\"method\":\"POST\",\"path\":\"api.formspark.io/forms\",\"refused\":\"read-only\"}"
+          },
+          {
+            "check": "read-only-get-passes",
+            "pass": true
+          },
+          {
+            "check": "marker-planted",
+            "pass": true
+          },
+          {
+            "check": "gate-12-marker",
+            "pass": false,
+            "detail": "unresolved-ref action=formspark"
+          },
+          {
+            "check": "prep-clean",
+            "pass": true
+          },
+          {
+            "check": "form-keys-published",
+            "pass": true,
+            "detail": "{\"key\":\"site/contact\",\"owner\":\"site\",\"form_id\":\"DflCxYxDi\",\"botpoison_public_key\":\"pk_13134554-8c05-400b-ae0e-0144ddd00756\",\"routes\":[\"/contact/\"]}"
+          },
+          {
+            "check": "page-wired",
+            "pass": false,
+            "detail": "contact.astro absent"
+          },
+          {
+            "check": "built-page",
+            "pass": false
+          },
+          {
+            "check": "forms-yaml-entry",
+            "pass": false
+          },
+          {
+            "check": "post-build-gate-clean",
+            "pass": false,
+            "detail": "finalize log missing"
+          },
+          {
+            "check": "get-only-budget",
+            "pass": true,
+            "detail": "mutations: 0"
+          },
+          {
+            "check": "no-browser-submit",
+            "pass": true,
+            "detail": "submit artifact or submit-form.com request recorded"
+          },
+          {
+            "check": "retained-form-identity",
+            "pass": true,
+            "detail": "{\"id\":\"DflCxYxDi\",\"name\":\"akrogon-proof-20261010-4\",\"description\":null,\"technology\":null,\"workspaceId\":\"hgm2OQk4j\",\"notificationEmails\":[\"ijuras@gmail.com\",\"tamdomadoo@gmail.com\"],\"emailThreading\":tru"
+          },
+          {
+            "check": "read-back-ready",
+            "pass": true
+          }
+        ],
+        "artifacts": [
+          ".temp/f3-handoffs/",
+          ".temp/f3-fixtures/",
+          "site-form-marker evidence under the consumer .spec/.temp lanes"
+        ]
+      }
+    },
+    {
+      "case": "local-business",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "national-brand",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "ecommerce",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "landing-unbound",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "landing-offer",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "landing-offer-emdash",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "template-derived",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "no-form-control",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "ready-rerun",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "pending-path",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "problems-before-api",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "two-offer-rerun",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "upload-ready",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "upload-unclear",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "recipients-warn",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-site-form",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-landing-noform",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-offer-chain",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-pending-path",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-wire-refusals",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-validation-refusals",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-site-repeat-empty",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    },
+    {
+      "case": "real-site-first-form-status",
+      "dispatch": null,
+      "call_log": {
+        "total": 0,
+        "get": 0,
+        "post": 0,
+        "patch": 0,
+        "put": 0,
+        "delete": 0,
+        "mutations": 0,
+        "other": 0,
+        "refused": 0,
+        "invalid": 0,
+        "entries": []
+      },
+      "form_keys": null,
+      "verdict": {
+        "pass": true,
+        "failures": []
+      },
+      "not_run": {
+        "reason": "not run — --case filter excluded this case (30-minute check.fix budget; changed-code coverage kept)"
+      }
+    }
+  ],
+  "failed_cases": [
+    "real-site-form-marker"
+  ],
+  "not_run_cases": [
+    "local-business",
+    "national-brand",
+    "ecommerce",
+    "landing-unbound",
+    "landing-offer",
+    "landing-offer-emdash",
+    "template-derived",
+    "no-form-control",
+    "ready-rerun",
+    "pending-path",
+    "problems-before-api",
+    "two-offer-rerun",
+    "upload-ready",
+    "upload-unclear",
+    "recipients-warn",
+    "real-site-form",
+    "real-landing-noform",
+    "real-offer-chain",
+    "real-pending-path",
+    "real-wire-refusals",
+    "real-validation-refusals",
+    "real-site-repeat-empty",
+    "real-site-first-form-status"
+  ],
+  "pass": false
+}

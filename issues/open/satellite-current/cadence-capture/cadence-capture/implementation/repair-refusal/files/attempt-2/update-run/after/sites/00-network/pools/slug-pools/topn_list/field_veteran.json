@@ -1,0 +1,31 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "field_veteran",
+  "slugs": [
+    "best-sewer-cameras",
+    "best-plumbing-snakes",
+    "best-pipe-wrenches",
+    "best-sump-pumps",
+    "best-plumbing-tools",
+    "best-tank-water-heater-brands",
+    "best-gas-water-heaters",
+    "best-propane-tankless-water-heaters",
+    "best-sump-pump-brands",
+    "best-water-softener-for-well-water",
+    "best-garbage-disposals"
+  ],
+  "sources": [
+    "https://sanyipace.com/blogs/product-guide-application-insights/the-7-best-sewer-cameras",
+    "https://www.talkofthehouse.com/best-plumbing-snakes/",
+    "https://www.bobvila.com/reviews/best-pipe-wrenches/",
+    "https://www.thisoldhouse.com/plumbing/best-sump-pump",
+    "https://www.servicetitan.com/blog/best-plumbing-tools",
+    "https://modernize.com/plumbing/water-heaters/best-tank-water-heaters",
+    "https://www.bobvila.com/reviews/best-tankless-water-heater-2026/",
+    "https://modernize.com/foundations/basement-waterproofing/best-sump-pump-brands",
+    "https://midatlanticwater.net/blogs/faqs/best-water-softener-for-well-water",
+    "https://www.consumerreports.org/appliances/garbage-disposals/best-garbage-disposals-from-consumer-reports-tests-a6080080424/"
+  ]
+}

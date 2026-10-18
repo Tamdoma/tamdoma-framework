@@ -1,0 +1,31 @@
+slug: preflight-inputs
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#179"
+  - "Tamdoma/tamdoma-framework#180"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tH2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p11A
+  B: wA:p11B
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T16:33:07.241Z
+frozen:
+  .claude/hooks/tests/analytics-preflight-election.test.ts: ed9dfca0087b4280374cc4146230fa3dce46eb71
+  .claude/workflow/scripts/run-analytics-preflight-inputs-proof.ts: ace3d4144a37b9972e114ad481e2d59e57c52c05
+frozen_cited: []

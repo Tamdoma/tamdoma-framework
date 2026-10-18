@@ -1,0 +1,29 @@
+slug: preload-argv
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#190"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJM
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p152
+  B: wA:p153
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:56:58.475Z
+frozen:
+  .claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts: 1aa71a4de1edc98f22946a2ffb483096f1a881b9
+frozen_cited: []

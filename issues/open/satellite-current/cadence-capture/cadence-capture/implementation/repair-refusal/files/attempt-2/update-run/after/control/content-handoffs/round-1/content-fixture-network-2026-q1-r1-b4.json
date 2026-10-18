@@ -1,0 +1,102 @@
+{
+  "$schema": "handoff-v1",
+  "id": "content-fixture-network-2026-q1-r1-b4",
+  "mode": "blueprint",
+  "skill": "write-satellite-batch",
+  "objective": "Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n",
+  "blueprint": "satellite-network-v2",
+  "phase": "content-writing",
+  "inputs": {
+    "batch_id": 4,
+    "manifest_path": "/seo/satellite-network/fixture-network-2026-q1/_content-manifest.yaml",
+    "batch_assignments_path": "/seo/satellite-network/fixture-network-2026-q1/_batch-assignments.yaml",
+    "output_path": "/seo/satellite-network/fixture-network-2026-q1/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/seo/satellite-network/fixture-network-2026-q1/",
+    "log_path": "/.spec/writing/logs/write-satellite-batch/2026-10-18-content-fixture-network-2026-q1-r1-b4.md"
+  },
+  "work": {
+    "batchId": "b4",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "site-2/catalina-pipe-services",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/catalina-pipe-services.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/catalina-pipe-services.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/catalina-pipe-services.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/catalina-pipe-services.md"
+      },
+      {
+        "unit_id": "site-2/old-pueblo-drain-co",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/old-pueblo-drain-co.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/old-pueblo-drain-co.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/old-pueblo-drain-co.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/old-pueblo-drain-co.md"
+      },
+      {
+        "unit_id": "site-2/saguaro-mechanical",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/saguaro-mechanical.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/saguaro-mechanical.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/saguaro-mechanical.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/saguaro-mechanical.md"
+      },
+      {
+        "unit_id": "site-2/mission-district-plumbing",
+        "unit_type": "provider_review",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/mission-district-plumbing.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/mission-district-plumbing.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/mission-district-plumbing.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/mission-district-plumbing.md"
+      },
+      {
+        "unit_id": "site-2/camera-inspection-vs-dye-test",
+        "unit_type": "comparison",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/camera-inspection-vs-dye-test.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/camera-inspection-vs-dye-test.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/camera-inspection-vs-dye-test.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/camera-inspection-vs-dye-test.md"
+      },
+      {
+        "unit_id": "site-2/meter-check-vs-moisture-mapping",
+        "unit_type": "comparison",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/meter-check-vs-moisture-mapping.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/meter-check-vs-moisture-mapping.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/meter-check-vs-moisture-mapping.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/meter-check-vs-moisture-mapping.md"
+      },
+      {
+        "unit_id": "site-2/approach-to-sustainability",
+        "unit_type": "about",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/approach-to-sustainability.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/approach-to-sustainability.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/approach-to-sustainability.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/approach-to-sustainability.md"
+      },
+      {
+        "unit_id": "site-2/service-hours",
+        "unit_type": "contact",
+        "group": "site-2",
+        "path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/service-hours.md",
+        "spec_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/briefs/service-hours.json",
+        "evidence_path": "seo/satellite-network/fixture-network-2026-q1/site-2/04-content/evidence/service-hours.json",
+        "output_path": "/seo/satellite-network/fixture-network-2026-q1/site-2/04-content/pages/service-hours.md"
+      }
+    ]
+  }
+}

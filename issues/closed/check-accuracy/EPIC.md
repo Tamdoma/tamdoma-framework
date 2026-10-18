@@ -1,0 +1,16 @@
+# Epic: check-accuracy
+
+- [coverage-roles](coverage-roles/ISSUE.md): render coverage reads copy from one role projection instead of key names (#242)
+- [meta-summary-table](meta-summary-table/ISSUE.md): meta-mapping parsing keeps escaped pipes and takes pages from the summary table (#243)
+- [template-faq-headings](template-faq-headings/ISSUE.md): template extraction sets FAQ headings and bold lead-in titles (#252)
+- [schema-guide-types](schema-guide-types/ISSUE.md): the structured-data guide drops the nonexistent MedicalSpa type (#253)
+- [font-variables](font-variables/ISSUE.md): font delivery resolves font-family through custom properties (#265)
+- [noindex-dist-root](noindex-dist-root/ISSUE.md): both noindex scans read the real build folder and fail when it is missing (#270)
+- [mockup-dependency-kinds](mockup-dependency-kinds/ISSUE.md): mockup dependencies separate resource loads from navigation (#271)
+- [motion-probe-scroll](motion-probe-scroll/ISSUE.md): the motion probe scrolls instantly so smooth scroll cannot skew it (#272)
+- [component-loader](component-loader/ISSUE.md): one state- and root-aware component Props loader (#276)
+- [gate-anchors-labels](gate-anchors-labels/ISSUE.md): Gate 12 resolves mockup anchors and reads landing field roles (#278)
+- [media-identity](media-identity/ISSUE.md): the media publisher joins assignment and bundle paths on one identity (#286)
+- [fidelity-wrapper-root](fidelity-wrapper-root/ISSUE.md): the fidelity check compares the section inside the component wrapper (#287)
+- [extracted-entries](extracted-entries/ISSUE.md): the extracted-entries check passes correct landing data through the shared owners (#288)
+- [body-links](body-links/ISSUE.md): satellite body links are read by the Markdown parser (#289)

@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StatusPanel from '../components/StatusPanel.astro';
+import data from '../data/pages/form-error.json';
+---
+
+<BaseLayout title={data.meta.title} description={data.meta.description} noIndex={true}>
+  <StatusPanel data={data} />
+</BaseLayout>

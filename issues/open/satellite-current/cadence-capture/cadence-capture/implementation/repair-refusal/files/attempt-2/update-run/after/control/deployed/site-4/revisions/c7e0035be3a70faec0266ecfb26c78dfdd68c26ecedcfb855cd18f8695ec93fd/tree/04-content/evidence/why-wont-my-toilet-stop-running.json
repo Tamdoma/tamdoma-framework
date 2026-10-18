@@ -1,0 +1,72 @@
+{
+  "_schema_version": "1.0.0",
+  "slug": "why-wont-my-toilet-stop-running",
+  "meta_description": "How to compare repair and replacement for a running toilet using itemized quotes and your own water bills.",
+  "applied_ideas": [],
+  "session_id": "capture-content-review-1",
+  "tool_use_id": "write-review-copy:site-4/why-wont-my-toilet-stop-running",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "a4894da2e176bc1bca34c37d176f6443e402abce4be94386789f858a64fe81a7",
+  "anchor_judgments": [
+    {
+      "anchor_text": "New Mexico Office of the State Engineer water use and conservation page",
+      "target_url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u4"
+    },
+    {
+      "anchor_text": "2020 NSF/ANSI/CAN 61 listing",
+      "target_url": "https://codes.iccsafe.org/content/NSF612020P1",
+      "verdict": "YES",
+      "rationale": "The anchor names the linked page accurately and the surrounding sentence frames it as background or a reference the reader can check.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u4"
+    },
+    {
+      "anchor_text": "University of Arizona guide on using gray water for irrigation",
+      "target_url": "https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html",
+      "verdict": "NO",
+      "rationale": "Gray water irrigation is a different topic from a running toilet. The fit is weak.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u4"
+    },
+    {
+      "anchor_text": "Consumer Reports water heater reviews",
+      "target_url": "https://www.consumerreports.org/appliances/water-heaters/",
+      "verdict": "NO",
+      "rationale": "Water heater reviews do not relate to a running toilet. The fit is weak.",
+      "session_id": "meta-batch-slot-9",
+      "tool_use_id": "b12-u4"
+    }
+  ],
+  "refusals": [
+    {
+      "page_slug": "why-wont-my-toilet-stop-running",
+      "planned_anchor": "University of Arizona guide on using gray water for irrigation",
+      "planned_position": "body",
+      "planned_target_url": "https://cales.arizona.edu/yavapai/anr/hort/byg/archive/graywater2006.html",
+      "reason": "anchor_text_mismatch",
+      "candidate_section_excerpt": "",
+      "probe_response": "Gray water irrigation is a different topic from a running toilet. The fit is weak.",
+      "weaver_recommended_action": "Re-run link planning with a topically compatible body-link target."
+    },
+    {
+      "page_slug": "why-wont-my-toilet-stop-running",
+      "planned_anchor": "Consumer Reports water heater reviews",
+      "planned_position": "body",
+      "planned_target_url": "https://www.consumerreports.org/appliances/water-heaters/",
+      "reason": "anchor_text_mismatch",
+      "candidate_section_excerpt": "",
+      "probe_response": "Water heater reviews do not relate to a running toilet. The fit is weak.",
+      "weaver_recommended_action": "Re-run link planning with a topically compatible body-link target."
+    }
+  ],
+  "generation": {
+    "source": "session",
+    "session_id": "capture-content-review-1",
+    "tool_use_id": "write-review-copy:site-4/why-wont-my-toilet-stop-running",
+    "body_sha256": "a4894da2e176bc1bca34c37d176f6443e402abce4be94386789f858a64fe81a7"
+  }
+}

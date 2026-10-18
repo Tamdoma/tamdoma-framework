@@ -1,0 +1,30 @@
+slug: motion-probe-scroll
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#272"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJ7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p148
+  B: wA:p149
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:53:03.421Z
+frozen:
+  .claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts: 8d44de59e0ff1c545f6ced3c9eb8a312c9bdc200
+  .claude/skills/test-audit-design-impeccable/test/motion-probe/playwright.config.ts: e950e0c504af941e8b2d337e3207960144fbb33c
+frozen_cited: []

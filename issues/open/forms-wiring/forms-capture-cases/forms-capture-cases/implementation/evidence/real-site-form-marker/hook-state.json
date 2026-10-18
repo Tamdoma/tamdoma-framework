@@ -1,0 +1,798 @@
+{
+  "skill_dispatches": {
+    ".temp/f3-handoffs/real-site-form-marker-prep.json": {
+      "session_id": "e60ecf13-c485-4450-b01d-3ff01098ef2d",
+      "skill": "dev-build-astro",
+      "handoff_path": ".temp/f3-handoffs/real-site-form-marker-prep.json",
+      "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-prep.md",
+      "window_key": ".temp/f3-handoffs/real-site-form-marker-prep.json",
+      "opened_at": 1792287024132,
+      "tool_use_id": "toolu_01JgpFsT9opSyYYah6UR2juy",
+      "baseline": {
+        "roots": [],
+        "captured_at": 1792287024132,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e60ecf13-c485-4450-b01d-3ff01098ef2d.jsonl",
+      "work_identity": {
+        "skill": "dev-build-astro",
+        "handoff_path": ".temp/f3-handoffs/real-site-form-marker-prep.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-page-assembly-prep",
+        "phase_entered_at": 1792287019935,
+        "units": []
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "ad9c1666a59d2bd43",
+      "forked": true,
+      "claimed_at": 1792287153255,
+      "verified_units": [],
+      "frozen": [],
+      "completed_at": 1792287153281,
+      "completion_outcome": "passed",
+      "notice_pending": true,
+      "notice_line": "Skill dev-build-astro passed — log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-prep.md"
+    },
+    ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json": {
+      "session_id": "e2defe81-7f8d-4e20-b95d-9483c8a041e7",
+      "skill": "dev-assemble-batch",
+      "handoff_path": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+      "log_path": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md",
+      "window_key": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+      "opened_at": 1792287161849,
+      "tool_use_id": "toolu_01BGFkDTsWawpgk9amRvfkLx",
+      "baseline": {
+        "roots": [
+          "website/f3-form-marker/src/pages/index.astro",
+          "website/f3-form-marker/src/pages/contact.astro"
+        ],
+        "captured_at": 1792287161847,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/e2defe81-7f8d-4e20-b95d-9483c8a041e7.jsonl",
+      "work_identity": {
+        "skill": "dev-assemble-batch",
+        "handoff_path": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-page-assembly",
+        "phase_entered_at": 1792287019935,
+        "units": [
+          "contact",
+          "home"
+        ]
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "aac17525830a258f0",
+      "forked": true,
+      "claimed_at": 1792287238686,
+      "failure_evidence": "residue coverage in log: /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md",
+      "completed_at": 1792287238702,
+      "completion_outcome": "blocked",
+      "terminal_snapshot": {
+        "at": 1792287238701,
+        "entries": {
+          "website/f3-form-marker/src/pages/contact.astro": "4f77f1b5abe3ccf412627ca77e259670a105b8eb79e56bbb762e19f731d957af",
+          "website/f3-form-marker/src/pages/index.astro": "18f0912301715fb11f296df158c6227de239fe0bcf0605b0f4196ea38524dca5"
+        }
+      },
+      "verified_units": [],
+      "notice_pending": true,
+      "notice_line": "Skill dev-assemble-batch blocked: LOG_RESIDUE — file: /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md, field: coverage — residue coverage in log: /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md: contact: source-fields rule not applied; CompSectionForm lacks data-source-fields and page_url/landing_url/utm_* inputs, contact: formspark receipt check deferred; worker may not read the business folder, form_id and botpoison key taken from form_keys. Log: /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md"
+    },
+    ".temp/f3-handoffs/real-site-form-marker-finalize.json": {
+      "session_id": "ce2ce4e1-3d67-4b02-be39-e5d18df02b05",
+      "skill": "dev-build-astro",
+      "handoff_path": ".temp/f3-handoffs/real-site-form-marker-finalize.json",
+      "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "window_key": ".temp/f3-handoffs/real-site-form-marker-finalize.json",
+      "opened_at": 1792287245971,
+      "tool_use_id": "toolu_01CzYkWQPof1pRn6DXWr8H77",
+      "baseline": {
+        "roots": [],
+        "captured_at": 1792287245971,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/ce2ce4e1-3d67-4b02-be39-e5d18df02b05.jsonl",
+      "work_identity": {
+        "skill": "dev-build-astro",
+        "handoff_path": ".temp/f3-handoffs/real-site-form-marker-finalize.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-page-assembly-finalize",
+        "phase_entered_at": 1792287019935,
+        "units": []
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "af0b124b4f40252b8",
+      "forked": true,
+      "claimed_at": 1792287358988,
+      "failure_evidence": "FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "completed_at": 1792287359005,
+      "completion_outcome": "blocked",
+      "terminal_snapshot": {
+        "at": 1792287359005,
+        "entries": {},
+        "error": "no declared roots"
+      },
+      "verified_units": [],
+      "notice_pending": true,
+      "notice_line": "Skill dev-build-astro blocked: LOG_RESULT_FAILED — file: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md, field: result — FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md. Log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md"
+    },
+    ".temp/f3-handoffs/real-site-form-marker-declare.json": {
+      "session_id": "de22299c-35fe-45ca-95c2-c2ec477f8bf4",
+      "skill": "dev-build-astro",
+      "handoff_path": ".temp/f3-handoffs/real-site-form-marker-declare.json",
+      "log_path": "/.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-declare.md",
+      "window_key": ".temp/f3-handoffs/real-site-form-marker-declare.json",
+      "opened_at": 1792287369839,
+      "tool_use_id": "toolu_01U9SawKe4dpyorNVn41pJ7M",
+      "baseline": {
+        "roots": [],
+        "captured_at": 1792287369839,
+        "entries": {}
+      },
+      "caller_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/de22299c-35fe-45ca-95c2-c2ec477f8bf4.jsonl",
+      "work_identity": {
+        "skill": "dev-build-astro",
+        "handoff_path": ".temp/f3-handoffs/real-site-form-marker-declare.json",
+        "blueprint": "website/local-business-website",
+        "bindings": {},
+        "phase": "development-forms-declaration",
+        "phase_entered_at": 1792287019935,
+        "units": []
+      },
+      "expected_pin": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "agent_id": "ac962c69b4f73a0e7",
+      "forked": true,
+      "claimed_at": 1792287400882,
+      "verified_units": [],
+      "completed_at": 1792287400910,
+      "completion_outcome": "blocked",
+      "terminal_snapshot": {
+        "at": 1792287400910,
+        "entries": {},
+        "error": "no declared roots"
+      },
+      "notice_pending": true,
+      "notice_line": "Skill dev-build-astro blocked: VERIFICATION_FAILED — file: /.spec/workspaces/website/deliverables/development/offers.yaml, field: obligation — verification failed in phase development-forms-declaration skill dev-build-astro: /.spec/workspaces/website/deliverables/development/offers.yaml. Log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-declare.md"
+    }
+  },
+  "agent_lifecycle": {
+    "e60ecf13-c485-4450-b01d-3ff01098ef2d:ad9c1666a59d2bd43": {
+      "session_id": "e60ecf13-c485-4450-b01d-3ff01098ef2d",
+      "agent_id": "ad9c1666a59d2bd43",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792287024291
+        },
+        {
+          "kind": "stop",
+          "at": 1792287153170,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792287153170
+    },
+    "e2defe81-7f8d-4e20-b95d-9483c8a041e7:aac17525830a258f0": {
+      "session_id": "e2defe81-7f8d-4e20-b95d-9483c8a041e7",
+      "agent_id": "aac17525830a258f0",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792287161978
+        },
+        {
+          "kind": "stop",
+          "at": 1792287238600,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792287238600
+    },
+    "ce2ce4e1-3d67-4b02-be39-e5d18df02b05:af0b124b4f40252b8": {
+      "session_id": "ce2ce4e1-3d67-4b02-be39-e5d18df02b05",
+      "agent_id": "af0b124b4f40252b8",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792287246110
+        },
+        {
+          "kind": "stop",
+          "at": 1792287358899,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792287358899
+    },
+    "de22299c-35fe-45ca-95c2-c2ec477f8bf4:ac962c69b4f73a0e7": {
+      "session_id": "de22299c-35fe-45ca-95c2-c2ec477f8bf4",
+      "agent_id": "ac962c69b4f73a0e7",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792287370186
+        },
+        {
+          "kind": "stop",
+          "at": 1792287400784,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792287400784
+    },
+    "de22299c-35fe-45ca-95c2-c2ec477f8bf4:afb2b3a72b0860201": {
+      "session_id": "de22299c-35fe-45ca-95c2-c2ec477f8bf4",
+      "agent_id": "afb2b3a72b0860201",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792287382922
+        },
+        {
+          "kind": "stop",
+          "at": 1792287385968,
+          "outcome": "terminal"
+        }
+      ],
+      "updated_at": 1792287385968
+    }
+  },
+  "triage_problems": {
+    "bd1dc44f7609e3b3": {
+      "problem_id": "bd1dc44f7609e3b3",
+      "kind": "leftover",
+      "location": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md",
+      "obligation": "contact: source-fields rule not applied; CompSectionForm lacks data-source-fields and page_url/landing_url/utm_* inputs",
+      "phase": "development-page-assembly",
+      "effect": "obligation open at step end",
+      "recommendation": "fix",
+      "evidence": "log /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md: contact: source-fields rule not applied; CompSectionForm lacks data-source-fields and page_url/landing_url/utm_* inputs",
+      "uncertainty": "",
+      "evidence_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1",
+      "scope": {
+        "obligations": [
+          "contact: source-fields rule not applied; CompSectionForm lacks data-source-fields and page_url/landing_url/utm_* inputs"
+        ],
+        "artifact_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1"
+      },
+      "acceptable": true,
+      "dispatch": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+      "bindings": {
+        "artifacts": {},
+        "manifest": {
+          "path": "website/f3-form-marker/manifest.yaml",
+          "sha": "622983c7093322f4bcdbcfa12f827677c1876c1eee806c001dd37177fe98b3ef"
+        },
+        "attempt": {
+          "path": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+          "id": "f3-real-site-form-marker-r1-b1",
+          "inputs_sha": "ba0c64b10dcf60bb5c51a2c52850d76ed272d3f9f8d95d0f8b28b2b6fc07f039"
+        }
+      }
+    },
+    "21ab970043062080": {
+      "problem_id": "21ab970043062080",
+      "kind": "leftover",
+      "location": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md",
+      "obligation": "contact: formspark receipt check deferred; worker may not read the business folder, form_id and botpoison key taken from form_keys",
+      "phase": "development-page-assembly",
+      "effect": "obligation open at step end",
+      "recommendation": "fix",
+      "evidence": "log /.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md: contact: formspark receipt check deferred; worker may not read the business folder, form_id and botpoison key taken from form_keys",
+      "uncertainty": "",
+      "evidence_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1",
+      "scope": {
+        "obligations": [
+          "contact: formspark receipt check deferred; worker may not read the business folder, form_id and botpoison key taken from form_keys"
+        ],
+        "artifact_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1"
+      },
+      "acceptable": true,
+      "dispatch": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+      "bindings": {
+        "artifacts": {},
+        "manifest": {
+          "path": "website/f3-form-marker/manifest.yaml",
+          "sha": "622983c7093322f4bcdbcfa12f827677c1876c1eee806c001dd37177fe98b3ef"
+        },
+        "attempt": {
+          "path": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+          "id": "f3-real-site-form-marker-r1-b1",
+          "inputs_sha": "ba0c64b10dcf60bb5c51a2c52850d76ed272d3f9f8d95d0f8b28b2b6fc07f039"
+        }
+      }
+    },
+    "300aecb44b1793e9": {
+      "problem_id": "300aecb44b1793e9",
+      "kind": "leftover",
+      "location": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md",
+      "obligation": "home",
+      "phase": "development-page-assembly",
+      "effect": "unit done with findings",
+      "recommendation": "fix",
+      "evidence": "Approved blocks are {type, text}, not {content}; sectionBody returns empty, so text uses itemText over blocks",
+      "uncertainty": "",
+      "evidence_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1",
+      "scope": {
+        "obligations": [
+          "home"
+        ],
+        "artifact_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1"
+      },
+      "acceptable": true,
+      "dispatch": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+      "bindings": {
+        "artifacts": {
+          "/website/f3-form-marker/src/pages/index.astro": "18f0912301715fb11f296df158c6227de239fe0bcf0605b0f4196ea38524dca5"
+        },
+        "manifest": {
+          "path": "website/f3-form-marker/manifest.yaml",
+          "sha": "622983c7093322f4bcdbcfa12f827677c1876c1eee806c001dd37177fe98b3ef"
+        },
+        "attempt": {
+          "path": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+          "id": "f3-real-site-form-marker-r1-b1",
+          "inputs_sha": "ba0c64b10dcf60bb5c51a2c52850d76ed272d3f9f8d95d0f8b28b2b6fc07f039"
+        },
+        "evaluator": {
+          "manifest_path": "website/f3-form-marker/manifest.yaml",
+          "request_id": "sha256:dcfd76e9328d2acd1c7c3fd19cf1e90d9918da32a557f9a3224401bc2f6a4163",
+          "unit_revisions": {
+            "home": {
+              "attempt_id": "f3-real-site-form-marker-r1-b1",
+              "input_revision": "sha256:58a87e3bfe0c00cdac64bff73e992915dc6fa9b9debe9d5100215991bcdfd3db"
+            }
+          },
+          "unit_ids": [
+            "home"
+          ]
+        }
+      }
+    },
+    "25f2c94fc73d5d2c": {
+      "problem_id": "25f2c94fc73d5d2c",
+      "kind": "leftover",
+      "location": "/.spec/development/logs/dev-assemble-batch/2026-10-18-f3-real-site-form-marker-r1-b1.md",
+      "obligation": "contact",
+      "phase": "development-page-assembly",
+      "effect": "unit done with findings",
+      "recommendation": "fix",
+      "evidence": "action https://submit-form.com/DflCxYxDi from form_keys, not the ready receipt; CompSectionForm loads Botpoison SDK from unpkg.com",
+      "uncertainty": "",
+      "evidence_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1",
+      "scope": {
+        "obligations": [
+          "contact"
+        ],
+        "artifact_revision": "842e0adc37ee16918877171b8208bd88fa162342d5e6ea7c6c6daf44152462f1"
+      },
+      "acceptable": true,
+      "dispatch": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+      "bindings": {
+        "artifacts": {
+          "/website/f3-form-marker/src/pages/contact.astro": "4f77f1b5abe3ccf412627ca77e259670a105b8eb79e56bbb762e19f731d957af"
+        },
+        "manifest": {
+          "path": "website/f3-form-marker/manifest.yaml",
+          "sha": "622983c7093322f4bcdbcfa12f827677c1876c1eee806c001dd37177fe98b3ef"
+        },
+        "attempt": {
+          "path": ".temp/f3-handoffs/batches/f3-real-site-form-marker-r1-b1.json",
+          "id": "f3-real-site-form-marker-r1-b1",
+          "inputs_sha": "ba0c64b10dcf60bb5c51a2c52850d76ed272d3f9f8d95d0f8b28b2b6fc07f039"
+        },
+        "evaluator": {
+          "manifest_path": "website/f3-form-marker/manifest.yaml",
+          "request_id": "sha256:dcfd76e9328d2acd1c7c3fd19cf1e90d9918da32a557f9a3224401bc2f6a4163",
+          "unit_revisions": {
+            "contact": {
+              "attempt_id": "f3-real-site-form-marker-r1-b1",
+              "input_revision": "sha256:2a8cfb4aff7519d8004641f70b35ee7e872ca45d18d32884b3cdf1462740770c"
+            }
+          },
+          "unit_ids": [
+            "contact"
+          ]
+        }
+      }
+    },
+    "07d851e4596a8cd4": {
+      "problem_id": "07d851e4596a8cd4",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:default-404:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check default-404 did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate default-404 has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:default-404:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:default-404:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "db67d8da3b2ec254": {
+      "problem_id": "db67d8da3b2ec254",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:composition-coverage:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check composition-coverage did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate composition-coverage has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:composition-coverage:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:composition-coverage:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "162991b8ba7199a9": {
+      "problem_id": "162991b8ba7199a9",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:data-granularity:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check data-granularity did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate data-granularity has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:data-granularity:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:data-granularity:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "d2bd41c98be41ce4": {
+      "problem_id": "d2bd41c98be41ce4",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:architecture-compliance:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check architecture-compliance did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate architecture-compliance has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:architecture-compliance:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:architecture-compliance:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "8b191d8c212fb8d9": {
+      "problem_id": "8b191d8c212fb8d9",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:markdown-leak-dist:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check markdown-leak-dist did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate markdown-leak-dist has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:markdown-leak-dist:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:markdown-leak-dist:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "93ed0f3cdc172616": {
+      "problem_id": "93ed0f3cdc172616",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:h1-meta-content:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check h1-meta-content did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate h1-meta-content has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:h1-meta-content:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:h1-meta-content:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "5b3dee0f6cfaa64a": {
+      "problem_id": "5b3dee0f6cfaa64a",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:motion-coverage:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check motion-coverage did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate motion-coverage has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:motion-coverage:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:motion-coverage:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "c4b99d8e33a0197e": {
+      "problem_id": "c4b99d8e33a0197e",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:sitemap-shape:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check sitemap-shape did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate sitemap-shape has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:sitemap-shape:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:sitemap-shape:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "4f91ffe76fe83f70": {
+      "problem_id": "4f91ffe76fe83f70",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:page-map:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check page-map did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate page-map has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:page-map:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:page-map:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "9e8fceef8ab2c964": {
+      "problem_id": "9e8fceef8ab2c964",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:archetype-intent:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check archetype-intent did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate archetype-intent has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:archetype-intent:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:archetype-intent:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "f2c9a1ff1175340e": {
+      "problem_id": "f2c9a1ff1175340e",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:nav-closure:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check nav-closure did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate nav-closure has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:nav-closure:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:nav-closure:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "a7b1179721abb9e9": {
+      "problem_id": "a7b1179721abb9e9",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:href-gate:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check href-gate did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate href-gate has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:href-gate:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:href-gate:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "4509c6a7c1ea9d5b": {
+      "problem_id": "4509c6a7c1ea9d5b",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:consent-lifecycle:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check consent-lifecycle did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate consent-lifecycle has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:consent-lifecycle:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:consent-lifecycle:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "83b83faf0ca22ede": {
+      "problem_id": "83b83faf0ca22ede",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:analytics-id-presence:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check analytics-id-presence did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate analytics-id-presence has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:analytics-id-presence:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:analytics-id-presence:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "1d30fbab5924d6d3": {
+      "problem_id": "1d30fbab5924d6d3",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:schema-conformance:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check schema-conformance did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate schema-conformance has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:schema-conformance:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:schema-conformance:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "d52c930e3b657b09": {
+      "problem_id": "d52c930e3b657b09",
+      "kind": "unknown",
+      "location": "unknown:dev-build-astro:script-execution:development-page-assembly-finalize",
+      "obligation": "development-page-assembly-finalize",
+      "phase": "development-page-assembly-finalize",
+      "effect": "check script-execution did not run; its outcome is unknown and it must run before close",
+      "recommendation": "fix",
+      "evidence": "gate script-execution has no run record: skipped: FAILED result in log: /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-finalize.md",
+      "uncertainty": "unrun check",
+      "evidence_revision": "unrun:dev-build-astro:script-execution:development-page-assembly-finalize",
+      "scope": {
+        "obligations": [
+          "development-page-assembly-finalize"
+        ],
+        "artifact_revision": "unrun:dev-build-astro:script-execution:development-page-assembly-finalize"
+      },
+      "acceptable": false,
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-finalize.json"
+    },
+    "b08782dad333c50b": {
+      "problem_id": "b08782dad333c50b",
+      "kind": "checker",
+      "location": "checker:deliverable-verification:140b7f24e817f788",
+      "obligation": "/.spec/workspaces/website/deliverables/development/offers.yaml",
+      "phase": "development-forms-declaration",
+      "effect": "verification failed (route finalize/forms-declaration entry finalize/forms-declaration): /.spec/workspaces/website/deliverables/development/offers.yaml",
+      "recommendation": "fix",
+      "evidence": "verification of /.spec/development/logs/dev-build-astro/2026-10-18-real-site-form-marker-declare.md failed (route finalize/forms-declaration entry finalize/forms-declaration): /.spec/workspaces/website/deliverables/development/offers.yaml",
+      "uncertainty": "",
+      "evidence_revision": "140b7f24e817f788",
+      "scope": {
+        "obligations": [
+          "/.spec/workspaces/website/deliverables/development/offers.yaml"
+        ],
+        "artifact_revision": "140b7f24e817f788"
+      },
+      "acceptable": true,
+      "skill": "dev-build-astro",
+      "dispatch": ".temp/f3-handoffs/real-site-form-marker-declare.json",
+      "answer": "good enough",
+      "answered_by": "proof-runner",
+      "date": "2026-10-18T01:36:44.801Z"
+    }
+  },
+  "pending_skill_stops": {
+    "de22299c-35fe-45ca-95c2-c2ec477f8bf4:afb2b3a72b0860201": {
+      "session_id": "de22299c-35fe-45ca-95c2-c2ec477f8bf4",
+      "agent_id": "afb2b3a72b0860201",
+      "received_at": 1792287385971,
+      "last_assistant_message": "Written: `/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer/.spec/workspaces/website/deliverables/development/forms/forms.yaml`\n\nNo errors. No other files touched.",
+      "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/de22299c-35fe-45ca-95c2-c2ec477f8bf4/subagents/agent-afb2b3a72b0860201.jsonl",
+      "effort_level": "medium",
+      "rule_outcome": "terminal",
+      "stop_event_index": 1,
+      "conditions": [],
+      "permission_mode": "bypassPermissions",
+      "background_tasks": []
+    }
+  },
+  "residue_acceptances": {
+    "b08782dad333c50b": {
+      "bindings_sha": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "problem_id": "b08782dad333c50b",
+      "operator_words": "proof lane operator accept",
+      "recommendation": "fix",
+      "evidence_revision": "140b7f24e817f788",
+      "operator": "proof-runner",
+      "date": "2026-10-18T01:36:44.801Z",
+      "phase": "development-forms-declaration",
+      "entered_at": null
+    }
+  }
+}

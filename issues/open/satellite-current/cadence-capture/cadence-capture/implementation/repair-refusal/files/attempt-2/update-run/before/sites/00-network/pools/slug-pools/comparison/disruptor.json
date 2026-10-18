@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "disruptor",
+  "slugs": [
+    "trenchless-vs-traditional-sewer-repair",
+    "epoxy-pipe-lining-vs-repiping",
+    "pipe-bursting-vs-pipe-lining",
+    "cipp-lining-vs-repiping-vs-epoxy-spray-lining",
+    "heat-pump-water-heater-vs-gas",
+    "tankless-vs-hpwh-vs-tank",
+    "solar-vs-heat-pump-water-heater",
+    "touchless-vs-manual-kitchen-faucet",
+    "salt-vs-salt-free-water-softener",
+    "pex-vs-copper",
+    "fog-testing-vs-dye-testing-vs-camera-inspections",
+    "navien-vs-rinnai"
+  ],
+  "sources": [
+    "https://www.zplumberz.com/southwest-denver/trenchless-vs-traditional-sewer-repair/",
+    "https://www.conejoservices.com/blog/know-about-epoxy-pipe-lining-vs-repiping/",
+    "https://www.callmother.com/blogs/pipe-bursting-vs-pipe-lining",
+    "https://ahpofaz.com/blog/plumbing/cipp-vs-repipe-vs-epoxy-drain-repair",
+    "https://www.ferguson.com/content/ideas-and-learning-center/trade-talk/heat-pump-water-heater-vs-gas/",
+    "https://www.bradfordwhite.com/blogs/making-the-right-choice-tank-tankless-heat-pump-water-heater/",
+    "https://www.rheem.com/water-heating/articles/solar-vs-heat-pump-water-heater-which-is-more-cost-effective-for-eco-minded-homes/",
+    "https://horow.com/blogs/guide/touchless-vs-manual-kitchen-faucet-touchless-faucet-pros-cons",
+    "https://www.ecowater.com/resource/salt-vs-salt-free-water-softener/",
+    "https://www.bobvila.com/articles/pex-vs-copper/",
+    "https://sewerassassin.com/best-plumbing-detection-methods/",
+    "https://waterheaterdocs.com/blog/navien-vs-rinnai-tankless-comparison"
+  ]
+}

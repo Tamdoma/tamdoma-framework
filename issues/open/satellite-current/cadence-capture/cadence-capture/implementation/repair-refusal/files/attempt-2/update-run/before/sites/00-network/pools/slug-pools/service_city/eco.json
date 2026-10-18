@@ -1,0 +1,33 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "eco",
+  "slugs": [
+    "energy-saving-tankless-water-heaters-tucson",
+    "tankless-and-hybrid-water-heaters-tucson",
+    "hot-water-on-demand-tucson",
+    "heat-pump-water-heater-tucson",
+    "hot-water-recirculating-pump-tucson",
+    "reverse-osmosis-system-installation-tucson",
+    "water-purification-tucson",
+    "solar-water-heaters-albuquerque",
+    "tankless-and-solar-heated-systems-albuquerque",
+    "tankless-water-heater-installation-and-energy-efficient-upgrades-albuquerque",
+    "tankless-water-heater-maintenance-albuquerque",
+    "reverse-osmosis-albuquerque",
+    "pfas-and-home-water-treatment-albuquerque"
+  ],
+  "sources": [
+    "https://www.parkerandsons.com/tucson/plumbing",
+    "https://tucsonplumbing.com/",
+    "https://plumberoftucson.com/",
+    "https://otwplumbing.com/",
+    "https://calsplumbing.com/slab-leak-repair-detection-services-tucson/",
+    "https://www.number1plumber.com/albuquerque-plumbing",
+    "https://www.rotorooter.com/albuquerquenm/",
+    "https://www.alpineserviceco.com/",
+    "https://strongbuiltusa.com/albuquerque/plumbing-services/tankless-water-heater-installation/",
+    "https://www.tlcplumbing.com/services/water-treatment/"
+  ]
+}

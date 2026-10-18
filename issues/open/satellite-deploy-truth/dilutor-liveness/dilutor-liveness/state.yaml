@@ -1,0 +1,30 @@
+slug: dilutor-liveness
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#184"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tM9
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p18C
+  B: wA:p18D
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T08:46:30.885Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/dilutor-liveness.test.ts: 00d03b76cd11318feb73e1052bfea7e7374ec208
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 3acf130f020f2561d30ab2d2d1cf1018b4f6dd06
+frozen_cited: []

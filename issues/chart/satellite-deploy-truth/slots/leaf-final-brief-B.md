@@ -1,0 +1,3 @@
+# Slot B: final check, satellite-deploy-truth
+
+The drafts in `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/773ba851-3d2f-4491-861b-1432f9e5c45a/scratchpad/sdt/` now carry fixes for your `leaf-review-B.md` F1 to F7, tagged `(A,B Fn)`. The challenge signal chosen for F3 is Cloudflare's `cf-mitigated: challenge` response header, with undetected challenges stated as a limit. Confirm each fix lands, or name what is still wrong with evidence and the exact fix. Also note anything at current origin/main that changes a cited line since 162fa4a30. Write `issues/chart/satellite-deploy-truth/slots/leaf-final-B.md`. Read-only. No `.env*`, no `.spec/orchestrator`, no Cloudflare calls.

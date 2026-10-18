@@ -1,0 +1,28 @@
+slug: forms-capture-cases
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14W
+  B: wA:p14X
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T02:28:44.495Z
+frozen:
+  .claude/workflow/scripts/check-formspark-capture-cases.test.ts: b0681f49030ac2802cb63bf3244d10496155c22d
+frozen_cited: []

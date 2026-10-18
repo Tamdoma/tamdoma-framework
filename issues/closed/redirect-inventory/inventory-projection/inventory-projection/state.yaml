@@ -1,0 +1,28 @@
+slug: inventory-projection
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tK2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p15Y
+  B: wA:p15Z
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T01:42:35.334Z
+frozen:
+  .claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts: 131a30af53150b6d76acf9e1e318c9de90ba41ba
+frozen_cited: []

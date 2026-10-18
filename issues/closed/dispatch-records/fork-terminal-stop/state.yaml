@@ -1,0 +1,45 @@
+slug: fork-terminal-stop
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#241"
+  - "Tamdoma/tamdoma-framework#290"
+  - "Tamdoma/tamdoma-framework#291"
+  - "Tamdoma/tamdoma-framework#293"
+  - "Tamdoma/tamdoma-framework#295"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tHN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p12Y
+  B: wA:p12Z
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:24:56.706Z
+frozen:
+  .claude/hooks/tests/fixtures/fork-terminal-stop/events-p10.jsonl: a444d366b960ed023386377b41caa8fe18b20fa6
+  .claude/hooks/tests/fixtures/fork-terminal-stop/events-p11.jsonl: d2b67e9f959e95dda8272c00d377001f46cfb15e
+  .claude/hooks/tests/fixtures/fork-terminal-stop/events-p12.jsonl: e1621f2853ebc91d9cb70d3d164c77ccb67fc9de
+  .claude/hooks/tests/fixtures/fork-terminal-stop/events-p6.jsonl: 1b99394e8b86c442cc7248f12e9aa67c3ab3f659
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p10-fork.jsonl: a3786f438fa2a22b4273e6930ebcd37740ca407a
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p11-child.jsonl: 3fdac06823628fe762340136968079b3eca3c73a
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p11-fork.jsonl: d619ef084fe0df7cd46e3c1c0daba3eb22dc659e
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p12-child.jsonl: 39dcc6969971036fe447c2a1167d72a6027a6013
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p12-fork.jsonl: afb8222c42c17b86a587e04fce5e5656801198b6
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p12-grand.jsonl: 1f581ebe449438c1ab0a88a6a943610f798d3e91
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p6-child.jsonl: 8dfe23f9d17df3d57f28c6428c58841b1e97aebd
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-p6-fork.jsonl: 2a3a82951cb50e217be2d1bdb59806c25cfd99a0
+  .claude/hooks/tests/fork-terminal-stop.test.ts: 83c0229f517de64b3f1d42331ecab5bc1553ec99
+frozen_cited: []

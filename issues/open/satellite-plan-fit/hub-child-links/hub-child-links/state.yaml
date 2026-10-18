@@ -1,0 +1,35 @@
+slug: hub-child-links
+phase: check.review
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#294"
+busy_since:
+  A: 2026-10-18T15:17:30.538Z
+  B: 2026-10-18T15:17:34.804Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tKK
+worktree: /home/ivan/.akrogon/worktrees/framework/hub-child-links
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p160
+  B: wA:p171
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-hub-child-links--/2026-10-18T07-54-36-956Z_01a14e01-661c-75d9-9689-3b82c2477cb4.jsonl
+prompted_at:
+  A: 2026-10-18T15:17:30.538Z
+  B: 2026-10-18T15:17:34.804Z
+delivery_error: {}
+frozen:
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 429f7a8ec0e6401fd238a23a8dc2fac70e0198c7
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: e1b35ae78b1ba4de5f777c5c91db2427936a277e
+frozen_cited: []

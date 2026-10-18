@@ -1,0 +1,30 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "field_veteran",
+  "slugs": [
+    "residential-plumbing-fails-you-have-seen",
+    "commercial-plumbing-fails-you-have-seen",
+    "funny-plumbing-story-of-something-flushed",
+    "common-problems-with-rv-plumbing",
+    "crazy-scary-creatures-found-in-pipes",
+    "weird-things-people-have-flushed-down-the-toilet",
+    "strangest-items-found-in-drains",
+    "most-common-plumbing-emergencies",
+    "common-plumbing-problems-in-older-tucson-homes",
+    "common-sewer-backup-causes-and-quick-fixes",
+    "brown-friday-why-the-day-after-thanksgiving-is-so-busy-for-plumbers",
+    "post-holiday-drain-cleaning-fixing-what-thanksgiving-destroyed",
+    "grease-clogs-the-thing-slowly-destroying-your-drain-line",
+    "why-do-older-homes-experience-more-plumbing-problems"
+  ],
+  "sources": [
+    "https://thecontentpanel.com/blog-post-ideas/plumbing-topics/",
+    "https://hookagency.com/blog/plumbing-blogs/",
+    "https://www.rotorooter.com/blog/plumbing/4-essentials-to-create-a-luxury-bathroom/",
+    "https://priorityrooter.com/blog",
+    "https://comradeweb.com/blog/plumbing-blog-topics/",
+    "https://www.coldisontheright.com/blog/dont-fall-for-these-plumbing-myths"
+  ]
+}

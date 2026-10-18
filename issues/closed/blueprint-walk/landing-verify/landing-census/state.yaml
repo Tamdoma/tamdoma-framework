@@ -1,0 +1,29 @@
+slug: landing-census
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#260"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tJE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14P
+  B: wA:p14Q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T20:59:41.970Z
+frozen:
+  .claude/skills/_shared/libraries/landing-census.test.ts: 6f40e990e87124f31864ac1c1fe3c34e45ccfcf2
+frozen_cited: []

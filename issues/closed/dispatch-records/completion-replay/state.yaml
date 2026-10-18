@@ -1,0 +1,35 @@
+slug: completion-replay
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - fork-terminal-stop
+sources:
+  - "Tamdoma/tamdoma-framework#241"
+  - "Tamdoma/tamdoma-framework#290"
+  - "Tamdoma/tamdoma-framework#291"
+  - "Tamdoma/tamdoma-framework#293"
+  - "Tamdoma/tamdoma-framework#295"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tJB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p14G
+  B: wA:p14H
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-17T21:51:18.469Z
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: 1f377228ab63c0e0992b51454aa4930371f1a3c4
+  .claude/hooks/tests/phase-advance-replays.test.ts: 6d2895add95a1a86e2d130598193acf1238b4a36
+frozen_cited: []

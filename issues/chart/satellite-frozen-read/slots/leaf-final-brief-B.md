@@ -1,0 +1,3 @@
+# Slot B: final check, satellite-frozen-read
+
+The draft in `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/773ba851-3d2f-4491-861b-1432f9e5c45a/scratchpad/sfr/frozen-status-read/` now carries fixes for your `leaf-review-B.md` F1 to F5, tagged `(A,B Fn)`. For F1: no recorded frozen network exists in the repo or on this machine, so the case is labelled synthetic and real-network acceptance becomes a post-merge operator run that holds #194's close. Confirm each fix lands, or name what is still wrong with evidence and the exact fix. Write `issues/chart/satellite-frozen-read/slots/leaf-final-B.md`. Read-only. No `.env*`, no `.spec/orchestrator`.
