@@ -6622,6 +6622,165 @@ describe("d1-location", () => {
   });
 });
 
+describe("fresh bring-up wiring and sensors", () => {
+  const freshBringUpDeps = (client: CfRestClient, gitCalls: string[]): Parameters<typeof runBringUp>[1] => ({
+    accessHeaders: { "CF-Access-Client-Id": "fixture-access-id" },
+    createCfRestClient: () => client,
+    resolveTransportRemote: async () => {
+      gitCalls.push("resolve-remote");
+      return { mode: "configured" as const, name: "origin" };
+    },
+    commitExactFiles: async (input: { project_root: string; files: string[] }) => {
+      gitCalls.push("commit:" + input.files.join(","));
+      return "commit-sha-1";
+    },
+    pushProductionBranch: async () => {
+      gitCalls.push("push");
+      return true;
+    },
+    verifyRemoteProductionCommit: async () => {
+      gitCalls.push("verify");
+      return true;
+    },
+  });
+
+  const freshEmdashConfig = async (fixture: Fixture): Promise<void> => {
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds = {};
+    await writeYaml(fixture.projectConfigPath, config);
+  };
+
+  test("fresh emdash bring-up provisions one repo connection and one production trigger, and a rerun creates neither", async () => {
+    const fixture = await createFixture("emdash-bring-up-fresh-wiring");
+    await prepareEmdashBringUpFixture(fixture);
+    await freshEmdashConfig(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+    const calls: EmdashSpawnCall[] = [];
+    const events: string[] = [];
+    const triggerInputs: Array<Parameters<CfRestClient["createBuildTrigger"]>[0]> = [];
+    const client: CfRestClient = {
+      ...emdashBringUpClient(state, events),
+      connectRepository: async () => {
+        events.push("connect-repo");
+        return "repo-connection-new";
+      },
+      listBuildTokens: async () => {
+        events.push("list-tokens");
+        return [{ build_token_uuid: "build-token-1" }];
+      },
+      createBuildTrigger: async (input) => {
+        triggerInputs.push(input);
+        events.push("create-trigger:" + input.trigger_name);
+        return "prod-trigger-new";
+      },
+    };
+    await installEmdashSpawnStub(state, calls);
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), freshBringUpDeps(client, []));
+
+    expect(events.filter((event) => event === "connect-repo")).toHaveLength(1);
+    expect(events.filter((event) => event.startsWith("create-trigger:"))).toEqual(["create-trigger:Deploy production"]);
+    expect(events.indexOf("connect-repo")).toBeLessThan(events.indexOf("create-trigger:Deploy production"));
+    expect(triggerInputs).toHaveLength(1);
+    expect(triggerInputs[0]).toMatchObject({
+      external_script_id: EMDASH_FIXTURE_IDS.worker_tag,
+      repo_connection_uuid: "repo-connection-new",
+      build_token_uuid: "build-token-1",
+      trigger_name: "Deploy production",
+      deploy_command: "npx wrangler deploy",
+      branch_includes: ["main"],
+      path_includes: ["*"],
+    });
+    expect(events.filter((event) => event.startsWith("delete-trigger:"))).toEqual([]);
+    expect(evidence.repo_connection_uuid).toBe("repo-connection-new");
+    expect(evidence.production_trigger_uuid).toBe("prod-trigger-new");
+    expect(evidence.preview_trigger_removed).toBeUndefined();
+    const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(persisted.builds.repo_connection_uuid).toBe("repo-connection-new");
+    expect(persisted.builds.production_trigger_uuid).toBe("prod-trigger-new");
+    expect(persisted.builds.preview_trigger_uuid).toBeUndefined();
+
+    const rerunEvents: string[] = [];
+    const rerunClient: CfRestClient = {
+      ...emdashBringUpClient(state, rerunEvents),
+      connectRepository: async () => {
+        rerunEvents.push("connect-repo");
+        return "repo-connection-other";
+      },
+      createBuildTrigger: async () => {
+        rerunEvents.push("create-trigger");
+        return "trigger-other";
+      },
+    };
+    await installEmdashSpawnStub(state, []);
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), freshBringUpDeps(rerunClient, []));
+    expect(rerunEvents.filter((event) => event === "connect-repo" || event.startsWith("create-trigger"))).toEqual([]);
+  });
+
+  test("checkLiveness sends redirect manual and halts on a 302 liveness response", async () => {
+    const inits: Array<{ redirect?: string; headers?: unknown }> = [];
+    const stubFetch = (async (_input: unknown, init?: { redirect?: string; headers?: unknown }) => {
+      inits.push(init ?? {});
+      return new Response("", { status: 302, headers: { Location: "https://team.cloudflareaccess.com/login" } });
+    }) as unknown as typeof fetch;
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await checkLiveness("https://fixture-site.tamdoma.workers.dev", ["/"], "validation/workers-dev-liveness", {
+      fetch: stubFetch,
+      timeoutMs: 10,
+      attempts: 1,
+    }).then(
+      () => { throw new Error("expected liveness halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(inits).toHaveLength(1);
+    expect(inits[0]?.redirect).toBe("manual");
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("LIVENESS_HTTP_ERROR");
+  });
+
+  test("emdash bring-up setup readiness uses redirect manual with access headers and a 302 halts EMDASH_ENTRY_PROOF_FAILED", async () => {
+    const fixture = await createFixture("emdash-bring-up-readiness-redirect");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+    const calls: EmdashSpawnCall[] = [];
+    const events: string[] = [];
+    const client = emdashBringUpClient(state, events);
+    await installEmdashSpawnStub(state, calls);
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+    const seen: Array<{ url: string; redirect?: string; headers?: unknown }> = [];
+    const stubFetch = (async (input: unknown, init?: { redirect?: string; headers?: unknown }) => {
+      seen.push({ url: String(input), redirect: init?.redirect, headers: init?.headers });
+      if (String(input) === "https://fixture-site.tamdoma.workers.dev/") {
+        return new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } });
+      }
+      return new Response("", { status: 302, headers: { Location: "https://team.cloudflareaccess.com/cdn-cgi/access/login/example" } });
+    }) as unknown as typeof fetch;
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      ...freshBringUpDeps(client, []),
+      fetch: stubFetch,
+    }).then(
+      () => { throw new Error("expected readiness halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("EMDASH_ENTRY_PROOF_FAILED");
+    const setupFetch = seen.find((entry) => entry.url === "https://fixture-site.tamdoma.workers.dev/_emdash/admin/setup");
+    expect(setupFetch).toBeDefined();
+    expect(setupFetch?.redirect).toBe("manual");
+    const headers = (setupFetch?.headers ?? {}) as Record<string, string>;
+    expect(headers["CF-Access-Client-Id"]).toBe("fixture-access-id");
+    expect(events.filter((event) => event === "trigger-build" || event.startsWith("create-trigger"))).toEqual([]);
+  });
+});
+
 describe("emdash go-live", () => {
   const prepareEmdashGoLiveFixture = async (fixture: Fixture, workersDevPostGoLive: ProjectDeployConfig["worker"]["workers_dev_post_go_live"]): Promise<void> => {
     await writeEmdashPrepHandoff(fixture);
