@@ -41,7 +41,8 @@ import {
   sectionRoots,
   type ChromeJson,
 } from '../../_shared/libraries/chrome-copy';
-import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { findChromeCollisions } from './dedupe-chrome';
@@ -113,6 +114,7 @@ const ITEM_KIND: Record<string, string> = {
   anchor_judgment_unmatched: 'links',
   anchor_text_mismatch: 'links',
   link_target_missing: 'links',
+  hub_child_link_missing: 'links',
   client_link_missing: 'links',
   client_link_extra: 'links',
   dilutor_choice_stale: 'links',
@@ -202,6 +204,7 @@ interface SiteCtx {
   suppliedFacts: SuppliedFacts | undefined;
   manifest: WeaveManifest;
   linkPlan: LinkPlanDoc;
+  sitemap: Sitemap;
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
   chromeRoots: { route: string; kind: string; display_title: string }[];
@@ -333,6 +336,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     suppliedFacts,
     manifest: manifest as WeaveManifest,
     linkPlan,
+    sitemap,
     bodies: new Map(),
     briefsBySlug: null,
     chromeRoots,
@@ -370,6 +374,16 @@ function briefsOf(site: SiteCtx): Map<string, JsonRecord> {
 }
 
 // ---------- checks ----------
+
+function isHubKind(kind: string): boolean {
+  return kind === 'topic_hub' || kind === 'topic_cluster';
+}
+
+// A body link matches a sitemap child by URL path: relative targets are their
+// own path, absolute ones keep only the path.
+function targetPath(target: string): string {
+  return URL.canParse(target) ? new URL(target).pathname : target;
+}
 
 // The repair-entry unit_type for a page unit: the kind the batch worker needs
 // to pick its subroutine. Same resolution order as the synthesized repair
@@ -501,6 +515,17 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   for (const link of entry.links) {
     if (!bodyTargets.has(link.target_url)) {
       add(buckets, site, slug, 'link_target_missing', link.target_url);
+    }
+  }
+
+  // A hub links every sitemap child. This compares the body to the sitemap, so
+  // it runs outside the stale-generation gate; a childless hub emits nothing.
+  const sitemapPage = site.sitemap.pages.find((page) => page.slug === slug);
+  if (sitemapPage !== undefined && isHubKind(sitemapPage.page_kind)) {
+    const bodyPaths = new Set(bodyLinks(doc.body).map((link) => targetPath(link.target_url)));
+    for (const child of sitemapChildren(site.sitemap, sitemapPage.url_path)) {
+      if (bodyPaths.has(child.url_path)) continue;
+      add(buckets, site, slug, 'hub_child_link_missing', slug + ' -> ' + child.slug + ' ' + child.url_path);
     }
   }
 
@@ -1060,6 +1085,17 @@ function repairBrief(
       ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
     };
   })();
+
+  // The sitemap owns a hub's child list, so a stale prep copy never reaches
+  // the repair; non-hub units keep their brief untouched.
+  const sitemapPage = site.sitemap.pages.find((page) => page.slug === bucket.slug);
+  if (sitemapPage !== undefined && isHubKind(sitemapPage.page_kind)) {
+    base.children = sitemapChildren(site.sitemap, sitemapPage.url_path).map((child) => ({
+      slug: child.slug,
+      title: child.display_title,
+      url: child.url_path,
+    }));
+  }
 
   delete base.update;
   if (cycleIdeas === null || cycleId === null) return base;
