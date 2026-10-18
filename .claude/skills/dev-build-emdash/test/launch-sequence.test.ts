@@ -879,9 +879,38 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   registryEmdash["worker_secret_envs"] = [];
   await writeFile(fixture.registryPath, JSON.stringify(registryJson, null, 2) + String.fromCharCode(10));
   process.env["TEST_U4_FOOTER_LABEL"] = "U4 Footer";
+  process.env["TEST_U4_BUILD_TOKEN_UUID"] = "u4-build-token-uuid";
+  process.env["TEST_U4_GITHUB_REPO_TOKEN"] = "u4-github-token";
+  // runPrep ignores registry_path and reads the spec-layout deploy-accounts registry at
+  // dirname^4(project_config_path)/shared/infrastructure/deploy-accounts.yaml, so the
+  // launch config must sit four directories under the repo-override scratch root and the
+  // registry must exist at the sibling spec path, mirroring .spec/workspaces/<w>/infrastructure.
+  const specConfigPath = path.join(fixture.repoRoot, "spec", "workspaces", "website", "infrastructure", "deploy.yaml");
+  const specAccountsPath = path.join(fixture.repoRoot, "spec", "shared", "infrastructure", "deploy-accounts.yaml");
+  await mkdir(path.dirname(specConfigPath), { recursive: true });
+  await mkdir(path.dirname(specAccountsPath), { recursive: true });
+  await writeFile(specAccountsPath, dumpYaml({
+    _schema_version: "1.0.0",
+    accounts: [{
+      label: "tamdoma-primary",
+      cf_account_id_env: CF_ACCOUNT_ENV,
+      cf_api_token_env: CF_TOKEN_ENV,
+      github_owner: "fixture-owner",
+      github_provider_account_id: "12345",
+      workers_dev_subdomain: "fixture-subdomain",
+      build_token_uuid_env: "TEST_U4_BUILD_TOKEN_UUID",
+      github_token_env: "TEST_U4_GITHUB_REPO_TOKEN",
+      emdash: {
+        email_sender_domain_env: SENDER_ENV,
+        admin_email_env: ADMIN_ENV,
+        footer_label_env: "TEST_U4_FOOTER_LABEL",
+        worker_secret_envs: [],
+      },
+    }],
+  }, { lineWidth: 120, noRefs: true }));
   const deployYaml = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as Record<string, unknown>;
   (deployYaml["worker"] as Record<string, unknown>)["emdash"] = { location: "wnam" };
-  await writeFile(fixture.deployConfigPath, dumpYaml(deployYaml, { lineWidth: 120, noRefs: true }));
+  await writeFile(specConfigPath, dumpYaml(deployYaml, { lineWidth: 120, noRefs: true }));
   await mkdir(path.join(fixture.projectRoot, "src"), { recursive: true });
   await writeFile(path.join(fixture.projectRoot, "src", "worker.ts"), "export default { fetch: () => new Response('ok') };\n");
   const wranglerShimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
@@ -971,12 +1000,12 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   const preflight = await runLaunchPreflight({
     projectRoot: fixture.projectRoot,
     registryPath: fixture.registryPath,
-    deployConfigPath: fixture.deployConfigPath,
+    deployConfigPath: specConfigPath,
     evidenceDir: fixture.evidenceDir,
     compositionMapsDir: path.join(fixture.projectRoot, "inputs", "composition-maps"),
   });
-  expect(preflight.deployConfigPath).toBe(fixture.deployConfigPath);
-  const preflightConfig = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as { worker: { runtime?: string; emdash?: { location?: string } } };
+  expect(preflight.deployConfigPath).toBe(specConfigPath);
+  const preflightConfig = loadYaml(await readFile(specConfigPath, "utf8")) as { worker: { runtime?: string; emdash?: { location?: string } } };
   expect(preflightConfig.worker.runtime).toBe("emdash");
   expect(preflightConfig.worker.emdash?.location).toBe("wnam");
 
@@ -990,28 +1019,29 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   deps.runBringUp = (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }) =>
     runBringUpReal(handoffPath, { ...(bringDeps ?? {}), ...bringUpDeps });
   await expect(runLaunch(
-    { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
+    { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: specConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
     deps,
   )).rejects.toMatchObject({ code: "INVALID_CONFIG" });
 
   const prepHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
   expect(prepHandoff.inputs["emdash_location"]).toBe("wnam");
-  const writtenConfig = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as ProjectDeployConfig;
+  const writtenConfig = loadYaml(await readFile(specConfigPath, "utf8")) as ProjectDeployConfig;
   expect(writtenConfig.worker.emdash?.location).toBe("wnam");
   expect(wranglerCalls).toContainEqual(["d1", "create", `${fixture.workerName}-emdash`, "--location", "wnam"]);
 
-  const rerunConfig = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as Record<string, unknown>;
-  ((rerunConfig["worker"] as Record<string, unknown>)["emdash"] as Record<string, unknown>)["location"] = "eeur";
-  await writeFile(fixture.deployConfigPath, dumpYaml(rerunConfig, { lineWidth: 120, noRefs: true }));
+  // Launch intake and stored config are the same file, so a rerun cannot carry a handoff
+  // hint different from the stored value; the stored-beats-handoff variant is proven by
+  // the deploy-core d1-location prep-rerun case. This rerun keeps the stored wnam intact
+  // and reuses the listed database without a create.
   wranglerCalls.length = 0;
   await expect(runLaunch(
-    { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
+    { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: specConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
     deps,
   )).rejects.toMatchObject({ code: "INVALID_CONFIG" });
 
   const rerunHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
-  expect(rerunHandoff.inputs["emdash_location"]).toBe("eeur");
-  const rerunWritten = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as ProjectDeployConfig;
-  expect(rerunWritten.worker.emdash?.location).toBe("eeur");
+  expect(rerunHandoff.inputs["emdash_location"]).toBe("wnam");
+  const rerunWritten = loadYaml(await readFile(specConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(rerunWritten.worker.emdash?.location).toBe("wnam");
   expect(wranglerCalls.some((args) => args[0] === "d1" && args[1] === "create")).toBe(false);
 });
