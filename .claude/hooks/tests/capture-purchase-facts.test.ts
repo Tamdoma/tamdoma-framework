@@ -203,7 +203,8 @@ describe('known facts reach visible copy (criterion 4)', () => {
         const entry: FactEntry = recordFacts('good', slug)[fact];
         if (entry.state !== 'known') return; // not_applicable carries no copy obligation
         expect(entry.value, slug + ' ' + fact + ' known entry carries a value').toBeTruthy();
-        expect(pageBody('good', slug), slug + ' ' + fact + ' value in page body').toContain(entry.value);
+        // Meaning judged, case folded: the writer may capitalize the value at a sentence start.
+        expect(pageBody('good', slug).toLowerCase(), slug + ' ' + fact + ' value in page body').toContain(entry.value!.toLowerCase());
         expect(verdictRows('good').get(slug + ' ' + fact), slug + ' ' + fact + ' verdict').toBe('present');
       });
     }

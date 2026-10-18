@@ -15,9 +15,9 @@ Shelf-stable camp meals, sealed and ready for boiling water.
 <!-- section: product-description -->
 ## Meals That Cook With Boiling Water
 
-Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only, so a single stove is enough for the whole trip.
+Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only.
 
-The pack is sized for two people cooking real meals at camp rather than eating bars. Pouches are resealable, and nothing in the pack is glass or tinned.
+Pouches are resealable, and nothing in the pack is glass or tinned.
 
 <!-- section: specifications -->
 ## Specifications
@@ -32,7 +32,7 @@ The pack is sized for two people cooking real meals at camp rather than eating b
 <!-- section: cta -->
 ## Add the Pantry Pack
 
-Two dozen pouches in a case, enough for a four-day trip for two. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
+Two dozen pouches in a case. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
 
 <!-- METADATA -->
 

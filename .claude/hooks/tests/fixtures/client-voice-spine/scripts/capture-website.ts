@@ -835,7 +835,8 @@ function factVerdict(entry: PurchaseFact | undefined, body: string, where: strin
   if (entry.state === 'not_applicable') return { state: 'not_applicable', verdict: 'n/a' };
   if (entry.state !== 'known') fail(where + ' has state ' + String(entry.state));
   if (entry.value === undefined) fail(where + ' is known without a value');
-  return { state: 'known', verdict: body.includes(normalize(entry.value)) ? 'present' : 'absent' };
+  const folded = body.toLowerCase();
+  return { state: 'known', verdict: folded.includes(normalize(entry.value).toLowerCase()) ? 'present' : 'absent' };
 }
 
 // Deterministic report: which of the three purchase facts each record carries

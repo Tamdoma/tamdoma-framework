@@ -5,7 +5,7 @@ route: /products/pantry-pack/
 title: Pantry Pack
 ---
 
-<!-- FIXTURE: invented page variant for the ecommerce capture case. Planted defect: states the wrong sale quantity (a case of 12 pouches, not 24). Never publish. -->
+<!-- FIXTURE: invented page variant for the ecommerce capture case. Planted defect: states the wrong sale quantity. Never publish. -->
 
 <!-- section: product-title -->
 # Pantry Pack
