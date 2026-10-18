@@ -423,6 +423,39 @@ async function runSessionPhase(
   return record;
 }
 
+// The outcome store records attempts idempotently per attempt_id (the
+// handoff id): a re-dispatch under the same handoff file is ignored, and
+// the stale attempt-1 artifact_revision keeps failing coverage on hash
+// drift. Before re-dispatching a handoff, drop its recorded unit records
+// so the retry's artifacts record fresh.
+function dropStaleUnitRecords(consumerRoot: string, handoffDirAbs: string, handoffFile: string): void {
+  const handoff = JSON.parse(fs.readFileSync(path.join(handoffDirAbs, handoffFile), 'utf8')) as {
+    id?: unknown;
+    inputs?: { manifest_path?: unknown };
+  };
+  const attemptId = typeof handoff.id === 'string' ? handoff.id : null;
+  const manifestField = handoff.inputs?.manifest_path;
+  if (attemptId === null || typeof manifestField !== 'string') return;
+  const manifestAbs = path.join(consumerRoot, manifestField.replace(/^\/+/, ''));
+  const storeAbs = path.join(path.dirname(manifestAbs), 'unit-outcomes.json');
+  if (!fs.existsSync(storeAbs)) return;
+  const store = JSON.parse(fs.readFileSync(storeAbs, 'utf8')) as {
+    requests?: Record<string, { units?: Record<string, { attempt_id?: string; attempts?: { attempt_id?: string }[] }> }>;
+  };
+  let changed = false;
+  for (const request of Object.values(store.requests ?? {})) {
+    for (const [unitId, record] of Object.entries(request.units ?? {})) {
+      const seen = record.attempt_id === attemptId
+        || (record.attempts ?? []).some((attempt) => attempt.attempt_id === attemptId);
+      if (seen) {
+        delete request.units![unitId];
+        changed = true;
+      }
+    }
+  }
+  if (changed) fs.writeFileSync(storeAbs, JSON.stringify(store, null, 2) + '\n');
+}
+
 // Chunked slot-session batch drive (live-replay's runBatchPhase shape).
 async function runBatchPhase(
   ctx: CaptureCtx,
@@ -451,6 +484,7 @@ async function runBatchPhase(
     const logAbs = path.join(ctx.consumer.root, declared.replace(/^\/+/, ''));
     return !(fs.existsSync(logAbs) && /^result:[ \t]*DONE/m.test(fs.readFileSync(logAbs, 'utf8')));
   });
+  for (const file of pendingFiles) dropStaleUnitRecords(ctx.consumer.root, handoffDirAbs, file);
   if (pendingFiles.length === 0) {
     advanceChecked(ctx.consumer.root, phaseName, '--manifest', manifestRel, closeTo);
     return;
