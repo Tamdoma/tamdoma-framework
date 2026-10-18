@@ -1,0 +1,59 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "placed_dilutor_urls": [],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-home",
+        "body_sha256": "cef1529dc2e06021e34b18ee0a387f97d4275808c839bce45eadab4a9801b88a"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "cef1529dc2e06021e34b18ee0a387f97d4275808c839bce45eadab4a9801b88a",
+      "anchor_judgments": []
+    },
+    {
+      "slug": "hvac-hub",
+      "kind": "topic_hub",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-hvac-hub",
+        "body_sha256": "96cb7a716e4f24566f1747f924197f06183a4cbd501d437c0361351601ecdd21"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "96cb7a716e4f24566f1747f924197f06183a4cbd501d437c0361351601ecdd21",
+      "anchor_judgments": []
+    },
+    {
+      "slug": "maintenance",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-maintenance",
+        "body_sha256": "070e437dcee53a0b433c340e833d4d26a1b0e699cf61e742685a2fcee046620c"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "070e437dcee53a0b433c340e833d4d26a1b0e699cf61e742685a2fcee046620c",
+      "anchor_judgments": []
+    },
+    {
+      "slug": "repair",
+      "kind": "article",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-1",
+        "tool_use_id": "toolu-fixture-site-1-repair",
+        "body_sha256": "c7a86201e63017dd240963959efb94bfbc6439c7a774159450af770c30adcd8d"
+      },
+      "links": [],
+      "anchor_judgments_body_sha256": "c7a86201e63017dd240963959efb94bfbc6439c7a774159450af770c30adcd8d",
+      "anchor_judgments": []
+    }
+  ]
+}

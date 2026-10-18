@@ -5,6 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { spawnSync } from "bun";
+import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
 import { closeCycleSite, type UpdateCycle } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
@@ -14,9 +15,20 @@ const scratchRoot = mkdtempSync(join(tmpdir(), "drip-cadence-fixture-"));
 process.on("exit", () => rmSync(scratchRoot, { recursive: true, force: true }));
 const fixtureRoot = join(scratchRoot, "fixture");
 const replayCannedDir = join(scratchRoot, "replay-canned-llm-output");
-const root = join(fixtureRoot, "network");
+// D8 canonical layout: the network control root sits under the fixture's .spec,
+// the site artifact roots under the fixture root, and the canned envelopes in
+// the sibling directory the engine reads next to the control root.
+const networkId = "fixture-drip-2026-q2";
+const root = join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", networkId);
+const cannedDir = join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", "canned-llm-output");
 const ledgerPath = join(root, "ledger.json");
-const fixtureEnv = { ...process.env, CLAUDE_PROJECT_DIR: resolve(fixtureRoot), DRIP_CADENCE_FIXTURE_NOW: "2026-05-20T00:00:00.000Z" };
+const configPath = join(root, "satellite-network-config.json");
+const fixtureEnv = {
+  ...process.env,
+  CLAUDE_PROJECT_DIR: resolve(fixtureRoot),
+  TAMDOMA_TEST_SPEC_ROOT: join(resolve(fixtureRoot), ".spec"),
+  DRIP_CADENCE_FIXTURE_NOW: "2026-05-20T00:00:00.000Z"
+};
 const siteRootFor = (siteId: string): string => join(fixtureRoot, "seo", "satellite-network", "fixture-drip-2026-q2", siteId);
 type PromptTemplateName = "new-article" | "refresh-without-rewrite" | "internal-linking" | "outbound-authority-linking" | "dilutor-refresh";
 type TypedEmptyBundle = {
@@ -68,11 +80,18 @@ const runExpectFailure = (args: readonly string[], expectedCode: string, unchang
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 const writeJson = (path: string, value: unknown): void => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 const cannedPath = (template: PromptTemplateName): string =>
-  join(fixtureRoot, "canned-llm-output", `${hashFile(join(".claude/skills/write-satellite-publish-cadence/kit/prompt-templates", `${template}.md`))}.json`);
+  join(cannedDir, `${hashFile(join(".claude/skills/write-satellite-publish-cadence/kit/prompt-templates", `${template}.md`))}.json`);
 const replaceCannedSuggestions = (template: PromptTemplateName, suggestions: readonly Record<string, unknown>[]): void => {
   const path = cannedPath(template);
   const canned = readJson<Record<string, unknown>>(path);
   writeJson(path, { ...canned, suggestions });
+};
+// A config edit invalidates the ledger's recorded config_hash, which the engine
+// checks before reading any other input; rewrite it with the edit.
+const patchConfig = (patch: (config: Record<string, unknown>) => Record<string, unknown>): void => {
+  const next = patch(readJson<Record<string, unknown>>(configPath));
+  writeJson(configPath, next);
+  writeJson(ledgerPath, { ...readJson<Record<string, unknown>>(ledgerPath), config_hash: sha256(stableJsonForHash(next as never)) });
 };
 const assert: (condition: boolean, message: string) => asserts condition = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -81,7 +100,7 @@ const regenerate = (): void => {
   run([".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts", fixtureRoot, replayCannedDir]);
 };
 const runEngine = (args: readonly string[] = []): string =>
-  run([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, ...args]);
+  run([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, ...args]);
 const readAuditLog = (): readonly AuditLogEntry[] =>
   readFileSync(join(root, "drip-cadence.log.jsonl"), "utf8").trim().split(/\r?\n/).map((line) => JSON.parse(line) as AuditLogEntry);
 const suggestionCounts = (bundle: {
@@ -98,8 +117,8 @@ const suggestionCounts = (bundle: {
   bundle.dilutor_refreshes.length
 ];
 const runConcurrentWet = async (): Promise<void> => {
-  const first = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
-  const second = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+  const first = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+  const second = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   const exitCodes = await Promise.all([first.exited, second.exited]);
   if (exitCodes.some((exitCode) => exitCode !== 0)) {
     throw new Error(`concurrent wet run failed: ${exitCodes.join(",")}`);
@@ -194,7 +213,7 @@ replaceCannedSuggestions("outbound-authority-linking", [
     authority_rationale: "Fixture violation."
   }
 ]);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "SATELLITE_SIBLING_TARGET");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "SATELLITE_SIBLING_TARGET");
 
 regenerate();
 replaceCannedSuggestions("outbound-authority-linking", [
@@ -207,13 +226,13 @@ replaceCannedSuggestions("outbound-authority-linking", [
     authority_rationale: "Fixture violation."
   }
 ]);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "BANNED_DOMAIN_TARGET");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "BANNED_DOMAIN_TARGET");
 
 regenerate();
 const missingEvidencePool = readJson<{ readonly entries: readonly Record<string, unknown>[] } & Record<string, unknown>>(authorityPath);
 const { source_url, ...entryMissingEvidence } = missingEvidencePool.entries[0];
 writeJson(authorityPath, { ...missingEvidencePool, entries: [entryMissingEvidence] });
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "AUTHORITY_POOL_EVIDENCE_MISSING");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "AUTHORITY_POOL_EVIDENCE_MISSING");
 
 regenerate();
 replaceCannedSuggestions("internal-linking", [
@@ -225,7 +244,7 @@ replaceCannedSuggestions("internal-linking", [
     topical_authority_rationale: "Fixture violation."
   }
 ]);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "SELF_TARGET_INTERNAL_LINK");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "SELF_TARGET_INTERNAL_LINK");
 
 regenerate();
 const dilutorPath = join(root, "approved-dilutor-pool.json");
@@ -241,7 +260,7 @@ replaceCannedSuggestions("dilutor-refresh", [
     rationale: "Fixture violation."
   }
 ]);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "SELF_REPLACEMENT_DILUTOR");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "SELF_REPLACEMENT_DILUTOR");
 
 regenerate();
 replaceCannedSuggestions("dilutor-refresh", [
@@ -256,35 +275,37 @@ replaceCannedSuggestions("dilutor-refresh", [
     rationale: "Fixture violation."
   }
 ]);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "BANNED_DOMAIN_TARGET");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "BANNED_DOMAIN_TARGET");
 
 regenerate();
-const configPath = join(root, "network-config.json");
-const config = readJson<{ readonly drip_cadence: Record<string, unknown> } & Record<string, unknown>>(configPath);
-writeJson(configPath, { ...config, drip_cadence: { ...config.drip_cadence, internal_link_count_per_quarter: [0, 0] } });
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "CAP_OVERFLOW");
+patchConfig((config) => ({ ...config, drip_cadence: { ...config.drip_cadence as Record<string, unknown>, internal_link_count_per_quarter: [0, 0] } }));
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "CAP_OVERFLOW");
 
 regenerate();
 unlinkSync(authorityPath);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "MISSING_INPUT");
 regenerate();
 unlinkSync(dilutorPath);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "MISSING_INPUT");
 regenerate();
-unlinkSync(join(root, "banned-outbound-domains.json"));
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+patchConfig((config) => {
+  const { banned_outbound_domains: _droppedBanPolicy, ...cadence } = config.drip_cadence as Record<string, unknown>;
+  return { ...config, drip_cadence: cadence };
+});
+const missingBanPolicyOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "MISSING_INPUT");
+assert(missingBanPolicyOutput.includes("banned_outbound_domains"), "MISSING_INPUT must name the ban-policy config key");
 regenerate();
 unlinkSync(ledgerPath);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "MISSING_INPUT");
 regenerate();
 unlinkSync(site1PersonaPath);
-runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "MISSING_INPUT");
 
 // T1: a full site whose sitemap exists but weave manifest is missing halts
 // MISSING_INPUT naming the file before any log or artifact write.
 regenerate();
 unlinkSync(join(siteRootFor("site-1"), "04-content", "weave-manifest.json"));
-const missingManifestOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+const missingManifestOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId], "MISSING_INPUT");
 assert(missingManifestOutput.includes("weave-manifest.json"), "MISSING_INPUT must name the manifest file");
 
 // A-F1: a corrupt sitemap on skipped site-7 is tolerated: the run exits
@@ -357,19 +378,19 @@ const hashedRunPaths = [ledgerPath, join(root, "drip-cadence.log.jsonl"), ...["s
 regenerate();
 runEngine(["--apply"]);
 const openCycleIdValue = readJson<{ readonly update_cycles: readonly { readonly cycle_id: string }[] }>(ledgerPath).update_cycles[0].cycle_id;
-const openCycleOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
+const openCycleOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
 assert(openCycleOutput.includes(openCycleIdValue), "UPDATE_CYCLE_OPEN must name the open cycle");
 
 // T4a: deleting a deployed snapshot halts UPDATE_BASELINE_MISSING naming the site.
 regenerate();
 rmSync(join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", "fixture-drip-2026-q2", "deployed", "site-1"), { recursive: true, force: true });
-const missingBaselineOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_BASELINE_MISSING", hashedRunPaths);
+const missingBaselineOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], "UPDATE_BASELINE_MISSING", hashedRunPaths);
 assert(missingBaselineOutput.includes("site-1"), "UPDATE_BASELINE_MISSING must name the site");
 
 // T4b: an edited dist file halts UPDATE_BASELINE_MISMATCH naming the site.
 regenerate();
 appendFileSync(join(siteRootFor("site-2"), "07-build", "dist", "index.html"), "tampered\n");
-const mismatchBaselineOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_BASELINE_MISMATCH", hashedRunPaths);
+const mismatchBaselineOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], "UPDATE_BASELINE_MISMATCH", hashedRunPaths);
 assert(mismatchBaselineOutput.includes("site-2"), "UPDATE_BASELINE_MISMATCH must name the site");
 
 // T5: site-9 (handed_off) emits a full bundle but joins no cycle and takes no
@@ -401,7 +422,7 @@ assert(firstSite1Ids.length > 0 && JSON.stringify(firstSite1Ids) === JSON.string
 regenerate();
 const { update_cycles: _droppedCycles, ...frozen030 } = readJson<Record<string, unknown>>(ledgerPath);
 writeJson(ledgerPath, { ...frozen030, _schema_version: "0.3.0" });
-const frozenApplyOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply", "--force"], "DRIP_APPLY_FROZEN_LEDGER", hashedRunPaths);
+const frozenApplyOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply", "--force"], "DRIP_APPLY_FROZEN_LEDGER", hashedRunPaths);
 assert(frozenApplyOutput.includes("0.3.0"), "DRIP_APPLY_FROZEN_LEDGER must name the ledger version");
 const frozenAfter = readJson<{ readonly _schema_version: string } & Record<string, unknown>>(ledgerPath);
 assert(frozenAfter._schema_version === "0.3.0" && !("update_cycles" in frozenAfter), "refused --apply must leave the 0.3.0 ledger untouched");
@@ -435,7 +456,7 @@ const restoreBytes = (universe: readonly string[], snapshot: ReadonlyMap<string,
   }
 };
 const spawnEngine = (args: readonly string[]): { readonly exitCode: number; readonly output: string } => {
-  const result = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, ...args], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+  const result = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, ...args], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   return { exitCode: result.exitCode, output: `${result.stdout.toString()}\n${result.stderr.toString()}` };
 };
 
@@ -452,7 +473,7 @@ const t10aPost = snapshotBytes(bundlePaths);
 assert(t10aPost.size === bundlePaths.length, "--apply must write all five bundles");
 restoreBytes(t10aSurfaces, t10aPre);
 assert(!existsSync(bundlePaths[0]) && t10aPost.size > 0, "arranged crash state must differ from post-commit bytes");
-const t10aOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
+const t10aOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
 assert(t10aOutput.includes(t10aCycleId), "T10a refusal must name the committed cycle");
 
 // T10b: bundles-then-crash rerun. The crash lands after the bundle writes but
@@ -469,7 +490,7 @@ const t10bPost = snapshotBytes(bundlePaths);
 assert(t10bPost.size === bundlePaths.length, "--apply must write all five bundles");
 writeFileSync(t10bLogPath, t10bLogPre);
 assert(readFileSync(t10bLogPath, "utf8").trim().split(/\r?\n/).length === 1, "arranged state must drop the crash-run log line");
-const t10bOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
+const t10bOutput = runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], "UPDATE_CYCLE_OPEN", hashedRunPaths);
 assert(t10bOutput.includes(t10bCycleId), "T10b refusal must name the committed cycle");
 
 // T10c: in-lock recheck, unit proof plus a concurrent --apply pair. The unit
@@ -493,8 +514,8 @@ assert(t10cError !== null && t10cError.includes("UPDATE_CYCLE_OPEN") && t10cErro
 assert(hashFile(ledgerPath) === t10cLedgerHash, "refused applyCadenceCommit must not touch the ledger");
 
 regenerate();
-const t10cFirst = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
-const t10cSecond = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, "--apply"], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+const t10cFirst = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+const t10cSecond = Bun.spawn(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-id", networkId, "--apply"], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
 const t10cCodes = await Promise.all([t10cFirst.exited, t10cSecond.exited]);
 const t10cOutputs = await Promise.all([t10cFirst, t10cSecond].map(async (process) => `${await new Response(process.stdout).text()}\n${await new Response(process.stderr).text()}`));
 const t10cSuccess = t10cCodes.map((code, index) => ({ code, output: t10cOutputs[index] })).filter((entry) => entry.code === 0);
@@ -512,7 +533,7 @@ assert(t10cLog.length === 1 && t10cLog[0].cycle_id === t10cCycles[0].cycle_id, "
 // sandboxed entry then writes the workspace state.md under v2 bound to this
 // network, and the D17 parent-mirror skip declines a second entry.
 const { TEST_SPEC_ROOT_ENV } = await import("../../../hooks/infrastructure/paths");
-const t11NetworkId = readJson<{ readonly network_id: string }>(join(root, "network-config.json")).network_id;
+const t11NetworkId = readJson<{ readonly network_id: string }>(configPath).network_id;
 const cadenceReceipt = (exitCode: number, output: string): { readonly status: string; readonly cycle_id: string | null; readonly sites: readonly string[] } => {
   const cycles = readJson<{ readonly update_cycles: readonly UpdateCycle[] }>(ledgerPath).update_cycles;
   const open = cycles.at(-1);
@@ -587,13 +608,13 @@ rmSync(t11Entry.sandbox, { recursive: true, force: true });
 // no writes: the rerun receipt names only network A, and the sandboxed entry
 // binds only A's network_id.
 const t12NetworkBId = "fixture-drip-2026-q2-b";
-const t12BRoot = join(fixtureRoot, "network-b");
+const t12BRoot = join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", t12NetworkBId);
 mkdirSync(t12BRoot, { recursive: true });
-const t12AConfig = readJson<Record<string, unknown>>(join(root, "network-config.json"));
+const t12AConfig = readJson<Record<string, unknown>>(configPath);
 const t12ALedger = readJson<Record<string, unknown>>(ledgerPath);
-writeJson(join(t12BRoot, "network-config.json"), { ...t12AConfig, network_id: t12NetworkBId });
+writeJson(join(t12BRoot, "satellite-network-config.json"), { ...t12AConfig, network_id: t12NetworkBId });
 writeJson(join(t12BRoot, "ledger.json"), { ...t12ALedger, network_id: t12NetworkBId });
-const t12BPaths = [join(t12BRoot, "network-config.json"), join(t12BRoot, "ledger.json")];
+const t12BPaths = [join(t12BRoot, "satellite-network-config.json"), join(t12BRoot, "ledger.json")];
 const t12BHashes = t12BPaths.map((path) => hashFile(path));
 const t12Rerun = spawnEngine(["--apply"]);
 assert(t12Rerun.exitCode !== 0 && t12Rerun.output.includes("UPDATE_CYCLE_OPEN"), "rerun against open cycle A must refuse");

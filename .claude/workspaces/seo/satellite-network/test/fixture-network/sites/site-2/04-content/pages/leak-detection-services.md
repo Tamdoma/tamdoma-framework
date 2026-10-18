@@ -18,21 +18,9 @@ Most older homes here still carry mixed copper and polybutylene runs.
 
 Technicians photograph each shutoff valve before work begins on site.
 
- for guidance 1.
+See [Purchasing Energy-Efficient Residential Water Heaters | Department of Energy](https://www.energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters) for guidance 1.
 
- for guidance 2.
-
- for guidance 3.
-
-
-
-
-
-
-
-
-
-
+See [Guidelines for Testing Well Water | Drinking Water | CDC](https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html) for guidance 2.
 
 ## ranked-list
 

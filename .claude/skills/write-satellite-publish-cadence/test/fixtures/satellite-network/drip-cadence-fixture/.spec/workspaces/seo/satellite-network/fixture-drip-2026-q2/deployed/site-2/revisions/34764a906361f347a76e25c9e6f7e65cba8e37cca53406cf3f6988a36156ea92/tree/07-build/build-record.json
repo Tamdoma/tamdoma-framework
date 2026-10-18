@@ -1,0 +1,20 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "renderer_version": "fixture-renderer-0.1.0",
+  "site_url": "https://site-2.example/",
+  "dist_tree_hash": "020edefab221500896407e0c0cb2870849eaf50ac8810518afcfc9a6e04b28aa",
+  "input_hashes": {
+    "persona": "72b7e6c7d25231362828a06b26058b8f93536fa82b6c1b057b3e7b4d85b022a3",
+    "sitemap": "61b875f946dddf4990589c67217d016b56c4e03a173f88048f9da67fb14fb958",
+    "page_schema": "",
+    "link_plan": "",
+    "dilutors": "",
+    "content": "",
+    "weave_manifest": "3746db4e895a2f8051c08e3d9fb9393d3a5a5da5e47921b991bcd62da7a084e8",
+    "tokens": "",
+    "images": "",
+    "variant_assignment": ""
+  },
+  "built_at": "2026-05-10T00:00:00Z"
+}

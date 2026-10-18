@@ -144,12 +144,9 @@ function writeConfig(siteCount: number): void {
       internal_link_recency_window_days: 180,
       outbound_authority_count_per_quarter: [1, 2],
       dilutor_refresh_quarter_days: 90,
-      page_inventory_freshness_threshold_days: 30,
       approved_authority_pool_path: 'approved-authority-pool.json',
       approved_dilutor_pool_path: 'approved-dilutor-pool.json',
-      banned_outbound_domains_path: 'banned-outbound-domains.json',
-      site_domain_list_path: 'site-domains.json',
-      page_inventory_path_pattern: '<site_id>/page-inventory.json'
+      banned_outbound_domains: ['banned.example']
     },
     weaver_voice_seed_shape_version: '1.0.0',
     niche_stopwords_override: [],

@@ -18,6 +18,10 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Data and Information Used by WaterSense | US EPA](https://www.epa.gov/watersense/data-and-information-used-watersense) for guidance 1.
+See [Toolkit: Developing a Legionella Water Management Program | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html) for guidance 1.
 
-See [AZ1158 Revised 04/18 Understanding Your Household Septic System](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1158-2018.pdf) for guidance 2.
+See [AN ARIZONA GUIDE TO WATER QUALITy AND USES](https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1610.pdf) for guidance 2.
+
+See [Protect Your Home's Water | US EPA](https://www.epa.gov/privatewells/protect-your-homes-water) for guidance 3.
+
+See [Replace Your Toilet Today Tucson Water offers a toilet rebate](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/2015_het_commercial_toilet_rebate.pdf) for guidance 4.

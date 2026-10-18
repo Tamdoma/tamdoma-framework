@@ -18,10 +18,10 @@ Hard desert water leaves mineral scale inside heater tanks over time.
 
 A pressure test at the hose bib tells a homeowner plenty about the main.
 
-See [About Wastewater Reclamation Customer Portal | Pima County](https://sewerservicerequest.pima.gov/about-rwrd) for guidance 1.
+See [Building & Site Development | Pima County, AZ](https://www.pima.gov/992/Building-Site-Development) for guidance 1.
 
-See [How to Troubleshoot a Running Toilet - This Old House](https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet) for guidance 2.
+See [WaterSense Labeled Bathroom Sink Faucets & Accessories](https://www.epa.gov/sites/default/files/2017-01/documents/ws-products-factsheet-bathroom-faucets.pdf) for guidance 2.
 
-See [How To Fix a Running Toilet - This Old House](https://www.thisoldhouse.com/plumbing/how-to-fix-a-running-toilet) for guidance 3.
+See [How To Unclog a Kitchen Sink | Family Handyman](https://www.familyhandyman.com/project/unclog-a-kitchen-sink/) for guidance 3.
 
-See [Whole Home Tankless Gas Water Heaters | ENERGY STAR](https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters) for guidance 4.
+See [Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits) for guidance 4.

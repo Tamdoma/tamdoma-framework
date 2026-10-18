@@ -8,7 +8,7 @@ meta_description: "Spotting Rust on Heater Fittings."
 schema_payload_path: 02-schema/schema.json
 slug: spotting-rust-on-heater-fittings
 title: "Spotting Rust on Heater Fittings"
-url_path: /water-heaters-hub-extra-0/spotting-rust-on-heater-fittings
+url_path: /water-heater-upkeep-hub/spotting-rust-on-heater-fittings
 ---
 
 Fixture copy for Spotting Rust on Heater Fittings.

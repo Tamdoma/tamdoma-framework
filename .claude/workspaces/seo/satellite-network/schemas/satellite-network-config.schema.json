@@ -328,7 +328,7 @@
       "minLength": 1
     },
     "drip_cadence": {
-      "description": "Post-launch drip cadence caps plus the approved-pool, banned-domain, site-domain-list, and page-inventory paths the drip engine reads.",
+      "description": "Post-launch drip cadence caps, the approved authority and dilutor pool paths, and the inline banned-outbound-domain policy the drip engine reads.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -339,12 +339,9 @@
         "internal_link_recency_window_days",
         "outbound_authority_count_per_quarter",
         "dilutor_refresh_quarter_days",
-        "page_inventory_freshness_threshold_days",
         "approved_authority_pool_path",
         "approved_dilutor_pool_path",
-        "banned_outbound_domains_path",
-        "site_domain_list_path",
-        "page_inventory_path_pattern"
+        "banned_outbound_domains"
       ],
       "properties": {
         "quarter_length_days": {
@@ -376,11 +373,6 @@
           "minimum": 1,
           "default": 90
         },
-        "page_inventory_freshness_threshold_days": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 30
-        },
         "approved_authority_pool_path": {
           "type": "string",
           "minLength": 1
@@ -389,17 +381,12 @@
           "type": "string",
           "minLength": 1
         },
-        "banned_outbound_domains_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "site_domain_list_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "page_inventory_path_pattern": {
-          "type": "string",
-          "minLength": 1
+        "banned_outbound_domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },

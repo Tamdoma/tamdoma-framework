@@ -4,7 +4,7 @@ aliases:
   - write-pbn-drip-cadence
 version: "0.1.0"
 _schema_version: "3.0.1"
-description: Emits per-site quarterly maintenance idea bundles and cycle commits for satellite-network sites. Reads network config, ledger, personas, sitemap pages intersected with the weave manifest, drip history, and approved authority/dilutor pools; produces five-class drip-suggestions artifacts plus a network audit log. Enforces no satellite sibling targets, no self-targets, banned-domain exclusions, hard caps, prompt-version provenance, and dry-run/apply ledger boundaries.
+description: Emits per-site quarterly maintenance idea bundles and cycle commits for satellite-network sites. Invoked with `--network-id`, it reads the control-root network config, ledger, personas, sitemap pages intersected with the weave manifest, drip history, and approved authority/dilutor pools, plus the `banned_outbound_domains` policy from that config; produces five-class drip-suggestions artifacts plus a network audit log. Enforces no satellite sibling targets, no self-targets, banned-domain exclusions, hard caps, prompt-version provenance, and dry-run/apply ledger boundaries.
 model: claude-sonnet-5-5
 effort: high
 tools: Read, Write, Bash
@@ -43,7 +43,7 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `phases/per-network` | Run drip ideation over a network's eligible sites. | Standard network invocation. | ordered-only | network root, config, ledger, pools | per-site artifacts, audit entry |
+| `phases/per-network` | Run drip ideation over a network's eligible sites. | Standard network invocation. | ordered-only | network id, config, ledger, pools | per-site artifacts, audit entry |
 | `phases/per-site` | Build one site's five-class suggestion bundle. | A site is eligible for full or typed-empty output. | yes | site state, persona, site pages, pools | site suggestion bundle |
 | `phases/dry-run` | Produce the same proposal without final writes. | Operator previews or tests a run. | ordered-only | network inputs | proposed JSON and summary |
 | `prep/load-network-config` | Merge cadence defaults with network overrides. | Before classifier or mapping runs. | ordered-only | config, defaults | resolved cadence config |
@@ -51,7 +51,7 @@ routes:
 | `prep/load-persona-state` | Load persona state and provenance hashes. | Eligible sites need persona-aware suggestions. | yes | persona path | persona, hash, schema version |
 | `prep/load-site-pages` | Derive site pages from sitemap and weave manifest. | Eligible sites need page context. | yes | sitemap, weave manifest, page files | site pages |
 | `prep/load-drip-history` | Derive recency maps from prior drip output. | Suggestions must avoid recent repeats. | yes | prior artifacts | recency maps |
-| `prep/load-approved-pools` | Load authority, dilutor, banned, and sibling-domain pools. | Mapping and validation need approved targets. | ordered-only | pool files | approved pools |
+| `prep/load-approved-pools` | Load approved authority and dilutor pools. | Mapping and validation need approved targets. | ordered-only | pool files, config ban policy, ledger | approved pools |
 | `mapping/suggest-new-article` | Emit quarterly new-article topic ideas. | Full suggestions are needed. | yes | persona, site pages, history | new-article suggestions |
 | `mapping/suggest-refresh-without-rewrite` | Emit refresh angles for existing pages. | Full suggestions are needed. | yes | pages, recency map | refresh suggestions |
 | `mapping/suggest-internal-linking` | Emit within-site page-to-page link ideas. | Full suggestions are needed. | yes | pages, link history | internal-link suggestions |
@@ -67,7 +67,7 @@ When the resolved route carries no entries, load the handoff, resolve the reques
 
 ## Dispatch
 
-Read handoff JSON from `$ARGUMENTS` first. Validate `$schema: handoff-v1`, resolve network config, ledger, pool, and output paths, then run the selected subroutine path. Halt with `MISSING_INPUT` when the handoff does not identify a network root, config path, ledger path, and required pool paths.
+Read handoff JSON from `$ARGUMENTS` first. Validate `$schema: handoff-v1`, resolve the network id, pool and output paths, then run the selected subroutine path. Halt with `MISSING_INPUT` when the handoff does not identify a network id and the required pool paths.
 
 ## Contract
 
@@ -77,5 +77,5 @@ Satellite-network sites are never linked to each other. Internal linking means w
 
 ## Validation
 
-Preflight rejects missing approved-authority pool, approved-dilutor pool, banned-domain list, sitemap, weave manifest, ledger, or persona. Post-suggest enforces schema conformance, persona provenance, no sibling targets, no self-targets, no self-replacements, banned-domain exclusions, and cap conformance.
+Preflight rejects a missing approved-authority pool, approved-dilutor pool, sitemap, weave manifest, ledger, persona, or `drip_cadence.banned_outbound_domains` policy key. Post-suggest enforces schema conformance, persona provenance, no sibling targets, no self-targets, no self-replacements, banned-domain exclusions, and cap conformance.
 

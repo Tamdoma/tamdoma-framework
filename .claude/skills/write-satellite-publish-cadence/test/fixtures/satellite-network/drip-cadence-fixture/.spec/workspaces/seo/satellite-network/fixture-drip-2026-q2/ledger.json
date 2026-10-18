@@ -1,0 +1,172 @@
+{
+  "_schema_version": "0.4.0",
+  "network_id": "fixture-drip-2026-q2",
+  "config_hash": "3548e6ed81bb8618df4192596c7e7c1b1c5d072e404d0be5903d9362e4df47e0",
+  "current_state": "live",
+  "created_at": "2026-05-01T00:00:00Z",
+  "updated_at": "2026-05-10T00:00:00Z",
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "partner_business",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-1",
+      "domain": {
+        "mode": "new",
+        "name": "site-1.example",
+        "status": "configured"
+      },
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
+      "last_updated_at": "2026-05-10T00:00:00Z",
+      "hosting_platform": "cloudflare_pages",
+      "cf_pages_project_name": "fixture-drip-2026-q2-site-1",
+      "cf_worker_name": null
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "info_or_blog",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-2",
+      "domain": {
+        "mode": "new",
+        "name": "site-2.example",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-01-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z",
+      "hosting_platform": "cloudflare_workers",
+      "cf_pages_project_name": null,
+      "cf_worker_name": "fixture-drip-2026-q2-site-2"
+    },
+    {
+      "site_id": "site-3",
+      "site_type": "partner_business",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-3",
+      "domain": {
+        "mode": "new",
+        "name": "site-3.example",
+        "status": "configured"
+      },
+      "drip_state": "paused",
+      "drip_last_run_ts": "2026-05-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-4",
+      "site_type": "info_or_blog",
+      "current_state": "live",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-4",
+      "domain": {
+        "mode": "new",
+        "name": "site-4.example",
+        "status": "configured"
+      },
+      "drip_state": "archived",
+      "drip_last_run_ts": "2026-05-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-5",
+      "site_type": "partner_business",
+      "current_state": "halted",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-5",
+      "domain": {
+        "mode": "new",
+        "name": "site-5.example",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-6",
+      "site_type": "info_or_blog",
+      "current_state": "tearing_down",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-6",
+      "domain": {
+        "mode": "new",
+        "name": "site-6.example",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-7",
+      "site_type": "partner_business",
+      "current_state": "archived",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-7",
+      "domain": {
+        "mode": "new",
+        "name": "site-7.example",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-8",
+      "site_type": "info_or_blog",
+      "current_state": "aborted",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-8",
+      "domain": {
+        "mode": "new",
+        "name": "site-8.example",
+        "status": "configured"
+      },
+      "drip_state": "active",
+      "drip_last_run_ts": "2026-05-01T00:00:00Z",
+      "last_updated_at": "2026-05-10T00:00:00Z"
+    },
+    {
+      "site_id": "site-9",
+      "site_type": "partner_business",
+      "current_state": "handed_off",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-9",
+      "domain": {
+        "mode": "new",
+        "name": "site-9.example",
+        "status": "configured"
+      },
+      "drip_state": "pending",
+      "drip_last_run_ts": null,
+      "last_updated_at": "2026-05-10T00:00:00Z",
+      "handed_off": true
+    }
+  ],
+  "phase_log": [
+    {
+      "phase": "09-deploy",
+      "site_id": "site-1",
+      "started_at": "2026-05-10T00:00:00Z",
+      "completed_at": "2026-05-10T00:00:00Z",
+      "status": "completed",
+      "input_hash": "96c57ad308fa8f10a8794233109cc4411dd3de708cfc0ad255e7c2b0fc675f40",
+      "output_hash": "0952fe22ab331e369d05bccfecff882074798e79596d9a243a4febb586ec1c4b",
+      "deliverables": [],
+      "error": null
+    },
+    {
+      "phase": "09-deploy",
+      "site_id": "site-2",
+      "started_at": "2026-05-10T00:00:00Z",
+      "completed_at": "2026-05-10T00:00:00Z",
+      "status": "completed",
+      "input_hash": "34764a906361f347a76e25c9e6f7e65cba8e37cca53406cf3f6988a36156ea92",
+      "output_hash": "020edefab221500896407e0c0cb2870849eaf50ac8810518afcfc9a6e04b28aa",
+      "deliverables": [],
+      "error": null
+    }
+  ],
+  "update_cycles": [],
+  "drip_history": null,
+  "teardown": null,
+  "indexing": null,
+  "operator_intents": null
+}

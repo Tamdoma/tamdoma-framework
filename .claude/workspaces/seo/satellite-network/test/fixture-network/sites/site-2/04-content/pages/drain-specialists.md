@@ -18,6 +18,10 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [EPA WaterSense](https://en.wikipedia.org/wiki/EPA_WaterSense) for guidance 1.
+See [Septic Tank Maintenance - aces.nmsu.edu](https://pubs.nmsu.edu/_m/M113.pdf) for guidance 1.
 
-See [How to prevent frozen pipes during a winter storm and what to do if they freeze](https://www.accuweather.com/en/winter-weather/how-to-prevent-frozen-pipes-during-a-winter-storm-and-what-to-do-if-they-freeze/1855471) for guidance 2.
+See [Toolkit: Developing a Legionella Water Management Program | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/toolkit/wmp-toolkit.html) for guidance 2.
+
+See [ASPE - American Society of Plumbing Engineers](https://aspe.org/) for guidance 3.
+
+See [How to Troubleshoot a Running Toilet - This Old House](https://www.thisoldhouse.com/bathrooms/how-to-troubleshoot-a-running-toilet) for guidance 4.

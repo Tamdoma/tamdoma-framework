@@ -8,7 +8,7 @@ meta_description: "Calibrating a Heater Thermostat."
 schema_payload_path: 02-schema/schema.json
 slug: calibrating-a-heater-thermostat
 title: "Calibrating a Heater Thermostat"
-url_path: /water-heaters-hub-extra-0/calibrating-a-heater-thermostat
+url_path: /water-heater-upkeep-hub/calibrating-a-heater-thermostat
 ---
 
 Fixture copy for Calibrating a Heater Thermostat.

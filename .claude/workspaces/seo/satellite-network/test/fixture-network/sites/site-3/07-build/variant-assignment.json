@@ -4,10 +4,10 @@
   "renderer_version": "1.7.0",
   "source": "seed",
   "slots": {
-    "header_nav": "nav-minimal",
-    "hero": "hero-lede",
+    "header_nav": "brand-left",
+    "hero": "hero-plain",
     "hierarchy": "deep-nav",
-    "columns": "two-col",
-    "footer": "grid"
+    "columns": "single",
+    "footer": "single-line"
   }
 }

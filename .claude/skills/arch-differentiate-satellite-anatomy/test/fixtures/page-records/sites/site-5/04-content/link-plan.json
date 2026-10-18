@@ -6,7 +6,7 @@
     "partial_match": 0
   },
   "client_url": "https://cottonwood-plumbing.example/",
-  "generated_at": "2026-09-28T12:00:00.000Z",
+  "generated_at": "2026-10-17T00:00:00.000Z",
   "mode": "production",
   "pages": [
     {
@@ -29,12 +29,7 @@
     {
       "cross_links": [],
       "page_kind": "topic_hub",
-      "slug": "hub-emergency-leaks"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "topic_hub",
-      "slug": "hub-pipe-materials"
+      "slug": "hub-water-pressure-care"
     },
     {
       "cross_links": [],
@@ -43,33 +38,23 @@
     },
     {
       "cross_links": [],
-      "page_kind": "topic_hub",
-      "slug": "hub-water-heater-repair"
+      "page_kind": "article",
+      "slug": "balance-the-branch-lines-of-an-older-ranch-home"
     },
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "insulate-the-lines-of-an-older-ranch-home"
+      "slug": "test-static-pressure-at-the-house-line"
     },
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "trace-the-source-behind-a-first-floor-bath"
+      "slug": "shut-the-irrigation-feed-to-a-guest-bath"
     },
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "bypass-a-failed-valve-on-a-guest-bath"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "test-the-relief-valve-on-the-utility-room"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "shut-off-water-near-the-house-line"
+      "slug": "clean-the-screen-inside-the-service-panel"
     },
     {
       "cross_links": [],
@@ -79,12 +64,12 @@
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "support-long-runs-of-the-utility-room"
+      "slug": "log-pressure-swings-near-the-utility-room"
     },
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "dry-the-cabinet-under-the-service-panel"
+      "slug": "bleed-the-sprinkler-line-of-the-service-panel"
     },
     {
       "cross_links": [],
@@ -94,7 +79,7 @@
     {
       "cross_links": [],
       "page_kind": "contact",
-      "slug": "talk-to-our-desk"
+      "slug": "drop-a-line"
     },
     {
       "cross_links": [],
@@ -105,5 +90,5 @@
   "schema_version": "0.2.0",
   "site_id": "site-5",
   "site_placement": "home",
-  "total_pages": 16
+  "total_pages": 13
 }

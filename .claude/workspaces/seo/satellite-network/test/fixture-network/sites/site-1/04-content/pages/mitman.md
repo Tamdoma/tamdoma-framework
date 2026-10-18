@@ -8,7 +8,7 @@ meta_description: "Mitman."
 schema_payload_path: 02-schema/schema.json
 slug: mitman
 title: "Mitman"
-url_path: /luxury-kitchen-and-bathroom-fixture-installation-and-upgrades/mitman
+url_path: /unclogging-drains-and-sewer-lines/mitman
 ---
 
 Fixture copy for Mitman.

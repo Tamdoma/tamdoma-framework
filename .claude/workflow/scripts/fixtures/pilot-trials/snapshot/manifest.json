@@ -25,7 +25,7 @@
     },
     {
       "path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/ledger.json",
-      "sha256": "e5c468240a813a63b7bb0e091cea5beb4b3d9341ed15eba4f764a378d724888b"
+      "sha256": "20c26ca26a71205e17d9caa31cbe0554e47e2bdce907b866b853943181e997c3"
     },
     {
       "path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/operator-ranking.json",
@@ -33,7 +33,7 @@
     },
     {
       "path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/satellite-network-config.json",
-      "sha256": "39cee6c0d8c17078d219ce91541dc2891007483a4f422013f916e7555c61504e"
+      "sha256": "314145aa2fc73011e1cead28a63c084f29f736c9192124bb6089de1172f2e4e0"
     },
     {
       "path": "seo/satellite-network/fixture-network-2026-q1/00-network/citations.json",

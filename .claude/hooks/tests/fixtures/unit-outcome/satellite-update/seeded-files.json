@@ -13,8 +13,8 @@
     },
     {
       "path": ".spec/workspaces/seo/satellite-network/u7-update-net/satellite-network-config.json",
-      "sha256": "92c688a31b1f501314de3b284a7703561998d630ff7365300333086268016af3",
-      "bytes": 4382
+      "sha256": "5dc8e303db534cb4cbe515b6aaea310ae13ccf7921ecd2cae87751af4c7562f6",
+      "bytes": 4021
     },
     {
       "path": ".spec/writing/logs/write-satellite-batch/2026-10-08-unit-outcome-satellite-update-r1-b1.md",

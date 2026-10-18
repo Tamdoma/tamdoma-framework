@@ -10,17 +10,17 @@
     "library_version": "1.0.0",
     "size": 96,
     "colors": {
-      "bg": "#f6f5f7",
-      "ink": "#28453f",
-      "accent": "#a51753"
+      "bg": "#f7f5f5",
+      "ink": "#2b4628",
+      "accent": "#076430"
     },
     "font_file": ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
     "font_sha256": "ba0e0dc3f7aca5b0afbc31e800531ee43be3aa79ae35b2ef1f6470a9547765c4",
     "sharp_version": "0.35.4",
     "libvips_version": "8.18.6"
   },
-  "svg_sha256": "9179685e46456c14d4096f877d4b36d70790d8ea35e2c547185d9265fbe4b2db",
+  "svg_sha256": "50344f711638208fe0c63aa4e73be38e8eccd98a99bd9f32842f6e420ae6d82b",
   "png_href": "/favicon.png",
-  "png_sha256": "bec8c3fce94ac2a0c5c330e17c0b572020d1b21fc1905b1fe58255d1a3964718",
+  "png_sha256": "28fba4a58d4ed9f79b8eb1f458795c95f54c61265db622d42854099d93d4f0dd",
   "png_size": 96
 }

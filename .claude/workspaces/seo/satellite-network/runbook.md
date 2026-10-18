@@ -44,6 +44,10 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 
 Alias-smoke-check status: the integration runner verifies that `getSkillByName('satellite-status')` resolves through the live skill registry alias map. Canonical commands are `/admin-satellite-*`. Deprecated `/pbn-*` aliases still resolve during the migration window.
 
+## Publish Cadence
+
+`/satellite-publish-cadence` runs `write-satellite-publish-cadence/scripts/run-drip-cadence.ts` with `--network-id <network_id>`. The engine resolves every input through `lib/network-paths.ts`: the control-root `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json`, the sibling `ledger.json`, and each cycle member's deployed snapshot set under `deployed/<site_id>/` in that same control root. Cadence caps, approved-pool paths, and the `drip_cadence.banned_outbound_domains` policy come from that config. Sibling exclusion derives from the ledger's site domains.
+
 ## Resume
 
 Resume re-enters a halted site after its upstream prerequisites validate. Live sites return to `built` through `/satellite-republish`, not through resume.

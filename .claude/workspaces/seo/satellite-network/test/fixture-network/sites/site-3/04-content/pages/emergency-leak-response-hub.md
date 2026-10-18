@@ -18,6 +18,10 @@ Gate valves stick after years of sitting open in hot garages.
 
 Soil shifts under slab lines after long dry stretches break suddenly.
 
-See [Onsite Wastewater Management: A Manual for Tribes Circular 667](https://pubs.nmsu.edu/_circulars/CR667.pdf) for guidance 1.
+See [International Plumbing Code](https://en.wikipedia.org/wiki/International_Plumbing_Code) for guidance 1.
 
-See [Onsite Wastewater | UA Cooperative Extension](https://extension.arizona.edu/programs/onsite-wastewater) for guidance 2.
+See [Managing Your Household Septic System | Cooperative Extension | The University of Arizona](https://extension.arizona.edu/pubs/managing-your-household-septic-system) for guidance 2.
+
+See [NEW MEXICO OFFICE OF THE STATE ENGINEER A WATER CONSERVATION GUIDE FOR](https://www.ose.nm.gov/WUC/PDF/nm-water-manual.pdf) for guidance 3.
+
+See [Plumbing code](https://en.wikipedia.org/wiki/Plumbing_code) for guidance 4.

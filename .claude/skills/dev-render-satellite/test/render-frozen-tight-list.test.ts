@@ -166,7 +166,10 @@ describe("frozen 1.1.0 tight list", () => {
 			);
 			expect(html).toContain("<strong>A</strong> b c.");
 			expect(html).toContain("<strong>D</strong> e f.");
-			for (const match of html.matchAll(/<li[^>]*>[\s\S]*?<\/li>/g)) {
+			// <li(?=[\s>]) so the pattern cannot eat <link> tags; the old /\s>/
+			// prefix form silently matched <link>...<\/li> spans whenever a page
+			// rendered no nav <li> before its first <p>.
+			for (const match of html.matchAll(/<li(?=[\s>])[^>]*>[\s\S]*?<\/li>/g)) {
 				expect(match[0]).not.toMatch(/<p[\s>]/);
 			}
 			const opens = (html.match(/<p[\s>]/g) ?? []).length;

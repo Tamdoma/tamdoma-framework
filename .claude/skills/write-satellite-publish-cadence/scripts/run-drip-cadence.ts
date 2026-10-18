@@ -1,12 +1,14 @@
 #!/usr/bin/env bun
 
-import { createHash, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
-import { dirname, isAbsolute, resolve } from "path";
+import { dirname, resolve } from "path";
+import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { currentSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
-import { siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import { networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import type { CycleIdea, UpdateCycle, UpdateIdea } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
 import { applyCadenceCommit } from "./cycle-commit";
@@ -29,7 +31,7 @@ type PromptTemplateName =
 type PromptTemplateVersions = Record<PromptTemplateName, string>;
 
 type Args = {
-  readonly networkRoot: string;
+  readonly networkId: string;
   readonly dryRun: boolean;
   readonly apply: boolean;
   readonly force: boolean;
@@ -47,8 +49,7 @@ type Config = {
     readonly dilutor_refresh_quarter_days: number;
     readonly approved_authority_pool_path: string;
     readonly approved_dilutor_pool_path: string;
-    readonly banned_outbound_domains_path: string;
-    readonly site_domain_list_path: string;
+    readonly banned_outbound_domains?: readonly string[];
   };
 };
 
@@ -61,6 +62,7 @@ type LedgerPhaseLogEntry = {
 
 type Ledger = {
   readonly _schema_version: string;
+  readonly config_hash?: string;
   readonly network_id: string;
   readonly current_state: string;
   readonly updated_at: string;
@@ -155,14 +157,6 @@ type DripHistory = {
   readonly dilutor_refreshes: readonly { readonly replace_url: string; readonly last_suggested_at: string }[];
 };
 
-type DomainList = {
-  readonly domains: readonly string[];
-};
-
-type SiteDomains = {
-  readonly domains: readonly { readonly site_id: string; readonly domain: string }[];
-};
-
 type Provenance = {
   readonly model_used: string;
   readonly prompt_template_version: string;
@@ -249,12 +243,12 @@ class DripCadenceError extends Error {
 }
 
 const parseArgs = (argv: readonly string[]): Args => {
-  const networkRootIndex = argv.indexOf("--network-root");
-  if (networkRootIndex < 0) throw new DripCadenceError("MISSING_INPUT", "--network-root is required");
-  const networkRoot = argv[networkRootIndex + 1];
-  if (networkRoot === undefined) throw new DripCadenceError("MISSING_INPUT", "--network-root value is required");
+  const networkIdIndex = argv.indexOf("--network-id");
+  if (networkIdIndex < 0) throw new DripCadenceError("MISSING_INPUT", "--network-id is required");
+  const networkId = argv[networkIdIndex + 1];
+  if (networkId === undefined) throw new DripCadenceError("MISSING_INPUT", "--network-id value is required");
   return {
-    networkRoot,
+    networkId,
     dryRun: argv.includes("--dry-run"),
     apply: argv.includes("--apply"),
     force: argv.includes("--force")
@@ -319,8 +313,6 @@ const writeTextAtomic = (path: string, content: string): void => {
   writeFileSync(tmpPath, content);
   renameAtomic(tmpPath, path);
 };
-const resolveFromCwd = (path: string): string => isAbsolute(path) ? path : resolve(path);
-const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 const promptTemplateText = (name: PromptTemplateName): string =>
   readFileSync(resolve(".claude", "skills", "write-satellite-publish-cadence", "kit", "prompt-templates", `${name}.md`), "utf8");
 const promptMetadata = (name: PromptTemplateName): { readonly version: string; readonly promptHash: string } => {
@@ -431,6 +423,24 @@ const sitePages = (siteRoot: string, domainName: string, sitemap: Sitemap): Site
   });
 };
 
+// D5: every page the deployed snapshot published must still exist in the live
+// inventory (sitemap, weave manifest, body). No snapshot publishes nothing.
+const assertPublishedPages = async (networkId: string, siteId: string, siteRoot: string, sitemap: Sitemap): Promise<void> => {
+  const snapshot = await currentSnapshot(networkId, siteId);
+  if (snapshot === null) return;
+  const snapshotManifestPath = resolve(snapshot.tree_root, "04-content", "weave-manifest.json");
+  if (!existsSync(snapshotManifestPath)) return;
+  const publishedSlugs = readJson<WeaveManifest>(snapshotManifestPath).pages.map((page) => page.slug);
+  const liveManifestPath = resolve(siteRoot, "04-content", "weave-manifest.json");
+  assert(existsSync(liveManifestPath), "MISSING_INPUT", liveManifestPath);
+  const liveSlugs = new Set(readJson<WeaveManifest>(liveManifestPath).pages.map((page) => page.slug));
+  const sitemapSlugs = new Set(sitemap.pages.map((page) => page.slug));
+  for (const slug of publishedSlugs) {
+    const bodyPath = resolve(siteRoot, "04-content", "pages", `${slug}.md`);
+    assert(sitemapSlugs.has(slug) && liveSlugs.has(slug) && existsSync(bodyPath), "PUBLISHED_PAGE_MISSING", `${siteId}: ${slug}`);
+  }
+};
+
 const openCycleId = (ledger: Ledger): string | null => {
   const cycles = ledger.update_cycles ?? [];
   const last = cycles.length === 0 ? undefined : cycles[cycles.length - 1];
@@ -528,21 +538,29 @@ const assertPageKindEnum = (bundle: SuggestionBundle): void => {
   }
 };
 
+// The ban policy is the control config's inline list; siblings come from the
+// ledger's site domains.
+const bannedOutboundDomains = (domains: readonly string[] | undefined): readonly string[] => {
+  assert(Array.isArray(domains), "MISSING_INPUT", "drip_cadence.banned_outbound_domains");
+  return [...new Set(domains.map((domain) => domain.toLowerCase()))];
+};
+
+const ledgerSiblingDomains = (ledger: Ledger): readonly string[] =>
+  [...new Set(ledger.sites.flatMap((site) =>
+    site.domain === null || site.domain.name.length === 0 ? [] : [site.domain.name.toLowerCase()]
+  ))];
+
 const validatePreflight = (
   config: Config,
   ledger: Ledger,
   authorityPool: AuthorityPool,
   dilutorPool: DilutorPool,
-  bannedDomains: DomainList,
-  siteDomains: SiteDomains,
   effectiveBannedDomains: readonly string[],
   siblingDomains: readonly string[]
 ): void => {
   assert(ledger.network_id === config.network_id, "NETWORK_ID_MISMATCH", `${ledger.network_id} != ${config.network_id}`);
   assert(authorityPool.network_id === config.network_id, "NETWORK_ID_MISMATCH", "approved authority pool network mismatch");
   assert(dilutorPool.network_id === config.network_id, "NETWORK_ID_MISMATCH", "approved dilutor pool network mismatch");
-  assert(bannedDomains.domains.length > 0, "MISSING_INPUT", "banned-domain list is empty");
-  assert(siteDomains.domains.length > 0, "MISSING_INPUT", "site-domain list is empty");
   for (const entry of authorityPool.entries) {
     const entryDomain = entry.domain.toLowerCase();
     assert(typeof entry.source_url === "string" && entry.source_url.length > 0, "AUTHORITY_POOL_EVIDENCE_MISSING", entry.url);
@@ -575,14 +593,13 @@ const emptyBundle = (config: Config, site: LedgerSite, persona: Persona, now: st
 });
 
 const llmIdeate = <T extends object>(
-  networkRoot: string,
+  cannedDir: string,
   templateName: PromptTemplateName,
   persona: Persona,
   siteId: string,
   liveDrafts: () => readonly T[]
 ): { readonly modelUsed: string; readonly promptTemplateVersion: string; readonly suggestions: readonly (T & { readonly provenance: Provenance })[] } => {
   const metadata = promptMetadata(templateName);
-  const cannedDir = resolve(networkRoot, "..", "canned-llm-output");
   const siteCannedPath = resolve(cannedDir, `${metadata.promptHash}.${siteId}.json`);
   const cannedPath = existsSync(siteCannedPath) ? siteCannedPath : resolve(cannedDir, `${metadata.promptHash}.json`);
   const cannedOutput = existsSync(cannedPath)
@@ -608,7 +625,7 @@ const llmIdeate = <T extends object>(
 };
 
 const fullBundle = (
-  networkRoot: string,
+  cannedDir: string,
   config: Config,
   site: LedgerSite,
   persona: Persona,
@@ -649,7 +666,7 @@ const fullBundle = (
   assert(allowedAuthority.length > 0, "MISSING_INPUT", "approved authority pool has no usable external entries");
   const dilutorCandidates = dilutorPool.candidates.slice(0, 3);
   assert(dilutorCandidates.length === 3, "MISSING_INPUT", "approved dilutor pool needs at least three candidates");
-  const newArticlesRaw = llmIdeate<NewArticleDraft>(networkRoot, "new-article", persona, site.site_id, () =>
+  const newArticlesRaw = llmIdeate<NewArticleDraft>(cannedDir, "new-article", persona, site.site_id, () =>
     pages.slice(0, config.drip_cadence.new_article_count_per_quarter[0]).map((page, index) => {
       if (pageKind === "article") {
         assert(draftGroup !== null, "MISSING_INPUT", `${site.site_id}: no topic_hub group in sitemap`);
@@ -680,7 +697,7 @@ const fullBundle = (
     seenSlugs.add(suggestion.slug);
     return true;
   });
-  const refreshWithoutRewrite = llmIdeate<RefreshDraft>(networkRoot, "refresh-without-rewrite", persona, site.site_id, () =>
+  const refreshWithoutRewrite = llmIdeate<RefreshDraft>(cannedDir, "refresh-without-rewrite", persona, site.site_id, () =>
     refreshPages.map((page, index) => ({
       idea_id: `${site.site_id}-refresh-${index + 1}`,
       page_id: page.page_id,
@@ -688,7 +705,7 @@ const fullBundle = (
       rationale: "Keeps the page useful without rewriting the core content."
     }))
   );
-  const internalLinks = llmIdeate<InternalLinkDraft>(networkRoot, "internal-linking", persona, site.site_id, () =>
+  const internalLinks = llmIdeate<InternalLinkDraft>(cannedDir, "internal-linking", persona, site.site_id, () =>
     internalPair === undefined ? [] : [
       {
         idea_id: `${site.site_id}-internal-1`,
@@ -699,7 +716,7 @@ const fullBundle = (
       }
     ]
   );
-  const outboundAuthorityLinks = llmIdeate<OutboundAuthorityDraft>(networkRoot, "outbound-authority-linking", persona, site.site_id, () => [
+  const outboundAuthorityLinks = llmIdeate<OutboundAuthorityDraft>(cannedDir, "outbound-authority-linking", persona, site.site_id, () => [
     {
       idea_id: `${site.site_id}-authority-1`,
       source_page_id: firstPage.page_id,
@@ -709,7 +726,7 @@ const fullBundle = (
       authority_rationale: allowedAuthority[0].authority_rationale
     }
   ]);
-  const dilutorRefreshes = llmIdeate<DilutorRefreshDraft>(networkRoot, "dilutor-refresh", persona, site.site_id, () => [
+  const dilutorRefreshes = llmIdeate<DilutorRefreshDraft>(cannedDir, "dilutor-refresh", persona, site.site_id, () => [
     {
       idea_id: `${site.site_id}-dilutor-1`,
       replace_url: history.dilutor_refreshes[0]?.replace_url ?? "https://old-dilutor.example/resource",
@@ -767,11 +784,14 @@ const validatePostSuggest = (bundle: SuggestionBundle, config: Config, bannedDom
 
 const main = async (): Promise<void> => {
   const args = parseArgs(process.argv.slice(2));
-  const networkRoot = resolveFromCwd(args.networkRoot);
+  const networkId = args.networkId;
+  const controlRoot = networkControlRoot(networkId);
+  const cannedDir = resolve(controlRoot, "..", "canned-llm-output");
   const runId = randomUUID();
   const startedAt = runTimestamp();
-  const config = readRequiredJson<Config>(resolve(networkRoot, "network-config.json"), "network config");
-  const ledgerPath = resolve(networkRoot, "ledger.json");
+  const config = readRequiredJson<Config>(networkConfigPath(networkId), "network config");
+  assert(config.network_id === networkId, "NETWORK_ID_MISMATCH", `config network_id ${config.network_id} != --network-id ${networkId}`);
+  const ledgerPath = networkLedgerPath(networkId);
   const ledger = readRequiredJson<Ledger>(ledgerPath, "ledger");
   const isCycleLedger = ledger._schema_version === "0.4.0";
   // Frozen 0.3.0 ledgers accept no mutation; the read path (--dry-run) is unchanged.
@@ -783,15 +803,15 @@ const main = async (): Promise<void> => {
     if (openCycle !== null) {
       throw new DripCadenceError("UPDATE_CYCLE_OPEN", `cycle=${openCycle}`);
     }
+    const configHash = sha256(stableJsonForHash(config as never));
+    assert(ledger.config_hash === configHash, "CONFIG_HASH_MISMATCH", `${ledgerPath}: recorded ${ledger.config_hash ?? "<missing>"} != config ${configHash}`);
   }
-  const authorityPool = readRequiredJson<AuthorityPool>(resolveFromCwd(config.drip_cadence.approved_authority_pool_path), "approved authority pool");
-  const dilutorPool = readRequiredJson<DilutorPool>(resolveFromCwd(config.drip_cadence.approved_dilutor_pool_path), "approved dilutor pool");
-  const bannedDomainList = readRequiredJson<DomainList>(resolveFromCwd(config.drip_cadence.banned_outbound_domains_path), "banned-domain list");
-  const siteDomainList = readRequiredJson<SiteDomains>(resolveFromCwd(config.drip_cadence.site_domain_list_path), "site-domain list");
-  const bannedDomains = [...new Set([...bannedDomainList.domains, ...authorityPool.banned_domains].map((domain) => domain.toLowerCase()))];
-  const siblingDomains = [...new Set([...siteDomainList.domains, ...authorityPool.site_domains].map((entry) => entry.domain.toLowerCase()))];
-  validatePreflight(config, ledger, authorityPool, dilutorPool, bannedDomainList, siteDomainList, bannedDomains, siblingDomains);
-  const logPath = resolve(networkRoot, "drip-cadence.log.jsonl");
+  const authorityPool = readRequiredJson<AuthorityPool>(resolveRepoPathField(config.drip_cadence.approved_authority_pool_path), "approved authority pool");
+  const dilutorPool = readRequiredJson<DilutorPool>(resolveRepoPathField(config.drip_cadence.approved_dilutor_pool_path), "approved dilutor pool");
+  const bannedDomains = bannedOutboundDomains(config.drip_cadence.banned_outbound_domains);
+  const siblingDomains = ledgerSiblingDomains(ledger);
+  validatePreflight(config, ledger, authorityPool, dilutorPool, bannedDomains, siblingDomains);
+  const logPath = resolve(controlRoot, "drip-cadence.log.jsonl");
   const latestPersonaHashes = readLatestPersonaHashes(logPath);
 
   // D3 seeds folded titles and exact slugs from every readable sitemap in
@@ -834,6 +854,9 @@ const main = async (): Promise<void> => {
     }
     assert(existsSync(sitemapPath), "MISSING_INPUT", sitemapPath);
     const sitemap = opportunisticSitemap ?? readJson<Sitemap>(sitemapPath);
+    if (classification === "full") {
+      await assertPublishedPages(networkId, site.site_id, siteRoot, sitemap);
+    }
     triggerReasons.add(eligibility.triggerReason);
     prepared.push({ site, siteRoot, classification, persona, sitemap });
   }
@@ -863,7 +886,7 @@ const main = async (): Promise<void> => {
       const draftGroup = pageKind === "article"
         ? sitemap.pages.find((page) => page.page_kind === "topic_hub" && typeof page.group === "string" && page.group.length > 0)?.group ?? null
         : null;
-      const drafted = fullBundle(networkRoot, config, site, persona, pages, loadDripHistory(siteRoot), authorityPool, dilutorPool, bannedDomains, siblingDomains, startedAt, runId, pageKind, draftGroup, seenTitles, seenSlugs);
+      const drafted = fullBundle(cannedDir, config, site, persona, pages, loadDripHistory(siteRoot), authorityPool, dilutorPool, bannedDomains, siblingDomains, startedAt, runId, pageKind, draftGroup, seenTitles, seenSlugs);
       titlesDroppedDuplicate += drafted.titlesDropped;
       bundle = drafted.bundle;
     }

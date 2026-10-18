@@ -69,12 +69,11 @@
       10
     ],
     "dilutor_refresh_quarter_days": 90,
-    "page_inventory_freshness_threshold_days": 30,
     "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/chicago-hvac-2026-q2/approved-authority-pool.json",
     "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/chicago-hvac-2026-q2/approved-dilutor-pool.json",
-    "banned_outbound_domains_path": ".spec/workspaces/seo/satellite-network/chicago-hvac-2026-q2/banned-outbound-domains.json",
-    "site_domain_list_path": ".spec/workspaces/seo/satellite-network/chicago-hvac-2026-q2/site-domains.json",
-    "page_inventory_path_pattern": "seo/satellite-network/chicago-hvac-2026-q2/<site_id>/09-maintenance/page-inventory.json"
+    "banned_outbound_domains": [
+      "banned.example"
+    ]
   },
   "weaver_voice_seed_shape_version": "1.0.0",
   "niche_stopwords_override": [],

@@ -10,8 +10,8 @@ The foundation ships these artifacts:
 |---|---|
 | `schemas/satellite-network-config.schema.json` | Draft 2020-12 schema for operator-supplied network config (includes `entity_intake` for partner properties). |
 | `schemas/ledger.schema.json` | Draft 2020-12 schema for the per-network ledger. |
-| `schemas/page-inventory.schema.json` | Draft 2020-12 schema for per-site page inventories consumed by publish cadence. |
-| `schemas/site-domains.schema.json` | Draft 2020-12 schema for the per-network site-domain list used to exclude sibling satellite sites. |
+| `schemas/page-inventory.schema.json` | Draft 2020-12 schema for per-site page inventories. Publish cadence does not consume it. |
+| `schemas/site-domains.schema.json` | Draft 2020-12 schema for the per-network site-domain list. Publish cadence derives sibling domains from the ledger instead. |
 | `examples/satellite-network-config.example.json` | Valid 5-site Chicago HVAC 2026-Q2 network config. |
 | `examples/ledger.example.json` | Initial post-init ledger for the example config. |
 | `per-site-template/` | Read-only source template copied into each runtime site artifact folder by Leaf 17. |
@@ -142,7 +142,7 @@ Downstream leaves reference these stable `intent_id` strings. They do not embed 
 
 ## Drip Cadence Contract
 
-Leaf 15 reads `drip_cadence` from the network config. The block declares cadence caps, approved-pool paths, the banned-domain path, and the per-network site-domain list path. Each site's page set derives from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, and page bodies hash from `04-content/pages/<slug>.md`. The sibling-domain exclusion list validates against `schemas/site-domains.schema.json`.
+Leaf 15 reads `drip_cadence` from `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json`. The block declares cadence caps, approved-pool paths, and the `banned_outbound_domains` policy. Sibling exclusion derives from the site domains recorded in `ledger.json`. Each site's page set derives from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, checked against the site's deployed snapshot, and page bodies hash from `04-content/pages/<slug>.md`.
 
 Every ledger site carries:
 
