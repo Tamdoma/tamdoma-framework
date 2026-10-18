@@ -261,6 +261,7 @@ function leafRoleOf(leafPath, path, roles) {
   const declared = roles !== null ? roles.get(normalized) : undefined;
   if (declared) return declared;
   const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
+  if (leaf === 'url' && roles.get(normalized.replace(/\.url$/, '.media_path')) === 'asset') return 'asset';
   if (MEDIA_LEAF.test(leaf)) return 'asset';
   if (TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf)) return 'link';
   return 'copy';
@@ -609,7 +610,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
     if (!STRUCTURAL_SKIP.has(key)) entryLeafPaths(value, key, paths);
   }
   for (const { path: vocabPath, leafPath, value } of paths) {
-    if (typeof value !== 'string' || value.trim().length === 0) continue;
+    if (typeof value !== 'string') continue;
     if (!/\[\d+\]/.test(leafPath)) continue;
     const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
     const role = leafRoleOf(leafPath, vocabPath, roles);
@@ -617,7 +618,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
       // Media-named leaves check every value; other declared asset leaves
       // (slot, source) check only values that look like paths.
       const pathLike = /^\//.test(value.trim()) || /^\./.test(value.trim());
-      if ((MEDIA_LEAF.test(leaf) || pathLike) && !leafMediaResolves(value, assetRoot)) {
+      if ((MEDIA_LEAF.test(leaf) || leaf === 'url' || pathLike) && !leafMediaResolves(value, assetRoot)) {
         report(cons, 'unresolved-ref', leafPath + '=' + value);
       }
       continue;
