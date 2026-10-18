@@ -576,6 +576,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
       runtime: "emdash",
       emdash_placement: { mode: "smart" },
       emdash_alert_inbox: adminEmail,
+      ...(config.worker.emdash?.location === undefined ? {} : { emdash_location: config.worker.emdash.location }),
       ...(config.worker.liveness_routes === undefined ? {} : { liveness_routes: config.worker.liveness_routes }),
       ...(config.worker.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: config.worker.build_poll_budget_seconds }),
     },
@@ -648,72 +649,6 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const gateJson: LaunchJson = await readLaunchJson(launchJsonPath);
   gateJson.gate = { recordPath, openedAt: record.created_at };
   await writeLaunchJson(launchJsonPath, gateJson);
-<<<<<<< HEAD
-=======
-  const prepHandoffPath: string = path.join(handoffDir, PREP_HANDOFF_NAME);
-  const prepLogPath: string = path.join(evidenceDir, "prep.log");
-  const prepHandoff: PrepHandoff = {
-    $schema: "handoff-v1",
-    objective: "emdash launch prep",
-    inputs: {
-      deploy_action: "prep",
-      project_root: toRepoRelativePath(projectRoot),
-      project_config_path: toRepoRelativePath(deployConfigPath),
-      workspace: "emdash-launch",
-      account_label: config.account_label,
-      repo_owner: config.repo.owner,
-      repo_name: config.repo.name,
-      repo_id: config.repo.id,
-      worker_name: config.worker.name,
-      production_branch: config.worker.production_branch,
-      compatibility_date: config.worker.compatibility_date,
-      build_command: config.worker.build_command,
-      output_dir: config.worker.output_dir,
-      repo_subdirectory: config.worker.repo_subdirectory,
-      workers_dev_url: config.worker.workers_dev_url,
-      zone_id: config.worker.zone_id,
-      custom_domains: config.worker.custom_domains,
-      canonical_host: config.worker.canonical_host,
-      runtime: "emdash",
-      emdash_placement: { mode: "smart" },
-      emdash_alert_inbox: adminEmail,
-      ...(config.worker.emdash?.location === undefined ? {} : { emdash_location: config.worker.emdash.location }),
-      ...(config.worker.liveness_routes === undefined ? {} : { liveness_routes: config.worker.liveness_routes }),
-      ...(config.worker.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: config.worker.build_poll_budget_seconds }),
-    },
-    outputs: { log_path: toRepoRelativePath(prepLogPath) },
-  };
-  await writeFile(prepHandoffPath, JSON.stringify(prepHandoff, null, 2) + String.fromCharCode(10));
-  await deps.runPrep(toRepoRelativePath(prepHandoffPath));
-  const prepJson: LaunchJson = await readLaunchJson(launchJsonPath);
-  prepJson.prep = { handoffPath: prepHandoffPath, at: new Date().toISOString() };
-  await writeLaunchJson(launchJsonPath, prepJson);
-  const conversionRaw: string = await readFile(conversionReceiptPath, "utf8");
-  let conversionParsed: unknown = null;
-  try {
-    conversionParsed = JSON.parse(conversionRaw) as unknown;
-  } catch {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt is not valid JSON");
-  }
-  if (!isRecord(conversionParsed) || !Array.isArray(conversionParsed["written_paths"]) || (conversionParsed["written_paths"] as Array<unknown>).length === 0) {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt has no written_paths");
-  }
-  const writtenPaths: string[] = (conversionParsed["written_paths"] as Array<unknown>).filter((entry): entry is string => typeof entry === "string" && entry !== "");
-  if (writtenPaths.length === 0) {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt written_paths are empty");
-  }
-  const packageRel: unknown = conversionParsed["packagePath"];
-  if (typeof packageRel !== "string" || packageRel === "") {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt has no packagePath");
-  }
-  const packagePath: string = path.isAbsolute(packageRel) ? packageRel : path.resolve(projectRoot, packageRel);
-  const removedPathsRaw: unknown = conversionParsed["removed_paths"];
-  if (removedPathsRaw !== undefined && (!Array.isArray(removedPathsRaw) || (removedPathsRaw as Array<unknown>).some((entry) => typeof entry !== "string" || entry === ""))) {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "bringup:conversion-receipt receipt removed_paths must be an array of non-empty strings");
-  }
-  const removedPaths: string[] = Array.isArray(removedPathsRaw) ? (removedPathsRaw as Array<string>) : [];
-  const trackedRemovals: string[] = removedPaths.length === 0 ? [] : await listHeadFilesImpl({ project_root: projectRoot, files: removedPaths });
->>>>>>> ce330044b (feat(d1-location): launch boundary location hint)
   const commit: string = await commitExactFilesImpl({ project_root: projectRoot, files: writtenPaths.concat(trackedRemovals), message: COMMIT_MESSAGE, dry_run: false });
   const bringUpHandoffPath: string = path.join(handoffDir, BRING_UP_HANDOFF_NAME);
   const bringUpLogPath: string = path.join(evidenceDir, "bring-up.log");
