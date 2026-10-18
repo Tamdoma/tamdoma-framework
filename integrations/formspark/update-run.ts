@@ -237,6 +237,13 @@ export async function runUpdate(repoRoot: string, ctx: IntegrationContext): Prom
       const me = record(await client.get('/me'));
       problems.push(...scopeProblems(me));
       const workspaces = await client.listAll('/workspaces');
+      if (workspaceId !== entry.workspace_id) {
+        problems.push({
+          type: 'identity-mismatch',
+          key,
+          detail: `workspaceId: configured ${JSON.stringify(workspaceId)}, recorded ${JSON.stringify(entry.workspace_id)}`
+        });
+      }
       const visible = workspaces.map(record).find((workspace) => workspace.id === workspaceId);
       if (!visible) {
         problems.push({
