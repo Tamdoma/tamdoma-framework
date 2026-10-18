@@ -2313,11 +2313,14 @@ export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): s
   const failures: string[] = [];
   let gateCount: number = 0;
   for (const line of text.split('\n')) {
-    const m: RegExpExecArray | null = /^\|\s*([^|]+?)\s*\|\s*(-?\d+)\s*\|\s*((?:PASS|FAIL)[^|]*)\|\s*$/.exec(line);
-    if (m === null) continue;
+    const cells: string[] = line.split('|').slice(1, -1).map((cell: string): string => cell.trim());
+    const statusColumn: number = cells.findIndex((cell: string, index: number): boolean => index > 0 && /^(?:PASS|FAIL)\b/i.test(cell));
+    if (statusColumn === -1) continue;
     gateCount += 1;
-    if (Number(m[2]) !== 0 || m[3].trim().startsWith('FAIL')) {
-      failures.push(m[1].trim() + ': ' + m[3].trim());
+    const failedExit: boolean = cells.slice(1, statusColumn)
+      .some((cell: string): boolean => /^-?\d+$/.test(cell) && Number(cell) !== 0);
+    if (failedExit || /^FAIL\b/i.test(cells[statusColumn])) {
+      failures.push(cells[0] + ': ' + cells.slice(statusColumn).filter((cell: string): boolean => cell !== '').join(': '));
     }
   }
   if (gateCount === 0) failures.push('post-build gate table missing');
