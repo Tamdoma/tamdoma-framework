@@ -1523,14 +1523,17 @@ describe('landing recording: composition walk on recorded copy', () => {
     expect(prepReport.status).toBe('RESOLVED');
     const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', '_composition-plan.yaml'), 'utf8');
     const parsed = yaml.load(plan) as {
-      custom_pages?: { pages?: { slug: string; url: string }[] };
-      template_types?: { count?: number };
-      secondary_pages?: { pages?: string[] };
+      plan?: {
+        custom_pages?: { pages?: { slug: string; url: string }[] };
+        template_types?: { count?: number };
+        secondary_pages?: { pages?: string[] };
+      };
     };
-    const custom = parsed.custom_pages?.pages ?? [];
+    const body = parsed.plan ?? {};
+    const custom = body.custom_pages?.pages ?? [];
     expect(custom).toEqual([{ slug: 'landing-page', url: '/offer-a', content_file: 'landing-page.md' }]);
-    expect(parsed.template_types?.count ?? 0).toBe(0);
-    expect((parsed.secondary_pages?.pages ?? []).sort()).toEqual(['disclaimer', 'privacy-policy']);
+    expect(body.template_types?.count ?? 0).toBe(0);
+    expect((body.secondary_pages?.pages ?? []).sort()).toEqual(['disclaimer', 'privacy-policy']);
   });
 
   test('the composed page is custom/landing-page.json on the offer route', () => {
