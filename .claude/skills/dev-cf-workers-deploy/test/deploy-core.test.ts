@@ -11207,3 +11207,40 @@ test("go_live media failure leaves completion unset and writes only failure evid
   expect(error.error_code).toBe("MEDIA_RANGE_FAILED");
   expect(validateWithSchema(deployErrorSchema, error)).toBe(true);
 });
+
+test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%s rejects drifted static media kit bytes before deployment", async (phase: "bring_up" | "bring_up_head" | "review_deploy" | "go_live") => {
+  const fixture: Fixture = await createFixture(`media-kit-drift-${phase}`);
+  if (phase === "bring_up" || phase === "bring_up_head") {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    const entry: string = path.join(fixture.projectRoot, "media-worker.mjs");
+    const kitBytes: Buffer = await readFile(entry);
+    await writeFile(entry, "export default {};\n");
+    if (phase === "bring_up_head") {
+      await commitFixtureProject(fixture, "drifted media entry");
+      await writeFile(entry, kitBytes);
+    }
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  } else if (phase === "review_deploy") {
+    await prepareReviewDeployFixture(fixture);
+    await commitFixtureProject(fixture, "site");
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      commitExactFiles: async (input) => {
+        const entry: string = path.join(fixture.projectRoot, "media-worker.mjs");
+        const kitBytes: Buffer = await readFile(entry);
+        await writeFile(entry, "export default {};\n");
+        const commit: string = await commitExactFiles(input);
+        await writeFile(entry, kitBytes);
+        return commit;
+      },
+      pushProductionBranch: async () => { throw new Error("deployment reached before media head guard"); },
+    })).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  } else {
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await writeFile(path.join(fixture.projectRoot, "media-worker.mjs"), "export default {};\n");
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    })).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  }
+});
