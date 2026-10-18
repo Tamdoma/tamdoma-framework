@@ -31,6 +31,33 @@ function testConsumer(root: string): BlueprintConsumer {
   };
 }
 
+test('declaration sensor reads accepted checker problems from the active workspace', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-declare-'));
+  const bc: BlueprintConsumer = testConsumer(root);
+  const state: string = path.join(root, '.spec/workspaces/website/orchestrator/.hook-state.json');
+  const obligation: string = '/.spec/workspaces/website/deliverables/development/offers.yaml';
+  try {
+    fs.mkdirSync(path.dirname(state), { recursive: true });
+    fs.writeFileSync(state, JSON.stringify({ triage_problems: {
+      '1de92510d8ee973d': {
+        kind: 'checker',
+        location: 'checker:deliverable-verification:9477a9605dfd2e5a',
+        dispatch: '.temp/f3-handoffs/real-site-repeat-empty-declare.json',
+        obligation,
+        answer: 'good enough',
+      },
+    } }));
+    expect(runner.declareSensorProblems(bc, 'real-site-repeat-empty')).toEqual([obligation]);
+    expect(runner.declareSensorProblems(bc, 'real-site-form-marker')).toEqual([]);
+    fs.writeFileSync(state, JSON.stringify({ triage_problems: {} }));
+    expect(runner.declareSensorProblems(bc, 'real-site-repeat-empty')).toEqual([]);
+    fs.rmSync(state);
+    expect(runner.declareSensorProblems(bc, 'real-site-repeat-empty')).not.toEqual([]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('finalize gate evidence rejects the real three-column failure table and missing evidence', () => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gates-'));
   const bc: BlueprintConsumer = testConsumer(root);

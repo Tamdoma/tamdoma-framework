@@ -2275,7 +2275,7 @@ function readBackChecks(assertions: RealAssert[], readBack: unknown): void {
 // Declared-output sensor surface: the deliverable-verification hook records
 // triage problems per dispatch. A declare leg whose forms.yaml output went
 // unwritten leaves a checker problem naming the dispatch and the obligation.
-function declareSensorProblems(bc: BlueprintConsumer, caseName: string): string[] {
+export function declareSensorProblems(bc: BlueprintConsumer, caseName: string): string[] {
   const stateRel = '.spec/orchestrator/.hook-state.json';
   if (!consumerExists(bc, stateRel)) return [];
   const state = JSON.parse(consumerRead(bc, stateRel)) as {
