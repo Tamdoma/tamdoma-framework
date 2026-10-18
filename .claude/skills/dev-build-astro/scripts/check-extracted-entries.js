@@ -253,7 +253,7 @@ function fieldRolesOf(section) {
 // 'asset' | 'link' | 'structure' | 'copy' (declared or undeclared copy).
 // Undeclared media/target leaf names classify by the checkBinding prop-name
 // rule so SectionImage fields and hrefs behave the same nested as top-level.
-const MEDIA_LEAF = /^(media_path|mediaPath|src|image|photo|poster|url)$/i;
+const MEDIA_LEAF = /^(media_path|mediaPath|src|image|photo|poster)$/i;
 const TARGET_LEAF = /href$/i;
 const ACTION_LEAF = /^action$/i;
 function leafRoleOf(leafPath, path, roles) {
@@ -613,7 +613,7 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
     if (!/\[\d+\]/.test(leafPath)) continue;
     const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
     const role = leafRoleOf(leafPath, vocabPath, roles);
-    if (role === 'asset' || MEDIA_LEAF.test(leaf)) {
+    if (role === 'asset' || MEDIA_LEAF.test(leaf) || /^\/(?:\.spec|public)\//.test(value.trim())) {
       // Media-named leaves check every value; other declared asset leaves
       // (slot, source) check only values that look like paths.
       const pathLike = /^\//.test(value.trim()) || /^\./.test(value.trim());
@@ -622,14 +622,14 @@ function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
       }
       continue;
     }
-    if (role === 'link' || TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf)) {
+    if (role === 'link' || TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf) ||
+        (roles.get(vocabPath) !== 'copy' && (/^[/.#]/.test(value.trim()) ||
+          EXTERNAL_SCHEME_RE.test(value.trim()) ||
+          /\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|pdf|ico)$/i.test(value.trim())))) {
       const verdict = leafTargetVerdict(value, routes);
       if (verdict === 'placeholder') report(cons, 'placeholder-target', leafPath + '=' + value);
       else if (verdict === 'bad') report(cons, 'unresolved-ref', leafPath + '=' + value);
       continue;
-    }
-    if (/^\//.test(value.trim()) && !leafMediaResolves(value, assetRoot)) {
-      report(cons, 'unresolved-ref', leafPath + '=' + value);
     }
   }
 }
