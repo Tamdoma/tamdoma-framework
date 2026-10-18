@@ -15,7 +15,7 @@ import {
   readOfflineWorkers,
   type NetFixture,
 } from "./_helpers/network-fixture";
-import { setOfflineControls } from "./offline-cloudflare";
+import { setOfflineControls, type OfflineControls } from "./offline-cloudflare";
 
 const clearKill = (fixture: NetFixture) =>
   setOfflineControls(fixture.offline, { liveness: {}, kill_parent_after: null });
@@ -142,9 +142,10 @@ test("redeploy deploys only the open-cycle site via tagged versions; peers byte-
   expect(uploads).toHaveLength(1);
   expect(activates).toHaveLength(1);
   expect(uploads[0].detail).toContain("--tag");
-  expect(activates[0].detail).toContain("@100%");
   const workers = await readOfflineWorkers(fixture.offline);
   const site1 = workers.find((worker) => worker.name === fixture.workerName("site-1"));
+  // The activated spec carries the version id the upload answer printed.
+  expect(activates[0].detail).toContain((site1?.versions.at(-1)?.id ?? "missing") + "@100%");
   expect(site1?.versions.at(-1)?.tag).not.toBeNull();
   expect(site1?.deployments.at(-1)?.version_id).toBe(site1?.versions.at(-1)?.id);
   // Peers: no deploy touch, remote state identical.
@@ -193,6 +194,9 @@ test("kill after versions deploy reconciles the receipt with no second upload or
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
   expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  // Reconcile reads the active deployment and the attempt tag back.
+  expect(await wranglerCalls(fixture, /^deployments status /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions view /)).toHaveLength(1);
   const ledger = await fixture.readLedger();
   expect(deployEntriesFor(ledger, "site-1", "completed")).toHaveLength(2);
   expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
@@ -515,4 +519,91 @@ test("skip-liveness halt rerun performs liveness without the flag and re-halts w
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
   const ledger = await fixture.readLedger();
   expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
+});
+
+test("pending first deployment whose Worker was never created reconciles through the recorded 10007 answer", async () => {
+  const fixture = await setupNetwork("pending-never-created", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: null,
+  });
+  // Real 4.54.0 answers deployments status on a missing Worker with code
+  // 10007; readActiveDeployment must treat it as absent, not as a failure.
+  const status = await Bun.spawn({
+    cmd: ["wrangler", "deployments", "status", "--name", fixture.workerName("site-1"), "--json"],
+    env: { ...process.env, PATH: fixture.offline.bin_dir + ":" + process.env.PATH },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const statusStderr = await new Response(status.stderr).text();
+  await status.exited;
+  expect(statusStderr).toContain("[code: 10007]");
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  // Reset reconciliation left a failed entry, then the fresh deploy completed.
+  const ledger = await fixture.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "failed").at(-1)?.error).toBe("DEPLOY_PENDING_RECONCILIATION");
+  expect(deployEntriesFor(ledger, "site-1", "completed")).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions /)).toHaveLength(0);
+});
+
+test("a deployments status failure that is not the absent-worker answer still halts", async () => {
+  const fixture = await setupNetwork("status-denied", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: null,
+  });
+  await setOfflineControls(fixture.offline, {
+    liveness: {},
+    kill_parent_after: null,
+    wrangler_answers: [
+      { argv: ["deployments", "status"], set: { exit_code: 1, stderr: "Authentication error [code: 9109]" } },
+    ],
+  } as OfflineControls);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  const output = run.stderr + run.stdout;
+  expect(output).toContain("NETWORK_INCOMPLETE");
+  expect(output).toContain("WRANGLER_PROJECT_FAILED");
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+  const deployError = JSON.parse(
+    await readFile(path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_error.json"), "utf8"),
+  ) as { error_code: string; wrangler_invocations: { args: string[]; stderr: string }[] };
+  expect(deployError.error_code).toBe("WRANGLER_PROJECT_FAILED");
+  expect(deployError.wrangler_invocations.some((invocation) => invocation.args[0] === "deployments")).toBe(true);
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(0);
+});
+
+test("a changed recorded versions deploy exit code halts and pending holds the uploaded version id", async () => {
+  const fixture = await setupNetwork("deploy-exit-break", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ]);
+  await setOfflineControls(fixture.offline, {
+    liveness: {},
+    kill_parent_after: null,
+    wrangler_answers: [{ argv: ["versions", "deploy"], set: { exit_code: 1 } }],
+  } as OfflineControls);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  const output = run.stderr + run.stdout;
+  expect(output).toContain("WRANGLER_DEPLOY_FAILED");
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  const pending = JSON.parse(await readFile(pendingPath(fixture, "site-1"), "utf8")) as DeployPending;
+  const workers = await readOfflineWorkers(fixture.offline);
+  const uploaded = workers.find((worker) => worker.name === fixture.workerName("site-1"))?.versions.at(-1);
+  expect(pending.uploaded_version_id).toBe(uploaded?.id);
+  expect(pending.uploaded_version_id).not.toBeNull();
 });
