@@ -1069,7 +1069,7 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   // deployments readback need the script name, config.worker.name.
   const scriptName: string = config.worker.name;
   const workerTag: string = record.plan.workerTag;
-  const siteUrl: string = config.worker.workers_dev_url;
+  const siteUrl: string = record.plan.baseUrl;
   const deployed = await deployPlaceholder({
     projectRoot: input.projectRoot ?? "",
     workerName: scriptName,
