@@ -139,6 +139,12 @@ function closeRefusals(enteredAt: number, records: Array<{ key: string; record: 
 }
 
 describe('close branch', () => {
+  test('A-F3: a current unit receipt covers a gate after an older entry receipt', () => {
+    recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT - 1, {}, undefined, { entered_at: ENTERED_AT - 10, unit_ids: ['u1'] });
+    recordGateRun(SKILL, 'g-run', PHASE, ENTERED_AT + 1, {}, undefined, { entered_at: ENTERED_AT, unit_ids: ['u2'] });
+    expect(closeRefusals(ENTERED_AT)).toEqual([]);
+  });
+
   test('open problem refuses; accepted admits; fix and void refuse', () => {
     const open = seedChecker('g1', 'f1');
     expect(pendingRefusals(readHookState(), PHASE, { enteredAt: ENTERED_AT }).join(';')).toContain('f1');
@@ -232,9 +238,10 @@ describe('close branch', () => {
     });
     expect(closeRefusals(ENTERED_AT).join(';')).toContain('exec-problem-1');
 
-    // Rerun overwrote the window without failure: the break is superseded.
+    // Rerun finished on the window without failure: the break is superseded.
     mutateHookStateStrict((state) => {
       delete state.skill_dispatches!['h/d1.json'].failure_evidence;
+      state.skill_dispatches!['h/d1.json'].completed_at = 2;
     });
     expect(closeRefusals(ENTERED_AT).join(';')).not.toContain('exec-problem-1');
   });

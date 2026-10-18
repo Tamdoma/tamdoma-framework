@@ -16,11 +16,15 @@ When a step ends with problems, report every problem. One item per problem, each
 
 Unproven harmlessness means recommending `fix`. Never compress problems away: every observed problem is listed.
 
+A finished rerun of the same gate for the same work (same skill, gate, phase and unit set) retires its earlier findings: they leave the active set and stay readable in triage state and the retired-signals log as history, on pass or fail. A finding that cannot be attributed to a unit set stays live until an unscoped run retires it.
+
 ## The operator decides per problem
 
 Only the operator's per-problem answer creates acceptance: `good enough` accepts one problem, `fix` routes it to the normal repair or rerun path. Batched replies map onto the listed problems; an ambiguous reply leaves the unmatched problems open. Never record acceptance without an operator answer.
 
 Accepted residue is its own terminal outcome, scoped to the named obligations, the artifact revision, and the accepting operator. It never impersonates `Coverage: complete` and never skips unrelated gates. An accepted checker complaint is recorded as operator-accepted, never as passed. Skipped required checks run against the accepted revision before close. Acceptance is never recorded as retirement.
+
+In a blueprint phase with a known entry time, an acceptance without an entry stamp does not excuse a finding.
 
 ## Hard breaks are reported, never offered
 

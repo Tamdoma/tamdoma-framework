@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'bun:test';
-import { clearEffortFailure, clearGateFindings, readHookState, resetState, resolveVerificationGate, setEffortFailure, setPendingVerificationGate } from '../infrastructure/hook-state';
+import { clearEffortFailure, readHookState, recordGateRun, resetState, resolveVerificationGate, setEffortFailure, setPendingVerificationGate } from '../infrastructure/hook-state';
 import { buildTriageProblems, effortProblemId, recordAnswer, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { EffortFailure } from '../infrastructure/hook-state';
 import { reconcileBlocked } from '../scripts/effort-evidence-reconcile';
@@ -17,8 +17,10 @@ test('B-F3: a passing rerun removes a checker retained after acceptance', (): vo
   setPendingVerificationGate({ skill: 's', gateId: 'g', finding_id: 'f', phase: 'build', script: 's.ts', output: 'out' });
   recordAnswer(problems[0].problem_id, 'good enough', 'good enough', 'ivan', { phase: 'build', enteredAt: 100 });
   resolveVerificationGate('g::f');
-  clearGateFindings('s', 'g');
-  expect(readHookState().triage_problems?.[problems[0].problem_id]).toBeUndefined();
+  recordGateRun('s', 'g', 'build');
+  // The finished rerun retires the problem in place: it stays readable in
+  // state, drops out of the active set, and its acceptance is moot.
+  expect(readHookState().triage_problems?.[problems[0].problem_id]?.retired_at).toBeDefined();
   expect(readHookState().residue_acceptances?.[problems[0].problem_id]).toBeUndefined();
 });
 

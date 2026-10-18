@@ -487,7 +487,9 @@ test('deliverable verification remains deferred until after verification gates i
 test('deliverable verification is guarded by !verificationGatesFailed', () => {
   const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
-  expect(content.includes('if (logPath && failureEvidence === null) {'), 'Core verification/progression dispatch must be guarded by the failure flags').toBe(true);
+  // The completion leg runs when no failure evidence was recorded or every
+  // produced finding is already accepted-current (gateExcused arm).
+  expect(content.includes('if (logPath && (failureEvidence === null || gateExcused)) {'), 'Core verification/progression dispatch must be guarded by the failure flags or an excused gate run').toBe(true);
 });
 
 test('shared-promotion failure blocks advancement in posttool-core.ts', () => {
@@ -555,13 +557,13 @@ test('runVerificationGates outer catch sets pending gate (fail-closed)', () => {
   const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
-  // The catch block should set a pending gate and return true
+  // The catch block should set a pending gate and return failed (fail-closed)
   const catchBlock = content.indexOf("gateId: 'runner-error'");
   expect(catchBlock > 0, 'Outer catch should set pending gate with runner-error gateId').toBe(true);
 
-  // Verify the catch returns true (fail-closed)
-  const returnTrueAfterCatch = content.indexOf('return true;', catchBlock);
-  expect(returnTrueAfterCatch > 0 && returnTrueAfterCatch - catchBlock < 500, 'Outer catch must return true (fail-closed)').toBe(true);
+  // Verify the catch returns the failed result (fail-closed)
+  const returnTrueAfterCatch = content.indexOf('return { failed: true, produced };', catchBlock);
+  expect(returnTrueAfterCatch > 0 && returnTrueAfterCatch - catchBlock < 500, 'Outer catch must return failed (fail-closed)').toBe(true);
 });
 
 test('skill-completion.ts supports evidence gate type', () => {

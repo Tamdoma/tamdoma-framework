@@ -182,7 +182,10 @@ test('accepted failure lets A proceed', () => {
   const problemId = Object.keys(readHookState().triage_problems ?? {})[0];
   // The file stays missing: the recheck re-saves the same record id and the
   // recorded acceptance survives the merge, so A proceeds on acceptance alone.
-  recordAnswer(problemId, 'good enough', 'accepted', 'operator', { phase: PHASE, enteredAt: null });
+  // The acceptance stamps the live phase entry: an entry-less stamp is void
+  // under a blueprint entry.
+  const enteredMatch = /phase_entered_at: (\d+)/.exec(fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator/state.md'), 'utf8'));
+  recordAnswer(problemId, 'good enough', 'accepted', 'operator', { phase: PHASE, enteredAt: Number(enteredMatch![1]) });
 
   const result = runPrompt('A');
 

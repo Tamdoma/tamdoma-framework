@@ -919,7 +919,9 @@ test('decide refuses live triage problems for the phase (leftover, checker, hard
   const checker = seedTriageProblem({ kind: 'checker', problem_id: checkerProblemId('gate-x', 'f-1', 'units'), location: 'checker:gate-x:f-1', obligation: 'units' });
 
   setHookField((s) => {
-    s.hard_breaks = { 'hb-1': { boundary: 'execution', category: 'dispatch-failure', detail: 'broke', phase: 'units', dispatch: fail.key, recorded_at: Date.now() } };
+    // Stamp after both records so a same-millisecond read can never make
+    // the proven record look newer than the break.
+    s.hard_breaks = { 'hb-1': { boundary: 'execution', category: 'dispatch-failure', detail: 'broke', phase: 'units', dispatch: fail.key, recorded_at: Date.now() + 10 } };
   });
   const hb = seedTriageProblem({ kind: 'hard-break', evidence_revision: 'hb-1', dispatch: fail.key, acceptable: false });
 
@@ -1604,6 +1606,35 @@ test('accept: failed manifest record closes after acceptance without a supersedi
   expect(close.status).toBe('advanced');
   expect(close.to).toBe('review');
   expect(readState().phase).toBe('review');
+});
+
+test('B-F3: retired findings and replaced breaks do not veto an accepted replacement at close', () => {
+  for (const history of ['retired-checker', 'replaced-break'] as const) {
+    resetAll();
+    blueprintState('test-adv-basic', 'a1', 0);
+    const failed = seedRecord('test-pa-worker', 'a1', 'test-adv-basic', { record: { failure_evidence: 'verification gate failed: g1' } });
+    if (history === 'retired-checker') {
+      seedTriageProblem({ kind: 'checker', phase: 'a1', dispatch: failed.key, location: 'checker:g1:old', retired_at: Date.now() });
+    } else {
+      const { writeHardBreakFact, hardBreakProblem, applyTriageProblems } = require('../infrastructure/hook-state-core');
+      mutateHookStateStrict((state: any) => {
+        const fact = { category: 'execution-failure', detail: 'old run broke', phase: 'a1', dispatch: failed.key };
+        const key: string = writeHardBreakFact(state, 'execution', fact);
+        applyTriageProblems(state, [hardBreakProblem('execution', fact, key)]);
+        state.hard_breaks[key].recorded_at = state.skill_dispatches[failed.key].opened_at;
+      });
+    }
+    const current = seedTriageProblem({ kind: 'checker', phase: 'a1', dispatch: failed.key, location: 'checker:g1:new' });
+    acceptProblem(current.problem_id, 'a1');
+    if (history === 'replaced-break') {
+      expect(runDecide({ from: 'a1' }).status).toBe('refused');
+      mutateHookStateStrict((state: any) => {
+        state.skill_dispatches[failed.key].opened_at += 10;
+        state.skill_dispatches[failed.key].completed_at += 20;
+      });
+    }
+    expect(runDecide({ from: 'a1' }).status).toBe('advanced');
+  }
 });
 
 test('accept: failed plain-phase record closes after acceptance', () => {

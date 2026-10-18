@@ -17,7 +17,7 @@
 import * as fs from 'fs';
 import { mutateHookStateStrict, readHookState, verificationGateKey } from '../../hooks/infrastructure/hook-state-core';
 import type { HookStateData, TriageAnswer, TriageProblem } from '../../hooks/infrastructure/hook-state-core';
-import { applyAnswerToState, readTriageProblems } from '../../hooks/infrastructure/residue-triage';
+import { applyAnswerToState, problemBlocking, readResidueFreshness, readTriageProblems } from '../../hooks/infrastructure/residue-triage';
 import { readEffectivePhaseSnapshot } from '../../hooks/infrastructure/phase-actor';
 
 const USAGE = 'usage: record-residue-acceptance.ts --report <triage-report.json> --answers <operator-answers.txt> [--operator <id>] [--entered-at <ms>]';
@@ -88,7 +88,12 @@ function findingKeyFor(problem: TriageProblem): string | null {
 function main(): void {
   const argv = process.argv.slice(2);
   if (argv.includes('--print-report')) {
-    process.stdout.write(JSON.stringify(readTriageProblems(), null, 2) + '\n');
+    // The active report lists only blocking problems: accepted, retired and
+    // replaced entries stay in state as history but leave the report.
+    const state = readHookState();
+    const fresh = readResidueFreshness();
+    const blocking = readTriageProblems().filter((problem) => problemBlocking(state, problem, fresh));
+    process.stdout.write(JSON.stringify(blocking, null, 2) + '\n');
     return;
   }
   const flag = (name: string): string | null => {

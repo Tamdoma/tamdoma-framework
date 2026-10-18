@@ -71,7 +71,7 @@ const rule: Rule = {
 
     const pendingIds = new Set(findings.map(([, finding]) => checkerProblemId(finding.gateId, finding.finding_id, finding.phase)));
     const unmatchedProblems = Object.values(state.triage_problems ?? {}).filter((problem) => {
-      if (problem.kind !== 'checker' || pendingIds.has(problem.problem_id)) return false;
+      if (problem.kind !== 'checker' || problem.retired_at !== undefined || pendingIds.has(problem.problem_id)) return false;
       const disposition = residueDisposition(state, problem.problem_id, fresh);
       return !(disposition.status === 'accepted' && disposition.current) && !isGateRerun(problem.skill, problem.phase);
     });
