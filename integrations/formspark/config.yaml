@@ -10,6 +10,7 @@ profiles:
 commands:
   - doctor
   - provision
+  - update
 
 settings:
   base_url: https://api.formspark.io/public/v1
