@@ -2074,7 +2074,10 @@ realCase('declare-offer-update', async (root) => {
         offer_slug: 'offer-a',
       },
       deliverableDirRel: '/' + deliverablesRel,
-      objective: 'Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; always write forms.yaml. offer_slug is bound: replace the bound offer\'s form_entries in offers.yaml with the written form_key values, leaving every other offer untouched.',
+      // The objective names the route and its inputs only — the offers.yaml
+      // update instruction lives in the subroutine doc, so the deliberate
+      // break of Step 3 is observable as a red bound-offer-updated assert.
+      objective: 'Run finalize/forms-declaration for the collected form_entries in the finalize log; offer_slug is bound to offer-a.',
     });
 
     check(assertions, 'declare-ran', declare.launchError === null, declare.launchError ?? undefined);
