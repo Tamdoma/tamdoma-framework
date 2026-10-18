@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import {
   buildInventory,
   createRedirectInventory,
-  parseCsv,
   resolveCrawlSiteRoot,
 } from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
+import { parseCsv } from "../../test-audit-technical-seo/scripts/lib/parse-csv";
 import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
 import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-redirects/scripts/propose-map";
 import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
@@ -15,6 +16,8 @@ import { validateCoverageReport, verifyRedirectContinuity, type VerifyInputs } f
 
 const skillRoot = path.resolve(import.meta.dir, "..");
 const inventorySchema = path.resolve(skillRoot, "../test-audit-technical-seo/schemas/existing-url-inventory.schema.json");
+const SD_CONTROLLED_CSV = path.resolve(import.meta.dir, "../../../../integrations/tests/fixtures/seo-spider/sd-controlled/internal_all.csv");
+const SD_CONTROLLED_ORIGIN = "http://localhost:18765";
 
 let passed = 0;
 let failed = 0;
@@ -35,9 +38,9 @@ const testAsync = (name: string, run: () => Promise<void>): void => {
   asyncTests.push({ name, run });
 };
 
-const assert = (condition: boolean, message: string): void => {
+function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
-};
+}
 
 const expectThrow = (run: () => void, text: string): void => {
   let message = "";
@@ -349,6 +352,42 @@ test("origin mismatch and missing declared Wrangler config fail closed", () => {
   cleanup(fixture);
 });
 
+const writeCrawl = (root: string, csv: string | Buffer, site = SD_CONTROLLED_ORIGIN): void => {
+  const crawlRoot = path.join(root, "crawls", "2026-10-13");
+  const rawRoot = path.join(crawlRoot, "raw");
+  fs.mkdirSync(rawRoot, { recursive: true });
+  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-10-13" });
+  writeJson(path.join(crawlRoot, "manifest.json"), { site, crawl_end: "2026-10-13T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), csv);
+};
+
+type InventoryReport = Awaited<ReturnType<typeof createRedirectInventory>>;
+
+const runInventory = async (root: string): Promise<InventoryReport> =>
+  createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, "out", "inventory.json"), schemaPath: inventorySchema }, {
+    runCrawl: async () => {},
+    resolveSiteRoot: () => root,
+  });
+
+const failureMessage = async (root: string): Promise<string> =>
+  runInventory(root).then(
+    () => "",
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  );
+
+const quoteField = (value: string): string => `"${value.replace(/"/g, '""')}"`;
+
+const synthRows = (csvText: string, rows: Array<Record<string, string>>): string => {
+  const header = parseCsv(csvText)[0];
+  const rendered = rows.map((row) => header.map((name) => quoteField(row[name] ?? "")).join(","));
+  return `${csvText}${csvText.endsWith("\n") ? "" : "\n"}${rendered.join("\n")}\n`;
+};
+
+const MINIMAL_HEADER = "Address,Content Type,Status Code,Canonical Link Element 1";
+const minimalCsv = (rows: string[]): string => `${MINIMAL_HEADER}\n${rows.join("\n")}\n`;
+const minimalRow = (address: string, contentType: string, canonical = ""): string =>
+  [address, contentType, "200", canonical].map(quoteField).join(",");
+
 test("CSV parser preserves quoted commas and escaped quotes", () => {
   const rows = parseCsv('Address,Title\r\n"https://example.com/a,b","A ""quoted"" title"\r\n');
   assert(rows[1][0] === "https://example.com/a,b", "quoted comma should remain in one field");
@@ -362,7 +401,7 @@ test("SEO Spider inventory requires latest, manifest, raw export and keeps only 
   fs.mkdirSync(rawRoot, { recursive: true });
   writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
   writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
-  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code,Canonical Link Element 1\nhttps://example.com/,200,https://example.com/\nhttps://example.com/missing,404,\n", "utf8");
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/,text/html,200,https://example.com/\nhttps://example.com/missing,text/html,404,\n", "utf8");
   const inventory = buildInventory(root, inventorySchema);
   assert(inventory.entries.length === 1 && inventory.entries[0].source === "/", "inventory should contain only crawled 200 URL");
   assert(inventory.crawl_timestamp === "2026-01-01T00-10-00Z", "inventory should retain crawl timestamp");
@@ -370,7 +409,7 @@ test("SEO Spider inventory requires latest, manifest, raw export and keeps only 
   assert(inventory.entries[0].normalized_path === "/", "inventory should retain normalized path");
   assert(inventory.entries[0].final_status === 200, "inventory should retain final status");
   assert(inventory.entries[0].final_canonical_url === "https://example.com/", "inventory should retain final canonical URL");
-  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code,Canonical Link Element 1\nhttps://other.example/,200,\n", "utf8");
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://other.example/,text/html,200,\n", "utf8");
   expectThrow(() => buildInventory(root, inventorySchema), "outside the manifest origin");
   fs.rmSync(path.join(root, "latest.json"));
   expectThrow(() => buildInventory(root, inventorySchema), "Latest crawl pointer is missing");
@@ -385,7 +424,7 @@ test("query-bearing crawl URLs retain provenance and emit path-only rules", () =
   fs.mkdirSync(rawRoot, { recursive: true });
   writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
   writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
-  fs.writeFileSync(exportPath, "Address,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,200,https://example.com/old?campaign=spring\n", "utf8");
+  fs.writeFileSync(exportPath, "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,text/html,200,https://example.com/old?campaign=spring\n", "utf8");
   const inventory = buildInventory(root, inventorySchema);
   assert(inventory.entries[0].original_url === "https://example.com/old?campaign=spring", "inventory should retain the full original URL");
   assert(inventory.entries[0].source === "/old", "inventory source should omit the query string");
@@ -397,8 +436,8 @@ test("query-bearing crawl URLs retain provenance and emit path-only rules", () =
     entries: [{ source: inventory.entries[0].source, disposition: "redirect", target: "/new?from=legacy" }],
   });
   assert(rendered.content === "/old /new?from=legacy 301\n/old/ /new?from=legacy 301\n", "emitter should use path-only sources while preserving target queries");
-  fs.writeFileSync(exportPath, "Address,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,200,\nhttps://example.com/old?campaign=summer,200,\n", "utf8");
-  expectThrow(() => buildInventory(root, inventorySchema), "duplicate normalized 200 sources");
+  fs.writeFileSync(exportPath, "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,text/html,200,\nhttps://example.com/old?campaign=summer,text/html,200,\n", "utf8");
+  expectThrow(() => buildInventory(root, inventorySchema), "distinct query variants");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -410,14 +449,14 @@ testAsync("redirect inventory invokes the old-origin crawl and uses its URL-slug
   fs.mkdirSync(rawRoot, { recursive: true });
   writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
   writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://legacy.example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
-  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code,Canonical Link Element 1\nhttps://legacy.example.com/,200,\n", "utf8");
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://legacy.example.com/,text/html,200,\n", "utf8");
   const invoked: string[] = [];
-  const inventory = await createRedirectInventory({ targetUrl: "https://legacy.example.com", outputPath, schemaPath: inventorySchema }, {
+  const report = await createRedirectInventory({ targetUrl: "https://legacy.example.com", outputPath, schemaPath: inventorySchema }, {
     runCrawl: async (targetUrl) => { invoked.push(targetUrl); },
     resolveSiteRoot: () => root,
   });
   assert(invoked.join() === "https://legacy.example.com", "inventory should invoke the crawler with the authoritative old origin");
-  assert(inventory.origin === "https://legacy.example.com", "inventory should project the crawled old origin");
+  assert(report.inventory.origin === "https://legacy.example.com", "inventory should project the crawled old origin");
   assert(fs.existsSync(outputPath), "inventory should be written after a successful crawl");
   assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) === "legacy-example-com", "crawl root should use the integration's URL slug");
   assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) !== "new-project", "project slug must not select the crawl root");
@@ -449,6 +488,158 @@ testAsync("redirect inventory fails closed when the crawl output is incomplete",
     "Latest crawl pointer is missing",
   );
   assert(!fs.existsSync(outputPath), "incomplete crawl artifacts must not produce an inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("recorded real crawl projects six HTML entries with balanced summary", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-recording-"));
+  const csvBytes = fs.readFileSync(SD_CONTROLLED_CSV);
+  writeCrawl(root, csvBytes);
+  const report = await runInventory(root);
+  const { inventory, summary } = report;
+  assert(inventory.origin === SD_CONTROLLED_ORIGIN, `origin should match the recorded crawl, got ${inventory.origin}`);
+  assert(inventory.entries.length === 6, `recorded crawl should yield six HTML entries, got ${inventory.entries.length}`);
+  const cafe = inventory.entries.find((entry) => entry.normalized_path === "/caf%C3%A9");
+  assert(cafe !== undefined, "serialized /caf%C3%A9 path should be present");
+  assert(cafe.original_url === `${SD_CONTROLLED_ORIGIN}/caf%C3%A9`, `original_url should be URI-serialized, got ${cafe.original_url}`);
+  assert(cafe.final_canonical_url === `${SD_CONTROLLED_ORIGIN}/caf%C3%A9`, `canonical should be URI-serialized, got ${cafe.final_canonical_url}`);
+  const query = inventory.entries.find((entry) => entry.normalized_path === "/about");
+  assert(query !== undefined && query.original_url === `${SD_CONTROLLED_ORIGIN}/about?x=1&y=two`, "query URL should keep its query in original_url");
+  assert(summary.raw_rows === 6 && summary.emitted_entries === 6 && summary.coalesced_rows === 0, "recorded crawl summary counts should match six emitted entries");
+  const excludedTotal =
+    Object.values(summary.excluded.status).reduce((sum, count) => sum + count, 0) +
+    Object.values(summary.excluded["media-type"]).reduce((sum, count) => sum + count, 0) +
+    summary.excluded.hashbang;
+  assert(summary.raw_rows === excludedTotal + summary.coalesced_rows + summary.emitted_entries, "summary counts should balance");
+  assert(summary.hashbang_urls.length === 0, "recorded crawl has no hashbang rows");
+  const outputPath = path.join(root, "out", "inventory.json");
+  assert(fs.existsSync(outputPath), "inventory file should be written");
+  const written = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { entries: { normalized_path: string }[] };
+  assert(written.entries.length === 6, "written inventory should carry the six entries");
+  fs.writeFileSync(path.join(root, "decisions.yaml"), "version: 1.0.0\ndecisions: []\n", "utf8");
+  const decisionsPath = path.join(root, "decisions.json");
+  materializeMappingDecisions(path.join(root, "decisions.yaml"), decisionsPath);
+  const pagesRoot = path.join(root, "src", "pages");
+  fs.mkdirSync(pagesRoot, { recursive: true });
+  const proposal = buildProposedMap({ inventoryPath: outputPath, decisionsPath, pagesRoot });
+  assert(proposal.entries.length === 6, "proposal reader should accept the written inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("eligible projection excludes asset media types and keeps PDF rows", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-media-"));
+  const csv = synthRows(fs.readFileSync(SD_CONTROLLED_CSV, "utf8"), [
+    { Address: `${SD_CONTROLLED_ORIGIN}/assets/style.css?v=1`, "Content Type": "text/css", "Status Code": "200" },
+    { Address: `${SD_CONTROLLED_ORIGIN}/assets/style.css?v=2`, "Content Type": "text/css", "Status Code": "200" },
+    { Address: `${SD_CONTROLLED_ORIGIN}/font.woff2`, "Content Type": "", "Status Code": "200" },
+    { Address: `${SD_CONTROLLED_ORIGIN}/guide.pdf`, "Content Type": "application/pdf", "Status Code": "200" },
+    { Address: `${SD_CONTROLLED_ORIGIN}/gone`, "Content Type": "text/html", "Status Code": "404" },
+  ]);
+  writeCrawl(root, csv);
+  const { inventory, summary } = await runInventory(root);
+  assert(inventory.entries.length === 7, `asset rows must not collide or enter; expected 7 entries, got ${inventory.entries.length}`);
+  assert(inventory.entries.some((entry) => entry.normalized_path === "/guide.pdf"), "PDF row should be kept");
+  assert(summary.raw_rows === 11, "synthetic rows should count in raw_rows");
+  assert(summary.emitted_entries === 7, "emitted count should reflect eligible rows only");
+  assert(summary.excluded["media-type"]["text/css"] === 2, "both css variants count under text/css");
+  assert(summary.excluded["media-type"][""] === 1, "blank media type counts under the blank group");
+  assert(summary.excluded.status["404"] === 1, "non-200 row counts under status");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("missing Content Type column fails naming file and headings", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-columns-"));
+  writeCrawl(root, minimalCsv([minimalRow(`${SD_CONTROLLED_ORIGIN}/`, "text/html")]).replace(",Content Type", "").replace('"text/html",', ""));
+  const message = await failureMessage(root);
+  assert(message.includes("internal_all.csv"), `failure should name the file, got ${JSON.stringify(message)}`);
+  assert(message.includes("Status Code"), `failure should list headings, got ${JSON.stringify(message)}`);
+  assert(!fs.existsSync(path.join(root, "out", "inventory.json")), "failed projection must not write an inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("anchor rows coalesce to the fragment-free path and blank canonical falls back fragment-free", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-anchor-"));
+  writeCrawl(root, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page#top`, "text/html"),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page`, "text/html"),
+  ]));
+  const { inventory, summary } = await runInventory(root);
+  assert(inventory.entries.length === 1, `anchor sibling should coalesce, got ${inventory.entries.length}`);
+  assert(inventory.entries[0].normalized_path === "/page", "coalesced path should be fragment-free");
+  assert(inventory.entries[0].original_url === `${SD_CONTROLLED_ORIGIN}/page`, "fragment-free row should supply original_url");
+  assert(inventory.entries[0].final_canonical_url === `${SD_CONTROLLED_ORIGIN}/page`, "blank canonical should fall back fragment-free");
+  assert(summary.coalesced_rows === 1 && summary.emitted_entries === 1 && summary.raw_rows === 2, "coalesced row should count");
+  const alone = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-anchor-alone-"));
+  writeCrawl(alone, minimalCsv([minimalRow(`${SD_CONTROLLED_ORIGIN}/page#top`, "text/html")]));
+  const lone = await runInventory(alone);
+  assert(lone.inventory.entries.length === 1 && lone.inventory.entries[0].normalized_path === "/page", "anchor-only row should yield its fragment-free path");
+  assert(lone.inventory.entries[0].original_url === `${SD_CONTROLLED_ORIGIN}/page#top`, "anchor row keeps the crawled URL as original_url");
+  assert(lone.inventory.entries[0].final_canonical_url === `${SD_CONTROLLED_ORIGIN}/page`, "blank canonical should resolve fragment-free");
+  fs.rmSync(root, { recursive: true, force: true });
+  fs.rmSync(alone, { recursive: true, force: true });
+});
+
+testAsync("anchor rows with disagreeing canonicals fail listing every original URL", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-canonical-"));
+  writeCrawl(root, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page#top`, "text/html", `${SD_CONTROLLED_ORIGIN}/other`),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page`, "text/html", `${SD_CONTROLLED_ORIGIN}/page`),
+  ]));
+  const message = await failureMessage(root);
+  assert(message.includes(`${SD_CONTROLLED_ORIGIN}/page#top`) && message.includes(`"${SD_CONTROLLED_ORIGIN}/page"`), `failure should name the path and both raw URLs, got ${JSON.stringify(message)}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("hashbang rows are excluded and listed while the bare path stays", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-hashbang-"));
+  writeCrawl(root, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/store`, "text/html"),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/store#!/~/cart`, "text/html"),
+  ]));
+  const { inventory, summary } = await runInventory(root);
+  assert(inventory.entries.length === 1 && inventory.entries[0].normalized_path === "/store", "bare /store path should survive hashbang exclusion");
+  assert(summary.excluded.hashbang === 1, "hashbang row counts under hashbang");
+  assert(summary.hashbang_urls.join(",") === `${SD_CONTROLLED_ORIGIN}/store#!/~/cart`, "hashbang URL should be listed raw");
+  assert(summary.emitted_entries === 1 && summary.raw_rows === 2, "counts should balance across the hashbang exclusion");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("distinct HTML and PDF query variants on one path fail naming path and URLs", async () => {
+  const html = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-html-variants-"));
+  writeCrawl(html, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page?a=1`, "text/html"),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/page?a=2`, "text/html"),
+  ]));
+  const htmlMessage = await failureMessage(html);
+  assert(htmlMessage.includes("/page") && htmlMessage.includes("?a=1") && htmlMessage.includes("?a=2"), `HTML variants failure should name path and URLs, got ${JSON.stringify(htmlMessage)}`);
+  const pdf = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-pdf-variants-"));
+  writeCrawl(pdf, minimalCsv([
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/doc.pdf?v=1`, "application/pdf"),
+    minimalRow(`${SD_CONTROLLED_ORIGIN}/doc.pdf?v=2`, "application/pdf"),
+  ]));
+  const pdfMessage = await failureMessage(pdf);
+  assert(pdfMessage.includes("/doc.pdf") && pdfMessage.includes("?v=1") && pdfMessage.includes("?v=2"), `PDF variants failure should name path and URLs, got ${JSON.stringify(pdfMessage)}`);
+  fs.rmSync(html, { recursive: true, force: true });
+  fs.rmSync(pdf, { recursive: true, force: true });
+});
+
+test("coverage basis names eligible crawled HTML and PDF server paths", () => {
+  const fixture = createFixture();
+  const report = verifyRedirectContinuity(fixture.inputs);
+  assert(report.coverage_basis.surface.includes("eligible crawled HTML and PDF server paths"), `surface should name eligible crawled HTML and PDF server paths, got ${report.coverage_basis.surface}`);
+  cleanup(fixture);
+});
+
+test("CLI prints the classification summary", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-cli-"));
+  writeCrawl(root, fs.readFileSync(SD_CONTROLLED_CSV));
+  const outputPath = path.join(root, "out", "inventory.json");
+  const script = path.resolve(import.meta.dir, "../../test-audit-technical-seo/scripts/build-redirect-inventory.ts");
+  const run = spawnSync("bun", [script, "--target-url", SD_CONTROLLED_ORIGIN, "--crawl-root", path.join(root, "crawls", "2026-10-13"), "--output", outputPath], { encoding: "utf8", timeout: 60_000 });
+  assert(run.status === 0, `CLI should exit 0, got status ${String(run.status)} stderr ${run.stderr}`);
+  const line = JSON.parse(run.stdout.trim()) as { outputPath: string; summary: { raw_rows: number; emitted_entries: number; hashbang_urls: string[] } };
+  assert(line.outputPath === outputPath, "CLI line should report the output path");
+  assert(line.summary.raw_rows === 6 && line.summary.emitted_entries === 6, "CLI summary should classify the recorded rows");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
