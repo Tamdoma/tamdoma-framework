@@ -26,6 +26,7 @@ const {
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { getSkillByName, getSkillContract, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 const { listAvailableBlueprints } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
+const { ReceivingContractError, resolveSubroutinePath } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 
 const SYNTHETIC_WORKSPACE = '__workspace-producer-consumer__';
 const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
@@ -576,5 +577,23 @@ test('live: every shipped blueprint resolves and the walk scan reports its class
 
 afterAll(() => {
   cleanupFixture();
+});
+
+test('live: walk receiving contracts preserve absent manifests and reject missing receiving files', () => {
+  removeSyntheticFixture();
+  const result: ReturnType<typeof scanLiveProducerConsumerBindings> = scanLiveProducerConsumerBindings();
+  const batchPhases: string[] = ['mockups', 'composition-maps'];
+  expect(result.classes.filter((entry) => entry.blueprint === 'landing-pages/advertising-landing-page'
+    && batchPhases.includes(entry.phase))).toEqual([]);
+
+  const entry: string = getSkillByName('write-draft-landing-copy')!.routes!.prep[0];
+  const receivingPath: string = resolveSubroutinePath('write-draft-landing-copy', entry);
+  const contents: string = fs.readFileSync(receivingPath, 'utf8');
+  fs.unlinkSync(receivingPath);
+  try {
+    expect(() => scanLiveProducerConsumerBindings()).toThrow(ReceivingContractError);
+  } finally {
+    fs.writeFileSync(receivingPath, contents, 'utf8');
+  }
 });
 
