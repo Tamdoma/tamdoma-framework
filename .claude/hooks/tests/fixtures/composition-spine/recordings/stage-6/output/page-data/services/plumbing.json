@@ -76,12 +76,15 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      { "heading": "Ready When You Are" }
-    ],
-    "headline": "Schedule Plumbing Service",
+    "headline": "Ready When You Are",
     "body": "Call today for same-week plumbing appointments in Harrison.",
     "ctaText": "Book a plumber",
-    "ctaHref": "/contact/"
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "heading": "Schedule Plumbing Service",
+        "content": "Call today for same-week plumbing appointments in Harrison."
+      }
+    ]
   }
 }
