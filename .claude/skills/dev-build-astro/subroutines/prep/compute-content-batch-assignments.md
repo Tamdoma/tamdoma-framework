@@ -26,7 +26,7 @@ inputs:
   variants:
     - when:
         blueprint:
-          - landing-pages/advertising-landing-page
+          - advertising-landing-page
       required:
         - key: landing_copy_path
           type: path
@@ -36,9 +36,9 @@ inputs:
           description: "Bound offer slug (join mode), resolved from blueprint_bindings on the landing blueprint. Batch outputs and reads scope to src/offers/<slug>/data/ and each batch carries output_dir."
     - when:
         blueprint:
-          - website/local-business-website
-          - website/ecommerce-website
-          - website/national-brand-website
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
       required:
         - key: writer_content_path
           type: path

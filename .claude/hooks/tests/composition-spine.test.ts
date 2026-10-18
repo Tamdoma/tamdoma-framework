@@ -48,6 +48,7 @@ import candidateBinding from '../../skills/design-create-compositions/scripts/li
 import actionCheck from '../../skills/design-create-compositions/scripts/lib/action-check.js';
 import distDir from '../../skills/dev-build-astro/scripts/lib/dist-dir.js';
 import { runCoverage } from '../../skills/_shared/libraries/render-paragraph-coverage/scripts/lib/coverage-core';
+import * as yaml from 'js-yaml';
 
 const { normalizeContentAuthority, consumerId } = contentAuthority as {
   normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };

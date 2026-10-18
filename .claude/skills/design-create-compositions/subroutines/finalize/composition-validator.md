@@ -26,7 +26,7 @@ inputs:
   variants:
     - when:
         blueprint:
-          - landing-pages/advertising-landing-page
+          - advertising-landing-page
       required:
         - key: landing_copy_path
           type: path
@@ -36,9 +36,9 @@ inputs:
           description: "Bound offer slug; known link routes are the base page /<offer_slug> and its legal pages"
     - when:
         blueprint:
-          - website/local-business-website
-          - website/ecommerce-website
-          - website/national-brand-website
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
       required:
         - key: ia_path
           type: path
@@ -73,8 +73,8 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `component_map` | object | Yes | Parsed `_component-map.json` |
 | `ia_path` | path | Yes on the website blueprints | Path to the IA architecture.md; its page table carries the pageType classifications |
 | `content_path` | string | Yes on the website blueprints | Writer deliverables root containing `manifest.yaml` and written page files |
-| `landing_copy_path` | path | Yes on `landing-pages/advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA page table and the writer manifest |
-| `offer_slug` | string | Yes on `landing-pages/advertising-landing-page` | Bound offer slug; known link routes are `/<offer_slug>` and its legal pages |
+| `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA page table and the writer manifest |
+| `offer_slug` | string | Yes on `advertising-landing-page` | Bound offer slug; known link routes are `/<offer_slug>` and its legal pages |
 | `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
 | `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
@@ -93,7 +93,7 @@ bun .claude/skills/_shared/scripts/family-membership.ts check --compositions <ou
 - `--writer-manifest` is `manifest.yaml` under `content_path`
 - `--secondary` is a file of one writer `unit_id` per line, built from `ia_path`'s page rows with `pageType: SECONDARY` (stage it under `output_path` if it does not already exist)
 
-On `blueprint: landing-pages/advertising-landing-page` the census and the SECONDARY list both come from the landing copy census, so the command takes no writer manifest and no secondary file:
+On `blueprint: advertising-landing-page` the census and the SECONDARY list both come from the landing copy census, so the command takes no writer manifest and no secondary file:
 
 ```
 bun .claude/skills/_shared/scripts/family-membership.ts check --compositions <output_path> --landing-census <landing_copy_path> --offer-slug <offer_slug>
@@ -321,7 +321,7 @@ Action position and presence follow the approved evidence — the composer never
 
 Run this gate for every non-SECONDARY page:
 
-1. Resolve the page's written file under `content_path` (on `landing-pages/advertising-landing-page`, under `landing_copy_path` as the census names it): template pages resolve their `pages[]` slug to the manifest `unit_id`; custom pages resolve their `page` route to the manifest `route`.
+1. Resolve the page's written file under `content_path` (on `advertising-landing-page`, under `landing_copy_path` as the census names it): template pages resolve their `pages[]` slug to the manifest `unit_id`; custom pages resolve their `page` route to the manifest `route`.
 2. Collect every `<!-- section: id -->` marker in the written file.
 3. Require each marker id to match a source declared on a composition section — a scalar `content_mapping`/`content_source` value or any entry in its list, with conditional sections counting as receiving. A `"props"` marker declares no sources and is implicitly satisfied.
 4. Require every declared writer source to resolve to a marker in the page's written file. A listed source with no matching marker -> `HALT: CONTENT_SOURCE_UNKNOWN: [page, source_id, section_order]`. Sources on conditional sections are exempt; conditional sections with no listed source present in the file are skipped only when all listed sources are absent — a partially present list -> `HALT: UNRESOLVED_CONTENT_SOURCE: [page, absent_source_id]`.
@@ -338,7 +338,7 @@ bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.j
 
 Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the content root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), `<component_root>` is the bound component root from the `component_root` input, and `<ia_path>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies). A `matched` map entry's `astroComponent` resolves under `<component_root>` — never the map's folder; entries whose `status` is not `matched` are never read, and a `matched` entry that is empty, names a directory or a missing file, or has no bound `--component-root` reports `props-unavailable` as `<component>:unreadable` instead of reading a file. `--mockup` binds the composition unit's approved mockup markup: read `mockup_path` from `manifest.yaml` under `output_path` on the unit whose `path` equals this composition's relative path, resolve it repo-rooted, and pass it; `null` or absent means omit the flag (template units always carry `null`), and the flag is valid only on single-page compositions.
 
-On `blueprint: landing-pages/advertising-landing-page` the known route set and the content sources come from the landing copy census, so the IA positional is `-` and the census is passed by flag:
+On `blueprint: advertising-landing-page` the known route set and the content sources come from the landing copy census, so the IA positional is `-` and the census is passed by flag:
 
 ```
 bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <landing_copy_path> <component_map> <output_path> - --landing-census <landing_copy_path> --offer-slug <offer_slug>

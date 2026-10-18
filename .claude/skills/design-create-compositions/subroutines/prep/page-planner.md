@@ -18,7 +18,7 @@ inputs:
   variants:
     - when:
         blueprint:
-          - landing-pages/advertising-landing-page
+          - advertising-landing-page
       required:
         - key: landing_copy_path
           type: path
@@ -28,9 +28,9 @@ inputs:
           description: "Bound offer slug; the landing base page route is /<offer_slug>"
     - when:
         blueprint:
-          - website/local-business-website
-          - website/ecommerce-website
-          - website/national-brand-website
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
       required:
         - key: ia_path
           type: path
@@ -62,9 +62,9 @@ Invoke during Step 3 of design-create-compositions (Round 1, sequential).
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `component_map` | path | Yes | Path to `_component-map.json` |
-| `offer_slug` | string | Yes on `landing-pages/advertising-landing-page` | Bound offer slug; the landing base page route is `/<offer_slug>` |
+| `offer_slug` | string | Yes on `advertising-landing-page` | Bound offer slug; the landing base page route is `/<offer_slug>` |
 | `mockup_path` | path | No | Approved HTML mockup file for CUSTOM pages |
-| `landing_copy_path` | path | Yes on `landing-pages/advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA and the writer manifest |
+| `landing_copy_path` | path | Yes on `advertising-landing-page` | Landing copy deliverable dir; its census replaces the IA and the writer manifest |
 | `ia_path` | path | Yes on the website blueprints | Path to IA deliverable |
 | `content_path` | path | Yes on the website blueprints | Path to content deliverables |
 
@@ -78,7 +78,7 @@ Read the IA deliverable and extract the complete page list with:
 - pageType column (CUSTOM, SECONDARY, or named template type)
 - Target keyword
 
-**Landing path (`blueprint: landing-pages/advertising-landing-page`):** there is no IA and no writer manifest. Read the census once with the shared reader and never re-derive its rules:
+**Landing path (`blueprint: advertising-landing-page`):** there is no IA and no writer manifest. Read the census once with the shared reader and never re-derive its rules:
 
 ```
 bun .claude/skills/_shared/scripts/read-landing-census.ts <landing_copy_path>
@@ -157,7 +157,7 @@ plan:
     categories: {heroes-banners: 3, content-blocks: 5, ...}
 ```
 
-**Landing path (`blueprint: landing-pages/advertising-landing-page`):** the plan carries one CUSTOM page, two SECONDARY pages, and no template types:
+**Landing path (`blueprint: advertising-landing-page`):** the plan carries one CUSTOM page, two SECONDARY pages, and no template types:
 
 ```yaml
 plan:
@@ -250,7 +250,7 @@ units:
 
 `content_files` is a list: the page's content file for `custom` units, the 2-3 sample pages for `template` units. Consumed by `build/page-composition` Step 1 for custom and `build/template-composition` Steps 1 and 3.5 for template. `members` is required on `template` units: the complete family member list from `template_types.types[].members`, one `{ unit_id, route, source_ref }` entry per member — `unit_id` is the writer `units[].unit_id`, `route` is the writer unit's `route`, `source_ref` is the writer unit's `path` (its content file). The composer worker reads every `members[].source_ref` on create and writes `pages[]` from it, so `members` must list every family member, not a sample; `content_files` stays the 2-3 shape samples. `members` is `null` on `custom` units — the create read contract requires the key on every unit. `component_map_path` is the repo-rooted `_component-map.json`. Consumed by `build/page-composition` Step 2 and `build/template-composition` Steps 3 and 3.5. `tokens_path` is the repo-rooted design-system `tokens.yaml`. Consumed by `build/page-composition` Step 4 and `build/template-composition` Step 3. `wireframe_path` is the template type's wireframe file, required for `template` units; `null` allowed for `custom` when wireframes are absent. Consumed by `build/page-composition` Step 3 and `build/template-composition` Step 1. `mockup_path` is `null` or the approved mockup file (`custom` only; `null` for `template`). When this run received the optional `mockup_path` input, set it on every `custom` unit (single-mockup runs cover one custom page; multi-mockup mapping is out of scope). Consumed by `build/page-composition` Step 6b. `design_evidence_path` is the `_component-library.html` beside `component_map`, or `null` when that file is absent; set the key on every unit either way. Consumed by `build/page-composition` Step 2 and `build/template-composition` Step 3 for approved component structure, shown props, and visual literals. `assignment_manifest_path` is the image-slot assignment manifest handoff consumed by `design-compose-batch` reads; set it to `null` on every unit — the assignment stage runs after this planner at the `composition-maps-impeccable-audit` step, so the manifest never exists at create time. Repair-mode units carry the emitted path instead (written by the audit's unit derivation, not this planner).
 
-**Landing path (`blueprint: landing-pages/advertising-landing-page`):** the manifest holds one `custom` unit and no template units:
+**Landing path (`blueprint: advertising-landing-page`):** the manifest holds one `custom` unit and no template units:
 
 ```yaml
 units:

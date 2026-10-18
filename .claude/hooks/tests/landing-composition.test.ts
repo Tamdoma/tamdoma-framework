@@ -60,7 +60,7 @@ resetRepoRootCache();
 const dependencyRegistry = loadSkillDependencies();
 
 const WS = 'landing-pages';
-const BLUEPRINT = 'landing-pages/advertising-landing-page';
+const BLUEPRINT = 'advertising-landing-page';
 const SKILL = 'design-create-compositions';
 const PROJECT = 'month-end-close-review';
 const DELIV = `/.spec/workspaces/${WS}/deliverables`;
@@ -94,7 +94,10 @@ function stageLandingInputs(): void {
 }
 
 function blueprintPhases(blueprint: string): ParsedPhase[] {
-  const phases = parseBlueprintPhases(blueprint);
+  // Workspace state stores the bare blueprint name (enter-blueprint writes
+  // it verbatim); parseBlueprintPhases resolves it through the workspace
+  // package, which needs the seeded state, so callers qualify explicitly.
+  const phases = parseBlueprintPhases(`landing-pages/${blueprint}`);
   if (phases === null) throw new Error(`blueprint ${blueprint} has no phases`);
   return phases;
 }
