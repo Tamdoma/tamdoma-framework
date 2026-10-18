@@ -10,6 +10,7 @@ import {
   TEMPERAMENTS,
   generatePersona,
   legacyBrandArchetypes,
+  personaSchemaValidator,
   siteTypeEligibility,
   type BlacklistCell,
   type BrandArchetype,
@@ -402,6 +403,30 @@ describe('arch-define-entity deterministic core', () => {
       expect(banned).toHaveLength(7);
       expect(signature.filter((phrase) => banned.includes(phrase))).toEqual([]);
     }
+  });
+
+  test('long_inputs_render_persona_beyond_former_caps', () => {
+    const niche = 'industrial-scale leak detection and subsurface pipeline repair for cold-climate commercial properties';
+    const geography = 'the greater metropolitan corridor between Duluth and the Twin Ports harbor district of northeastern Minnesota, extending along the north shore toward the inland lake communities and the older mining towns of the Iron Range';
+    const { persona } = runPersona('long-inputs', {
+      niche,
+      geography,
+      business_name_override: 'Fixture Persona Bounds Business'
+    });
+    expect(persona.tone_of_voice.length).toBeGreaterThan(200);
+    expect(persona.writing_instructions.length).toBeGreaterThan(400);
+  });
+
+  test('persona_schema_minlength_still_rejects_short_voice_fields', () => {
+    const { persona } = runPersona('min-length-base', { seed: 'min-length-base' });
+    const validate = personaSchemaValidator();
+    expect(validate(persona)).toBe(true);
+    const shortTone = { ...persona, tone_of_voice: 'a'.repeat(39) };
+    expect(validate(shortTone)).toBe(false);
+    expect(JSON.stringify(validate.errors)).toContain('tone_of_voice');
+    const shortInstructions = { ...persona, writing_instructions: 'w'.repeat(79) };
+    expect(validate(shortInstructions)).toBe(false);
+    expect(JSON.stringify(validate.errors)).toContain('writing_instructions');
   });
 
   test('trade_vocabulary_scanner_detects_tainted_phrase', () => {
