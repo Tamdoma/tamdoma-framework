@@ -104,4 +104,6 @@ Live replay of this route (fixture network, halt at pending `network-human-gate`
 bun .claude/workflow/scripts/run-satellite-live-replay.ts
 ```
 
+`--fixture-root <dir>` seeds a different case network (a fixture tree with `control/satellite-network-config.json` and `00-network/`); without it the plumbing fixture seeds as before.
+
 Evidence lands under `.temp/satellite-live-replay/<revision>/` (consumer tree, receipt.json, trap.log, sites.json, e2e traces). The run's E2E leg invokes `test:e2e:satellite-live-replay`, which serves each site dist plus STATUS.html headless and retains Playwright traces under `<evidence>/e2e`.

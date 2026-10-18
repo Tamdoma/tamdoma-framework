@@ -52,6 +52,7 @@ import {
 import {
   createReplayConsumer,
   seedFixtureNetwork,
+  researchFinalizeObjective,
   readTrapHits,
   DirtyWorktreeError,
   type ReplayConsumer,
@@ -123,6 +124,7 @@ const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const E2E_SCRIPT_NAME = 'test:e2e:satellite-live-replay';
 const RESEARCH_SKILL = 'arch-discover-providers';
+const RESEARCH_ROUTE = 'finalize';
 const RESEARCH_SCRIPTS = '.claude/skills/arch-discover-providers/scripts';
 const RECORDED_00_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network';
 const WRITE_BATCH_SKILL = 'write-satellite-batch';
@@ -137,7 +139,7 @@ const CONTENT_MANIFEST = '_content-manifest.yaml';
 const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
 
 const USAGE = [
-  'usage: run-satellite-live-replay.ts [--evidence-dir <dir>]',
+  'usage: run-satellite-live-replay.ts [--fixture-root <dir>] [--evidence-dir <dir>]',
   '       run-satellite-live-replay.ts --print-plan [--evidence-dir <dir>]',
   '       run-satellite-live-replay.ts trial --kind measured|probe [--revision <R>] [--case <id>|--case-file <path>]',
   '                                      [--limit-minutes <n>] [--evidence-dir <dir>]',
@@ -148,6 +150,10 @@ const USAGE = [
   'network-human-gate inside a disposable consumer built from HEAD, plants one',
   'faulted sentence in one depth-2 page, runs one repair round, invokes the',
   'consumer E2E, and writes <evidence>/receipt.json (label live).',
+  '',
+  '--fixture-root <dir> seeds the case network from that fixture tree',
+  '(control/satellite-network-config.json plus 00-network/ required);',
+  'default is the plumbing fixture-network.',
   '',
   'trial runs one claude -p orchestrator session over network-plan to',
   'content-verify in a consumer built from <R> (default HEAD) and restored from',
@@ -171,7 +177,7 @@ interface RoutedPhase {
 }
 const PHASES: RoutedPhase[] = [
   { name: 'foundation-init', kind: 'script', skill: 'arch-plan-satellite-network', describe: INIT_SCRIPT },
-  { name: 'network-research', kind: 'session', skill: RESEARCH_SKILL, describe: 'Skill session on a blueprint handoff (default route)' },
+  { name: 'network-research', kind: 'session', skill: RESEARCH_SKILL, describe: 'Skill session on a blueprint handoff (finalize route)' },
   { name: 'network-plan', kind: 'script', skill: 'arch-plan-satellite-network', describe: PLAN_SCRIPT },
   { name: 'content-prep', kind: 'session', skill: 'write-satellite-content', describe: 'Skill session on a blueprint handoff (prep route: script + chrome.json)' },
   { name: 'content-writing', kind: 'batch', skill: WRITE_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
@@ -1097,14 +1103,67 @@ function phaseEmitters(events: PhaseEvent[]): PhaseEmitters {
   return { emit, markFailed };
 }
 
+// The research handoff: route and objective come from the skill's declared
+// finalize route (readSkillRoute), so a route change lands in the session
+// with no driver edit.
+export interface ResearchHandoffDoc {
+  $schema: string;
+  id: string;
+  skill: string;
+  mode: string;
+  blueprint: string;
+  phase: string;
+  route: string;
+  objective: string;
+  session_run: { model: string; effort: string };
+  inputs: {
+    network_config_path: string;
+    output_path: string;
+    min_providers: number;
+    operator_ranking: unknown;
+  };
+  verified_inputs: string[];
+  outputs: { deliverable_dir: string; log_path: string };
+}
+
+export function buildResearchHandoff(consumerRoot: string, paths: ConsumerPaths, networkId: string): ResearchHandoffDoc {
+  const researchPin = readPinnedTier(consumerRoot, RESEARCH_SKILL);
+  return {
+    $schema: 'handoff-v1',
+    id: 'live-network-research-1',
+    skill: RESEARCH_SKILL,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: 'network-research',
+    // researchFinalizeObjective reads the declared route and throws when the
+    // skill declares no finalize route, so this key can only be valid here.
+    route: RESEARCH_ROUTE,
+    objective: researchFinalizeObjective(consumerRoot, networkId),
+    session_run: { model: researchPin.model, effort: researchPin.effort },
+    inputs: {
+      network_config_path: repoRel(consumerRoot, paths.configPath),
+      output_path: repoRel(consumerRoot, path.join(paths.artifactRoot, '00-network')),
+      // The recorded fixture set holds 8 Tucson providers; the script default
+      // is 12, so the replay pins the recorded size (print-plan already does).
+      min_providers: 8,
+      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
+    },
+    verified_inputs: ['network_config_path', 'output_path'],
+    outputs: {
+      deliverable_dir: repoRel(consumerRoot, path.join(paths.artifactRoot, '00-network')),
+      log_path: repoRel(consumerRoot, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-live-network-research.md')),
+    },
+  };
+}
+
 // Shared replay prefix (full replay and trial --record-snapshot): seed,
 // bootstrap, enter-blueprint, foundation-init plus advance, the real
 // network-research session, release the lease, and stop with network-plan
 // current and pending log reads cleared.
-async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], sessions: SessionRecord[]): Promise<{ networkId: string; paths: ConsumerPaths }> {
+async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], sessions: SessionRecord[], fixtureRoot?: string): Promise<{ networkId: string; paths: ConsumerPaths }> {
   applyConsumerEnv(consumer);
 
-  const { network_id: networkId } = await seedFixtureNetwork(consumer);
+  const { network_id: networkId } = await seedFixtureNetwork(consumer, undefined, { fixtureRoot });
   const paths = consumerPaths(consumer.root, networkId);
   bootstrapWorkspaceState(paths);
   enterBlueprint(consumer.root, networkId);
@@ -1124,30 +1183,7 @@ async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], s
   // network-research: real judgment session; posttool completion auto-advances.
   const researchPin = readPinnedTier(consumer.root, RESEARCH_SKILL);
   const researchHandoffAbs = path.join(paths.handoffDir, 'live-network-research-1.json');
-  const researchLogRel = repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-live-network-research.md'));
-  writeJson(researchHandoffAbs, {
-    $schema: 'handoff-v1',
-    id: 'live-network-research-1',
-    skill: RESEARCH_SKILL,
-    mode: 'blueprint',
-    blueprint: BLUEPRINT,
-    phase: 'network-research',
-    objective: 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize subroutines for network ' + networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.',
-    session_run: { model: researchPin.model, effort: researchPin.effort },
-    inputs: {
-      network_config_path: repoRel(consumer.root, paths.configPath),
-      output_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
-      // The recorded fixture set holds 8 Tucson providers; the script default
-      // is 12, so the replay pins the recorded size (print-plan already does).
-      min_providers: 8,
-      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
-    },
-    verified_inputs: ['network_config_path', 'output_path'],
-    outputs: {
-      deliverable_dir: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
-      log_path: researchLogRel,
-    },
-  });
+  writeJson(researchHandoffAbs, buildResearchHandoff(consumer.root, paths, networkId));
   try {
     const record = await launchChecked({
       consumer: consumer.root,
@@ -1172,12 +1208,12 @@ async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], s
   return { networkId, paths };
 }
 
-async function runReplay(evidenceDir: string): Promise<void> {
+async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<void> {
   const consumer = await createReplayConsumer(evidenceDir);
   const sessions: SessionRecord[] = [];
   const gates: GateRecord[] = [];
   const events: PhaseEvent[] = [];
-  const { networkId, paths } = await runReplayPrefix(consumer, events, sessions);
+  const { networkId, paths } = await runReplayPrefix(consumer, events, sessions, fixtureRoot);
   const { emit, markFailed } = phaseEmitters(events);
   const scriptPhase = (phase: RoutedPhase, argv: string[], to: string, runId: string): void => {
     const toolUseId = 'script:' + phase.name + ':' + runId;
@@ -1967,6 +2003,34 @@ async function runTrialCli(args: string[]): Promise<void> {
 // Entry
 // ---------------------------------------------------------------------------
 
+export interface ReplayArgs {
+  printPlan: boolean;
+  evidenceDir: string | null;
+  fixtureRoot: string | undefined;
+}
+
+// Full-run args. Unknown flags and flag values starting with '-' throw with
+// the USAGE text the caller prints; --fixture-root is refused with
+// --print-plan because plan printing rebuilds outputs from RECORDED_00_REL
+// and never honors a case root.
+export function parseReplayArgs(args: string[]): ReplayArgs {
+  const printPlan = args.includes('--print-plan');
+  const evidenceDir = argValue(args, '--evidence-dir');
+  const fixtureArg = argValue(args, '--fixture-root');
+  const known = ['--evidence-dir', '--print-plan', '--fixture-root'];
+  const takesValue = ['--evidence-dir', '--fixture-root'];
+  const unknown = args.filter((a, i) => a.startsWith('-') && !known.includes(a) && !takesValue.includes(args[i - 1] ?? ''));
+  if (unknown.length > 0) throw new Error('unknown flag(s): ' + unknown.join(' '));
+  if (printPlan && fixtureArg !== null) {
+    throw new Error('--print-plan builds from the recorded fixture and takes no --fixture-root');
+  }
+  return {
+    printPlan,
+    evidenceDir,
+    fixtureRoot: fixtureArg === null ? undefined : path.resolve(fixtureArg),
+  };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
@@ -1977,16 +2041,29 @@ async function main(): Promise<void> {
     await runTrialCli(args.slice(1));
     return;
   }
-  const printPlanFlag = args.includes('--print-plan');
-  const evidenceArg = argValue(args, '--evidence-dir');
-  const unknown = args.filter((a) => a.startsWith('-') && a !== '--evidence-dir' && a !== '--print-plan');
-  if (unknown.length > 0) fail('unknown flag(s): ' + unknown.join(' ') + '\n' + USAGE);
+  let parsed: ReplayArgs;
+  try {
+    parsed = parseReplayArgs(args);
+  } catch (error) {
+    fail((error as Error).message + '\n' + USAGE);
+  }
+
+  // A missing control config or 00-network in a named fixture root fails
+  // here, before any consumer is built or session runs, naming the path.
+  if (parsed.fixtureRoot !== undefined) {
+    const required = [
+      path.join(parsed.fixtureRoot, 'control', 'satellite-network-config.json'),
+      path.join(parsed.fixtureRoot, '00-network'),
+    ];
+    const missing = required.filter((rel) => !fs.existsSync(rel));
+    if (missing.length > 0) fail('--fixture-root is missing: ' + missing.join(' '));
+  }
 
   const head = runGit(['rev-parse', 'HEAD'], ROOT);
-  const evidenceDir = path.resolve(evidenceArg ?? path.join(ROOT, '.temp', 'satellite-live-replay', head));
+  const evidenceDir = path.resolve(parsed.evidenceDir ?? path.join(ROOT, '.temp', 'satellite-live-replay', head));
 
   try {
-    if (printPlanFlag) {
+    if (parsed.printPlan) {
       const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-live-replay-plan-'));
       const scratch = await createReplayConsumer(scratchDir);
       applyConsumerEnv(scratch);
@@ -1994,7 +2071,7 @@ async function main(): Promise<void> {
       printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
       return;
     }
-    await runReplay(evidenceDir);
+    await runReplay(evidenceDir, parsed.fixtureRoot);
   } catch (error) {
     if (error instanceof DirtyWorktreeError) {
       console.error('[run-satellite-live-replay] ' + error.message);

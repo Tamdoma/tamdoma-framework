@@ -43,10 +43,12 @@ import {
 import {
   createReplayConsumer,
   seedFixtureNetwork,
+  researchFinalizeObjective,
   readTrapHits,
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
+export { researchFinalizeObjective };
 import {
   installOfflineCloudflare,
   readOfflineCalls,
@@ -163,6 +165,7 @@ const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts'
 const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const RESEARCH_SKILL = 'arch-discover-providers';
+const RESEARCH_ROUTE = 'finalize';
 const CONTENT_GATE_SKILL = 'write-satellite-content';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
 const PURCHASE_SKILL = 'dev-cf-domain-purchase';
@@ -1195,6 +1198,44 @@ function runInit(ctx: ReplayCtx, paths: ConsumerPaths): void {
   runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init');
 }
 
+export interface SessionHandoffInput {
+  phaseName: string;
+  skill: string;
+  objective: string;
+  inputs: Record<string, unknown>;
+  verifiedInputs: string[];
+  outputs: Record<string, unknown>;
+  route?: string;
+}
+
+interface SessionPhaseInput extends SessionHandoffInput {
+  handoffId: string;
+  nextPhase: string | null;
+}
+
+// The handoff doc one session phase writes. route lands only when the input
+// names it, so other sessions keep resolving through the blueprint phase.
+export function sessionHandoffDoc(
+  consumerRoot: string,
+  handoffId: string,
+  input: SessionHandoffInput,
+): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: handoffId,
+    skill: input.skill,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: input.phaseName,
+    ...(input.route === undefined ? {} : { route: input.route }),
+    objective: input.objective,
+    session_run: readPinnedTier(consumerRoot, input.skill),
+    inputs: input.inputs,
+    verified_inputs: input.verifiedInputs,
+    outputs: input.outputs,
+  };
+}
+
 // One handoff-shaped session phase: write the handoff, launch the skill
 // session, and let the posttool completion advance the phase (checked
 // after). nextPhase null means the phase is the blueprint's last: it stays
@@ -1202,31 +1243,10 @@ function runInit(ctx: ReplayCtx, paths: ConsumerPaths): void {
 async function runSessionPhase(
   ctx: ReplayCtx,
   paths: ConsumerPaths,
-  input: {
-    phaseName: string;
-    skill: string;
-    handoffId: string;
-    objective: string;
-    inputs: Record<string, unknown>;
-    verifiedInputs: string[];
-    outputs: Record<string, unknown>;
-    nextPhase: string | null;
-  },
+  input: SessionPhaseInput,
 ): Promise<SessionRecord> {
   const handoffAbs = path.join(paths.handoffDir, input.handoffId + '.json');
-  writeJson(handoffAbs, {
-    $schema: 'handoff-v1',
-    id: input.handoffId,
-    skill: input.skill,
-    mode: 'blueprint',
-    blueprint: BLUEPRINT,
-    phase: input.phaseName,
-    objective: input.objective,
-    session_run: readPinnedTier(ctx.consumer.root, input.skill),
-    inputs: input.inputs,
-    verified_inputs: input.verifiedInputs,
-    outputs: input.outputs,
-  });
+  writeJson(handoffAbs, sessionHandoffDoc(ctx.consumer.root, input.handoffId, input));
   const record = await launchSkill(ctx, input.skill, path.relative(ctx.consumer.root, handoffAbs));
   releaseLease(ctx);
   const dispatch = record.dispatches.find((d) => d.skill === input.skill);
@@ -1269,7 +1289,8 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     phaseName: 'network-research',
     skill: RESEARCH_SKILL,
     handoffId: 'replay-network-research-1',
-    objective: 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize subroutines for network ' + ctx.networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.',
+    objective: researchFinalizeObjective(ctx.consumer.root, ctx.networkId),
+    route: RESEARCH_ROUTE,
     inputs: {
       network_config_path: repoRel(ctx.consumer.root, paths.configPath),
       output_path: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),

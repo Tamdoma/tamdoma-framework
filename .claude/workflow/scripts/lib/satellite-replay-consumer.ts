@@ -22,6 +22,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export interface ReplayConsumer {
@@ -229,6 +230,33 @@ export async function createReplayConsumer(
       sha256: sha256File(path.join(consumerRoot, rel)),
     })),
   };
+}
+
+// One declared route's subroutine list, read from the skill's own SKILL.md
+// inside the consumer (the skill's copy, never a driver-held list). Throws
+// when the skill file, frontmatter or route key is absent.
+export function readSkillRoute(consumerRoot: string, skill: string, route: string): string[] {
+  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
+  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for route read: ' + file);
+  const fm = extractFrontmatter(fs.readFileSync(file, 'utf8'));
+  if (fm === null || isFrontmatterError(fm)) throw new Error('SKILL.md has no parseable frontmatter: ' + file);
+  const routes = fm.routes;
+  if (typeof routes !== 'object' || routes === null || Array.isArray(routes)) {
+    throw new Error('skill ' + skill + ' declares no routes map: ' + file);
+  }
+  const entries = (routes as Record<string, unknown>)[route];
+  if (!Array.isArray(entries) || entries.some((entry) => typeof entry !== 'string')) {
+    throw new Error('skill ' + skill + ' declares no route ' + route + ': ' + file);
+  }
+  return entries as string[];
+}
+
+// The research-session objective for recorded-observation replays: the
+// subroutine list comes from readSkillRoute, so a changed finalize route
+// changes the text with no driver edit. Shared by both replay drivers.
+export function researchFinalizeObjective(consumerRoot: string, networkId: string): string {
+  const entries = readSkillRoute(consumerRoot, 'arch-discover-providers', 'finalize');
+  return 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize route arch-discover-providers declares (route "finalize") for network ' + networkId + ': run ' + entries.join(' then ') + ' with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.';
 }
 
 export async function seedFixtureNetwork(
