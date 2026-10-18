@@ -165,7 +165,7 @@ input_producers:
     producer_skill: arch-create-analytics-config
   landing_copy_path:
     description: Conversion copy using Joanna Wiebe's Copyhackers methodology
-    fallback_option: null
+    format: directory
     note: Includes VOC research, Rule of One, PAS formula, 7 Sweeps editing
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/
     prerequisite: wireframes_path
