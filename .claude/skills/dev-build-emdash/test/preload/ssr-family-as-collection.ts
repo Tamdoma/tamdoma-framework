@@ -4,8 +4,9 @@
 // for the same project directory.
 import { mock } from "bun:test";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const MODULE = path.resolve(HERE, "..", "..", "scripts", "lib", "route-families.ts");
 
 const real = await import(MODULE);

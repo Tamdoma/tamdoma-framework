@@ -3,9 +3,10 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const GATE = new URL("../../../dev-build-astro/scripts/verify-sitemap.js", import.meta.url).pathname;
-const PASS = new URL("./fixtures/sitemap-emdash/pass", import.meta.url).pathname;
+const GATE = fileURLToPath(new URL("../../../dev-build-astro/scripts/verify-sitemap.js", import.meta.url));
+const PASS = fileURLToPath(new URL("./fixtures/sitemap-emdash/pass", import.meta.url));
 
 function scratchCopy(): string {
   const dir = mkdtempSync(join(tmpdir(), "sitemap-emdash-"));

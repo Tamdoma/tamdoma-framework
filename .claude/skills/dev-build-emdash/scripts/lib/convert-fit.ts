@@ -36,8 +36,9 @@ import {
 } from "./convert-shared";
 import { CodedError, type CompositionSection, sectionRole } from "./offer-content";
 import { scanRouteFamilies, type RouteFamilyScan } from "./route-families";
+import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const SKILLS_DIR = path.resolve(HERE, "..", "..", "..");
 const KIT_DIR = path.join(SKILLS_DIR, "dev-build-astro", "kit");
 const KIT_EMDASH = path.join(KIT_DIR, "emdash");

@@ -22,9 +22,10 @@ import {
   publishRelease,
   snapshotInventory,
 } from "./fixture-harness";
+import { fileURLToPath } from "node:url";
 
 const NL = String.fromCharCode(10);
-const LIVE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
+const LIVE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
 const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "fe45d4f0798d447d30f6fa5098c018f02c595d56";
 const FORWARD_LINE = "Framework update complete. Every remaining step of this legacy skill is superseded; stop here.";

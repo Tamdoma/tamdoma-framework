@@ -70,8 +70,9 @@ import {
   type ServedPageProof,
 } from "./content-update";
 import { verifyContentFixReceipt, type ContentFixReceipt, type ContentFixReceiptItem } from "./verify-content-fix-receipt";
+import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const SCRIPT_DIR = HERE;
 const FIXTURE_NAME = "fixture";
 const POLL_TIMEOUT_MS = 180000;

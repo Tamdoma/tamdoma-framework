@@ -3,9 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from "node:url";
 
-const verifier: string = new URL('../../../dev-build-astro/scripts/verify-script-execution.js', import.meta.url).pathname;
-const wrapper: string = new URL('../../scripts/gate-script-execution.ts', import.meta.url).pathname;
+const verifier: string = fileURLToPath(new URL('../../../dev-build-astro/scripts/verify-script-execution.js', import.meta.url));
+const wrapper: string = fileURLToPath(new URL('../../scripts/gate-script-execution.ts', import.meta.url));
 
 test('script execution validates folders before no-analytics and live modes', () => {
   const project: string = mkdtempSync(join(tmpdir(), 'script-dist-binding-'));

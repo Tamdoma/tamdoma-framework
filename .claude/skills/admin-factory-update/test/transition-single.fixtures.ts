@@ -22,9 +22,10 @@ import {
   publishRelease,
   snapshotInventory,
 } from "./fixture-harness";
+import { fileURLToPath } from "node:url";
 
 const NL = String.fromCharCode(10);
-const LIVE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
+const LIVE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
 const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
 const CANONICAL_SSH = "git@github.com:Tamdoma/tamdoma-framework.git";

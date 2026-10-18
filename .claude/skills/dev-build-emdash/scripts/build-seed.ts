@@ -80,8 +80,9 @@ import { scanRouteFamilies } from "./lib/route-families";
 import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
 import { recordStep } from "./lib/step-record";
+import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const SKILL_DIR = path.resolve(HERE, "..");
 const KIT_EMDASH = path.join(SKILL_DIR, "..", "dev-build-astro", "kit", "emdash");
 const METADATA_BOUNDARY_PATH = path.join(SKILL_DIR, "..", "_shared", "constants", "metadata-boundary.json");

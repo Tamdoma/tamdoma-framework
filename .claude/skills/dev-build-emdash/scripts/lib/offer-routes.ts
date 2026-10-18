@@ -10,8 +10,9 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const KIT_EMDASH = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..", "..", "..", "dev-build-astro", "kit", "emdash");
+const KIT_EMDASH = path.join(path.dirname(fileURLToPath(new URL(import.meta.url))), "..", "..", "..", "dev-build-astro", "kit", "emdash");
 
 export type OfferRouteShape = "flat" | "index";
 

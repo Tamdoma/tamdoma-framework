@@ -12,15 +12,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { publishRelease } from "./release-publisher";
 import { GITIGNORE_MARKERS, SHARED_ROOT_PATHS } from "../scripts/root-files";
+import { fileURLToPath } from "node:url";
 
 export { publishRelease };
 
 const NL = String.fromCharCode(10);
 const NUL = String.fromCharCode(0);
 
-export const RUNNER_PATH = new URL("../scripts/run-factory-update.ts", import.meta.url).pathname;
-export const GENESIS_RUNNER_PATH = new URL("./run-with-genesis.ts", import.meta.url).pathname;
-export const WORKTREE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
+export const RUNNER_PATH = fileURLToPath(new URL("../scripts/run-factory-update.ts", import.meta.url));
+export const GENESIS_RUNNER_PATH = fileURLToPath(new URL("./run-with-genesis.ts", import.meta.url));
+export const WORKTREE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
 
 export const CANONICAL_URL = "https://github.com/Tamdoma/tamdoma-framework.git";
 export const PUSH_BLOCK = "no_push://tamdomasource";

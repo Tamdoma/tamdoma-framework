@@ -80,6 +80,7 @@ import type {
   UpgradeRecord,
 } from "./libraries/upgrade-plan";
 import upgradeRecordSchemaJson from "../data/upgrade-record.schema.json";
+import { fileURLToPath } from "node:url";
 
 class CodedError extends Error {
   readonly code: string;
@@ -767,7 +768,7 @@ const pinnedVersion = (pkg: UpgradePackageJson): string | null => {
 const playwrightPin = async (deps: UpgradeDeps): Promise<string> => {
   const reader = deps.readFile ?? ((p: string): Promise<string> => readFile(p, "utf8"));
   try {
-    const parsed: unknown = JSON.parse(await reader(new URL("../../../../package.json", import.meta.url).pathname));
+    const parsed: unknown = JSON.parse(await reader(fileURLToPath(new URL("../../../../package.json", import.meta.url))));
     if (isRecord(parsed) && isRecord(parsed["devDependencies"])) {
       const pin = parsed["devDependencies"]["@playwright/test"];
       if (typeof pin === "string" && pin !== "") return pin;
@@ -840,7 +841,7 @@ const runFreezeCheck = async (ctx: RunContext, phase: string): Promise<{ trace_p
   }
   await mkdir(evidenceDir, { recursive: true });
   const specTarget = path.join(evidenceDir, "freeze-check.spec.ts");
-  await cp(new URL("./freeze-check.spec.ts", import.meta.url).pathname, specTarget);
+  await cp(fileURLToPath(new URL("./freeze-check.spec.ts", import.meta.url)), specTarget);
   const result = await spawnOrThrow(
     ctx,
     ["bun", specTarget, "--base-url", ctx.baseUrl, "--evidence-dir", evidenceDir],
@@ -1089,7 +1090,7 @@ const goSequence = async (ctx: RunContext, recordPath: string, record: RecordFil
     return { ok: result.exit_code === 0 };
   });
   const runBackup = ctx.deps.runBackupSite ?? (async () => {
-    const script = new URL("../../admin-emdash-fleet/scripts/backup-site.ts", import.meta.url).pathname;
+    const script = fileURLToPath(new URL("../../admin-emdash-fleet/scripts/backup-site.ts", import.meta.url));
     const res = await spawnOrThrow(ctx, ["bun", script, "--workspace", ctx.args.workspace], "backup-site");
     const lastLine = res.stdout.trim().split("\n").pop() ?? "";
     const parsed = parseJsonSafe(lastLine);
@@ -1120,7 +1121,7 @@ const goSequence = async (ctx: RunContext, recordPath: string, record: RecordFil
   }
   record["unfreeze"] = await closeFreeze(ctx);
   const drill = ctx.deps.runRestoreDrill ?? (async (runId: string) => {
-    const script = new URL("../../admin-emdash-fleet/scripts/run-restore-drill.ts", import.meta.url).pathname;
+    const script = fileURLToPath(new URL("../../admin-emdash-fleet/scripts/run-restore-drill.ts", import.meta.url));
     const res = await spawnOrThrow(ctx, ["bun", script, "--workspace", ctx.args.workspace, "--run-id", runId], "restore-drill");
     const match = res.stdout.match(/evidence\s+(\S+restore-drill-\S+\.json)/);
     return { evidence_path: match?.[1] ?? "" };

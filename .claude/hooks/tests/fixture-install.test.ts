@@ -5,6 +5,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from '../../skills/_shared/libraries/fixture-install/index.mjs';
+import { fileURLToPath } from "node:url";
 
 interface FixtureRoot {
   root: string;
@@ -15,7 +16,7 @@ type CreateFixtureRoot = (sourceDir: string, options?: { installs?: string[] }) 
 
 const createRoot: CreateFixtureRoot = createFixtureRoot;
 
-const REPO_ROOT: string = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), '..', '..', '..');
+const REPO_ROOT: string = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '..', '..', '..');
 const INSTALL_TIMEOUT_MS: number = 120_000;
 
 const tempDirs: string[] = [];
@@ -95,7 +96,7 @@ describe('createFixtureRoot', () => {
     const script: string = path.join(tmpRoot, 'caller-throws.mjs');
     fs.writeFileSync(
       script,
-      `import { createFixtureRoot } from ${JSON.stringify(path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), '../../skills/_shared/libraries/fixture-install/index.mjs'))};\n` +
+      `import { createFixtureRoot } from ${JSON.stringify(path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), '../../skills/_shared/libraries/fixture-install/index.mjs'))};\n` +
         `const fx = createFixtureRoot(${JSON.stringify(src)});\n` +
         `console.log('ROOT=' + fx.root);\n` +
         `throw new Error('caller died before any hook was registered');\n`,
