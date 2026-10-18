@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "d07bdd63-fb56-4a5b-8e47-8de483bae42f",
+    "id": "7b1322e3-134a-46a9-b4ea-2b0c79bb7fd6",
     "mode": "blueprint",
     "skill": "test-verify",
     "inputs": {
@@ -16,7 +16,7 @@
     "blueprint": "advertising-landing-page",
     "phase": "copy-verify",
     "scope": "writing",
-    "objective": "Verify the written landing page copy covers every section of the prepared section sequence.",
+    "objective": "Verify the written landing page copy covers every section of the prepared section sequence, running both writing checks: verify/content-writing-coverage and verify/proper-noun-consistency.",
     "route": "writing"
   },
   "resolved_fields": [

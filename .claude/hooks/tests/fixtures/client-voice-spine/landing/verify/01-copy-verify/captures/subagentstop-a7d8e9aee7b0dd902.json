@@ -1,0 +1,18 @@
+{
+  "session_id": "3526d9a1-fb7e-4395-85b4-47098149d21f",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-3736bfc3-run-zemoCi-landing-writing-brief-jduLJL-verify-opus-5-5-medium-consumer/3526d9a1-fb7e-4395-85b4-47098149d21f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2ea5534c-92b6-4e2f-a4e4-44f2b7ad4790",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a7d8e9aee7b0dd902",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-3736bfc3-run-zemoCi-landing-writing-brief-jduLJL-verify-opus-5-5-medium-consumer/3526d9a1-fb7e-4395-85b4-47098149d21f/subagents/agent-a7d8e9aee7b0dd902.jsonl",
+  "last_assistant_message": "PASS\ncoverage_basis: scope=census; surface=all 9 required sections in prep/section-sequence.md, the 4 landing census files, and every person/credential/affiliation surface in landing-page.md and the prep packet; renditions=written landing deliverable markdown and evidence records\n- [landing-page.md] All 9 sections in the section sequence have real copy and no placeholders: Hero, Problem, Solution, Benefits, Mechanism, Proof, Form, FAQ, Final CTA.\n- [check-writing-pages.ts] The script returned `{\"findings\":[]}` with exit 0. All 4 required files exist.\n- [business/info.md:5-10, brand/approved-copy.md:3-11, customers/testimonials.md:5-6] Every name, credential and affiliation on the page traces to these records: Ledgerline, Priya Raman as owner and former restaurant controller, the 140 restaurants in 22 states, Toast/Square/Clover, and the two testimonial attributions. The prep and execution phases use the same set.\n- `brand/voice.md` does not exist, so that source was skipped.\n- `copy-verify` is not in `ROUTE_KINDS`, so I wrote only the log, with no findings.json or repairs.json. There were no findings, so the sanctions check had nothing to run on.\n\nLog: <consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-18-month-end-close-review-verify-copy-verify.md",
+  "background_tasks": [],
+  "session_crons": []
+}
