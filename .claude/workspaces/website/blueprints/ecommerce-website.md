@@ -610,7 +610,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 │   ├── departments/
 │   │   └── [dept-slug].md   # Department details (categories within)
 │   └── sample-products/
-│       └── [product-slug].md # Sample product data (price, specs, images)
+│       └── [product-slug].md # Sample product data (price, specs, images) plus the purchase_facts frontmatter block: sale_quantity, storage_handling, bundle_fulfilment, each { state: known, value, source } or { state: not_applicable, reason }
 ├── customers/
 │   ├── segments.md          # Target customer segments / buyer personas
 │   └── testimonials.md      # Customer reviews, social proof
@@ -655,6 +655,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - E-commerce model (B2C/DTC/Marketplace/B2B Commerce)
 - Product catalog overview (departments, categories, product count)
 - Sample product data (at least 2-3 products per department)
+- Purchase facts for every product the run authors or revises: `sale_quantity`, `storage_handling`, `bundle_fulfilment` in each product record's `purchase_facts` frontmatter. An absent fact is unknown, never `not_applicable`; a single item is a known quantity of one; shelf-stable does not prove no handling constraint
 - Target audience segments
 - Competitive landscape
 - Shipping and returns policies
@@ -1606,3 +1607,4 @@ This blueprint covers the e-commerce website workflow through deployment and ana
 11. **SEO validation includes e-commerce specifics** — Product schema validity, canonical variant handling, faceted navigation SEO, category pagination
 12. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, and optional go-live
 13. **Analytics apply is post-deployment** — Phase 6a creates real GTM/GA4 resources via API after the website is live. Requires OAuth credentials only for `decision: apply-elected`; `decision: declined` generates the GTM import without OAuth. The live URL is passed to the skill for GSC site verification. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
+14. **Product-record update for a finished store is source-first** — edit `business/products/<area>/<slug>.md` first, then run the selected-page rewrite (`rewrite_unit_ids` prep → `batch-lane.ts rewrite` → `sync`) for exactly the affected product pages. No backfill
