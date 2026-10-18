@@ -1897,6 +1897,7 @@ realCase('declare-missing-block', async (root) => {
     root,
     workspace: 'landing-pages',
     blueprint: 'landing-pages/advertising-landing-page',
+    bindings: { offer_slug: 'offer-z' },
   });
   plantCallLogShim(bc.consumer.root);
   try {
