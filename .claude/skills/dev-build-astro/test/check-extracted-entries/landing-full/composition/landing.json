@@ -1,0 +1,213 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-hero",
+      "content_source": "hero",
+      "shape": "hero",
+      "binding": {
+        "consumer_id": "hero",
+        "sources": [
+          "hero"
+        ],
+        "component": "comp-section-hero",
+        "shown": [
+          "heading",
+          "subheadline",
+          "body",
+          "ctaText"
+        ]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-problem",
+      "content_source": "problem",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "problem",
+        "sources": [
+          "problem"
+        ],
+        "component": "comp-section-problem",
+        "shown": [
+          "heading",
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 3,
+      "component": "comp-section-solution",
+      "content_source": "solution",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "solution",
+        "sources": [
+          "solution"
+        ],
+        "component": "comp-section-solution",
+        "shown": [
+          "heading",
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 4,
+      "component": "comp-section-benefits",
+      "content_source": "benefits",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "benefits",
+        "sources": [
+          "benefits"
+        ],
+        "component": "comp-section-benefits",
+        "shown": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    {
+      "order": 5,
+      "component": "comp-section-mechanism",
+      "content_source": "mechanism",
+      "shape": "process-steps",
+      "binding": {
+        "consumer_id": "mechanism",
+        "sources": [
+          "mechanism"
+        ],
+        "component": "comp-section-mechanism",
+        "shown": [
+          "heading",
+          "steps",
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 6,
+      "component": "comp-section-social",
+      "content_source": "social-proof",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "social-proof",
+        "sources": [
+          "social-proof"
+        ],
+        "component": "comp-section-social",
+        "shown": [
+          "heading",
+          "body"
+        ]
+      }
+    },
+    {
+      "order": 7,
+      "component": "comp-section-form",
+      "content_source": "form",
+      "shape": "cta",
+      "binding": {
+        "consumer_id": "form",
+        "sources": [
+          "form"
+        ],
+        "component": "comp-section-form",
+        "shown": [
+          "heading",
+          "body",
+          "submitText",
+          "consentLabel"
+        ]
+      }
+    },
+    {
+      "order": 8,
+      "component": "comp-section-faq",
+      "content_source": "objection-faq",
+      "shape": "faq",
+      "binding": {
+        "consumer_id": "objection-faq",
+        "sources": [
+          "objection-faq"
+        ],
+        "component": "comp-section-faq",
+        "shown": [
+          "heading",
+          "items"
+        ]
+      }
+    },
+    {
+      "order": 9,
+      "component": "comp-section-finalcta",
+      "content_source": "final-cta",
+      "shape": "cta",
+      "binding": {
+        "consumer_id": "final-cta",
+        "sources": [
+          "final-cta"
+        ],
+        "component": "comp-section-finalcta",
+        "shown": [
+          "heading",
+          "ctaText",
+          "ctaHref"
+        ]
+      }
+    },
+    {
+      "order": 10,
+      "component": "comp-section-gallery",
+      "content_source": "props",
+      "shape": "client-gallery",
+      "consumer": "gallery",
+      "binding": {
+        "consumer_id": "gallery",
+        "sources": [],
+        "component": "comp-section-gallery",
+        "shown": [
+          "images"
+        ]
+      }
+    },
+    {
+      "order": 11,
+      "component": "comp-section-footer",
+      "content_source": "footer-links",
+      "shape": "related-links",
+      "binding": {
+        "consumer_id": "footer-links",
+        "sources": [
+          "footer-links"
+        ],
+        "component": "comp-section-footer",
+        "shown": [
+          "links"
+        ]
+      }
+    },
+    {
+      "order": 12,
+      "component": "comp-section-notes",
+      "content_source": "notes",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "notes",
+        "sources": [
+          "notes"
+        ],
+        "component": "comp-section-notes",
+        "shown": [
+          "notes",
+          "bridge"
+        ]
+      }
+    }
+  ]
+}

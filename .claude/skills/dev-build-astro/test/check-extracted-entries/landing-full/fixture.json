@@ -1,0 +1,69 @@
+{
+  "description": "Synthetic reproduction of #288 on the real month-end-close-review writer copy (client-voice-spine landing/happy). All downstream artifacts (composition, map, data, secondaries set) are synthetic; writer markdown is a verbatim copy of the recorded deliverable plus section markers, a METADATA boundary and planted notes/bridge copy.",
+  "composition": "composition",
+  "component_map": "deliverables/design/components/landing/_component-map.json",
+  "secondary": "secondary.txt",
+  "component_root": ".",
+  "runs": [
+    {
+      "data": "data",
+      "log": "log.md",
+      "expectStatus": "pass"
+    },
+    {
+      "data": "data-drop-note",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "unbound-unit problem#paragraph-6"
+      ],
+      "expectCount": 1
+    },
+    {
+      "data": "data-broken-route",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "unresolved-ref"
+      ],
+      "expectCount": 2
+    },
+    {
+      "data": "data-blank-label",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "blank-shown consentLabel"
+      ],
+      "expectCount": 1
+    },
+    {
+      "data": "data-bad-props",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "props-misfit ctaHref",
+        "unresolved-ref ctaHref="
+      ],
+      "expectCount": 2
+    },
+    {
+      "data": "data-missing-media",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "unresolved-ref"
+      ],
+      "expectCount": 1
+    },
+    {
+      "data": "data-missing-secondary",
+      "log": "log.md",
+      "expectStatus": "fail",
+      "expectIncludes": [
+        "missing-unit"
+      ],
+      "expectCount": 1
+    }
+  ]
+}

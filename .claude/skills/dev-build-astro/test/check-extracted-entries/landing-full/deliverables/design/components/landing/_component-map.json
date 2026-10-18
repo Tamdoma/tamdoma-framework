@@ -1,0 +1,52 @@
+{
+  "components": {
+    "comp-section-hero": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-hero.astro"
+    },
+    "comp-section-problem": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-problem.astro"
+    },
+    "comp-section-solution": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-solution.astro"
+    },
+    "comp-section-benefits": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-benefits.astro"
+    },
+    "comp-section-mechanism": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-mechanism.astro"
+    },
+    "comp-section-social": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-social.astro"
+    },
+    "comp-section-form": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-form.astro"
+    },
+    "comp-section-faq": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-faq.astro"
+    },
+    "comp-section-finalcta": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-finalcta.astro"
+    },
+    "comp-section-gallery": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-gallery.astro"
+    },
+    "comp-section-footer": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-footer.astro"
+    },
+    "comp-section-notes": {
+      "status": "matched",
+      "astroComponent": "src/components/comp-section-notes.astro"
+    }
+  }
+}
