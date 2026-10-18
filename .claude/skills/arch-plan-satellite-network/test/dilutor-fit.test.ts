@@ -96,7 +96,7 @@ async function allEligibleJudgments(): Promise<FitJudgments> {
 
 async function seedFitted(judgments?: FitJudgments): Promise<void> {
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  writeEligibility(configPath, net00, judgments ?? await allEligibleJudgments(), NOW);
+  writeEligibility(configPath, net00, ledgerPath, judgments ?? await allEligibleJudgments(), NOW);
 }
 
 interface DilutorsDoc {
@@ -192,7 +192,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
     stage();
     buildInputs();
     await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
-    writeEligibility(configPath, net00, await allEligibleJudgments(), NOW);
+    writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
     const file = JSON.parse(readFileSync(eligibilityPath, 'utf8')) as { binding: Record<string, string> };
     file.binding[field] = '0'.repeat(64);
     writeFileSync(eligibilityPath, JSON.stringify(file, null, 2) + '\n');
@@ -204,7 +204,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   stage();
   buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  writeEligibility(configPath, net00, await allEligibleJudgments(), NOW);
+  writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   const citationsDoc = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: unknown[] };
   citationsDoc.citations = citationsDoc.citations.slice(1);
   writeFileSync(join(net00, 'citations.json'), JSON.stringify(citationsDoc, null, 2) + '\n');
@@ -330,7 +330,7 @@ test('criterion 6: pools frozen with eligibility absent never pass as fitted, th
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
   expect(missingText.includes('missing') || missingText.includes('MISSING'), 'frozen pools without eligibility should not pass network-plan, got: ' + missingText).toBe(true);
-  writeEligibility(configPath, net00, await allEligibleJudgments(), NOW);
+  writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const doc = siteDilutors('site-1');
   expect(doc.pages.length, 'the resumed path should write page dilutors').toBeGreaterThan(0);
