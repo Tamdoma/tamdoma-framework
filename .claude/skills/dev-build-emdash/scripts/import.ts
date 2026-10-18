@@ -63,7 +63,7 @@ export interface ImportReceipt {
   resolvedEntries: ResolvedEntry[];
 }
 
-class CodedError extends Error {
+export class CodedError extends Error {
   readonly code: string;
   constructor(code: string, detail: string) {
     super(code + ": " + detail);
@@ -181,6 +181,10 @@ function runChild(argv: string[], cwd: string, token: string, emdashHeaders: str
   return { exitCode: proc.exitCode, json: parsed };
 }
 
+export function assertImportPackageExists(packagePath: string): void {
+  if (!existsSync(packagePath)) throw new CodedError("IMPORT_FAILED", "package not found: " + packagePath);
+}
+
 export async function runSiteImport(input: RunSiteImportInput): Promise<ImportReceipt> {
   const siteUrl = input.siteUrl.replace(/\/+$/, "");
   const projectRoot = path.resolve(input.projectRoot);
@@ -193,7 +197,7 @@ export async function runSiteImport(input: RunSiteImportInput): Promise<ImportRe
   if (Array.isArray(redirectItems) && redirectItems.length > 0) {
     throw new CodedError("TARGET_NOT_EMPTY", "target holds " + String(redirectItems.length) + " redirect(s); import refused");
   }
-  if (!existsSync(packagePath)) throw new CodedError("IMPORT_FAILED", "package not found: " + packagePath);
+  assertImportPackageExists(packagePath);
 
   const base = [process.execPath, "x", "emdash", "site", "import", packagePath, "--url", siteUrl];
   const firstAnalyzeArgv = [...base, "--analyze", "--json"];
