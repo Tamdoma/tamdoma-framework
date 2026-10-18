@@ -332,8 +332,10 @@ const requestCase = async (url: string, c: Case, config: string, repeat: "cold" 
   const assetsCacheHeader = res.headers.get("x-probe-assets-cache");
   const assetsCache = assetsCacheHeader === null ? [] : (JSON.parse(assetsCacheHeader) as Array<string | null>);
   const sliceOf = c.slice === null ? null : fixtureBytes.subarray(c.slice[0], c.slice[1] + 1);
+  // An unsatisfiable range answers 416 with an empty body; a no-slice GET
+  // expects the full fixture, a sliced GET the exact window, any HEAD no body.
   const bytesEqual =
-    c.method === "HEAD"
+    c.method === "HEAD" || (c.slice === null && c.status === 416)
       ? got.length === 0
       : sliceOf === null
         ? got.length === fixtureBytes.length && got.every((b, i) => b === fixtureBytes[i])
