@@ -607,10 +607,18 @@ export async function watchDispatchCapture(watch: BatchDispatchWatch): Promise<n
         skill_dispatches?: Record<string, { tool_use_id?: unknown; agent_id?: unknown }>;
       };
       const record = state.skill_dispatches?.[watch.handoff_rel];
+      // The forked Skill response carries the worker's result, so agent_id
+      // binds only at worker completion — waiting for it serializes every
+      // chunk past the watch deadline. The admission record is the bind the
+      // chunk needs (dispatch admitted; the lease can release): match its
+      // tool_use_id to the sighted pretool capture.
       if (
-        typeof record?.agent_id === 'string'
-        && record.agent_id !== ''
-        && (record.tool_use_id === undefined || record.tool_use_id === toolUseId)
+        record?.tool_use_id === toolUseId
+        || (
+          typeof record?.agent_id === 'string'
+          && record.agent_id !== ''
+          && (record.tool_use_id === undefined || record.tool_use_id === toolUseId)
+        )
       ) {
         return null;
       }

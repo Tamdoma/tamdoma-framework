@@ -279,6 +279,34 @@ test('watchDispatchCapture resolves once the pretool lands and the record binds'
   await pending; // resolves only after BOTH sightings
 });
 
+test('watchDispatchCapture resolves on the admission record alone (tool_use_id match, no agent_id)', async () => {
+  // Live hook binding stamps agent_id only when the worker's forked response
+  // lands at its completion; the admission record's tool_use_id is the bind
+  // the chunked lane needs before releasing the lease.
+  const consumer = tempDir('watch-admit-');
+  const captureDir = path.join(consumer, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  const hookStateFile = path.join(consumer, 'state.json');
+  const pending = watchDispatchCapture({
+    slot: 'meta-batch-slot-1',
+    handoff_rel: '.spec/handoffs/h1.json',
+    captureDir,
+    knownPretools: new Set<string>(),
+    hookStateFile,
+    timeoutMs: 5000,
+    pollMs: 10,
+  });
+  setTimeout(() => writePretool(captureDir, 'tu-1', 'meta-batch-slot-1'), 15);
+  setTimeout(() => {
+    fs.writeFileSync(hookStateFile, JSON.stringify({
+      skill_dispatches: {
+        '.spec/handoffs/h1.json': { session_id: 'sess-x', tool_use_id: 'tu-1' },
+      },
+    }));
+  }, 30);
+  await pending;
+});
+
 test('watchDispatchCapture ignores pre-existing and foreign-slot pretools, then times out naming slot and phase', async () => {
   const consumer = tempDir('watch-miss-');
   const captureDir = path.join(consumer, '.temp', 'hook-capture');
