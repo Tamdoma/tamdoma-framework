@@ -101,10 +101,20 @@ phases:
     skill: test-audit-design-impeccable
     checkpoint: false
     route: default
-  - name: composition-maps
+  - name: composition-maps-prep
     skill: design-create-compositions
     checkpoint: false
     route: prep
+  - name: composition-maps
+    skill: design-compose-batch
+    checkpoint: false
+    parallelizable: true
+  - name: composition-maps-finalize
+    skill: design-create-compositions
+    checkpoint: false
+    route: finalize
+    inputs:
+      output_path: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -387,7 +397,9 @@ Every skill phase receives deterministic deliverable verification before the orc
 | `mockups-refine` | design-create-mockup | skill | Yes | No |
 | `design-components` | design-create-components | skill | No | No |
 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| `composition-maps` | design-create-compositions | skill | No | No |
+| `composition-maps-prep` | design-create-compositions | prep | No | No |
+| `composition-maps` | design-compose-batch | execution | No | Yes |
+| `composition-maps-finalize` | design-create-compositions | finalize | No | No |
 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
 | `analytics-config` | arch-create-analytics-config | plan | No | No |
 | `development-data-extraction-prep` | dev-build-astro | offer-data-extraction-prep | No | No |
@@ -743,27 +755,30 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 3. Treat the component library as the authoritative source for individual component internals during development.
 4. Continue the verified component library to composition mapping.
 
-#### Phase 3d: Composition Maps
-- **Skill:** design-create-compositions
+#### Phase 3d: Composition Maps (3 sub-phases)
+- **Skill:** design-create-compositions (prep/finalize) + design-compose-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
 - **Purpose:** Produce page-level composition contracts that define section order, component usage, and variant-bearing surfaces for the landing package.
 
+**Sub-phases:** `composition-maps-prep` (route `prep`, page planner) -> `composition-maps` (design-compose-batch, parallelizable) -> `composition-maps-finalize` (route `finalize`, composition validator).
+
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-library.html`
 - `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json`
-- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
-- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
+- `landing_copy_path`: `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/` — the landing copy deliverable dir, whose census is `landing-page.md`, `disclaimer.md`, `privacy-policy.md`, and `prep/section-sequence.md`
 - `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/landing-page.json`
-- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/landing-page-variant-b.json` (when used)
-- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/landing-page-variant-c.json` (when used)
-- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/custom/_composition-notes.md`
+- `/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/`
+  - `custom/landing-page.json`
+  - `custom/landing-page-variant-b.json` (when used)
+  - `custom/landing-page-variant-c.json` (when used)
+  - `_composition-notes.md` (at `output_path` root)
 
 **Subroutines:**
 - `/.claude/skills/design-create-compositions/subroutines/prep/page-planner.md`
+- `/.claude/skills/design-create-compositions/subroutines/finalize/composition-validator.md`
 
 **Actions:**
 1. Map the landing page and any variant-bearing surfaces to concrete component compositions.
@@ -1420,8 +1435,8 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-lens-review-refine-handoff` | lens-client-review | mockups-refine | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-028 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-refine-components-handoff` | mockups-refine | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-029 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-012 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-composition-audit-handoff` | composition-maps-finalize | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-013 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-014 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-analytics-data-handoff` | analytics-config | development-data-extraction-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-015 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-consent-lifecycle-closure` | analytics-config | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
@@ -1442,12 +1457,12 @@ These three phases are a continuous post-build handoff. Preflight records the of
 | `landing-offer-import-verify` | analytics-apply-verify | deployment-go-live | - | - | skill-gate-script | skill-gate-script | offer-import-verify | OIV-LAND-001 | .claude/skills/arch-create-analytics-config/scripts/verify-offer-import.js |
 | `landing-data-foundation-barrier` | development-data-extraction | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
 | `landing-component-foundation-barrier` | development-component-build | development-foundation-data-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-data-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
-| `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `landing-canonical-data-source-coverage` | composition-maps-finalize | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `landing-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LAND-027 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
 | `landing-text-contrast-measurement` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | TCM-LAND-001 | .claude/skills/test-verify/subroutines/verify/text-contrast-measurement.md |
 | `landing-finished-site-review` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LAND-032 | .claude/skills/test-verify/subroutines/verify/finished-site-review.md |
-| `landing-image-prop-wiring` | composition-maps | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `section-shape-alignment` | composition-maps | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LAND-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
+| `landing-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `section-shape-alignment` | composition-maps-finalize | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LAND-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `landing-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LAND-001 | .claude/hooks/validation/validate-parallel-execution.ts |
 | `landing-motion-driver-coverage` | mockups-refine | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
 | `design-system-motion` | design-system | development-page-assembly-finalize | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
@@ -1467,6 +1482,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 | phase | reason_no_blocking_contract |
 |---|---|
+| composition-maps | Batch exec phase; its contract boundaries are carried by composition-maps-prep (consumes) and composition-maps-finalize (produces) |
 | mockups | Batch exec phase; its contract boundaries are carried by mockups-prep (consumes) and mockups-finalize (produces) |
 | development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
 
