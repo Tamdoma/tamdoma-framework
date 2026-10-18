@@ -1762,9 +1762,12 @@ const wordTokens: string[] = [
   'Token Proximity', 'Simulated Specificity', 'Double Duty', 'vectorized', '12 principles',
   'Rule of One', 'Sweep', 'PAS', 'Even If', 'I Want To', 'twist the knife', 'best friend',
 ];
+// Formula names are Title Case; verbatim customer quotes ("i want to share...")
+// are lowercase, so capitalized tokens match case-sensitively.
+const wordFlags = (t: string): string => (/^\p{Lu}/u.test(t) ? '' : 'i');
 const forbidden: { label: string; pattern: RegExp }[] = [
   ...pathTokens.map((t) => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') })),
-  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, 'i') })),
+  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, wordFlags(t)) })),
   { label: 'word cap', pattern: /\b\d+(\s*[-–]\s*\d+)?\s+words?\b/i },
 ];
 
@@ -1799,9 +1802,11 @@ describe('stage 4 write, landing (replayed)', () => {
   });
 
   test('copy-execution child transcript carries no formula stock', () => {
-    // Attachment entries are harness context (global CLAUDE.md, the skill list, tool schemas), not the writer's own context.
+    // Only user/assistant entries are conversation. Attachments and api-request
+    // entries are harness context (global CLAUDE.md, the skill list, tool
+    // schemas, the system prompt), not the writer's own context.
     const text: string = entriesOf(execution)
-      .filter((entry) => entry.type !== 'attachment')
+      .filter((entry) => entry.type === 'user' || entry.type === 'assistant')
       .map((entry) => JSON.stringify(entry))
       .join('\n');
     const leaks: string[] = forbidden.flatMap(({ label, pattern }) => {
