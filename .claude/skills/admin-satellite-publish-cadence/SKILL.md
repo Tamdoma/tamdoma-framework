@@ -5,7 +5,7 @@ aliases:
   - admin-pbn-drip
   - pbn-drip
 description: |
-  Runs the publish cadence for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, dispatches write-satellite-publish-cadence to write the network's drip-proposal.json, runs the cadence engine once over that proposal, appends the emitted cadence record to drip_history, and regenerates STATUS.html. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
+  Runs the publish cadence for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, dispatches write-satellite-publish-cadence to write the network's drip-proposal.json, runs the cadence engine once over that proposal, and regenerates STATUS.html. The engine owns drip_history writes. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -37,9 +37,8 @@ This command takes no arguments; `$ARGUMENTS` is empty.
    - `UPDATE_CYCLE_OPEN` on stderr: `status` `open_exists`; `cycle_id` and `sites` come from the ledger's open cycle (the open site ids).
    - exit 0 with `cycle_id` `null` (no committed cycle, or a 0.3.0 ledger): `status` `none`; `cycle_id` `null`; `sites` `[]`.
    - any other failure surfaces to the operator; no receipt is built.
-6. Append the emitted cadence record to `drip_history`.
-7. Regenerate STATUS.html through the satellite-network wrapper.
-8. Return the receipt as final output followed by the parent-entry block below.
+6. Regenerate STATUS.html through the satellite-network wrapper.
+7. Return the receipt as final output followed by the parent-entry block below.
 
 ## Parent entry
 
