@@ -1064,6 +1064,24 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
   runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
 }
 
+// A fresh plan reads 00-network/dilutor-eligibility.json and print-plan has no
+// recorded judgment, so every planned page accepts every frozen citation,
+// written through the real producer pieces. Absent-only keeps a recorded one.
+async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
+  const net00 = path.join(paths.artifactRoot, '00-network');
+  const eligibilityPath = path.join(net00, 'dilutor-eligibility.json');
+  if (fs.existsSync(eligibilityPath)) return;
+  const { boundFitInput, writeJsonFile } = await import('../../skills/arch-discover-providers/scripts/dilutor-fit');
+  const { buildEligibilityFile } = await import('../../skills/arch-plan-satellite-network/scripts/dilutor-contract');
+  const bound = await boundFitInput(paths.configPath, net00, path.join(paths.controlRoot, 'ledger.json'));
+  const eligible = bound.input.citations.map((citation) => citation.url);
+  const file = buildEligibilityFile(
+    { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
+    bound.input, '2026-05-10T00:00:00.000Z', bound.networkId
+  );
+  writeJsonFile(eligibilityPath, file);
+}
+
 function runInit(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: string, fixedNow?: string): void {
   runBun([INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init');
 }
@@ -1170,9 +1188,10 @@ function writeSitesJson(paths: ConsumerPaths, evidenceDir: string): string {
 // Plan printing
 // ---------------------------------------------------------------------------
 
-function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: string, evidenceDir: string): void {
+async function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: string, evidenceDir: string): Promise<void> {
   buildResearchOutputs(scratch, paths);
   runInit(scratch, paths, networkId, '2026-05-10T00:00:00.000Z');
+  await seedEligibilityWhenAbsent(paths);
   runPlan(scratch, paths, '2026-05-10T00:00:00.000Z');
   const target = pickFaultTarget(paths);
   const out: string[] = [];
@@ -2164,7 +2183,7 @@ async function main(): Promise<void> {
       const scratch = await createReplayConsumer(scratchDir);
       applyConsumerEnv(scratch);
       const { network_id: networkId } = await seedFixtureNetwork(scratch);
-      printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
+      await printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
       return;
     }
     await runReplay(evidenceDir, parsed.fixtureRoot);
