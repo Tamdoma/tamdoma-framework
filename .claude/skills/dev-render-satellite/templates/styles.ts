@@ -58,13 +58,6 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   }
   lines.push('.text-role-link { text-decoration: underline; }');
   lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
-  // Buttons carry the onAccent/accent pair rows of SATELLITE_COLOUR_PAIRS
-  // (rest 4.5, hover 4.5); UA defaults alone leave fg/bg unproven. Scoped to
-  // button.text-role-body (0,1,1) so color beats the .text-role-body rule
-  // (0,1,0) the markup also carries; bare `button` loses and renders
-  // body-fg on accent-bg (live-replay rehearsal R9).
-  lines.push('button.text-role-body { background: var(--brand-' + primary + '-accent); color: var(--brand-' + primary + '-on-accent); border: 0; border-radius: 0.375rem; padding: 0.5rem 1rem; cursor: pointer; }');
-  lines.push('button.text-role-body:hover { background: var(--brand-' + primary + '-accent-hover); }');
   lines.push('a:focus-visible, button:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
   lines.push('hr { border: 0; border-top: 1px solid var(--border-' + primary + '-default); }');
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');

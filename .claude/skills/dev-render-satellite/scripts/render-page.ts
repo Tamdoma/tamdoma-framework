@@ -6,8 +6,6 @@
  */
 
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type Token } from 'markdown-it';
-import type { ContactFieldDef, ContactPair } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { CONTACT_FIELD_PROFILES, CONTACT_LAYOUTS } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { PageContext, PlacedPhoto, RenderedPage } from '../templates/context';
 import { esc, escAttr } from '../templates/context';
 import type { VariantSlot } from './variant-assignment';
@@ -50,7 +48,6 @@ export interface PageSource {
   depth: number;
   parentUrlPath: string | null;
   noindex: boolean; // sitemap noindex flag; robots meta, excluded from sitemap.xml and nav
-  contactForm: ContactPair | null; // brief contact_pair joined by slug; contact pages only
   bodyMarkdown: string; // post-frontmatter body; raw HTML (incl. authored <footer>) halts
   schemaGraph: unknown[]; // 02-schema payload for this slug
 }
@@ -400,38 +397,6 @@ function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string):
   return '<div class="layout-single">' + bodyHtml + '</div>';
 }
 
-/** D5: renderer-owned contact form. Fields carry no name, so a GET submit
- * sends nothing; action is the site's own thank-you route. No script, no
- * third-party URL. */
-export function contactForm(thankYouRoute: string, pair: ContactPair): string {
-  const profile = CONTACT_FIELD_PROFILES.find((entry) => entry.id === pair.field_profile);
-  if (profile === undefined) {
-    halt('CONTACT_PAIR_INVALID', 'contact field profile ' + pair.field_profile + ' is not in CONTACT_FIELD_PROFILES');
-  }
-  if (!CONTACT_LAYOUTS.includes(pair.layout)) {
-    halt('CONTACT_PAIR_INVALID', 'contact layout ' + pair.layout + ' is not in CONTACT_LAYOUTS');
-  }
-  const renderField = (field: ContactFieldDef): string => {
-    const control = field.type === 'textarea'
-      ? '<textarea id="contact-' + escAttr(field.id) + '"' + (field.required ? ' required' : '') + '></textarea>'
-      : '<input id="contact-' + escAttr(field.id) + '" type="' + escAttr(field.type) + '"' + (field.required ? ' required' : '') + '>';
-    return '<div class="form-field"><label class="text-role-body" for="contact-' + escAttr(field.id) + '">' + esc(field.label) + '</label>' + control + '</div>';
-  };
-  const fields = pair.layout === 'two-column'
-    ? (() => {
-        const split = Math.ceil(profile.fields.length / 2);
-        return '<div>' + profile.fields.slice(0, split).map(renderField).join('') + '</div><div>' + profile.fields.slice(split).map(renderField).join('') + '</div>';
-      })()
-    : '<div>' + profile.fields.map(renderField).join('') + '</div>';
-  const layoutClass = pair.layout === 'two-column' ? 'layout-two-col' : 'layout-single';
-  return (
-    '<section class="contact-form bg-surface-card"><form method="get" action="' + escAttr(thankYouRoute) + '">' +
-    '<div class="' + layoutClass + '">' + fields + '</div>' +
-    '<button class="text-role-body" type="submit">Send</button>' +
-    '</form></section>'
-  );
-}
-
 function footerModule(ctx: PageContext): string {
   const link = ctx.clientLink;
   const linkHtml = link
@@ -476,13 +441,6 @@ export function renderPage(
       ? markdownBodyToHtml(source.bodyMarkdown)
       : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
   const isNotFound = source.pageKind === 'not_found';
-  let formHtml = '';
-  if (source.pageKind === 'contact') {
-    if (source.contactForm === null) {
-      halt('CONTACT_PAIR_MISSING', 'page ' + source.urlPath + ': contact page carries no contact_pair');
-    }
-    formHtml = contactForm(ctx.contactUrlPath + '/thank-you', source.contactForm);
-  }
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>' +
@@ -505,7 +463,7 @@ export function renderPage(
     '<a class="skip-link text-role-link" href="#main">Skip to content</a>' +
     headerModule(ctx) +
     heroModule(ctx, source, photos) +
-    '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + formHtml + '</main>' +
+    '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + '</main>' +
     footerModule(ctx) +
     '</body></html>';
   return {
@@ -530,7 +488,6 @@ export function render404(ctx: PageContext): RenderedPage {
     depth: 0,
     parentUrlPath: null,
     noindex: true,
-    contactForm: null,
     bodyMarkdown: notFound.body + '\n\n[' + notFound.returnLink + '](/)',
     schemaGraph: []
   };
