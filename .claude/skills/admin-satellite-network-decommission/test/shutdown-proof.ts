@@ -13,6 +13,9 @@ import path from "node:path";
 import { runTeardown, TeardownHalt } from "../scripts/teardown-core";
 import { resolveShutdownRoutes, ShutdownResolvedRoute } from "../scripts/link-resolution";
 import { treeHash } from "../../_shared/libraries/tree-hash";
+import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
+import { gatherNetworkState } from "../../cast-satellite-status-report/scripts/gather-network-state";
+import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
 
 const FIXTURE_NOW = "2026-05-09T12:00:00.000Z";
 const COOLDOWN_DAYS = 30;
@@ -22,9 +25,11 @@ interface SiteConfigEntry {
 }
 
 interface LedgerState {
+  readonly network_id: string;
   readonly tear_down_state: string;
   readonly stage_2_ready_at?: string;
   readonly tear_down_archive_path?: string;
+  readonly sites?: readonly { site_id: string }[];
 }
 
 interface Receipt {
@@ -105,6 +110,73 @@ const hashOrNull = async (dirPath: string): Promise<string | null> =>
 
 const readLedgerState = async (networkRoot: string): Promise<LedgerState> =>
   readJson<LedgerState>(path.join(networkRoot, "ledger.json"));
+
+const writeLedgerState = async (networkRoot: string, patch: Record<string, unknown>): Promise<void> => {
+  const ledgerPath = path.join(networkRoot, "ledger.json");
+  const ledger = JSON.parse(await readFile(ledgerPath, "utf8")) as Record<string, unknown>;
+  await writeJson(ledgerPath, { ...ledger, ...patch });
+};
+
+// Criterion 3 probes: the real status entry point against the same fixture
+// the teardown ran on. config/ledger/site paths are logged so the proof names
+// what each reader resolved; the status site root is asserted to equal
+// teardown's <network_root>/sites/<id>.
+const statusHandoff = (networkRoot: string): StatusHandoff => ({
+  $schema: "handoff-v1",
+  inputs: {
+    mode: "per-network",
+    network_id: "status-refresh",
+    network_root: networkRoot,
+    frozen_time_iso: FIXTURE_NOW,
+  },
+  outputs: {
+    output_path: path.join(networkRoot, "STATUS.html"),
+    log_path: path.join(networkRoot, "status-refresh.log.json"),
+  },
+});
+
+const LIFECYCLE_RECOMMENDATIONS = [
+  "Resolve halt reason",
+  "Review audit failure",
+  "Deploy site",
+  "Monitor maintenance cadence",
+] as const;
+
+const assertStatus = async (
+  dirs: RunDirs,
+  ids: readonly string[],
+  opts: { expected: string | null; suppression: boolean },
+): Promise<void> => {
+  const ledger = await readLedgerState(dirs.networkRoot);
+  const configPath = path.join(dirs.networkRoot, "network-config.json");
+  const ledgerPath = path.join(dirs.networkRoot, "ledger.json");
+  console.log(`status.paths config=${configPath} ledger=${ledgerPath} sites=${ids.map((id) => path.join(dirs.networkRoot, "sites", id)).join(",")}`);
+  const handoff = statusHandoff(dirs.networkRoot);
+  const state = gatherNetworkState(handoff);
+  check("status.teardown-field", state.teardown === (ledger.tear_down_state ?? null), {
+    ledger: ledger.tear_down_state, gathered: state.teardown,
+  });
+  for (const site of state.sites) {
+    check(`status.${site.site_id}.shared-site-root`, site.artifact_root === path.join(dirs.networkRoot, "sites", site.site_id), {
+      site_id: site.site_id, resolved: site.artifact_root, teardown: path.join(dirs.networkRoot, "sites", site.site_id),
+    });
+  }
+  const result = runPerNetwork(handoff);
+  check("status.written", result.written, { result });
+  const html = await readFile(path.join(dirs.networkRoot, "STATUS.html"), "utf8");
+  check("status.names-network", html.includes(ledger.network_id), { network_id: ledger.network_id });
+  if (opts.expected === null) {
+    check("status.no-teardown-value", !html.includes("Teardown: stage_1_running") && !html.includes("Teardown: cooldown"), { expected: opts.expected });
+  } else {
+    check("status.teardown-shown", html.includes(`Teardown: ${opts.expected}`), { expected: opts.expected });
+  }
+  if (opts.suppression) {
+    for (const needle of LIFECYCLE_RECOMMENDATIONS) {
+      check(`status.suppresses.${needle}`, !html.includes(needle), { expected: opts.expected, needle });
+    }
+    check("status.teardown-recommendation", html.includes(`Teardown ${opts.expected}`), { expected: opts.expected });
+  }
+};
 
 const receiptPath = (networkRoot: string, siteId: string): string =>
   path.join(networkRoot, "sites", siteId, "09-deploy", "deploy_log.json");
@@ -262,6 +334,13 @@ const runHappyPath = async (fixtureName: string, fixtureSource: string): Promise
   const ledger = await readLedgerState(dirs.networkRoot);
   check("ledger-cooldown", ledger.tear_down_state === "cooldown", { state: ledger.tear_down_state });
   check("ledger-ready-at", isoInstant(ledger.stage_2_ready_at), { stage_2_ready_at: ledger.stage_2_ready_at });
+
+  await assertStatus(dirs, ids, { expected: "cooldown", suppression: true });
+  for (const running of ["stage_1_running", "stage_2_failed"] as const) {
+    await writeLedgerState(dirs.networkRoot, { tear_down_state: running });
+    await assertStatus(dirs, ids, { expected: running, suppression: true });
+  }
+  await writeLedgerState(dirs.networkRoot, { tear_down_state: "cooldown" });
   const archivePath = ledger.tear_down_archive_path ?? "";
   const manifest = await readFile(path.join(archivePath, "manifest.snapshot.sha256"), "utf8");
   check("snapshot-manifest-sites", ids.every((id) => manifest.includes(`sites/${id}/`)), { sites: ids });
@@ -278,11 +357,14 @@ const runHappyPath = async (fixtureName: string, fixtureSource: string): Promise
   await teardownWithTmp(dirs, "stage-2", { action: "stage_2", confirm: true, now: laterNow, dry_run: true });
   const finalLedger = await readLedgerState(dirs.networkRoot);
   check("ledger-archived", finalLedger.tear_down_state === "archived", { state: finalLedger.tear_down_state });
+
+  await assertStatus(dirs, ids, { expected: "archived", suppression: true });
 };
 
 const runAbortRestore = async (fixtureName: string, fixtureSource: string): Promise<void> => {
   const dirs = await prepareRun(`${fixtureName}-abort`, fixtureSource);
   const ids = await siteIds(dirs.networkRoot);
+  await assertStatus(dirs, ids, { expected: null, suppression: false });
   await snapshotPreRun(dirs, ids);
   await teardownWithTmp(dirs, "stage-1", { action: "stage_1", confirm: true, now: FIXTURE_NOW, dry_run: true });
   const stage1Ledger = await readLedgerState(dirs.networkRoot);
@@ -292,6 +374,8 @@ const runAbortRestore = async (fixtureName: string, fixtureSource: string): Prom
   await teardownWithTmp(dirs, "abort", { action: "abort", restore_link: true, dry_run: true });
   const ledger = await readLedgerState(dirs.networkRoot);
   check("abort.ledger-aborted", ledger.tear_down_state === "aborted", { state: ledger.tear_down_state });
+
+  await assertStatus(dirs, ids, { expected: "aborted", suppression: false });
 
   for (const siteId of ids) {
     const before = stage1Copies.get(siteId) ?? [];
@@ -368,6 +452,33 @@ const missingSlugCase = async (fixtureSource: string): Promise<void> => {
     teardownWithTmp(dirs, "stage-1", { action: "stage_1", confirm: true, now: FIXTURE_NOW, dry_run: true }));
 };
 
+// Criterion 4: after a real stage-1 transition, a status run on a deliberately
+// invalid config returns its code and changes nothing committed by teardown
+// nor the STATUS bytes already written.
+const invalidConfigRefreshCase = async (fixtureSource: string): Promise<void> => {
+  const dirs = await prepareRun("status-invalid-config", fixtureSource);
+  const ids = await siteIds(dirs.networkRoot);
+  await teardownWithTmp(dirs, "stage-1", { action: "stage_1", confirm: true, now: FIXTURE_NOW, dry_run: true });
+  await assertStatus(dirs, ids, { expected: "cooldown", suppression: true });
+
+  const ledgerPath = path.join(dirs.networkRoot, "ledger.json");
+  const statusPath = path.join(dirs.networkRoot, "STATUS.html");
+  const committedLedger = await readFile(ledgerPath, "utf8");
+  const priorStatus = await readFile(statusPath, "utf8");
+  await writeJson(path.join(dirs.networkRoot, "network-config.json"), { network_id: "status-invalid" });
+
+  let errorCode = "";
+  try {
+    runPerNetwork(statusHandoff(dirs.networkRoot));
+  } catch (error) {
+    errorCode = (error as { code?: string }).code ?? String(error);
+  }
+  check("invalid-config.code", errorCode === "INVALID_NETWORK_CONFIG", { code: errorCode });
+  check("invalid-config.ledger-unchanged", (await readFile(ledgerPath, "utf8")) === committedLedger, {});
+  check("invalid-config.status-unchanged", (await readFile(statusPath, "utf8")) === priorStatus, {});
+  check("invalid-config.no-partial-write", !(await stat(path.join(dirs.networkRoot, "STATUS.html.tmp"))).catch(() => null), {});
+};
+
 export interface ProofStep {
   readonly name: string;
   readonly run: () => Promise<void>;
@@ -384,6 +495,7 @@ export const steps: readonly ProofStep[] = [
     { name: `${fixture.name}.stage1-cooldown-stage2`, run: () => runHappyPath(fixture.name, fixture.source) },
     { name: `${fixture.name}.abort-restore`, run: () => runAbortRestore(fixture.name, fixture.source) },
   ]),
+  { name: "status.invalid-config", run: () => invalidConfigRefreshCase(fixtures[0].source) },
   { name: "negative.tampered-dist", run: () => tamperCase(fixtures[0].source) },
   { name: "negative.unknown-mode", run: () => bogusModeCase(fixtures[0].source) },
   { name: "negative.plan-version", run: () => unsupportedPlanCase(fixtures[0].source) },

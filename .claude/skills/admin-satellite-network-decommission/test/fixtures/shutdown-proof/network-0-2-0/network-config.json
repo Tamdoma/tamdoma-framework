@@ -1,27 +1,39 @@
 {
-  "_fixture_source_schema": ".spec/workspaces/seo/satellite-network/satellite-network-config.schema.json target 0.3.0",
-  "network_id": "shutdown-proof-v2-2026-q2",
-  "sites": [
-    {
-      "site_id": "site-1",
-      "status": "live",
-      "domain": "proof-v2-1.example.test",
-      "hosting_platform": "cloudflare_workers",
-      "cf_worker_name": "shutdown-proof-v2-2026-q2-site-1-w1"
-    },
-    {
-      "site_id": "site-2",
-      "status": "live",
-      "domain": "proof-v2-2.example.test",
-      "hosting_platform": "cloudflare_workers",
-      "cf_worker_name": "shutdown-proof-v2-2026-q2-site-2-w2"
-    },
-    {
-      "site_id": "site-3",
-      "status": "live",
-      "domain": "proof-v2-3.example.test",
-      "hosting_platform": "cloudflare_workers",
-      "cf_worker_name": "shutdown-proof-v2-2026-q2-site-3-w3"
-    }
-  ]
+ "_fixture_source_schema": ".spec/workspaces/seo/satellite-network/satellite-network-config.schema.json target 0.3.0",
+ "network_id": "shutdown-proof-v2-2026-q2",
+ "sites": [
+  {
+   "site_id": "site-1",
+   "status": "live",
+   "domain": "proof-v2-1.example.test",
+   "hosting_platform": "cloudflare_workers",
+   "cf_worker_name": "shutdown-proof-v2-2026-q2-site-1-w1"
+  },
+  {
+   "site_id": "site-2",
+   "status": "live",
+   "domain": "proof-v2-2.example.test",
+   "hosting_platform": "cloudflare_workers",
+   "cf_worker_name": "shutdown-proof-v2-2026-q2-site-2-w2"
+  },
+  {
+   "site_id": "site-3",
+   "status": "live",
+   "domain": "proof-v2-3.example.test",
+   "hosting_platform": "cloudflare_workers",
+   "cf_worker_name": "shutdown-proof-v2-2026-q2-site-3-w3"
+  }
+ ],
+ "client": {
+  "industry": "plumbing"
+ },
+ "geography": {
+  "city": "Fresno",
+  "region": "CA"
+ },
+ "package": {
+  "size": 5,
+  "tier": "starter"
+ },
+ "cross_link_mode": "off"
 }
