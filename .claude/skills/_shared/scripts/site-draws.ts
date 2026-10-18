@@ -1,0 +1,754 @@
+// site-draws.ts: the planner's pool-dependent draws as one read-only
+// calculation (page-draw-preview leaf). It replays network-plan's draw order
+// over config-order sites — persona cell (assignPersonaCell), contact
+// slug/pair, the sitemap group draw (generateSitemap with earlier sites'
+// record exclusions) and per-page dilutor counts (digestMod like
+// allocateDilutors) — and reports per site the draws, a failure with
+// need/have, or blocked. It writes nothing: personas come back as cells,
+// ledger mutations are simulated on an in-memory clone, and every file access
+// is a read. network-plan consumes the drawn sitemap, appended pages and idea
+// decisions; the pool check (pool-parity) consumes the same result.
+//
+// Update mode (an open update cycle in the ledger): non-affected sites are
+// peers whose recorded persona cell, sitemap record ids and contact values
+// feed the same blacklists. A missing peer file returns status 'uncertified'
+// naming the missing input and computes nothing. A fresh network is always
+// certified.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  affectedSites,
+  effectiveIdeas,
+  openCycleSite,
+  setIdeaOutcome,
+  setPlannedSlug,
+  type CycleIdea,
+  type IdeaOutcome,
+  type UpdateCycle
+} from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import {
+  networkPoolPaths,
+  siteRegion,
+  type PoolPaths,
+  type SiteGeography
+} from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { assertValidPageRecord, PageRecordError, type PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import { contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { loadPoolSmellBans } from './pool-smell';
+import {
+  assignPersonaCell,
+  assertIdentityPoolFits,
+  hashIndex,
+  type BlacklistCell,
+  type EditorialIdentity,
+  type Persona,
+  type PersonaCell
+} from '../../arch-define-entity/scripts/generate-persona';
+import {
+  generateSitemap,
+  SitemapGenerationError,
+  type Sitemap,
+  type SitemapPage
+} from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { digestMod, type FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
+
+export type DrawStatus = 'drawn' | 'failed' | 'blocked' | 'peer';
+
+export interface PreviewFailure {
+  code: string;
+  detail: string;
+  dependent: boolean;
+  need?: number;
+  have?: number;
+  error: Error;
+}
+
+export interface RecordDraw {
+  record_id: string;
+  page_kind: string;
+  group: string;
+  slug: string;
+}
+
+export interface IdeaDecision {
+  kind: 'planned_slug' | 'outcome';
+  idea_id: string;
+  slug?: string;
+  outcome?: IdeaOutcome;
+}
+
+export interface SiteDrawResult {
+  site_id: string;
+  status: DrawStatus;
+  persona_cell?: PersonaCell;
+  sitemap?: Sitemap;
+  record_draws?: RecordDraw[];
+  dilutor_counts?: Record<string, number>;
+  dilutor_shortage?: { needed: number; available: number };
+  failure?: PreviewFailure;
+  independent_failures?: Array<{ code: string; detail: string }>;
+  appended?: SitemapPage[];
+  idea_decisions?: IdeaDecision[];
+  cycle_id?: string | null;
+  seed?: string;
+  geography?: SiteGeography;
+  snapshot?: { tree_root: string } | null;
+}
+
+export interface DrawPreview {
+  status: 'certified' | 'uncertified';
+  missing_inputs: string[];
+  run_failures: PreviewFailure[];
+  sites: SiteDrawResult[];
+}
+
+export interface PreviewArgs {
+  config: SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
+  config_hash: string;
+  artifact_root: string;
+  ledger: NetworkLedger | null;
+}
+
+export interface EffectiveSite {
+  site_id: string;
+  site_type: SiteType;
+  target_city: string;
+  region: string;
+}
+
+interface ParentChildRules {
+  site_types: Record<string, { parents: Partial<Record<PageKind, string>> }>;
+}
+
+// The persona name pool is a skill asset; the plan consumer pins it
+// file-relative so test sandboxes and spawned runs match production.
+const skillRoot = fileURLToPath(new URL('../..', import.meta.url));
+const personaNamePoolDir = join(skillRoot, 'arch-define-entity', 'data', 'name-pools');
+const sitemapSkillData = join(skillRoot, 'arch-differentiate-satellite-anatomy', 'data');
+const identityPoolPath = join(skillRoot, 'arch-define-entity', 'data', 'editorial-identities.json');
+
+function previewFailure(error: Error, code: string, detail: string, dependent: boolean, details?: Record<string, unknown>): PreviewFailure {
+  const out: PreviewFailure = { code, detail, dependent, error };
+  const need = details?.need;
+  const have = details?.have;
+  if (typeof need === 'number') out.need = need;
+  if (typeof have === 'number') out.have = have;
+  return out;
+}
+
+export function effectivePreviewSite(config: SatelliteNetworkConfig, siteId: string): EffectiveSite {
+  const site = config.sites.find((entry) => entry.site_id === siteId);
+  if (site === undefined) throw new Error('PLAN_SITE_NOT_IN_CONFIG: ' + siteId);
+  const override = config.per_site_overrides.find((entry) => entry.site_id === siteId)?.overrides;
+  return {
+    site_id: siteId,
+    site_type: (override?.site_type ?? site.site_type) as SiteType,
+    target_city: override?.target_city ?? site.target_city,
+    region: siteRegion(site, config.geography.region)
+  };
+}
+
+function siteGeographyOf(config: SatelliteNetworkConfig, site: EffectiveSite): SiteGeography {
+  return { city: site.target_city, region: site.region, country: config.geography.country };
+}
+
+export function previewPoolPaths(artifactRoot: string, geo: SiteGeography): PoolPaths {
+  return { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: personaNamePoolDir };
+}
+
+interface PeerDrawState {
+  cell: PersonaCell;
+  contactSlugs: string[];
+  contactPairKeys: string[];
+  recordIds: string[];
+  recordDraws: RecordDraw[];
+}
+
+// A peer contributes its recorded cell, contact values and record ids; a
+// missing persona or sitemap makes the whole preview uncertified.
+function peerDrawState(artifactRoot: string, siteId: string, missing: string[]): PeerDrawState | null {
+  const personaPath = join(artifactRoot, siteId, '01-persona', 'persona.json');
+  const sitemapPath = join(artifactRoot, siteId, '03-ia', 'sitemap.json');
+  const absent = [personaPath, sitemapPath].filter((path) => !existsSync(path));
+  if (absent.length > 0) {
+    missing.push(...absent);
+    return null;
+  }
+  const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament'>;
+  const sitemap = loadSitemap(sitemapPath);
+  const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
+  return {
+    cell: {
+      persona_id: persona.persona_id,
+      brand_archetype: persona.brand_archetype,
+      temperament: persona.temperament
+    },
+    contactSlugs: contactPages.map((page) => page.slug),
+    contactPairKeys: contactPages
+      .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
+      .filter((pair): pair is ContactPair => pair !== undefined)
+      .map((pair) => pair.field_profile + ':' + pair.layout),
+    recordIds: sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined),
+    recordDraws: sitemap.pages
+      .filter((page) => page.record_id !== undefined)
+      .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug }))
+  };
+}
+
+// Verbatim from network-plan.ts: a site's pick is hashIndex over the values
+// minus the exclusions that preceded it in config order; a first pick landing
+// on a trailing peer's recorded value retries once with the full reservation
+// set folded in.
+function drawContactSlug(pool: string[], reserved: Set<string>, excluded: Set<string>, seed: string): string {
+  const available = pool.filter((slug) => !excluded.has(slug));
+  let slug = available[hashIndex(available.length, seed, 'contact-slug')];
+  if (reserved.has(slug)) {
+    const widened = new Set([...excluded, ...reserved]);
+    const retryPool = pool.filter((slugValue) => !widened.has(slugValue));
+    slug = retryPool[hashIndex(retryPool.length, seed, 'contact-slug:retry')];
+  }
+  return slug;
+}
+
+function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
+  const pairs = contactPairs();
+  const available = pairs.filter((pair) => !excluded.has(pair.field_profile + ':' + pair.layout));
+  let pair = available[hashIndex(available.length, seed, 'contact-pair')];
+  if (reserved.has(pair.field_profile + ':' + pair.layout)) {
+    const widened = new Set([...excluded, ...reserved]);
+    const retryPool = pairs.filter((entry) => !widened.has(entry.field_profile + ':' + entry.layout));
+    pair = retryPool[hashIndex(retryPool.length, seed, 'contact-pair:retry')];
+  }
+  return pair;
+}
+
+// Verbatim from network-plan.ts: new_article pages append after the drawn
+// pages in effectiveIdeas order; url_path and parent follow the shared
+// parent-child rules, a non-root parent matching the first drawn page of that
+// kind carrying the idea's group.
+export function appendedPages(
+  site: EffectiveSite,
+  emitted: CycleIdea[],
+  pages: SitemapPage[],
+  rules: ParentChildRules
+): SitemapPage[] {
+  return emitted.map((entry): SitemapPage => {
+    const idea = entry.idea;
+    if (idea.kind !== 'new_article' || entry.planned_slug === null) {
+      throw new Error('HALT: PLAN_IDEA_UNPLACEABLE: ' + site.site_id + ': idea ' + idea.idea_id + ' has no planned_slug');
+    }
+    const parentRule = rules.site_types[site.site_type]?.parents[idea.page_kind];
+    if (parentRule === undefined) {
+      throw new Error('HALT: PLAN_IDEA_UNPLACEABLE: ' + site.site_id + ': ' + idea.idea_id + ': ' + idea.page_kind + ' has no parent rule for ' + site.site_type);
+    }
+    const slug = entry.planned_slug;
+    let parentUrlPath: string;
+    if (parentRule === '/') {
+      parentUrlPath = '/';
+    } else {
+      const parent = pages.find((page) => page.page_kind === parentRule && page.group === idea.group);
+      if (parent === undefined) {
+        throw new Error('HALT: PLAN_IDEA_UNPLACEABLE: ' + site.site_id + ': ' + idea.idea_id + ': group ' + idea.group);
+      }
+      parentUrlPath = parent.url_path;
+    }
+    const urlPath = parentUrlPath === '/' ? '/' + slug : parentUrlPath + '/' + slug;
+    return {
+      url_path: urlPath,
+      slug,
+      page_kind: idea.page_kind,
+      parent_url_path: parentUrlPath,
+      display_title: idea.title,
+      depth: urlPath.split('/').length - 1,
+      record_id: slug,
+      subject: idea.subject,
+      ...(idea.group === null ? {} : { group: idea.group })
+    };
+  });
+}
+
+// The emitted list is effectiveIdeas of the post-decision ledger, deduplicated
+// on planned_slug, verbatim from network-plan.ts.
+function emittedIdeas(ledger: NetworkLedger, siteId: string): CycleIdea[] {
+  const emitted: CycleIdea[] = [];
+  const seenSlugs = new Set<string>();
+  for (const entry of effectiveIdeas(ledger, siteId)) {
+    if (entry.idea.kind !== 'new_article' || entry.planned_slug === null || seenSlugs.has(entry.planned_slug)) continue;
+    seenSlugs.add(entry.planned_slug);
+    emitted.push(entry);
+  }
+  return emitted;
+}
+
+export interface SiteIdeaContext {
+  ledger: NetworkLedger;
+  siteId: string;
+  cycleId: string;
+  configSiteIds: string[];
+  drawnSlugs: Set<string>;
+  snapshotSlugs: Set<string>;
+  collisionTitles: Map<string, string>;
+  collisionSlugs: Map<string, string>;
+  bans: ReturnType<typeof loadPoolSmellBans>;
+}
+
+// Verbatim from network-plan.ts: each unplanned new_article keeps its authored
+// slug verbatim after the value check and the collision sweep; rejections are
+// TITLE_COLLISION. Decisions apply to the caller's ledger view, so the preview
+// simulates on a clone and network-plan applies them for real.
+export function resolveSiteIdeas(ctx: SiteIdeaContext): IdeaDecision[] {
+  const { ledger, siteId, cycleId } = ctx;
+  const siteEntry = openCycleSite(ledger, siteId);
+  if (siteEntry === null) return [];
+  const ideas = effectiveIdeas(ledger, siteId);
+  const plannedTaken = new Set(
+    ideas
+      .filter((entry) => entry.idea.kind === 'new_article' && entry.planned_slug !== null)
+      .map((entry) => entry.planned_slug as string)
+  );
+  // D7(c): pending holders span every open site in this cycle, rebuilt per
+  // site from the live ledger in config order so rejected ideas drop out and
+  // exactly one holder per slug or folded title survives.
+  const pendingSlugs = new Map<string, string>();
+  const pendingTitles = new Map<string, string>();
+  const openCycle = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
+    .find((cycle) => cycle.cycle_id === cycleId);
+  for (const configSiteId of ctx.configSiteIds) {
+    const cycleSite = openCycle?.sites.find((site) => site.site_id === configSiteId);
+    if (cycleSite === undefined || cycleSite.state !== 'open') continue;
+    for (const entry of cycleSite.ideas) {
+      if (entry.idea.kind !== 'new_article' || entry.outcome.status === 'rejected') continue;
+      pendingSlugs.set(entry.idea.slug, entry.idea.idea_id);
+      pendingTitles.set(entry.idea.title.trim().toLowerCase(), entry.idea.idea_id);
+    }
+  }
+  const deployedApplied = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
+    .flatMap((cycle) => cycle.sites)
+    .filter((site) => site.site_id === siteId && site.state === 'deployed')
+    .flatMap((site) => site.ideas)
+    .filter((entry) => entry.outcome.status === 'applied' && entry.planned_slug !== null);
+  const decisions: IdeaDecision[] = [];
+  for (const entry of siteEntry.site.ideas) {
+    if (entry.idea.kind !== 'new_article' || entry.planned_slug !== null || entry.outcome.status === 'rejected') continue;
+    const idea = entry.idea;
+    const replay = deployedApplied.find(
+      (deployed) =>
+        deployed.idea.kind === 'new_article' &&
+        deployed.idea.idea_id === idea.idea_id &&
+        deployed.idea.slug === idea.slug &&
+        deployed.idea.title === idea.title &&
+        deployed.idea.subject === idea.subject &&
+        deployed.idea.group === idea.group
+    );
+    if (replay !== undefined) {
+      plannedTaken.add(replay.planned_slug as string);
+      decisions.push({ kind: 'planned_slug', idea_id: idea.idea_id, slug: replay.planned_slug as string });
+      continue;
+    }
+    const slug = idea.slug;
+    let collision: string | null = null;
+    try {
+      assertValidPageRecord({
+        record_id: slug,
+        subject: idea.subject,
+        title: idea.title,
+        slug,
+        group: idea.group ?? '',
+        page_kind: idea.page_kind === 'article' ? 'article' : 'topic_hub',
+        route_key: 'default'
+      }, ctx.bans);
+    } catch (error) {
+      if (!(error instanceof PageRecordError)) throw error;
+      collision = error.detail;
+    }
+    const foldedTitle = idea.title.trim().toLowerCase();
+    if (collision === null) {
+      if (ctx.drawnSlugs.has(slug)) {
+        collision = 'drawn page ' + slug;
+      } else if (ctx.snapshotSlugs.has(slug)) {
+        collision = 'deployed page ' + slug;
+      } else if (plannedTaken.has(slug)) {
+        collision = 'another idea planned_slug';
+      } else {
+        const pendingSlugHolder = pendingSlugs.get(slug);
+        const pendingTitleHolder = pendingTitles.get(foldedTitle);
+        collision = pendingSlugHolder !== undefined && pendingSlugHolder !== idea.idea_id
+          ? 'pending idea ' + pendingSlugHolder
+          : ctx.collisionSlugs.get(slug) !== undefined
+            ? ctx.collisionSlugs.get(slug) as string
+            : pendingTitleHolder !== undefined && pendingTitleHolder !== idea.idea_id
+              ? 'pending idea ' + pendingTitleHolder
+              : ctx.collisionTitles.get(foldedTitle) !== undefined
+                ? ctx.collisionTitles.get(foldedTitle) as string
+                : null;
+      }
+    }
+    if (collision !== null) {
+      decisions.push({
+        kind: 'outcome',
+        idea_id: idea.idea_id,
+        outcome: {
+          status: 'rejected',
+          reason: 'TITLE_COLLISION',
+          detail: siteId + ': ' + slug + ' collides with ' + collision
+        }
+      });
+    } else {
+      plannedTaken.add(slug);
+      decisions.push({ kind: 'planned_slug', idea_id: idea.idea_id, slug });
+    }
+  }
+  return decisions;
+}
+
+export function applyIdeaDecisions(ledger: NetworkLedger, cycleId: string, siteId: string, decisions: IdeaDecision[]): NetworkLedger {
+  return decisions.reduce((next, decision) =>
+    decision.kind === 'planned_slug'
+      ? setPlannedSlug(next, cycleId, siteId, decision.idea_id, decision.slug as string)
+      : setIdeaOutcome(next, cycleId, siteId, decision.idea_id, decision.outcome as IdeaOutcome),
+    ledger);
+}
+
+// Frozen citations: a bare {url,title}[] or an object wrapping it under a
+// "citations" key; uri + non-empty title are validated inline.
+export function readPlanCitations(path: string): FrozenCitation[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  } catch (error) {
+    throw new Error('HALT: PLAN_CITATIONS_INVALID: ' + path + ': ' + (error as Error).message);
+  }
+  const wrapped = value !== null && typeof value === 'object'
+    ? (value as { citations?: unknown }).citations
+    : undefined;
+  const list = Array.isArray(value) ? value : Array.isArray(wrapped) ? wrapped : null;
+  if (list === null) {
+    throw new Error('HALT: PLAN_CITATIONS_INVALID: ' + path + ': expected an array or {citations: []}');
+  }
+  return list.map((entry, index): FrozenCitation => {
+    const record = entry as { url?: unknown; title?: unknown };
+    const url = record !== null && typeof record === 'object' && typeof record.url === 'string' ? record.url : '';
+    try {
+      new URL(url);
+    } catch {
+      throw new Error('HALT: PLAN_CITATIONS_INVALID: ' + path + ': citations[' + index + '].url is not a valid URI: ' + url);
+    }
+    const title = record !== null && typeof record === 'object' && typeof record.title === 'string' ? record.title : '';
+    if (title.length === 0) {
+      throw new Error('HALT: PLAN_CITATIONS_INVALID: ' + path + ': citations[' + index + '].title is empty');
+    }
+    return { url, title };
+  });
+}
+
+export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> {
+  const { config, artifact_root } = args;
+  const configSiteIds = config.sites.map((site) => site.site_id);
+  const missing_inputs: string[] = [];
+  const run_failures: PreviewFailure[] = [];
+  const sites: SiteDrawResult[] = configSiteIds.map((siteId) => ({ site_id: siteId, status: 'blocked' }));
+  const runFailure = (error: Error, code: string, detail: string): void => {
+    run_failures.push(previewFailure(error, code, detail, false));
+  };
+
+  // Pre-run checks, verbatim order from network-plan's planSites.
+  try {
+    const identityPool = JSON.parse(readFileSync(identityPoolPath, 'utf8')) as { records: EditorialIdentity[] };
+    assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+  } catch (error) {
+    runFailure(error as Error, 'identity_pool_exhausted', (error as Error).message);
+  }
+  const contactPairPool = contactPairs();
+  if (config.sites.length > contactPairPool.length) {
+    runFailure(new Error('CONTACT_PAIRS_EXHAUSTED'), 'CONTACT_PAIRS_EXHAUSTED', config.network_id + ': ' + config.sites.length + ' sites > ' + contactPairPool.length + ' contact pairs');
+  }
+
+  let simLedger: NetworkLedger | null = args.ledger === null ? null : structuredClone(args.ledger);
+  const cycles = (simLedger?.update_cycles as UpdateCycle[] | undefined) ?? [];
+  const updateMode = simLedger !== null && cycles.length > 0;
+  const affected = updateMode ? affectedSites(simLedger as NetworkLedger, config) : configSiteIds;
+  const affectedSet = new Set(affected);
+
+  // Update mode: read every peer's recorded state before drawing. A missing
+  // peer input makes the whole preview uncertified; nothing else is computed.
+  const peers = new Map<string, PeerDrawState>();
+  if (updateMode) {
+    for (const configSite of config.sites) {
+      if (affectedSet.has(configSite.site_id)) continue;
+      const peer = peerDrawState(artifact_root, configSite.site_id, missing_inputs);
+      if (peer !== null) peers.set(configSite.site_id, peer);
+    }
+    if (missing_inputs.length > 0) {
+      return { status: 'uncertified', missing_inputs, run_failures, sites };
+    }
+    for (const siteId of affected) {
+      const siteEntry = (simLedger as NetworkLedger).sites.find((site) => site.site_id === siteId);
+      if (siteEntry?.current_state === 'handed_off') {
+        runFailure(new Error('UPDATE_SITE_HANDED_OFF'), 'UPDATE_SITE_HANDED_OFF', siteId + ': site is handed_off');
+        return { status: 'certified', missing_inputs, run_failures, sites };
+      }
+    }
+  }
+
+  // Contact pool (D1/D11): required when anything draws.
+  let contactPoolSlugs: string[] = [];
+  if (affected.length > 0) {
+    const contactPoolPath = join(artifact_root, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
+    if (!existsSync(contactPoolPath)) {
+      runFailure(new Error('CONTACT_POOL_MISSING'), 'CONTACT_POOL_MISSING', contactPoolPath + ': required ' + affected.length + ', available 0');
+    } else {
+      contactPoolSlugs = (JSON.parse(readFileSync(contactPoolPath, 'utf8')) as { slugs: string[] }).slugs;
+      const reserved = new Set([...peers.values()].flatMap((peer) => peer.contactSlugs));
+      const available = contactPoolSlugs.filter((slug) => !reserved.has(slug)).length;
+      if (available < affected.length) {
+        runFailure(new Error('CONTACT_POOL_TOO_SMALL'), 'CONTACT_POOL_TOO_SMALL', contactPoolPath + ': required ' + affected.length + ', available ' + available);
+      }
+    }
+  }
+
+  let citations: FrozenCitation[] = [];
+  const citationsPath = join(artifact_root, '00-network', 'citations.json');
+  try {
+    citations = readPlanCitations(citationsPath);
+  } catch (error) {
+    runFailure(error as Error, 'PLAN_CITATIONS_INVALID', (error as Error).message);
+  }
+
+  // Independent per-site check: pool paths exist, reported for every affected
+  // site regardless of later dependent failures.
+  const independent = new Map<string, Array<{ code: string; detail: string }>>();
+  for (const siteId of affected) {
+    const site = effectivePreviewSite(config, siteId);
+    const paths = previewPoolPaths(artifact_root, siteGeographyOf(config, site));
+    const nameTopics = paths.name_topics;
+    const required = [
+      paths.name_pool_dir,
+      paths.slug_pool_dir,
+      nameTopics.kind === 'network' ? nameTopics.name_topics_path : '',
+      paths.qa_questions_path,
+      paths.qa_topics_path,
+      paths.neighborhoods_path,
+      paths.qa_geo_scopes_path,
+      paths.page_records_path
+    ].filter((path) => path.length > 0);
+    const absent = required.filter((path) => !existsSync(path));
+    if (absent.length > 0) {
+      independent.set(siteId, absent.map((path) => ({ code: 'POOL_PATH_MISSING', detail: path })));
+    }
+  }
+
+  // Collision inputs for new_article resolution: every record pool entry plus
+  // every existing config-site sitemap (live rule reads all, skipping absent).
+  const collisionTitles = new Map<string, string>();
+  const collisionSlugs = new Map<string, string>();
+  const recordPoolPath = join(artifact_root, '00-network', 'pools', 'page-records.json');
+  const recordPool = existsSync(recordPoolPath)
+    ? ((JSON.parse(readFileSync(recordPoolPath, 'utf8')) as { records?: PageRecord[] }).records ?? [])
+    : [];
+  for (const record of recordPool) {
+    const title = record.title.trim().toLowerCase();
+    if (!collisionTitles.has(title)) collisionTitles.set(title, 'record ' + record.record_id);
+    if (!collisionSlugs.has(record.slug)) collisionSlugs.set(record.slug, 'record ' + record.record_id);
+  }
+  for (const configSite of config.sites) {
+    const sitemapPath = join(artifact_root, configSite.site_id, '03-ia', 'sitemap.json');
+    if (!existsSync(sitemapPath)) continue;
+    for (const page of loadSitemap(sitemapPath).pages) {
+      const holder = configSite.site_id + '/' + page.slug;
+      const title = page.display_title.trim().toLowerCase();
+      if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
+      if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
+    }
+  }
+  const bans = loadPoolSmellBans();
+  const rules = JSON.parse(readFileSync(join(sitemapSkillData, 'parent-child-rules.json'), 'utf8')) as ParentChildRules;
+
+  const blacklist: BlacklistCell[] = [];
+  const contactSlugBlacklist = new Set<string>();
+  const contactPairBlacklist = new Set<string>();
+  const reservedContactSlugs = new Set([...peers.values()].flatMap((peer) => peer.contactSlugs));
+  const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactPairKeys));
+  const excludedRecordIds = new Set<string>();
+  for (const peer of peers.values()) {
+    for (const id of peer.recordIds) excludedRecordIds.add(id);
+  }
+
+  let blocked = run_failures.length > 0;
+  for (const [index, configSite] of config.sites.entries()) {
+    const siteId = configSite.site_id;
+    const independentFailures = independent.get(siteId) ?? [];
+    if (!affectedSet.has(siteId)) {
+      const peer = peers.get(siteId);
+      sites[index] = {
+        site_id: siteId,
+        status: 'peer',
+        ...(peer === undefined ? {} : {
+          persona_cell: peer.cell,
+          record_draws: peer.recordDraws
+        })
+      };
+      if (peer !== undefined) {
+        blacklist.push({ brand_archetype: peer.cell.brand_archetype, temperament: peer.cell.temperament });
+        for (const slug of peer.contactSlugs) contactSlugBlacklist.add(slug);
+        for (const key of peer.contactPairKeys) contactPairBlacklist.add(key);
+      }
+      continue;
+    }
+    if (blocked) {
+      sites[index] = { site_id: siteId, status: 'blocked', independent_failures: independentFailures };
+      continue;
+    }
+    const site = effectivePreviewSite(config, siteId);
+    const geo = siteGeographyOf(config, site);
+    const seed = siteSeed(args.config_hash, siteId);
+    const cell = assignPersonaCell({
+      niche: config.client.industry,
+      geography: geo.city + ', ' + geo.region,
+      site_type: site.site_type,
+      seed,
+      archetype_blacklist: blacklist,
+      identity_blacklist: [],
+      pool_paths: previewPoolPaths(artifact_root, geo)
+    });
+    blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
+    const contactSlug = drawContactSlug(contactPoolSlugs, reservedContactSlugs, contactSlugBlacklist, seed);
+    contactSlugBlacklist.add(contactSlug);
+    const contactPair = drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
+    contactPairBlacklist.add(contactPair.field_profile + ':' + contactPair.layout);
+
+    let drawnSitemap: Sitemap;
+    try {
+      drawnSitemap = generateSitemap({
+        site_type: site.site_type,
+        niche: config.client.industry,
+        geography: geo,
+        seed,
+        persona: { persona_id: cell.persona_id, brand_archetype: cell.brand_archetype },
+        persona_path: join(artifact_root, siteId, '01-persona', 'persona.json'),
+        providers_path: join(artifact_root, '00-network', 'providers.json'),
+        pool_paths: previewPoolPaths(artifact_root, geo),
+        excluded_record_ids: [...excludedRecordIds],
+        contact_slug: contactSlug,
+        contact_pair: contactPair
+      });
+    } catch (error) {
+      const err = error as Error;
+      const details = (error as Partial<SitemapGenerationError>).details as Record<string, unknown> | undefined;
+      const code = (error as Partial<SitemapGenerationError>).code ?? 'DRAW_FAILED';
+      sites[index] = {
+        site_id: siteId,
+        status: 'failed',
+        persona_cell: cell,
+        independent_failures: independentFailures,
+        failure: previewFailure(err, code, err.message, true, details),
+        seed,
+        geography: geo
+      };
+      blocked = true;
+      continue;
+    }
+    for (const page of drawnSitemap.pages) {
+      if (page.record_id !== undefined) excludedRecordIds.add(page.record_id);
+    }
+
+    // Emitted pages: resolution simulates on the in-memory ledger clone.
+    let snapshot: { tree_root: string } | null = null;
+    let appended: SitemapPage[] = [];
+    let decisions: IdeaDecision[] = [];
+    let cycleId: string | null = null;
+    if (updateMode && simLedger !== null) {
+      try {
+        const current = await currentSnapshot(config.network_id, siteId);
+        snapshot = current === null ? null : { tree_root: current.tree_root };
+        const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
+        const snapshotSitemap = snapshotSitemapPath === null || !existsSync(snapshotSitemapPath)
+          ? null
+          : loadSitemap(snapshotSitemapPath);
+        const snapshotSlugs = new Set((snapshotSitemap?.pages ?? []).map((page) => page.slug));
+        let ledgerView: NetworkLedger = simLedger;
+        const cycleEntry = openCycleSite(ledgerView, siteId);
+        if (cycleEntry !== null) {
+          cycleId = cycleEntry.cycle_id;
+          decisions = resolveSiteIdeas({
+            ledger: ledgerView,
+            siteId,
+            cycleId: cycleEntry.cycle_id,
+            configSiteIds,
+            drawnSlugs: new Set(drawnSitemap.pages.map((page) => page.slug)),
+            snapshotSlugs,
+            collisionTitles,
+            collisionSlugs,
+            bans
+          });
+          ledgerView = applyIdeaDecisions(ledgerView, cycleEntry.cycle_id, siteId, decisions);
+          simLedger = ledgerView;
+        }
+        appended = appendedPages(site, emittedIdeas(ledgerView, siteId), drawnSitemap.pages, rules);
+      } catch (error) {
+        const err = error as Error;
+        sites[index] = {
+          site_id: siteId,
+          status: 'failed',
+          persona_cell: cell,
+          sitemap: drawnSitemap,
+          independent_failures: independentFailures,
+          failure: previewFailure(err, 'EMIT_RESOLUTION_FAILED', err.message, true),
+          seed,
+          geography: geo,
+          snapshot
+        };
+        blocked = true;
+        continue;
+      }
+    }
+
+    // Dilutor counts through the same digestMod formula as allocateDilutors;
+    // the shortage check mirrors its pool-size guard without drawing URLs.
+    const range = config.dilutor_count_range;
+    const dilutor_counts: Record<string, number> = {};
+    const perPageCounts = (pages: SitemapPage[]): number[] =>
+      pages.map((page) => digestMod(page.slug + '|' + seed, range.max - range.min + 1) + range.min);
+    const drawnCounts = perPageCounts(drawnSitemap.pages);
+    const appendedCounts = perPageCounts(appended);
+    drawnSitemap.pages.forEach((page, at) => {
+      dilutor_counts[page.slug] = drawnCounts[at];
+    });
+    appended.forEach((page, at) => {
+      dilutor_counts[page.slug] = appendedCounts[at];
+    });
+    const drawnNeeded = drawnCounts.reduce((sum, count) => sum + count, 0);
+    const appendedNeeded = appendedCounts.reduce((sum, count) => sum + count, 0);
+    const dilutor_shortage = drawnNeeded > citations.length
+      ? { needed: drawnNeeded, available: citations.length }
+      : appendedNeeded > Math.max(0, citations.length - drawnNeeded)
+        ? { needed: drawnNeeded + appendedNeeded, available: citations.length }
+        : undefined;
+
+    sites[index] = {
+      site_id: siteId,
+      status: 'drawn',
+      persona_cell: cell,
+      sitemap: drawnSitemap,
+      record_draws: drawnSitemap.pages
+        .filter((page) => page.record_id !== undefined)
+        .map((page) => ({ record_id: page.record_id as string, page_kind: page.page_kind, group: page.group ?? '', slug: page.slug })),
+      dilutor_counts,
+      ...(dilutor_shortage === undefined ? {} : { dilutor_shortage }),
+      independent_failures: independentFailures,
+      appended,
+      idea_decisions: decisions,
+      cycle_id: cycleId,
+      seed,
+      geography: geo,
+      snapshot
+    };
+  }
+
+  return { status: 'certified', missing_inputs, run_failures, sites };
+}

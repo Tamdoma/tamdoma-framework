@@ -30,34 +30,31 @@ import type { SiteGeography } from '../../../workspaces/seo/satellite-network/li
 import {
   affectedSites,
   effectiveIdeas,
-  openCycleSite,
-  setIdeaOutcome,
-  setPlannedSlug,
-  type CycleIdea,
-  type IdeaOutcome,
-  type UpdateCycle
+  type CycleIdea
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { assertValidPageRecord, PageRecordError } from '../../../workspaces/seo/satellite-network/lib/page-records';
-import { loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
-import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   assertIdentityPoolFits,
   generatePersona,
-  hashIndex,
   type BlacklistCell,
   type EditorialIdentity,
-  type Persona
+  type Persona,
+  type PersonaCell
 } from '../../arch-define-entity/scripts/generate-persona';
-import { assertPoolPathsExist, generateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { assertPoolPathsExist } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import {
+  applyIdeaDecisions,
+  previewSiteDraws,
+  readPlanCitations,
+  type SiteDrawResult
+} from '../../_shared/scripts/site-draws';
 import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
 import {
   renderSiteSchema,
   type EntityIntake,
-  type Sitemap,
-  type SitemapPage
+  type Sitemap
 } from './schema-mapper';
 import {
   ANCHOR_ORDER,
@@ -77,7 +74,7 @@ import {
 import { ChromePlanHalt, parseChromePlan, planChrome } from './chrome-plan';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
-import { contactPairs, type ContactPair, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { contactPairs, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export interface PlanCli {
   config: string;
@@ -88,15 +85,6 @@ export interface PlanCli {
 
 const USAGE = 'bun network-plan.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>]';
 const TMP_SUFFIX = '.plan-tmp';
-
-interface ParentChildRules {
-  _selection?: {
-    provider_review?: 'seeded-hash-round-robin';
-    service_city?: 'seeded-hash-round-robin';
-    _note?: string;
-  };
-  site_types: Record<string, { parents: Partial<Record<PageKind, string>> }>;
-}
 
 interface ProviderRecord {
   name: string;
@@ -115,14 +103,6 @@ interface PlanConfigFull extends PlanConfig {
   anchor_distribution: AnchorDistribution;
   dilutor_count_range: { min: number; max: number };
 }
-
-const sitemapSkillData = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  'arch-differentiate-satellite-anatomy',
-  'data'
-);
 
 // Identity pool lives in the arch-define-entity skill data dir, resolved
 // file-relative for the same reason as personaNamePoolDir.
@@ -176,29 +156,6 @@ function poolHashes(poolsDir: string): Record<string, string> {
   };
   walk(poolsDir);
   return out;
-}
-
-// Frozen citations: a bare {url,title}[] or an object wrapping it under a
-// "citations" key (the research-pools layout; only url and title are contract).
-// uri + non-empty title are validated inline per design.
-function assertCitations(value: unknown, path: string): FrozenCitation[] {
-  const wrapped = value !== null && typeof value === 'object'
-    ? (value as { citations?: unknown }).citations
-    : undefined;
-  const list = Array.isArray(value) ? value : Array.isArray(wrapped) ? wrapped : null;
-  if (list === null) halt('PLAN_CITATIONS_INVALID', path + ': expected an array or {citations: []}');
-  return list.map((entry, index): FrozenCitation => {
-    const record = entry as { url?: unknown; title?: unknown };
-    const url = record !== null && typeof record === 'object' && typeof record.url === 'string' ? record.url : '';
-    try {
-      new URL(url);
-    } catch {
-      halt('PLAN_CITATIONS_INVALID', path + ': citations[' + index + '].url is not a valid URI: ' + url);
-    }
-    const title = record !== null && typeof record === 'object' && typeof record.title === 'string' ? record.title : '';
-    if (title.length === 0) halt('PLAN_CITATIONS_INVALID', path + ': citations[' + index + '].title is empty');
-    return { url, title };
-  });
 }
 
 interface EffectiveSite {
@@ -256,7 +213,6 @@ interface PeerPlanState {
   personaCell: BlacklistCell;
   identityId: string | null;
   contactSlugs: string[];
-  contactPairKeys: string[];
 }
 
 // Peer personas may be schema 1.0.0, which has no editorial_identity.
@@ -301,85 +257,8 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
     drawnAnchors: linkPlan.anchor_summary,
     personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
     identityId: persona.editorial_identity?.identity_id ?? null,
-    contactSlugs: contactPages.map((page) => page.slug),
-    contactPairKeys: contactPages
-      .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
-      .filter((pair): pair is ContactPair => pair !== undefined)
-      .map((pair) => pair.field_profile + ':' + pair.layout)
+    contactSlugs: contactPages.map((page) => page.slug)
   };
-}
-
-// new_article pages are appended after the drawn pages in effectiveIdeas order;
-// url_path and parent follow the shared parent-child rules. A non-root parent
-// rule matches the first drawn page of that kind carrying the idea's group (D8).
-function appendedPages(
-  site: EffectiveSite,
-  emitted: CycleIdea[],
-  pages: SitemapPage[],
-  rules: ParentChildRules
-): SitemapPage[] {
-  return emitted.map((entry): SitemapPage => {
-    const idea = entry.idea;
-    if (idea.kind !== 'new_article' || entry.planned_slug === null) {
-      halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': idea ' + idea.idea_id + ' has no planned_slug');
-    }
-    const parentRule = rules.site_types[site.site_type]?.parents[idea.page_kind];
-    if (parentRule === undefined) {
-      halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': ' + idea.idea_id + ': ' + idea.page_kind + ' has no parent rule for ' + site.site_type);
-    }
-    const slug = entry.planned_slug;
-    let parentUrlPath: string;
-    if (parentRule === '/') {
-      parentUrlPath = '/';
-    } else {
-      const parent = pages.find((page) => page.page_kind === parentRule && page.group === idea.group);
-      if (parent === undefined) {
-        halt('PLAN_IDEA_UNPLACEABLE', site.site_id + ': ' + idea.idea_id + ': group ' + idea.group);
-      }
-      parentUrlPath = parent.url_path;
-    }
-    const urlPath = parentUrlPath === '/' ? '/' + slug : parentUrlPath + '/' + slug;
-    return {
-      url_path: urlPath,
-      slug,
-      page_kind: idea.page_kind,
-      parent_url_path: parentUrlPath,
-      display_title: idea.title,
-      depth: urlPath.split('/').length - 1,
-      record_id: slug,
-      subject: idea.subject,
-      ...(idea.group === null ? {} : { group: idea.group })
-    };
-  });
-}
-
-// Contact slug/pair draws (D1, D2): same seeded-index mechanics as the
-// editorial identity draw — a site's pick is hashIndex over the values minus
-// the exclusions that preceded it in config order, so a replanned site
-// reproduces its pick. A first-ever pick that predates a trailing peer's
-// recorded value retries once with the full reservation set folded in.
-function drawContactSlug(pool: string[], reserved: Set<string>, excluded: Set<string>, seed: string): string {
-  const available = pool.filter((slug) => !excluded.has(slug));
-  let slug = available[hashIndex(available.length, seed, 'contact-slug')];
-  if (reserved.has(slug)) {
-    const widened = new Set([...excluded, ...reserved]);
-    const retryPool = pool.filter((slugValue) => !widened.has(slugValue));
-    slug = retryPool[hashIndex(retryPool.length, seed, 'contact-slug:retry')];
-  }
-  return slug;
-}
-
-// Pairs key as 'profile:layout'; the returned object is the vocabulary record.
-function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
-  const pairs = contactPairs();
-  const available = pairs.filter((pair) => !excluded.has(pair.field_profile + ':' + pair.layout));
-  let pair = available[hashIndex(available.length, seed, 'contact-pair')];
-  if (reserved.has(pair.field_profile + ':' + pair.layout)) {
-    const widened = new Set([...excluded, ...reserved]);
-    const retryPool = pairs.filter((entry) => !widened.has(entry.field_profile + ':' + entry.layout));
-    pair = retryPool[hashIndex(retryPool.length, seed, 'contact-pair:retry')];
-  }
-  return pair;
 }
 
 interface StagedFile {
@@ -624,7 +503,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   const providersPath = join(cli.artifactRoot, '00-network', 'providers.json');
   const citationsPath = join(cli.artifactRoot, '00-network', 'citations.json');
   const providers = readJsonFile<ProvidersFile>(providersPath, 'PLAN_PROVIDERS_INVALID');
-  const citations = assertCitations(readJsonFile<unknown>(citationsPath, 'PLAN_CITATIONS_INVALID'), citationsPath);
+  const citations = readPlanCitations(citationsPath);
 
   // Input hash per design: config, pool bytes, citations, providers, plus the
   // effective ideas of the planned sites. The run timestamp is a stamping
@@ -682,7 +561,6 @@ async function planSites(
   let ledger = initialLedger;
   const networkId = config.network_id;
   const affectedSet = new Set(affected);
-  const rules = readJsonFile<ParentChildRules>(join(sitemapSkillData, 'parent-child-rules.json'), 'PLAN_PARENT_RULES_MISSING');
   const clientUrl = config.client.primary_site;
   const clientName = config.client.name;
   // The mapper renders a Person author only when expert_name is present;
@@ -716,14 +594,12 @@ async function planSites(
   const peers = new Map<string, PeerPlanState>();
   const reservedIdentityIds = new Set<string>();
   const reservedContactSlugs = new Set<string>();
-  const reservedContactPairs = new Set<string>();
   for (const configSite of config.sites) {
     if (affectedSet.has(configSite.site_id)) continue;
     const peer = peerState(ledger, cli.artifactRoot, configSite.site_id);
     peers.set(configSite.site_id, peer);
     if (peer.identityId !== null) reservedIdentityIds.add(peer.identityId);
     for (const slug of peer.contactSlugs) reservedContactSlugs.add(slug);
-    for (const key of peer.contactPairKeys) reservedContactPairs.add(key);
   }
 
   // D1: one network contact pool covers the whole network; the available
@@ -771,50 +647,13 @@ async function planSites(
     }
   }
 
-  // Pass 1: personas and sitemaps for affected sites in config order; peers are
-  // read-only inputs for the persona blacklist and the anchor quota math.
+  // Pass 1: every pool-dependent draw (persona cell, contact slug and pair,
+  // sitemap group draw with config-order record exclusions, per-page dilutor
+  // counts, new_article resolution) is computed by previewSiteDraws, the
+  // shared read-only calculation. This pass consumes the draws and applies the
+  // returned idea decisions for real; pass 2 does the artifact writes.
   const perSite = new Map<string, AffectedPlanState>();
   const blacklist: BlacklistCell[] = [];
-  // Record ids are one-use-per-network (D10): every non-affected site's frozen
-  // record ids are collected up front so a peer ordered after an affected site
-  // still blocks redraws; only affected-after-affected exclusion follows config
-  // order. A missing sitemap halts like peerState; a missing record_id key means
-  // no exclusion.
-  const peerRecordIds = new Set<string>();
-  for (const configSite of config.sites) {
-    if (affectedSet.has(configSite.site_id)) continue;
-    const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
-    if (!existsSync(sitemapPath)) halt('PLAN_PEER_INPUT_MISSING', configSite.site_id + ': ' + sitemapPath);
-    for (const page of loadSitemap(sitemapPath).pages) {
-      if (page.record_id !== undefined) peerRecordIds.add(page.record_id);
-    }
-  }
-
-  // (D6-D7) new_article gate inputs: one smell ban file for the run, plus
-  // folded titles and exact slugs already held by the frozen record pool and
-  // by every config site's sitemap. Affected sites read their pre-run file
-  // (absent on the first run); peers were already asserted present above.
-  const bans = loadPoolSmellBans();
-  const collisionTitles = new Map<string, string>();
-  const collisionSlugs = new Map<string, string>();
-  const recordPoolPath = join(cli.artifactRoot, '00-network', 'pools', 'page-records.json');
-  for (const record of existsSync(recordPoolPath)
-    ? (readJsonFile<{ records?: Array<{ record_id: string; title: string; slug: string }> }>(recordPoolPath, 'PLAN_POOL_INVALID').records ?? [])
-    : []) {
-    const title = record.title.trim().toLowerCase();
-    if (!collisionTitles.has(title)) collisionTitles.set(title, 'record ' + record.record_id);
-    if (!collisionSlugs.has(record.slug)) collisionSlugs.set(record.slug, 'record ' + record.record_id);
-  }
-  for (const configSite of config.sites) {
-    const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
-    if (!existsSync(sitemapPath)) continue;
-    for (const page of loadSitemap(sitemapPath).pages) {
-      const holder = configSite.site_id + '/' + page.slug;
-      const title = page.display_title.trim().toLowerCase();
-      if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
-      if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
-    }
-  }
 
   // Every affected site's sitemap pools exist before the first write.
   for (const siteId of affected) {
@@ -827,35 +666,37 @@ async function planSites(
     }
   }
 
-  const drawnRecordIds = new Set<string>();
+  // planPoolsExist and peerState already ran, so the preview is certified and
+  // its run_failures stay empty; checked anyway so a silent deviation fails.
+  const preview = await previewSiteDraws({
+    config: config as Parameters<typeof previewSiteDraws>[0]['config'],
+    config_hash: configHash,
+    artifact_root: cli.artifactRoot,
+    ledger
+  });
+  if (preview.missing_inputs.length > 0) halt('PLAN_PEER_INPUT_MISSING', preview.missing_inputs.join(', '));
+  if (preview.run_failures.length > 0) throw preview.run_failures[0].error;
+  const draws = new Map<string, SiteDrawResult>(preview.sites.map((entry) => [entry.site_id, entry]));
+
   // Fed in config order like the persona blacklist so each site redraws under
   // the blacklist state its original draw saw; reservedIdentityIds still guards
   // picks against trailing peers through the retry below.
   const identityBlacklist: string[] = [];
-  // Contact feeds follow the same config-order rule as the persona blacklist
-  // and identity list: every earlier site's recorded or drawn value excludes
-  // it from the next site's pick.
-  const contactSlugBlacklist = new Set<string>();
-  const contactPairBlacklist = new Set<string>();
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
     if (!affectedSet.has(siteId)) {
       const peer = peers.get(siteId)!;
       blacklist.push(peer.personaCell);
       if (peer.identityId !== null) identityBlacklist.push(peer.identityId);
-      for (const slug of peer.contactSlugs) contactSlugBlacklist.add(slug);
-      for (const key of peer.contactPairKeys) contactPairBlacklist.add(key);
       continue;
     }
     const site = effectiveSite(config, siteId);
-    const geography: SiteGeography = {
-      city: site.target_city,
-      region: site.region,
-      country: config.geography.country
-    };
-    const seed = siteSeed(configHash, siteId);
+    const draw = draws.get(siteId)!;
+    const geography = draw.geography as SiteGeography;
+    const seed = draw.seed as string;
     const root = siteRoot(cli.artifactRoot, siteId);
     try {
+      if (draw.status === 'failed') throw draw.failure?.error ?? new Error('HALT: DRAW_FAILED: ' + siteId);
       const personaTmpPath = join(root, '01-persona', 'persona.json' + TMP_SUFFIX);
       const personaLogTmpPath = join(root, '01-persona', 'persona-log.json' + TMP_SUFFIX);
       const drawPersona = (identityBlacklistInput: string[]): Persona => {
@@ -887,156 +728,30 @@ async function planSites(
       }
       blacklist.push({ brand_archetype: personaDoc.brand_archetype, temperament: personaDoc.temperament });
       identityBlacklist.push(personaDoc.editorial_identity.identity_id);
-
-      const contactSlug = drawContactSlug(contactPoolSlugs, reservedContactSlugs, contactSlugBlacklist, seed);
-      contactSlugBlacklist.add(contactSlug);
-      const contactPair = drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
-      contactPairBlacklist.add(contactPair.field_profile + ':' + contactPair.layout);
-
-      const drawnSitemap = generateSitemap({
-        site_type: site.site_type,
-        niche: config.client.industry,
-        geography,
-        seed,
-        persona_path: personaTmpPath,
-        providers_path: join(cli.artifactRoot, '00-network', 'providers.json'),
-        pool_paths: planPoolPaths(cli.artifactRoot, geography),
-        excluded_record_ids: [...peerRecordIds, ...drawnRecordIds],
-        contact_slug: contactSlug,
-        contact_pair: contactPair
-      }) as Sitemap;
-      for (const page of drawnSitemap.pages) {
-        if (page.record_id !== undefined) drawnRecordIds.add(page.record_id);
+      // The shared preview drew the same cell; a silent divergence between the
+      // rendered persona and the preview would break write-free parity.
+      const previewCell = draw.persona_cell as PersonaCell;
+      if (personaDoc.persona_id !== previewCell.persona_id || personaDoc.brand_archetype !== previewCell.brand_archetype) {
+        halt('PLAN_DRAW_MISMATCH', siteId + ': persona cell disagrees with the shared draw preview');
       }
 
-      const snapshot = await currentSnapshot(networkId, siteId);
-      const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
-      // A revision that does not cover the sitemap has no snapshot pages.
-      const snapshotSitemap: Sitemap | null = snapshotSitemapPath === null || !existsSync(snapshotSitemapPath)
-        ? null
-        : loadSitemap(snapshotSitemapPath);
-      const snapshotSlugs = new Set((snapshotSitemap?.pages ?? []).map((page) => page.slug));
+      const drawnSitemap = draw.sitemap as Sitemap;
 
-      // Slug recording precedes every output write: each unplanned
-      // new_article keeps its authored slug verbatim after the value check and
-      // the collision sweep; rejections go through setIdeaOutcome and survivors
-      // through setPlannedSlug in one ledger update. A pending idea replaying
-      // a deployed applied entry with identical slug/title/subject/group skips
-      // the sets and reuses that entry's planned_slug.
-      const ideas = effectiveIdeas(ledger, siteId);
-      const cycleEntry = ideas.length === 0 ? null : openCycleSite(ledger, siteId);
-      const drawnSlugs = new Set(drawnSitemap.pages.map((page) => page.slug));
-      const plannedTaken = new Set(
-        ideas
-          .filter((entry) => entry.idea.kind === 'new_article' && entry.planned_slug !== null)
-          .map((entry) => entry.planned_slug as string)
-      );
-      const mutations: Array<(next: NetworkLedger) => NetworkLedger> = [];
-      if (cycleEntry !== null) {
-        const cycleId = cycleEntry.cycle_id;
-        // D7(c): pending holders span every open site in this cycle, rebuilt
-        // per site from the live ledger in config order so rejected ideas drop
-        // out and exactly one holder per slug or folded title survives.
-        const pendingSlugs = new Map<string, string>();
-        const pendingTitles = new Map<string, string>();
-        const openCycle = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
-          .find((cycle) => cycle.cycle_id === cycleEntry.cycle_id);
-        for (const configSite of config.sites) {
-          const cycleSite = openCycle?.sites.find((site) => site.site_id === configSite.site_id);
-          if (cycleSite === undefined || cycleSite.state !== 'open') continue;
-          for (const entry of cycleSite.ideas) {
-            if (entry.idea.kind !== 'new_article' || entry.outcome.status === 'rejected') continue;
-            pendingSlugs.set(entry.idea.slug, entry.idea.idea_id);
-            pendingTitles.set(entry.idea.title.trim().toLowerCase(), entry.idea.idea_id);
-          }
-        }
-        const deployedApplied = ((ledger.update_cycles as UpdateCycle[] | undefined) ?? [])
-          .flatMap((cycle) => cycle.sites)
-          .filter((site) => site.site_id === siteId && site.state === 'deployed')
-          .flatMap((site) => site.ideas)
-          .filter((entry) => entry.outcome.status === 'applied' && entry.planned_slug !== null);
-        for (const entry of cycleEntry.site.ideas) {
-          if (entry.idea.kind !== 'new_article' || entry.planned_slug !== null || entry.outcome.status === 'rejected') continue;
-          const idea = entry.idea;
-          const replay = deployedApplied.find(
-            (deployed) =>
-              deployed.idea.kind === 'new_article' &&
-              deployed.idea.idea_id === idea.idea_id &&
-              deployed.idea.slug === idea.slug &&
-              deployed.idea.title === idea.title &&
-              deployed.idea.subject === idea.subject &&
-              deployed.idea.group === idea.group
-          );
-          if (replay !== undefined) {
-            plannedTaken.add(replay.planned_slug as string);
-            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, idea.idea_id, replay.planned_slug as string));
-            continue;
-          }
-          const slug = idea.slug;
-          let collision: string | null = null;
-          try {
-            assertValidPageRecord({
-              record_id: slug,
-              subject: idea.subject,
-              title: idea.title,
-              slug,
-              group: idea.group ?? '',
-              page_kind: idea.page_kind === 'article' ? 'article' : 'topic_hub',
-              route_key: 'default'
-            }, bans);
-          } catch (error) {
-            if (!(error instanceof PageRecordError)) throw error;
-            collision = error.detail;
-          }
-          const foldedTitle = idea.title.trim().toLowerCase();
-          if (collision === null) {
-            if (drawnSlugs.has(slug)) {
-              collision = 'drawn page ' + slug;
-            } else if (snapshotSlugs.has(slug)) {
-              collision = 'deployed page ' + slug;
-            } else if (plannedTaken.has(slug)) {
-              collision = 'another idea planned_slug';
-            } else {
-              const pendingSlugHolder = pendingSlugs.get(slug);
-              const pendingTitleHolder = pendingTitles.get(foldedTitle);
-              collision = pendingSlugHolder !== undefined && pendingSlugHolder !== idea.idea_id
-                ? 'pending idea ' + pendingSlugHolder
-                : collisionSlugs.get(slug) !== undefined
-                  ? collisionSlugs.get(slug) as string
-                  : pendingTitleHolder !== undefined && pendingTitleHolder !== idea.idea_id
-                    ? 'pending idea ' + pendingTitleHolder
-                    : collisionTitles.get(foldedTitle) !== undefined
-                      ? collisionTitles.get(foldedTitle) as string
-                      : null;
-            }
-          }
-          if (collision !== null) {
-            const outcome: IdeaOutcome = {
-              status: 'rejected',
-              reason: 'TITLE_COLLISION',
-              detail: siteId + ': ' + slug + ' collides with ' + collision
-            };
-            mutations.push((next) => setIdeaOutcome(next, cycleId, siteId, idea.idea_id, outcome));
-          } else {
-            plannedTaken.add(slug);
-            mutations.push((next) => setPlannedSlug(next, cycleId, siteId, idea.idea_id, slug));
-          }
-        }
-      }
-      if (mutations.length > 0) {
-        ledger = await updateNetworkLedger(ledgerPath, (next) => mutations.reduce((acc, mutate) => mutate(acc), next));
+      // Slug decisions were simulated on an in-memory ledger inside the
+      // preview; apply them to the real ledger through one update.
+      if (draw.idea_decisions !== undefined && draw.idea_decisions.length > 0) {
+        const cycleId = draw.cycle_id as string;
+        const decisions = draw.idea_decisions;
+        ledger = await updateNetworkLedger(ledgerPath, (next) => applyIdeaDecisions(next, cycleId, siteId, decisions));
       }
 
       const ideasNow = effectiveIdeas(ledger, siteId);
-      const emitted: CycleIdea[] = [];
-      const seenSlugs = new Set<string>();
+      const emittedSlugs = new Set<string>();
       for (const entry of ideasNow) {
-        if (entry.idea.kind !== 'new_article' || entry.planned_slug === null || seenSlugs.has(entry.planned_slug)) continue;
-        seenSlugs.add(entry.planned_slug);
-        emitted.push(entry);
+        if (entry.idea.kind !== 'new_article' || entry.planned_slug === null || emittedSlugs.has(entry.planned_slug)) continue;
+        emittedSlugs.add(entry.planned_slug);
       }
-      const emittedSlugs = new Set(emitted.map((entry) => entry.planned_slug as string));
-      const appended = appendedPages(site, emitted, drawnSitemap.pages, rules);
+      const appended = (draw.appended ?? []) as Sitemap['pages'];
       const sitemap: Sitemap = { ...drawnSitemap, pages: [...drawnSitemap.pages, ...appended] };
       parseSitemap(sitemap, join(root, '03-ia', 'sitemap.json'));
       perSite.set(siteId, {
@@ -1050,7 +765,7 @@ async function planSites(
         sitemap,
         emittedSlugs,
         swaps: collectSwaps(ideasNow),
-        snapshot
+        snapshot: draw.snapshot ?? null
       });
     } catch (error) {
       (error as { planSiteId?: string }).planSiteId = siteId;

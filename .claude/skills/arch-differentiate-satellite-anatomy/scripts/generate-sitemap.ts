@@ -23,14 +23,17 @@ interface SiteGeography {
   country: string;
 }
 
-type PersonaRef = Pick<Persona, 'persona_id' | 'brand_archetype'>;
+export type PersonaRef = Pick<Persona, 'persona_id' | 'brand_archetype'>;
 
 export interface GenerateInput {
   site_type: SiteType;
   niche: string;
   geography: SiteGeography;
   seed: string;
-  persona_path: string;
+  // The cell may arrive directly (the shared draw preview keeps the planner
+  // write-free); otherwise the persona file at persona_path supplies it.
+  persona?: PersonaRef;
+  persona_path?: string;
   providers_path: string;
   pool_paths: PoolPaths;
   excluded_record_ids?: string[];
@@ -143,7 +146,7 @@ interface PageRecordFile {
   sources: string[];
 }
 
-interface SitemapPage {
+export interface SitemapPage {
   url_path: string;
   slug: string;
   page_kind: PageKind;
@@ -247,8 +250,11 @@ function validateInput(input: GenerateInput): void {
   if (!siteTypePageKinds[input.site_type]) {
     throw new SitemapGenerationError('INVALID_SITE_TYPE', { site_type: input.site_type });
   }
-  if (input.niche.length === 0 || input.seed.length === 0 || input.persona_path.length === 0 || input.providers_path.length === 0) {
+  if (input.niche.length === 0 || input.seed.length === 0 || input.providers_path.length === 0) {
     throw new SitemapGenerationError('INVALID_INPUT', { reason: 'empty required string' });
+  }
+  if (input.persona === undefined && (input.persona_path === undefined || input.persona_path.length === 0)) {
+    throw new SitemapGenerationError('INVALID_INPUT', { reason: 'persona or persona_path required' });
   }
   if (input.geography.city.length === 0 || input.geography.region.length === 0 || input.geography.country.length === 0) {
     throw new SitemapGenerationError('INVALID_GEOGRAPHY', { reason: 'empty geography field' });
@@ -732,7 +738,7 @@ export function readProductionJaccardThreshold(): number {
 
 export function generateSitemap(input: GenerateInput): Sitemap {
   validateInput(input);
-  const persona = loadPersona(resolveRepoPathField(input.persona_path));
+  const persona = input.persona ?? loadPersona(resolveRepoPathField(input.persona_path as string));
   const mixTables = readJson<PageMixTables>(path.join(skillRoot, 'data', 'page-mix-tables.json'));
   const rules = readJson<ParentChildRules>(path.join(skillRoot, 'data', 'parent-child-rules.json'));
   const digest = seedDigest(persona, input);
