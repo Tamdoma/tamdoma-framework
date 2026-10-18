@@ -458,7 +458,9 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
   let log = priorLog;
   if (!recorded) {
     const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
-    const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+    const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
+      ? { skipped: true, reason: "operator requested liveness follow-up" }
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
     log = {
       ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck, urlSmoke),
       _deployed_build_record_hash: pending.attempted_build_record_hash === "" ? null : pending.attempted_build_record_hash,
@@ -566,7 +568,9 @@ export const runSingleSiteDeploy = async (
       return log;
     }
     const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
-    const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+    const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
+      ? { skipped: true, reason: "operator requested liveness follow-up" }
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
     const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck, urlSmoke);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
