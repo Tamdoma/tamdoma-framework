@@ -368,7 +368,30 @@ async function writeFabricatedHeldSite(
 		],
 	});
 	writeJson(join(siteRoot, "04-content", "link-plan.json"), { links: [] });
-	writeJson(join(siteRoot, "04-content", "dilutors.json"), { urls: [] });
+	// dilutor-liveness: the real audit probes every cited dilutor URL over HTTP
+	// (origin rebased onto the loopback stub by AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN), so a
+	// fabricated held site carries a current-shape manifest instead of the
+	// retired { urls: [] } record.
+	writeJson(join(siteRoot, "04-content", "dilutors.json"), {
+		schema_version: "0.1.0",
+		site_id: siteId,
+		mode: "production",
+		generated_at: FROZEN,
+		dilutor_count_range: { min: 1, max: 1 },
+		pages: [
+			{
+				slug: "home",
+				dilutors: [
+					{
+						url: `https://${siteId}.fixture.test/authority/${siteId}`,
+						title: `${siteId} held dilutor`,
+						source: "fixture",
+						verified_at: FROZEN,
+					},
+				],
+			},
+		],
+	});
 	// checkChromeRepeat reads chrome.json per payload site; strings carry the
 	// site id so fabricated peers never share a chrome string.
 	writeJson(join(siteRoot, "04-content", "chrome.json"), {
@@ -1166,6 +1189,9 @@ async function main(): Promise<void> {
 	const opts = args();
 	const ctx = makeRunRoot(resolve(opts.root));
 	mkdirSync(ctx.runRoot, { recursive: true });
+	// dilutor-liveness: the audit probes manifest dilutor URLs over real HTTP
+	// with their origin rebased onto this loopback stub.
+	(await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "test", "dilutor-liveness-stub.ts"))).ensureDilutorLivenessStub();
 	// Two-version tests mutate the skill's renderer set; break-draw corrupts
 	// the shared favicon font. Both need real copies inside the run root.
 	const sandboxSkills =

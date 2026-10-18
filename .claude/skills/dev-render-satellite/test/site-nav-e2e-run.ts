@@ -79,6 +79,9 @@ mkdirSync(runRoot, { recursive: true });
 const ctx = makeRunRoot(runRoot);
 const siteRoot = (siteId: string) => siteRootOf(ctx, siteId);
 linkOrSandboxClaude(ctx, REPO, null);
+// dilutor-liveness: the audit probes manifest dilutor URLs over real HTTP with
+// their origin rebased onto this loopback stub (AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN).
+(await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "test", "dilutor-liveness-stub.ts"))).ensureDilutorLivenessStub();
 
 const config = readJson<Record<string, unknown>>(join(REPO, FIXTURE_REL, "control", "satellite-network-config.json"));
 const extraSites = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "extra-sites.json"));

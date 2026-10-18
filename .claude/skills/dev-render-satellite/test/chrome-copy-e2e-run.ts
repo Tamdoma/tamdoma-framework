@@ -76,6 +76,9 @@ mkdirSync(runRoot, { recursive: true });
 spawnSync("git", ["init", "-q", "."], { cwd: runRoot });
 const ctx = makeRunRoot(runRoot);
 linkOrSandboxClaude(ctx, REPO, null);
+// dilutor-liveness: the audit probes manifest dilutor URLs over real HTTP with
+// their origin rebased onto this loopback stub (AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN).
+(await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "test", "dilutor-liveness-stub.ts"))).ensureDilutorLivenessStub();
 
 const fixtureDir = join(REPO, ".claude", "skills", "dev-render-satellite", "test", "fixtures", "chrome-copy-e2e");
 const config = readJson<Record<string, unknown>>(join(REPO, FIXTURE_REL, "control", "satellite-network-config.json")) as {

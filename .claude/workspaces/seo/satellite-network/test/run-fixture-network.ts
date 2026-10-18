@@ -296,6 +296,11 @@ export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
 };
 
 export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
+  // dilutor-liveness: manifests cite recorded public dilutor URLs; the fixture
+  // config rebases the probe origin onto this loopback stub so the real check
+  // runs over controlled answers.
+  const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
+  ensureDilutorLivenessStub();
   const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
   const buildRecord = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'build-record.ts'));
   const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
@@ -766,10 +771,22 @@ export async function executeSteps(stepList: FixtureStep[], ctx: Ctx, afterStep?
 
 export const trap = () => {
   const err = (label: string) => () => { throw new Error('NETWORK_TRAP: outbound call blocked inside fixture runner (' + label + ')'); };
+  // dilutor-liveness: the per-site audit probes dilutor URLs over direct HTTP;
+  // fixture configs rebase the probe origin onto loopback, which stays allowed
+  // while every non-loopback call is still blocked.
+  const loopback = (input: unknown): boolean => {
+    try {
+      const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+      return ['127.0.0.1', 'localhost'].includes(new URL(raw).hostname);
+    } catch {
+      return false;
+    }
+  };
   const originals = {
     fetch: globalThis.fetch
   };
-  (globalThis as any).fetch = err('fetch') as any;
+  (globalThis as any).fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+    loopback(input) ? originals.fetch.call(globalThis, input, init) : err('fetch')(input, init)) as typeof fetch;
   try {
     const http = require('node:http');
     const https = require('node:https');

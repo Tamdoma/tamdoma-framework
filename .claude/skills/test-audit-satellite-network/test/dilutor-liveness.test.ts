@@ -314,6 +314,34 @@ describe('check-dilutor-liveness', () => {
     }
   });
 
+  test('AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN rebases the probed request onto a controlled server', async () => {
+    const root = siteRoot();
+    requests.length = 0;
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: 'https://unreachable.public.example/flaky', title: 'U', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    process.env.AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN = countedBase;
+    let result: CheckResult;
+    try {
+      result = await runNamedCheck('check-dilutor-liveness', handoff(root));
+    } finally {
+      delete process.env.AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN;
+    }
+    expect(result.status).toBe('pass');
+    expect(requests).toEqual(['/flaky']);
+    const rows = detailsOf(result).urls;
+    expect(rows[0].url).toBe('https://unreachable.public.example/flaky');
+    expect(rows[0].final_url).toBe(`${countedBase}/flaky`);
+    expect(rows[0].outcome).toBe('live');
+    expect(rows[0].attempts).toBe(1);
+  });
+
   test('final 403 and final 404 halt: unverified vs dead', async () => {
     const root = siteRoot();
     const manifest = parseDilutors({

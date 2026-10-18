@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInit } from '../../arch-plan-satellite-network/scripts/init';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
+import { ensureDilutorLivenessStub } from '../../test-audit-satellite-network/test/dilutor-liveness-stub';
 import * as vocabulary from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -128,6 +129,10 @@ async function planAndPrep(net: RunNet): Promise<void> {
 }
 
 describe('contact page end-to-end', () => {
+  // dilutor-liveness: the real per-site audit probes manifest dilutor URLs
+  // over HTTP; the fixture config rebases the probe origin onto this loopback
+  // stub, so it must answer inside this test process.
+  ensureDilutorLivenessStub();
   test('pool build, plan, write, assemble, render and build over a five-site network', async () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, NETWORK_ID);
