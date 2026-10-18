@@ -312,7 +312,7 @@ if (!underBun) {
       const attr = (tag: string, name: string): string | undefined =>
         new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
       const hero = tags.find((t) => attr(t, "fetchpriority") === "high");
-      const gallery = tags.filter((t) => attr(t, "alt")?.startsWith("Fixture dice"));
+      const gallery = tags.filter((t) => attr(t, "alt")?.startsWith("Fixture dice") && attr(t, "fetchpriority") !== "high");
       expect(hero).toBeTruthy();
       expect(gallery.length).toBe(2);
       for (const [tag, label] of [
@@ -397,7 +397,7 @@ if (!underBun) {
       // transform's href rather than the media storage key.
       const explicit = new URL(probeSrcs[2]!, originOf());
       const explicitHref = explicit.searchParams.get("href")!;
-      expect(new URL(explicitHref, originOf()).pathname).toBe("/images/probe.png");
+      expect(new URL(explicitHref, originOf()).pathname).toBe("/_emdash/api/media/file/probe-explicit.png");
     });
 
     test("sitemap is one flat urlset; collection sitemaps 404", async ({ request }) => {

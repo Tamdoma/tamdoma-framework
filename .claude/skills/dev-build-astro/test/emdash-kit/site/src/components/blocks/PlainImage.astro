@@ -39,7 +39,7 @@ const altOf = (value: Props["mediaPath"] | Props["probePath"]): string => {
   {mediaPath && <img src={srcOf(mediaPath)} alt={altOf(mediaPath)} />}
   {mediaPath && <EmDashImage image={mediaPath as ImageValue} alt="Keyed record probe" />}
   {probePath && <EmDashImage image={probePath as ImageValue} alt="String probe" size={{ width: 640, height: 360 }} />}
-  <EmDashImage image={{ id: "probe-explicit", src: "/images/probe.png", alt: "Explicit probe" }} alt="Explicit probe" size={{ width: 640, height: 360 }} />
+  <EmDashImage image={{ id: "probe-explicit", src: "/_emdash/api/media/file/probe-explicit.png", alt: "Explicit probe" }} alt="Explicit probe" size={{ width: 640, height: 360 }} />
   <EmDashImage
     image={{ src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fprobe-transformed.png&w=1920&f=webp", alt: "Transformed probe" }}
     alt="Transformed probe"
