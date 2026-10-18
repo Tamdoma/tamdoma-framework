@@ -24,6 +24,7 @@ export function renderNetworkHeader(state: NetworkState): string {
     '<section id="section-network-header">',
     '<h1>Satellite Network Status</h1>',
     `<p><strong>${escapeHtml(state.network_id)}</strong> is ${escapeHtml(state.network_state)}.</p>`,
+    `<p>Teardown: ${escapeHtml(teardownLabel(state.teardown))}</p>`,
     '<nav aria-label="Operator commands">',
     operatorCommands.map((command) => command === '/satellite-help'
       ? `<a href="/satellite-help">${command}</a>`
@@ -39,6 +40,10 @@ export function renderNetworkHeader(state: NetworkState): string {
     '</dl>',
     '</section>'
   ].join('');
+}
+
+function teardownLabel(teardown: string | null): string {
+  return teardown === null || teardown === 'none' ? 'none' : teardown;
 }
 
 if (import.meta.main) {

@@ -203,6 +203,79 @@ function writeSite(siteId: string, index: number): void {
   writeJson(join(root, '09-maintenance', 'drip-suggestions.json'), { next_topics: [`Topic ${index}`, `Refresh ${index}`], next_article_due_at: '2026-06-01T00:00:00.000Z' });
 }
 
+// Labelled synthetic frozen case: the 0.5.0 config shipped at 3a60ccc27^ plus
+// a matching 0.3.0 ledger and site artifacts in the teardown layout
+// (<network_root>/sites/<id>), whose identities come from that config.
+const frozenNetworkId = 'chicago-hvac-2026-q2';
+const frozenNetworkRoot = join(tempRoot, 'frozen-network');
+
+interface FrozenConfigSite {
+  site_id: string;
+  site_type: string;
+  working_title: string;
+  domain: { preferred_name: string };
+}
+
+function frozenConfig(): { sites: FrozenConfigSite[] } {
+  return JSON.parse(readFileSync(join(checkoutRoot, '.claude/skills/cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json'), 'utf8'));
+}
+
+function writeFrozenFixture(): FrozenConfigSite[] {
+  rmSync(frozenNetworkRoot, { recursive: true, force: true });
+  mkdirSync(frozenNetworkRoot, { recursive: true });
+  const configBytes = readFileSync(join(checkoutRoot, '.claude/skills/cast-satellite-status-report/test/fixtures/frozen-0-5-0.network-config.json'), 'utf8');
+  writeText(join(frozenNetworkRoot, 'network-config.json'), configBytes);
+  const sites = frozenConfig().sites;
+  writeJson(join(frozenNetworkRoot, 'ledger.json'), {
+    _schema_version: '0.3.0',
+    network_id: frozenNetworkId,
+    config_hash: 'frozen-fixture',
+    current_state: 'live',
+    created_at: '2026-04-01T09:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: sites.map((site) => ({
+      site_id: site.site_id,
+      site_type: site.site_type,
+      current_state: 'live',
+      artifact_root: `seo/satellite-network/${frozenNetworkId}/${site.site_id}`,
+      domain: { mode: 'new', name: site.domain.preferred_name, status: 'configured' },
+      drip_state: 'active',
+      drip_last_run_ts: '2026-05-01T00:00:00.000Z',
+      last_updated_at: '2026-05-10T00:00:00.000Z',
+      live_url: `https://${site.domain.preferred_name}/`
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    tear_down_state: 'none'
+  });
+  for (const site of sites) {
+    const root = join(frozenNetworkRoot, 'sites', site.site_id);
+    writeJson(join(root, '01-persona', 'persona.json'), { business_name: site.working_title, tone: 'practical', biography: `Frozen persona for ${site.site_id}` });
+    writeJson(join(root, '09-deploy', 'deploy_log.json'), { deployment_id: `frozen-deploy-${site.site_id}`, live_url: `https://${site.domain.preferred_name}/`, cf_account_label: 'cf-a' });
+  }
+  return sites;
+}
+
+function frozenHandoff(overrides: Partial<StatusHandoff['inputs']> = {}): StatusHandoff {
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'per-network',
+      network_id: frozenNetworkId,
+      network_root: frozenNetworkRoot,
+      frozen_time_iso: '2026-05-10T00:00:00.000Z',
+      ...overrides
+    },
+    outputs: {
+      output_path: join(frozenNetworkRoot, 'STATUS.html'),
+      log_path: join(tempRoot, 'frozen-status-report.log.json')
+    }
+  };
+}
+
 // Fresh envelope plus site-review bound to the site's current build record,
 // dist tree and capture manifest bytes; the stale variant edits one dist byte
 // after the envelope lands so freshness reads stale.
@@ -331,6 +404,18 @@ function expectHalt(name: string, code: string, action: () => void): CaseResult 
     // Duck-type the code: drift cases run the copied module graph, whose
     // StatusHalt is a different class instance than this file's import.
     if ((error as { code?: string }).code === code) return { name, status: 'pass' };
+    throw error;
+  }
+}
+
+function expectHaltContaining(name: string, code: string, needle: string, action: () => void): CaseResult {
+  try {
+    action();
+    return { name, status: 'fail' };
+  } catch (error) {
+    if ((error as { code?: string }).code === code && error instanceof Error && error.message.includes(needle)) {
+      return { name, status: 'pass' };
+    }
     throw error;
   }
 }
@@ -590,6 +675,64 @@ async function run(): Promise<CaseResult[]> {
   const recompiles = compileSpy.mock.calls.length;
   compileSpy.mockRestore();
   results.push({ name: 'VALIDATOR_COMPILE_ONCE', status: recompiles === 0 ? 'pass' : 'fail' });
+
+  results.push((() => {
+    const frozenSites = writeFrozenFixture();
+    const configPath = join(frozenNetworkRoot, 'network-config.json');
+    const before = createHash('sha256').update(readFileSync(configPath)).digest('hex');
+    try {
+      const frozenResult = runPerNetwork(frozenHandoff());
+      const after = createHash('sha256').update(readFileSync(configPath)).digest('hex');
+      const frozenHtml = readFileSync(join(frozenNetworkRoot, 'STATUS.html'), 'utf8');
+      return {
+        name: 'FROZEN_0_5_0_NETWORK',
+        status: frozenResult.written && before === after
+          && frozenSites.every((site) => {
+            const cardStart = frozenHtml.indexOf(`id="${site.site_id}-card"`);
+            const card = cardStart === -1 ? '' : frozenHtml.slice(cardStart, frozenHtml.indexOf('</details>', cardStart));
+            return card.includes(site.working_title) && card.includes(`frozen-deploy-${site.site_id}`);
+          })
+          && !frozenHtml.includes('partial render') ? 'pass' as const : 'fail' as const
+      };
+    } catch {
+      return { name: 'FROZEN_0_5_0_NETWORK', status: 'fail' as const };
+    }
+  })());
+
+  results.push((() => {
+    writeFrozenFixture();
+    rmSync(join(frozenNetworkRoot, 'sites', 'site-2', '01-persona', 'persona.json'));
+    try {
+      const missingPersona = runDryRun(frozenHandoff({ mode: 'dry-run' }));
+      return {
+        name: 'FROZEN_REMOVED_PERSONA_PARTIAL',
+        status: missingPersona.includes('partial-render-banner') && missingPersona.includes('partial render') ? 'pass' as const : 'fail' as const
+      };
+    } catch {
+      return { name: 'FROZEN_REMOVED_PERSONA_PARTIAL', status: 'fail' as const };
+    }
+  })());
+
+  // A mutation that passes the writer schema but violates the read schema
+  // must come from a versioned valid base. Each case drops/nulls one read
+  // field while every other writer property stays intact.
+  const frozenNegatives: readonly { name: string; needle: string; mutate: (config: Record<string, unknown>) => void }[] = [
+    { name: 'MISSING_CLIENT_INDUSTRY', needle: 'industry', mutate: (config) => { delete (config.client as Record<string, unknown>).industry; } },
+    { name: 'MISSING_GEOGRAPHY_CITY', needle: 'city', mutate: (config) => { delete (config.geography as Record<string, unknown>).city; } },
+    { name: 'MISSING_GEOGRAPHY_REGION', needle: 'region', mutate: (config) => { delete (config.geography as Record<string, unknown>).region; } },
+    { name: 'MISSING_PACKAGE_SIZE', needle: 'size', mutate: (config) => { delete (config.package as Record<string, unknown>).size; } },
+    { name: 'MISSING_PACKAGE_TIER', needle: 'tier', mutate: (config) => { delete (config.package as Record<string, unknown>).tier; } },
+    { name: 'MISSING_CROSS_LINK_MODE', needle: 'cross_link_mode', mutate: (config) => { delete config.cross_link_mode; } },
+    { name: 'NULL_PACKAGE_TIER', needle: 'tier', mutate: (config) => { (config.package as Record<string, unknown>).tier = null; } }
+  ];
+  for (const negative of frozenNegatives) {
+    writeFrozenFixture();
+    const config = JSON.parse(readFileSync(join(frozenNetworkRoot, 'network-config.json'), 'utf8')) as Record<string, unknown>;
+    config._schema_version = '0.6.0';
+    negative.mutate(config);
+    writeJson(join(frozenNetworkRoot, 'network-config.json'), config);
+    results.push(expectHaltContaining(negative.name, 'INVALID_NETWORK_CONFIG', negative.needle, () => runDryRun(frozenHandoff({ mode: 'dry-run' }))));
+  }
 
   // The drift cases need the whole module graph anchored at a private skill
   // copy: skillDataPath resolves import.meta.dir, so swapping live data/ races

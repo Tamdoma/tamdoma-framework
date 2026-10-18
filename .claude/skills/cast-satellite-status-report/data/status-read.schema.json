@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/seo/satellite-network/status-read.schema.json",
+  "title": "Satellite Network Config Read Surface",
+  "description": "Fields the status report reads. Every leaf refs the writer schema so leaf constraints stay single-sourced; containing objects stay open so frozen-era keys pass.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["client", "geography", "package", "cross_link_mode"],
+  "properties": {
+    "client": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["industry"],
+      "properties": {
+        "industry": { "$ref": "https://tamdoma.local/schemas/seo/satellite-network/satellite-network-config.schema.json#/properties/client/properties/industry" }
+      }
+    },
+    "geography": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["city", "region"],
+      "properties": {
+        "city": { "$ref": "https://tamdoma.local/schemas/seo/satellite-network/satellite-network-config.schema.json#/properties/geography/properties/city" },
+        "region": { "$ref": "https://tamdoma.local/schemas/seo/satellite-network/satellite-network-config.schema.json#/properties/geography/properties/region" }
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["size", "tier"],
+      "properties": {
+        "size": { "$ref": "https://tamdoma.local/schemas/seo/satellite-network/satellite-network-config.schema.json#/properties/package/properties/size" },
+        "tier": { "$ref": "https://tamdoma.local/schemas/seo/satellite-network/satellite-network-config.schema.json#/properties/package/properties/tier" }
+      }
+    },
+    "cross_link_mode": { "$ref": "https://tamdoma.local/schemas/seo/satellite-network/satellite-network-config.schema.json#/properties/cross_link_mode" }
+  }
+}

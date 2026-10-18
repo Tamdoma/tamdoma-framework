@@ -32,6 +32,7 @@ export interface StatusHandoff {
 }
 
 export interface ResolvedPaths {
+  networkRoot: string;
   networkConfigPath: string;
   ledgerPath: string;
   outputPath: string;
@@ -92,6 +93,7 @@ export interface NetworkState {
   _state_model_version: '1.0.0';
   network_id: string;
   network_state: NetworkLifecycleState;
+  teardown: string | null;
   generated_at: string;
   config: {
     industry: string;
@@ -137,6 +139,7 @@ export function resolvePaths(handoff: StatusHandoff): ResolvedPaths {
   const networkId = handoff.inputs.network_id;
   const networkRoot = resolveRepoPathField(handoff.inputs.network_root);
   return {
+    networkRoot,
     networkConfigPath: handoff.inputs.network_config_path === undefined ? join(networkRoot, 'network-config.json') : resolveRepoPathField(handoff.inputs.network_config_path),
     ledgerPath: handoff.inputs.ledger_path === undefined ? join(networkRoot, 'ledger.json') : resolveRepoPathField(handoff.inputs.ledger_path),
     outputPath: handoff.outputs.output_path === undefined ? resolveRepoPathField(join('seo', 'satellite-network', networkId, 'STATUS.html')) : resolveRepoPathField(handoff.outputs.output_path),
