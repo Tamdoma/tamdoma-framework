@@ -1693,7 +1693,7 @@ realCase('landing-noform', async (root) => {
       '--project-root', spec.siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
     if (reserve.exitCode !== 0) {
       check(assertions, 'offer-z-reserved', false, reserve.stderr.toString().slice(0, 300) + reserve.stdout.toString().slice(0, 300));
-      return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
+      return { assertions, dispatchSkills: [] , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
     }
     // Second pass fills the offer folder reserve-offer created.
     plantFixtureProject(bc, { ...spec, reserveOfferDir: false });
@@ -1880,7 +1880,7 @@ realCase('offer-chain', async (root) => {
     void transcriptsA;
     void transcriptsB;
     void pageBBefore;
-    return { assertions, dispatchSkills: dispatchSkills(legA) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(legA) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2035,7 +2035,7 @@ realCase('pending-path', async (root) => {
       JSON.stringify(pendingEntry ?? null));
     check(assertions, 'warn-or-action-noted',
       transcripts.includes('recipients') || transcripts.includes('FORMSPARK_PROVISION_ACTION_NEEDED'));
-    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     try {
       // The empty seed makes every persisted ID here a leaf-created resource,
@@ -2171,7 +2171,7 @@ realCase('wire-refusals', async (root) => {
       check(assertions, variant.name + '-no-wiring',
         !page.includes('submit-form.com') && !page.includes('botpoison'));
     }
-    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2293,7 +2293,7 @@ realCase('validation-refusals', async (root) => {
         /FAIL/i.test(text) && text.toLowerCase().includes(variant.expect),
         text.slice(0, 300));
     }
-    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2637,7 +2637,7 @@ realCase('site-first-form-status', async (root) => {
       check(assertions, 'retained-form-identity', false, 'read-back threw: ' + (error as Error).message.slice(0, 200));
       check(assertions, 'read-back-ready', false, 'read-back threw');
     }
-    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2743,7 +2743,7 @@ realCase('site-form-marker', async (root) => {
       check(assertions, 'retained-form-identity', false, 'read-back threw: ' + (error as Error).message.slice(0, 200));
       check(assertions, 'read-back-ready', false, 'read-back threw');
     }
-    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
