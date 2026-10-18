@@ -10406,7 +10406,7 @@ describe("upload scope guards", () => {
     expect(error).toBeInstanceOf(DeployHalt);
     expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
     expect(error.context.mode).toBe("emdash");
-    expect(error.message).toContain("launch-preflight");
+    expect(error.message).toContain("emdash prep");
     expect(error.message).toContain("locally");
     expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
     expect(existsSync(fixture.projectConfigPath)).toBe(false);
@@ -10440,7 +10440,7 @@ describe("upload scope guards", () => {
     expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
     expect(error.context.mode).toBe("emdash");
     expect(error.context.bucket_name).toBe("fixture-site-uploads");
-    expect(error.message).toContain("launch-preflight");
+    expect(error.message).toContain("emdash prep");
     expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
     expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
     expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
