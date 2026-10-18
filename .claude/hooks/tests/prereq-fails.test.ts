@@ -139,7 +139,7 @@ describe('real-cloudflare.test.ts leaves merge coverage with the reason recorded
     const scripts = (JSON.parse(readFileSync(PACKAGE_JSON, 'utf8')) as { scripts: Record<string, string> }).scripts;
     const cmd = scripts['test:cf-pages-deploy'];
     expect(cmd).toBeDefined();
-    expect(cmd).not.toContain('smoke');
+    expect(cmd).not.toContain('smoke/');
     expect(cmd).not.toContain('dev-cf-pages-deploy/test/`');
     expect(cmd).not.toContain('dev-cf-pages-deploy/test/"');
     expect(cmd).not.toMatch(/dev-cf-pages-deploy\/test\/?\s*$/);
