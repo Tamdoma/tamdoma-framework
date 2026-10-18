@@ -1,0 +1,8 @@
+{
+  "slug": "special-offers",
+  "page_kind": "contact",
+  "contact_pair": {
+    "field_profile": "minimal",
+    "layout": "stacked"
+  }
+}

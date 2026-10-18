@@ -6,8 +6,8 @@
   "slots": {
     "header_nav": "brand-left",
     "hero": "hero-plain",
-    "hierarchy": "standard",
-    "columns": "two-col",
+    "hierarchy": "deep-nav",
+    "columns": "single",
     "footer": "single-line"
   }
 }
