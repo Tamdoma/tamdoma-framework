@@ -76,7 +76,7 @@ Run the font-delivery check on the staged `<publish_dir>` before the Step 3 uplo
 bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<publish_dir>"
 ```
 
-On nonzero exit, end with the HALT literal matching the script's finding code — `HALT: FONT_INPUT_MISSING` or `HALT: FONT_NOTE_STALE` — plus the full script output. No font is ever swapped silently.
+On nonzero exit, end with the HALT literal matching the script's finding code — `HALT: FONT_INPUT_MISSING`, `HALT: FONT_NOTE_STALE` or `HALT: FONT_VAR_UNRESOLVED` — plus the full script output. No font is ever swapped silently.
 
 ### Step 3: Upload Composition Point
 

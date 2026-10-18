@@ -192,7 +192,7 @@ Run the font-delivery check on the mockups directory (`output_path`, the directo
 bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<mockups_dir>"
 ```
 
-On nonzero exit, end with the HALT literal matching the script's finding code — `HALT: FONT_INPUT_MISSING` or `HALT: FONT_NOTE_STALE` — plus the full script output. No font is ever swapped silently.
+On nonzero exit, end with the HALT literal matching the script's finding code — `HALT: FONT_INPUT_MISSING`, `HALT: FONT_NOTE_STALE` or `HALT: FONT_VAR_UNRESOLVED` — plus the full script output. No font is ever swapped silently.
 
 ### Step 7: Write Execution Log
 
