@@ -163,6 +163,10 @@ function prepSpec(): StageSpec {
     stageArtifacts: [
       { from: COPY_SOURCE, to: COPY_REL },
       { from: COMPONENT_MAP_SOURCE, to: MAP_REL },
+      // check-batch-reads requires the manifest's tokens_path to exist at
+      // batch-lane create time, so tokens stage before the planner writes
+      // manifest units.
+      { from: TOKENS_SOURCE, to: TOKENS_REL },
     ],
   };
 }
