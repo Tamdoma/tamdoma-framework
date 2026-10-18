@@ -16,4 +16,4 @@ units:
     mockup_path: null
     design_evidence_path: null
     assignment_manifest_path: null
-    status: pending
+    status: complete

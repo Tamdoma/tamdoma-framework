@@ -2,13 +2,15 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "5765d7fa-3974-486f-a8cc-baaee6813f8c",
+    "id": "e7763bdc-7da6-4c1d-8304-3c4e74b142fd",
     "mode": "blueprint",
     "skill": "design-create-compositions",
     "inputs": {
       "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
       "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
-      "design_system_path": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml"
+      "design_system_path": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml",
+      "landing_copy_path": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/",
+      "offer_slug": "offer-a"
     },
     "outputs": {
       "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
@@ -40,6 +42,20 @@
       "source": "canonical_path",
       "verification_required": true,
       "value": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml"
+    },
+    {
+      "key": "landing_copy_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/"
+    },
+    {
+      "key": "offer_slug",
+      "status": "RESOLVED",
+      "source": "blueprint_binding",
+      "verification_required": false,
+      "value": "offer-a"
     }
   ],
   "ambiguous_fields": [],
@@ -61,6 +77,12 @@
       "key": "design_system_path",
       "action": "glob",
       "target": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "landing_copy_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/",
       "reason": "canonical path-backed input must be verified before spawn"
     }
   ],

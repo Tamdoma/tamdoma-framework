@@ -1,55 +1,57 @@
 # Composition Validation Report
 
-Result: HALT at Gate 4.6. All gates ran so the report lists every outcome.
+Blueprint `advertising-landing-page`, offer `offer-a`. One composition checked: `custom/landing-page.json` (route `/offer-a`, 10 sections).
 
 ## Coverage
-- CUSTOM pages: 1/1 covered (`custom/landing-page.json`, route `/offer-a`)
+- CUSTOM pages: 1/1 covered (`landing-page` -> `custom/landing-page.json`)
 - Template types: 0/0 covered
 - SECONDARY pages: 2 excluded (prose wrapper): `disclaimer`, `privacy-policy`
 
 ## Component References
 - All references valid: YES
-- Invalid references: none (`comp-hero-home`, `comp-section-content`, `comp-section-form`, `comp-section-cta` all exist in `_component-map.json`; no image variants used)
+- Invalid references: none
+- Components used: `comp-hero-home`, `comp-section-content`, `comp-section-stats`, `comp-section-form`, `comp-section-cta`. All match the `comp-*` regex. No section uses `variant: image`.
 
 ## Path Safety
 - All paths safe: YES
-- Unsafe paths: none (no `media_path`, `images[]` or `mediaSource` values present)
+- Unsafe paths: none (the composition carries no `media_path`, `image`, `images[]` or `mediaSource`)
 
 ## Structural Validation
 - All compositions well-formed: YES
-- Issues: none. `$schema` is `composition-v1`, 9 sections with order 1-9, each with one single-ID `content_source`. `bodyBackground: canvas` and section background `paper` resolve to declared backgrounds in `tokens.yaml`. Empty backgrounds inherit. No `props`, `images` or `videos` fields.
+- Issues: none
+- `$schema` is `composition-v1`. Orders run 1 to 10 with no gaps. Every section has `component` and exactly one authority (`content_source`, single writer ID). No `props`, `images`, `videos` or `mediaSource` fields.
+- Backgrounds: `bodyBackground: canvas`, section backgrounds `paper` and `ink` all resolve to declared tokens.yaml backgrounds (`canvas`, `paper`, `ink`, `hero`). The stats section uses `component_owned` (`comp-section-stats` / `banded`). Empty strings inherit.
 
 ## Atom Validation
-- Templates with atom decomposition: 0/0 (no templates)
+- Templates with atom decomposition: 0/0 (no template compositions)
 - All-content-body anti-pattern: none
 - Invalid atom references: none
-- Unregistered roles: none in atoms
+- Unregistered roles: none
 
 ## Section Shape Declaration
-- All roles registered: NO
-- HALT: SECTION_SHAPE_UNDECLARED: /offer-a/form role=form
-  - Section order 7 (`comp-section-form`, `content_source: form`) declares `shape: "form"`. `form` is not a role in `.claude/skills/_shared/schemas/section-shape-contract.ts`.
-  - Side effect: Gate 13 runs `action-missing` only on `cta`-role sections, so this form section skipped the action check.
-  - Producer: composer (`build/page-composition`). The component map entry `comp-section-form` also lists `consumes_shape: ["form"]` (producer: `design-create-components`).
+- Legacy non-atom sections: 10/10 declare `shape`
+- Roles used: `hero`, `body-prose`, `stats`, `cta`. All resolve in `section-shape-contract.ts`.
+- The form section declares `shape: cta`, so the map's `consumes_shape: [form]` (not a public role) does not trigger `SECTION_SHAPE_UNDECLARED`.
 
 ## Navigation Spec
-- Navigation spec present: NO
-- Gate skipped: the landing blueprint has no IA `navigation.md`
+- Navigation spec present: NO (no IA `navigation.md` on this blueprint; gate skipped)
+- All hrefs valid: N/A
+- All dropdown/mega-menu groups non-empty: N/A
 
 ## Family Assignment
-- Assignment check passed: YES
-- Command: `family-membership.ts check --compositions <output_path> --landing-census <landing_copy_path> --offer-slug offer-a` exited 0 with `{families: {}, custom: [landing-page], secondary: [disclaimer, privacy-policy]}`
+- Assignment check passed: YES (`family-membership.ts check --landing-census ... --offer-slug offer-a`, exit 0)
+- Result: families `{}`, custom `[landing-page]`, secondary `[disclaimer, privacy-policy]`
 - Errors: none
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
-- All canonical projections valid: YES (none present)
 - Props-only sections checked: 0
+- All canonical projections valid: YES (none declared)
 - Invalid canonical sources: none
 
 ## Canonical Section Coherence
 - canonical local-business sections checked: 0
-- All canonical section data valid: YES (none present)
+- All canonical section data valid: YES (no client-gallery, service-area-grid or `propsSource`)
 - Invalid canonical sections: none
 
 ## Composition Structure
@@ -58,25 +60,32 @@ Result: HALT at Gate 4.6. All gates ran so the report lists every outcome.
 - Violations: none
 
 ## Orphan Section Coverage
-- Written pages checked: 1 (`landing-page.md`, sections from the landing census)
+- Written pages checked: 1 (`landing-page.md`)
 - All written sections referenced by a composition: YES
-- The census names 9 sections (`hero`, `problem`, `solution`, `benefits`, `mechanism`, `proof`, `form`, `faq`, `final-cta`). Each maps to exactly one composition section and each composition source resolves to a census section.
 - Orphan sections: none
+- The landing copy carries no `<!-- section: id -->` markers. The census (`read-landing-census.ts`, exit 0) is the section authority: its 9 sections (Hero, Problem, Solution, Benefits, Mechanism, Proof, Form (CTA), FAQ (objections), Final CTA) map 1:1 to the 9 declared sources `hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta`. No declared source lacks a census section.
 
 ## Candidate Bindings
-- Pages checked: 1 (`/offer-a`)
-- All candidate bindings pass: YES
-- Command: `check-candidate-bindings.js custom/landing-page.json <landing_copy_path> <component_map> <output_path> - --landing-census <landing_copy_path> --offer-slug offer-a` exited 0
+- Pages checked: 1 (`landing-page` on `/offer-a`)
+- All candidate bindings pass: YES (`check-candidate-bindings.js ... - --landing-census ... --offer-slug offer-a`, exit 0)
 - Findings: none
-- Note: every component-map entry has `status: needs-creation`, so no Props file was read. No `--component-root` was bound.
+- No `--component-root` passed: every map entry is `needs-creation`, so no `astroComponent` is read.
 
 ## Action Function
-- Pages checked: 1 (same page as Gate 12)
-- All action checks pass: YES (with the Gate 4.6 gap above)
-- Contact checks skipped: no business profile under `/.spec/shared/business/`, so no `--phone`/`--email`
-- Form provenance skipped: no `forms.yaml` exists, so no `--forms-config`
+- Pages checked: 1 (same as Gate 12)
+- All action checks pass: YES (exit 0)
 - Findings: none
-- Delivery unverified: none printed. The form section binds no action, as its rationale states.
+- Delivery unverified: `UNVERIFIED offer-a form delivery-unverified /offer-a`
+- Contact checks skipped: no business profile exists under `/.spec/shared/business/`, so no `--phone`/`--email` was passed.
+- Form provenance skipped: no `forms.yaml` exists, so no `--forms-config`/`--intake-root` was passed. The form action is a self-post to `/offer-a` with delivery unproven.
+- No mockup was bound (`mockup_path: null` in manifest.yaml).
+
+## Vocabulary Manifest
+- Written: `_vocabulary-manifest.json` (version 2, 10 consumer rows)
+- The `proof` source feeds two consumers (`proof`, `proof-stats`). The source-keyed shadow row and the `proof` consumer row share the key `proof`, so the row carries both `canonicalDataKey: proof` and `consumerCountByPage: {landing-page: 2}`.
 
 ## Consistency Warnings
-- Inputs `landing_copy_path` and `offer_slug` were absent from the finalize handoff. They were resolved the same way as the prep run: the blueprint path pattern and `blueprint_bindings.offer_slug: offer-a` in workspace state.
+- WARN: manifest key collision on `proof` (consumer ID equals its shared source ID). Merged into one row as described above. Non-blocking.
+- WARN: form delivery is UNVERIFIED and no business contact source exists to check phone/email.
+- WARN: the component map has no FAQ, features, steps or testimonial components. `faq`, `benefits`, `mechanism` and the proof testimonials render as prose through `comp-section-content`.
+- No chrome consistency check applies (no templates). No image assignments to check.

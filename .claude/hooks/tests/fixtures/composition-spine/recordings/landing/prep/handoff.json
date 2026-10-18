@@ -1,10 +1,12 @@
 {
   "$schema": "handoff-v1",
-  "id": "c5820e76-ffed-4846-9f1d-ab45d7f7a08e",
+  "id": "8c71ddd7-717f-4cb1-9212-0fac4b3d5916",
   "mode": "blueprint",
   "skill": "design-create-compositions",
   "inputs": {
     "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+    "landing_copy_path": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/",
+    "offer_slug": "offer-a",
     "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
   },
   "outputs": {
