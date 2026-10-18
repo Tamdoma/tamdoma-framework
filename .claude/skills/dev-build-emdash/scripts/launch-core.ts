@@ -38,6 +38,12 @@ import type {
   DeployAccountsRegistry,
   ProjectDeployConfig,
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import {
+  EMDASH_LIVENESS_ATTEMPTS,
+  EMDASH_LIVENESS_TIMEOUT_MS,
+  checkLiveness,
+  persistConfigSyncSmoke,
+} from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import type { BringUpDependencies } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 
 export class CodedError extends Error {
@@ -347,8 +353,9 @@ export interface LaunchDeps {
   ) => Promise<GateProof>;
   closeGate: (client: CfRestClient, record: GateRecord, recordPath: string) => Promise<{ app_ids_absent: string[]; token_absent: boolean; closed_at: string }>;
   runPrep: (handoffPath: string) => Promise<unknown>;
-  runBringUp: (handoffPath: string, deps?: { accessHeaders?: Record<string, string> }) => Promise<unknown>;
+  runBringUp: (handoffPath: string, deps?: BringUpDependencies) => Promise<unknown>;
   bringUpDeps?: BringUpDependencies;
+  checkLiveness?: typeof checkLiveness;
   runSiteImport: (input: RunSiteImportInput) => Promise<ImportReceipt>;
   claimSetup: (siteUrl: string, headers: Record<string, string>, opts: ClaimSetupOpts) => Promise<ClaimSetupResult>;
   createCfRestClient: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
@@ -394,6 +401,7 @@ export interface LaunchJson {
   bringup?: { startedAt?: string; commit?: string; workerTag?: string; at?: string };
   claim?: { adminId: string; claimedAt: string; skipped: boolean };
   import?: { verification: string; receiptDigestValid: boolean; packageDigest: string; at: string };
+  liveness?: { url: string; status_code: number; at: string };
   gateClose?: { closedAt: string };
 }
 
@@ -668,7 +676,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const bringupStarted: LaunchJson = await readLaunchJson(launchJsonPath);
   bringupStarted.bringup = { startedAt: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, bringupStarted);
-  await deps.runBringUp(toRepoRelativePath(bringUpHandoffPath), { accessHeaders: bringUpHeaders, ...(deps.bringUpDeps ?? {}) });
+  await deps.runBringUp(toRepoRelativePath(bringUpHandoffPath), { accessHeaders: bringUpHeaders, fetch: fetchImpl, ...(deps.bringUpDeps ?? {}) });
   const bringupJson: LaunchJson = await readLaunchJson(launchJsonPath);
   bringupJson.bringup = { startedAt: bringupStarted.bringup?.startedAt, commit, workerTag, at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, bringupJson);
@@ -798,6 +806,30 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   await writeLaunchJson(launchJsonPath, importJson);
   await mkdir(path.join(projectRoot, ".emdash"), { recursive: true });
   await writeFile(path.join(projectRoot, ".emdash", "import-receipt.json"), JSON.stringify(importReceipt, null, 2) + "\n");
+  const livenessCheck = await (deps.checkLiveness ?? checkLiveness)(
+    config.worker.workers_dev_url,
+    config.worker.liveness_routes ?? ["/"],
+    "validation/workers-dev-liveness",
+    {
+      headers: accessHeaders(credentials),
+      fetch: fetchImpl,
+      timeoutMs: EMDASH_LIVENESS_TIMEOUT_MS,
+      attempts: EMDASH_LIVENESS_ATTEMPTS,
+    },
+  );
+  if (livenessCheck.skipped) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "liveness:post-import checkLiveness returned no probe evidence");
+  }
+  const livenessJson: LaunchJson = await readLaunchJson(launchJsonPath);
+  livenessJson.liveness = { url: livenessCheck.url, status_code: livenessCheck.status_code, at: new Date().toISOString() };
+  await writeLaunchJson(launchJsonPath, livenessJson);
+  const smokeConfig = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
+  await persistConfigSyncSmoke(deployConfigPath, smokeConfig, {
+    durability_model: smokeConfig.go_live.durability_model,
+    workers_dev_post_go_live: smokeConfig.worker.workers_dev_post_go_live,
+    smoke_target: livenessCheck.url,
+    observed_at: new Date().toISOString(),
+  });
   const closeCheck: LaunchJson = await readLaunchJson(launchJsonPath);
   if (closeCheck.import === undefined || closeCheck.import.verification !== "verified" || closeCheck.import.receiptDigestValid !== true) {
     throw new CodedError("LAUNCH_GUARD_FAILED", "close:receipt close requires verified receipt");
@@ -966,7 +998,7 @@ export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<voi
       proveGate: proveGateReal,
       closeGate: closeGateReal,
       runPrep: (handoffPath: string): Promise<unknown> => runPrepReal(handoffPath),
-      runBringUp: (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }): Promise<unknown> =>
+      runBringUp: (handoffPath: string, bringDeps?: BringUpDependencies): Promise<unknown> =>
         runBringUpReal(handoffPath, bringDeps ?? {}),
       runSiteImport: runSiteImportReal,
       claimSetup,
