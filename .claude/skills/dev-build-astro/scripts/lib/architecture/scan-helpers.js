@@ -66,15 +66,10 @@ function findJsonImportsInFrontmatter(projectPath, pageFile, frontmatter) {
 // same-length whitespace (non-newline chars only) so reported line numbers
 // keep pointing at the real line.
 function stripNonMarkupText(body) {
-  const blank = (text) => text.replace(/[^\n]/g, ' ');
-  // Self-closing first so their /> cannot act as an opener that swallows
-  // later text via the body patterns below.
-  let out = body.replace(/<(script|style)\b[^>]*\/>/g, (m) => blank(m));
-  out = out.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, (m) => blank(m));
-  // Comments last so a comment inside a script/style body dies with its
-  // element and a comment containing "<script>" orphans no closer.
-  out = out.replace(/<!--[\s\S]*?-->/g, (m) => blank(m));
-  return out;
+  return body.replace(
+    /<!--[\s\S]*?-->|<(script|style)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g,
+    (text) => text.replace(/[^\n]/g, ' ')
+  );
 }
 
 function findFirstDisallowedHtmlTag(body) {
