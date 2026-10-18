@@ -1,55 +1,107 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionContent from '../../components/sections/SectionContent.astro';
 import SectionStats from '../../components/sections/SectionStats.astro';
 import SectionCta from '../../components/sections/SectionCta.astro';
 import { sectionParts } from '../../utils/section-content';
 import { md } from '../../utils/markdown';
+import plumbing from '../../data/_approved/services/plumbing.json';
+import drainCleaning from '../../data/_approved/services/drain-cleaning.json';
+
+interface ContentBlock {
+  heading: string;
+  content: string;
+}
+
+interface ServiceItem {
+  service: string;
+  price: string;
+}
+
+interface GalleryImage {
+  slot: string;
+  src: string;
+  alt: string;
+  source: string;
+  caption: string;
+}
+
+interface Stat {
+  value: string;
+  label: string;
+}
+
+interface ServicePageData {
+  'service-body': {
+    blocks: ContentBlock[];
+    items: ServiceItem[];
+    rows: string[][];
+  };
+  'trust-stats': {
+    blocks: ContentBlock[];
+    stats: Stat[];
+  };
+  'service-extras'?: {
+    blocks: ContentBlock[];
+    images: GalleryImage[];
+  };
+  cta: {
+    headline: string;
+    body: string;
+    ctaText: string;
+    ctaHref: string;
+    blocks: ContentBlock[];
+  };
+}
+
+interface Props {
+  data: ServicePageData;
+}
 
 export async function getStaticPaths() {
-  // Resolved members from the SERVICE template composition pages[].
-  // Inlined here so the list survives getStaticPaths code-splitting.
-  const members: string[] = ['plumbing', 'drain-cleaning'];
-  const services = await getCollection('services', ({ id }) => members.includes(id));
-  return services.map((entry) => ({
-    params: { slug: entry.id },
-    props: { entry },
+  const members: { slug: string; data: ServicePageData }[] = [
+    { slug: 'plumbing', data: plumbing },
+    { slug: 'drain-cleaning', data: drainCleaning },
+  ];
+  return members.map(({ slug, data }) => ({
+    params: { slug },
+    props: { data },
   }));
 }
 
-const { entry } = Astro.props;
-const data = entry.data;
-
+const { data } = Astro.props;
 const serviceBody = data['service-body'];
 const trustStats = data['trust-stats'];
 const serviceExtras = data['service-extras'];
-const cta = data['cta'];
----
+const cta = data.cta;
 
-<BaseLayout>
+const bodyBlocks = sectionParts(serviceBody);
+const statsBlocks = sectionParts(trustStats);
+const extrasBlocks = serviceExtras ? sectionParts(serviceExtras) : [];
+const ctaBlocks = sectionParts(cta);
+const [leadBlock] = bodyBlocks;
+---
+<BaseLayout title={leadBlock.heading} description={cta.body}>
   <SectionContent background="base">
-    {sectionParts(serviceBody).map((block) => (
-      <div>
-        <h2>{block.heading}</h2>
-        <div set:html={md(block.content)} />
+    {bodyBlocks.map((block) => (
+      <div class="content-block">
+        {block.heading && <h2>{block.heading}</h2>}
+        {block.content && <div set:html={md(block.content)} />}
       </div>
     ))}
-    <dl>
+    <ul class="service-items">
       {serviceBody.items.map((item) => (
-        <div>
-          <dt>{item.service}</dt>
-          <dd>{item.price}</dd>
-        </div>
+        <li>
+          <span class="service-name">{item.service}</span>
+          <span class="service-price">{item.price}</span>
+        </li>
       ))}
-    </dl>
-    <table>
+    </ul>
+    <table class="service-table">
       <tbody>
         {serviceBody.rows.map((row) => (
           <tr>
-            {row.map((cell) => (
-              <td>{cell}</td>
-            ))}
+            {row.map((cell) => <td>{cell}</td>)}
           </tr>
         ))}
       </tbody>
@@ -57,15 +109,15 @@ const cta = data['cta'];
   </SectionContent>
 
   <SectionStats background="card">
-    {sectionParts(trustStats).map((block) => (
-      <div>
-        <h2>{block.heading}</h2>
-        <div set:html={md(block.content)} />
+    {statsBlocks.map((block) => (
+      <div class="content-block">
+        {block.heading && <h2>{block.heading}</h2>}
+        {block.content && <div set:html={md(block.content)} />}
       </div>
     ))}
-    <dl>
+    <dl class="stats">
       {trustStats.stats.map((stat) => (
-        <div>
+        <div class="stat">
           <dt>{stat.value}</dt>
           <dd>{stat.label}</dd>
         </div>
@@ -75,30 +127,32 @@ const cta = data['cta'];
 
   {serviceExtras && (
     <SectionContent background="base">
-      {sectionParts(serviceExtras).map((block) => (
-        <div>
-          <h2>{block.heading}</h2>
-          <div set:html={md(block.content)} />
+      {extrasBlocks.map((block) => (
+        <div class="content-block">
+          {block.heading && <h2>{block.heading}</h2>}
+          {block.content && <div set:html={md(block.content)} />}
         </div>
       ))}
-      {serviceExtras.images.map((image) => (
-        <figure data-slot={image.slot}>
-          <img src={image.src} alt={image.alt} loading="lazy" />
-          <figcaption>{image.caption}</figcaption>
-        </figure>
-      ))}
+      <div class="gallery">
+        {serviceExtras.images.map((image) => (
+          <figure data-slot={image.slot} data-source={image.source}>
+            <img src={image.src} alt={image.alt} width="800" height="600" loading="lazy" decoding="async" />
+            <figcaption>{image.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
     </SectionContent>
   )}
 
   <SectionCta background="elevated">
     <h2>{cta.headline}</h2>
     <div set:html={md(cta.body)} />
-    <a href={cta.ctaHref}>{cta.ctaText}</a>
-    {sectionParts(cta).map((block) => (
-      <div>
-        <h3>{block.heading}</h3>
-        <div set:html={md(block.content)} />
+    {ctaBlocks.map((block) => (
+      <div class="content-block">
+        {block.heading && <h3>{block.heading}</h3>}
+        {block.content && <div set:html={md(block.content)} />}
       </div>
     ))}
+    <a href={cta.ctaHref}>{cta.ctaText}</a>
   </SectionCta>
 </BaseLayout>
