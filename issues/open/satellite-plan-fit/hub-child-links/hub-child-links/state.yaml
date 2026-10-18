@@ -1,5 +1,5 @@
 slug: hub-child-links
-phase: check.review
+phase: check.repair
 created: 2026-10-17
 repo: framework
 debate: "no"
@@ -7,8 +7,7 @@ blocked-by: []
 sources:
   - "Tamdoma/tamdoma-framework#294"
 busy_since:
-  A: 2026-10-18T15:17:30.538Z
-  B: 2026-10-18T15:17:34.804Z
+  B: 2026-10-18T15:22:28.891Z
 busy_notified: {}
 attempts:
   A: 0
@@ -24,10 +23,9 @@ pane:
   A: wA:p160
   B: wA:p171
 prompted:
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-hub-child-links--/2026-10-18T07-54-36-956Z_01a14e01-661c-75d9-9689-3b82c2477cb4.jsonl
+  B: 01a14f96-e42c-7251-9ff1-6f9b19ab7dee
 prompted_at:
-  A: 2026-10-18T15:17:30.538Z
-  B: 2026-10-18T15:17:34.804Z
+  B: 2026-10-18T15:22:28.892Z
 delivery_error: {}
 frozen:
   .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 429f7a8ec0e6401fd238a23a8dc2fac70e0198c7

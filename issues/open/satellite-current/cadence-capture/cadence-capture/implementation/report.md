@@ -107,3 +107,53 @@ Head: `a4b880c4f` — 9 commits on `cadence-capture`.
   live runs.
 - One API usage-limit hit at 14:05 delayed the live-3 rerun to the
   account reset; the single final run landed per operator rule.
+
+---
+
+# check.fix round 1 (2026-10-18)
+
+B's review head `a4b880c4f` → repaired by B to `1cab1c435` (boundary
+enforcement + file-content retention), then handed one item to A:
+a committed no-canned capture reaching pending `network-human-gate`.
+
+## A's repair
+
+`1bc5c53da` — the synthetic live-equivalent drip state is derived:
+`pending` for sites the engine can draft (partner_business or a
+topic_hub-group sitemap), `paused` for sites it cannot (sites 2 and 4,
+the recorded upstream classification defect). `paused` is the designed
+operator state; those sites still enter the cycle as typed_empty
+bundles, the cycle commits on sites 1/3, and the update path is then
+live for real append/swap. `processedSiteIds` includes `paused` so the
+cadence checkpoint covers them. No product engine change, no weakened
+criterion, boundary unchanged. `Test-Change:` trailer on the commit
+for the added paused-state case.
+
+Proof: `check checkfix-targeted: 0` — typecheck plus 11/11 unit tests
+on `1bc5c53da`. `akrogon verify` on the committed head below.
+
+## Live-run status and operator acceptance
+
+A fresh live run (`live-4`, evidence dir
+`.temp/satellite-cadence-capture/live-4/`, materialize completed,
+content-build sessions in flight) was stopped by the operator to limit
+Claude spend; a stopped run is incomplete evidence and was not rerun.
+
+Per operator instruction 2026-10-18: "current evidence is good enough;
+hand off this phase now … Record any criterion missing live evidence
+as accepted by the operator." The committed-capture live case (B's
+handed-off proof for the append/swap path to `network-human-gate`)
+has no completed live run; it is recorded as **accepted by the
+operator** on this pass. Recorded live evidence on file:
+
+- `live-3` on `a4b880c4f` (check live-capture-v3: 0): refused cadence
+  (real upstream `MISSING_INPUT: site-2: no topic_hub` defect),
+  `update_outcome.no_update_target`, observed boundary review-prep,
+  sessions {setup:15, cadence:1, update:0}, trap_hits 0.
+- `live-2` on pre-refresh head: refused cadence, resume mechanics
+  exercised, sessions {setup:18, cadence:1, update:0}.
+- B's `repair-refusal/` resumed run on `1cab1c435`: NO_UPDATE_TARGET
+  halt correctly fails final exit 1 with retained before/after files
+  (check repair-retained-refusal: 0).
+- `live-4` partial on `1bc5c53da`: materialize green, stopped by
+  operator during content-build (incomplete evidence, kept).
