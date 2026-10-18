@@ -296,7 +296,7 @@ async function stage6(): Promise<void> {
         'Every entry carries sectionId (the consumer ID), parseStatus "structured", component (the composition comp-* id), and a blocks array (possibly empty).',
         'Parse each listed writer source separately keeping heading and unit boundaries; truncate writer files at the METADATA boundary; project the ordered groups into one entry per consumer.',
         'Preserve structure, never flatten into prose: price tables become items [{service, price}]; feature H3 rows become blocks [{heading, content}]; spec tables become rows [[cell, ...]]; gallery images become images [{slot, src, alt, source, caption}] in the canonical SectionImage shape (slot names the image role in the section, source is "composition").',
-        'Allowed entry keys per consumer: service-body and service-extras use blocks, items, rows, images; trust-stats uses stats (copy the composition resolved props.stats verbatim); cta uses headline, body, ctaText, ctaHref. Use no other content keys.',
+        'Allowed entry keys per consumer: service-body and service-extras use blocks, items, rows, images; trust-stats uses stats (copy the composition resolved props.stats verbatim); cta uses headline, body, ctaText, ctaHref (the section H2 maps to headline and each H3 plus its body maps to blocks [{heading, content}]). Use no other content keys.',
         'service-extras is conditional: emit it only for plumbing (drain-cleaning has no extras/promise sources). Keep section H2s; HTML comments never enter entries.',
         'Record per-unit results in the log frontmatter units[] (result done/failed/not_run with findings).',
       ].join(' '),

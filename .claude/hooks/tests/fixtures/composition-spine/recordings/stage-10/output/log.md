@@ -1,16 +1,21 @@
 ---
 skill: dev-assemble-batch
-result: DONE
-status: success
-coverage: complete
+result: PARTIAL
+status: partial
+coverage:
+  residue:
+    - "component-import: comp-section-content, comp-section-stats, comp-section-cta have no resolved .astro paths (no component map in the handoff, site/src/components absent); sections render inline in the route"
+    - "chrome: comp-header-main and comp-footer-main not rendered (no resolved component paths); route wraps in src/layouts/BaseLayout.astro, which does not exist yet"
+    - "image-dimensions: service-extras images carry no width/height, so <img> renders without dimensions (Prohibition 0)"
 units:
   - unit_id: service-template
     result: done
     outputs:
       - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
     findings:
-      - "Gallery image has no stored dimensions; img carries width=800 height=600 to satisfy Prohibition 0 (CLS). Replace with real dimensions when the image pipeline supplies them."
-      - "Component file paths (src/components/sections/SectionContent|SectionStats|SectionCta.astro) and BaseLayout title/description props are assumed from comp-section-content / comp-section-stats / comp-section-cta; components are used as wrapper shells with a default slot."
+      - "Section components unresolved; inline section markup used"
+      - "Chrome components unresolved; BaseLayout import is unverified"
+      - "Image width/height missing from page data"
 inventory:
   - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
 local_plans: []
@@ -20,21 +25,20 @@ local_plans: []
 
 Turns: 2 (no lookup rounds).
 
-## service-template
+Route: `/services/<slug>/` from `src/pages/services/[...slug].astro`. `getStaticPaths` inlines the resolved members `['plumbing', 'drain-cleaning']` from composition `pages[]`, loads `src/data/_approved/services/<slug>.json` via an eager `import.meta.glob` inside the function, and throws on a missing member file. No module-level constants are shared with `getStaticPaths`.
 
-Route `src/pages/services/[...slug].astro` for the SERVICE family. `getStaticPaths` inlines the resolved members `['plumbing', 'drain-cleaning']` and loads `src/data/_approved/services/<slug>.json` via `import.meta.glob` inside the function, so no module-level constants exist and the route survives code-splitting. A missing member data file throws.
-
-Composition sections, in order, joined by consumer ID on `data[consumerId]`:
-
-1. `service-body` (comp-section-content, bg base): blocks heading + content (md), rows cells (table), items service/price pairs.
-2. `trust-stats` (comp-section-stats, bg card): blocks (empty in both members), stored stats value/label pairs. Rendered from the stored entry, not composition props.
-3. `service-extras` (comp-section-content, bg base, conditional present_in_content): gated on `data['service-extras']` presence. Blocks heading + content, images src/alt with captions. drain-cleaning has no entry and skips the section.
-4. `cta` (comp-section-cta, bg elevated): blocks heading + content, headline, body (md), ctaText, ctaHref.
-
-Block access goes through `sectionParts` only. Metadata keys excluded: sectionId, parseStatus, component.
+Joins (template mode, `data[consumerId]`):
+1. `service-body` (order 1, bg base): blocks via `sectionParts` (heading + `md(content)`), `items` service/price pairs, `rows` cells.
+2. `trust-stats` (order 2, bg card): blocks via `sectionParts`, `stats` value/label pairs.
+3. `service-extras` (order 3, bg base, conditional): gated on presence. Blocks via `sectionParts`, `images` with src, alt, slot, source and caption. drain-cleaning has no entry and skips the section.
+4. `cta` (order 4, bg elevated): blocks via `sectionParts` (heading "Ready When You Are"), plus stored `headline`, `body`, `ctaText`, `ctaHref` rendered directly.
 
 Bindings:
-- route `/services/plumbing/`, data_file `src/data/_approved/services/plumbing.json`, template `src/layouts/BaseLayout.astro`
-- route `/services/drain-cleaning/`, data_file `src/data/_approved/services/drain-cleaning.json`, template `src/layouts/BaseLayout.astro`
+- `{route: /services/plumbing/, data_file: src/data/_approved/services/plumbing.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/services/[...slug].astro]}`
+- `{route: /services/drain-cleaning/, data_file: src/data/_approved/services/drain-cleaning.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/services/[...slug].astro]}`
+
+Orphan keys: none. Metadata keys `sectionId`, `parseStatus`, `component` are not rendered.
 
 Unrendered keys: none.
+
+Forms: none. Schema facts: none supplied.
