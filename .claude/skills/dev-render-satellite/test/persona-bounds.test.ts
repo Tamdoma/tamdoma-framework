@@ -13,6 +13,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,7 +45,7 @@ const SITE_ID = "site-1";
 const LONG_NICHE =
 	"industrial-scale leak detection and subsurface pipeline repair for cold-climate commercial properties";
 const LONG_GEOGRAPHY =
-	"the greater metropolitan corridor between Duluth and the Twin Ports harbor district of northeastern Minnesota";
+	"the greater metropolitan corridor between Duluth and the Twin Ports harbor district of northeastern Minnesota, extending along the north shore toward the inland lake communities and the older mining towns of the Iron Range";
 const TONE_39 = "a".repeat(39);
 const INSTRUCTIONS_79 = "w".repeat(79);
 
@@ -176,6 +177,12 @@ describe("frozen renderer persona bounds", () => {
 			RENDERER_VERSION,
 		);
 		copyTree(VERSION_DIR, breakDir);
+		// Force the copied bundle through loadModel: a matched bootstrap stamp
+		// skips the persona validation the restored cap must trip.
+		rmSync(
+			join(siteRoot, "06-images", ".bootstrap-stamp.json"),
+			{ force: true },
+		);
 		const frozenSchemaPath = join(
 			breakDir,
 			"assets",

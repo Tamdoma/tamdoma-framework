@@ -407,7 +407,7 @@ describe('arch-define-entity deterministic core', () => {
 
   test('long_inputs_render_persona_beyond_former_caps', () => {
     const niche = 'industrial-scale leak detection and subsurface pipeline repair for cold-climate commercial properties';
-    const geography = 'the greater metropolitan corridor between Duluth and the Twin Ports harbor district of northeastern Minnesota';
+    const geography = 'the greater metropolitan corridor between Duluth and the Twin Ports harbor district of northeastern Minnesota, extending along the north shore toward the inland lake communities and the older mining towns of the Iron Range';
     const { persona } = runPersona('long-inputs', {
       niche,
       geography,
