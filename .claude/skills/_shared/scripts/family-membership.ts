@@ -7,7 +7,12 @@
 // census unit_id.
 //
 // Usage:
-//   family-membership.ts check --compositions <dir> --writer-manifest <file> --secondary <file>
+//   family-membership.ts check --compositions <dir> (--writer-manifest <file> --secondary <file>
+//     | --landing-census <dir> --offer-slug <slug>)
+//
+// Census mode builds the same manifest in-process from the landing copy folder
+// (readLandingCensus) and takes its SECONDARY list from the census legal pages;
+// routes come from offerRoutes, never from a second route rule.
 //
 // check resolves the writer census (manifest units[]) against the compositions
 // dir (custom/*.json + templates/*.json) and the secondary unit list. Every
@@ -24,6 +29,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import * as yaml from 'js-yaml';
 import { fileExists } from './batch-size-fit';
+import { readLandingCensus } from '../libraries/landing-census';
+import { offerRoutes } from './offer-routes';
 
 export type Producer = 'composer' | 'planner' | 'writer';
 
@@ -218,14 +225,51 @@ export const loadWriterManifest = (file: string): WriterManifest => {
   return { dir: dirname(resolve(file)), units };
 };
 
+// Census file stem -> the route segment offerRoutes emits for it. The base
+// page owns routes[0]; every other page is found by its segment, so a new
+// census file names its route instead of taking an array slot.
+const CENSUS_ROUTE_SEGMENT = new Map<string, string>([
+  ['landing-page', ''],
+  ['disclaimer', '/disclaimer'],
+  ['privacy-policy', '/privacy'],
+]);
+
+// Census mode: the landing copy folder is the writer census. dir stays the
+// census dir so unit paths resolve against it; page_type and generated stay
+// undefined, and the census legal pages are the SECONDARY list.
+export const loadCensus = (dir: string, offerSlug: string): { manifest: WriterManifest; secondaryUnitIds: string[] } => {
+  const census = readLandingCensus(dir);
+  const offer = offerRoutes(offerSlug, []);
+  const emitted = [...offer.routes, ...offer.optional_routes];
+  const units = [census.basePage, ...census.legalPages.map((p) => p.file)].map((file): WriterUnit => {
+    const unitId = basename(file, '.md');
+    const segment = CENSUS_ROUTE_SEGMENT.get(unitId);
+    if (segment === undefined) {
+      throw new Error('family-membership: landing census file ' + file + ' has no offer route in offerRoutes');
+    }
+    const route = segment === '' ? offer.routes[0] : emitted.find((r) => r.endsWith(segment));
+    if (route === undefined) {
+      throw new Error('family-membership: offerRoutes emits no route ending ' + segment + ' for census file ' + file);
+    }
+    return { unit_id: unitId, unit_type: 'page', path: file, route, status: null };
+  });
+  return { manifest: { dir, units }, secondaryUnitIds: census.legalPages.map((p) => basename(p.file, '.md')) };
+};
+
 export const loadSecondary = (file: string): string[] =>
   readFileSync(file, 'utf8')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '' && !line.startsWith('#'));
 
+const WRITER_FLAGS = ['--compositions', '--writer-manifest', '--secondary'];
+const CENSUS_FLAGS = ['--compositions', '--landing-census', '--offer-slug'];
+
 const usage = (): void => {
-  process.stderr.write('usage: family-membership.ts check --compositions <dir> --writer-manifest <file> --secondary <file>\n');
+  process.stderr.write(
+    'usage: family-membership.ts check --compositions <dir> (--writer-manifest <file> --secondary <file>'
+    + ' | --landing-census <dir> --offer-slug <slug>)\n',
+  );
   process.exit(2);
 };
 
@@ -246,12 +290,20 @@ const check = (args: string[]): void => {
     flags.set(a, args[i + 1] as string);
     i++;
   }
-  if (flags.size !== 3) usage();
-  const result = resolveFamilies({
-    compositions: loadCompositions(required(flags, '--compositions')),
-    writerManifest: loadWriterManifest(required(flags, '--writer-manifest')),
-    secondaryUnitIds: loadSecondary(required(flags, '--secondary')),
-  });
+  const censusMode = flags.has('--landing-census');
+  const expected = [...(censusMode ? CENSUS_FLAGS : WRITER_FLAGS)].sort().join(' ');
+  if ([...flags.keys()].sort().join(' ') !== expected) usage();
+  const compositions = loadCompositions(required(flags, '--compositions'));
+  const census = censusMode ? loadCensus(required(flags, '--landing-census'), required(flags, '--offer-slug')) : null;
+  const result = resolveFamilies(
+    census === null
+      ? {
+        compositions,
+        writerManifest: loadWriterManifest(required(flags, '--writer-manifest')),
+        secondaryUnitIds: loadSecondary(required(flags, '--secondary')),
+      }
+      : { compositions, writerManifest: census.manifest, secondaryUnitIds: census.secondaryUnitIds },
+  );
   if (result.ok === false) {
     process.stdout.write(JSON.stringify(result.errors, null, 2) + '\n');
     process.exit(1);
