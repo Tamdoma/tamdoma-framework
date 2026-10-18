@@ -11185,3 +11185,25 @@ test("go_live checks media on the canonical origin after workers.dev is disabled
   expect(config.worker.workers_dev_post_go_live).toBe("disable_after_config_sync");
   expect(checkedOrigins).toEqual([`https://${config.worker.canonical_host}`]);
 });
+
+test("go_live media failure leaves completion unset and writes only failure evidence", async () => {
+  const fixture: Fixture = await createFixture("media-go-live-no-false-completion");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.live_commit_sha = "live-commit-sha-1";
+  await writeYaml(fixture.projectConfigPath, config);
+  await installWranglerReplayStub();
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+    checkMediaRange: async () => {
+      throw new DeployHalt("MEDIA_RANGE_FAILED", "media failed; the deployment is live", "validation/media-range");
+    },
+  })).rejects.toMatchObject({ code: "MEDIA_RANGE_FAILED" });
+  const persisted: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(persisted.go_live.completed_at).toBeUndefined();
+  expect(existsSync(path.join(fixture.logsDir, "workers-go-live.json"))).toBe(false);
+  const error: { error_code: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(error.error_code).toBe("MEDIA_RANGE_FAILED");
+  expect(validateWithSchema(deployErrorSchema, error)).toBe(true);
+});
