@@ -87,17 +87,18 @@ test('syntheticLedgerUpdate marks live, pending drip, labelled deliverable', () 
 				site_id: 'site-1',
 				current_state: 'planned',
 				drip_state: 'pending',
-				domains: [{ name: 'a.example', status: 'pending', mode: 'new' }],
+				drip_last_run_ts: null,
+				domain: { name: 'a.example', status: 'planned', mode: 'new' },
 			},
 		],
 		phase_log: [] as Record<string, unknown>[],
-	};
+	} as never;
 	const out = syntheticLedgerUpdate(ledger, 'site-1', 'deadbeef', '2026-10-18T00:00:00Z');
 	const site = out.sites[0];
 	expect(site.current_state).toBe('live');
 	expect(site.drip_state).toBe('pending');
-	expect(site.domains[0].status).toBe('configured');
-	const log = out.phase_log.at(-1)!;
+	expect((site.domain as { status: string }).status).toBe('configured');
+	const log = out.phase_log.at(-1) as unknown as Record<string, unknown>;
 	expect(log.phase).toBe('09-deploy');
 	expect(log.status).toBe('completed');
 	expect(log.output_hash).toBe('deadbeef');
