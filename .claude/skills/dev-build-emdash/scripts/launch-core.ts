@@ -27,11 +27,12 @@
  * Failure codes: LAUNCH_PREFLIGHT_FAILED, EMDASH_PIN_INVALID.
  */
 
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { readSecret } from "../../_shared/libraries/secret-env";
+import { writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import { collectConvertFitFindings } from "./lib/convert-fit";
 import { EMDASH_LOCATION_HINTS } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type {
@@ -325,7 +326,13 @@ import type {
   GateProof,
   GateRecord,
 } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
-import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import type {
+  CfRestClient,
+  WorkerBuildRow,
+  WorkerTriggerRow,
+} from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
+import { createWranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import projectDeploySchema from "../../dev-cf-workers-deploy/data/project-deploy.schema.json";
 import type {
   BringUpHandoff,
   EmdashPreflightEvidence,
@@ -381,16 +388,26 @@ export interface RunLaunchResult {
 export interface RecoverGateCloseInput {
   evidenceDir: string;
   recordPath: string;
+  deployConfigPath: string;
+  projectRoot?: string;
+}
+
+export interface DeployPlaceholderResult {
+  versionId: string;
 }
 
 export interface RecoverGateCloseDeps {
   closeGate: LaunchDeps["closeGate"];
   createCfRestClient: () => CfRestClient | Promise<CfRestClient>;
+  deployPlaceholder?: (input: { projectRoot: string; workerName: string }) => Promise<DeployPlaceholderResult>;
+  readGateCredentials?: (recordPath: string) => Promise<AccessCredentials | null>;
   fetch?: typeof globalThis.fetch;
+  sleep?: (milliseconds: number) => Promise<void>;
 }
 
 export interface RecoverGateCloseResult {
   closed: boolean;
+  recovered: boolean;
 }
 
 export interface LaunchJson {
@@ -403,10 +420,26 @@ export interface LaunchJson {
   import?: { verification: string; receiptDigestValid: boolean; packageDigest: string; at: string };
   liveness?: { url: string; status_code: number; at: string };
   gateClose?: { closedAt: string };
+  recovery?: { recoveredAt: string; placeholderDeploymentId: string; deletedTriggerUuids: string[]; buildPolls: number };
 }
 
 const LAUNCH_JSON_NAME = "launch.json";
 const POST_CLOSE_WAIT_MS = 20_000;
+const GATE_CREDENTIALS_NAME = "access-gate.credentials.json";
+const PLACEHOLDER_MARKER = "emdash-launch-placeholder";
+const PLACEHOLDER_MARKER_HEADER = "x-launch-placeholder";
+const PLACEHOLDER_KIT_CONFIG = new URL("../kit/placeholder-worker/wrangler.jsonc", import.meta.url).pathname;
+const RECOVERY_BUILD_POLL_INTERVAL_MS = 15_000;
+const RECOVERY_BUILD_POLL_BUDGET_MS = 600_000;
+const TERMINAL_BUILD_OUTCOMES: ReadonlySet<string> = new Set(["success", "fail", "skipped", "cancelled", "terminated"]);
+// Setup and admin-creating routes the recovery probes through the open gate:
+// each must answer 404 or carry the placeholder marker.
+const RECOVERY_PROBE_ROUTES: ReadonlyArray<{ method: string; path: string }> = [
+  { method: "GET", path: "/_emdash/admin/setup" },
+  { method: "GET", path: "/_emdash/api/setup/status" },
+  { method: "POST", path: "/_emdash/api/setup" },
+  { method: "POST", path: "/_emdash/api/setup/admin" },
+];
 const PREP_HANDOFF_NAME = "prep-handoff.json";
 const BRING_UP_HANDOFF_NAME = "bring-up-handoff.json";
 const CLIENT_ENV_NAME = ".env";
@@ -448,6 +481,35 @@ const readEnvFileValue = (envPath: string, key: string): string | null => {
     return value;
   }
   return null;
+};
+
+const gateCredentialsPath = (recordPath: string): string => path.join(path.dirname(recordPath), GATE_CREDENTIALS_NAME);
+
+const writeGateCredentials = async (recordPath: string, credentials: AccessCredentials): Promise<void> => {
+  const credentialsPath: string = gateCredentialsPath(recordPath);
+  registerSecret(credentials.clientId);
+  registerSecret(credentials.clientSecret);
+  await writeFile(credentialsPath, JSON.stringify({ client_id: credentials.clientId, client_secret: credentials.clientSecret }) + "\n");
+  await chmod(credentialsPath, 0o600);
+};
+
+const deleteGateCredentials = async (recordPath: string): Promise<void> => {
+  await rm(gateCredentialsPath(recordPath), { force: true });
+};
+
+const readGateCredentialsFromFile = async (recordPath: string): Promise<AccessCredentials | null> => {
+  const credentialsPath: string = gateCredentialsPath(recordPath);
+  if (!existsSync(credentialsPath)) return null;
+  try {
+    const parsed: unknown = JSON.parse(await readFile(credentialsPath, "utf8")) as unknown;
+    if (!isRecord(parsed) || typeof parsed["client_id"] !== "string" || typeof parsed["client_secret"] !== "string") return null;
+    const credentials: AccessCredentials = { clientId: parsed["client_id"] as string, clientSecret: parsed["client_secret"] as string };
+    registerSecret(credentials.clientId);
+    registerSecret(credentials.clientSecret);
+    return credentials;
+  } catch {
+    return null;
+  }
 };
 
 const readLaunchJson = async (launchJsonPath: string): Promise<LaunchJson> => {
@@ -606,6 +668,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const credentials: AccessCredentials = opened.credentials;
   registerSecret(credentials.clientId);
   registerSecret(credentials.clientSecret);
+  await writeGateCredentials(recordPath, credentials);
   const proof: GateProof = await deps.proveGate(record, credentials, { fetch: fetchImpl, sleep: sleepImpl });
   if (record.plan.kind !== "worker") {
     throw new CodedError("LAUNCH_GUARD_FAILED", "prove:worker-destination expected worker gate plan");
@@ -686,29 +749,30 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   let claimAdminId: string | null = null;
   let claimSkipped: boolean = false;
   const existingClaimJson: LaunchJson = await readLaunchJson(launchJsonPath);
-  if (existingClaimJson.claim !== undefined) {
-    const savedToken: string | null = readEnvFileValue(clientEnvPath, "EMDASH_TOKEN");
-    if (savedToken !== null && savedToken !== "") {
-      const gateHeaders: Record<string, string> = accessHeaders(credentials);
-      let skipOk: boolean = false;
-      let skipId: string = existingClaimJson.claim.adminId;
-      try {
-        const meRes = await fetchImpl(base + "/_emdash/api/auth/me", { headers: { Authorization: "Bearer " + savedToken, ...gateHeaders }, redirect: "manual" });
-        const meText: string = await meRes.text();
-        const meData: Record<string, unknown> | null = envelopeData(parseJsonBody(meText));
-        if (meRes.status === 200 && meData !== null && meData["role"] === 50) {
-          skipOk = true;
-          if (typeof meData["id"] === "string" && (meData["id"] as string) !== "") skipId = meData["id"] as string;
-        }
-      } catch {
-        skipOk = false;
+  // Reconcile: a saved .env token proves a prior claim even when launch.json
+  // lost the record (rerun after a failed launch). Verify it and skip setup
+  // instead of re-claiming against an already-admin'd site.
+  const savedToken: string | null = readEnvFileValue(clientEnvPath, "EMDASH_TOKEN");
+  if (savedToken !== null && savedToken !== "") {
+    const gateHeaders: Record<string, string> = accessHeaders(credentials);
+    let skipOk: boolean = false;
+    let skipId: string = existingClaimJson.claim !== undefined ? existingClaimJson.claim.adminId : "reconciled";
+    try {
+      const meRes = await fetchImpl(base + "/_emdash/api/auth/me", { headers: { Authorization: "Bearer " + savedToken, ...gateHeaders }, redirect: "manual" });
+      const meText: string = await meRes.text();
+      const meData: Record<string, unknown> | null = envelopeData(parseJsonBody(meText));
+      if (meRes.status === 200 && meData !== null && meData["role"] === 50) {
+        skipOk = true;
+        if (typeof meData["id"] === "string" && (meData["id"] as string) !== "") skipId = meData["id"] as string;
       }
-      if (skipOk) {
-        claimToken = savedToken;
-        claimAdminId = skipId;
-        claimSkipped = true;
-        registerSecret(claimToken);
-      }
+    } catch {
+      skipOk = false;
+    }
+    if (skipOk) {
+      claimToken = savedToken;
+      claimAdminId = skipId;
+      claimSkipped = true;
+      registerSecret(claimToken);
     }
   }
   if (!claimSkipped || claimToken === null || claimAdminId === null) {
@@ -835,6 +899,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
     throw new CodedError("LAUNCH_GUARD_FAILED", "close:receipt close requires verified receipt");
   }
   const closure = await deps.closeGate(client, record, recordPath);
+  await deleteGateCredentials(recordPath);
   await sleepImpl(POST_CLOSE_WAIT_MS);
   const setupPostRes = await fetchImpl(base + "/_emdash/api/setup/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", redirect: "manual" });
   const setupPostText: string = await setupPostRes.text();
@@ -853,30 +918,217 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   return { launchJsonPath };
 }
 
+const parsePlaceholderVersionId = (output: string): string | null => {
+  const stripped: string = output.replace(/\x1b\[[0-9;]*m/g, "");
+  const match: RegExpMatchArray | null = stripped.match(/^(?:Current )?Version ID:\s*(\S+)/m);
+  return match === null ? null : match[1];
+};
+
+// TS 5.9.3 drops never-function narrowing (tsconfig pinned version); callers
+// that need narrowing throw inline instead of through this helper.
+const recoveryUnsafe = (step: string, detail: string): never => {
+  throw new CodedError("LAUNCH_RECOVERY_UNSAFE", step + " " + detail);
+};
+
+// Returns the single deployment serving versionId at 100%, and only when it is
+// also the newest deployment; anything else halts LAUNCH_RECOVERY_UNSAFE.
+const assertPlaceholderServing = async (
+  client: CfRestClient,
+  workerName: string,
+  versionId: string,
+  expectedDeploymentId: string | null,
+): Promise<string> => {
+  let deployments: Array<{ id: string; created_on: string; versions?: Array<{ version_id: string; percentage: number }> }> = [];
+  try {
+    deployments = await client.listDeployments(workerName);
+  } catch (error: unknown) {
+    const message: string = error instanceof Error ? error.message : String(error);
+    recoveryUnsafe("placeholder-serving-read", "could not list deployments for " + JSON.stringify(workerName) + ": " + message);
+  }
+  const carrying = deployments.filter((deployment) =>
+    Array.isArray(deployment.versions) && deployment.versions.some((version) => version.version_id === versionId && version.percentage === 100),
+  );
+  const serving = carrying[0];
+  if (carrying.length !== 1 || serving === undefined) {
+    recoveryUnsafe("placeholder-serving", "no deployment serves the placeholder version at 100% for " + JSON.stringify(workerName));
+  }
+  const newest = deployments.reduce((a, b) => (a.created_on >= b.created_on ? a : b));
+  if (newest.id !== serving.id) {
+    recoveryUnsafe("placeholder-serving", "a newer deployment superseded the placeholder on " + JSON.stringify(workerName));
+  }
+  if (expectedDeploymentId !== null && serving.id !== expectedDeploymentId) {
+    recoveryUnsafe("placeholder-serving", "the serving placeholder deployment changed on " + JSON.stringify(workerName));
+  }
+  return serving.id;
+};
+
+const triggerUuid = (row: WorkerTriggerRow): string => (typeof row.trigger_uuid === "string" && row.trigger_uuid !== "" ? row.trigger_uuid : String(row.uuid ?? ""));
+
+const assertRecoveryProbesInert = async (
+  base: string,
+  credentials: AccessCredentials,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<void> => {
+  for (const probe of RECOVERY_PROBE_ROUTES) {
+    const response: Response = await fetchImpl(base + probe.path, {
+      method: probe.method,
+      headers: probe.method === "POST" ? { ...accessHeaders(credentials), "Content-Type": "application/json" } : accessHeaders(credentials),
+      ...(probe.method === "POST" ? { body: "{}" } : {}),
+      redirect: "manual",
+    });
+    await response.body?.cancel().catch(() => undefined);
+    const status: number = response.status;
+    if (status !== 404 && response.headers.get(PLACEHOLDER_MARKER_HEADER) !== PLACEHOLDER_MARKER) {
+      recoveryUnsafe("placeholder-serving", "probe " + probe.method + " " + probe.path + " answered " + String(status) + " without the placeholder marker");
+    }
+  }
+};
+
+const defaultDeployPlaceholder = async (input: { projectRoot: string; workerName: string; deployConfigPath?: string; registryPath?: string }): Promise<DeployPlaceholderResult> => {
+  const projectRoot: string = path.resolve(input.projectRoot);
+  const deployConfigPath: string = input.deployConfigPath !== undefined
+    ? input.deployConfigPath
+    : path.join(projectRoot, "infrastructure", "project-deploy.yaml");
+  const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
+  const registryPath: string = input.registryPath ?? discoverSiblingRegistry(deployConfigPath) ?? deployConfigPath;
+  const registry = validateRegistry(parseYamlFile(await readFile(registryPath, "utf8"), registryPath));
+  const account = resolveAccount(registry, config);
+  const wrangler = createWranglerRunner(account, false, projectRoot);
+  const output: string = await wrangler.text(
+    ["deploy", "--config", PLACEHOLDER_KIT_CONFIG, "--name", input.workerName],
+    "validation/launch-recovery-placeholder",
+    "WRANGLER_DEPLOY_FAILED",
+  );
+  const versionId: string | null = parsePlaceholderVersionId(output);
+  if (versionId === null) {
+    throw new CodedError("LAUNCH_RECOVERY_UNSAFE", "placeholder-deploy wrangler output carried no Version ID for " + JSON.stringify(input.workerName));
+  }
+  return { versionId };
+};
+
 export async function recoverGateClose(input: RecoverGateCloseInput, deps: RecoverGateCloseDeps): Promise<RecoverGateCloseResult> {
   const evidenceDir: string = path.resolve(input.evidenceDir);
   const recordPath: string = path.resolve(input.recordPath);
   const launchJsonPath: string = path.join(evidenceDir, LAUNCH_JSON_NAME);
   const launchData: LaunchJson = await readLaunchJson(launchJsonPath);
-  if (!existsSync(recordPath)) return { closed: false };
+  if (!existsSync(recordPath)) return { closed: false, recovered: false };
   let record: GateRecord;
   try {
     const raw: string = await readFile(recordPath, "utf8");
     record = JSON.parse(raw) as GateRecord;
   } catch {
-    return { closed: false };
+    return { closed: false, recovered: false };
   }
-  if (typeof record.closed_at === "string" && record.closed_at !== "") return { closed: false };
-  const hasBringup: boolean = launchData.bringup !== undefined;
-  const hasClaim: boolean = launchData.claim !== undefined;
-  const hasVerifiedImport: boolean = launchData.import !== undefined && launchData.import.verification === "verified";
-  const safe: boolean = !hasBringup || hasClaim || hasVerifiedImport;
-  if (!safe) {
-    throw new CodedError("LAUNCH_RECOVERY_UNSAFE", "bringup exists without claim; closing would expose unclaimed setup");
-  }
+  if (typeof record.closed_at === "string" && record.closed_at !== "") return { closed: false, recovered: false };
   const client: CfRestClient = await deps.createCfRestClient();
-  await deps.closeGate(client, record, recordPath);
-  return { closed: true };
+
+  // A paths-kind gate has no worker-side state to prove: the legacy close is
+  // still correct. A worker-kind record runs the full proof chain no matter
+  // what launch.json recorded, because a crash could leave deployed state
+  // before any record landed.
+  if (record.plan.kind !== "worker") {
+    const closure = await deps.closeGate(client, record, recordPath);
+    await deleteGateCredentials(recordPath);
+    const json: LaunchJson = await readLaunchJson(launchJsonPath);
+    json.gateClose = { closedAt: closure.closed_at };
+    await writeLaunchJson(launchJsonPath, json);
+    return { closed: true, recovered: false };
+  }
+
+  const fetchImpl: typeof globalThis.fetch = deps.fetch ?? globalThis.fetch;
+  const sleepImpl: (milliseconds: number) => Promise<void> = deps.sleep ?? ((ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)));
+  const credentials: AccessCredentials | null = await (deps.readGateCredentials ?? readGateCredentialsFromFile)(recordPath);
+  if (credentials === null) {
+    recoveryUnsafe("gate-credentials", "no access-gate.credentials.json beside the gate record; re-run recovery with credentials restored before closing");
+  }
+  const gateCredentials: AccessCredentials = credentials as AccessCredentials;
+  const deployPlaceholderImpl = deps.deployPlaceholder;
+  if (deployPlaceholderImpl === undefined) {
+    throw new CodedError("LAUNCH_RECOVERY_UNSAFE", "placeholder-deploy no deployPlaceholder implementation; pass --project or inject the dep");
+  }
+  const deployPlaceholder = deployPlaceholderImpl;
+  const deployConfigPath: string = path.resolve(input.deployConfigPath);
+  const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
+  const workerName: string = record.plan.workerTag;
+  const siteUrl: string = config.worker.workers_dev_url;
+  const deployed = await deployPlaceholder({
+    projectRoot: input.projectRoot ?? "",
+    workerName,
+  });
+  const placeholderDeploymentId: string = await assertPlaceholderServing(client, workerName, deployed.versionId, null);
+  const base: string = siteUrl.replace(/\/+$/, "");
+  await assertRecoveryProbesInert(base, gateCredentials, fetchImpl);
+
+  const pendingNow = (row: WorkerBuildRow): boolean => !TERMINAL_BUILD_OUTCOMES.has(String(row.build_outcome ?? ""));
+  const pendingIds = (rows: WorkerBuildRow[]): string[] => rows.filter(pendingNow).map((row) => String(row.build_uuid ?? row.uuid ?? "unknown"));
+
+  const preDeletePending = pendingIds(await client.listWorkerBuilds(workerName));
+  if (preDeletePending.length > 0) {
+    recoveryUnsafe("build-quiescence", "builds still running before trigger delete: " + preDeletePending.join(","));
+  }
+
+  const listed = await client.listWorkerTriggers(workerName);
+  const deleteUuids: string[] = [];
+  const persistedTrigger: string | null = config.builds?.production_trigger_uuid ?? null;
+  if (persistedTrigger !== null && persistedTrigger !== "") deleteUuids.push(persistedTrigger);
+  for (const row of listed) {
+    const uuid: string = triggerUuid(row);
+    if (uuid !== "" && !deleteUuids.includes(uuid)) deleteUuids.push(uuid);
+  }
+  const deleteErrors: string[] = [];
+  for (const uuid of deleteUuids) {
+    try {
+      await client.deleteBuildTrigger(uuid);
+    } catch (error: unknown) {
+      const message: string = error instanceof Error ? error.message : String(error);
+      deleteErrors.push(uuid + ":" + message);
+    }
+  }
+  const rereadUuids: string[] = (await client.listWorkerTriggers(workerName)).map(triggerUuid).filter((uuid) => uuid !== "");
+  if (rereadUuids.length > 0) {
+    recoveryUnsafe("trigger-delete", "build triggers still listed after delete: " + rereadUuids.join(","));
+  }
+  if (deleteErrors.length > 0) {
+    recoveryUnsafe("trigger-delete", "build trigger deletes failed: " + deleteErrors.join(","));
+  }
+
+  // Poll builds until every row is terminal; budget is accumulated wait so a
+  // no-op sleep dep still exhausts it deterministically.
+  let waitedMs = 0;
+  let buildPolls = 0;
+  for (;;) {
+    const pending = pendingIds(await client.listWorkerBuilds(workerName));
+    buildPolls += 1;
+    if (pending.length === 0) break;
+    if (waitedMs >= RECOVERY_BUILD_POLL_BUDGET_MS) {
+      recoveryUnsafe("build-quiescence", "builds still pending after " + String(RECOVERY_BUILD_POLL_BUDGET_MS) + " ms: " + pending.join(","));
+    }
+    await sleepImpl(RECOVERY_BUILD_POLL_INTERVAL_MS);
+    waitedMs += RECOVERY_BUILD_POLL_INTERVAL_MS;
+  }
+
+  await assertPlaceholderServing(client, workerName, deployed.versionId, placeholderDeploymentId);
+
+  const finalClose = await deps.closeGate(client, record, recordPath);
+  await deleteGateCredentials(recordPath);
+  const recovered: LaunchJson = await readLaunchJson(launchJsonPath);
+  recovered.gateClose = { closedAt: finalClose.closed_at };
+  recovered.recovery = { recoveredAt: new Date().toISOString(), placeholderDeploymentId, deletedTriggerUuids: deleteUuids, buildPolls };
+  await writeLaunchJson(launchJsonPath, recovered);
+
+  if (config.builds !== undefined && config.builds.production_trigger_uuid !== undefined) {
+    const nextConfig = { ...config, builds: { ...config.builds } } as ProjectDeployConfig & { builds: Record<string, unknown> };
+    const nextBuilds: Record<string, unknown> = nextConfig.builds;
+    delete nextBuilds["production_trigger_uuid"];
+    // builds.provisioned is a marker asserting the full trigger quartet
+    // (dependentRequired); with production_trigger_uuid gone it is
+    // unsatisfiable, so the marker must go with it.
+    if (nextBuilds["provisioned"] === true) {
+      delete nextBuilds["provisioned"];
+    }
+    await writeYamlAtomic(deployConfigPath, nextConfig, projectDeploySchema);
+  }
+  return { closed: true, recovered: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -908,6 +1160,10 @@ export interface LaunchCliArgs {
 
 export interface LaunchCliDeps extends Partial<LaunchDeps> {
   recoverClientFactory?: () => CfRestClient | Promise<CfRestClient>;
+  deployPlaceholder?: (input: { projectRoot: string; workerName: string }) => Promise<DeployPlaceholderResult>;
+  readGateCredentials?: (recordPath: string) => Promise<AccessCredentials | null>;
+  sleep?: (milliseconds: number) => Promise<void>;
+  fetch?: typeof globalThis.fetch;
 }
 
 export function parseArgs(argv: string[]): LaunchCliArgs {
@@ -956,8 +1212,8 @@ export function parseArgs(argv: string[]): LaunchCliArgs {
       throw new CodedError("USAGE", "required: --launch --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir> --conversion-receipt <path> --handoffs <dir>");
     }
   } else {
-    if (args.project !== "" || args.conversionReceipt !== "" || args.handoffs !== "" || args.compositionMaps !== "") {
-      throw new CodedError("USAGE", "--recover-gate-close takes only --deploy-config, --evidence-dir, and optional --registry");
+    if (args.conversionReceipt !== "" || args.handoffs !== "" || args.compositionMaps !== "") {
+      throw new CodedError("USAGE", "--recover-gate-close takes only --deploy-config, --evidence-dir, and optional --project, --registry");
     }
     if (args.deployConfig === "" || args.evidenceDir === "") {
       throw new CodedError("USAGE", "required: --recover-gate-close --deploy-config <path> --evidence-dir <dir>");
@@ -1024,7 +1280,7 @@ export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<voi
   const recordPath: string = path.join(path.dirname(deployConfigAbs), "access-gate.json");
   const registryOpt: string | null = args.registry === "" ? null : path.resolve(args.registry);
   const result = await recoverGateClose(
-    { evidenceDir: evidenceAbs, recordPath },
+    { evidenceDir: evidenceAbs, recordPath, deployConfigPath: deployConfigAbs, projectRoot: args.project === "" ? undefined : path.resolve(args.project) },
     {
       closeGate: deps?.closeGate ?? closeGateReal,
       createCfRestClient: deps?.recoverClientFactory ?? (async (): Promise<CfRestClient> => {
@@ -1036,6 +1292,12 @@ export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<voi
         const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigAbs, "utf8"), deployConfigAbs));
         return createCfRestClientReal(resolveAccount(registry, config), false);
       }),
+      deployPlaceholder: deps?.deployPlaceholder ?? (args.project === "" ? undefined : async (placeholderInput: { projectRoot: string; workerName: string }): Promise<DeployPlaceholderResult> => {
+        return await defaultDeployPlaceholder({ ...placeholderInput, deployConfigPath: deployConfigAbs, registryPath: registryOpt ?? undefined });
+      }),
+      readGateCredentials: deps?.readGateCredentials,
+      fetch: deps?.fetch,
+      sleep: deps?.sleep,
     },
   );
   console.log("closed=" + String(result.closed));

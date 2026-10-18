@@ -377,10 +377,11 @@ test("route-cli recover-gate-close closes an open gate with stubbed client", asy
     ...stubLaunchClient(fix.workerName),
     listDeployments: async () => {
       deploymentsCalls += 1;
-      if (deploymentsCalls === 1) {
-        return [{ id: "deploy-old", created_on: "2026-10-18T00:00:00.000Z", versions: [{ version_id: "v-old", percentage: 100 }] }];
-      }
-      return [{ id: "deploy-placeholder", created_on: "2026-10-18T01:00:00.000Z", versions: [{ version_id: "v-placeholder", percentage: 100 }] }];
+      void deploymentsCalls;
+      return [
+        { id: "deploy-old", created_on: "2026-10-18T00:00:00.000Z", versions: [{ version_id: "v-old", percentage: 100 }] },
+        { id: "deploy-placeholder", created_on: "2026-10-18T01:00:00.000Z", versions: [{ version_id: "v-placeholder", percentage: 100 }] },
+      ];
     },
     listWorkerTriggers: async () => [],
     listWorkerBuilds: async () => [],
@@ -395,9 +396,11 @@ test("route-cli recover-gate-close closes an open gate with stubbed client", asy
       return { app_ids_absent: rec.app_ids, token_absent: true, closed_at: rec.closed_at as string };
     }) as unknown as LaunchDeps["closeGate"],
     recoverClientFactory: async () => recoveryClient,
-    deployPlaceholder: async () => ({ deploymentId: "deploy-placeholder", versionId: "v-placeholder" }),
+    deployPlaceholder: async () => ({ versionId: "v-placeholder" }),
     readGateCredentials: async () => ({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET }),
-    fetch: stubLaunchFetch(fix.baseUrl),
+    // The placeholder is serving when recovery probes: every route carries the
+    // marker header.
+    fetch: (async () => new Response("placeholder", { status: 200, headers: { "x-launch-placeholder": "emdash-launch-placeholder" } })) as unknown as typeof globalThis.fetch,
     sleep: async () => {},
   });
   expect(closed).toBe(true);

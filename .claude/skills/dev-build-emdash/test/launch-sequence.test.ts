@@ -858,10 +858,10 @@ test("failed preflight runs before pin", async () => {
   expect(error.code).toBe("PREFLIGHT_FAIL");
   expect(calls.order).toEqual(["runEmdashPreflight"]);
 });
-test("recovery closes when launch records verified import", async () => {
+test("recovery closes a paths-kind record with the legacy close", async () => {
   const fixture = await setupFixture();
   const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
-  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+  const openRecord = { plan: { kind: "paths", host: "fixture-static-site.fixture-subdomain.workers.dev", allowPaths: ["/_emdash"], bypassPaths: ["/"], adminEmail: "a@b.invalid", publicProbes: ["/"] }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
   await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
   const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() }, import: { verification: "verified", receiptDigestValid: true, packageDigest: "p", at: new Date().toISOString() } };
   await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));

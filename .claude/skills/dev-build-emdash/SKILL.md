@@ -141,7 +141,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no | site_url, workspace, project | first_boot_path |
 | `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no | site_url, workspace, project | acceptance_path |
 | `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no | project_path, workspace, project | launch_path |
-| `launch/gate-close-recovery` | Close a gate left open by a crash. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
+| `launch/gate-close-recovery` | Close a gate left open by a crash, after the placeholder-and-quiescence proof. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
 | `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
 | `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |
 | `add-offer/add-offer-check` | Refuse unless the hub check passed, the runtime is EmDash, and setup is complete. | A later offer is about to join a launched EmDash hub. | no | project_path, workspace, offer_slug, site_url, deploy_evidence_dir | check_path |
@@ -164,7 +164,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `first-boot` | launch/first-boot; see subroutines/launch/first-boot.md. Runs scripts/verify-first-boot.ts to write first-boot.json. | The launched site needs first-boot proof. |
 | `acceptance` | launch/acceptance; see subroutines/launch/acceptance.md. Runs scripts/run-acceptance.ts to write acceptance.json. | The deployed site needs agency acceptance. |
 | `go-live-ready` | launch/go-live-ready; see subroutines/launch/go-live-ready.md. Confirms the OAuth callback before go-live. | The accepted site is about to switch domains. |
-| `gate-close-recovery` | launch/gate-close-recovery; see subroutines/launch/gate-close-recovery.md. Runs scripts/launch-core.ts recovery against launch.json. | A launch crashed with the gate open. |
+| `gate-close-recovery` | launch/gate-close-recovery; see subroutines/launch/gate-close-recovery.md. Deploys an inert placeholder, proves the routes and builds quiesced, deletes the build triggers, then closes. | A launch crashed with the gate open. |
 | `go-live-checks` | launch/go-live-checks; see subroutines/launch/go-live-checks.md. Runs scripts/verify-go-live.ts to write go-live-checks.json. | Go-live just switched the domain. |
 | `client-acceptance` | launch/client-acceptance; see subroutines/launch/client-acceptance.md. Runs scripts/verify-client-acceptance.ts to write client-acceptance.json. | The client needs to accept on the domain. |
 | `upgrade` | upgrade; see subroutines/upgrade.md. Runs scripts/run-upgrade.ts through run, decide, record-db-restore, and unfreeze to write the upgrade record. | The deployed site needs the pinned EmDash pair bumped, canary first. |

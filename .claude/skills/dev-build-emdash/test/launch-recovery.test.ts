@@ -77,6 +77,8 @@ const setupRecoveryFixture = async (): Promise<RecoveryFixture> => {
     "  build_command: bun run build",
     "  output_dir: dist",
     "  repo_subdirectory: .",
+    "  artifact_authority:",
+    "    mode: canonical_build_closure",
     "  workers_dev_url: " + BASE_URL,
     '  zone_id: "00000000000000000000000000000000"',
     "  custom_domains: []",
@@ -206,9 +208,9 @@ const recoveryDeps = (stub: RecoveryStub) => {
       return { app_ids_absent: record.app_ids, token_absent: true, closed_at: record.closed_at };
     }),
     createCfRestClient: async (): Promise<CfRestClient> => stub.client,
-    deployPlaceholder: async (_input: { projectRoot: string; workerName: string }): Promise<{ deploymentId: string; versionId: string }> => {
+    deployPlaceholder: async (_input: { projectRoot: string; workerName: string }): Promise<{ versionId: string }> => {
       stub.order.push("deployPlaceholder");
-      return { deploymentId: PLACEHOLDER_DEPLOYMENT, versionId: PLACEHOLDER_VERSION };
+      return { versionId: PLACEHOLDER_VERSION };
     },
     readGateCredentials: async (): Promise<AccessCredentials> => ({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET }),
     fetch: stub.fetch,
