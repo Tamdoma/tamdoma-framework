@@ -232,6 +232,7 @@ const stubFetchFor = (fixture: SequenceFixture, calls: StubCalls, overrides: Fet
 };
 interface DepsOverrides {
   failPreflight?: boolean;
+  failPrep?: boolean;
   failProveCall?: boolean;
   badProveChecks?: boolean;
   badPlanKind?: boolean;
@@ -287,6 +288,9 @@ const stubDepsFor = (fixture: SequenceFixture, calls: StubCalls, client: CfRestC
   const runPrep = async (handoffPath: string): Promise<unknown> => {
     calls.order.push("runPrep");
     calls.runPrepPath = handoffPath;
+    if (overrides.failPrep === true) {
+      throw new CodedError("INVALID_CONFIG", "SITEMAP_HOST_MISMATCH: sitemap loc host does not match the canonical host");
+    }
     return {};
   };
   const commitExactFiles = async (input: { project_root: string; files: string[]; message: string; dry_run: boolean }): Promise<string> => {
@@ -355,7 +359,7 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   const fetchImpl = stubFetchFor(fixture, calls);
   const deps = stubDepsFor(fixture, calls, client, fetchImpl);
   const result = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
-  expect(calls.order).toEqual(["runEmdashPreflight", "openGate", "proveGate", "runPrep", "commitExactFiles", "runBringUp", "claimSetup", "runSiteImport", "closeGate"]);
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep", "openGate", "proveGate", "commitExactFiles", "runBringUp", "claimSetup", "runSiteImport", "closeGate"]);
   expect(calls.commitFiles).toEqual(fixture.writtenPaths);
   const expectedAccess = accessHeaders({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET });
   expect(calls.bringUpHeaders).toEqual(expectedAccess);
@@ -441,6 +445,7 @@ test("runLaunch rejects malformed removed_paths", async () => {
   const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
   expect(error.code).toBe("LAUNCH_GUARD_FAILED");
   expect(error.message).toContain("removed_paths");
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep"]);
 });
 test("runLaunch writes repo-relative handoff paths for L4", async () => {
   const fixture = await setupFixture();
@@ -488,7 +493,57 @@ test("runLaunch pushes nothing before prove passes", async () => {
   const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failProveCall: true });
   const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
   expect(error.code).toBe("PROVE_CALL_FAILED");
-  expect(calls.order).toEqual(["runEmdashPreflight", "openGate", "proveGate"]);
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep", "openGate", "proveGate"]);
+});
+test("pre-gate: a prep refusal halts before openGate with no gate record", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failPrep: true });
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("INVALID_CONFIG");
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep"]);
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  expect(existsSync(recordPath)).toBe(false);
+  const launchRaw: string = await readFile(path.join(fixture.evidenceDir, "launch.json"), "utf8");
+  const launchJson = JSON.parse(launchRaw) as LaunchJson;
+  expect(launchJson.gate).toBeUndefined();
+  expect(launchJson.prep).toBeUndefined();
+});
+test("pre-gate: an invalid conversion receipt halts before openGate", async () => {
+  const fixture = await setupFixture();
+  await writeFile(fixture.conversionReceiptPath, "not json\n");
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("LAUNCH_GUARD_FAILED");
+  expect(error.message).toContain("conversion-receipt");
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep"]);
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  expect(existsSync(recordPath)).toBe(false);
+  const launchRaw: string = await readFile(path.join(fixture.evidenceDir, "launch.json"), "utf8");
+  const launchJson = JSON.parse(launchRaw) as LaunchJson;
+  expect(launchJson.gate).toBeUndefined();
+});
+test("pre-gate: a valid receipt naming a missing package halts before openGate", async () => {
+  const fixture = await setupFixture();
+  await rm(path.join(fixture.projectRoot, fixture.packageRel), { force: true });
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("IMPORT_FAILED");
+  expect(error.message).toContain("package not found");
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep"]);
+  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
+  expect(existsSync(recordPath)).toBe(false);
+  const launchRaw: string = await readFile(path.join(fixture.evidenceDir, "launch.json"), "utf8");
+  const launchJson = JSON.parse(launchRaw) as LaunchJson;
+  expect(launchJson.gate).toBeUndefined();
 });
 test("prove guard fails on paths plan", async () => {
   const fixture = await setupFixture();
@@ -499,7 +554,7 @@ test("prove guard fails on paths plan", async () => {
   const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
   expect(error.code).toBe("LAUNCH_GUARD_FAILED");
   expect(error.message).toContain("prove");
-  expect(calls.order).toEqual(["runEmdashPreflight", "openGate", "proveGate"]);
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep", "openGate", "proveGate"]);
 });
 test("prove guard fails on public destination", async () => {
   const fixture = await setupFixture();

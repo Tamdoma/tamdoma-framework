@@ -5812,7 +5812,7 @@ const EMDASH_FIXTURE_IDS = {
   media_bucket_name: "fixture-site-emdash-media",
 } as const;
 
-type EmdashSpawnCall = { cmd: string[]; cwd: string };
+type EmdashSpawnCall = { cmd: string[]; cwd: string; env: Record<string, string | undefined> };
 
 const writeEmdashPrepHandoff = async (fixture: Fixture): Promise<void> => {
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as {
@@ -5957,7 +5957,8 @@ const installEmdashSpawnStub = async (
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
     const cmd = Array.isArray(input) ? [...input] : [...input.cmd];
     const cwd = Array.isArray(input) ? "" : String(input.cwd ?? "");
-    const call = { cmd, cwd };
+    const env = (Array.isArray(input) ? undefined : input.env) as Record<string, string | undefined>;
+    const call = { cmd, cwd, env };
     calls.push(call);
     onCall?.(call);
     const isWrangler = (cmd[0] ?? "").endsWith("wrangler");
@@ -6359,6 +6360,25 @@ describe("emdash bring_up", () => {
     expect(argvSeen[argvSeen.length - 1]).toBe("kv namespace create fixture-site-emdash-session");
     expect(argvSeen.filter((argv) => argv.startsWith("r2 bucket create") || argv === "deploy" || argv.startsWith("secret put"))).toEqual([]);
     expect(state.r2Created).toBe(false);
+  });
+
+  test("local build child gets SITE from the configured site url over an inherited SITE", async () => {
+    const fixture = await createFixture("emdash-bring-up-site-env");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    process.env.SITE = "https://inherited-wrong.example.com";
+    const state: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+    const calls: EmdashSpawnCall[] = [];
+    const client = emdashBringUpClient(state, []);
+    await installEmdashSpawnStub(state, calls);
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, []));
+
+    const buildCall = calls.find((call) => call.cmd.slice(1).join(" ") === "run build");
+    expect(buildCall).toBeDefined();
+    expect(buildCall?.env?.SITE).toBe("https://fixture-site.tamdoma.workers.dev");
   });
 
   test("deliberate break: a changed recorded deploy exit code halts WRANGLER_DEPLOY_FAILED before secrets", async () => {
