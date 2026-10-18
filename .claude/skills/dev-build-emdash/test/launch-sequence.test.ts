@@ -204,6 +204,9 @@ const stubFetchFor = (fixture: SequenceFixture, calls: StubCalls, overrides: Fet
       }
       return new Response("<html><title>ok</title></html>", { status: livenessStatus, headers: { "content-type": "text/html" } });
     }
+    if (urlStr === base + "/_emdash/admin/setup" && method === "GET") {
+      return new Response("<html><title>emdash setup</title></html>", { status: 200, headers: { "content-type": "text/html" } });
+    }
     if (urlStr === base + "/_emdash/api/setup/status" && method === "GET") {
       const step: string = overrides.setupStatusStep ?? "start";
       return new Response(JSON.stringify({ success: true, data: { step } }), { status: 200 });
@@ -391,7 +394,7 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   const launchRaw: string = await readFile(result.launchJsonPath, "utf8");
   const launchJson = JSON.parse(launchRaw) as LaunchJson;
   expect(launchJson.version).toBe(1);
-  expect(Object.keys(launchJson).sort()).toEqual(["bringup", "claim", "gate", "gateClose", "import", "preflight", "prep", "version"]);
+  expect(Object.keys(launchJson).sort()).toEqual(["bringup", "claim", "gate", "gateClose", "import", "liveness", "preflight", "prep", "version"]);
   expect(launchJson.bringup?.commit).toBe(TEST_COMMIT);
   expect(launchJson.bringup?.workerTag).toBe(TEST_WORKER_TAG);
   expect(launchJson.claim?.adminId).toBe(TEST_ADMIN_ID);
@@ -1049,6 +1052,9 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
     listAccessServiceTokens: async () => [],
     zoneByName: async () => "zone-1",
     listEmailSendingSubdomains: async () => [{ name: SENDER_DOMAIN, enabled: true }],
+    connectRepository: async () => "launch-repo-conn-1",
+    listBuildTokens: async () => [{ build_token_uuid: "u4-build-token-uuid" }],
+    createBuildTrigger: async () => "launch-prod-trigger-1",
     deleteBuildTrigger: async () => {},
     setTriggerBuildVariables: async (_uuid: string, vars: Record<string, string>) => Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }])),
     workerSettings: async () => ({ vars: {}, bindings: [{ type: "send_email", name: "EMAIL" }] }),
@@ -1095,10 +1101,10 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   };
   deps.runBringUp = (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }) =>
     runBringUpReal(handoffPath, { ...(bringDeps ?? {}), ...bringUpDeps });
-  await expect(runLaunch(
+  await runLaunch(
     { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: specConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
     deps,
-  )).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+  );
 
   const prepHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
   expect(prepHandoff.inputs["emdash_location"]).toBe("wnam");
@@ -1112,10 +1118,12 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   // the deploy-core d1-location prep-rerun case. This rerun keeps the stored wnam intact
   // and reuses the listed database without a create.
   wranglerCalls.length = 0;
-  await expect(runLaunch(
+  // The rerun is a complete second launch: claim skips via the saved token, and
+  // allocation reuses the listed D1 instead of recreating it.
+  await runLaunch(
     { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: specConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
     deps,
-  )).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+  );
 
   const rerunHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
   expect(rerunHandoff.inputs["emdash_location"]).toBe("wnam");
