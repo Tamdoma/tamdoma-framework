@@ -234,6 +234,30 @@ test("skip liveness preserves deploy directory and leaves ledger deploying", asy
   expect(existsSync(path.join(fixture.siteRoot, "09-deploy"))).toBe(true);
 });
 
+test.each([false, true])("skip liveness preserves an unavailable site's staged deploy (network=%s)", async (network: boolean): Promise<void> => {
+  const fixture: Fixture = await createRendererFixture(`skip-unavailable-${network}`, { skipLiveness: true });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const servingFetch: typeof fetch = globalThis.fetch;
+  let pageRequests: number = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url: URL = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === "api.cloudflare.com") return servingFetch(input, init);
+    pageRequests += 1;
+    throw new TypeError("custom domain is not serving yet");
+  }) as typeof fetch;
+
+  await expect(runSingleSiteDeploy(fixture.handoffPath, { network })).rejects.toThrow("LIVENESS_SKIPPED");
+  expect(pageRequests).toBe(0);
+  const ledger: { sites: Array<{ current_state: string }> } = JSON.parse(await readFile(fixture.ledgerPath, "utf8"));
+  expect(ledger.sites[0].current_state).toBe("deploying");
+  const receipt: { url_smoke: { skipped: boolean }; wrangler_invocations: Array<{ args: string[] }> } = JSON.parse(
+    await readFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), "utf8"),
+  );
+  expect(receipt.url_smoke.skipped).toBe(true);
+  expect(receipt.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(true);
+  expect((await deployErrorAt(fixture.siteRoot))?.error_code).toBe("LIVENESS_SKIPPED");
+});
+
 test("liveness follow-up after skip advances ledger without upload", async () => {
   const fixture = await createFixture("liveness-follow-up", { skipLiveness: true });
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
