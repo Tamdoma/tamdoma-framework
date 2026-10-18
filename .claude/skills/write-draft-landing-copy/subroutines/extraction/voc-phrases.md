@@ -13,9 +13,7 @@ Invoke during Step 2 of write-draft-landing-copy.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `voc_research_path` | path | Yes | `/.spec/shared/business/voc/research.md` entries, read whole after Step 2's check prints `usable` |
-| `offer_description` | string | Yes | What is being offered |
-| `target_audience` | string | Yes | Who this is for |
-| `primary_pain` | string | Yes | Main problem/frustration |
+| `campaign_brief_path` | path | Yes | `/.spec/shared/business/campaigns/brief.md` carrying offer, audience, pain and CTA |
 
 ## Process
 

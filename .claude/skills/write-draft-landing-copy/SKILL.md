@@ -65,8 +65,17 @@ routes:
   execution:
     - sections/hero
     - sections/benefits
-  targeted:
+  wireframe:
+    - prep/wireframe-spec
+    - sections/hero
+    - sections/benefits
+  apply-change:
     - targeted/apply-change
+produces:
+  - key: section_sequence_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md"
+    format: markdown
+    description: "Ordered landing section list written by prep/section-sequence-planner; the single section authority for copy execution, verify and composition"
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-draft-landing-copy "$ARGUMENTS" --page 1`
@@ -113,17 +122,18 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 5. HALT if $ARGUMENTS is empty or handoff is invalid
 ```
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `wireframe_path` | string | Yes | Path to landing page wireframe |
-| `offer_description` | string | Yes | What is being offered (product/service/lead magnet) |
-| `target_audience` | string | Yes | Who is this for (specific person, not demographic) |
-| `primary_pain` | string | Yes | The main problem/frustration the audience faces |
-| `voc_research_path` | path | Yes | Sourced customer quotes file written by write-research-voc, /.spec/shared/business/voc/research.md |
-| `brand_voice` | string | No | Brand voice guidelines if available |
-| `neutral_draft_approval` | string | No | Who approved a plain neutral draft without a client voice source, and when, as the operator recorded it |
-| `no_customer_words_approval` | string | No | Who approved drafting without customer words, when and why, as the operator recorded it |
-| `cta_goal` | string | Yes | Primary action (call, form submit, purchase) |
+The receiving contract is route-scoped: the route's first subroutine declares the inputs the handoff must carry.
+
+| Route | First entry | Required inputs |
+|-------|-------------|-----------------|
+| `prep`, `default` | `prep/voc-research-synthesis` | `campaign_brief_path`, `audience_path`, `conversion_path`, `voc_research_path` |
+| `execution` | `sections/hero` | the prep packet paths above plus `section_sequence_path` |
+| `wireframe` | `prep/wireframe-spec` | `wireframe_path`, `offer_description`, `target_audience`, `primary_pain`, `cta_goal`, `output_path`, `voc_research_path` |
+| `apply-change` | `targeted/apply-change` | `landing_copy_path` |
+
+Optional inputs: `approved_copy_path`, `voice_path`, `testimonials_path`, `brand_voice`, `neutral_draft_approval`, `no_customer_words_approval`.
+
+A wireframe call stays an explicit mode: dispatch with `route: wireframe` and `wireframe_path`. Blueprint copy-prep and copy-execution never carry it.
 
 ---
 
@@ -160,20 +170,18 @@ If neither file exists: `HALT: MISSING_VOICE_SOURCE`. The exception is a handoff
 Input checks:
 
 ```
-[ ] wireframe_path exists and contains section structure
-[ ] offer_description is specific (not vague marketing speak)
-[ ] target_audience names one audience
-[ ] primary_pain is a real frustration (not a feature gap)
-[ ] cta_goal is a single clear action
+[ ] route prep, execution or default: campaign_brief_path, audience_path and conversion_path exist
+[ ] route execution only: section_sequence_path exists and contains the ordered section list
+[ ] route wireframe only: wireframe_path exists and contains section structure; offer_description is specific; target_audience names one audience; primary_pain is a real frustration; cta_goal is a single clear action
 ```
 
-If validation fails -> HALT and request missing inputs.
+A missing sequence at execution is `HALT: MISSING_INPUT: [section_sequence_path]`; the file names the producer (`copy-prep` writes it). If validation fails -> HALT and request missing inputs.
 
 ### Step 1.5: Proper-Noun Evidence (BLOCKING)
 
-For landing sections that can name people, credentials, testimonials, customers, or affiliations, use the native campaign evidence surfaces: `campaign_brief`, `testimonials` (from `/.spec/shared/business/customers/testimonials.md`), the `voc_research_path` entries, and `brand_voice` when present in the handoff or prep context. Build a `proper_noun_allowlist[]` from those sources before drafting hero, benefits, proof, or FAQ copy.
+For landing sections that can name people, credentials, testimonials, customers, or affiliations, use the native campaign evidence surfaces: `campaign_brief_path`, `testimonials_path` (from `/.spec/shared/business/customers/testimonials.md`), the `voc_research_path` entries, and `approved_copy_path`/`voice_path`/`brand_voice` when present in the handoff or prep context. Build a `proper_noun_allowlist[]` from those sources before drafting hero, benefits, proof, or FAQ copy.
 
-HALT with `MISSING_LANDING_PROPER_NOUN_EVIDENCE` when the wireframe or campaign brief calls for named proof but no source provides the approved name, credential, affiliation, or testimonial attribution. If the source is silent, use a role placeholder or omit the named proof.
+HALT with `MISSING_LANDING_PROPER_NOUN_EVIDENCE` when the wireframe spec, section sequence or campaign brief calls for named proof but no source provides the approved name, credential, affiliation, or testimonial attribution. If the source is silent, use a role placeholder or omit the named proof.
 
 ### Step 2: VOC Research Assembly
 
@@ -198,7 +206,7 @@ Routes prep and default run all four prep subroutines, in this order, each writi
 
 ### Step 4: Write Section Copy
 
-For each wireframe section, write copy following the Writer brief. Sections:
+The section authority is the sequence file: `inputs.section_sequence_path` on routes execution and default (prep writes it in the same deliverable prep dir), or the `prep/wireframe-spec.md` written by `prep/wireframe-spec` on route wireframe. For each section it names, write copy following the Writer brief. Sections:
 
 - Hero: page title, headline, subheadline, CTA button, text under the button
 - Benefits
@@ -267,9 +275,10 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `prep/awareness-stage-classifier` | Classify the audience into one awareness stage, separate offer commitment from awareness, and recommend the... | Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no upstream dependency and prod... | yes | campaign_brief, audience_notes, conversion_goal, context_note, Unaware | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-of... |
 | `prep/section-sequence-planner` | Define the conversion-first section order the landing page should use so copy drafting and mockup work inhe... | Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy mode. This subroutine docum... | yes | campaign_brief, awareness_mode, voc_synthesis, Short, Long | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence... |
 | `prep/trust-signal-planner` | Map each available trust signal to the hesitation point and page section where it can do the most conversio... | Invoke during Phase 2a after `prep/section-sequence-planner` has produced the page order. This subroutine d... | yes | campaign_brief, audience_notes, section_sequence, testimonials, brand_assets | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-pla... |
-| `prep/voc-research-synthesis` | Turn raw VOC inputs into one research document that rankings, objections, sticky phrases, and strategic not... | Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw customer language or when equival... | yes | voc_phrases, testimonials, voc_research, campaign_brief, Pain Points | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md... |
-| `sections/benefits` | Write the offer's benefits from business records in the client's voice, most important first. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes | voc_phrases, wireframe_spec, offer_description, target_audience, cta_goal | Returns complete benefits section copy. |
-| `sections/hero` | Write hero section copy and the page title from the Writer brief. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes | voc_phrases, wireframe_spec, offer_description, target_audience, cta_goal | Returns complete hero section copy. |
+| `prep/voc-research-synthesis` | Turn raw VOC inputs into one research document that rankings, objections, sticky phrases, and strategic not... | Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw customer language or when equival... | yes | voc_research_path, testimonials_path, campaign_brief_path | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md... |
+| `prep/wireframe-spec` | Turn a wireframe file into the ordered section list and per-section specs the wireframe route drafts fro... | Invoke as the first entry of route `wireframe` in `write-draft-landing-copy`. | yes | wireframe_path, offer_description, target_audience, cta_goal | Write `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/wireframe-spec... |
+| `sections/benefits` | Write the offer's benefits from business records in the client's voice, most important first. | Invoke during Step 4 of write-draft-landing-copy (Benefits Section). | yes | campaign_brief_path, audience_path, section spec | Returns complete benefits section copy. |
+| `sections/hero` | Write hero section copy and the page title from the Writer brief. | Invoke during Step 4 of write-draft-landing-copy (Hero Section). | yes | campaign_brief_path, audience_path, section_sequence_path | Returns complete hero section copy. |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing landing-page copy edits. | A bounded landing-copy change is requested without rerunning prep or section writing. | yes | landing_copy_path | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.

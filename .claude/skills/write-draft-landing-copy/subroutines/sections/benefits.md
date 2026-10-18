@@ -12,11 +12,10 @@ Invoke during Step 4 of write-draft-landing-copy (Benefits Section).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `voc_phrases` | object | Yes | Extracted VOC phrases |
-| `target_audience` | string | Yes | Who the page is for, from the handoff |
-| `cta_goal` | string | Yes | The one CTA action, from the handoff |
-| `wireframe_spec` | object | Yes | Benefits section from wireframe |
-| `offer_description` | string | Yes | What is being offered |
+| `campaign_brief_path` | file | Yes | Campaign brief carrying offer, audience and CTA. |
+| `audience_path` | file | Yes | Audience notes file. |
+| `voc_phrases` | object | Yes | Extracted VOC phrases from Step 2. |
+| `section_spec` | object | Yes | The benefits row of `section_sequence_path` (route execution/default) or the benefits spec of `prep/wireframe-spec.md` (route wireframe). |
 | `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions from campaign evidence. |
 
 ## Process

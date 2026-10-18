@@ -1,3 +1,41 @@
+---
+name: prep/voc-research-synthesis
+parent_skill: write-draft-landing-copy
+inputs:
+  required:
+    - key: campaign_brief_path
+      type: path
+      description: "Campaign brief file `/.spec/shared/business/campaigns/brief.md` carrying the offer, audience, pain and CTA"
+    - key: audience_path
+      type: path
+      description: "Audience goals file `/.spec/shared/business/goals/audience.md`"
+    - key: conversion_path
+      type: path
+      description: "Conversion goals file `/.spec/shared/business/goals/conversion.md`"
+    - key: voc_research_path
+      type: path
+      description: "Sourced customer quotes file written by write-research-voc, `/.spec/shared/business/voc/research.md`"
+  optional:
+    - key: approved_copy_path
+      type: path
+      description: "Approved copy file `/.spec/shared/business/brand/approved-copy.md` when present"
+    - key: voice_path
+      type: path
+      description: "Brand voice file `/.spec/shared/business/brand/voice.md` when present"
+    - key: testimonials_path
+      type: path
+      description: "Customer testimonials file `/.spec/shared/business/customers/testimonials.md` when present"
+    - key: brand_voice
+      type: string
+      description: "Brand voice guidelines if available"
+    - key: neutral_draft_approval
+      type: string
+      description: "Who approved a plain neutral draft without a client voice source, and when"
+    - key: no_customer_words_approval
+      type: string
+      description: "Who approved drafting without customer words, when and why"
+---
+
 # Subroutine: prep/voc-research-synthesis
 
 ## Purpose
@@ -12,10 +50,12 @@ Invoke during Phase 2a after `extraction/voc-phrases.md` has produced raw custom
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `campaign_brief_path` | file | Yes | `/.spec/shared/business/campaigns/brief.md` for offer framing and traffic context. |
+| `audience_path` | file | Yes | `/.spec/shared/business/goals/audience.md` with objections and buying context. |
+| `conversion_path` | file | Yes | `/.spec/shared/business/goals/conversion.md` with CTA friction and commitment level. |
+| `voc_research_path` | file | Yes | `/.spec/shared/business/voc/research.md` with sourced customer quotes, read whole after Step 2's check prints `usable`. |
+| `testimonials_path` | file | No | `/.spec/shared/business/customers/testimonials.md` with direct customer language. |
 | `voc_phrases` | file | No | `/.claude/skills/write-draft-landing-copy/subroutines/extraction/voc-phrases.md` output or equivalent extracted VOC document. |
-| `testimonials` | file | No | `/.spec/shared/business/customers/testimonials.md` with direct customer language. |
-| `voc_research` | file | No | `/.spec/shared/business/voc/research.md` with sourced customer quotes, read whole after Step 2's check prints `usable`. |
-| `campaign_brief` | file | Yes | `/.spec/shared/business/campaigns/brief.md` for offer framing and traffic context. |
 | `proper_noun_allowlist` | object | No | Approved names, credentials, affiliations, and testimonial attributions derived from campaign, testimonial, VOC, or brand sources. |
 
 ## Process
