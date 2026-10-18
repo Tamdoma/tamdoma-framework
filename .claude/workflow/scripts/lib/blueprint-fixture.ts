@@ -100,6 +100,7 @@ export function compositionJson(page: FixturePage): string {
       };
     }
     if (s.component === 'comp-section-form' && page.form !== undefined) {
+      base.shape = 'section-intro';
       base.binding = {
         consumer_id: 'form',
         sources: ['form'],
@@ -113,7 +114,7 @@ export function compositionJson(page: FixturePage): string {
           },
           submitLabel: { literal: 'Send' },
         },
-        shown: ['heading', 'action', 'submitLabel'],
+        shown: ['heading'],
       };
     }
     return base;

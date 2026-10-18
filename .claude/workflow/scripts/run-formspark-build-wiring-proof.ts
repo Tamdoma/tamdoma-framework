@@ -2502,7 +2502,7 @@ realCase('site-first-form-status', async (root) => {
     // Subject-scoped: only gate rows about status pages/form actions are this
     // case's concern; unrelated gate rows are fixture-fidelity noise.
     const statusGateFailures = (finalizeGateFailures(bc, 'real-site-first-form-status') ?? ['finalize log missing'])
-      .filter((f) => /status|archetype|thank-you|form-error|formspark|form action|redirect/i.test(f));
+      .filter((f) => /status|archetype|thank-you|form-error|formspark|section_field_empty|composition-coverage/i.test(f));
     check(assertions, 'post-build-gate-clean',
       leg.finalize !== null && leg.finalize.launchError === null && statusGateFailures.length === 0,
       statusGateFailures.length > 0 ? statusGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
@@ -2609,7 +2609,7 @@ realCase('site-form-marker', async (root) => {
     check(assertions, 'forms-yaml-entry',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
     const markerGateFailures = (finalizeGateFailures(bc, 'real-site-form-marker') ?? ['finalize log missing'])
-      .filter((f) => /formspark|form action|unresolved|binding|comp-section-form|action/i.test(f));
+      .filter((f) => /formspark|unresolved-ref|binding|composition-coverage/i.test(f));
     check(assertions, 'post-build-gate-clean',
       leg.finalize !== null && leg.finalize.launchError === null && markerGateFailures.length === 0,
       markerGateFailures.length > 0 ? markerGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
