@@ -687,7 +687,11 @@ async function run(): Promise<CaseResult[]> {
       return {
         name: 'FROZEN_0_5_0_NETWORK',
         status: frozenResult.written && before === after
-          && frozenSites.every((site) => frozenHtml.includes(site.working_title) && frozenHtml.includes(`frozen-deploy-${site.site_id}`))
+          && frozenSites.every((site) => {
+            const cardStart = frozenHtml.indexOf(`id="${site.site_id}-card"`);
+            const card = cardStart === -1 ? '' : frozenHtml.slice(cardStart, frozenHtml.indexOf('</details>', cardStart));
+            return card.includes(site.working_title) && card.includes(`frozen-deploy-${site.site_id}`);
+          })
           && !frozenHtml.includes('partial render') ? 'pass' as const : 'fail' as const
       };
     } catch {
