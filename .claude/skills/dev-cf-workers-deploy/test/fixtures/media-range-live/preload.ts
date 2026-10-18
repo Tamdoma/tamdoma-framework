@@ -46,7 +46,7 @@ globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: Request
   if (scenario === "readiness" && url.hostname === "probe-offline.example.workers.dev") {
     const assetPath: string = url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname;
     const body: Buffer = readFileSync(path.join(siteDir, assetPath));
-    return new Response(init?.method === "HEAD" ? null : body);
+    return new Response(init?.method === "HEAD" ? null : new Uint8Array(body));
   }
   if (url.hostname !== "api.cloudflare.com" || !url.pathname.startsWith("/client/v4/accounts/offline-account/workers/scripts/probe-")) {
     throw new Error("unexpected HTTP request in offline proof");
