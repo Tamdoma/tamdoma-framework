@@ -37,6 +37,7 @@ import {
   readJson,
   REVIEW_KINDS,
   runScript,
+  seedEligible,
   seedRoot,
   sessionBody,
   treeBytes,
@@ -123,6 +124,7 @@ function pairKey(pair: ContactPair | undefined): string {
 
 async function planAndPrep(net: RunNet): Promise<void> {
   await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+  await seedEligible(net);
   await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
   const prep = runScript(net.root, PREP, [net.networkId]);
   expect(prep.code, 'prepare-briefs exit ' + prep.code + ': ' + prep.stderr + prep.stdout).toBe(0);
@@ -408,6 +410,7 @@ describe('contact page end-to-end', () => {
     const net = seedRoot(root, 'contact-page-e2e-15-2026-q1', 10);
     await buildNetworkInputs(net);
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await seedEligible(net);
     const shortPool: vocabulary.ContactPair[] = vocabulary.contactPairs().slice(0, 14);
     const poolSpy = spyOn(vocabulary, 'contactPairs').mockReturnValue(shortPool);
     try {
