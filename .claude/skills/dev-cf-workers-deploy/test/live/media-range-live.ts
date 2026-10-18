@@ -199,9 +199,6 @@ const cases: Case[] = [
 ];
 const workerConfigs = ["review-on", "review-off", "upload"] as const;
 const caseConfigs = ["assets-only", ...workerConfigs] as const;
-for (const config of [...caseConfigs, "planted"]) {
-  await writeFile(path.join(siteDir, `sentinel-${config}.txt`), `ok:${config}:${nonce}\n`);
-}
 for (const config of caseConfigs) {
   for (const c of cases) {
     const dir = path.join(siteDir, "media", config, c.name);
@@ -275,6 +272,7 @@ const deployConfigs: Record<string, DeployConfig> = {
 };
 
 const deploy = async (config: string): Promise<string> => {
+  await writeFile(path.join(siteDir, "sentinel.txt"), `ok:${config}:${nonce}\n`);
   const configPath = path.join(scratch, `wrangler-${config}.json`);
   await writeFile(configPath, JSON.stringify(deployConfigs[config], null, 2));
   const dep = wrangler(["deploy", "--config", configPath]);
@@ -289,7 +287,7 @@ const deploy = async (config: string): Promise<string> => {
 const waitLive = async (url: string, config: string): Promise<void> => {
   const want = `ok:${config}:${nonce}`;
   for (let i = 0; i < 24; i++) {
-    const res = await liveFetch(`${url}/sentinel-${config}.txt`, { redirect: "manual" });
+    const res = await liveFetch(`${url}/sentinel.txt`, { redirect: "manual" });
     if (res.status === 200 && (await res.text()).trim() === want) {
       // One colo serving the new sentinel does not prove every colo switched
       // versions: observed marker-less 200s on later requests raced rollout.
