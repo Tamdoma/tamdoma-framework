@@ -40,16 +40,27 @@ const stageAssets = async (workerDir: string): Promise<string> => {
   const assetsDir = path.join(workerDir, "dist");
   await mkdir(path.join(assetsDir, "a", "b"), { recursive: true });
   await cp(path.join(FIXTURE, "media", "clip.mp4"), path.join(assetsDir, "a", "b", "clip.mp4"));
-  await cp(path.join(FIXTURE, "dist", "index.html"), path.join(assetsDir, "index.html"));
+  await cp(
+    path.join(import.meta.dir, "fixtures", "upload-review-miniflare", "dist", "index.html"),
+    path.join(assetsDir, "index.html"),
+  );
   return assetsDir;
 };
 
-// Boot a kit entry through a default-export shim, byte-equal with production
-// bundling (wrangler tree-shakes non-handler exports; workerd rejects them).
+// Boot a kit entry through a default-export shim in the deployed flat layout:
+// the wrapper, its CSP contract and the media kit sit side by side at the
+// project root, exactly what installReviewWrapper produces.
 async function bootWorker(entryFile: string, runWorkerFirst: true | string[]): Promise<{ mf: MiniflareInstance; origin: URL; workerDir: string }> {
   const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-worker-"));
   const assetsDir = await stageAssets(workerDir);
-  await writeFile(path.join(workerDir, "entry.mjs"), `export { default } from ${JSON.stringify(path.join(KIT_DIR, entryFile))};\n`);
+  for (const name of ["lens-review-worker.mjs", "media-range.mjs", "media-worker.mjs", "upload-worker.mjs", "upload-settings.json"]) {
+    await cp(path.join(KIT_DIR, name), path.join(workerDir, name));
+  }
+  await cp(
+    path.join(import.meta.dir, "..", "..", "..", "..", "integrations", "lens", "review-csp-contract.ts"),
+    path.join(workerDir, "review-csp-contract.ts"),
+  );
+  await writeFile(path.join(workerDir, "entry.mjs"), `export { default } from "./${entryFile}";\n`);
   const bundle = await Bun.build({
     entrypoints: [path.join(workerDir, "entry.mjs")],
     target: "browser",
@@ -112,7 +123,8 @@ const assertWindow = async (response: Response, status: number, range: string, f
   expect(response.status).toBe(status);
   expect(response.headers.get("content-range")).toBe(range);
   expect(response.headers.get("accept-ranges")).toBe("bytes");
-  expect(response.headers.get("content-length")).toBe(String(end - start + 1));
+  // workerd serves stream bodies chunked, so the window's byte count is proven
+  // by the body itself rather than a Content-Length header.
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.slice(start, end + 1));
 };
 
@@ -185,23 +197,24 @@ test("serveMediaRange streams the window and cancels the source before it ends",
   const file = await clipBytes();
   const chunks = 64;
   const chunkSize = Math.ceil(file.length / chunks);
-  let pulls = 0;
-  let cancelled = false;
+  const perFetch: { pulls: number; cancelled: boolean }[] = [];
   const stub = {
     ASSETS: {
       async fetch(_request: Request): Promise<Response> {
+        const state = { pulls: 0, cancelled: false };
+        perFetch.push(state);
         return new Response(
           new ReadableStream<Uint8Array>({
             pull(controller) {
-              pulls += 1;
-              const start = (pulls - 1) * chunkSize;
+              state.pulls += 1;
+              const start = (state.pulls - 1) * chunkSize;
               if (start >= file.length) {
                 controller.close();
                 return;
               }
               controller.enqueue(file.slice(start, start + chunkSize));
             },
-            cancel() { cancelled = true; },
+            cancel() { state.cancelled = true; },
           }),
           { status: 200, headers: { "content-type": "video/mp4", "content-length": String(file.length), etag: '"clip-1"' } },
         );
@@ -211,8 +224,9 @@ test("serveMediaRange streams the window and cancels the source before it ends",
   const response = await serveMediaRange(new Request(`https://site.example${MEDIA_PATH}`, { headers: { Range: "bytes=0-1023" } }), stub);
   expect(response.status).toBe(206);
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.slice(0, 1024));
-  expect(cancelled).toBe(true);
-  // A buffering implementation pulls all 64 chunks before the body resolves;
-  // streaming stops at the window (9 chunks of 129 bytes).
-  expect(pulls).toBeLessThan(chunks);
+  const windowFetch = perFetch.at(-1)!;
+  expect(windowFetch.cancelled).toBe(true);
+  // A buffering implementation pulls all 64 chunks of its window fetch before
+  // the body resolves; streaming stops at the window (9 chunks of 129 bytes).
+  expect(windowFetch.pulls).toBeLessThan(chunks);
 });
