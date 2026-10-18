@@ -1301,6 +1301,12 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       owner: "bring_up",
       writers: ["bring_up"],
     },
+    emdash_location: {
+      path: ["worker", "emdash", "location"],
+      presence: "optional",
+      owner: "prep",
+      writers: ["prep"],
+    },
     uploads: {
       path: ["worker", "uploads"],
       presence: "optional",
