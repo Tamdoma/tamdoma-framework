@@ -1010,7 +1010,7 @@ const persistProvisionedBuilds = async (
   return nextConfig;
 };
 
-const persistConfigSyncSmoke = async (
+export const persistConfigSyncSmoke = async (
   configPath: string,
   config: ProjectDeployConfig,
   smoke: ConfigSyncSmoke,
@@ -1097,6 +1097,7 @@ type LivenessOptions = {
   headers?: Record<string, string>;
   timeoutMs?: number;
   attempts?: number;
+  fetch?: typeof globalThis.fetch;
 };
 
 export const checkLiveness = async (
@@ -1107,6 +1108,7 @@ export const checkLiveness = async (
 ): Promise<BringUpEvidence["liveness_check"]> => {
   const timeoutMs = opts.timeoutMs ?? 30000;
   const maxAttempts = opts.attempts ?? 5;
+  const fetchImpl = opts.fetch ?? fetch;
   const routeEvidence: LivenessProbeEvidence[] = [];
   for (const route of routes) {
     const url = new URL(route, baseUrl).toString();
@@ -1114,7 +1116,7 @@ export const checkLiveness = async (
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       const started = performance.now();
       try {
-        const response = await fetch(url, { headers: opts.headers, signal: AbortSignal.timeout(timeoutMs) });
+        const response = await fetchImpl(url, { redirect: "manual", headers: opts.headers, signal: AbortSignal.timeout(timeoutMs) });
         const contentType = response.headers.get("content-type") ?? "";
         if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, phase, { status_code: response.status, url, path: route });
         if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, phase, { status_code: response.status, url, path: route });
@@ -2745,11 +2747,12 @@ export type BringUpDependencies = {
   resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   checkMediaRange?: typeof checkMediaRange;
+  fetch?: typeof globalThis.fetch;
 };
 
 const EMDASH_CRON = "* * * * *";
-const EMDASH_LIVENESS_TIMEOUT_MS = 120000;
-const EMDASH_LIVENESS_ATTEMPTS = 2;
+export const EMDASH_LIVENESS_TIMEOUT_MS = 120000;
+export const EMDASH_LIVENESS_ATTEMPTS = 2;
 const EMDASH_SITE_URL_POLL_BUDGET_MS = 180000;
 const EMDASH_SITE_URL_POLL_INTERVAL_MS = 10000;
 
@@ -2886,19 +2889,16 @@ const assertEmdashBundleSize = async (wrangler: WranglerRunner, projectRoot: str
 };
 
 // The Builds API exposes no trigger list or read, only delete. The audit deletes
-// the persisted preview trigger and trusts the persisted production trigger,
-// whose pipeline is proven by the successful first build below.
+// the persisted preview trigger and trusts the resolved production trigger,
+// whose pipeline is proven by the successful first build below. EmDash creates
+// no preview trigger, so nothing is persisted there.
 const auditEmdashTriggers = async (
   client: CfRestClient,
   config: ProjectDeployConfig,
-): Promise<{ productionTriggerUuid: string; previewRemoved: boolean }> => {
-  const productionTriggerUuid = config.builds.production_trigger_uuid;
-  if (productionTriggerUuid === undefined) {
-    halt("INVALID_CONFIG", "emdash bring_up requires the persisted production trigger uuid", "connectors/builds-wiring", {});
-  }
+): Promise<boolean> => {
   const previewTriggerUuid = config.builds.preview_trigger_uuid;
   if (previewTriggerUuid !== undefined) await client.deleteBuildTrigger(previewTriggerUuid);
-  return { productionTriggerUuid, previewRemoved: previewTriggerUuid !== undefined };
+  return previewTriggerUuid !== undefined;
 };
 
 const assertEmdashTriggerVars = async (
@@ -2933,11 +2933,12 @@ const proveEmdashEmailBinding = async (client: CfRestClient, workerName: string)
 const assertEmdashSetupReachable = async (
   siteUrl: string,
   headers: Record<string, string> | undefined,
+  fetchImpl: typeof globalThis.fetch,
 ): Promise<void> => {
   const url = new URL("/_emdash/admin/setup", siteUrl).toString();
   let response: Response;
   try {
-    response = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+    response = await fetchImpl(url, { redirect: "manual", headers, signal: AbortSignal.timeout(30000) });
   } catch (error) {
     halt("EMDASH_ENTRY_PROOF_FAILED", `setup page request failed: ${error instanceof Error ? error.message : String(error)}`, "validation/emdash-entry-proof", { url });
   }
@@ -3033,23 +3034,41 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
     expected_commit: configCommitSha,
     dry_run: dryRun,
   });
-  const repoConnectionUuid = config.builds.repo_connection_uuid
-    ?? (dryRun
-      ? "dry-run-repo-connection"
-      : halt("INVALID_CONFIG", "emdash bring_up requires the recorded repo connection from the earlier static bring_up", "connectors/builds-wiring"));
+  if (!dryRun) await assertEmdashSetupReachable(emdash.site_url, deps.accessHeaders, deps.fetch ?? fetch);
+  const repoConnectionUuid = config.builds.repo_connection_uuid ?? await client.connectRepository(config);
   recovery.repo_connection_uuid = repoConnectionUuid;
-  let productionTriggerUuid: string | null = null;
+  if (config.builds.repo_connection_uuid !== repoConnectionUuid) {
+    config = await persistBuildResource(handoff.inputs.project_config_path, config, "repo_connection_uuid", repoConnectionUuid);
+  }
+  const buildTokenUuid = await firstBuildToken(client, account.resolved_build_token_uuid ?? config.builds.build_token_uuid ?? null);
+  recovery.build_token_uuid = buildTokenUuid;
+  if (config.builds.build_token_uuid !== buildTokenUuid) {
+    config = await persistBuildResource(handoff.inputs.project_config_path, config, "build_token_uuid", buildTokenUuid);
+  }
+  const productionTriggerUuid = config.builds.production_trigger_uuid ?? await client.createBuildTrigger({
+    external_script_id: workerTag,
+    repo_connection_uuid: repoConnectionUuid,
+    build_token_uuid: buildTokenUuid,
+    trigger_name: "Deploy production",
+    build_command: config.worker.build_command,
+    deploy_command: "npx wrangler deploy",
+    root_directory: config.worker.repo_subdirectory,
+    branch_includes: [config.worker.production_branch],
+    branch_excludes: [],
+    path_includes: ["*"],
+    path_excludes: [],
+  });
+  recovery.production_trigger_uuid = productionTriggerUuid;
+  if (config.builds.production_trigger_uuid !== productionTriggerUuid) {
+    config = await persistBuildResource(handoff.inputs.project_config_path, config, "production_trigger_uuid", productionTriggerUuid);
+  }
   let previewTriggerRemoved = false;
   if (!dryRun) {
-    const audit = await auditEmdashTriggers(client, config);
-    productionTriggerUuid = audit.productionTriggerUuid;
-    previewTriggerRemoved = audit.previewRemoved;
+    previewTriggerRemoved = await auditEmdashTriggers(client, config);
     if (preflight !== null) preflight.trigger_count = 1;
     await assertEmdashTriggerVars(client, productionTriggerUuid, emdash.site_url, emdash.bun_version);
   }
-  const resolvedProductionTrigger = productionTriggerUuid ?? config.builds.production_trigger_uuid ?? "dry-run-trigger";
-  recovery.production_trigger_uuid = resolvedProductionTrigger;
-  const firstBuildUuid = await client.triggerBuild(resolvedProductionTrigger, config.worker.production_branch, configCommitSha);
+  const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, configCommitSha);
   recovery.first_build_uuid = firstBuildUuid;
   const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
   if (firstBuildStatus !== "success") {
@@ -3060,23 +3079,8 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   }
   await assertBuildCommit(client, firstBuildUuid, configCommitSha, dryRun);
   if (!dryRun) await proveEmdashEmailBinding(client, config.worker.name);
-  const livenessCheck = dryRun
-    ? { skipped: true as const, reason: "dry_run" }
-    : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness", {
-      headers: deps.accessHeaders,
-      timeoutMs: EMDASH_LIVENESS_TIMEOUT_MS,
-      attempts: EMDASH_LIVENESS_ATTEMPTS,
-    });
-  if (!dryRun) await assertEmdashSetupReachable(emdash.site_url, deps.accessHeaders);
-  const livenessObservedAt = new Date().toISOString();
-  if (!livenessCheck.skipped) {
-    config = await persistConfigSyncSmoke(handoff.inputs.project_config_path, config, {
-      durability_model: config.go_live.durability_model,
-      workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
-      smoke_target: livenessCheck.url,
-      observed_at: livenessObservedAt,
-    });
-  }
+  const livenessCheck = { skipped: true as const, reason: "emdash_launch_post_import" };
+  const observedAt = new Date().toISOString();
   const evidence: BringUpEvidence = {
     _schema_version: "2.0.0",
     _deploy_run_id: runId,
@@ -3088,15 +3092,14 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
     worker_name: config.worker.name,
     worker_tag: workerTag,
     repo_connection_uuid: repoConnectionUuid,
-    production_trigger_uuid: resolvedProductionTrigger,
+    production_trigger_uuid: productionTriggerUuid,
     first_build_uuid: firstBuildUuid,
     first_build_status: firstBuildStatus,
     emdash_resources: { d1_database_id: resources.d1_database_id, session_kv_id: resources.session_kv_id },
     ...(emdashAccount === null ? {} : { emdash_secret_names: emdashAccount.workerSecretEnvs }),
     emdash_bun_version: emdash.bun_version,
     emdash_d1_location: allocation.d1_location,
-    ...(productionTriggerUuid === null ? {} : { preview_trigger_removed: previewTriggerRemoved }),
-    ...(livenessCheck.skipped ? {} : { first_response_seconds: livenessCheck.duration_seconds }),
+    ...(previewTriggerRemoved ? { preview_trigger_removed: true } : {}),
     ...(entryProof === null ? {} : { emdash_entry_proof: entryProof }),
     ...(preflight === null ? {} : { emdash_preflight: preflight }),
     workers_dev_url: config.worker.workers_dev_url,
@@ -3104,7 +3107,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
     sitemap_verification: { skipped: true, reason: "emdash_profile" },
     wrangler_invocations: wrangler.invocations,
     media: { status: "not-checked", reason: "emdash_runtime" },
-    iso_timestamp: livenessObservedAt,
+    iso_timestamp: observedAt,
   };
   const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
   await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
