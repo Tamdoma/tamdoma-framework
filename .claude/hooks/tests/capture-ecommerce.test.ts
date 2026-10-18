@@ -208,6 +208,22 @@ describe('prep-only variant recordings (criterion 3)', () => {
   }
 });
 
+test('variant recording commands reproduce their original capture options', () => {
+  const command: string = 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce';
+  const variants: readonly { name: string; options: string }[] = [
+    { name: 'missing-record', options: '--records missing-record --prep-only' },
+    { name: 'missing-fact', options: '--records missing-fact --prep-only' },
+    { name: 'omit-fact', options: '--page-variant omit-fact' },
+  ];
+  for (const variant of variants) {
+    const dir: string = ecommerceCaseDir(variant.name);
+    const meta: EcomMeta = readJson<EcomMeta>(path.join(dir, 'meta.json'));
+    expect(meta.capture_command).toBe(command + ' ' + variant.options);
+  }
+  expect(fs.readFileSync(path.join(ecommerceCaseDir('omit-fact'), 'verdict.md'), 'utf8'))
+    .toContain('- command: ' + command + ' --page-variant omit-fact');
+});
+
 describe('planted page variant recording (criterion 4)', () => {
   test('omit-fact review ran on the planted page in place of the written page', () => {
     const dir: string = ecommerceCaseDir('omit-fact');
