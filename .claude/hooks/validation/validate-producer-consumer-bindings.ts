@@ -2,8 +2,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { getSkillByName, getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
 import { batchParentFromContent } from '../infrastructure/frontmatter-utils';
+import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution';
 import { repoRoot } from '../infrastructure/paths';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
+import { loadSkillDependencies } from '../infrastructure/handoff-resolver';
+import { ReceivingContractError, resolveReceivingManifest } from '../infrastructure/subroutine-registry';
 import type {
   InputManifest,
   ManifestEntry,
@@ -11,16 +14,11 @@ import type {
   ProducesDeliverableConsumerBinding
 } from '../types/contracts';
 
-const LIVE_BLUEPRINTS = [
-  'website/local-business-website',
-  'website/national-brand-website',
-  'website/ecommerce-website'
-] as const;
-
 export type BindingViolationCode =
   | 'CONSUMER_INPUT_UNDECLARED'
   | 'BLUEPRINT_KEY_MISSING'
-  | 'SHARED_STATE_BINDING_INVALID';
+  | 'SHARED_STATE_BINDING_INVALID'
+  | 'CONSUMER_ROUTE_UNKNOWN';
 
 export interface ProducerDeliverableBinding {
   producerSkill: string;
@@ -50,11 +48,78 @@ export interface BindingViolation {
   recordField?: string;
   blueprint?: string;
   phase?: string;
+  route?: string | null;
+  key?: string;
+  producer?: string;
+  edge?: 'wrong-key' | 'wrong-route';
+}
+
+export type WalkFindingCode = 'PRODUCER_PHASE_MISSING' | 'PRODUCER_PHASE_AFTER';
+
+export interface WalkFinding {
+  code: WalkFindingCode;
+  blueprint: string;
+  phase: string;
+  route: string | null;
+  key: string;
+  producer: string;
+  edge: 'missing-producer' | 'producer-only-later';
+}
+
+export type WalkInputClass = 'producer' | 'phase-bound' | 'operator-business' | 'output-destination' | 'unmodelled';
+
+export interface WalkInputClassification {
+  blueprint: string;
+  phase: string;
+  route: string | null;
+  key: string;
+  class: WalkInputClass;
+  producer?: string;
+}
+
+export interface UnmodelledInput {
+  blueprint: string;
+  phase: string;
+  route: string | null;
+  key: string;
 }
 
 export interface ProducerConsumerBindingCheckResult {
   violations: BindingViolation[];
   compositionFailures: CompositionFailure[];
+}
+
+export interface WalkPhaseInput {
+  name: string;
+  skill: string;
+  actor?: 'user' | 'system' | 'skill' | null;
+  route?: string | null;
+  inputs?: Record<string, unknown>;
+}
+
+export interface ProducerDependencyEntry {
+  producer_skill?: string | string[] | null;
+  resolver_skip?: boolean;
+  shared_business_mode?: string;
+  canonical_paths?: string[];
+  output_path_pattern?: string | null;
+}
+
+export interface ConsumerProducerWalkCheckInput {
+  blueprint: string;
+  phases: WalkPhaseInput[];
+  dependencyRegistry: { input_producers?: Record<string, ProducerDependencyEntry> };
+  skillRoutes: Record<string, string[] | null>;
+  receivingManifest: (skill: string, route: string | null) => InputManifest | null;
+  producerBindings?: ProducerDeliverableBinding[];
+}
+
+export interface ConsumerProducerWalkCheckResult {
+  violations: BindingViolation[];
+  walkFindings: WalkFinding[];
+  unmodelled: UnmodelledInput[];
+  unmodelledCount: number;
+  classes: WalkInputClassification[];
 }
 
 export interface CompositionFailure {
@@ -151,8 +216,12 @@ export function checkProducerConsumerBindings(
             consumerSkill: consumer.skill,
             expectedInput: consumer.input
           }];
+      // A produces binding compels binding only where the consumer manifest
+      // requires the input. Optional inputs stay optional: a blueprint that
+      // has no producer for them legitimately leaves the key unbound.
+      const requiredKeys = new Set((manifest?.required ?? []).map((entry) => entry.key));
       const blueprintViolations = (input.routingInputs[consumer.skill] ?? [])
-        .filter((route) => !inputExists(route.inputs, consumer.input))
+        .filter((route) => requiredKeys.has(consumer.input) && !inputExists(route.inputs, consumer.input))
         .map((route): BindingViolation => ({
           code: 'BLUEPRINT_KEY_MISSING',
           producerSkill: binding.producerSkill,
@@ -211,51 +280,280 @@ function consumerManifestsFor(bindings: ProducerDeliverableBinding[]): Record<st
   );
 }
 
-function liveRoutingInputsFor(bindings: ProducerDeliverableBinding[]): {
-  routingInputs: Record<string, ConsumerRoutingInputs[]>;
-  compositionFailures: CompositionFailure[];
-} {
-  const consumerSkills = new Set(bindings.flatMap((binding) => binding.consumers
-    .map(parseConsumerBinding)
-    .filter((consumer): consumer is ProducesDeliverableConsumerBinding => consumer !== null && 'input' in consumer)
-    .map((consumer) => consumer.skill)));
-  const resolutions = LIVE_BLUEPRINTS.map((blueprint) => ({
-    blueprint,
-    resolution: parseAllSelectablePhases(blueprint)
-  }));
-  const compositionFailures = resolutions.flatMap(({ blueprint, resolution }): CompositionFailure[] => {
-    if (resolution.status === 'resolved') return [];
-    return [{
-      blueprint,
-      message: resolution.status === 'invalid-selection'
-        ? formatInvalidSelection(resolution)
-        : `Blueprint ${blueprint} is unavailable: ${resolution.reason}`
-    }];
-  });
-  const entries = [...consumerSkills].map((consumerSkill) => {
-    const routes = resolutions.flatMap(({ blueprint, resolution }) =>
-      (resolution.status === 'resolved' ? resolution.phases : [])
-        .filter((phase) => phase.skill === consumerSkill)
-        .map((phase) => ({
-          blueprint,
-          phase: phase.name,
-          inputs: phase.inputs ?? {}
-        }))
-    );
+export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput): ConsumerProducerWalkCheckResult {
+  const violations: BindingViolation[] = [];
+  const walkFindings: WalkFinding[] = [];
+  const unmodelled: UnmodelledInput[] = [];
+  const classes: WalkInputClassification[] = [];
+  const registryEntries = input.dependencyRegistry.input_producers ?? {};
+  const phaseSkills = input.phases.map((phase) => phase.skill);
 
-    return [consumerSkill, routes] as const;
-  });
+  for (const phase of input.phases) {
+    if (phase.actor === 'user' || phase.actor === 'system') {
+      continue;
+    }
+    const route = phase.route ?? null;
+    const named = { blueprint: input.blueprint, phase: phase.name, route };
+    const declaredRoutes = input.skillRoutes[phase.skill];
 
-  return { routingInputs: Object.fromEntries(entries), compositionFailures };
+    // Route-scoped manifest violations: produces.consumers entries that name
+    // this skill but a route it does not declare, or an input the resolved
+    // manifest does not declare. This is the only consumer-input check that
+    // knows the dispatched route; the producer-side check keeps its blind
+    // lookup for the legacy (non-route) shape.
+    for (const binding of input.producerBindings ?? []) {
+      for (const consumer of binding.consumers) {
+        const parsed = parseConsumerBinding(consumer);
+        if (parsed === null || parsed.input === undefined || parsed.skill !== phase.skill) continue;
+        if (declaredRoutes !== undefined && declaredRoutes !== null && route !== null && !declaredRoutes.includes(route)) {
+          violations.push({
+            code: 'CONSUMER_ROUTE_UNKNOWN',
+            producerSkill: binding.producerSkill,
+            deliverableKey: binding.deliverableKey,
+            consumerSkill: parsed.skill,
+            expectedInput: parsed.input,
+            blueprint: input.blueprint,
+            phase: phase.name,
+            route,
+            key: parsed.input,
+            producer: binding.producerSkill,
+            edge: 'wrong-route'
+          });
+          continue;
+        }
+        const manifest = input.receivingManifest(parsed.skill, route);
+        const entry = manifestEntryByKey(manifest, parsed.input);
+        if (entry === undefined) {
+          violations.push({
+            code: 'CONSUMER_INPUT_UNDECLARED',
+            producerSkill: binding.producerSkill,
+            deliverableKey: binding.deliverableKey,
+            consumerSkill: parsed.skill,
+            expectedInput: parsed.input,
+            blueprint: input.blueprint,
+            phase: phase.name,
+            route,
+            key: parsed.input,
+            producer: binding.producerSkill,
+            edge: 'wrong-key'
+          });
+        }
+      }
+    }
+
+    const manifest = input.receivingManifest(phase.skill, route);
+    const variants = manifest?.variants ?? [];
+    const phaseInputs = phase.inputs ?? {};
+    const handoffFields: Record<string, unknown> = {
+      blueprint: input.blueprint,
+      skill: phase.skill,
+      phase: phase.name,
+      route
+    };
+    const declared = variants.filter((variant) => variantConditionIsDeterminate(variant.when, phaseInputs, handoffFields)
+      && variantConditionMatches(variant.when, phaseInputs, handoffFields));
+    const undetermined = variants.filter((variant) => !variantConditionIsDeterminate(variant.when, phaseInputs, handoffFields));
+    const branches: ManifestEntry[][] = [
+      [
+        ...(manifest?.required ?? []),
+        ...(manifest?.one_of ?? []).flatMap((group) => group.keys.map((key): ManifestEntry => ({ key, type: 'path' }))),
+        ...declared.flatMap((variant) => variant.required ?? [])
+      ],
+      ...undetermined.map((variant) => variant.required ?? [])
+    ];
+
+    const seenKeys = new Set<string>();
+    for (const branch of branches) {
+      for (const entry of branch) {
+        if (seenKeys.has(entry.key)) continue;
+        seenKeys.add(entry.key);
+        if (entry.key in phaseInputs) {
+          classes.push({ ...named, key: entry.key, class: 'phase-bound' });
+          continue;
+        }
+        if (entry.path_class === 'write-destination') {
+          classes.push({ ...named, key: entry.key, class: 'output-destination' });
+          continue;
+        }
+        const dependency = registryEntries[entry.key];
+        if (dependency === undefined || dependency.resolver_skip === true) {
+          unmodelled.push({ ...named, key: entry.key });
+          classes.push({ ...named, key: entry.key, class: 'unmodelled' });
+          continue;
+        }
+        const producer = dependency.producer_skill;
+        if (producer === null || producer === undefined) {
+          classes.push({ ...named, key: entry.key, class: 'operator-business' });
+          continue;
+        }
+        const producers = Array.isArray(producer) ? producer : [producer];
+        const producerIndex = producers
+          .map((candidate) => phaseSkills.indexOf(candidate))
+          .find((index) => index >= 0);
+        const consumingIndex = phaseSkills.indexOf(phase.skill);
+        if (producerIndex === undefined) {
+          for (const candidate of producers) {
+            if (phaseSkills.includes(candidate)) continue;
+            walkFindings.push({
+              code: 'PRODUCER_PHASE_MISSING',
+              ...named,
+              key: entry.key,
+              producer: candidate,
+              edge: 'missing-producer'
+            });
+          }
+          const absent = producers.filter((candidate) => !phaseSkills.includes(candidate));
+          if (absent.length > 0) {
+            classes.push({ ...named, key: entry.key, class: 'producer', producer: absent[0] });
+          }
+          continue;
+        }
+        const producerSkill = phaseSkills[producerIndex];
+        if (producerIndex > consumingIndex) {
+          walkFindings.push({
+            code: 'PRODUCER_PHASE_AFTER',
+            ...named,
+            key: entry.key,
+            producer: producerSkill,
+            edge: 'producer-only-later'
+          });
+        }
+        classes.push({ ...named, key: entry.key, class: 'producer', producer: producerSkill });
+      }
+    }
+  }
+
+  return { violations, walkFindings, unmodelled, unmodelledCount: unmodelled.length, classes };
 }
 
-export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingCheckResult {
+function variantConditionIsDeterminate(
+  when: Record<string, unknown> | undefined,
+  phaseInputs: Record<string, unknown>,
+  handoffFields: Record<string, unknown>
+): boolean {
+  // Determinate only when every when key has a static value: a phase input
+  // declaration or a handoff identity field. Any other key (selection state,
+  // runtime context) cannot be evaluated, so the branch is proven alone.
+  return Object.keys(when ?? {}).every((key) => key in phaseInputs || key in handoffFields);
+}
+
+function variantConditionMatches(
+  when: Record<string, unknown> | undefined,
+  phaseInputs: Record<string, unknown>,
+  handoffFields: Record<string, unknown>
+): boolean {
+  return Object.entries(when ?? {}).every(([key, expected]) => {
+    const expectedValues = (Array.isArray(expected) ? expected : [expected]).filter((v): v is string => typeof v === 'string');
+    const candidate: unknown = key in phaseInputs
+      ? phaseInputs[key]
+      : key === 'blueprint'
+        ? handoffFields.blueprint
+        : handoffFields[key];
+    // `blueprint` conditions name blueprints either qualified
+    // (workspace/blueprint) or unqualified; both forms match one walk.
+    const candidates = key === 'blueprint' && typeof candidate === 'string'
+      ? [candidate, candidate.split('/').pop() ?? candidate]
+      : [candidate];
+    return candidates.some((value) => typeof value === 'string' && expectedValues.includes(value));
+  });
+}
+
+function manifestEntryByKey(manifest: InputManifest | null, key: string): ManifestEntry | undefined {
+  if (manifest === null) return undefined;
+  return [
+    ...(manifest.required ?? []),
+    ...(manifest.optional ?? []),
+    ...(manifest.variants ?? []).flatMap((variant) => variant.required ?? []),
+    ...(manifest.one_of ?? []).flatMap((group) => group.keys.map((key): ManifestEntry => ({ key, type: 'path' })))
+  ].find((entry) => entry.key === key);
+}
+
+function skillRoutesFromRegistry(): Record<string, string[] | null> {
+  return Object.fromEntries(getSkillRegistry().skills.map((skill) => [
+    skill.name,
+    skill.routes === null ? null : Object.keys(skill.routes)
+  ]));
+}
+
+function normalizeWalkPhase(phase: { name: string; skill: string; route?: string | null; actor?: 'user' | 'system' | 'skill' | null; inputs?: Record<string, unknown> }): WalkPhaseInput {
+  return { name: phase.name, skill: phase.skill, route: phase.route ?? null, actor: phase.actor ?? null, inputs: phase.inputs };
+}
+
+export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanResult {
   const producerBindings = producerBindingsFromRegistry();
-  const liveRouting = liveRoutingInputsFor(producerBindings);
+  const coveredBlueprints: string[] = [];
+  const compositionFailures: CompositionFailure[] = [];
+  const violations: BindingViolation[] = [];
+  const walkFindings: WalkFinding[] = [];
+  const unmodelled: UnmodelledInput[] = [];
+  const classes: WalkInputClassification[] = [];
+  const routingInputs: Record<string, ConsumerRoutingInputs[]> = {};
+  const dependencyRegistry = loadSkillDependencies();
+  const skillRoutes = skillRoutesFromRegistry();
+  const receivingManifest = (skill: string, route: string | null): InputManifest | null => {
+    // Batch children and skills without their own inputs inherit the parent
+    // manifest, the same fallback the legacy blind lookup uses.
+    try {
+      const resolved = resolveReceivingManifest(skill, route);
+      return resolved.kind === 'manifest' ? resolved.manifest : consumerSkillInputs(skill);
+    } catch (error) {
+      if (error instanceof ReceivingContractError) return consumerSkillInputs(skill);
+      throw error;
+    }
+  };
+
+  for (const listed of listAvailableBlueprints()) {
+    const blueprint = listed.qualified_name;
+    const resolution = parseAllSelectablePhases(blueprint);
+    if (resolution.status !== 'resolved') {
+      compositionFailures.push({
+        blueprint,
+        message: resolution.status === 'invalid-selection'
+          ? formatInvalidSelection(resolution)
+          : `Blueprint ${blueprint} is unavailable: ${resolution.reason}`
+      });
+      continue;
+    }
+    coveredBlueprints.push(blueprint);
+    for (const phase of resolution.phases) {
+      const key = phase.skill;
+      routingInputs[key] = routingInputs[key] ?? [];
+      routingInputs[key].push({ blueprint, phase: phase.name, inputs: phase.inputs ?? {} });
+    }
+    const walk = checkConsumerProducerWalk({
+      blueprint,
+      phases: resolution.phases.map(normalizeWalkPhase),
+      dependencyRegistry,
+      skillRoutes,
+      receivingManifest,
+      producerBindings
+    });
+    violations.push(...walk.violations);
+    walkFindings.push(...walk.walkFindings);
+    unmodelled.push(...walk.unmodelled);
+    classes.push(...walk.classes);
+  }
+
   const bindingResult = checkProducerConsumerBindings({
     producerBindings,
     consumerManifests: consumerManifestsFor(producerBindings),
-    routingInputs: liveRouting.routingInputs
+    routingInputs
   });
-  return { ...bindingResult, compositionFailures: liveRouting.compositionFailures };
+  return {
+    violations: [...violations, ...bindingResult.violations],
+    compositionFailures,
+    walkFindings,
+    unmodelled,
+    unmodelledCount: unmodelled.length,
+    classes,
+    coveredBlueprints
+  };
+}
+
+export interface ProducerConsumerBindingScanResult extends ProducerConsumerBindingCheckResult {
+  walkFindings: WalkFinding[];
+  unmodelled: UnmodelledInput[];
+  unmodelledCount: number;
+  classes: WalkInputClassification[];
+  coveredBlueprints: string[];
 }
