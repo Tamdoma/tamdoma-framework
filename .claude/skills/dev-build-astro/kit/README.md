@@ -394,7 +394,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### emdash/pattern-emdash-image.astro
 
-**Purpose:** Image wrapper over EmDash `<Image>` (`emdash/ui`): stored `ImageValue` (never a media ID), required alt, paired width/height, `priority` for the hero only.
+**Purpose:** Image wrapper over EmDash `<Image>` (`emdash/ui`): stored `ImageValue` (never a media ID), required alt, paired width/height, `priority` for the hero only; unwraps the adapter's `/_image` delivery `src` to its `href` so core transforms it once.
 
 **Usage:** Copy byte-unchanged to `./src/components/EmDashImage.astro`.
 
@@ -458,7 +458,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### emdash/adapters.ts
 
-**Purpose:** EmDash-to-kit contract adapters (`menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`): rebuild the static `src/data` shapes kit components take, translate snake_case fields to camelCase props, fold `<field>_alt` siblings into image alt.
+**Purpose:** EmDash-to-kit contract adapters (`menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`): rebuild the static `src/data` shapes kit components take, translate snake_case fields to camelCase props, fold `<field>_alt` siblings into image alt, emit media `src` as the `/_image` delivery URL `/_image?href=<file route>&w=1920&f=webp`.
 
 **Usage:** Copy byte-unchanged to `./src/emdash/adapters.ts`.
 

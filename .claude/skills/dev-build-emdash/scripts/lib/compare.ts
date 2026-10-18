@@ -1,6 +1,11 @@
 /**
  * Page capture and comparison for the EmDash crawl (verification 1a).
- * capturePage fetches one page plus sha1 and size of each img it references.
+ * capturePage fetches one page plus sha1, size and delivery status of each
+ * img it references. A src that resolves to the page's own /_image route is a
+ * transform: its href names the original under /_emdash/api/media/file/, and
+ * that original's bytes supply the sha1 so the rendition compares against the
+ * approved original. A served src whose ok bytes sharp cannot decode as an
+ * image is a delivery failure.
  * comparePages is pure and applies the normalizer plus the equality set:
  * status, title, meta description, canonical, robots, JSON-LD, heading
  * order, ordered section text, section structure and classes, image sha1,
@@ -14,9 +19,13 @@
 
 import { parse, type HTMLElement } from "node-html-parser";
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { normalizeHtml } from "./normalize";
 
 export const IMAGE_SIZE_BUDGET = 20 * 1024 * 1024;
+
+const TRANSFORM_PATHNAME = "/_image";
+const MEDIA_FILE_PREFIX = "/_emdash/api/media/file/";
 
 export type CompareCode = "COMPARE_MISMATCH" | "TEXT_NOT_ON_STATIC";
 
@@ -28,6 +37,9 @@ export interface CapturedImage {
   style: string | null;
   sha1: string | null;
   size: number | null;
+  original: string | null;
+  fetchFailed: boolean;
+  deliveryFailed: boolean;
 }
 
 export interface CapturedPage {
@@ -52,6 +64,41 @@ export interface CompareOptions {
 
 function sha1Hex(bytes: ArrayBuffer): string {
   return createHash("sha1").update(Buffer.from(bytes)).digest("hex");
+}
+
+async function fetchImageBytes(href: string): Promise<ArrayBuffer | null> {
+  try {
+    const res = await fetch(href);
+    if (!res.ok) return null;
+    return await res.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+async function decodesAsImage(bytes: ArrayBuffer): Promise<boolean> {
+  try {
+    await sharp(Buffer.from(bytes)).raw().toBuffer();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type TransformOriginal = { kind: "invalid" } | { kind: "ordinary" } | { kind: "media"; url: URL };
+
+function transformOriginal(served: URL, page: URL): TransformOriginal {
+  const href = served.searchParams.get("href");
+  if (href === null || href === "") return { kind: "invalid" };
+  let target: URL;
+  try {
+    target = new URL(href, page.href);
+  } catch {
+    return { kind: "invalid" };
+  }
+  return target.origin === page.origin && target.pathname.startsWith(MEDIA_FILE_PREFIX)
+    ? { kind: "media", url: target }
+    : { kind: "ordinary" };
 }
 
 function attr(node: HTMLElement, name: string): string | null {
@@ -99,28 +146,37 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
     const style = attr(node, "style");
     let sha1: string | null = null;
     let size: number | null = null;
+    let original: string | null = null;
+    let fetchFailed = false;
+    let deliveryFailed = false;
     if (src.length > 0 && src.toLowerCase().slice(0, 5) !== "data:") {
-      let absolute: string | null = null;
+      let resolved: URL | null = null;
       try {
-        absolute = new URL(src, href).href;
+        resolved = new URL(src, href);
       } catch {
-        absolute = null;
+        resolved = null;
       }
-      if (absolute !== null) {
-        try {
-          const res = await fetch(absolute);
-          if (res.ok) {
-            const buf = await res.arrayBuffer();
-            sha1 = sha1Hex(buf);
-            size = buf.byteLength;
+      if (resolved === null) {
+        fetchFailed = true;
+      } else {
+        const bytes = await fetchImageBytes(resolved.href);
+        deliveryFailed = bytes === null ? true : !(await decodesAsImage(bytes));
+        if (bytes !== null) size = bytes.byteLength;
+        let identityBytes: ArrayBuffer | null = bytes;
+        if (resolved.origin === url.origin && resolved.pathname === TRANSFORM_PATHNAME) {
+          const target = transformOriginal(resolved, url);
+          if (target.kind === "invalid") {
+            identityBytes = null;
+          } else if (target.kind === "media") {
+            original = target.url.pathname;
+            identityBytes = await fetchImageBytes(target.url.href);
           }
-        } catch {
-          sha1 = null;
-          size = null;
         }
+        fetchFailed = identityBytes === null;
+        sha1 = identityBytes === null ? null : sha1Hex(identityBytes);
       }
     }
-    images.push({ src: src, alt: alt, width: width, height: height, style: style, sha1: sha1, size: size });
+    images.push({ src: src, alt: alt, width: width, height: height, style: style, sha1: sha1, size: size, original: original, fetchFailed: fetchFailed, deliveryFailed: deliveryFailed });
   }
   return { route: route, url: href, status: status, html: html, images: images };
 }
@@ -278,8 +334,12 @@ function compareImages(route: string, a: CapturedPage, b: CapturedPage): Compare
     const ea = a.images[i] as CapturedImage;
     const ab = b.images[i] as CapturedImage;
     const label = "image[" + String(i) + "] src " + JSON.stringify(ea.src);
-    if (ea.sha1 !== ab.sha1) {
-      out.push(issue(route, "image-digest", "COMPARE_MISMATCH", label + " digest " + JSON.stringify(ea.sha1) + " != " + JSON.stringify(ab.sha1)));
+    const fetchFailed = ea.fetchFailed || ab.fetchFailed;
+    if (fetchFailed || ea.sha1 !== ab.sha1) {
+      out.push(issue(route, "image-digest", "COMPARE_MISMATCH", label + " digest " + JSON.stringify(ea.sha1) + " != " + JSON.stringify(ab.sha1) + (fetchFailed ? " (fetch failed)" : "")));
+    }
+    if (ea.deliveryFailed) {
+      out.push(issue(route, "image-delivery", "COMPARE_MISMATCH", label + " served bytes are not a decodable image"));
     }
     if (ea.alt !== ab.alt) {
       out.push(issue(route, "image-alt", "COMPARE_MISMATCH", label + " alt " + JSON.stringify(ea.alt) + " != " + JSON.stringify(ab.alt)));

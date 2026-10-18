@@ -10,7 +10,9 @@
  * optional curl-style --resolve pin). The approved side is served from
  * <project>/dist-static with a public/ fallback. Every .page-map.json route
  * is captured on both sides only through capturePage and compared only
- * through comparePages. The crawl is read-only: no setup, auth, or
+ * through comparePages; images under /_image compare by the sha1 of the
+ * original behind their href plus a check that the served image decodes.
+ * The crawl is read-only: no setup, auth, or
  * mutating call, only GET fetches. Writes dist-emdash/ with route HTML in
  * dist-static file form (about.html, locations/north-town.html), sitemap.xml,
  * robots.txt, one unknown URL as 404.html, .crawl-manifest.json

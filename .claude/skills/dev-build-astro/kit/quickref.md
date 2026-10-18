@@ -63,7 +63,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 - `kit/emdash/pattern-emdash-middleware.ts` → `src/middleware.ts` byte-unchanged: cache media/image responses 1 h, 404 `no-store`; does not merge security headers
 - `kit/emdash/pattern-emdash-layout.astro` → `src/layouts/BaseLayout.astro`: render route-supplied `SeoMeta`; paste the site `@graph` into `SITE_GRAPH`; never sets cache tags
 - `kit/emdash/pattern-emdash-sections.astro` → `src/components/Sections.astro` byte-unchanged: render `blocks[]` + `hero` through `block-registry.ts`; unknown `_type` throws
-- `kit/emdash/pattern-emdash-image.astro` → `src/components/EmDashImage.astro` byte-unchanged: wrap EmDash `<Image>` with ImageValue + paired size + `priority` for the hero only
+- `kit/emdash/pattern-emdash-image.astro` → `src/components/EmDashImage.astro` byte-unchanged: wrap EmDash `<Image>` with ImageValue + paired size + `priority` for the hero only; unwrap the adapter's `/_image` delivery `src` to its `href` so core transforms it once
 - `kit/emdash/pattern-emdash-home-route.astro` → `src/pages/index.astro`: home entry + site + menus + settings, cache-tagged in frontmatter; fill `NAV_PANELS`
 - `kit/emdash/pattern-emdash-entry-route.astro` → `src/pages/<prefix>/[slug].astro` per routable collection (or `src/pages/[slug].astro` for `/{slug}`); fill `[COLLECTION]` + `NAV_PANELS`
 - `kit/emdash/pattern-emdash-offer-route.astro` → `src/pages/<offer-slug>.astro` per offer; fill `[OFFER_SLUG]` + `NAV_PANELS`
@@ -73,7 +73,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 - `kit/emdash/pattern-emdash-sitemap-collection-route.ts` → `src/pages/sitemap-[collection].xml.ts` byte-unchanged: 404 the per-collection sitemap index
 
 ### Pure modules (copied to `src/emdash/`, byte-unchanged)
-- `adapters.ts` — `menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`: EmDash shapes back into kit `src/data` shapes, snake_case → camelCase, `_alt` fold
+- `adapters.ts` — `menuToNavigation`, `siteEntryToChrome`, `blockToSectionProps`, `heroFromEntry`: EmDash shapes back into kit `src/data` shapes, snake_case → camelCase, `_alt` fold, media `src` as the `/_image` delivery URL `/_image?href=<file route>&w=1920&f=webp`
 - `site-settings.ts` — `loadSiteSettings(keys)`: per-key settings reads plus the `emdash:settings` cache hint; batch readers are never used
 - `sitemap-builder.ts` — `buildSitemapUrls`/`sitemapCacheHint`/`renderUrlset`: flat URL list, `SITEMAP_PARTIAL_WALK` on a short walk
 - `schema-slug.ts` — `toSchemaSlug`: URL slug → `^[a-z][a-z0-9_]*$` schema slug, hyphens become underscores

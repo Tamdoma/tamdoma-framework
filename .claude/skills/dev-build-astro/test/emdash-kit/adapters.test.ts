@@ -270,6 +270,59 @@ test("heroFromEntry accepts camelCase hero fields and folds the matching _alt si
   });
 });
 
+test("blockToSectionProps wraps a stored media record's file route in the /_image delivery URL", () => {
+  const props = blockToSectionProps({
+    _type: "x",
+    media_path: {
+      provider: "local",
+      id: "med_1",
+      meta: { storageKey: "key-123.png" },
+      width: 800,
+      height: 600,
+    },
+    media_path_alt: "Alt",
+  });
+  expect(props.mediaPath).toEqual({
+    provider: "local",
+    id: "med_1",
+    meta: { storageKey: "key-123.png" },
+    width: 800,
+    height: 600,
+    alt: "Alt",
+    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp",
+  });
+});
+
+test("blockToSectionProps wraps a root-relative file-route string the same way", () => {
+  const props = blockToSectionProps({
+    _type: "x",
+    media_path: "/_emdash/api/media/file/key-123.png",
+    media_path_alt: "Alt",
+  });
+  expect(props.mediaPath).toEqual({
+    src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey-123.png&w=1920&f=webp",
+    alt: "Alt",
+  });
+});
+
+test("blockToSectionProps leaves /_image, external and explicit-src values unchanged", () => {
+  const wrapped = "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fkey.png&w=1920&f=webp";
+  const props = blockToSectionProps({
+    _type: "x",
+    a: wrapped,
+    a_alt: "A",
+    b: "https://cdn.example.com/x.png",
+    b_alt: "B",
+    c: { id: "med_9", src: "/custom.png", meta: { storageKey: "k.png" } },
+    c_alt: "C",
+  });
+  expect(props).toEqual({
+    a: { src: wrapped, alt: "A" },
+    b: { src: "https://cdn.example.com/x.png", alt: "B" },
+    c: { id: "med_9", src: "/custom.png", meta: { storageKey: "k.png" }, alt: "C" },
+  });
+});
+
 test("blockToSectionProps folds _alt inside repeater rows and camelizes row keys", () => {
   const block = {
     _type: "client_gallery",

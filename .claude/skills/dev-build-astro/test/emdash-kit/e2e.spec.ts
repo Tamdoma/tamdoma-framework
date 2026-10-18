@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -304,13 +305,14 @@ if (!underBun) {
       const res = await request.get(`${originOf()}/`);
       const html = await res.text();
       const tags = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]!);
-      // Hero image plus the two client-gallery repeater images.
-      expect(tags.length).toBe(3);
+      // Hero image, the two client-gallery repeater images, the plain-image
+      // block's <img> and its four wrapper probes.
+      expect(tags.length).toBe(8);
 
       const attr = (tag: string, name: string): string | undefined =>
         new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
       const hero = tags.find((t) => attr(t, "fetchpriority") === "high");
-      const gallery = tags.filter((t) => attr(t, "fetchpriority") !== "high");
+      const gallery = tags.filter((t) => attr(t, "alt")?.startsWith("Fixture dice") && attr(t, "fetchpriority") !== "high");
       expect(hero).toBeTruthy();
       expect(gallery.length).toBe(2);
       for (const [tag, label] of [
@@ -336,6 +338,66 @@ if (!underBun) {
         expect(cc).toBe("public, max-age=3600");
         expect(cc).not.toContain("stale-while-revalidate");
       }
+    });
+
+    test("adapter-fed <img> renders the delivery URL and it decodes under 1920px", async ({ request }) => {
+      const res = await request.get(`${originOf()}/`);
+      const html = await res.text();
+      const attr = (tag: string, name: string): string | undefined =>
+        new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+      const tags = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]!);
+
+      // The plain-image block renders the adapter's mediaPath.src directly:
+      // the delivery URL must be the /_image transform of the file route.
+      const plain = tags.find((t) => attr(t, "alt") === "Fixture wide source");
+      expect(plain).toBeTruthy();
+      const rawSrc = attr(plain!, "src") ?? "";
+      expect(rawSrc, "plain <img> rendered no src").toBeTruthy();
+      const plainUrl = new URL(rawSrc.replace(/&amp;/g, "&"), originOf());
+      expect(plainUrl.pathname).toBe("/_image");
+      expect(plainUrl.searchParams.get("w")).toBe("1920");
+      expect(plainUrl.searchParams.get("f")).toBe("webp");
+      const fileRoute = plainUrl.searchParams.get("href");
+      expect(fileRoute?.startsWith("/_emdash/api/media/file/")).toBe(true);
+
+      // Fetching the delivery URL returns a decodable image no wider than
+      // 1920px for a source wider than 1920px (local IMAGES binding).
+      const imageRes = await request.get(plainUrl.toString());
+      expect(imageRes.status()).toBe(200);
+      const bytes = Buffer.from(await imageRes.body());
+      const meta = await sharp(bytes).metadata();
+      expect(meta.format).toBe("webp");
+      expect(meta.width).toBeLessThanOrEqual(1920);
+
+      // The wrapper renders its probe inputs through core Image once: no
+      // rendered URL nests /_image inside its own href parameter.
+      const deliveryUrls = tags
+        .map((t) => attr(t, "src") ?? "")
+        .filter((src) => src.replace(/&amp;/g, "&").includes("/_image"));
+      expect(deliveryUrls.length).toBeGreaterThan(0);
+      for (const src of deliveryUrls) {
+        const url = new URL(src.replace(/&amp;/g, "&"), originOf());
+        expect(url.searchParams.get("href"), src).not.toContain("/_image");
+      }
+      const probeSrcs = [
+        "Keyed record probe",
+        "String probe",
+        "Explicit probe",
+        "Transformed probe",
+      ].map((alt) => {
+        const tag = tags.find((t) => attr(t, "alt") === alt);
+        expect(tag, `${alt} missing`).toBeTruthy();
+        return attr(tag!, "src")!.replace(/&amp;/g, "&");
+      });
+      for (const src of probeSrcs) {
+        const url = new URL(src, originOf());
+        expect(url.pathname, src).toBe("/_image");
+      }
+      // A keyed record with an explicit non-adapter src keeps that src as the
+      // transform's href rather than the media storage key.
+      const explicit = new URL(probeSrcs[2]!, originOf());
+      const explicitHref = explicit.searchParams.get("href")!;
+      expect(new URL(explicitHref, originOf()).pathname).toBe("/_emdash/api/media/file/probe-explicit.png");
     });
 
     test("sitemap is one flat urlset; collection sitemaps 404", async ({ request }) => {

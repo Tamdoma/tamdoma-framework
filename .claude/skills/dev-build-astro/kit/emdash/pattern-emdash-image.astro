@@ -8,12 +8,37 @@
  * or not at all. priority is for the hero only: it renders eager with
  * fetchpriority="high"; every other image is lazy.
  *
+ * The adapter hands stored media over as a /_image delivery URL; core
+ * <Image> transforms img.src once, so this file passes it the file route
+ * that URL wraps.
+ *
  * Cache tags are set by route frontmatter only; tags set outside
  * src/pages are lost, so this file never touches the route cache.
  */
 
 import { Image } from "emdash/ui";
 import type { ImageValue } from "emdash";
+
+/** Pathname of the adapter's /_image delivery URL. */
+const DELIVERY_PATHNAME = "/_image";
+
+/**
+ * Unwraps the adapter's /_image delivery URL to the file route in its href;
+ * every other value (no src, not /_image, no href) passes through unchanged.
+ */
+const unwrapDeliverySrc = (image: ImageValue): ImageValue => {
+  const src = image.src;
+  if (typeof src !== "string") return image;
+  let url: URL;
+  try {
+    url = new URL(src, "http://placeholder");
+  } catch {
+    return image;
+  }
+  if (url.pathname !== DELIVERY_PATHNAME) return image;
+  const href = url.searchParams.get("href");
+  return href === null || href === "" ? image : { ...image, src: href };
+};
 
 interface Props {
   /** Stored media value from a content field. */
@@ -33,7 +58,7 @@ const { image, alt, sizes, size, priority = false, class: className } = Astro.pr
 ---
 
 <Image
-  image={image}
+  image={unwrapDeliverySrc(image)}
   alt={alt}
   sizes={sizes}
   {...(size === undefined ? {} : { width: size.width, height: size.height })}

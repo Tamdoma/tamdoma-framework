@@ -1,5 +1,6 @@
-import { expect, test } from "bun:test";
-import { comparePages, type CapturedPage } from "../../scripts/lib/compare";
+import { beforeAll, expect, test } from "bun:test";
+import sharp from "sharp";
+import { capturePage, comparePages, type CapturedImage, type CapturedPage } from "../../scripts/lib/compare";
 
 function page(html: string, extra?: Partial<CapturedPage>): CapturedPage {
   const base: CapturedPage = {
@@ -10,7 +11,13 @@ function page(html: string, extra?: Partial<CapturedPage>): CapturedPage {
     images: [],
   };
   if (extra === undefined) return base;
-  return { route: extra.route === undefined ? base.route : extra.route, url: extra.url === undefined ? base.url : extra.url, status: extra.status === undefined ? base.status : extra.status, html: extra.html === undefined ? base.html : extra.html, images: extra.images === undefined ? base.images : extra.images };
+  const images = (extra.images ?? []).map((img) => ({
+    original: null,
+    fetchFailed: false,
+    deliveryFailed: false,
+    ...img,
+  }));
+  return { route: extra.route === undefined ? base.route : extra.route, url: extra.url === undefined ? base.url : extra.url, status: extra.status === undefined ? base.status : extra.status, html: extra.html === undefined ? base.html : extra.html, images: images };
 }
 
 const BASE = '<html><head><title>T</title><meta name="description" content="d"><link rel="canonical" href="https://site.test/test"><meta name="robots" content="index"></head><body><h1>Hi</h1><section class="s"><p>Body text</p></section><nav><a href="/a">A</a></nav><form action="/f" method="post"><input type="text" name="q"></form><script src="/app.js"></script></body></html>';
@@ -179,6 +186,201 @@ test("other inline module scripts still mismatch", function (): void {
     return i.aspect;
   });
   expect(diff2).toContain("scripts");
+});
+
+// ---- image delivery: transform unwrap and failed fetches ----
+
+let APPROVED_PNG: Buffer;
+let OTHER_PNG: Buffer;
+
+beforeAll(async function (): Promise<void> {
+  APPROVED_PNG = await sharp({ create: { width: 10, height: 10, channels: 3, background: { r: 120, g: 80, b: 40 } } }).png().toBuffer();
+  OTHER_PNG = await sharp({ create: { width: 10, height: 10, channels: 3, background: { r: 40, g: 80, b: 120 } } }).png().toBuffer();
+});
+
+const PAGE_HTML = (src: string, alt = "a") =>
+  `<html><head><title>T</title></head><body><img src="${src}" alt="${alt}" width="10" height="10"></body></html>`;
+
+interface Served {
+  origin: string;
+  stop: () => void;
+}
+
+// One local server per side: /test returns a page embedding <img src>; image
+// routes return the bytes or the given status. body === null returns the
+// status with no content.
+function serve(pages: Record<string, string>, images: Record<string, { body: Buffer | null; status: number }>): Served {
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: function (req: Request): Response {
+      const url = new URL(req.url);
+      if (url.pathname in pages) {
+        return new Response(PAGE_HTML(pages[url.pathname]!), { status: 200, headers: { "content-type": "text/html" } });
+      }
+      const hit = images[url.pathname + url.search] ?? images[url.pathname];
+      if (hit !== undefined) {
+        return hit.body === null ? new Response(null, { status: hit.status }) : new Response(hit.body, { status: hit.status });
+      }
+      return new Response("missing", { status: 404 });
+    },
+  });
+  return { origin: "http://127.0.0.1:" + String(server.port), stop: () => server.stop(true) };
+}
+
+const TRANSFORM_SRC = "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Forig.png&w=640&f=webp";
+const APPROVED_SRC = "/images/orig.png";
+
+function serveTransformSide(rendition: { body: Buffer | null; status: number }, original: { body: Buffer | null; status: number }, src = TRANSFORM_SRC): Served {
+  return serve({ "/test": src }, {
+    [src]: rendition,
+    "/_emdash/api/media/file/orig.png": original,
+  });
+}
+
+function serveApprovedSide(image: { body: Buffer | null; status: number }): Served {
+  return serve({ "/test": APPROVED_SRC }, { [APPROVED_SRC]: image });
+}
+
+function aspects(issues: { aspect: string }[]): string[] {
+  return issues.map((i) => i.aspect);
+}
+
+// EmDash side serves a /_image transform of its file route; the original
+// behind href is fetched and must sha1-match the approved image. Approved
+// side serves the original bytes directly.
+test("transform whose original differs fails image-digest; matching original passes", async function (): Promise<void> {
+  const emdash = serveTransformSide({ body: OTHER_PNG, status: 200 }, { body: OTHER_PNG, status: 200 });
+  const approved = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const bad = comparePages(await capturePage(new URL(emdash.origin + "/test")), await capturePage(new URL(approved.origin + "/test")));
+    expect(aspects(bad)).toContain("image-digest");
+  } finally {
+    emdash.stop();
+    approved.stop();
+  }
+
+  const emdash2 = serveTransformSide({ body: OTHER_PNG, status: 200 }, { body: APPROVED_PNG, status: 200 });
+  const approved2 = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const captured = await capturePage(new URL(emdash2.origin + "/test"));
+    const issues = comparePages(captured, await capturePage(new URL(approved2.origin + "/test")));
+    expect(aspects(issues).filter((a) => a === "image-digest" || a === "image-delivery")).toEqual([]);
+    // The capture records the unwrapped original route for the report.
+    expect(captured.images[0]?.original).toBe("/_emdash/api/media/file/orig.png");
+  } finally {
+    emdash2.stop();
+    approved2.stop();
+  }
+});
+
+test("delivery failures report image-delivery, not digest", async function (): Promise<void> {
+  const cases: Array<[string, { body: Buffer | null; status: number }]> = [
+    ["HTTP error", { body: OTHER_PNG, status: 500 }],
+    ["non-image 200", { body: Buffer.from("<html>nope</html>"), status: 200 }],
+    ["corrupt bytes", { body: Buffer.from([0xff, 0xd8, 0x01, 0x02, 0x03]), status: 200 }],
+  ];
+  for (const [label, rendition] of cases) {
+    const emdash = serveTransformSide(rendition, { body: APPROVED_PNG, status: 200 });
+    const approved = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+    try {
+      const issues = comparePages(await capturePage(new URL(emdash.origin + "/test")), await capturePage(new URL(approved.origin + "/test")));
+      expect(aspects(issues), label).toContain("image-delivery");
+      expect(aspects(issues).filter((a) => a === "image-digest"), label).toEqual([]);
+    } finally {
+      emdash.stop();
+      approved.stop();
+    }
+  }
+});
+
+test("delivery with a valid image header and truncated pixels fails image-delivery", async function (): Promise<void> {
+  const png: Buffer = await sharp({ create: { width: 100, height: 100, channels: 3, background: { r: 80, g: 40, b: 100 } } }).png().toBuffer();
+  const truncated: Buffer = png.subarray(0, 62);
+  expect((await sharp(truncated).metadata()).width).toBe(100);
+  await expect(sharp(truncated).raw().toBuffer()).rejects.toThrow();
+  const emdash: Served = serveTransformSide({ body: truncated, status: 200 }, { body: APPROVED_PNG, status: 200 });
+  const approved: Served = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const issues = comparePages(await capturePage(new URL(emdash.origin + "/test")), await capturePage(new URL(approved.origin + "/test")));
+    expect(aspects(issues)).toContain("image-delivery");
+    expect(aspects(issues)).not.toContain("image-digest");
+  } finally {
+    emdash.stop();
+    approved.stop();
+  }
+});
+
+test("non-media transforms compare their served bytes", async function (): Promise<void> {
+  const src: string = "/_image?href=%2F_astro%2Forig.hash.png&w=640&f=webp";
+  const emdash: Served = serveTransformSide({ body: APPROVED_PNG, status: 200 }, { body: OTHER_PNG, status: 200 }, src);
+  const approved: Served = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const captured: CapturedPage = await capturePage(new URL(emdash.origin + "/test"));
+    const reference: CapturedPage = await capturePage(new URL(approved.origin + "/test"));
+    expect(captured.images[0]?.original).toBeNull();
+    expect(captured.images[0]?.fetchFailed).toBe(false);
+    expect(aspects(comparePages(captured, reference))).not.toContain("image-digest");
+    expect(aspects(comparePages(reference, captured))).not.toContain("image-digest");
+  } finally {
+    emdash.stop();
+    approved.stop();
+  }
+});
+
+test("transform with missing or unparseable href fails image-digest", async function (): Promise<void> {
+  const badSrcs = [
+    "/_image?w=640&f=webp",
+    "/_image?href=http%3A%2F%2Fa%20b&w=640",
+  ];
+  for (const src of badSrcs) {
+    const emdash = serveTransformSide({ body: APPROVED_PNG, status: 200 }, { body: APPROVED_PNG, status: 200 }, src);
+    const approved = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+    try {
+      const issues = comparePages(await capturePage(new URL(emdash.origin + "/test")), await capturePage(new URL(approved.origin + "/test")));
+      expect(aspects(issues), src).toContain("image-digest");
+    } finally {
+      emdash.stop();
+      approved.stop();
+    }
+  }
+});
+
+test("a failed fetch of an expected image on either side is a mismatch", async function (): Promise<void> {
+  // The original behind the transform 404s: identity is unproven.
+  const emdash = serveTransformSide({ body: OTHER_PNG, status: 200 }, { body: null, status: 404 });
+  const approved = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const issues = comparePages(await capturePage(new URL(emdash.origin + "/test")), await capturePage(new URL(approved.origin + "/test")));
+    expect(aspects(issues)).toContain("image-digest");
+  } finally {
+    emdash.stop();
+    approved.stop();
+  }
+
+  // Both sides fail the fetch: two nulls never compare equal.
+  const emdash2 = serve({ "/test": APPROVED_SRC }, { [APPROVED_SRC]: { body: null, status: 404 } });
+  const approved2 = serve({ "/test": APPROVED_SRC }, { [APPROVED_SRC]: { body: null, status: 404 } });
+  try {
+    const issues = comparePages(await capturePage(new URL(emdash2.origin + "/test")), await capturePage(new URL(approved2.origin + "/test")));
+    expect(aspects(issues)).toContain("image-digest");
+  } finally {
+    emdash2.stop();
+    approved2.stop();
+  }
+
+  // The served rendition fetch fails but the original matches: delivery fails,
+  // digest stays clean.
+  const emdash3 = serveTransformSide({ body: null, status: 404 }, { body: APPROVED_PNG, status: 200 });
+  const approved3 = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const issues = comparePages(await capturePage(new URL(emdash3.origin + "/test")), await capturePage(new URL(approved3.origin + "/test")));
+    expect(aspects(issues)).toContain("image-delivery");
+    expect(aspects(issues).filter((a) => a === "image-digest")).toEqual([]);
+  } finally {
+    emdash3.stop();
+    approved3.stop();
+  }
 });
 
 test("asset map equalizes verified hashes", function (): void {
