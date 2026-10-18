@@ -312,7 +312,7 @@ if (!underBun) {
       const attr = (tag: string, name: string): string | undefined =>
         new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
       const hero = tags.find((t) => attr(t, "fetchpriority") === "high");
-      const gallery = tags.filter((t) => attr(t, "fetchpriority") !== "high");
+      const gallery = tags.filter((t) => attr(t, "alt")?.startsWith("Fixture dice"));
       expect(hero).toBeTruthy();
       expect(gallery.length).toBe(2);
       for (const [tag, label] of [
