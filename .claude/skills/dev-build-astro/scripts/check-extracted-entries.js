@@ -326,7 +326,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct, roles };
   if (normalized.kind !== 'writer') {
     for (const [key, value] of Object.entries(entry)) {
-      if (!STRUCTURAL_SKIP.has(key)) binding.props[key] = { literal: value };
+      if (!STRUCTURAL_SKIP.has(key)) binding.props[key] = {
+        literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value,
+      };
     }
     return { binding, direct, roles };
   }
@@ -502,7 +504,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       });
       binding.props[key] = { ref: refs.length === 1 ? refs[0] : refs };
     } else {
-      binding.props[key] = { literal: value };
+      binding.props[key] = { literal: MEDIA_LEAF.test(key) ? mediaBindingValue(value) : value };
     }
   }
   return { binding, direct, roles };
@@ -567,12 +569,22 @@ function makeRouteFor(writerUnits) {
   };
 }
 
-// Verdict helpers mirror checkBinding's literal-value rules: media values
-// must live under /.spec/ or /public/ and exist under --asset-root; targets
-// take the same placeholder/http/tel/route/fragment branches.
+// Project canonical SectionImage objects onto their src and published URLs
+// onto the project-public paths understood by the shared binding reader.
+function mediaBindingValue(value) {
+  const src = value !== null && typeof value === 'object' && !Array.isArray(value) ? value.src : value;
+  if (typeof src !== 'string') return src;
+  const text = src.trim();
+  return text.startsWith('/') && !text.startsWith('//') &&
+    !text.startsWith('/.spec/') && !text.startsWith('/public/')
+    ? '/public' + text : text;
+}
+
+// Verdict helpers retain the shared target rules and resolve published
+// media under the project's public root.
 function leafMediaResolves(value, assetRoot) {
-  const text = String(value).trim();
-  if (/^(javascript|data):/i.test(text) || /(^|\/)\.\.(\/|$)/.test(text) || /^\/\//.test(text)) return false;
+  const text = String(mediaBindingValue(value)).trim();
+  if (/^(javascript|data):/i.test(text) || /(^|\/)\.\.(\/|$)/.test(text) || /^\/\//.test(text) || text.includes('\\')) return false;
   if (!text.startsWith('/.spec/') && !text.startsWith('/public/')) return false;
   return typeof assetRoot === 'string' && assetRoot.length > 0
     ? fs.existsSync(path.join(assetRoot, text))
