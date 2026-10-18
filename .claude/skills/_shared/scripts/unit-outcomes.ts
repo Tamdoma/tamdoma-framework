@@ -37,6 +37,10 @@ export interface UnitOutcome {
   input_revision: string;
   evidence: UnitEvidence;
   recorded_at: string;
+  // Log content hash when a log was read; absent on older records. A retry
+  // of the same handoff carries the same attempt_id but a different
+  // fingerprint, so it records a new attempt instead of deduping away.
+  log_fingerprint?: string;
 }
 
 export type AttemptRecord = Omit<UnitOutcome, 'unit_id' | 'request_id'>;
@@ -400,9 +404,12 @@ const evaluateUnits = (
 
   let units: LogFactsUnit[] | null = null;
   let factsError: string | null = null;
+  let logFingerprint: string | null = null;
   if (logPath !== null) {
     try {
-      units = parseLogFacts(readFileSync(resolveDeclaredPath(logPath), 'utf8'), context).units;
+      const logText = readFileSync(resolveDeclaredPath(logPath), 'utf8');
+      logFingerprint = sha256Hex(logText);
+      units = parseLogFacts(logText, context).units;
     } catch (error) {
       if (!(error instanceof UnresolvedLogFacts) && !(error instanceof Error && 'code' in error)) throw error;
       factsError = error instanceof UnresolvedLogFacts ? error.repair : String(error);
@@ -459,6 +466,7 @@ const evaluateUnits = (
       input_revision: inputRevisionFor(unitId, inputPathsOf(unit), review),
       evidence,
       recorded_at: recordedAt,
+      ...(logFingerprint !== null ? { log_fingerprint: logFingerprint } : {}),
     };
   });
 };
@@ -498,15 +506,17 @@ const recordOutcomes = (
       input_revision: outcome.input_revision,
       evidence: outcome.evidence,
       recorded_at: outcome.recorded_at,
+      log_fingerprint: outcome.log_fingerprint,
     };
     const record = request.units[outcome.unit_id];
     if (record === undefined) {
       request.units[outcome.unit_id] = { ...outcome, attempts: [attempt] };
       continue;
     }
-    // Idempotent per (request_id, attempt_id, unit_id): re-reading the same
-    // log records no second attempt and leaves the disposition untouched.
-    if (record.attempts.some((entry) => entry.attempt_id === outcome.attempt_id)) continue;
+    // Idempotent per (request_id, attempt_id, unit_id, log_fingerprint):
+    // re-reading the same log records no second attempt and leaves the
+    // disposition untouched, while a retry's new log lands as an attempt.
+    if (record.attempts.some((entry) => entry.attempt_id === outcome.attempt_id && entry.log_fingerprint === outcome.log_fingerprint)) continue;
     record.attempts.push(attempt);
     const disposition = combineDisposition(record.attempts);
     // Top-level fields mirror the most recent attempt carrying the winning

@@ -75,7 +75,8 @@
         ],
         "findings": []
       },
-      "recorded_at": "2026-10-08T02:54:12.116Z"
+      "recorded_at": "2026-10-08T02:54:12.116Z",
+      "log_fingerprint": "f339cec4c3e2fd486137bfa7abd9a6ddc5afa8689fffe3112734ce2f2b2225a6"
     }
   ],
   "eval_error": null,
