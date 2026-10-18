@@ -10954,6 +10954,9 @@ describe("media delivery", () => {
 
   test("bring_up records the media check in the build evidence", async () => {
     const fixture = await createFixture("media-bring-up");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await commitFixtureProject(fixture, "site");
     const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
