@@ -6,6 +6,7 @@ import {
   reconcilePolicy,
   reconcilePolicyList
 } from './review-csp-contract.ts';
+import { isMediaPath, serveMediaRange } from './media-range.mjs';
 
 export { RUNTIME_URL, WIDGET_URL, reconcilePolicy };
 
@@ -28,6 +29,8 @@ const reconcileMetaPolicy = {
 
 export default {
   async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (isMediaPath(pathname)) return serveMediaRange(request, env);
     const response = await env.ASSETS.fetch(request);
     const contentType = response.headers.get('content-type') ?? '';
     if (!contentType.toLowerCase().includes('text/html')) return response;

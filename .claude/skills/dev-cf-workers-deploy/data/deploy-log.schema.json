@@ -4,7 +4,7 @@
   "oneOf": [
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "static_config_proof", "workers_dev_url", "widget_probe", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "static_config_proof", "workers_dev_url", "widget_probe", "media", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -20,10 +20,10 @@
           "oneOf": [
             {
               "type": "object",
-              "required": ["main_absent", "assets_binding_absent"],
+              "required": ["main", "run_worker_first"],
               "properties": {
-                "main_absent": { "const": true },
-                "assets_binding_absent": { "const": true }
+                "main": { "type": "string" },
+                "run_worker_first": { "type": "array", "items": { "type": "string" } }
               },
               "additionalProperties": false
             },
@@ -42,13 +42,14 @@
         },
         "workers_dev_url": { "type": "string" },
         "widget_probe": { "$ref": "#/$defs/reviewAbsentProbe" },
+        "media": { "$ref": "#/$defs/mediaCheck" },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "wrapper_path", "affected_files", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "workers_dev_url", "widget_probe", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "wrapper_path", "affected_files", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "workers_dev_url", "widget_probe", "media", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -64,6 +65,7 @@
         "build_status": { "type": "string" },
         "workers_dev_url": { "type": "string" },
         "widget_probe": {},
+        "media": { "$ref": "#/$defs/mediaCheck" },
         "iso_timestamp": { "type": "string" }
       },
       "allOf": [
@@ -104,7 +106,7 @@
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "media", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -163,13 +165,14 @@
         "sitemap_verification": { "$ref": "#/$defs/sitemapVerification" },
         "dist_scan": { "$ref": "#/$defs/distScan" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
+        "media": { "$ref": "#/$defs/mediaCheck" },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
     },
     {
       "type": "object",
-      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "csp_served_policy", "iso_timestamp"],
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "csp_served_policy", "media", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
@@ -201,6 +204,7 @@
         "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
         "emdash_site_url": { "type": "string" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
+        "media": { "$ref": "#/$defs/mediaCheck" },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
@@ -258,6 +262,55 @@
     }
   ],
   "$defs": {
+    "mediaCheck": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["status", "results"],
+          "properties": {
+            "status": { "const": "checked" },
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["path", "url", "range", "status", "content_range", "bytes", "bytes_equal", "length", "commit_sha"],
+                "properties": {
+                  "path": { "type": "string" },
+                  "url": { "type": "string" },
+                  "range": { "type": "string" },
+                  "status": { "type": "integer" },
+                  "content_range": { "type": ["string", "null"] },
+                  "bytes": { "type": "integer" },
+                  "bytes_equal": { "type": "boolean" },
+                  "length": { "type": "integer" },
+                  "commit_sha": { "type": "string" }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["status", "commit_sha"],
+          "properties": {
+            "status": { "const": "none" },
+            "commit_sha": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["status", "reason"],
+          "properties": {
+            "status": { "const": "not-checked" },
+            "reason": { "enum": ["dry_run", "cutover_not_confirmed", "emdash_runtime", "no_live_commit"] }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "routeStatus": {
       "type": "object",
       "required": ["url", "status"],

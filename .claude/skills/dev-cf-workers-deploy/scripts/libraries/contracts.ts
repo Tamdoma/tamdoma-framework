@@ -470,10 +470,28 @@ export type PrepEvidence = {
   iso_timestamp: string;
 };
 
+export type MediaCheckResult = {
+  path: string;
+  url: string;
+  range: string;
+  status: number;
+  content_range: string | null;
+  bytes: number;
+  bytes_equal: boolean;
+  length: number;
+  commit_sha: string;
+};
+
+export type MediaCheckEvidence =
+  | { status: "checked"; results: MediaCheckResult[] }
+  | { status: "none"; commit_sha: string }
+  | { status: "not-checked"; reason: "dry_run" | "cutover_not_confirmed" | "emdash_runtime" | "no_live_commit" };
+
 export type BringUpEvidence = {
   _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "bring_up";
+  media: MediaCheckEvidence;
   dry_run: boolean;
   _wrangler_version: string;
   account_label: string;
@@ -512,6 +530,7 @@ export type GoLiveEvidence = {
   _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "go_live";
+  media: MediaCheckEvidence;
   dry_run: boolean;
   durability_model: "api_preserved" | "config_declared";
   worker_name: string;
@@ -576,6 +595,7 @@ type ReviewDeployEvidenceCommon = {
   _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "review_deploy";
+  media: MediaCheckEvidence;
   worker_name: string;
   wrangler_config_path: string;
   wrapper_path: string;
@@ -597,6 +617,7 @@ export type ReviewOffEvidence = {
   _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "review_off";
+  media: MediaCheckEvidence;
   dry_run: false;
   worker_name: string;
   wrangler_config_path: string;
@@ -606,8 +627,8 @@ export type ReviewOffEvidence = {
   build_status: "success";
   static_config_proof:
     | {
-        main_absent: true;
-        assets_binding_absent: true;
+        main: string;
+        run_worker_first: string[];
       }
     | {
         main: string;

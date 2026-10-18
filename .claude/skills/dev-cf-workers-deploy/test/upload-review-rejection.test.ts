@@ -32,6 +32,10 @@ async function bootReviewWorker(): Promise<{ mf: MiniflareInstance; origin: URL;
     path.join(workerDir, "lens-review-worker.mjs"),
   );
   await cp(
+    path.join(import.meta.dir, "..", "kit", "media-range.mjs"),
+    path.join(workerDir, "media-range.mjs"),
+  );
+  await cp(
     path.join(import.meta.dir, "..", "..", "..", "..", "integrations", "lens", "review-csp-contract.ts"),
     path.join(workerDir, "review-csp-contract.ts"),
   );

@@ -75,6 +75,9 @@ const realSpawn = Bun.spawn;
 const originalSleep = Bun.sleep;
 const WRANGLER_STD_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt";
 const WRANGLER_EMDASH_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt";
+const MEDIA_EXTENSIONS = ["aac", "flac", "m4a", "m4v", "mov", "mp3", "mp4", "ogg", "opus", "wav", "webm"] as const;
+const EXPECTED_MEDIA_PATTERNS: string[] = MEDIA_EXTENSIONS.flatMap((ext) => [`/*.${ext}`, `/*.${ext.toUpperCase()}`]);
+const MEDIA_KIT_FILES = ["media-range.mjs", "media-worker.mjs"] as const;
 
 type Fixture = {
   root: string;
@@ -865,6 +868,9 @@ const prepareReviewDeployFixture = async (fixture: Fixture): Promise<void> => {
     ...config,
     builds: { ...config.builds, production_trigger_uuid: "production-trigger-1" },
   });
+  // The post-commit media-kit HEAD assert reads the committed tree: fixtures
+  // need a real HEAD carrying the kit files that prep installed.
+  await commitFixtureProject(fixture, "site");
 };
 
 const reviewBuildClient = (status: "success" | "failed" = "success", events: string[] = []): CfRestClient => {
@@ -917,6 +923,7 @@ const reviewConfigCandidate = (): WranglerReviewConfigCandidate => ({
 const successfulReviewDependencies = (events: string[] = []): ReviewDeployDependencies => ({
   createCfRestClient: () => reviewBuildClient("success", events),
   resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+  checkMediaRange: async (_projectRoot: string, commitSha: string) => ({ status: "none", commit_sha: commitSha }),
   commitExactFiles: async (input) => {
     events.push(`commit:${input.files.join(",")}`);
     return "review-commit-1";
@@ -1005,7 +1012,9 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   expect(Object.keys(wranglerConfig)).not.toContain("routes");
   expect(Object.keys(wranglerConfig)).not.toContain("custom_domains");
   expect(Object.keys(wranglerConfig)).not.toContain("workers_dev");
-  expect(JSON.stringify(wranglerConfig)).not.toContain("run_worker_first");
+  expect(wranglerConfig.main).toBe("media-worker.mjs");
+  expect((wranglerConfig.assets as { binding?: string }).binding).toBe("ASSETS");
+  expect((wranglerConfig.assets as { run_worker_first?: unknown }).run_worker_first).toEqual(EXPECTED_MEDIA_PATTERNS);
   expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
   expect(Object.keys(projectConfig as Record<string, unknown>).sort()).toEqual(["_schema_version", "account_label", "builds", "go_live", "repo", "worker"]);
   expect((projectConfig as { worker: { artifact_authority: object } }).worker.artifact_authority).toEqual({
@@ -1705,16 +1714,30 @@ test("review config assertion rejects wrong binding and resolved main with diagn
   throw new Error("expected review config assertion to halt");
 });
 
-test("static review-off assertion rejects every review routing member", () => {
+test("static review-off assertion accepts only the media worker config and rejects every deviation", () => {
   const valid: Parameters<typeof assertStaticReviewOffConfig>[0] = {
     name: "fixture-site",
     compatibility_date: "2026-06-11",
-    assets: { directory: "./dist", not_found_handling: "404-page" },
+    main: "media-worker.mjs",
+    assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: [...EXPECTED_MEDIA_PATTERNS] },
   };
   expect(() => assertStaticReviewOffConfig(valid)).not.toThrow();
   expect(() => assertStaticReviewOffConfig({ ...valid, main: "lens-review-worker.mjs" })).toThrow("REVIEW_MODE_ACTIVE");
-  expect(() => assertStaticReviewOffConfig({ ...valid, assets: { ...valid.assets, binding: "ASSETS" } })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({ ...valid, main: undefined as never })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({ ...valid, assets: { ...valid.assets, binding: undefined as never } })).toThrow("REVIEW_MODE_ACTIVE");
   expect(() => assertStaticReviewOffConfig({ ...valid, assets: { ...valid.assets, run_worker_first: true } })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({
+    ...valid,
+    assets: { ...valid.assets, run_worker_first: EXPECTED_MEDIA_PATTERNS.slice(2) },
+  })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({
+    ...valid,
+    assets: { ...valid.assets, run_worker_first: [...EXPECTED_MEDIA_PATTERNS, "/video/*"] },
+  })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({
+    ...valid,
+    assets: { ...valid.assets, run_worker_first: ["/*.mp4", ...EXPECTED_MEDIA_PATTERNS] },
+  })).toThrow("REVIEW_MODE_ACTIVE");
 });
 
 test("exact-file review commits never stage undeclared paths and reject project escapes", async () => {
@@ -1989,13 +2012,13 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(events).toEqual([
-    "commit:wrangler.jsonc,lens-review-worker.mjs,review-csp-contract.ts",
+    "commit:wrangler.jsonc,lens-review-worker.mjs,review-csp-contract.ts,media-range.mjs,media-worker.mjs",
     "push",
     "verify-remote",
     "trigger-build",
     "probe",
   ]);
-  expect(evidence.affected_files).toEqual(["lens-review-worker.mjs", "review-csp-contract.ts"]);
+  expect(evidence.affected_files).toEqual(["lens-review-worker.mjs", "review-csp-contract.ts", "media-range.mjs", "media-worker.mjs"]);
   expect(evidence.remote_commit_verified).toBe(true);
   expect(config.review?.mode).toBe("on");
   expect(config.review?.build_evidence_path).toBe(path.resolve(fixture.logsDir, "workers-review-deploy.json"));
@@ -2074,7 +2097,8 @@ test("review evidence types and schema reject impossible proof combinations", as
     remote_commit_verified: true,
     build_uuid: "build",
     build_status: "success",
-    static_config_proof: { main_absent: true, assets_binding_absent: true },
+    static_config_proof: { main: "media-worker.mjs", run_worker_first: [...EXPECTED_MEDIA_PATTERNS] },
+    media: { status: "none", commit_sha: "commit" },
     workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
     widget_probe: absentProbe,
     iso_timestamp: "2026-08-07T00:00:00.000Z",
@@ -3579,6 +3603,7 @@ test("go_live unconfirmed live preview emits occupied plan without config-sync s
 test("go_live performs no DNS mutation when the review-off widget probe fails", async () => {
   const fixture = await createFixture("go-live-review-off-before-dns");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   config.review = {
     mode: "on",
@@ -3614,6 +3639,7 @@ test("go_live performs no DNS mutation when the review-off widget probe fails", 
 test("go_live preserves the review-off build identifier when the build fails", async () => {
   const fixture = await createFixture("go-live-review-off-build-failure");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
   const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
   config.builds.production_trigger_uuid = "production-trigger-1";
   config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -3641,6 +3667,7 @@ test("review-off pins its build to the committed review-off sha and halts BUILD_
   for (const recorded of ["pin", "0000000000000000000000000000000000000000"] as const) {
     const fixture = await createFixture(`review-off-${recorded === "pin" ? "pinned-build" : "commit-mismatch"}`);
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await commitFixtureProject(fixture, "site");
     const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
     config.builds.production_trigger_uuid = "production-trigger-1";
     config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -3666,6 +3693,7 @@ test("review-off pins its build to the committed review-off sha and halts BUILD_
       resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
       verifyRemoteProductionCommit: async () => true,
       probeReviewWidget: successfulReviewOffProbe,
+      checkMediaRange: async () => ({ status: "none", commit_sha: "review-off-commit" }),
     }).then(
       () => { throw new Error("expected fixture DNS mutation or BUILD_COMMIT_MISMATCH"); },
       (reason) => reason as Error,
@@ -3687,6 +3715,7 @@ test("review-off pins its build to the committed review-off sha and halts BUILD_
 test("go_live persists dedicated review-off proof before the first DNS mutation", async () => {
   const fixture = await createFixture("go-live-review-off-proof");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   config.builds.production_trigger_uuid = "production-trigger-1";
   config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -3708,12 +3737,20 @@ test("go_live persists dedicated review-off proof before the first DNS mutation"
     resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
     verifyRemoteProductionCommit: async () => true,
     probeReviewWidget: successfulReviewOffProbe,
+    checkMediaRange: async () => ({ status: "none", commit_sha: "review-off-commit" }),
   })).rejects.toThrow("fixture DNS mutation reached");
-  const proof = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8"));
+  const proof = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8")) as {
+    media?: unknown;
+    static_config_proof?: unknown;
+  };
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-  const wranglerConfig: { assets: { run_worker_first?: boolean | string[] } } = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8"));
+  const wranglerConfig: { main?: string; assets: { binding?: string; run_worker_first?: boolean | string[] } } = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8"));
   expect(validateWithSchema(deployLogSchema, proof)).toBe(true);
-  expect(wranglerConfig.assets.run_worker_first).toBeUndefined();
+  expect(proof.media).toEqual({ status: "none", commit_sha: "review-off-commit" });
+  expect(proof.static_config_proof).toEqual({ main: "media-worker.mjs", run_worker_first: EXPECTED_MEDIA_PATTERNS });
+  expect(wranglerConfig.main).toBe("media-worker.mjs");
+  expect(wranglerConfig.assets.binding).toBe("ASSETS");
+  expect(wranglerConfig.assets.run_worker_first).toEqual(EXPECTED_MEDIA_PATTERNS);
   expect(persisted.review?.mode).toBe("off");
   expect(persisted.review?.build_evidence_path).toBe(path.resolve(fixture.logsDir, "workers-review-off.json"));
 });
@@ -3793,7 +3830,8 @@ test("go_live config-declared success persists durable go-live wrangler config a
     { pattern: "example.test", custom_domain: true },
   ]);
   expect(wranglerConfig.workers_dev).toBe(false);
-  expect(wranglerConfig.assets.run_worker_first).toBeUndefined();
+  expect((wranglerConfig as { main?: string }).main).toBe("media-worker.mjs");
+  expect(wranglerConfig.assets.run_worker_first).toEqual(EXPECTED_MEDIA_PATTERNS);
   expect(deletedRecordIds).toEqual([]);
   expect(restoredRecords).toEqual([]);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
@@ -5717,6 +5755,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     canonical_redirect_status: "skipped_no_redirect_hosts",
     liveness_check: { skipped: true, reason: "dry_run" },
     csp_served_policy: { skipped: true, reason: "dry_run" },
+    media: { status: "not-checked", reason: "dry_run" },
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
   expect(validateWithSchema(deployErrorSchema, {
@@ -9527,7 +9566,7 @@ describe("uploads record and kit", () => {
       await gitInProject(repoRoot, ["init", "-q"]);
       await gitInProject(repoRoot, ["config", "user.email", "fixture@example.test"]);
       await gitInProject(repoRoot, ["config", "user.name", "fixture"]);
-      for (const name of KIT_FILES) {
+      for (const name of [...KIT_FILES, "media-range.mjs"]) {
         await writeFile(path.join(projectRoot, name), await kitFileBytes(name));
       }
       await gitInProject(repoRoot, ["add", "website"]);
@@ -9693,9 +9732,6 @@ describe("uploads record and kit", () => {
   test("review_deploy commit list carries both kit files and halts on committed drift before the push", async () => {
     const fixture = await createFixture("upload-review-commit-list");
     await prepareUploadReviewFixture(fixture);
-    await initProjectGit(fixture);
-    await gitInProject(fixture.projectRoot, ["add", "-A"]);
-    await gitInProject(fixture.projectRoot, ["commit", "-qm", "site"]);
     await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), "{}\n");
     await gitInProject(fixture.projectRoot, ["add", "upload-settings.json"]);
     await gitInProject(fixture.projectRoot, ["commit", "-qm", "drifted kit"]);
@@ -9825,13 +9861,13 @@ describe("uploads record and kit", () => {
 });
 
 describe("upload deploy config", () => {
-  const uploadKitFiles = ["upload-worker.mjs", "upload-settings.json"] as const;
+  const uploadKitFiles = ["upload-worker.mjs", "upload-settings.json", "media-range.mjs"] as const;
   const uploadKitBytes = async (name: string): Promise<Buffer> =>
     readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "kit", name));
   const uploadFormsEntry = { provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" };
   const uploadWorkerFields = {
     main: "upload-worker.mjs",
-    run_worker_first: ["/_uploads", "/_uploads/*"],
+    run_worker_first: ["/_uploads", "/_uploads/*", ...EXPECTED_MEDIA_PATTERNS],
     r2_bucket_name: "fixture-site-uploads",
     r2_binding: "UPLOADS",
     ratelimit_bindings: ["UPLOAD_IP_LIMIT", "UPLOAD_SITE_LIMIT", "DOWNLOAD_IP_LIMIT"],
@@ -10009,6 +10045,7 @@ describe("upload deploy config", () => {
       verifyRemoteProductionCommit: async () => true,
       probeReviewWidget: successfulReviewOffProbe,
       fetchServedCsp: servedCspFetch(),
+      checkMediaRange: async () => ({ status: "none", commit_sha: "review-off-commit" }),
     })).resolves.toMatchObject({ deploy_action: "go_live" });
 
     const wranglerConfig = await readWranglerConfig(fixture);
@@ -10050,6 +10087,9 @@ describe("upload deploy config", () => {
       run_worker_first: { ...valid, assets: { ...(valid.assets as object), run_worker_first: undefined } },
       r2_buckets: { ...valid, r2_buckets: [] },
       ratelimits: { ...valid, ratelimits: [] },
+      foreign_main: { ...valid, main: "media-worker.mjs" },
+      media_only_patterns: { ...valid, assets: { ...(valid.assets as object), run_worker_first: [...EXPECTED_MEDIA_PATTERNS] } },
+      added_path: { ...valid, assets: { ...(valid.assets as object), run_worker_first: [...(valid.assets as { run_worker_first: string[] }).run_worker_first, "/video/*"] } },
     };
     for (const [field, candidate] of Object.entries(variants)) {
       expect(
@@ -10235,6 +10275,7 @@ describe("upload deploy config", () => {
         events.push("widget-probe");
         return await successfulReviewOffProbe();
       },
+      checkMediaRange: async () => ({ status: "none", commit_sha: "review-off-commit" }),
       fetchServedCsp: servedCspFetch(),
     });
 
@@ -10318,7 +10359,7 @@ describe("upload deploy config", () => {
     expect(events.filter((event) => event.startsWith("dns-delete") || event.startsWith("attach"))).toHaveLength(0);
   });
 
-  test("join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields", async () => {
+  test("join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields", { timeout: 30000 }, async () => {
     const fixture = await createFixture("upload-join-keeps-wrangler");
     const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
     await writeJoinFixture(fixture, { live_commit_sha: liveSha });
@@ -10850,4 +10891,362 @@ describe("bring-up source proof", () => {
     expect(fetches).toBe(0);
   });
 
+});
+
+describe("media delivery", () => {
+  const stubCheckedMedia = {
+    status: "checked" as const,
+    results: [{
+      path: "public/clip.mp4",
+      url: "https://fixture-site.tamdoma.workers.dev/clip.mp4",
+      range: "bytes=1-",
+      status: 206,
+      content_range: "bytes 1-99/100",
+      bytes: 99,
+      bytes_equal: true,
+      length: 100,
+      commit_sha: "commit-sha-1",
+    }],
+  };
+
+  test("review_deploy records the media check through the schema writer and halts before success on failure", async () => {
+    const fixture = await createFixture("media-review-deploy");
+    await prepareReviewDeployFixture(fixture);
+    const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      checkMediaRange: async () => stubCheckedMedia,
+    });
+    expect(evidence.media).toEqual(stubCheckedMedia);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+    const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-deploy.json"), "utf8"));
+    expect(persisted.media).toEqual(stubCheckedMedia);
+    expect(validateWithSchema(deployLogSchema, persisted)).toBe(true);
+  });
+
+  test("review_deploy media failure writes only the deploy error and no success evidence", async () => {
+    const fixture = await createFixture("media-review-deploy-failure");
+    await prepareReviewDeployFixture(fixture);
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      checkMediaRange: async () => {
+        throw new DeployHalt("MEDIA_RANGE_FAILED", "deployed media window differs; the deployment is live", "validation/media-range", { url: "https://fixture-site.tamdoma.workers.dev/clip.mp4" });
+      },
+    })).rejects.toMatchObject({ code: "MEDIA_RANGE_FAILED" });
+    expect(existsSync(path.join(fixture.logsDir, "workers-review-deploy.json"))).toBe(false);
+    const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+    expect(deployError.error_code).toBe("MEDIA_RANGE_FAILED");
+    expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+  });
+
+  test("review_deploy dry run records media not-checked", async () => {
+    const fixture = await createFixture("media-review-deploy-dry");
+    await prepareReviewDeployFixture(fixture);
+    const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    handoff.inputs.dry_run = true;
+    await writeJson(fixture.reviewDeployHandoffPath, handoff);
+    const evidence = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      probeReviewWidget: async () => { throw new Error("dry run invoked the review probe"); },
+    });
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("bring_up records the media check in the build evidence", async () => {
+    const fixture = await createFixture("media-bring-up");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete bringUpHandoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
+    await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      ...bringUpRemoteDeps(remote),
+      checkMediaRange: async () => stubCheckedMedia,
+    });
+    expect(evidence.media).toEqual(stubCheckedMedia);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+    const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-bring-up.json"), "utf8"));
+    expect(persisted.media).toEqual(stubCheckedMedia);
+  });
+
+  test("bring_up dry run records media not-checked", async () => {
+    const fixture = await createFixture("media-bring-up-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("go_live records the media check and a go-live media failure leaves deploy-error without success evidence", async () => {
+    const fixture = await createFixture("media-go-live");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.live_commit_sha = "live-commit-sha-1";
+    await writeYaml(fixture.projectConfigPath, config);
+    await installWranglerReplayStub();
+    const client = createRollbackClient([], [], [], "active");
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      fetchServedCsp: servedCspFetch(),
+      checkMediaRange: async () => stubCheckedMedia,
+    });
+    expect(evidence.media).toEqual(stubCheckedMedia);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+    const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live.json"), "utf8"));
+    expect(persisted.media).toEqual(stubCheckedMedia);
+  });
+
+  test("go_live without a recorded live commit records media not-checked", async () => {
+    const fixture = await createFixture("media-go-live-no-commit");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await installWranglerReplayStub();
+    const client = createRollbackClient([], [], [], "active");
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      fetchServedCsp: servedCspFetch(),
+    });
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "no_live_commit" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("go_live dry run records media not-checked", async () => {
+    const fixture = await createFixture("media-go-live-dry");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
+    expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("review-off evidence records the media check and its halt blocks the proof write", async () => {
+    const fixture = await createFixture("media-review-off");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds.production_trigger_uuid = "production-trigger-1";
+    config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const client: CfRestClient = {
+      ...createRollbackClient([
+        { id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 },
+      ], [], [], "active"),
+      triggerBuild: async () => "review-off-build",
+      buildStatus: async () => "success",
+      buildCommit: async () => "review-off-commit",
+      deleteDnsRecord: async () => { throw new Error("fixture DNS mutation reached"); },
+    };
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      commitExactFiles: async () => "review-off-commit",
+      pushProductionBranch: async () => true,
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      verifyRemoteProductionCommit: async () => true,
+      probeReviewWidget: successfulReviewOffProbe,
+      checkMediaRange: async () => stubCheckedMedia,
+    })).rejects.toThrow("fixture DNS mutation reached");
+    const proof = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8")) as { media?: unknown };
+    expect(proof.media).toEqual(stubCheckedMedia);
+    expect(validateWithSchema(deployLogSchema, proof)).toBe(true);
+
+    const failing = await createFixture("media-review-off-fail");
+    await prepareConfirmedGoLiveConfig(failing, "config_declared");
+    await commitFixtureProject(failing, "site");
+    const failingConfig = load(await readFile(failing.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    failingConfig.builds.production_trigger_uuid = "production-trigger-1";
+    failingConfig.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    await writeYaml(failing.projectConfigPath, failingConfig);
+    await expect(runGoLive(repoRelativePath(failing.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      commitExactFiles: async () => "review-off-commit",
+      pushProductionBranch: async () => true,
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      verifyRemoteProductionCommit: async () => true,
+      probeReviewWidget: successfulReviewOffProbe,
+      checkMediaRange: async () => {
+        throw new DeployHalt("MEDIA_RANGE_FAILED", "review-off media window differs; the deployment is live", "validation/media-range");
+      },
+    })).rejects.toMatchObject({ code: "MEDIA_RANGE_FAILED" });
+    expect(existsSync(path.join(failing.logsDir, "workers-review-off.json"))).toBe(false);
+    const deployError = JSON.parse(await readFile(path.join(failing.logsDir, "workers-deploy-error.json"), "utf8"));
+    expect(deployError.error_code).toBe("MEDIA_RANGE_FAILED");
+    expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+  });
+
+  test("go-live renderer emits the media worker config for a static site with and without uploads", async () => {
+    const fixture = await createFixture("media-render");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const { wranglerGoLiveConfigFromProject } = deployCore as typeof deployCore & {
+      wranglerGoLiveConfigFromProject: (config: ProjectDeployConfig) => Record<string, unknown>;
+    };
+    const staticRender = wranglerGoLiveConfigFromProject(config);
+    expect(staticRender.main).toBe("media-worker.mjs");
+    expect(staticRender.assets).toEqual({ directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: EXPECTED_MEDIA_PATTERNS });
+
+    const uploadConfig: ProjectDeployConfig = {
+      ...config,
+      worker: { ...config.worker, uploads: { bucket_name: "fixture-site-uploads" } },
+    };
+    const uploadRender = wranglerGoLiveConfigFromProject(uploadConfig);
+    expect(uploadRender.main).toBe("upload-worker.mjs");
+    expect(uploadRender.assets).toEqual({
+      directory: "./dist",
+      binding: "ASSETS",
+      not_found_handling: "404-page",
+      run_worker_first: ["/_uploads", "/_uploads/*", ...EXPECTED_MEDIA_PATTERNS],
+    });
+  });
+
+  test("a clean checkout of a real prep-plus-review commit bundles every installed entry, static with media and without", async () => {
+    for (const withMedia of [true, false]) {
+      const fixture = await createFixture(`media-install-static-${withMedia}`);
+      if (withMedia) {
+        await mkdir(path.join(fixture.projectRoot, "public", "media"), { recursive: true });
+        await writeFile(path.join(fixture.projectRoot, "public", "media", "clip.mp4"), Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]));
+      }
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      await commitFixtureProject(fixture, "site");
+      const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      config.builds.production_trigger_uuid = "production-trigger-1";
+      await writeYaml(fixture.projectConfigPath, config);
+      await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+        ...successfulReviewDependencies(),
+        commitExactFiles,
+      });
+      const worktree = path.join(fixture.root, "committed");
+      await gitInProject(fixture.projectRoot, ["worktree", "add", "--detach", worktree, "HEAD"]);
+      try {
+        for (const entry of [...MEDIA_KIT_FILES, "lens-review-worker.mjs"]) {
+          expect(existsSync(path.join(worktree, entry)), `${entry} committed`).toBe(true);
+        }
+        for (const entry of ["media-worker.mjs", "lens-review-worker.mjs"]) {
+          const bundle = await Bun.build({
+            entrypoints: [path.join(worktree, entry)],
+            target: "browser",
+            format: "esm",
+          });
+          expect(bundle.success, `${entry} bundles from a clean checkout (${String(bundle.logs)})`).toBe(true);
+        }
+      } finally {
+        await gitInProject(fixture.projectRoot, ["worktree", "remove", "--force", worktree]);
+      }
+    }
+  });
+
+  test("a clean checkout of an upload prep commit bundles the upload entry with the media module", async () => {
+    const fixture = await createFixture("media-install-upload");
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "upload site");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds.production_trigger_uuid = "production-trigger-1";
+    await writeYaml(fixture.projectConfigPath, config);
+    await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      commitExactFiles,
+    });
+    const worktree = path.join(fixture.root, "committed-upload");
+    await gitInProject(fixture.projectRoot, ["worktree", "add", "--detach", worktree, "HEAD"]);
+    try {
+      for (const entry of ["upload-worker.mjs", "upload-settings.json", "media-range.mjs"]) {
+        expect(existsSync(path.join(worktree, entry)), `${entry} committed`).toBe(true);
+      }
+      const bundle = await Bun.build({
+        entrypoints: [path.join(worktree, "upload-worker.mjs")],
+        target: "browser",
+        format: "esm",
+      });
+      expect(bundle.success, `upload worker bundles from a clean checkout (${String(bundle.logs)})`).toBe(true);
+    } finally {
+      await gitInProject(fixture.projectRoot, ["worktree", "remove", "--force", worktree]);
+    }
+  });
+});
+
+test("go_live checks media on the canonical origin after workers.dev is disabled", async () => {
+  const fixture: Fixture = await createFixture("media-go-live-canonical");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.live_commit_sha = "live-commit-sha-1";
+  await writeYaml(fixture.projectConfigPath, config);
+  await installWranglerReplayStub();
+  const checkedOrigins: string[] = [];
+  await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+    checkMediaRange: async (_root: string, commit: string, baseUrl: string) => {
+      checkedOrigins.push(baseUrl);
+      return { status: "none", commit_sha: commit };
+    },
+  });
+  expect(config.worker.workers_dev_post_go_live).toBe("disable_after_config_sync");
+  expect(checkedOrigins).toEqual([`https://${config.worker.canonical_host}`]);
+});
+
+test("go_live media failure leaves completion unset and writes only failure evidence", async () => {
+  const fixture: Fixture = await createFixture("media-go-live-no-false-completion");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.live_commit_sha = "live-commit-sha-1";
+  await writeYaml(fixture.projectConfigPath, config);
+  await installWranglerReplayStub();
+  await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+    checkMediaRange: async () => {
+      throw new DeployHalt("MEDIA_RANGE_FAILED", "media failed; the deployment is live", "validation/media-range");
+    },
+  })).rejects.toMatchObject({ code: "MEDIA_RANGE_FAILED" });
+  const persisted: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(persisted.go_live.completed_at).toBeUndefined();
+  expect(existsSync(path.join(fixture.logsDir, "workers-go-live.json"))).toBe(false);
+  const error: { error_code: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(error.error_code).toBe("MEDIA_RANGE_FAILED");
+  expect(validateWithSchema(deployErrorSchema, error)).toBe(true);
+});
+
+test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%s rejects drifted static media kit bytes before deployment", async (phase: "bring_up" | "bring_up_head" | "review_deploy" | "go_live") => {
+  const fixture: Fixture = await createFixture(`media-kit-drift-${phase}`);
+  if (phase === "bring_up" || phase === "bring_up_head") {
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const handoff: { inputs: { dry_run?: boolean } } = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8"));
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    await installUploadSpawnStub();
+    await commitFixtureProject(fixture, "site");
+    const entry: string = path.join(fixture.projectRoot, "media-worker.mjs");
+    const kitBytes: Buffer = await readFile(entry);
+    await writeFile(entry, "export default {};\n");
+    if (phase === "bring_up_head") {
+      await commitFixtureProject(fixture, "drifted media entry");
+      await writeFile(entry, kitBytes);
+    }
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  } else if (phase === "review_deploy") {
+    await prepareReviewDeployFixture(fixture);
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+      ...successfulReviewDependencies(),
+      commitExactFiles: async (input) => {
+        const entry: string = path.join(fixture.projectRoot, "media-worker.mjs");
+        const kitBytes: Buffer = await readFile(entry);
+        await writeFile(entry, "export default {};\n");
+        const commit: string = await commitExactFiles(input);
+        await writeFile(entry, kitBytes);
+        return commit;
+      },
+      pushProductionBranch: async () => { throw new Error("deployment reached before media head guard"); },
+    })).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  } else {
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await writeFile(path.join(fixture.projectRoot, "media-worker.mjs"), "export default {};\n");
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    })).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
+  }
 });

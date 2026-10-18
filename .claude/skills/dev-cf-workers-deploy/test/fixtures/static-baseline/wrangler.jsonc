@@ -3,6 +3,32 @@
   "compatibility_date": "2026-06-11",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/*.aac",
+      "/*.AAC",
+      "/*.flac",
+      "/*.FLAC",
+      "/*.m4a",
+      "/*.M4A",
+      "/*.m4v",
+      "/*.M4V",
+      "/*.mov",
+      "/*.MOV",
+      "/*.mp3",
+      "/*.MP3",
+      "/*.mp4",
+      "/*.MP4",
+      "/*.ogg",
+      "/*.OGG",
+      "/*.opus",
+      "/*.OPUS",
+      "/*.wav",
+      "/*.WAV",
+      "/*.webm",
+      "/*.WEBM"
+    ]
+  },
+  "main": "media-worker.mjs"
 }

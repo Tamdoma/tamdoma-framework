@@ -7,6 +7,8 @@
 - `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget placement plus final effective CSP permission on eligible HTML at the requested staging origin. Review stays the plain Lens config; uploads are unavailable while review mode is on, and the workers.dev host accepts uploads outside review for test submissions only — a real lead's files must be saved before go-live turns workers.dev off.
 - `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness. For an upload site it probes an upload POST and link GET on workers.dev before the first DNS mutation and tests a production-issued link after domain attach.
 
+Every `static` deploy renders a media byte-range worker: media files under `public/` (`mp4`, `webm`, `mov`, `m4v`, `mp3`, `aac`, `wav`, `ogg`, `opus`, `flac`, `m4a`) are routed worker-first at any depth and answer HTTP `Range` requests with streamed 206 windows, `416` for unsatisfiable ranges and plain 200 bodies otherwise, so media never buffers server-side. Upload sites fold the media patterns into the upload worker's `run_worker_first`; non-upload sites use `media-worker.mjs`. After a successful source build, `review_deploy`, `bring_up` and `go_live` verify every committed media file serves an exact `bytes=1-` window, halting `MEDIA_RANGE_FAILED` with the deployment left live on mismatch, and `MEDIA_KIT_MISMATCH` when committed kit bytes drift.
+
 The `prep`, `bring_up` and `go_live` claims above describe the default `static` profile; `runtime: emdash` renders no config at prep, audits triggers and deletes previews at bring_up, and can halt with `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, or `WRANGLER_NOT_INSTALLED`.
 
 ## Required Shared Config
@@ -123,6 +125,8 @@ go_live:
 - `GO_LIVE_CSP_MISMATCH`
 - `GO_LIVE_CSP_IDENTITY_MISSING`
 - `HEADERS_STALE`
+- `MEDIA_RANGE_FAILED`
+- `MEDIA_KIT_MISMATCH`
 
 ## Non-Mutation Preview
 

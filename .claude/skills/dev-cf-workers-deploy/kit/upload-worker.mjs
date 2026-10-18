@@ -1,4 +1,5 @@
 import settings from './upload-settings.json';
+import { serveMediaRange } from './media-range.mjs';
 
 const DAY_MS = 86_400_000;
 
@@ -132,6 +133,6 @@ export default {
         ? handleDownload(request, env, pathname.slice(settings.downloadPrefix.length))
         : fail('METHOD', 'Use GET', 405);
     }
-    return env.ASSETS.fetch(request);
+    return serveMediaRange(request, env);
   },
 };
