@@ -145,15 +145,28 @@ describe('sshExec', () => {
     expect(outcome.kind).toBe('timeout');
   });
 
-  test('bypasses retry and captured output for streaming calls', async () => {
+  test('bypasses retry and streams remote output to stderr while keeping it', async () => {
     const harness = scriptedDeps([
-      { stdout: 'ignored', stderr: 'kex_exchange_identification: read: Connection reset by peer', exitCode: 255 }
+      { stdout: 'crawl progress', stderr: 'kex_exchange_identification: read: Connection reset by peer', exitCode: 255 }
     ]);
+    const stderrChunks: string[] = [];
+    const originalWrite = process.stderr.write.bind(process.stderr);
+    process.stderr.write = ((chunk: unknown) => {
+      stderrChunks.push(String(chunk));
+      return true;
+    }) as typeof process.stderr.write;
 
-    const outcome = await sshExec({ ...baseOptions, stream: true }, harness.deps);
+    let outcome;
+    try {
+      outcome = await sshExec({ ...baseOptions, stream: true }, harness.deps);
+    } finally {
+      process.stderr.write = originalWrite;
+    }
 
     expect(harness.spawnCount()).toBe(1);
-    expect(outcome).toEqual({ kind: 'remote-exit', stdout: '', stderr: '', exitCode: 255 });
+    expect(outcome).toEqual({ kind: 'remote-exit', stdout: 'crawl progress', stderr: 'kex_exchange_identification: read: Connection reset by peer', exitCode: 255 });
+    expect(stderrChunks.join('')).toContain('crawl progress');
+    expect(stderrChunks.join('')).toContain('kex_exchange_identification');
   });
 
   test('clears each attempt timer independently', async () => {

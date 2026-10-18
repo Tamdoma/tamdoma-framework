@@ -360,16 +360,13 @@ export const runSeoSpiderCrawl = async (
 
 export const resolveCrawlSiteRoot = (targetUrl: string): string => getSeoSiteArtifactRoot(siteSlugFromUrl(targetUrl));
 
-const defaultResolveRunDir = (runId: string, crawlPath?: string): string => {
-  if (crawlPath !== undefined && crawlPath.trim() !== "") {
-    const resolved = path.resolve(repoRoot(), crawlPath);
-    const workspaceRoot = path.resolve(getSeoWorkspaceArtifactRoot());
-    if (resolved !== workspaceRoot && !resolved.startsWith(`${workspaceRoot}${path.sep}`)) {
-      throw new Error(`Pull result crawl.path escapes the seo workspace root: ${JSON.stringify({ crawlPath, workspaceRoot })}`);
-    }
-    return resolved;
+const defaultResolveRunDir = (crawlPath: string): string => {
+  const resolved = path.resolve(repoRoot(), crawlPath);
+  const workspaceRoot = path.resolve(getSeoWorkspaceArtifactRoot());
+  if (resolved !== workspaceRoot && !resolved.startsWith(`${workspaceRoot}${path.sep}`)) {
+    throw new Error(`Pull result crawl.path escapes the seo workspace root: ${JSON.stringify({ crawlPath, workspaceRoot })}`);
   }
-  return path.join(repoRoot(), "seo", siteSlugFromUrl(runId), "crawls", runId);
+  return resolved;
 };
 
 const resolveArtifacts = async (
@@ -384,17 +381,18 @@ const resolveArtifacts = async (
     configProfile: profile,
     approvedProfiles,
   });
+  const resolve = dependencies.resolveRunDir ?? ((_runId, crawlPath) => defaultResolveRunDir(crawlPath!));
   if (options.crawlRoot !== undefined && options.runId !== undefined) {
     const runId = options.runId;
     return { artifacts: readCrawlArtifacts(options.crawlRoot, bindingFor(runId)), binding: bindingFor(runId) };
   }
   if (options.runId !== undefined) {
     const runId = options.runId;
-    const runDir = (dependencies.resolveRunDir ?? ((id) => defaultResolveRunDir(id, path.join("seo", siteSlugFromUrl(options.targetUrl), "crawls", id))))(runId);
+    const runDir = resolve(runId, path.join("seo", siteSlugFromUrl(options.targetUrl), "crawls", runId));
     return { artifacts: readCrawlArtifacts(runDir, bindingFor(runId)), binding: bindingFor(runId) };
   }
   const ref = await (dependencies.runCrawl ?? ((url, prof) => runSeoSpiderCrawl(url, prof, dependencies.env)))(options.targetUrl, profile);
-  const runDir = (dependencies.resolveRunDir ?? ((id, crawlPath) => defaultResolveRunDir(id, crawlPath)))(ref.runId, ref.crawlPath);
+  const runDir = resolve(ref.runId, ref.crawlPath);
   return { artifacts: readCrawlArtifacts(runDir, bindingFor(ref.runId)), binding: bindingFor(ref.runId) };
 };
 
@@ -412,6 +410,9 @@ export const createRedirectInventory = async (
   const approvedProfiles = loadApprovedProfiles();
   if (approvedProfiles[profile] === undefined) {
     throw new Error(`Refusing seo-spider crawl profile: ${JSON.stringify({ profile, approved: Object.keys(approvedProfiles) })}`);
+  }
+  if (options.crawlRoot !== undefined && options.runId === undefined) {
+    throw new Error(`--crawl-root requires --run-id: it names the local run folder to bind, not a crawl to run: ${JSON.stringify({ crawlRoot: options.crawlRoot })}`);
   }
   const { artifacts } = await resolveArtifacts(options, profile, approvedProfiles, dependencies);
   const report = buildReport(artifacts, options.schemaPath);
