@@ -185,11 +185,6 @@ export async function runInit(cli: InitCli): Promise<string> {
     reservedAccounts.add(fresh.account_id);
     return { site_id: site.site_id, cf_hosting_label: fresh.cf_hosting_label, account_id: fresh.account_id };
   });
-  for (const [accountId, shared] of groupByAccount(hosting)) {
-    if (shared.length < 2) continue;
-    throw new Error('HALT: INIT_HOSTING_ACCOUNT_COLLISION: account ' + accountId + ': '
-      + shared.map((assignment) => assignment.site_id + ' (' + assignment.cf_hosting_label + ')').join(', '));
-  }
   const labeledConfig = structuredClone(config);
   for (const assignment of hosting) {
     const override = labeledConfig.per_site_overrides.find((entry) => entry.site_id === assignment.site_id);
@@ -200,6 +195,22 @@ export async function runInit(cli: InitCli): Promise<string> {
     }
   }
   assertValidSatelliteConfig(labeledConfig, cli.config);
+  const resolvedHosting: HostingAssignment[] = labeledConfig.sites.map((site): HostingAssignment => {
+    const label: string | undefined = labeledConfig.per_site_overrides.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label;
+    if (label === undefined) {
+      throw new Error('HALT: INIT_HOSTING_POOL_EXHAUSTED: ' + site.site_id + ': no cf_hosting_label assigned');
+    }
+    const entry: SatelliteHostingPoolEntry | undefined = pool.find((candidate) => candidate.cf_hosting_label === label);
+    if (entry === undefined) {
+      throw new Error('HALT: INVALID_HOSTING_LABEL: ' + site.site_id + ': ' + label + ' is not in infrastructure.cf_hosting_pool');
+    }
+    return { site_id: site.site_id, cf_hosting_label: label, account_id: entry.account_id };
+  });
+  for (const [accountId, shared] of groupByAccount(resolvedHosting)) {
+    if (shared.length < 2) continue;
+    throw new Error('HALT: INIT_HOSTING_ACCOUNT_COLLISION: account ' + accountId + ': '
+      + shared.map((assignment) => assignment.site_id + ' (' + assignment.cf_hosting_label + ')').join(', '));
+  }
   await writeJsonAtomic(cli.config, labeledConfig);
   configHash = sha256(stableJsonForHash(labeledConfig as never));
 
