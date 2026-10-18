@@ -222,15 +222,14 @@ function entryInventory(section, entry) {
   return { sources, units };
 }
 
-// An entry that carries named copy fields maps them one per prop, so a bare
-// "<source>" ref on a prop targets that prop's own field unit: a blank field
-// stays blank even when a sibling field of the same source has text. Two cases
-// keep the source-wide claim: sources whose units are block-derived expose no
-// copy fields, and structural props (STRUCTURAL_ENTRY_KEYS) never carry a
-// field-<prop> unit at all, so their bare refs resolve through block units.
+// Bare refs target named fields when present, and missing fields in field-only
+// entries stay empty. Props without a named field retain block resolution.
 function propTargetedProps(binding, inventory) {
-  const fieldSources = new Set(inventory.units
+  const fieldIds = new Set(inventory.units
     .filter((unit) => unit.localId.startsWith('field-'))
+    .map((unit) => unit.id));
+  const blockSources = new Set(inventory.units
+    .filter((unit) => !unit.localId.startsWith('field-'))
     .map((unit) => unit.source_ref));
   const props = {};
   for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
@@ -242,8 +241,8 @@ function propTargetedProps(binding, inventory) {
     props[prop] = {
       ref: bound.refs.map((ref) => {
         const { source, frag } = parseRef(ref);
-        if (frag !== null || !fieldSources.has(source) || STRUCTURAL_ENTRY_KEYS.has(prop)) return ref;
-        return source + '#field-' + prop;
+        const fieldId = source + '#field-' + prop;
+        return frag === null && (fieldIds.has(fieldId) || !blockSources.has(source)) ? fieldId : ref;
       })
     };
   }
