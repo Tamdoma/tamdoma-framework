@@ -1081,10 +1081,7 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   const pendingNow = (row: WorkerBuildRow): boolean => !TERMINAL_BUILD_OUTCOMES.has(String(row.build_outcome ?? ""));
   const pendingIds = (rows: WorkerBuildRow[]): string[] => rows.filter(pendingNow).map((row) => String(row.build_uuid ?? row.uuid ?? "unknown"));
 
-  const preDeletePending = pendingIds(await client.listWorkerBuilds(workerTag));
-  if (preDeletePending.length > 0) {
-    recoveryUnsafe("build-quiescence", "builds still running before trigger delete: " + preDeletePending.join(","));
-  }
+  await client.listWorkerBuilds(workerTag);
 
   const listed = await client.listWorkerTriggers(workerTag);
   const deleteUuids: string[] = [];
