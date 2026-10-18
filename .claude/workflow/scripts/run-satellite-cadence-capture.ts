@@ -264,9 +264,6 @@ interface RunState {
   sessions: RoleSession[];
   stage_error?: string;
   attempt?: number;
-  // Workspace phase when update-run started: enterBlueprint rewinds it to
-  // foundation-init, so the pre-run boundary survives for final's assert.
-  boundary_at_update?: string;
 }
 
 function statePath(evidenceDir: string): string {
@@ -1121,13 +1118,13 @@ async function stageFinal(ctx: CaptureCtx, state: RunState): Promise<number> {
   const cadenceOutcome: OutcomeRecord = fs.existsSync(outcomeFile)
     ? (JSON.parse(fs.readFileSync(outcomeFile, 'utf8')) as { outcome: OutcomeRecord }).outcome
     : { kind: 'not_run', detail: 'cadence stage ' + (state.stages.cadence ?? 'not reached') + (state.stage_error === undefined ? '' : ': ' + state.stage_error) };
-  // The boundary the run actually stopped at: the workspace phase when the
-  // update drive reached the gate, else the phase at update-run entry —
-  // enterBlueprint rewinds the pointer to foundation-init before a
-  // NO_UPDATE_TARGET halt, so the live read would understate the stop.
-  const declaredStop = (state.stages['update-run'] === 'completed' && boundary === LOCAL_BOUNDARY)
-    ? boundary
-    : (state.boundary_at_update ?? boundary);
+  if (state.stage_error === undefined) {
+    if (boundary !== LOCAL_BOUNDARY) {
+      state.stage_error = 'final: expected pending ' + LOCAL_BOUNDARY + '; state says ' + boundary;
+    } else if (!fs.existsSync(path.join(ctx.evidenceDir, 'update-plan', 'ledger.after.json'))) {
+      state.stage_error = 'final: missing update-plan/ledger.after.json';
+    }
+  }
   const updateOutcome: OutcomeRecord = state.stages['update-run'] === 'completed'
     ? boundary === LOCAL_BOUNDARY
       ? { kind: 'planned', detail: 'update run reached ' + boundary }
@@ -1146,7 +1143,7 @@ async function stageFinal(ctx: CaptureCtx, state: RunState): Promise<number> {
     engineInvocation: engineInvocation(ctx.consumer.root),
     cadenceOutcome,
     updateOutcome,
-    boundary: declaredStop,
+    boundary,
     sessionsByRole,
     syntheticFiles,
     trapHits: trapHits.length,
@@ -1264,21 +1261,7 @@ async function main(): Promise<void> {
         case 'cadence':
           await stageCadence(ctx);
           break;
-        // update-run runs whatever cadence produced. A refused cadence
-        // leaves no open cycle, and init.ts's designed refusal for exactly
-        // that state is HALT: NO_UPDATE_TARGET (every site live, no open
-        // cycle) — today's honest update outcome, recorded as
-        // no_update_target while the boundary still lands at
-        // network-human-gate.
         case 'update-run':
-          if (state.boundary_at_update === undefined && ctx.networkId !== '') {
-            try {
-              state.boundary_at_update = readWorkspacePhase(consumerPaths(ctx.consumer.root, ctx.networkId)).phase;
-              writeState(evidenceDir, state);
-            } catch {
-              // No workspace state yet: final falls back to the live read.
-            }
-          }
           try {
             await stageUpdateRun(ctx);
           } catch (error) {
@@ -1290,7 +1273,7 @@ async function main(): Promise<void> {
           break;
         case 'final':
           exitCode = await stageFinal(ctx, state);
-          state.stages[stage.name] = 'completed';
+          state.stages[stage.name] = exitCode === 0 ? 'completed' : 'failed';
           writeState(evidenceDir, state);
           process.exitCode = exitCode;
           return;
