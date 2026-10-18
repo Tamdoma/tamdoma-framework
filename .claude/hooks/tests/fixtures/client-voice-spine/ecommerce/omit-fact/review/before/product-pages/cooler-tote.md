@@ -3,37 +3,43 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: "product"
-slug: "cooler-tote"
-route: "/products/cooler-tote/"
+page_type: product
+slug: cooler-tote
+route: /products/cooler-tote/
 ---
 
 <!-- section: product-title -->
 # Cooler Tote
 
-A soft cooler that carries like a duffel and opens flat.
+A soft cooler that carries like a duffel.
 
-It holds a day of chilled food. Ice keeps overnight in a car in summer. It is not a three-day cooler. One tote per order.
+28 litres, with a lid that opens flat so you can reach the bottom without unpacking the whole bag. Ice keeps overnight in a car in summer. It is not a three-day cooler.
 
-USD 148.00. Ships from Bozeman, MT in one parcel.
+USD 148.00. One tote per order. Ships from Bozeman, MT in one parcel.
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Cooler Tote
 
-The base is stiff, so the tote stands when loaded. The liner is welded and leak-proof, and it drains at one corner. The lid opens flat with no lid flop, so you can reach the bottom without unpacking the bag.
+The Cooler Tote has a stiff base, a welded liner and a lid that opens flat. The base lets it stand when loaded. The lid does not flop.
 
-Carry it with the shoulder strap or either of the two grab handles.
+### Welded leak-proof liner
+The liner drains at one corner.
 
-### Storage
+### Rigid base
+It stands when loaded.
 
-> "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
-> Customer question before a weekend trip, Granite Run Supply support email
+### Lid opens flat
+You reach the bottom without unpacking the whole bag.
 
-Store at 4-8 °C. For a trip, ice keeps overnight in a car in summer. Past that, plan on a bigger cooler.
+### Shoulder strap and two grab handles
+Carry it like a duffel.
 
-It is part of [Camp Kitchen](/categories/camp-kitchen/).
+### Can it sit in the car overnight?
+A customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
+
+Store the tote at 4-8 °C. Ice keeps overnight in a car in summer. It is not a three-day cooler.
 
 <!-- section: specifications -->
 ## Specifications
@@ -47,23 +53,14 @@ It is part of [Camp Kitchen](/categories/camp-kitchen/).
 | Sale unit | One tote per order |
 
 <!-- section: cta -->
-## Carry the day's food cold
+## Order the Cooler Tote
 
-USD 148.00, shipped in one parcel from Bozeman, MT.
-
-Add to Cart
+USD 148.00. One tote per order. See the rest of the [Camp Kitchen](/categories/camp-kitchen/) range.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: sale unit "one tote per order" and storage "store at 4-8 °C" stated as the purchase facts give them. The three-day limit is stated as the spec brief gives it. The customer question is quoted word for word from voc/research.md and answered only with spec facts. The line "Past that, plan on a bigger cooler" is a plain pointer with no capacity claim. The spec supplies one internal link (Camp Kitchen), so the page carries one.
-- Open: only one internal link was supplied, below the three-link target. Review widget data and cross-sell are not in the spec.
-
-### Schema Markup Notes
-
-- Product: name, description, brand (Granite Run Supply), sku, image
-- Offer: price 148.00, priceCurrency USD, availability, url
-- AggregateRating: ratingValue, reviewCount (when reviews are available)
-- Breadcrumb: Home > Camp Kitchen > Cooler Tote
+- Decisions: Purchase facts stated in copy: one tote per order, store at 4-8 °C. The VOC question is used verbatim as a customer question and answered only with the record's "ice keeps overnight in a car in summer" line plus the storage fact. The record's bottle and ingredient capacity line is left out (no supplier source), per the spec notes.
+- Open: The records do not say whether the tote itself can sit in a car overnight beyond the ice line. Owner to confirm if a direct answer is wanted. Reviews, cross-sell, FAQ and schema notes are not in the spec sections and are not written. Only one internal link is supplied for this page, so the three-link target is not met.

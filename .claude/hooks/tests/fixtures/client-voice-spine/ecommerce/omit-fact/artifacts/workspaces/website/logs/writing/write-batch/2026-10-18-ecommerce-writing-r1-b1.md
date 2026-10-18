@@ -28,21 +28,23 @@ inventory:
 
 # Write batch log: ecommerce-writing-r1-b1
 
-Four create-mode units written: one category page and three product pages.
+Four units written in create mode: one category page and three product pages.
 
-## Voice and customer words
+## Sources read
 
-- Voice: `/.spec/shared/business/brand/voice.md` (owner approval 2026-10-01, voice description, no exact wording). Approved copy: none, so no line is reused word for word.
-- Customer words: three sourced quotes from `/.spec/shared/business/voc/research.md`, used as recorded. The pouch-count quote is on pantry-pack, the question about overnight storage is on cooler-tote, the two-boxes quote is on camp-kit.
+- Unit specs for camp-kitchen, pantry-pack, cooler-tote and camp-kit.
+- Voice: /.spec/shared/business/brand/voice.md (approval by Priya Raman, 2026-10-01, voice description, no exact wording, no approved copy).
+- Customer words: /.spec/shared/business/voc/research.md (three client quotes).
+- No neutral-draft or no-customer-words approval was needed.
 
-## Purchase facts
+## Notes by unit
 
-- pantry-pack: sale quantity "case of 24 pouches" stated. Storage and bundle entries are not_applicable and not surfaced (the Storage specification row was left out for that reason).
-- cooler-tote: "one tote per order" and "store at 4-8 °C" stated verbatim.
-- camp-kit: "one kit per order" and "frame ships in a second parcel" stated verbatim.
+- camp-kitchen: category hierarchy holds only the current category, so no breadcrumb line is rendered. Product facts come from the spec only.
+- pantry-pack: record conflict kept out of the page (nine-meals count and servings claim). Storage entry is not_applicable, so no storage claim is written. Customer quote used as recorded.
+- cooler-tote: sale quantity and 4-8 °C storage stated in copy. The VOC question is used verbatim and answered only from the spec. The capacity line without a supplier source is left out.
+- camp-kit: split shipment stated in hero, description, specifications and cta. Customer quote used as recorded.
 
-## Findings
+## Gaps
 
-- Each product spec supplies a single internal link (Camp Kitchen), below the three-link target in the product subroutine. No links were invented. The category page carries three.
-- pantry-pack omits any meal count, serving count or trip length, per the spec note.
-- Product reviews, cross-sell and FAQ sections are not in the spec sections, so they were not written. Schema markup notes sit after the metadata delimiter.
+- Product pages carry one internal link each, because the spec supplies one. The three-link target is not met on those pages.
+- Reviews, cross-sell, FAQ, usage and schema sections are not in the spec sections and are not written.

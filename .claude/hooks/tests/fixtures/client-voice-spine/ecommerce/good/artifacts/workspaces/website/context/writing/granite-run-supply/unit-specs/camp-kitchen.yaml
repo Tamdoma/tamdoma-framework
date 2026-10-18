@@ -28,8 +28,6 @@ inputs:
     - "product-guide"
     - "cta"
 
-  content_research: null
-
   internal_links:
     - to_route: "/products/pantry-pack/"
       anchor_text: "Pantry Pack"
@@ -38,14 +36,14 @@ inputs:
     - to_route: "/products/camp-kit/"
       anchor_text: "Camp Kitchen Kit"
 
+  content_research: null
+
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Granite Run Supply sells camp kitchen gear direct to campers: one category, three products."
+    - "Online camp-kitchen gear store selling direct to campers, with no physical retail."
+    - "Three products in this category: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
     - "The store sells the kit the owner actually cooks on at camp, not the widest catalogue."
-    - "Pantry Pack: shelf-stable camp meals, sold as a case of 24 pouches, cooked with boiling water only."
-    - "Cooler Tote: a 28-litre soft cooler that carries like a duffel; ice keeps overnight in a car in summer and it is not a three-day cooler."
-    - "Camp Kitchen Kit: a two-burner stove, nesting cook set for four, folding prep table, utensil roll and dish tub in one order; the frame ships in a second parcel."
     - "Every listing says what ships in the box, down to the sale unit."
     - "If a bundle ships in two parcels, the page says so before checkout."
 

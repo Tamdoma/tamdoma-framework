@@ -11,50 +11,46 @@ route: "/products/pantry-pack/"
 <!-- section: product-title -->
 # Pantry Pack
 
-Camp meals that need boiling water and nothing else.
+Shelf-stable camp meals in one case. Boil water, open a pouch, eat.
 
-Shelf-stable meals, sold as a case of 24 pouches. Boil water, open a pouch, eat.
-
-USD 96.00 per case
+One sale unit is a case of 24 pouches. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
 
 Add to Cart
 
 <!-- section: product-description -->
-## About Pantry Pack
+## About the Pantry Pack
 
-Nothing needs a fridge and nothing needs a pan. The pouches are resealable, with no tins and no glass to pack out.
+The Pantry Pack is built around what actually gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. It cooks with boiling water only, so you need no pan and no fridge.
 
-### What you buy
+The pouches are resealable, with no tins and no glass. Sealed, they stay shelf stable for 18 months.
 
-One sale unit is a case of 24 pouches. Sealed, the pouches are shelf stable for 18 months.
+One customer wrote: "I got exactly what the page said, right down to the pouch count." The count on this page is 24 pouches per case.
 
-### How you cook it
-
-Boiling water only.
-
-> "I got exactly what the page said, right down to the pouch count."
->
-> Customer review
-
-Part of [Camp Kitchen](/categories/camp-kitchen/).
+Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
 
 <!-- section: specifications -->
 ## Specifications
 
 | Attribute | Detail |
 |-----------|--------|
+| Sale unit | Case of 24 pouches |
 | Pouches per case | 24 |
 | Shelf life | 18 months sealed |
 | Weight | 3.1 kg per case |
-| Storage | ambient dry goods |
+| Price | USD 96.00 per case |
+| Shipping | One parcel from Bozeman, MT |
 
 <!-- section: cta -->
-Ready for your next trip? Add to Cart.
+## Add the Pantry Pack to Your Cart
+
+A case of 24 pouches, USD 96.00, in one parcel.
+
+Add to Cart
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: Followed the spec note. No meal count and no day count are stated, because the supplier sale unit is a case of 24 pouches and nothing more. The meal-type list in the SEO description is left out for the same reason. The sale quantity is stated verbatim from the purchase facts. Storage and bundle entries are not_applicable and are not written as claims.
-- Open: The spec carries one internal link, below the template's three. No reviews, cross-sell or FAQ sections because the spec lists none.
+- Decisions: the record's brief opens with "Nine shelf-stable meals" and gives serving and dinner counts. The voice file bars quantity words the supplier spec sheet does not carry, and the spec note says to use the case of 24 pouches. Those counts and the "two people, four days" claim are left out. The storage entry is not_applicable, so no storage claim is made. Bundle fulfilment is not_applicable. "One parcel" comes from the brief's shipping line.
+- Open: the spec carries one internal link (Camp Kitchen). No review widget or schema notes were requested in the spec sections.

@@ -11,6 +11,8 @@ units:
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/pantry-pack.md
+    findings:
+      - "Record brief opens with 'Nine shelf-stable meals' while the sale unit is a case of 24 pouches. Quantity words not on the supplier spec sheet were left out."
   - unit_id: cooler-tote
     result: done
     outputs:
@@ -28,16 +30,22 @@ inventory:
 
 # Write batch log: ecommerce-writing-r1-b1
 
-Four pages written: one category page and three product pages. All four specs had voice sources (`brand/voice.md`) and customer-words research (`voc/research.md`), both read whole.
+Four pages written: one category page and three product pages for Granite Run Supply.
 
-## Notes per unit
+## Reads
 
-- camp-kitchen: sections hero, category-intro, product-guide, cta. Three internal links from the spec. One sourced client review quoted as recorded.
-- pantry-pack: the spec note says the product record's nine-meal and four-day figures are unsupported. Neither appears on the page. Sale quantity "case of 24 pouches" is stated verbatim. Storage and bundle entries are not_applicable and are not stated as claims.
-- cooler-tote: sale quantity "one tote per order" and storage "store at 4-8 °C" are stated verbatim. The ice-overnight limit comes from the spec's category points and should be confirmed against the supplier spec sheet. The customer's pre-purchase question is not quoted because the spec has no answer to it.
-- camp-kit: sale quantity "one kit per order" and bundle fact "frame ships in a second parcel" are stated verbatim. One sourced client review quoted as recorded.
+- Voice: /.spec/shared/business/brand/voice.md (approved by Priya Raman, 2026-10-01, voice description, no approved copy file).
+- Customer words: /.spec/shared/business/voc/research.md (three client-tagged quotes).
+- Unit specs: camp-kitchen, pantry-pack, cooler-tote, camp-kit.
 
-## Open items
+## Decisions
 
-- Product specs carry one internal link each, below the template's three. Only spec links were used.
-- No reviews, cross-sell, FAQ, filter or product grid content was written, because those are not spec sections.
+- Voice bars quantity, capacity and storage claims the supplier spec sheet does not carry. Pantry Pack drops the nine-meal, serving and dinner-count claims. Cooler Tote keeps 28 litres only. Camp Kitchen Kit drops the week-of-cooking and crate-fit lines.
+- Purchase facts surfaced in visible copy: case of 24 pouches (pantry-pack), one tote per order and store at 4-8 °C (cooler-tote), one kit per order and frame ships in a second parcel (camp-kit). not_applicable entries are not surfaced.
+- Quotes used as recorded: the pouch-count review (pantry-pack and category), the split-shipment review (camp-kit), the car-overnight question (cooler-tote).
+- Category H1 is category_name "Camp Kitchen".
+- No approvals were needed: voice sources and customer-words research were both present.
+
+## Open
+
+- Each product spec carries one internal link, so product pages link only to the category page.

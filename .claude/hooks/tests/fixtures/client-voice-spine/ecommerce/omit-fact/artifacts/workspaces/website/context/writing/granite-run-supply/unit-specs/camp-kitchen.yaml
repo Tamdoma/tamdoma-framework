@@ -1,9 +1,9 @@
-unit_id: "camp-kitchen"
-unit_type: "category-page"
+unit_id: camp-kitchen
+unit_type: category-page
 content_origin: authored
-prep_run: "ecommerce-prep-001"
-output_relpath: "category-pages/camp-kitchen.md"
-route: "/categories/camp-kitchen/"
+prep_run: ecommerce-prep-001
+output_relpath: category-pages/camp-kitchen.md
+route: /categories/camp-kitchen/
 
 inputs:
   seo:
@@ -41,24 +41,23 @@ inputs:
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Camp kitchen gear sold direct to campers: shelf-stable food, a soft cooler and a full cooking setup."
-    - "The category holds three products: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
-    - "Pantry Pack: shelf-stable camp meals that cook with boiling water only."
-    - "Cooler Tote: a 28-litre soft cooler that carries like a duffel and opens flat."
-    - "Camp Kitchen Kit: a two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel."
-    - "The owner buys and tests every product the store sells."
-    - "Every listing says what ships in the box, down to the sale unit. A bundle that ships in two parcels says so on its page before checkout."
+    - "Camp kitchen gear sold direct to campers by Granite Run Supply, an online store with no physical retail."
+    - "Three products in this category: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
+    - "Pantry Pack: shelf-stable camp meals sold as a case of 24 pouches. Cooks with boiling water only. USD 96.00 per case."
+    - "Cooler Tote: a soft cooler, 28 litres, that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. USD 148.00."
+    - "Camp Kitchen Kit: a two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel. USD 329.00."
+    - "The store sells the kit the owner cooks on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit."
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "category_hierarchy has one level: IA and catalog-overview.md define no parent category."
-
-status: pending
-reason: null
+  notes: "category_hierarchy holds the current category only: the IA and the catalog overview carry no root or parent above Camp Kitchen. Product facts are copied from the three product records, not invented."
 
 batch:
   batch_id: 1
   sequence: 0
+
+status: pending
+reason: null

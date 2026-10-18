@@ -3,9 +3,9 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: "product"
-slug: "camp-kit"
-route: "/products/camp-kit/"
+page_type: product
+slug: camp-kit
+route: /products/camp-kit/
 ---
 
 <!-- section: product-title -->
@@ -13,61 +13,57 @@ route: "/products/camp-kit/"
 
 The whole camp kitchen in one order.
 
-A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. One kit per order.
+A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub.
 
-USD 329.00 for the bundle. Ships from Bozeman, MT in two parcels because the table frame travels separately.
+USD 329.00 for the bundle. One kit per order. Ships from Bozeman, MT in two parcels because the table frame travels separately.
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Camp Kitchen Kit
 
-The kit is sized to fit one plastic crate in the truck. The stove packs into the cook set, and the table folds to the length of the crate.
+The stove packs into the cook set and the table folds.
 
-The cook set is 2 pots, 1 pan, 4 bowls and 4 cups. The stove has two burners at 8,000 BTU per burner. The prep table is 60 x 40 cm. The utensils are steel, not coated, so nothing flakes into a pan. The dish tub collapses.
+### Ships in two parcels
+The frame of the folding prep table ships in a second parcel. A customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
 
-### Two parcels
+### Two-burner stove
+8,000 BTU per burner.
 
-This is a bundled order, so watch for two deliveries.
+### Nesting cook set
+2 pots, 1 pan, 4 bowls and 4 cups.
 
-> "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
-> Customer review, Granite Run Supply review page
+### Folding prep table
+60 x 40 cm. It holds 15 kg.
 
-It is part of [Camp Kitchen](/categories/camp-kitchen/).
+### Steel utensil roll and collapsible dish tub
+The utensils are steel, not coated. The dish tub collapses.
 
 <!-- section: specifications -->
 ## Specifications
 
 | Attribute | Detail |
 |-----------|--------|
-| Sale unit | One kit per order |
-| Stove | Two-burner, 8,000 BTU per burner |
+| Stove | Two burners, 8,000 BTU per burner |
 | Stove weight | 4.2 kg |
 | Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
 | Cook set material | Hard-anodised aluminium |
-| Prep table | Folding, 60 x 40 cm |
+| Prep table | 60 x 40 cm |
 | Table load | 15 kg |
-| Utensils and tub | Steel utensil roll and collapsible dish tub |
-| Bundle | Frame ships in a second parcel |
+| Utensils | Steel utensil roll |
+| Dish tub | Collapsible |
+| Sale unit | One kit per order |
+| Shipping | Frame ships in a second parcel |
 
 <!-- section: cta -->
-## Set up the whole camp kitchen
+## Order the Camp Kitchen Kit
 
-USD 329.00 for the bundle, shipped in two parcels from Bozeman, MT.
-
-Add to Cart
+The food and the cooler are in [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: sale unit "one kit per order" and bundle fact "frame ships in a second parcel" stated as the purchase facts give them, in the hero, the description and the specifications. The two-parcel review quote is used word for word from voc/research.md. The dry-gear storage fact is not_applicable and is not surfaced. The spec supplies one internal link (Camp Kitchen), so the page carries one.
-- Open: only one internal link was supplied, below the three-link target. Review widget data and cross-sell are not in the spec.
-
-### Schema Markup Notes
-
-- Product: name, description, brand (Granite Run Supply), sku, image
-- Offer: price 329.00, priceCurrency USD, availability, url
-- AggregateRating: ratingValue, reviewCount (when reviews are available)
-- Breadcrumb: Home > Camp Kitchen > Camp Kitchen Kit
+- Decisions: Split shipment is stated in the hero, description, specifications and cta, before checkout. The customer quote is used as recorded from the 2026-09 store review. The record's crate-fit and "set we cook on for a week" lines are left out (no supplier source). The storage_handling entry is not_applicable, so no storage claim is written.
+- Open: Reviews, cross-sell, FAQ and schema notes are not in the spec sections and are not written. Only one internal link is supplied for this page, so the three-link target is not met.

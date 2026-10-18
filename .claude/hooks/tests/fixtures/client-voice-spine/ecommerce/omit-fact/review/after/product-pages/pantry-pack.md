@@ -12,34 +12,31 @@ title: Pantry Pack
 
 Shelf-stable camp meals, sealed and ready for boiling water.
 
-Sold as a case of 24 pouches. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
+One sale unit is a case of 24 pouches. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
 
 Add to Cart
 
 <!-- section: product-description -->
 ## Meals That Cook With Boiling Water
 
-Breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. Nothing needs a fridge and nothing needs a pan.
+Breakfast grain, bean and rice dinners, noodle dinners and trail snacks. Everything in the pack needs boiling water only.
 
 Pouches are resealable, and nothing in the pack is glass or tinned.
 
-> "I got exactly what the page said, right down to the pouch count."
-> Customer review, Granite Run Supply review page
+A customer wrote after a four-day trip: "I got exactly what the page said, right down to the pouch count."
 
 <!-- section: specifications -->
 ## Specifications
 
 - Pouches per case: 24
 - Shelf life: 18 months sealed
-- Cooks with boiling water only
-- Resealable pouches
 - Storage: ambient dry goods
 - Weight: 3.1 kg per case
 
 <!-- section: cta -->
 ## Add the Pantry Pack
 
-Add a cooler tote or the full cooking kit from [Camp Kitchen](/categories/camp-kitchen/).
+Add a cooler or the full cooking kit from [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 

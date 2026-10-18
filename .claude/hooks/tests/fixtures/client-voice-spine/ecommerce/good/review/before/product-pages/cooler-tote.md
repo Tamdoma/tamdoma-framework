@@ -11,28 +11,30 @@ route: "/products/cooler-tote/"
 <!-- section: product-title -->
 # Cooler Tote
 
-A 28-litre soft cooler that carries like a duffel.
+A 28-litre soft cooler that carries like a duffel and opens flat.
 
-It holds a day of chilled food and opens flat. One tote per order.
-
-USD 148.00
+Ice keeps overnight in a car in summer. It is not a three-day cooler. USD 148.00, one tote per order, ships from Bozeman, MT in one parcel.
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Cooler Tote
 
-The liner is welded and leak-proof, and it drains at one corner. A rigid base lets the tote stand when loaded. The lid opens flat, so there is no lid flop. Carry it by the shoulder strap or one of the two grab handles.
+The Cooler Tote has a stiff base, a welded liner and a lid that opens flat. You can reach the bottom without unpacking the whole bag. The liner is leak-proof and drains at one corner.
 
-### How long it keeps ice
+It stands when loaded, and it carries on a shoulder strap or two grab handles.
 
-In a car in summer, ice keeps overnight. This is not a three-day cooler.
+### Can it sit in the car overnight?
 
-### How to store it
+A customer asked us: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Ice keeps overnight in a car in summer. Store the tote at 4-8 °C. It is not a three-day cooler.
 
-Store at 4-8 °C.
+Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
 
-Part of [Camp Kitchen](/categories/camp-kitchen/).
+### Features
+- Welded leak-proof liner, drains at one corner
+- Rigid base so it stands when loaded
+- Lid opens flat, no lid flop
+- Shoulder strap and two grab handles
 
 <!-- section: specifications -->
 ## Specifications
@@ -42,15 +44,22 @@ Part of [Camp Kitchen](/categories/camp-kitchen/).
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
-| Storage | store at 4-8 °C |
+| Storage | Store at 4-8 °C |
+| Sale quantity | One tote per order |
+| Price | USD 148.00 |
+| Shipping | One parcel from Bozeman, MT |
 
 <!-- section: cta -->
-Add the Cooler Tote to your cart before your next trip.
+## Add the Cooler Tote to Your Cart
+
+One tote per order, USD 148.00, in one parcel.
+
+Add to Cart
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: Sale quantity and storage are stated verbatim from the purchase facts. The ice-overnight limit comes from the category points in the spec. The customer question about fridge versus car overnight is not quoted, because the spec gives no answer beyond the 4-8 °C storage fact.
-- Open: Confirm the ice-overnight line against the supplier spec sheet, since the purchase facts do not carry it. The spec carries one internal link, below the template's three. No reviews, cross-sell or FAQ sections because the spec lists none.
+- Decisions: stated all known purchase facts (one tote per order, store at 4-8 °C). Named the limit (not a three-day cooler) per the voice file. Left out the bottle and "four people" capacity claims from the record brief because the voice file bars capacity words the supplier spec sheet does not carry; only 28 litres is used. The customer pre-purchase question is quoted as recorded and answered with record facts only. Bundle fulfilment is not_applicable.
+- Open: the spec carries one internal link (Camp Kitchen). No review widget or schema notes were requested in the spec sections.

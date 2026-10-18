@@ -15,34 +15,31 @@ local_plans:
   - prep/init-manifest
 ---
 
-# Prep log: granite-run-supply (handoff ecommerce-prep-001)
+# Prep log: granite-run-supply (ecommerce)
 
-Route: prep. Scope: ECOMMERCE. Prep run id: `ecommerce-prep-001`.
+Handoff: ecommerce-prep-001. Route: prep.
 
 ## Result
 
-- 4 unit specs written: 1 category-page (`camp-kitchen`), 3 product-page (`pantry-pack`, `cooler-tote`, `camp-kit`). All `status: pending`.
-- `internal-links.yaml` written (6 links, all routes exist in the IA).
-- Manifest initialised with 4 pending units, 1 batch.
-- `batch-lane.ts fit` passed (`batch=1 pages=3 size=63535`). The candidate was published as `_batch-assignments.yaml`. A placeholder candidate (`batches: []`) existed before the run and was replaced.
-- `check-purchase-facts.ts` exited 0 for all three product specs.
-- Output directories created: `core-pages/`, `legal-pages/`, `product-pages/`, `category-pages/`.
+4 unit specs written (1 category-page, 3 product-pages), internal links map, manifest with 4 pending units, and `_batch-assignments.yaml` published after `batch-lane.ts fit` passed (`batch=1 pages=3 size=63591`, exit 0). One batch of 4 units.
 
 ## Voice and customer words
 
-- Step 0: no `brand/approved-copy.md`. `voice_sources` is `[/.spec/shared/business/brand/voice.md]`. No neutral-draft approval needed.
-- Step 0b: `check-voc-research.ts` returned `usable`. `voc.research_path` is `/.spec/shared/business/voc/research.md`; `no_customer_words_approval` is null.
+- Voice sources: `/.spec/shared/business/brand/voice.md` only. No `brand/approved-copy.md` exists. The voice file states "Approved copy: none". No neutral-draft approval needed.
+- Customer words: `check-voc-research.ts` returned `usable`. `voc.research_path` is `/.spec/shared/business/voc/research.md` in every spec and manifest `source_paths`.
+
+## Purchase facts
+
+All three product records carry complete `purchase_facts`. Each product spec holds them verbatim plus `product_record_path`. `check-purchase-facts.ts` exited 0 for pantry-pack, cooler-tote and camp-kit. No `PRODUCT_RECORD_MISSING` or `PURCHASE_FACT_MISSING`.
 
 ## Data gaps
 
-- info, all 4 units: `inputs.content_research` is null. No `content_research_path` was handed off.
-- info, `camp-kitchen`: `category_hierarchy` holds only `["Camp Kitchen"]`. The IA and catalog overview define no root or parent above the category.
-- warning, `pantry-pack`: the record description says "Nine shelf-stable meals ... two people eat well for four days". The supplier-sourced sale unit is a case of 24 pouches, and the voice file bars quantity claims the spec sheet does not carry. `product_description_brief` omits the nine-meal and four-day figures, and `source.notes` tells the writer not to state them. The record owner should reconcile it.
-- Not applicable: Step 2.6c (not local), Step 2.8 (no legal pages), Step 5b (no `facts/local.md`, ecommerce), `team/overview.md` (not required for product or category pages).
+- info camp-kitchen (category-page) inputs.content_research: no content research provided
+- info pantry-pack, cooler-tote, camp-kit (product-page) inputs.content_research: no content research provided
+- No `legal-page`, `team`, `area_facts`, or `privacy_context` applies to this scope and page set.
 
-## Decisions
+## Open
 
-- `purchase_facts` copied verbatim from each record. `product_record_path` is repo-rooted.
-- Display labels come from the IA page names ("Camp Kitchen", "Pantry Pack", "Cooler Tote", "Camp Kitchen Kit"). No slug derivation.
-- Unit order follows the IA inventory. One batch holds all 4 units (4 is under the cap of 8).
-- `internal-links.yaml` omits the local-scope `rules` block.
+- pantry-pack record description says "Nine shelf-stable meals" while the sale unit is a case of 24 pouches. Flagged in the spec `source.notes`. The voice file bars quantity words the supplier spec sheet does not carry.
+- `category_hierarchy` is `["Camp Kitchen"]` (flat catalogue, no root or parent in the IA or catalog overview).
+- Internal links follow the wireframe contracts only: category to each product, each product back to the category. The IA carries no explicit link map.

@@ -1,29 +1,18 @@
-I reviewed all 4 pages and made 13 edits. The structure check (`check-review-edit.ts check`) passes on the final copy. There are no approved-text conflicts: no `approved-copy.md` exists and no page has approved markers.
-
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
+Log: <consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
 
-**Edits made**
+I reviewed all 4 pages and made 18 edits in place. The structure check (`check-review-edit.ts check`) exits 0 after the edits. Nothing on any page carries an approved marker, and `brand/approved-copy.md` does not exist, so there are no approved-text conflicts.
 
-1. **Pantry Pack (6 edits):**
-   - Added the missing sale unit, "case of 24 pouches". The hero also lacked a price and a button, so I added "USD 96.00 per case, one parcel" and "Add to Cart" from the product record.
-   - Removed the meal counts, "sized for two people" and "four-day trip for two". The spec bans meal, serving and trip-length counts.
-   - Removed "a single stove is enough for the whole trip", which no record supports.
-   - Added the pantry review quote word for word from the customer research file. The page had no customer words before.
-   - Changed the weight to "3.1 kg per case" and added "Pouches per case: 24" to the specs.
-   - Changed the link text to "Camp Kitchen" to match the spec.
-2. **Cooler Tote (4 edits):**
-   - Removed "holds a day of chilled food" from the hero and the CTA heading. The owner's voice rules ban capacity claims the supplier spec sheet does not carry, and the sheet only gives 28 litres.
-   - Moved the three-day limit out of the hero so it is stated once, in the Storage section.
-   - Reworded the "It is part of Camp Kitchen" sentence because the Camp Kitchen Kit page uses the same one.
-3. **Camp Kitchen Kit (2 edits):** The "frame ships in a second parcel" fact appeared four times. I cut it from one hero line and from the Two parcels section. It stays in the hero price line, the specs table and the CTA.
-4. **Camp Kitchen category (1 edit):** Cut a hero sentence that repeated the intro.
+1. **Pantry Pack had the worst problems.**
+   - The sale quantity ("case of 24 pouches") was missing. I added it to the hero with the price, the parcel line and the "Add to Cart" button label.
+   - I removed claims no record backs: the meal counts ("two bean and rice dinners"), "a single stove is enough", "sized for two people" and "enough for a four-day trip for two".
+   - I added the customer's pouch-count review word for word as proof.
+   - The spec list now matches the record ("Pouches per case: 24", "3.1 kg per case").
+   - The link text now matches the internal links map ("Camp Kitchen").
+2. **Cooler Tote and Camp Kitchen Kit repeated themselves.** The ice line, the lid line, the two-parcel line, the utensil line, "for four" and the price and sale-unit lines each appeared more than once on a page. I kept each one once. The two-parcel line stays in the hero, before checkout.
+3. **Category page.** "The kit the owner cooks on" is now the owner's own words, "the kit we actually cook on". I removed a line that called a parcel a sale unit and repeated the hero.
 
-**Open items for the writer or client**
-
-1. The pantry page's own Handoff Notes still say it gives no sale quantity. That is now out of date, but I had to leave that text unchanged.
-2. The pantry page frontmatter is missing `created`, `skill`, `status` and `business`. I can't edit frontmatter, so the writer has to fix it.
-3. The pantry product record still says "Nine meals, two people, four days". That conflicts with the 24-pouch sale unit, so the client should correct the record.
-4. The cooler's "store at 4-8 °C" reads oddly next to the answer that it can sit in a car overnight. The client should confirm what it means.
-
-The page edits are in `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/` (`product-pages/` and `category-pages/`). The pre-edit structure record is `2026-10-18-granite-run-supply-content-writing-review.before.json`, next to the log. All paths are under `<consumer>`.
+Open items for the owner, listed in the log:
+- `pantry-pack.md` frontmatter is missing `created`, `skill`, `status` and `business`, and line 8 has a FIXTURE comment. The rules say frontmatter must stay byte-identical, so I left both alone.
+- The Pantry Pack meal count and servings ("nine meals", "two people for four days") don't match the 24-pouch case. The owner needs to confirm before either claim is written.
+- On Cooler Tote, "store at 4-8 °C" reads like a rule for the tote itself, but the page also says ice keeps overnight in a car. The owner should confirm what the storage spec applies to.
