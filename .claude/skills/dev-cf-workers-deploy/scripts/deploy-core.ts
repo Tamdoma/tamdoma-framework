@@ -3872,12 +3872,6 @@ export const runGoLive = async (
     }
     if (!dryRun && projectHasUploads(config)) await probeUpload(`https://${config.worker.canonical_host}`);
     const liveCommitSha = reviewOff.commitSha ?? config.live_commit_sha;
-    config = {
-      ...config,
-      ...(liveCommitSha === undefined ? {} : { live_commit_sha: liveCommitSha, live_commit_at: new Date().toISOString() }),
-      go_live: { ...config.go_live, completed_at: new Date().toISOString() },
-    };
-    await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
     const media = (config.worker.runtime ?? "static") === "emdash"
       ? { status: "not-checked" as const, reason: "emdash_runtime" as const }
       : liveCommitSha === undefined
@@ -3889,6 +3883,12 @@ export const runGoLive = async (
           "validation/media-range",
           fetch,
         );
+    config = {
+      ...config,
+      ...(liveCommitSha === undefined ? {} : { live_commit_sha: liveCommitSha, live_commit_at: new Date().toISOString() }),
+      go_live: { ...config.go_live, completed_at: new Date().toISOString() },
+    };
+    await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
     return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, media, precutoverSnapshotPath, emdashSiteUrl);
   } catch (error) {
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
