@@ -103,6 +103,9 @@ const PRICE_CELL = /(?:\d|[$€£])/;
 
 const HREF_PROP = /href$/i;
 const ACTION_PROP = /^action$/i;
+// Deferred pre-provision intent token: a form action carrying this literal
+// means the delivery endpoint is wired after provisioning, not a URL.
+const PROVIDER_MARKERS = new Set(['formspark']);
 
 // Landing-copy roles: the producer contract
 // (write-draft-landing-copy/kit/landing-page-copy.template.md) names its H1
@@ -895,6 +898,9 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
       emitOnce(unresolvedSeen, 'unresolved-ref', unit.id + ' -> ' + unit.src);
     }
   }
+  const isForm = Object.keys(props).some((name) => ACTION_PROP.test(name) || SUBMIT_PROP.test(name));
+  const submitBound = Object.keys(props).some((name) =>
+    SUBMIT_PROP.test(name) && propBound[name] && !valueBlank(propValues[name]));
   for (const [prop, bound] of Object.entries(propBound)) {
     if (bound.kind !== 'literal') continue;
     const media = MEDIA_PROP.test(prop);
@@ -903,6 +909,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     const always = media || HREF_PROP.test(prop) || ACTION_PROP.test(prop);
     const checkValue = (value) => {
       if (typeof value !== 'string') return;
+      if (ACTION_PROP.test(prop) && isForm && submitBound && PROVIDER_MARKERS.has(value)) return;
       if (!always && !looksLikeRef(value)) return;
       if (media) {
         if (!refValueResolves(value, media, routes, assetExists)) {
@@ -963,7 +970,6 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   // text carries a resolvable href. Form CTA (Props carries an action/submit
   // prop): every such prop must be bound and non-blank, and a literal href
   // value that is not a route is a fake href (unresolved-ref).
-  const isForm = Object.keys(props).some((name) => ACTION_PROP.test(name) || SUBMIT_PROP.test(name));
   const mdLinksOf = (text) => {
     const hrefs = [];
     let match;
@@ -1145,4 +1151,4 @@ function resolvePropValues(binding, inventory, componentProps) {
 // same state- and root-aware read (#276). Re-exported here unchanged.
 const { loadComponentProps } = require('../../../_shared/libraries/component-loader/index.js');
 
-module.exports = { buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
+module.exports = { PROVIDER_MARKERS, buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
