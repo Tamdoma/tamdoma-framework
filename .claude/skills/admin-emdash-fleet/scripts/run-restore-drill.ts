@@ -12,6 +12,7 @@ import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/
 import { assertValidSchema, validateWithSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import { EMDASH_DRILL_BINDINGS, assertEmdashDeployedConfig, renderEmdashDrillConfig } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import { WRANGLER_CONFIG_NAME } from "../../dev-cf-workers-deploy/scripts/libraries/paths";
+import type { EmdashLocationHint } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
 import { createFleetRunner } from "./libraries/fleet-runner";
 import runRecordSchema from "../data/backup-run-record.schema.json";
@@ -50,6 +51,7 @@ export type DrillInput = {
   workersDevSubdomain: string;
   repoSubdirectory?: string;
   runId?: string;
+  location?: EmdashLocationHint;
 };
 
 export type SearchOutcome = {
@@ -75,6 +77,7 @@ export type DrillEvidence = {
   ts: string;
   worker: string;
   run_id: string | null;
+  d1_location: string | null;
   status: "running" | "passed" | "failed";
   resources: DrillResources;
   manifest: {
@@ -279,6 +282,7 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     ts,
     worker: input.worker,
     run_id: input.runId ?? null,
+    d1_location: input.location ?? null,
     status: "running",
     resources: { worktree: null, d1: null, bucket: null, objects: [], kv: null, worker: null },
     manifest: null,
@@ -299,6 +303,9 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
   const createResource = (patch: Partial<DrillResources>): void => record({ resources: { ...evidence.resources, ...patch } });
 
   const steps = async (): Promise<void> => {
+    if (input.location === undefined) {
+      halt("INVALID_CONFIG", "worker.emdash.location is unset, so the drill D1 has no location hint to create with", PHASE, { worker: input.worker });
+    }
     const manifestKey = input.runId === undefined
       ? await newestManifestKey(deps.runner, input.backupBucket, input.worker)
       : `sites/${input.worker}/${input.runId}/manifest.json`;
@@ -336,7 +343,7 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     record({ reorder_check: { reorder: "ok", check: "ok" } });
 
     createResource({ d1: name });
-    await deps.runner.text(["d1", "create", name], PHASE, "EMDASH_RESOURCE_CREATE_FAILED");
+    await deps.runner.text(["d1", "create", name, "--location", input.location], PHASE, "EMDASH_RESOURCE_CREATE_FAILED");
     const d1Id = (await deps.client.listD1Databases()).find((database) => database.name === name)?.uuid
       ?? halt("EMDASH_RESOURCE_CREATE_FAILED", "drill D1 is missing from the account list after create", PHASE, { name });
     await deps.runner.text(["d1", "execute", name, "--remote", "--file", reordered, "--yes"], PHASE, "EMDASH_RESOURCE_CREATE_FAILED");
@@ -482,6 +489,7 @@ const main = async (): Promise<void> => {
       workersDevSubdomain: ctx.account.workers_dev_subdomain,
       repoSubdirectory: ctx.config.worker.repo_subdirectory,
       runId: values["run-id"],
+      location: ctx.config.worker.emdash?.location,
     },
   );
   console.log(
