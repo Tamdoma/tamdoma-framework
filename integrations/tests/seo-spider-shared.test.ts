@@ -330,7 +330,7 @@ describe('seo-spider shared helpers', () => {
     expect(extendedCommand).not.toContain('Pagination:All');
   });
 
-  test('extends the full tier with URL and hreflang without adding conditional tabs', () => {
+  test('extends the full tier with the nine 24.3-verified export tabs', () => {
     const settings = getSeoSpiderSettings(makeContext().settings);
     const command = buildScreamingFrogCommand({
       settings,
@@ -349,9 +349,19 @@ describe('seo-spider shared helpers', () => {
     expect(command).toContain('Structured Data:Validation Errors & Warnings');
     expect(command).toContain('--bulk-export');
     expect(command).toContain('Structured Data:Contains Structured Data');
-    expect(command).not.toContain('Content:All');
-    expect(command).not.toContain('Pagination:All');
-    expect(command).not.toContain('JavaScript:All');
+    for (const selector of [
+      'Content:All',
+      'Images:All',
+      'JavaScript:All',
+      'Pagination:All',
+      'Security:Missing HSTS Header',
+      'Security:Missing X-Content-Type-Options Header',
+      'Security:Missing X-Frame-Options Header',
+      'Security:Missing Content-Security-Policy Header',
+      'Security:Missing Secure Referrer-Policy Header'
+    ]) {
+      expect(command, `full tier must request ${selector}`).toContain(selector);
+    }
     expect(command).not.toContain('PageSpeed:All');
   });
 

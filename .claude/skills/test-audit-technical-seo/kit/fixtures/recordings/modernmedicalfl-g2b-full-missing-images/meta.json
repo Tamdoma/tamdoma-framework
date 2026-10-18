@@ -1,0 +1,23 @@
+{
+  "case": "modernmedicalfl-g2b-full-missing-images",
+  "stage": "01-ingest",
+  "expect_stop": true,
+  "skill": "test-audit-technical-seo",
+  "capture_command": "bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest /var/tmp/akr-1000/6855/9b881459/f3/bundle-missing-images/manifest.json --dest /home/ivan/.akrogon/worktrees/framework/export-ingest/.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/modernmedicalfl-g2b-full-missing-images --expect-stop",
+  "source_revision": "b2eb56ad6ac9edc66c70ea6ce29fc98b26249176",
+  "recorded_at": "2026-10-18T11:57:46.815Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false,
+    "prompt": "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \".temp/modernmedicalfl-g2b-full-missing-images/handoff.json\". Then stop."
+  },
+  "child_pin": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+  },
+  "session_id": "79b73d6e-03ff-4b41-bada-9d18487899f5",
+  "total_cost_usd": null,
+  "wall_seconds": 58
+}

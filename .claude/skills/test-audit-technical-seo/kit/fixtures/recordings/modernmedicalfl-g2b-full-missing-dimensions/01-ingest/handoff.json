@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "modernmedicalfl-g2b-full-missing-dimensions-ingest",
+  "skill": "test-audit-technical-seo",
+  "mode": "direct",
+  "route": "analysis",
+  "objective": "Run the analysis route for the crawl export in .temp/modernmedicalfl-g2b-full-missing-dimensions/staging/manifest.json: ingest the Screaming Frog bundle into findings.json and triage it into remediation-plan.md.",
+  "inputs": {
+    "scope": "analysis",
+    "manifest_path": ".temp/modernmedicalfl-g2b-full-missing-dimensions/staging/manifest.json",
+    "site_slug": "modernmedicalfl-com",
+    "deliverable_dir": ".temp/modernmedicalfl-g2b-full-missing-dimensions/deliverable/",
+    "findings_path": ".temp/modernmedicalfl-g2b-full-missing-dimensions/deliverable/findings.json"
+  },
+  "verified_inputs": [
+    "scope",
+    "manifest_path",
+    "site_slug",
+    "deliverable_dir",
+    "findings_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/modernmedicalfl-g2b-full-missing-dimensions/deliverable/",
+    "log_path": ".temp/modernmedicalfl-g2b-full-missing-dimensions/logs/ingest.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
