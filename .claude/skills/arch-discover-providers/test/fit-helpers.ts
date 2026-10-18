@@ -31,3 +31,18 @@ export async function writeEligibility(
   const bound = await boundFitInput(configPath, outputDir, ledgerPath);
   writeJsonFile(join(outputDir, ELIGIBILITY_FILENAME), buildEligibilityFile(judgments, bound.input, now, bound.networkId));
 }
+
+// writeAllEligible seeds the eligibility artifact every sandbox fresh-plan run
+// needs: every previewed page eligible for the full citation pool. It reads the
+// ledger only to detect update cycles, so call it before or after runInit.
+export async function writeAllEligible(configPath: string, outputDir: string, ledgerPath: string, now: string): Promise<void> {
+  const input = await previewFitInput(configPath, outputDir);
+  const urls = input.citations.map((citation) => citation.url);
+  await writeEligibility(
+    configPath,
+    outputDir,
+    ledgerPath,
+    { pages: input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible: urls })) },
+    now
+  );
+}

@@ -35,6 +35,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { runInit } from '../scripts/init';
 import { runPlan } from '../scripts/network-plan';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
@@ -267,6 +268,9 @@ async function buildNetwork(s: Sandbox): Promise<void> {
   );
   expect(poolCode, 'build-pools exit ' + poolCode + ': ' + poolStderr).toBe(0);
   await runInit({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW });
+  // The fit gate guards fresh plans; seed the eligibility artifact bound to
+  // this staging so the first plan draws the fitted set.
+  await writeAllEligible(s.configPath, join(s.artifactRoot, '00-network'), join(s.controlRoot, 'ledger.json'), NOW);
   await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW });
 }
 

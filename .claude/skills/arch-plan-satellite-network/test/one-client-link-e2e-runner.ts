@@ -335,6 +335,10 @@ async function main(): Promise<void> {
 
   // Stage 1+2: init then network-plan with a frozen timestamp.
   await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+  // Fresh plans run fitted: seed the eligibility artifact bound to the staged
+  // config/pools/citations before the first plan.
+  const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
+  await writeAllEligible(join(CONTROL_ROOT, 'satellite-network-config.json'), join(ARTIFACT_ROOT, '00-network'), join(CONTROL_ROOT, 'ledger.json'), NOW);
   await runPlan({ config: join(CONTROL_ROOT, 'satellite-network-config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
 
   interface LinkPlanPage { slug: string; page_kind: string; client_link?: { url: string; anchor_type: string; anchor_text: string; position: string } }

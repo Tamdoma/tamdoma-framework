@@ -117,7 +117,7 @@ test('fixture root without control config or 00-network fails before a consumer,
 
 test('the research skill declares a finalize route the replay can read', async () => {
   const route = await routeEntries(repoRoot);
-  expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file']);
+  expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file', 'finalize/dilutor-fit']);
 });
 
 test('live research handoff names the declared route; objective comes from its entries', async () => {
