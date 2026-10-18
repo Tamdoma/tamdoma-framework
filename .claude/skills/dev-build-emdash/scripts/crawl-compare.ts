@@ -318,6 +318,10 @@ async function main(): Promise<void> {
       const record = {
         site: origin,
         base: "/",
+        // The crawled tree emits <route>.html files: build.format "file" with
+        // trailingSlash "never", matching the emdash astro config.
+        format: "file",
+        trailing_slash: "never",
         built_root: outDir,
         build_id: buildId,
         built_at: new Date().toISOString(),
