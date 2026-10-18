@@ -95,7 +95,9 @@ export function compositionJson(page: FixturePage): string {
         consumer_id: s.id,
         sources: [s.id],
         component: s.component,
-        props: {},
+        // One claiming ref per bound section: without it the section's writer
+        // fragment units stay unclaimed and Gate 12 reports unbound-unit.
+        props: { [s.id]: { ref: s.id } },
         shown: [],
       };
     }
