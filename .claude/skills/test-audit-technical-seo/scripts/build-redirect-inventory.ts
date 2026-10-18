@@ -3,6 +3,7 @@ import path from "node:path";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 import { getSeoSiteArtifactRoot, siteSlugFromUrl } from "../../../../integrations/seo-spider/shared";
+import { parseCsv } from "./lib/parse-csv";
 
 interface LatestPointer {
   path: string;
@@ -31,6 +32,28 @@ interface Inventory {
   entries: InventoryEntry[];
 }
 
+export interface InventorySummary {
+  raw_rows: number;
+  excluded: {
+    status: Record<string, number>;
+    "media-type": Record<string, number>;
+    hashbang: number;
+  };
+  coalesced_rows: number;
+  emitted_entries: number;
+  hashbang_urls: string[];
+}
+
+export interface InventoryProjection {
+  entries: InventoryEntry[];
+  summary: InventorySummary;
+}
+
+export interface InventoryReport {
+  inventory: Inventory;
+  summary: InventorySummary;
+}
+
 export interface RedirectInventoryDependencies {
   runCrawl: (targetUrl: string) => Promise<void>;
   resolveSiteRoot: (targetUrl: string) => string;
@@ -40,64 +63,8 @@ export interface RedirectInventoryOptions {
   targetUrl: string;
   outputPath: string;
   schemaPath: string;
+  crawlRoot?: string;
 }
-
-interface CsvState {
-  rows: string[][];
-  row: string[];
-  field: string;
-  quoted: boolean;
-}
-
-const consumeQuote = (state: CsvState, content: string, index: number): number => {
-  if (state.quoted && content[index + 1] === '"') {
-    state.field += '"';
-    return index + 1;
-  }
-  state.quoted = !state.quoted;
-  return index;
-};
-
-const finishField = (state: CsvState): void => {
-  state.row.push(state.field);
-  state.field = "";
-};
-
-const finishRow = (state: CsvState): void => {
-  finishField(state);
-  if (state.row.some((value) => value.length > 0)) state.rows.push(state.row);
-  state.row = [];
-};
-
-const isDelimiter = (char: string, quoted: boolean): boolean => !quoted && char === ",";
-const isLineBreak = (char: string, quoted: boolean): boolean => !quoted && ["\n", "\r"].includes(char);
-
-const consumeLineBreak = (state: CsvState, content: string, index: number): number => {
-  finishRow(state);
-  return content[index] === "\r" && content[index + 1] === "\n" ? index + 1 : index;
-};
-
-export const parseCsv = (content: string): string[][] => {
-  const state: CsvState = { rows: [], row: [], field: "", quoted: false };
-  for (let index = 0; index < content.length; index += 1) {
-    const char = content[index];
-    if (char === '"') {
-      index = consumeQuote(state, content, index);
-      continue;
-    }
-    if (isDelimiter(char, state.quoted)) {
-      finishField(state);
-      continue;
-    }
-    if (isLineBreak(char, state.quoted)) {
-      index = consumeLineBreak(state, content, index);
-      continue;
-    }
-    state.field += char;
-  }
-  if (state.field.length > 0 || state.row.length > 0) finishRow(state);
-  return state.rows;
-};
 
 const parseArgs = (argv: string[]): Map<string, string> => {
   const args = new Map<string, string>();
@@ -118,24 +85,163 @@ const requireArg = (args: Map<string, string>, key: string): string => {
 
 const readObject = <T>(filePath: string): T => JSON.parse(fs.readFileSync(filePath, "utf8")) as T;
 
-const normalizedSource = (address: string, origin: string): string => {
-  const url = new URL(address);
-  if (!["http:", "https:"].includes(url.protocol)) throw new Error(`Crawl address is not HTTP(S): ${JSON.stringify({ address })}`);
-  if ([url.username.length > 0, url.password.length > 0, url.hash.length > 0].some(Boolean)) {
-    throw new Error(`Crawl address contains credentials or a fragment: ${JSON.stringify({ address })}`);
+const ELIGIBLE_MEDIA_TYPES: ReadonlySet<string> = new Set(["text/html", "application/pdf"]);
+
+interface CrawlColumns {
+  address: number;
+  status: number;
+  contentType: number;
+  canonical: number;
+}
+
+const resolveColumns = (headings: string[], internalPath: string): CrawlColumns => {
+  const columns: CrawlColumns = {
+    address: headings.indexOf("Address"),
+    status: headings.indexOf("Status Code"),
+    contentType: headings.indexOf("Content Type"),
+    canonical: headings.indexOf("Canonical Link Element 1"),
+  };
+  if (columns.address === -1 || columns.status === -1 || columns.contentType === -1) {
+    throw new Error(`Crawl export lacks required columns: ${JSON.stringify({ internalPath, headings })}`);
   }
-  if (url.origin !== origin) throw new Error(`Crawl address is outside the manifest origin: ${JSON.stringify({ address, origin })}`);
-  return url.pathname.replace(/\/{2,}/g, "/");
+  return columns;
 };
 
-const canonicalUrl = (value: string, fallback: string): string => {
-  const candidate = value.trim() === "" ? fallback : value.trim();
+const crawlAddressUrl = (address: string): URL => {
+  const url = new URL(address);
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error(`Crawl address is not HTTP(S): ${JSON.stringify({ address })}`);
+  return url;
+};
+
+const assertKeptAddress = (url: URL, address: string, origin: string): void => {
+  if ([url.username.length > 0, url.password.length > 0].some(Boolean)) {
+    throw new Error(`Crawl address contains credentials: ${JSON.stringify({ address })}`);
+  }
+  if (url.origin !== origin) throw new Error(`Crawl address is outside the manifest origin: ${JSON.stringify({ address, origin })}`);
+};
+
+const fragmentFree = (url: URL): string => {
+  const copy = new URL(url.href);
+  copy.hash = "";
+  return copy.href;
+};
+
+const canonicalUrl = (candidate: string): string => {
   const url = new URL(candidate);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error(`Canonical URL is not HTTP(S): ${JSON.stringify({ candidate })}`);
-  if ([url.username.length > 0, url.password.length > 0, url.hash.length > 0].some(Boolean)) {
-    throw new Error(`Canonical URL contains credentials or a fragment: ${JSON.stringify({ candidate })}`);
+  if ([url.username.length > 0, url.password.length > 0].some(Boolean)) {
+    throw new Error(`Canonical URL contains credentials: ${JSON.stringify({ candidate })}`);
   }
-  return candidate;
+  url.hash = "";
+  return url.href;
+};
+
+interface KeptRow {
+  address: string;
+  originalUrl: string;
+  pageUrl: string;
+  source: string;
+  canonical: string;
+  hasFragment: boolean;
+}
+
+type RowOutcome =
+  | { kind: "excluded"; group: "status" | "media-type"; key: string }
+  | { kind: "hashbang"; address: string }
+  | { kind: "kept"; row: KeptRow };
+
+const classifyRow = (row: string[], columns: CrawlColumns, origin: string): RowOutcome => {
+  const status = row[columns.status] ?? "";
+  if (status !== "200") return { kind: "excluded", group: "status", key: status };
+  const mediaType = (row[columns.contentType] ?? "").split(";")[0].trim().toLowerCase();
+  if (!ELIGIBLE_MEDIA_TYPES.has(mediaType)) return { kind: "excluded", group: "media-type", key: mediaType };
+  const address = row[columns.address] ?? "";
+  const url = crawlAddressUrl(address);
+  if (url.hash.startsWith("#!")) return { kind: "hashbang", address };
+  assertKeptAddress(url, address, origin);
+  const pageUrl = fragmentFree(url);
+  const canonicalCell = columns.canonical === -1 ? "" : (row[columns.canonical] ?? "").trim();
+  return {
+    kind: "kept",
+    row: {
+      address,
+      originalUrl: url.href,
+      pageUrl,
+      source: url.pathname,
+      canonical: canonicalUrl(canonicalCell === "" ? pageUrl : canonicalCell),
+      hasFragment: url.hash.length > 0,
+    },
+  };
+};
+
+const increment = (counts: Record<string, number>, key: string): void => {
+  counts[key] = (counts[key] ?? 0) + 1;
+};
+
+const groupKeptRows = (rows: KeptRow[]): Map<string, KeptRow[]> => {
+  const groups = new Map<string, KeptRow[]>();
+  for (const row of rows) {
+    const group = groups.get(row.source);
+    if (group === undefined) groups.set(row.source, [row]);
+    else group.push(row);
+  }
+  return groups;
+};
+
+const coalesceRows = (source: string, rows: KeptRow[]): InventoryEntry => {
+  const urls = rows.map((row) => row.address);
+  const pageUrls = new Set(rows.map((row) => row.pageUrl));
+  if (pageUrls.size > 1) throw new Error(`Crawl export contains distinct query variants for one path: ${JSON.stringify({ path: source, urls })}`);
+  const canonicals = new Set(rows.map((row) => row.canonical));
+  if (canonicals.size > 1) throw new Error(`Crawl export rows disagree on canonical for one path: ${JSON.stringify({ path: source, urls })}`);
+  const chosen = rows.find((row) => !row.hasFragment) ?? rows[0];
+  return {
+    original_url: chosen.originalUrl,
+    source,
+    normalized_path: source,
+    status: 200,
+    final_status: 200,
+    final_canonical_url: chosen.canonical,
+  };
+};
+
+export const projectInventory = (internalPath: string, origin: string): InventoryProjection => {
+  const rows = parseCsv(fs.readFileSync(internalPath, "utf8"));
+  const columns = resolveColumns(rows[0] ?? [], internalPath);
+  const dataRows = rows.slice(1);
+  const keptRows: KeptRow[] = [];
+  const statusCounts: Record<string, number> = {};
+  const mediaTypeCounts: Record<string, number> = {};
+  const hashbangUrls: string[] = [];
+  for (const row of dataRows) {
+    const outcome = classifyRow(row, columns, origin);
+    if (outcome.kind === "kept") keptRows.push(outcome.row);
+    else if (outcome.kind === "hashbang") hashbangUrls.push(outcome.address);
+    else increment(outcome.group === "status" ? statusCounts : mediaTypeCounts, outcome.key);
+  }
+  const groups = groupKeptRows(keptRows);
+  const entries = [...groups.entries()]
+    .map(([source, group]) => coalesceRows(source, group))
+    .sort((left, right) => left.source.localeCompare(right.source));
+  return {
+    entries,
+    summary: {
+      raw_rows: dataRows.length,
+      excluded: { status: statusCounts, "media-type": mediaTypeCounts, hashbang: hashbangUrls.length },
+      coalesced_rows: keptRows.length - groups.size,
+      emitted_entries: entries.length,
+      hashbang_urls: hashbangUrls,
+    },
+  };
+};
+
+const validateInventory = (inventory: Inventory, schemaPath: string): Inventory => {
+  const schema = readObject<Record<string, object>>(schemaPath);
+  const ajv = new Ajv({ allErrors: true, strict: true });
+  addFormats(ajv);
+  const validate = ajv.compile(schema);
+  if (!validate(inventory)) throw new Error(`Inventory schema validation failed: ${JSON.stringify({ schemaPath, errors: validate.errors })}`);
+  return inventory;
 };
 
 interface CrawlArtifacts {
@@ -173,72 +279,30 @@ const resolveInternalExport = (crawlRoot: string, manifest: CrawlManifest): stri
   return internalPath;
 };
 
-const resolveCrawlArtifacts = (siteRoot: string): CrawlArtifacts => {
-  const crawlRoot = resolveLatestCrawlRoot(siteRoot);
+const readCrawlArtifacts = (crawlRoot: string): CrawlArtifacts => {
   const manifest = readCrawlManifest(crawlRoot);
   return { manifest, internalPath: resolveInternalExport(crawlRoot, manifest) };
 };
 
-interface CrawlColumns {
-  address: number;
-  status: number;
-  canonical: number;
-}
+const resolveCrawlArtifacts = (siteRoot: string): CrawlArtifacts => readCrawlArtifacts(resolveLatestCrawlRoot(siteRoot));
 
-const resolveColumns = (headings: string[], internalPath: string): CrawlColumns => {
-  const columns = {
-    address: headings.indexOf("Address"),
-    status: headings.indexOf("Status Code"),
-    canonical: headings.indexOf("Canonical Link Element 1"),
-  };
-  if (columns.address === -1 || columns.status === -1) {
-    throw new Error(`Crawl export lacks Address or Status Code columns: ${JSON.stringify({ internalPath, headings })}`);
-  }
-  return columns;
-};
-
-const projectInventoryEntries = (internalPath: string, origin: string): InventoryEntry[] => {
-  const rows = parseCsv(fs.readFileSync(internalPath, "utf8"));
-  const columns = resolveColumns(rows[0] ?? [], internalPath);
-  const entries = rows.slice(1)
-    .filter((row) => Number(row[columns.status]) === 200)
-    .map((row): InventoryEntry => {
-      const originalUrl = row[columns.address];
-      const source = normalizedSource(originalUrl, origin);
-      return {
-        original_url: originalUrl,
-        source,
-        normalized_path: source,
-        status: 200,
-        final_status: 200,
-        final_canonical_url: canonicalUrl(columns.canonical === -1 ? "" : row[columns.canonical], originalUrl),
-      };
-    })
-    .sort((left, right) => left.source.localeCompare(right.source));
-  const uniqueSources = new Set(entries.map((entry) => entry.source));
-  if (uniqueSources.size !== entries.length) throw new Error(`Crawl export contains duplicate normalized 200 sources: ${JSON.stringify({ internalPath })}`);
-  return entries;
-};
-
-const validateInventory = (inventory: Inventory, schemaPath: string): Inventory => {
-  const schema = readObject<Record<string, object>>(schemaPath);
-  const ajv = new Ajv({ allErrors: true, strict: true });
-  addFormats(ajv);
-  const validate = ajv.compile(schema);
-  if (!validate(inventory)) throw new Error(`Inventory schema validation failed: ${JSON.stringify({ schemaPath, errors: validate.errors })}`);
-  return inventory;
-};
-
-export const buildInventory = (siteRoot: string, schemaPath: string): Inventory => {
-  const { manifest, internalPath } = resolveCrawlArtifacts(siteRoot);
-  const origin = new URL(manifest.site).origin;
-  return validateInventory({
+const buildReport = (artifacts: CrawlArtifacts, schemaPath: string): InventoryReport => {
+  const origin = new URL(artifacts.manifest.site).origin;
+  const projection = projectInventory(artifacts.internalPath, origin);
+  const inventory = validateInventory({
     version: "1.0.0",
     origin,
-    crawl_timestamp: manifest.crawl_end,
-    entries: projectInventoryEntries(internalPath, origin),
+    crawl_timestamp: artifacts.manifest.crawl_end,
+    entries: projection.entries,
   }, schemaPath);
+  return { inventory, summary: projection.summary };
 };
+
+export const buildInventoryReport = (siteRoot: string, schemaPath: string): InventoryReport =>
+  buildReport(resolveCrawlArtifacts(siteRoot), schemaPath);
+
+export const buildInventory = (siteRoot: string, schemaPath: string): Inventory =>
+  buildInventoryReport(siteRoot, schemaPath).inventory;
 
 const runSeoSpiderCrawl = async (targetUrl: string): Promise<void> => {
   const command = ["bun", "run", "integration", "seo-spider", "pull", "--url", targetUrl];
@@ -264,24 +328,33 @@ const defaultDependencies: RedirectInventoryDependencies = {
   resolveSiteRoot: resolveCrawlSiteRoot,
 };
 
+const resolveArtifacts = async (
+  options: RedirectInventoryOptions,
+  dependencies: RedirectInventoryDependencies,
+): Promise<CrawlArtifacts> => {
+  if (options.crawlRoot !== undefined) return readCrawlArtifacts(options.crawlRoot);
+  await dependencies.runCrawl(options.targetUrl);
+  return resolveCrawlArtifacts(dependencies.resolveSiteRoot(options.targetUrl));
+};
+
 export const createRedirectInventory = async (
   options: RedirectInventoryOptions,
   dependencies: RedirectInventoryDependencies = defaultDependencies,
-): Promise<Inventory> => {
-  await dependencies.runCrawl(options.targetUrl);
-  const inventory = buildInventory(dependencies.resolveSiteRoot(options.targetUrl), options.schemaPath);
+): Promise<InventoryReport> => {
+  const report = buildReport(await resolveArtifacts(options, dependencies), options.schemaPath);
   fs.mkdirSync(path.dirname(options.outputPath), { recursive: true });
-  fs.writeFileSync(options.outputPath, `${JSON.stringify(inventory, null, 2)}\n`, "utf8");
-  return inventory;
+  fs.writeFileSync(options.outputPath, `${JSON.stringify(report.inventory, null, 2)}\n`, "utf8");
+  return report;
 };
 
 if (import.meta.main) {
   const args = parseArgs(Bun.argv.slice(2));
   const outputPath = requireArg(args, "output");
-  const inventory = await createRedirectInventory({
+  const report = await createRedirectInventory({
     targetUrl: requireArg(args, "target-url"),
     outputPath,
     schemaPath: path.resolve(import.meta.dir, "../schemas/existing-url-inventory.schema.json"),
+    crawlRoot: args.get("crawl-root"),
   });
-  console.log(JSON.stringify({ outputPath, entries: inventory.entries.length }));
+  console.log(JSON.stringify({ outputPath, summary: report.summary }));
 }
