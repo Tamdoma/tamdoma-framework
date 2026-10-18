@@ -26,3 +26,14 @@ deleting the DONE log alone leaves stale `artifact_revision` entries
 that fail `unfinishedUnits` coverage after the worker redelivers. A
 louder refusal (the dispatch log names the recorded hash paths) or an
 attempt-id suffix on redispatch are the durable stops.
+
+2026-10-18 second case, same store: a sibling batch worker's shared-file
+rewrite invalidated records across handoffs. On resume, the re-dispatched
+b9 worker rewrote site-4's 04-content/evidence files as part of its unit
+assembly; that drifted the recorded artifact_revision for 22 complete
+units owned by b11/b12/b13, which then failed coverage — but their DONE
+logs still sat at log_path, so the pending filter skipped their
+handoffs and the units could never be re-dispatched. A resume must
+therefore prune every stale record store-wide (not only the pending
+handoff's own records) and delete the DONE log of any handoff that owns
+a dropped unit, or the log-collision gate keeps them undispatchable.
