@@ -535,7 +535,10 @@ test("pre-gate: a valid receipt naming a missing package halts before openGate",
   const client = stubClientFor(fixture, calls);
   const fetchImpl = stubFetchFor(fixture, calls);
   const deps = stubDepsFor(fixture, calls, client, fetchImpl);
-  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  const error = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps).then(
+    () => { throw new Error("expected IMPORT_FAILED"); },
+    (reason) => reason as CodedError,
+  );
   expect(error.code).toBe("IMPORT_FAILED");
   expect(error.message).toContain("package not found");
   expect(calls.order).toEqual(["runEmdashPreflight", "runPrep"]);

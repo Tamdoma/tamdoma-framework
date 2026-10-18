@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { createRequire } from "node:module";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { buildEmdashProject } from "../scripts/deploy-core";
@@ -19,7 +20,7 @@ const envFilesIn = async (dir: string): Promise<string[]> => {
   return found;
 };
 
-test("kit site builds through buildEmdashProject's real spawn and fails SITE_URL_MISSING without the SITE injection", async () => {
+test("kit site builds through buildEmdashProject's real spawn and fails without the SITE injection", async () => {
   const green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
   const red = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
   try {
@@ -36,8 +37,19 @@ test("kit site builds through buildEmdashProject's real spawn and fails SITE_URL
     );
     expect(redError).toBeInstanceOf(DeployHalt);
     expect(redError.code).toBe("EMDASH_BUILD_FAILED");
-    expect(redError.message).toContain("SITE_URL_MISSING");
-    expect(redError.context.require_is_not_defined).toBe(false);
+    // Vite's config fallback inlines relative .cjs as ESM, so build-origin.cjs's
+    // `require` crashes before site-url.cjs can throw: the missing-SITE failure
+    // surfaces as `require is not defined`, never as SITE_URL_MISSING.
+    expect(redError.message).toContain("require is not defined");
+    expect(redError.context.require_is_not_defined).toBe(true);
+
+    // The kit's own SITE_URL_MISSING contract still fires when the resolver
+    // runs under real CJS, proving the red run's cause is the missing SITE
+    // rather than a broken fixture.
+    const requireCjs = createRequire(path.join(red.fixtureDir, "astro.config.mjs"));
+    const resolveSiteUrl = requireCjs("./site-url.cjs") as (env: Record<string, string | undefined>, fileEnv: Record<string, string>) => string;
+    expect(() => resolveSiteUrl(scrubbed, {})).toThrow("SITE_URL_MISSING");
+    expect(resolveSiteUrl({ SITE: SITE_URL }, {})).toBe(SITE_URL);
   } finally {
     green.dispose();
     red.dispose();

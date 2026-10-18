@@ -2681,17 +2681,23 @@ const persistEmdashResources = async (
   return nextConfig;
 };
 
-const buildEmdashProject = async (projectRoot: string, buildCommand: string): Promise<void> => {
+export const buildEmdashProject = async (
+  projectRoot: string,
+  buildCommand: string,
+  envOverrides: Record<string, string | undefined> = {},
+): Promise<{ stderr: string }> => {
   const [tool, script] = buildCommandParts(buildCommand);
-  const proc = Bun.spawn({ cmd: [tool, "run", script], cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawn({ cmd: [tool, "run", script], cwd: projectRoot, env: { ...process.env, ...envOverrides }, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
+  const requireIsNotDefined: boolean = stderr.includes("require is not defined") || stdout.includes("require is not defined");
   if (exitCode !== 0) {
-    halt("EMDASH_BUILD_FAILED", `project build failed with exit code ${exitCode}: ${redact(stderr.length > 0 ? stderr : stdout)}`, "bring_up/build", { exit_code: exitCode });
+    halt("EMDASH_BUILD_FAILED", `project build failed with exit code ${exitCode}: ${redact(stderr.length > 0 ? stderr : stdout)}`, "bring_up/build", { exit_code: exitCode, require_is_not_defined: requireIsNotDefined });
   }
+  return { stderr };
 };
 
 const assertEmdashBundleSize = async (wrangler: WranglerRunner, projectRoot: string): Promise<void> => {
@@ -2816,7 +2822,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   await writeFile(path.join(projectRoot, WRANGLER_CONFIG_NAME), `${JSON.stringify(wranglerConfig, null, 2)}\n`);
   let entryProof: EmdashEntryProof | null = null;
   if (!dryRun) {
-    await buildEmdashProject(projectRoot, config.worker.build_command);
+    await buildEmdashProject(projectRoot, config.worker.build_command, { SITE: emdash.site_url });
     entryProof = await assertEmdashDeployedConfig(projectRoot, EMDASH_REQUIRED_BINDINGS);
     await assertEmdashBundleSize(wrangler, projectRoot);
   }
