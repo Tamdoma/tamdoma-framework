@@ -733,22 +733,25 @@ testAsync("pull result binds the inventory to its own run while remote progress 
     assert(pull.status === 0, `pull should exit 0, got ${String(pull.status)} stderr ${pull.stderr}`);
     assert(pull.stderr.includes("remote stdout progress") && pull.stderr.includes("remote stderr progress"), `remote progress on both remote streams should reach the parent stderr, got ${JSON.stringify(pull.stderr)}`);
     const result = JSON.parse(pull.stdout) as { crawl?: { runId?: string; path?: string } };
-    assert(typeof result.crawl?.runId === "string" && result.crawl.runId.length > 0, `pull stdout should parse as one result with crawl.runId, got ${pull.stdout}`);
-    assert(result.crawl.path === `seo/run-binding-ref-test/crawls/${result.crawl.runId}`, `crawl.path should name the bound run, got ${result.crawl.path}`);
+    const crawl = result.crawl;
+    assert(typeof crawl?.runId === "string" && crawl.runId.length > 0, `pull stdout should parse as one result with crawl.runId, got ${pull.stdout}`);
+    assert(crawl.path === `seo/run-binding-ref-test/crawls/${crawl.runId}`, `crawl.path should name the bound run, got ${crawl.path}`);
     const decoded = fs.readFileSync(sshLog, "utf8").trim().split("\n").map((line) => {
       const encoded = line.match(/-EncodedCommand\s+(\S+)/);
       return encoded ? Buffer.from(encoded[1], "base64").toString("utf16le") : line;
     });
     assert(decoded.some((line) => line.includes("--config") && line.includes("technical-audit-v1.seospiderconfig")), `the remote crawl should run under technical-audit-v1, got ${JSON.stringify(decoded)}`);
-    const boundManifest = JSON.parse(fs.readFileSync(path.join(siteRoot, "crawls", result.crawl.runId, "manifest.json"), "utf8")) as { crawl_end: string; run_id: string };
-    assert(boundManifest.run_id === result.crawl.runId && boundManifest.crawl_end === "2026-10-19T00-05-00Z", "the bound run manifest should carry the recorded crawl_end");
+    const boundRunId = crawl.runId;
+    const boundCrawlPath = crawl.path!;
+    const boundManifest = JSON.parse(fs.readFileSync(path.join(siteRoot, "crawls", boundRunId, "manifest.json"), "utf8")) as { crawl_end: string; run_id: string };
+    assert(boundManifest.run_id === boundRunId && boundManifest.crawl_end === "2026-10-19T00-05-00Z", "the bound run manifest should carry the recorded crawl_end");
     const outputPath = path.join(root, "out", "inventory.json");
     const report = await createRedirectInventory({ targetUrl: TEST_ORIGIN, outputPath, schemaPath: inventorySchema }, {
       runCrawl: async (targetUrl, profile) => {
         const decoyDir = path.join(siteRoot, "crawls", "decoy-run");
         writeRun(decoyDir, minimalCsvFor(TEST_ORIGIN), TEST_ORIGIN, { runId: "decoy-run", crawlEnd: "1999-01-01T00-00-00Z" });
         writeJson(path.join(siteRoot, "latest.json"), { path: "crawls/decoy-run", timestamp: "1999-01-01T00-00-00Z" });
-        return { runId: result.crawl.runId!, crawlPath: result.crawl.path! };
+        return { runId: boundRunId, crawlPath: boundCrawlPath };
       },
     });
     assert(report.inventory.crawl_timestamp === "2026-10-19T00-05-00Z", `inventory should read the run pull returned, not the latest.json decoy; got ${report.inventory.crawl_timestamp}`);
@@ -862,10 +865,10 @@ const writeBunStub = (root: string): string => {
     "#!/bin/sh\n" +
       "echo 'stub pull progress: crawling' >&2\n" +
       "case \"$BUN_STUB_MODE\" in\n" +
-      "  not-json) echo 'this is not json at all' ;\n" +
-      "  no-runid) echo '{\"ok\":true,\"crawl\":{\"path\":\"seo/x/crawls/y\"}}' ;\n" +
-      "  no-path) echo '{\"ok\":true,\"crawl\":{\"runId\":\"y\"}}' ;\n" +
-      "  fail) echo 'partial output on stdout'; exit 3 ;\n" +
+      "  not-json) echo 'this is not json at all' ;;\n" +
+      "  no-runid) echo '{\"ok\":true,\"crawl\":{\"path\":\"seo/x/crawls/y\"}}' ;;\n" +
+      "  no-path) echo '{\"ok\":true,\"crawl\":{\"runId\":\"y\"}}' ;;\n" +
+      "  fail) echo 'partial output on stdout'; exit 3 ;;\n" +
       "esac\n",
     { encoding: "utf8", mode: 0o755 },
   );
