@@ -471,6 +471,27 @@ test("a setup route that answers non-inert keeps the gate open", async () => {
   expect(stub.order).not.toContain("closeGate");
 });
 
+test("recovery refuses a live guarded route after the deploy config URL is edited", async () => {
+  const fixture: RecoveryFixture = await setupRecoveryFixture();
+  await writeOpenRecord(fixture);
+  await writeLaunchJson(fixture, { version: 1 });
+  const config: string = await readFile(fixture.deployConfigPath, "utf8");
+  await writeFile(fixture.deployConfigPath, config.replace(BASE_URL, "https://other.sub.invalid.workers.dev"));
+  const stub: RecoveryStub = newRecoveryStub({
+    routeAnswers: { "GET /_emdash/api/setup/status": { status: 200, inert: false } },
+  });
+  const { deps, wasClosed }: ReturnType<typeof recoveryDeps> = recoveryDeps(stub);
+  const error: CodedError = await captureCoded(() => recoverGateClose(
+    { evidenceDir: fixture.evidenceDir, recordPath: fixture.recordPath, deployConfigPath: fixture.deployConfigPath, projectRoot: fixture.projectRoot },
+    deps,
+  ));
+  expect(error.code).toBe("LAUNCH_RECOVERY_UNSAFE");
+  expect(wasClosed()).toBe(false);
+  expect(stub.fetches.every((call) => call.url.startsWith(BASE_URL + "/"))).toBe(true);
+  const record: GateRecord = JSON.parse(await readFile(fixture.recordPath, "utf8")) as GateRecord;
+  expect(record.closed_at).toBeNull();
+});
+
 test("recovery deletes every listed trigger, not only the recorded one", async () => {
   const fixture = await setupRecoveryFixture();
   await writeOpenRecord(fixture);
