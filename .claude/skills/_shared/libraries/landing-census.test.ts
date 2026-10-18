@@ -37,14 +37,14 @@ test("happy deliverable returns base page, legal pages and ordered sections", ()
   ]);
   expect(census.variantPages).toEqual([]);
   expect(census.sections).toEqual([
-    "Hero",
+    "Hero (page title",
     "Problem",
     "Solution",
     "Benefits",
     "Mechanism",
-    "Social proof",
+    "Proof",
     "Form (CTA)",
-    "FAQ",
+    "FAQ (objections)",
     "Final CTA",
   ]);
 });
