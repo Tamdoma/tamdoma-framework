@@ -121,6 +121,28 @@ async function main(): Promise<number> {
 		`${JSON.stringify({ bun: [Bun.version] }, null, 2)}\n`,
 	);
 
+	// Closure files must be committable: an ignore rule masking a frozen file
+	// drops it from every clone while the closure hash still lists it, so the
+	// bundle crashes resolving assets/.claude/... after its chdir. Check
+	// tracked status (or addability) through git check-ignore.
+	const ignored = spawnSync(
+		"git",
+		["check-ignore", ...Object.keys(closure).map((rel) => path.join("renderers", RENDERER_VERSION, rel))],
+		{ encoding: "utf8", cwd: SKILL_DIR },
+	);
+	if (ignored.status !== 0 && ignored.status !== 1) {
+		console.error(
+			`HALT: FREEZE_IGNORED_FILES: git check-ignore failed: ${ignored.stderr.trim() || ignored.error}`,
+		);
+		return 1;
+	}
+	if (ignored.status === 0 && ignored.stdout.trim() !== "") {
+		console.error(
+			`HALT: FREEZE_IGNORED_FILES: gitignore masks frozen files; git add -f them or fix the rule:\n${ignored.stdout.trim()}`,
+		);
+		return 1;
+	}
+
 	if (!existsSync(expectationsPath)) {
 		const rec = spawnSync(
 			"bun",
