@@ -2306,7 +2306,7 @@ function phaseLogResult(bc: BlueprintConsumer, contains: string): string | null 
 // Gate rows from a finalize log's post-build-gate table: rows reading FAIL.
 // Returns the failing gate names; empty when no FAIL rows; null when the
 // log or its table is absent.
-function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): string[] | null {
+export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): string[] | null {
   const dir = consumerPath(bc, '/.spec/development/logs/dev-build-astro');
   if (!fs.existsSync(dir)) return null;
   const file = fs.readdirSync(dir).find((f) => f.endsWith(caseName + '-finalize.md'));

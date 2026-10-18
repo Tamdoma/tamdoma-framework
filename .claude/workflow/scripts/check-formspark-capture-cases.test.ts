@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { expect, test } from 'bun:test';
 import * as runner from './run-formspark-build-wiring-proof';
 import * as fixture from './lib/blueprint-fixture';
+import type { BlueprintConsumer } from './lib/blueprint-run';
 import {
   classifyCallLog,
   checkCallExpectation,
@@ -20,6 +21,43 @@ import {
 } from './run-formspark-build-wiring-proof';
 
 const SHIM = path.resolve(import.meta.dir, 'lib/fetch-call-log-shim.ts');
+
+function testConsumer(root: string): BlueprintConsumer {
+  return {
+    consumer: { root, revision: 'capture-regression', env: {}, dispose(): void {} },
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
+    phases: [],
+  };
+}
+
+test('finalize gate evidence rejects the real three-column failure table and missing evidence', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gates-'));
+  const bc: BlueprintConsumer = testConsumer(root);
+  const logDir: string = path.join(root, '.spec/development/logs/dev-build-astro');
+  const log: string = path.join(logDir, '2026-10-18-real-site-first-form-status-finalize.md');
+  try {
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.writeFileSync(log, [
+      '---', 'result: FAILED', '---',
+      '| gate | exit | result |', '|---|---|---|',
+      '| architecture-compliance | 1 | FAIL: Check 16 composition parity, 7 violations |',
+      '| h1-meta-content | 1 | FAIL: `META_H1_EMPTY:/about.html` |',
+      '| default-404 | 0 | PASS |',
+    ].join('\n'));
+    const failures: string[] | null = runner.finalizeGateFailures(bc, 'real-site-first-form-status');
+    expect(failures).toContain('architecture-compliance: FAIL: Check 16 composition parity, 7 violations');
+    expect(failures).toContain('h1-meta-content: FAIL: `META_H1_EMPTY:/about.html`');
+    fs.writeFileSync(log, '---\nresult: done\n---\n| gate | exit | result |\n|---|---|---|\n| default-404 | 0 | PASS |\n');
+    expect(runner.finalizeGateFailures(bc, 'real-site-first-form-status')).toEqual([]);
+    fs.writeFileSync(log, '---\nresult: done\n---\n');
+    expect(runner.finalizeGateFailures(bc, 'real-site-first-form-status')).not.toEqual([]);
+    fs.rmSync(log);
+    expect(runner.finalizeGateFailures(bc, 'real-site-first-form-status')).not.toEqual([]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Case registration — the three new --case names resolve under the real prefix.
