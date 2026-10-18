@@ -255,7 +255,7 @@ function writeComposition(compDir: string, body: string, link: string): string {
           consumer_id: 'hero',
           sources: ['hero'],
           component: 'comp-section-content',
-          props: { body: { literal: body }, link: { literal: link } },
+          props: { body: { ref: 'hero' }, link: { literal: link } },
           shown: ['body'],
         },
       },
