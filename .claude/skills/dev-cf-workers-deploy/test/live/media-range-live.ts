@@ -63,8 +63,26 @@ const wrangler = (args: string[]): { code: number; out: string } => {
   return { code: result.status ?? -1, out: redact(`${result.stdout}\n${result.stderr}`) };
 };
 
+// External fetches retry transient socket failures with a warning, then
+// surface the last error. HTTP statuses are never retried.
+const withRetry = async <T>(label: string, fn: () => Promise<T>, attempts = 3): Promise<T> => {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      last = error;
+      log({ step: "retry-warning", label, attempt: i + 1, error: error instanceof Error ? error.message : String(error) });
+      if (i < attempts - 1) await Bun.sleep(2000 * (i + 1));
+    }
+  }
+  throw last;
+};
+const liveFetch = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> =>
+  withRetry(`fetch ${String(input)}`, () => fetch(input, init));
+
 const scriptStatus = async (scriptName: string): Promise<{ status: number; codes: number[] }> => {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${scriptName}`, {
+  const res = await liveFetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${scriptName}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const text = await res.text();
@@ -254,7 +272,7 @@ const deploy = async (config: string): Promise<string> => {
 const waitLive = async (url: string, config: string): Promise<void> => {
   const want = `ok:${config}:${nonce}`;
   for (let i = 0; i < 24; i++) {
-    const res = await fetch(`${url}/sentinel-${config}.txt`, { redirect: "manual" });
+    const res = await liveFetch(`${url}/sentinel-${config}.txt`, { redirect: "manual" });
     if (res.status === 200 && (await res.text()).trim() === want) {
       log({ step: "ready", config, tries: i + 1 });
       return;
@@ -285,7 +303,7 @@ const fixtureBytes = new Uint8Array(await Bun.file(fixturePath).arrayBuffer());
 
 const requestCase = async (url: string, c: Case, config: string, repeat: "cold" | "warm"): Promise<Row> => {
   const p = `/media/${config}/${c.name}/intro-clip.mp4`;
-  const res = await fetch(`${url}${p}`, {
+  const res = await liveFetch(`${url}${p}`, {
     method: c.method,
     redirect: "manual",
     headers: c.range === null ? {} : { Range: c.range },
@@ -320,7 +338,15 @@ const requestCase = async (url: string, c: Case, config: string, repeat: "cold" 
 
 const runChecker = async (baseUrl: string): Promise<{ outcome: string; detail: string }> => {
   try {
-    const evidence = await checkMediaRange(checkerRepo, checkerSha, baseUrl, "validation/media-range", fetch);
+    // checkMediaRange's parameter is Bun's fetch type (carries preconnect);
+    // the retry wrapper only narrows the call signature, so cast it back.
+    const evidence = await checkMediaRange(
+      checkerRepo,
+      checkerSha,
+      baseUrl,
+      "validation/media-range",
+      liveFetch as typeof fetch,
+    );
     return { outcome: evidence.status, detail: `status ${evidence.status}` };
   } catch (error) {
     if (error instanceof DeployHalt) return { outcome: error.code, detail: `${error.code}: ${error.message}` };
@@ -365,12 +391,13 @@ const evaluate = (): { c1: { verdict: string; detail: string }; c2: { verdict: s
       .filter((r) => r.status === 200 && r.accept_ranges !== "bytes")
       .map(() => `${config}:200-without-accept-ranges`),
   );
+  const missingConfigs = workerConfigs.filter((c) => rows(c).length === 0);
   const c2 = {
-    verdict: workerBad.length === 0 && missingAcceptRanges.length === 0 && workerConfigs.every((c) => rows(c).length > 0) ? "pass" : "fail",
+    verdict: workerBad.length === 0 && missingAcceptRanges.length === 0 && missingConfigs.length === 0 ? "pass" : "fail",
     detail:
-      workerBad.length === 0 && missingAcceptRanges.length === 0
+      workerBad.length === 0 && missingAcceptRanges.length === 0 && missingConfigs.length === 0
         ? "every worker config served the expected range windows, bytes and statuses"
-        : [...workerBad, ...missingAcceptRanges].slice(0, 10).join("; "),
+        : [...missingConfigs.map((c) => `${c}:no-rows`), ...workerBad, ...missingAcceptRanges].slice(0, 10).join("; "),
   };
 
   const markerFail: string[] = [];
@@ -424,6 +451,11 @@ const writeReport = async (): Promise<void> => {
     versions,
     configs: configReports,
     fatal,
+    checker: {
+      assets_only: configReports["assets-only"]?.checker?.outcome ?? "not-run",
+      review_off: configReports["review-off"]?.checker?.outcome ?? "not-run",
+      planted: configReports["planted"]?.checker?.outcome ?? "not-run",
+    },
     absence,
     criteria,
   };
@@ -446,7 +478,7 @@ try {
         report.cases[c.name] = [cold, warm];
       }
       for (const page of ["/", "/about/"]) {
-        const res = await fetch(`${url}${page}`, { redirect: "manual" });
+        const res = await liveFetch(`${url}${page}`, { redirect: "manual" });
         await res.arrayBuffer();
         report.markers[page] = res.headers.get("x-probe-worker") !== null;
       }

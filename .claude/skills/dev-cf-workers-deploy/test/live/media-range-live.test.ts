@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import os from "node:os";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -27,16 +26,16 @@ type Report = {
 
 describe("media-range-live live proof (grant G3b)", () => {
   test("one pass proves brief done-criteria 1-6 against a disposable probe worker", async () => {
-    const tmp = mkdtempSync(path.join(os.tmpdir(), "media-range-live-"));
-    const reportPath = path.join(tmp, "report.json");
-    try {
-      const envFile = path.join(mainCheckoutRoot(), ".env");
+    // The report survives the run under out/ (gitignored): it is the leaf's
+    // evidence, and a failed run's rows are still needed for repair.
+    const reportPath = path.join(import.meta.dir, "out", `report-${Date.now()}.json`);
+    const envFile = path.join(mainCheckoutRoot(), ".env");
       const run = spawnSync(process.execPath, ["--env-file", envFile, script, "--report", reportPath], {
         cwd: skillDir,
         timeout: 15 * 60 * 1000,
         encoding: "utf8",
       });
-      expect(run.status, `script exited ${run.status}: ${run.stderr.slice(-2000)}`).toBe(0);
+      expect(run.status, `script exited ${run.status}: stdout tail ${run.stdout.slice(-3000)} stderr tail ${run.stderr.slice(-2000)}`).toBe(0);
       expect(existsSync(reportPath)).toBe(true);
       const report = JSON.parse(await Bun.file(reportPath).text()) as Report;
 
@@ -58,8 +57,5 @@ describe("media-range-live live proof (grant G3b)", () => {
       expect(report.checker.planted).toBe("MEDIA_RANGE_FAILED");
       expect(report.absence.status).toBe(404);
       expect(report.absence.codes).toContain(10007);
-    } finally {
-      rmSync(tmp, { recursive: true, force: true });
-    }
   }, 15 * 60 * 1000);
 });
