@@ -231,6 +231,26 @@ describe("check-ingest-input-completeness", () => {
     }
   });
 
+  test("partial core and extended bundles bypass the full-tier completeness stop", () => {
+    for (const tier of ["core", "extended"]) {
+      const dir: string = makeTemp();
+      try {
+        copyBundle(dir);
+        const manifestPath: string = join(dir, "manifest.json");
+        const manifest: { export_tier: string } = JSON.parse(readFileSync(manifestPath, "utf8"));
+        writeFileSync(manifestPath, JSON.stringify({ ...manifest, export_tier: tier }));
+        rmSync(join(dir, "raw", "response_codes_client_error_(4xx).csv"));
+        const internal: string = join(dir, "raw", "internal_all.csv");
+        writeFileSync(internal, readFileSync(internal, "utf8").replace('"Status Code"', '"RemovedStatusCode"'));
+        const run: ReturnType<typeof spawnSync> = runScript(manifestPath);
+        expect(run.status, tier).toBe(0);
+        expect(JSON.parse(String(run.stdout))).toEqual({ complete: true });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
   test("absent pagespeed-ranked.json never appears in the incomplete set", () => {
     const dir = makeTemp();
     try {
