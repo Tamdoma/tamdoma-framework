@@ -85,7 +85,13 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
   lines.push('.site-logo { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
   lines.push('.site-header.nav-minimal .site-logo, .site-topbar.nav-minimal .site-logo { height: 1.25rem; }');
-  lines.push('.site-menu { position: relative; }');
+  // brand-center sets align-items: center on the column container, which
+  // makes this details content-sized at the ul's natural width; nothing
+  // inside ever shrinks and the last link overflows the container (site-4
+  // fixture: 5px at 1440). max-width: 100% clamps the item to the container
+  // so the li shrink/ellipsis rules above can engage; min-width: 0 covers
+  // the row-direction case.
+  lines.push('.site-menu { position: relative; min-width: 0; max-width: 100%; }');
   lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
   lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
   lines.push('.site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }');
