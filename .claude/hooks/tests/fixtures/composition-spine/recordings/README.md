@@ -34,6 +34,21 @@ write; stale session leases are cleared by the driver before launch.
   page-data/services/*.json (one file per unit, keyed by consumer ID)
   and the batch log with per-unit frontmatter results.
 
+- landing/ - the three-stage advertising-landing-page composition walk on
+  recorded copy (client-voice-spine/landing/happy, consumed as the
+  landing-page-copy/offer-a deliverable). prep/ is the resolver-drafted
+  page-planner session (draft-report, handoff, session, transcript,
+  captures, output: _composition-plan.yaml + manifest.yaml +
+  _batch-assignments.yaml). compose/ is the design-compose-batch session
+  over the batch-lane handoff (output: custom/landing-page.json +
+  unit-outcomes). finalize/ is the resolver-drafted composition-validator
+  session (draft binds landing_copy_path + offer_slug; output:
+  _composition-notes.md with Gates 0, 12, 13 passing and
+  _vocabulary-manifest.json). Staged inputs: recorded copy under
+  landing-page-copy/offer-a/, the landing-inputs component map (recorded
+  declared-surfaces map plus comp-section-form), recorded design-system
+  tokens.
+
 ## Caveats
 
 - meta.json revision_hint records the worktree HEAD at capture time. The
@@ -48,3 +63,4 @@ write; stale session leases are cleared by the driver before launch.
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 2
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 6
     bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture.ts --stage 10
+    bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-landing-composition.ts
