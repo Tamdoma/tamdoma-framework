@@ -1,0 +1,17 @@
+{
+  "session_id": "d771c451-ee20-4e19-a4ed-ff7c7e483613",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-UZMkwg-landing-writing-brief-pU3HUP-wireframe-sonnet-5-5-high-consumer/d771c451-ee20-4e19-a4ed-ff7c7e483613.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "d4b635ec-70f2-4fd5-adac-06d5dea03be2",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-wireframe-wireframe-001.json"
+  },
+  "tool_use_id": "toolu_01GTMXSn6onUYuCm1fnN8ozM"
+}

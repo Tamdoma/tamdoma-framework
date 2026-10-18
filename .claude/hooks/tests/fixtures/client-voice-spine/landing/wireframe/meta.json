@@ -1,0 +1,28 @@
+{
+  "case": "wireframe",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case wireframe",
+  "source_revision": "86e4c0aa4087615f792286f90a3a6c275118db6a",
+  "recorded_at": "2026-10-18T00:43:01.435Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "advertising-landing-page",
+  "artifact_root": ".spec (recorded under artifacts/)",
+  "workspace": "landing-pages",
+  "project": "month-end-close-review",
+  "case_wall_ms": 156355,
+  "sessions": [
+    {
+      "label": "wireframe",
+      "skill": "write-draft-landing-copy",
+      "phase": "direct",
+      "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-wireframe-wireframe-001.json",
+      "operator_values": "01-wireframe/operator-values.json",
+      "session_id": "d771c451-ee20-4e19-a4ed-ff7c7e483613",
+      "wall_ms": 156155,
+      "total_cost_usd": 0.5302245,
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+DONE
+Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-wireframe-wireframe.md
+
+Deliverables are in `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/`:
+- `prep/wireframe-spec.md`
+- `landing-page.md` (all 9 wireframe sections in order)
+- `disclaimer.md`
+- `privacy-policy.md`
+- `field-mapping.md`
+
+Four things to know:
+- **F1. No testimonial names.** The wireframe asks for names, but the records have none. Both quotes use role and place only (for example "Owner, taqueria, Austin, TX").
+- **F2. Testimonials framed as ongoing service.** Both quotes describe Ledgerline's ongoing bookkeeping. The page says so in a visible line, and they are not used as benefits of the free review. I also left out the homepage line "Your books, closed by the 10th. Every month." because it promises the ongoing service.
+- **F3. Food cost and labor percentages not promised.** The records don't say the one-page list reports them. The page names that pain but promises only the reconciled month and the list of what was wrong and what it cost.
+- **F4. Gaps for the client.**
+  - No turnaround time, delivery method, or POS support beyond Toast, Square and Clover.
+  - The privacy policy has no contact, retention, or sharing terms.
+  - `info.md` and `testimonials.md` carry "FIXTURE ... Never publish" markers. I treated them as the business records.
+
+The log lists these gaps too.
