@@ -418,6 +418,27 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
       '---\nslug: ' + page.unit_id + '\nroute: ' + page.route + '\n---\n\n' + markedSections + '\n');
   }
 
+  // Pre-build CSP policy. The setup step's write-policy run is the session's
+  // call, and post-build CSP freshness demands a recorded policy; planting
+  // the analytics+font-delivery policy here makes the gate deterministic.
+  // forms.yaml does not exist until forms-declaration runs, so --forms is
+  // absent on purpose — the pre-check reruns with the same inputs.
+  const writePolicy = path.join(FRAMEWORK_ROOT, '.claude', 'skills', '_shared', 'libraries', 'csp', 'scripts', 'write-policy.ts');
+  const policyArgs = [
+    writePolicy,
+    '--project', siteAbs,
+    '--font-delivery', 'font-delivery.json',
+    '--out-headers', 'public/_headers',
+    '--out-policy', 'csp-policy.json',
+  ];
+  if (spec.analytics === true) {
+    policyArgs.push('--analytics', path.join(consumer, analyticsConfigRel ?? ''));
+  }
+  const policy = Bun.spawnSync(['bun', ...policyArgs], { cwd: siteAbs, stdout: 'pipe', stderr: 'pipe' });
+  if (policy.exitCode !== 0) {
+    throw new Error('blueprint-fixture: write-policy failed at ' + spec.siteRel + ': ' + (policy.stderr.toString() + policy.stdout.toString()).slice(0, 400));
+  }
+
   // The fetch call log lives under a fixed consumer path; create it so the
   // bunfig preload shim can append from any subprocess cwd.
   fs.mkdirSync(path.join(consumer, '.temp', 'formspark-proof'), { recursive: true });
