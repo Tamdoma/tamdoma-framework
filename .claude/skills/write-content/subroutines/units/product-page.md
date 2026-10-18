@@ -245,7 +245,7 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 [What it is] — [Why it matters to the buyer]
 ```
 
-**Purchase-fact rule:** every `inputs.purchase_facts` entry with `state: known` MUST be stated in the page's visible copy before `<!-- METADATA -->`, using the entry's `value` verbatim. The record text is the sanctioned statement of the fact; sentence framing is the writer's. An entry with `state: not_applicable` is never surfaced as a copy claim.
+**Purchase-fact rule:** every `inputs.purchase_facts` entry with `state: known` MUST be stated in the page's visible copy before `<!-- METADATA -->`, in the writer's own words with the entry's `value` meaning preserved verbatim. The record text is the sanctioned statement of the fact; sentence framing and wording are the writer's. An entry with `state: not_applicable` is never surfaced as a copy claim.
 
 ### Step 8: Write Usage/Care Instructions (If Applicable)
 
