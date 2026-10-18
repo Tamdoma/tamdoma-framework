@@ -14,6 +14,7 @@ import * as path from 'path';
 import { afterAll, afterEach, expect, test } from 'bun:test';
 import {
   consumerPaths,
+  dispatchOutcome,
   runBatchChunk,
   watchDispatchCapture,
   type BatchChunkJob,
@@ -325,6 +326,37 @@ test('watchDispatchCapture ignores pre-existing and foreign-slot pretools, then 
   });
   setTimeout(() => writePretool(captureDir, 'tu-foreign', 'meta-batch-slot-3'), 15); // wrong slot
   await expect(pending).rejects.toThrow(/content-writing.*meta-batch-slot-2/);
+});
+
+test('dispatchOutcome reads passed attempts preserved after the hot record retires', () => {
+  const consumer = tempDir('outcome-');
+  const stateFile = path.join(consumer, 'state.json');
+  fs.writeFileSync(stateFile, JSON.stringify({
+    skill_dispatches: {},
+    attempt_records: {
+      '.spec/handoffs/h1.json:1': { handoff_path: '.spec/handoffs/h1.json', completion_outcome: 'passed' },
+      '.spec/handoffs/h2.json:1': { handoff_path: '.spec/handoffs/h2.json', completion_outcome: 'blocked' },
+    },
+  }));
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h1.json')).toEqual({ done: true, passed: true });
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h2.json')).toEqual({ done: true, passed: false });
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h3.json')).toEqual({ done: false, passed: false });
+});
+
+test('dispatchOutcome prefers a live skill_dispatches record over older attempts', () => {
+  const consumer = tempDir('outcome-');
+  const stateFile = path.join(consumer, 'state.json');
+  fs.writeFileSync(stateFile, JSON.stringify({
+    skill_dispatches: {
+      '.spec/handoffs/h1.json': { completed_at: 2, completion_outcome: 'blocked' },
+    },
+    attempt_records: {
+      '.spec/handoffs/h1.json:1': { handoff_path: '.spec/handoffs/h1.json', completion_outcome: 'passed' },
+    },
+  }));
+  // A blocked latest attempt in the hot table wins over an older passed
+  // attempt: the rerun must still happen.
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h1.json')).toEqual({ done: true, passed: false });
 });
 
 test('slotGroupMembers returns the members of the worker skill\'s group tier', () => {

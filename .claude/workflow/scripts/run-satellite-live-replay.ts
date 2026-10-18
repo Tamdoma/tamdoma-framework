@@ -715,19 +715,31 @@ export async function runBatchChunk(
 
 // A dispatch record the phase can close on: completed with outcome passed.
 // Anything else (blocked verdicts, unlaunched handoffs with no record at all)
-// is retryable once so the lane supersedes its record before advance.
-function dispatchOutcome(hookStateFile: string, handoffRel: string): { done: boolean; passed: boolean } {
+// is retryable once so the lane supersedes its record before advance. Passed
+// records live in attempt_records: the hot skill_dispatches entry is deleted
+// at completion, so reading only the live table retries finished work.
+export function dispatchOutcome(hookStateFile: string, handoffRel: string): { done: boolean; passed: boolean } {
   if (!fs.existsSync(hookStateFile)) {
     return { done: false, passed: false };
   }
   const state = JSON.parse(fs.readFileSync(hookStateFile, 'utf8')) as {
     skill_dispatches?: Record<string, { completed_at?: unknown; completion_outcome?: unknown }>;
+    attempt_records?: Record<string, { handoff_path?: unknown; completion_outcome?: unknown }>;
   };
   const record = state.skill_dispatches?.[handoffRel];
-  if (record === undefined || record.completed_at === undefined) {
+  if (record !== undefined && record.completed_at !== undefined) {
+    return { done: true, passed: record.completion_outcome === 'passed' };
+  }
+  const attempts = Object.values(state.attempt_records ?? {}).filter(
+    (attempt) => attempt.handoff_path === handoffRel,
+  );
+  if (attempts.some((attempt) => attempt.completion_outcome === 'passed')) {
+    return { done: true, passed: true };
+  }
+  if (attempts.length === 0) {
     return { done: false, passed: false };
   }
-  return { done: true, passed: record.completion_outcome === 'passed' };
+  return { done: true, passed: false };
 }
 
 // One recovery pass per batch phase: handoffs without a passed dispatch
@@ -746,6 +758,44 @@ async function runBatchRecovery(
     return [];
   }
   return runBatchChunk(consumer, paths, phaseName, retryJobs);
+}
+
+// One recovery pass for a judgment session phase: a blocked or undispatched
+// completion leaves the workspace phase unadvanced, so the phase relaunches
+// once on the same prompt. Non-advance after the second attempt stays loud
+// through the caller's phase check, the same cap runBatchRecovery applies.
+async function runSessionPhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  phaseName: string,
+  skill: string,
+  launch: SkillLaunch,
+  advancedTo: string,
+  events: PhaseEvent[],
+  sessions: SessionRecord[],
+): Promise<void> {
+  const { emit, markFailed } = phaseEmitters(events);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const record = await launchChecked(launch);
+      releaseLease(consumer.root);
+      sessions.push(record);
+      const dispatch = record.dispatches.find((d) => d.skill === skill);
+      if (dispatch) {
+        emit(phaseName, 'dispatched', dispatch.tool_use_id);
+      }
+    } catch (error) {
+      releaseLease(consumer.root);
+      markFailed(phaseName, 'session:' + phaseName);
+      throw error;
+    }
+    if (readWorkspacePhase(paths).phase === advancedTo) {
+      emit(phaseName, 'completed', 'session:' + phaseName);
+      return;
+    }
+  }
+  markFailed(phaseName, 'session:' + phaseName);
+  throw new Error(phaseName + ' completion did not advance to ' + advancedTo + ' after one recovery pass (state says ' + readWorkspacePhase(paths).phase + ')');
 }
 
 // Slot sessions: meta-batch-slot-N renders the worker named in the batch
@@ -1233,27 +1283,21 @@ async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], s
   const researchPin = readPinnedTier(consumer.root, RESEARCH_SKILL);
   const researchHandoffAbs = path.join(paths.handoffDir, 'live-network-research-1.json');
   writeJson(researchHandoffAbs, buildResearchHandoff(consumer.root, paths, networkId));
-  try {
-    const record = await launchChecked({
+  await runSessionPhase(
+    consumer,
+    paths,
+    'network-research',
+    RESEARCH_SKILL,
+    {
       consumer: consumer.root,
       prompt: skillPrompt(RESEARCH_SKILL, path.relative(consumer.root, researchHandoffAbs)),
       model: researchPin.model,
       effort: researchPin.effort,
-    });
-    releaseLease(consumer.root);
-    sessions.push(record);
-    const dispatch = record.dispatches.find((d) => d.skill === RESEARCH_SKILL);
-    if (!dispatch) throw new Error('network-research: no ' + RESEARCH_SKILL + ' dispatch captured');
-    emit('network-research', 'dispatched', dispatch.tool_use_id);
-    emit('network-research', 'completed', dispatch.tool_use_id);
-  } catch (error) {
-    markFailed('network-research', 'session:network-research');
-    throw error;
-  }
-  const afterResearch = readWorkspacePhase(paths);
-  if (afterResearch.phase !== 'network-plan') {
-    throw new Error('network-research completion did not advance to network-plan (state says ' + afterResearch.phase + ')');
-  }
+    },
+    'network-plan',
+    events,
+    sessions,
+  );
   return { networkId, paths };
 }
 
@@ -1314,27 +1358,21 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       log_path: prepLogRel,
     },
   });
-  try {
-    const prepRecord = await launchChecked({
+  await runSessionPhase(
+    consumer,
+    paths,
+    'content-prep',
+    PREP_SKILL,
+    {
       consumer: consumer.root,
       prompt: skillPrompt(PREP_SKILL, path.relative(consumer.root, prepHandoffAbs)),
       model: prepPin.model,
       effort: prepPin.effort,
-    });
-    releaseLease(consumer.root);
-    sessions.push(prepRecord);
-    const prepDispatch = prepRecord.dispatches.find((d) => d.skill === PREP_SKILL);
-    if (!prepDispatch) throw new Error('content-prep: no ' + PREP_SKILL + ' dispatch captured');
-    emit('content-prep', 'dispatched', prepDispatch.tool_use_id);
-    emit('content-prep', 'completed', prepDispatch.tool_use_id);
-  } catch (error) {
-    markFailed('content-prep', 'session:content-prep');
-    throw error;
-  }
-  const afterPrep = readWorkspacePhase(paths);
-  if (afterPrep.phase !== 'content-writing') {
-    throw new Error('content-prep completion did not advance to content-writing (state says ' + afterPrep.phase + ')');
-  }
+    },
+    'content-writing',
+    events,
+    sessions,
+  );
 
   // content-writing: one session per batch slot, then the manifest close.
   try {
@@ -1386,27 +1424,21 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', REVIEW_SKILL, today() + '-live-content-review.md')),
     },
   });
-  try {
-    const reviewRecord = await launchChecked({
+  await runSessionPhase(
+    consumer,
+    paths,
+    'content-review',
+    REVIEW_SKILL,
+    {
       consumer: consumer.root,
       prompt: skillPrompt(REVIEW_SKILL, path.relative(consumer.root, reviewHandoffAbs)),
       model: reviewPin.model,
       effort: reviewPin.effort,
-    });
-    releaseLease(consumer.root);
-    sessions.push(reviewRecord);
-    const reviewDispatch = reviewRecord.dispatches.find((d) => d.skill === REVIEW_SKILL);
-    if (!reviewDispatch) throw new Error('content-review: no ' + REVIEW_SKILL + ' dispatch captured');
-    emit('content-review', 'dispatched', reviewDispatch.tool_use_id);
-    emit('content-review', 'completed', reviewDispatch.tool_use_id);
-  } catch (error) {
-    markFailed('content-review', 'session:content-review');
-    throw error;
-  }
-  const afterReview = readWorkspacePhase(paths);
-  if (afterReview.phase !== 'content-verify') {
-    throw new Error('content-review completion did not advance to content-verify (state says ' + afterReview.phase + ')');
-  }
+    },
+    'content-verify',
+    events,
+    sessions,
+  );
 
   // Chromium is needed by review-prep's real page captures; install before the
   // first browser use, not at session start.
