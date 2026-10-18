@@ -38,9 +38,9 @@ const testAsync = (name: string, run: () => Promise<void>): void => {
   asyncTests.push({ name, run });
 };
 
-const assert = (condition: boolean, message: string): asserts condition => {
+function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
-};
+}
 
 const expectThrow = (run: () => void, text: string): void => {
   let message = "";
