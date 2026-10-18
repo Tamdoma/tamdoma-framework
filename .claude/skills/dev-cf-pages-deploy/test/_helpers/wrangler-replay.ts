@@ -76,9 +76,9 @@ const REC_ATTEMPT = "7a14e99a-bd99-45bd-a3ea-7b65e5f08efb"; // recorded tag + me
 const REC_STATUS_CREATED = "2026-10-16T10:02:00.728637Z";
 const REC_VIEW_CREATED = "2026-10-16T10:01:55.069259Z";
 
-const missing = (reason: string, argv: string[]): never => {
+function missing(reason: string, argv: string[]): never {
   throw new Error(`recording-missing: ${reason}; argv=${JSON.stringify(argv)}`);
-};
+}
 
 const loadState = (ctx: ReplayCtx): OfflineState | null =>
   ctx.statePath === undefined ? null : (JSON.parse(readFileSync(ctx.statePath, "utf8")) as OfflineState);
