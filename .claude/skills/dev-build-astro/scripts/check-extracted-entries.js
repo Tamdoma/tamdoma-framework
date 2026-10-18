@@ -664,6 +664,12 @@ function checkSecondaryUnit(unit, dataDir, singleFile, writerRaw, body, routes, 
     report(unit.unit_id, '', 'blank-shown', 'content');
     return;
   }
+  const meta = pageData.meta;
+  if (meta === null || typeof meta !== 'object' || Array.isArray(meta) || typeof meta.title !== 'string') {
+    report(unit.unit_id, '', 'props-misfit', 'meta.title');
+  } else if (norm(meta.title).length === 0) {
+    report(unit.unit_id, '', 'blank-shown', 'meta.title');
+  }
   const inventory = buildInventory([{ id: unit.unit_id, markdown: body,
     landingCopy: isLandingCopyMarkdown(writerRaw) }]);
   const contentNorm = norm(content);
