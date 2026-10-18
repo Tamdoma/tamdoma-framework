@@ -299,6 +299,7 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
   const slots: PhaseSlot[] = computePhaseSlots(input.phases.map((phase): ParsedPhase => ({
     ...phase,
     actor: phase.actor ?? null,
+    route: phase.route ?? undefined,
     checkpoint: false,
     scope: null,
     parallelizable: false,
