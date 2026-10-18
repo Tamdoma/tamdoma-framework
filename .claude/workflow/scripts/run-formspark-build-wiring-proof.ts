@@ -1925,14 +1925,24 @@ realCase('declare-missing-block', async (root) => {
     }
     if (process.env.DECLARE_MISSING_BREAK === '1') {
       // Deliberate break for the case's red demonstration (check.fix rule):
-      // restore the pre-leaf skip-on-missing behavior inside the consumer's
-      // copy of the subroutine doc — the archived HEAD is untouched.
+      // restore the pre-leaf skip-on-absent behavior inside the consumer's
+      // copy of the subroutine doc — the archived HEAD is untouched. The
+      // whole pre-leaf step set must land: a one-line edit leaves the doc's
+      // other 'missing block fails' sentences contradicting the break and
+      // the model halts anyway (observed: first red attempt passed).
       const docRel = '.claude/skills/dev-build-astro/subroutines/finalize/forms-declaration.md';
-      const broken = consumerRead(bc, docRel).replace(
-        'When the `form_entries` block is absent, fail `HALT: MISSING_INPUT form_entries` and write nothing',
-        'When the `form_entries` block is absent or empty, write nothing and skip to Return');
-      if (broken === consumerRead(bc, docRel)) throw new Error('break knob: doc pattern not found');
-      consumerWrite(bc, docRel, broken);
+      const doc = consumerRead(bc, docRel)
+        .replace(
+          '2. When the `form_entries` block is absent, fail `HALT: MISSING_INPUT form_entries` and write nothing: no forms.yaml, no offers.yaml. The collector always emits the block, so its absence is an upstream defect.\n3. An explicit empty block (zero entries) is a real result: proceed to Step 2 and write `forms: []`.',
+          '2. When the `form_entries` block is absent or empty, write nothing and skip to Return. Do not create `forms.yaml`.')
+        .replace(
+          '- [ ] Absent `form_entries` failed `HALT: MISSING_INPUT form_entries` and wrote nothing.\n- [ ] An explicit empty `form_entries` wrote `forms: []` (or kept existing entries), never skipping the write.',
+          '- [ ] Absent or empty `form_entries` wrote nothing and did not create `forms.yaml`.')
+        .replace(
+          'Always writes forms.yaml: an explicit\n  empty form_entries block writes forms: [], and a missing block fails.',
+          'Runs only when entries were collected.');
+      if (doc === consumerRead(bc, docRel)) throw new Error('break knob: doc patterns not found');
+      consumerWrite(bc, docRel, doc);
     }
 
     const declare = await runAstroPhase(bc, {
