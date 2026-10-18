@@ -18,8 +18,6 @@
       10
     ],
     "dilutor_refresh_quarter_days": 90,
-    "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/fixture-drip-2026-q2/approved-authority-pool.json",
-    "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/fixture-drip-2026-q2/approved-dilutor-pool.json",
     "banned_outbound_domains": [
       "banned.example"
     ]

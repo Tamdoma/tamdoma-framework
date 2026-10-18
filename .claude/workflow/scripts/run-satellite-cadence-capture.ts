@@ -10,7 +10,7 @@
  *
  * usage: run-satellite-cadence-capture.ts [--evidence-dir <dir>]
  *        run-satellite-cadence-capture.ts --from-stage <name> [--evidence-dir <dir>]
- *        run-satellite-cadence-capture.ts --plant canned|alias [--evidence-dir <dir>]
+ *        run-satellite-cadence-capture.ts --plant canned|alias|pool [--evidence-dir <dir>]
  *
  * --plant seeds the named banned file after materialize so the broken case
  * is a one-command live proof: the capture fails by name before any launch.
@@ -144,13 +144,20 @@ export const CAPTURE_MACHINERY: readonly string[] = [
 
 export class SeamViolation extends Error {}
 
-// Criterion 4 guard: the two named replay seams fail the capture by name.
+// Criterion 4 guard: the named replay seams fail the capture by name.
 // controlRoot is the consumer's network control dir; the canned dir sits
-// beside it (canonical engine) and the alias inside it (pre-canonical).
+// beside it (canonical engine) and the alias plus the retired approved-pool
+// envelopes sit inside it.
 export function assertNoReplaySeams(controlRoot: string): void {
   const alias = path.join(controlRoot, 'network-config.json');
   if (fs.existsSync(alias)) {
     throw new SeamViolation('config alias present in consumer: ' + alias);
+  }
+  const pools = ['approved-authority-pool.json', 'approved-dilutor-pool.json']
+    .map((pool) => path.join(controlRoot, pool))
+    .filter((planted) => fs.existsSync(planted));
+  if (pools.length > 0) {
+    throw new SeamViolation('approved pool present in consumer: ' + pools.join(', '));
   }
   const canned = path.join(path.dirname(controlRoot), 'canned-llm-output');
   if (fs.existsSync(canned)) {
@@ -601,7 +608,7 @@ function networkIdFromSnapshot(consumerRoot: string): string {
   return ids[0];
 }
 
-function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | null): void {
+function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | 'pool' | null): void {
   for (const rel of CAPTURE_MACHINERY) {
     fs.rmSync(path.join(ctx.consumer.root, rel), { recursive: true, force: true });
   }
@@ -617,6 +624,8 @@ function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | null): vo
   } else if (plant === 'canned') {
     const canned = path.join(path.dirname(paths.controlRoot), 'canned-llm-output');
     writeJson(path.join(canned, 'deadbeef' + '0'.repeat(56) + '.json'), { prompt_template: 'planted', suggestions: [] });
+  } else if (plant === 'pool') {
+    writeJson(path.join(paths.controlRoot, 'approved-authority-pool.json'), { _schema_version: '1.0.0', entries: [] });
   }
   // The guard precedes even the login probe: criterion 4 is failure by name
   // before ANY launch, and checkLogin is itself a claude -p call.
@@ -786,46 +795,6 @@ async function stageLiveEquivalent(ctx: CaptureCtx): Promise<void> {
   const configPath = paths.configPath;
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as SatelliteNetworkConfig;
 
-  // Approved-pool envelopes: the one labelled fixture input the canonical
-  // engine still reads until cadence-ideation retires them. Inline bodies
-  // match fixture-inputs.ts's envelope shape so the files are valid on the
-  // stacked base and inert extra inputs on today's.
-  const siteIds = config.sites.map((site) => site.site_id);
-  const pools = {
-    'approved-authority-pool.json': {
-      _schema_version: '1.0.0',
-      network_id: ctx.networkId,
-      last_curated_at: now,
-      banned_domains: ['banned.example'],
-      site_domains: siteIds.map((siteId) => ({ site_id: siteId, domain: siteId + '.example' })),
-      entries: [
-        {
-          url: 'https://energy.gov/example',
-          domain: 'energy.gov',
-          title: 'Home energy guidance',
-          source_url: 'https://energy.gov/example',
-          topic_category: 'energy',
-          authority_rationale: 'Government energy efficiency reference',
-          last_curated_at: now,
-        },
-      ],
-    },
-    'approved-dilutor-pool.json': {
-      _schema_version: '1.0.0',
-      network_id: ctx.networkId,
-      last_curated_at: now,
-      candidates: [
-        { url: 'https://weather.gov/example', title: 'Weather guidance', topic_category: 'weather' },
-        { url: 'https://epa.gov/example', title: 'Indoor air quality', topic_category: 'air quality' },
-        { url: 'https://energy.gov/other', title: 'Energy savings', topic_category: 'energy' },
-      ],
-    },
-  };
-  for (const [name, body] of Object.entries(pools)) {
-    writeJson(path.join(paths.controlRoot, name), body);
-    labelled.push({ path: '.spec/workspaces/seo/satellite-network/' + ctx.networkId + '/' + name, reason: 'synthetic approved-pool envelope (fixture input until cadence-ideation retires them)' });
-  }
-
   const specRoot = paths.specRoot;
   const priorSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
   process.env.TAMDOMA_TEST_SPEC_ROOT = specRoot;
@@ -902,12 +871,10 @@ async function stageCadence(ctx: CaptureCtx): Promise<void> {
 
   const logFile = path.join(paths.controlRoot, 'drip-cadence.log.jsonl');
   if (fs.existsSync(logFile)) fs.copyFileSync(logFile, path.join(ctx.evidenceDir, 'cycle', 'drip-cadence.log.jsonl'));
-  for (const siteId of intended.length > 0 ? intended : (ledgerAfter?.sites ?? []).map((site) => site.site_id)) {
-    const suggestions = path.join(paths.artifactRoot, siteId, '09-maintenance', 'drip-suggestions.json');
-    if (fs.existsSync(suggestions)) {
-      fs.mkdirSync(path.join(ctx.evidenceDir, 'cycle'), { recursive: true });
-      fs.copyFileSync(suggestions, path.join(ctx.evidenceDir, 'cycle', 'drip-suggestions.' + siteId + '.json'));
-    }
+  const proposal = path.join(paths.controlRoot, 'drip-proposal.json');
+  if (fs.existsSync(proposal)) {
+    fs.mkdirSync(path.join(ctx.evidenceDir, 'cycle'), { recursive: true });
+    fs.copyFileSync(proposal, path.join(ctx.evidenceDir, 'cycle', 'drip-proposal.json'));
   }
   const statusHtml = path.join(paths.artifactRoot, 'STATUS.html');
   if (fs.existsSync(statusHtml)) fs.copyFileSync(statusHtml, path.join(ctx.evidenceDir, 'cycle', 'STATUS.html'));
@@ -1107,12 +1074,17 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
   }
 
   // Update-plan evidence: ledger, sitemaps (appended pages), link plans and
-  // the per-site suggestion files (swaps).
+  // the bound proposal the cycle consumed.
   const outDir = path.join(ctx.evidenceDir, 'update-plan');
   writeJson(path.join(outDir, 'ledger.after.json'), readLedger(paths));
+  const consumedProposal = path.join(paths.controlRoot, 'drip-proposal.json');
+  if (fs.existsSync(consumedProposal)) {
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.copyFileSync(consumedProposal, path.join(outDir, 'drip-proposal.json'));
+  }
   for (const siteId of affectedIds(paths)) {
     const siteRoot = path.join(paths.artifactRoot, siteId);
-    for (const rel of ['03-ia/sitemap.json', '04-content/link-plan.json', '09-maintenance/drip-suggestions.json']) {
+    for (const rel of ['03-ia/sitemap.json', '04-content/link-plan.json']) {
       const abs = path.join(siteRoot, rel);
       if (fs.existsSync(abs)) {
         fs.mkdirSync(path.join(outDir, siteId), { recursive: true });
@@ -1212,7 +1184,7 @@ async function stageFinal(ctx: CaptureCtx, state: RunState): Promise<number> {
 const USAGE = [
   'usage: run-satellite-cadence-capture.ts [--evidence-dir <dir>]',
   '       run-satellite-cadence-capture.ts --from-stage <name> [--evidence-dir <dir>]',
-  '       run-satellite-cadence-capture.ts --plant canned|alias [--evidence-dir <dir>]',
+  '       run-satellite-cadence-capture.ts --plant canned|alias|pool [--evidence-dir <dir>]',
 ].join('\n');
 
 async function main(): Promise<void> {
@@ -1228,7 +1200,7 @@ async function main(): Promise<void> {
   const evidenceArg = value('--evidence-dir');
   const fromStage = value('--from-stage');
   const plantArg = value('--plant');
-  if (plantArg !== null && plantArg !== 'canned' && plantArg !== 'alias') fail('--plant takes canned|alias');
+  if (plantArg !== null && plantArg !== 'canned' && plantArg !== 'alias' && plantArg !== 'pool') fail('--plant takes canned|alias|pool');
   if (fromStage !== null && !STAGES.some((stage) => stage.name === fromStage)) {
     fail('unknown --from-stage ' + JSON.stringify(fromStage) + '\n' + USAGE);
   }

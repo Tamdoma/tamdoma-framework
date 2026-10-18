@@ -1562,8 +1562,6 @@ async function stageMarkHandoff(ctx: ReplayCtx): Promise<void> {
 const CADENCE_SKILL = 'admin-satellite-publish-cadence';
 const REJECT_GATE = '.claude/skills/admin-satellite-reject/scripts/resolve-gate.ts';
 const DEPLOY_NETWORK_SCRIPT = '.claude/skills/dev-cf-pages-deploy/scripts/run-network.ts';
-const CANNED_FIXTURE_DIR = path.join(ROOT, '.claude', 'workflow', 'scripts', 'fixtures', 'satellite-update-replay', 'canned-llm-output');
-const CANNED_TEMPLATES = ['new-article', 'refresh-without-rewrite', 'internal-linking', 'outbound-authority-linking', 'dilutor-refresh'] as const;
 const UPDATE_PAGE_ID = 'products-we-use';
 const SHARED_PAGE_ID = 'home';
 const CHOICE_REPLACE_URL = 'https://cottonwood-plumbing.example/';
@@ -1572,98 +1570,6 @@ const CHOICE_BODIES: Record<string, string> = {
   'site-2': 'leak-detection-services',
   'site-4': 'home',
 };
-
-type CannedTemplate = (typeof CANNED_TEMPLATES)[number];
-
-// The engine resolves canned files at <networkRoot>/../canned-llm-output and,
-// with B's per-site seam, prefers <promptHash>.<site_id>.json. The prompt hash
-// is sha256 of the consumer's template bytes.
-function cannedDir(paths: ConsumerPaths): string {
-  return path.join(path.dirname(paths.controlRoot), 'canned-llm-output');
-}
-
-function cannedTemplateHash(consumerRoot: string, template: CannedTemplate): string {
-  const file = path.join(consumerRoot, '.claude', 'skills', 'write-satellite-publish-cadence', 'kit', 'prompt-templates', template + '.md');
-  return sha256File(file);
-}
-
-interface CannedEnvelope {
-  _schema_version: '1.0.0';
-  prompt_template: string;
-  prompt_hash: string;
-  model_used: string;
-  suggestions: Record<string, unknown>[];
-}
-
-function loadCanned(template: CannedTemplate, hash: string): CannedEnvelope {
-  const file = path.join(CANNED_FIXTURE_DIR, hash + '.json');
-  if (!fs.existsSync(file)) throw new Error('canned fixture missing for ' + template + ': ' + file);
-  const canned = JSON.parse(fs.readFileSync(file, 'utf8')) as CannedEnvelope;
-  if (canned.prompt_template !== template || canned.prompt_hash !== hash) {
-    throw new Error('canned fixture ' + file + ' is ' + canned.prompt_template + '/' + canned.prompt_hash + ', expected ' + template + '/' + hash);
-  }
-  return canned;
-}
-
-function writeCanned(dir: string, hash: string, siteId: string, envelope: CannedEnvelope): void {
-  writeJson(path.join(dir, hash + '.' + siteId + '.json'), envelope);
-}
-
-function emptyCanned(template: CannedTemplate, hash: string): CannedEnvelope {
-  return { _schema_version: '1.0.0', prompt_template: template, prompt_hash: hash, model_used: 'fixture-replay', suggestions: [] };
-}
-
-// Page-id fields the canned set binds; other sites get the same idea ids and
-// shape with page ids remapped onto their own sitemap order (same positional
-// ids under the new cycle, per the U1 record).
-function remapCannedForSite(envelope: CannedEnvelope, slugs: string[]): CannedEnvelope {
-  const pick = (offset: number): string => slugs[Math.min(offset, slugs.length - 1)];
-  const suggestions = envelope.suggestions.map((suggestion) => {
-    const next = { ...suggestion };
-    if (typeof next.page_id === 'string') next.page_id = pick(1);
-    if (typeof next.source_page_id === 'string') next.source_page_id = pick(0);
-    if (typeof next.target_page_id === 'string') next.target_page_id = pick(1);
-    return next;
-  });
-  return { ...envelope, suggestions };
-}
-
-function sitemapSlugs(siteRoot: string): string[] {
-  const file = path.join(siteRoot, '03-ia', 'sitemap.json');
-  const sitemap = JSON.parse(fs.readFileSync(file, 'utf8')) as { pages?: { slug?: unknown }[] };
-  return (sitemap.pages ?? []).map((page) => String(page.slug));
-}
-
-// Seed the canned directory for one cadence run: verbatim set for
-// verbatimSite, remapped page ids for each remapSite, empty envelopes for
-// every remaining site in emptyFor (live but not a member this cycle).
-// Handed-off sites get no file: they fall back to local drafts (B2).
-function seedCannedCycle(ctx: ReplayCtx, criterion: string, input: { verbatimSite: string; remapSites: string[]; emptyFor: string[] }): void {
-  const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  const dir = cannedDir(paths);
-  fs.rmSync(dir, { recursive: true, force: true });
-  const slugs = sitemapSlugs(path.join(paths.artifactRoot, input.verbatimSite));
-  if (!slugs.includes(UPDATE_PAGE_ID) || !slugs.includes(SHARED_PAGE_ID)) {
-    fail(criterion, input.verbatimSite + ' built sitemap lacks required pages ' + UPDATE_PAGE_ID + '/' + SHARED_PAGE_ID + ': slugs=' + slugs.join(','));
-  }
-  for (const template of CANNED_TEMPLATES) {
-    const hash = cannedTemplateHash(ctx.consumer.root, template);
-    const source = loadCanned(template, hash);
-    writeCanned(dir, hash, input.verbatimSite, source);
-    for (const siteId of input.remapSites) {
-      const siteSlugs = sitemapSlugs(path.join(paths.artifactRoot, siteId));
-      writeCanned(dir, hash, siteId, remapCannedForSite(source, siteSlugs));
-    }
-    for (const siteId of input.emptyFor) {
-      writeCanned(dir, hash, siteId, emptyCanned(template, hash));
-    }
-    // Unscoped fallback: sites without a scoped file (handed-off, or an
-    // engine build predating the per-site preference) resolve to empty rather
-    // than inheriting the verbatim set. The cycle-member assert below is the
-    // loud check if the scoped seam is absent.
-    writeJson(path.join(dir, hash + '.json'), emptyCanned(template, hash));
-  }
-}
 
 // Sites the cadence engine will classify 'full' and mark eligible right now:
 // live or handed_off, drip pending or active (run-drip-cadence classifySite +
@@ -1702,10 +1608,11 @@ function ideaOutcome(entry: CycleSite, ideaId: string): { status: string; reason
   return outcome.status === 'rejected' ? { status: 'rejected', reason: outcome.reason } : { status: outcome.status };
 }
 
-// One cadence run: seed canned files, checkpoint, launch the real
-// /admin-satellite-publish-cadence session, assert the engine receipt via the
-// ledger, checkpoint after with the cadence compare, then run the receipt's
-// parent-entry command. Returns the opened cycle_id.
+// One cadence run: checkpoint, launch the real
+// /admin-satellite-publish-cadence session (which dispatches the producer and
+// runs the engine on the proposal it records), assert the engine receipt via
+// the ledger, checkpoint after with the cadence compare, then run the
+// receipt's parent-entry command. Returns the opened cycle_id.
 export function cadenceNowFor(tag: string): string {
   const base = Date.parse('2026-01-15T00:00:00.000Z');
   const quarters = tag === 'cycle-1' || tag === 'live' ? 0 : tag === 'cycle-2' ? 1 : 2;
@@ -1716,22 +1623,14 @@ async function runCadence(
   ctx: ReplayCtx,
   tag: string,
   criterion: string,
-  canned: { verbatimSite: string; remapSites: string[]; emptyFor: string[] },
   expectedMembers: string[],
 ): Promise<string> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
   const drip = config.drip_cadence as unknown as Record<string, unknown>;
-  for (const key of ['approved_authority_pool_path', 'approved_dilutor_pool_path']) {
-    const rel = drip[key];
-    if (typeof rel !== 'string' || !fs.existsSync(path.join(ctx.consumer.root, rel))) {
-      fail(criterion, 'cadence input absent: ' + key + '=' + String(rel));
-    }
-  }
   if (!Array.isArray(drip.banned_outbound_domains)) {
     fail(criterion, 'cadence input absent: banned_outbound_domains must be an array, got ' + String(drip.banned_outbound_domains));
   }
-  seedCannedCycle(ctx, criterion, canned);
   const intended = processedSiteIds(ctx);
   const before = await checkpoint(ctx, 'before-' + tag + '-cadence', intended);
   const priorNow = process.env.DRIP_CADENCE_FIXTURE_NOW;
@@ -1977,9 +1876,7 @@ function offlineWorker(siteId: string, workers: OfflineWorkerRead[], networkId: 
 
 async function stageCycle1(ctx: ReplayCtx): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  const cycleId = await runCadence(ctx, 'cycle-1', 'AC4',
-    { verbatimSite: 'site-1', remapSites: [], emptyFor: ['site-2', 'site-3'] },
-    ['site-1']);
+  const cycleId = await runCadence(ctx, 'cycle-1', 'AC4', ['site-1']);
 
   // Cycle-entry shape: six ideas, site-1 only, opened under the new cycle id.
   const entry = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC4');
@@ -2071,9 +1968,7 @@ async function stageCycle1(ctx: ReplayCtx): Promise<void> {
 
 async function stageCycle2(ctx: ReplayCtx): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  const cycleId = await runCadence(ctx, 'cycle-2', 'AC5',
-    { verbatimSite: 'site-1', remapSites: ['site-2'], emptyFor: ['site-3'] },
-    ['site-1', 'site-2']);
+  const cycleId = await runCadence(ctx, 'cycle-2', 'AC5', ['site-1', 'site-2']);
 
   const refreshEntry = cycleSiteEntry(ctx, cycleId, 'site-1', 'AC5').ideas.find((idea) => idea.idea.idea_id === 'site-1-refresh-1');
   if (refreshEntry === undefined || refreshEntry.idea.kind !== 'refresh') fail('AC5', 'site-1-refresh-1 missing from cycle-2');
@@ -2328,9 +2223,7 @@ async function stageRejectCycle2(ctx: ReplayCtx): Promise<void> {
 
 async function stageReconcileDeploys(ctx: ReplayCtx): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  const cycleId = await runCadence(ctx, 'cycle-3', 'AC8',
-    { verbatimSite: 'site-1', remapSites: ['site-2'], emptyFor: ['site-3'] },
-    ['site-1', 'site-2']);
+  const cycleId = await runCadence(ctx, 'cycle-3', 'AC8', ['site-1', 'site-2']);
   const intended = affectedIds(ctx);
   const before = await checkpoint(ctx, 'before-cycle-3-run', intended);
   await updateRunToGate(ctx, 'c3');
@@ -2792,9 +2685,7 @@ async function runLiveCycle(
   livePath: string,
 ): Promise<{ before_kill: DeployHistory; after_kill: DeployHistory; after_rerun: DeployHistory }> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  await runCadence(ctx, 'live', 'AC9',
-    { verbatimSite: 'site-1', remapSites: [], emptyFor: [] },
-    ['site-1']);
+  await runCadence(ctx, 'live', 'AC9', ['site-1']);
   await updateRunToGate(ctx, 'live');
   runScript(ctx, APPROVE_GATE, [ctx.networkId], 'admin-satellite-approve');
   await purchaseExistingDomains(ctx, 'live');

@@ -51,8 +51,6 @@
     "internal_link_recency_window_days": 180,
     "outbound_authority_count_per_quarter": [4, 10],
     "dilutor_refresh_quarter_days": 90,
-    "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-01/approved-authority-pool.json",
-    "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-01/approved-dilutor-pool.json",
     "banned_outbound_domains": ["banned.example"]
   },
   "weaver_voice_seed_shape_version": "1.0.0",
