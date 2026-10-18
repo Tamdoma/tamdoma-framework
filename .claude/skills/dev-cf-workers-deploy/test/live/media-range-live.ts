@@ -381,7 +381,7 @@ const configReports: Record<string, { url: string; cases: Record<string, Row[]>;
 const fatal: string[] = [];
 let absence: { status: number; codes: number[] } = { status: 0, codes: [] };
 let deleteCode = -1;
-let created = false;
+let deployAttempted = false;
 
 const evaluate = (): { c1: { verdict: string; detail: string }; c2: { verdict: string; detail: string }; c3: { verdict: string; detail: string }; c4: { verdict: string; detail: string }; c5: { verdict: string; detail: string }; c6: { verdict: string; detail: string } } => {
   const rows = (config: string): Row[] => Object.values(configReports[config]?.cases ?? {}).flat();
@@ -456,7 +456,7 @@ const evaluate = (): { c1: { verdict: string; detail: string }; c2: { verdict: s
   };
 
   const c6 = {
-    verdict: !created || (absence.status === 404 && absence.codes.includes(10007)) ? "pass" : "fail",
+    verdict: !deployAttempted || (absence.status === 404 && absence.codes.includes(10007)) ? "pass" : "fail",
     detail: `delete exit ${deleteCode}; absence read status ${absence.status} codes ${absence.codes.join(",")}`,
   };
   return { c1, c2, c3, c4, c5, c6 };
@@ -489,8 +489,8 @@ const writeReport = async (): Promise<void> => {
 
 try {
   for (const config of ["assets-only", "review-on", "review-off", "upload", "planted"] as const) {
+    deployAttempted = true;
     const url = await deploy(config);
-    created = true;
     await waitLive(url, config);
     const report: { url: string; cases: Record<string, Row[]>; markers: Record<string, boolean>; checker?: { outcome: string; detail: string } } = { url, cases: {}, markers: {} };
     configReports[config] = report;
@@ -515,7 +515,7 @@ try {
   fatal.push(error instanceof Error ? error.message : String(error));
   log({ step: "fatal", error: redact(error instanceof Error ? error.message : String(error)) });
 } finally {
-  if (created) {
+  if (deployAttempted) {
     const del = wrangler(["delete", "--name", workerName, "--force"]);
     deleteCode = del.code;
     log({ step: "delete", code: del.code });
