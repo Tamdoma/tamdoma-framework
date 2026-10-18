@@ -137,7 +137,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `targeted/content-fix-plan` | Plan stored-value fixes on an imported site through the entry map. | Stored values need planning on an imported EmDash site. | no | site_url, entry_map_path, fixes_path | plan_path |
 | `targeted/content-fix-apply` | Apply the approved content-fix plan through REST with served-page proof. | An approved content-fix plan needs applying to EmDash. | no | site_url, entry_map_path, plan_path | receipt_path |
 | `launch/launch-preflight` | Check registry keys, brand files, the import guard, and the convert fit check before conversion. | A static site is about to convert to EmDash. | no | project_path, workspace, project | preflight_path |
-| `launch/launch` | Open the gate, deploy, claim setup, import once, and close the gate. | The converted package needs gated launch to workers.dev. | no | project_path, workspace, project | launch_path |
+| `launch/launch` | Open the gate, deploy, claim setup, import once, prove post-import liveness before gate close, and close the gate. | The converted package needs gated launch to workers.dev. | no | project_path, workspace, project | launch_path |
 | `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no | site_url, workspace, project | first_boot_path |
 | `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no | site_url, workspace, project | acceptance_path |
 | `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no | project_path, workspace, project | launch_path |
