@@ -156,6 +156,9 @@ export function wipeCaseResidue(consumerRoot: string, workspace: string, siteRel
 export function rebindBlueprint(bc: BlueprintConsumer, bindings: Record<string, string>): void {
   activateWorkspace(bc.consumer.root, bc.workspace);
   enterBlueprint(bc.consumer.root, bc.blueprint, bc.workspace, bindings);
+  // Re-entry re-arms the manual checkpoint phase; clear it again or every
+  // later dispatch is denied at the gate (real-offer-chain leg 2+).
+  clearManualEntryGate(bc.consumer.root);
   activateWorkspace(bc.consumer.root, bc.workspace);
   bc.phases = blueprintPhases(bc.consumer.root);
 }

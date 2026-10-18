@@ -940,6 +940,7 @@ interface RealOutcome {
   dispatchSkills: string[];
   blueprint?: string;
   call_log?: CallLogSummary;   // new capture cases record their real call log; older cases leave it empty
+  framework_revision?: string; // bc.consumer.revision — the HEAD the consumer was archived from
 }
 
 // Case verdict lines from the assertion map: every failed RealAssert fails the
@@ -1244,7 +1245,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         // The forms.yaml write needs an output window over the deliverables
         // path; without deliverable_dir the orchestrator-write hook blocks it.
         deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development',
-        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty. Write forms.yaml and offers.yaml through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
+        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; always write forms.yaml, an explicit empty block writes forms: [], and a missing block fails. Write forms.yaml and offers.yaml through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
       });
 
     }
@@ -1637,7 +1638,7 @@ realCase('site-form', async (root) => {
       'provider responses: ' + JSON.stringify(provider).slice(0, 300));
     consumerWrite(bc, '.temp/formspark-proof/submission.json', JSON.stringify(submit.raw, null, 2));
 
-    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1645,7 +1646,7 @@ realCase('site-form', async (root) => {
 
 // --- real-landing-noform ----------------------------------------------------
 // Criterion 2 on the offer-bound blueprint: a landing build with no
-// form-bearing compositions leaves no receipt and writes no forms.yaml.
+// form-bearing compositions leaves no receipt and writes forms: [].
 realCase('landing-noform', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
@@ -1656,6 +1657,7 @@ realCase('landing-noform', async (root) => {
   });
   plantCallLogShim(bc.consumer.root);
   try {
+    deleteCaptureTest(bc.consumer.root);
     const noformPages: FixturePage[] = [{
       unit_id: 'index', route: '/offer-z/', title: 'Fixture Landing',
       sections: [
@@ -1691,7 +1693,7 @@ realCase('landing-noform', async (root) => {
       '--project-root', spec.siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
     if (reserve.exitCode !== 0) {
       check(assertions, 'offer-z-reserved', false, reserve.stderr.toString().slice(0, 300) + reserve.stdout.toString().slice(0, 300));
-      return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
+      return { assertions, dispatchSkills: [] , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
     }
     // Second pass fills the offer folder reserve-offer created.
     plantFixtureProject(bc, { ...spec, reserveOfferDir: false });
@@ -1715,11 +1717,20 @@ realCase('landing-noform', async (root) => {
       .filter((f) => f.includes('real-site-noform') && f.includes('-prep'))
       .map((f) => fs.readFileSync(consumerPath(bc, '/.spec/development/logs/dev-build-astro/' + f), 'utf8'))
       .join('\n');
+    const prepLogLower = prepLog.toLowerCase();
     check(assertions, 'no-form-dispatch', prepLog.includes('forms-provision')
-      && (prepLog.toLowerCase().includes('zero provision calls') || prepLog.toLowerCase().includes('no provision call')),
+      && (prepLogLower.includes('zero provision calls') || prepLogLower.includes('no provision call')
+        || prepLogLower.includes('zero network')),
       'prep log excerpt missing zero-provision outcome');
     check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
-    check(assertions, 'no-forms-yaml', readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace)) === null);
+    const formsDoc = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+    check(assertions, 'forms-yaml-empty', formsDoc !== null
+      && Array.isArray(formsDoc.forms) && (formsDoc.forms as unknown[]).length === 0,
+      formsDoc === null ? 'forms.yaml absent' : 'forms: ' + JSON.stringify(formsDoc.forms).slice(0, 200));
+    const declareProblems = declareSensorProblems(bc, 'real-site-noform');
+    check(assertions, 'declare-output-clean', declareProblems.length === 0, declareProblems.join('; ') || undefined);
+    check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-site-noform-declare') === 'done',
+      'result=' + String(phaseLogResult(bc, 'real-site-noform-declare')));
     const entries = receiptEntries(bc);
     check(assertions, 'no-receipt-entries', entries.length === 0);
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
@@ -1728,7 +1739,7 @@ realCase('landing-noform', async (root) => {
       path.join(distAbsOf(bc, spec.siteRel), 'offer-z.html'), callLog);
     check(assertions, 'build-succeeded', outcome.built);
     check(assertions, 'zero-requests', outcome.zeroRequests, 'requests: ' + String(callLog.total));
-    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1869,7 +1880,230 @@ realCase('offer-chain', async (root) => {
     void transcriptsA;
     void transcriptsB;
     void pageBBefore;
-    return { assertions, dispatchSkills: dispatchSkills(legA) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(legA) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-declare-missing-block ---------------------------------------------
+// Criterion 3 negative (synthetic input, labelled): a finalize log with no
+// form_entries block reaches the real finalize/forms-declaration subroutine,
+// which must fail by name and write neither declared output. Only the declare
+// phase is dispatched; the synthetic log stands in for the collector.
+realCase('declare-missing-block', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+    bindings: { offer_slug: 'offer-z' },
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const caseName = 'real-missing-block';
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const syntheticLogRel = '.spec/development/logs/dev-build-astro/' + dateTag + '-' + caseName + '-finalize.md';
+    // Synthetic input: a finalize execution log carrying no form_entries
+    // fence. The collector always emits the block, so this shape can only be
+    // hand-made — which is why the case is labelled synthetic.
+    consumerWrite(bc, syntheticLogRel, [
+      '---',
+      'phase: development-page-assembly-finalize',
+      'result: done',
+      '---',
+      '',
+      '# Finalize execution log (synthetic — no form_entries block)',
+      '',
+      'Assembly finalize completed. No collection block was emitted.',
+      '',
+    ].join('\n'));
+    const deliverablesRel = '.spec/workspaces/' + bc.workspace + '/deliverables/development';
+    for (const stale of [deliverablesRel + '/forms/forms.yaml', deliverablesRel + '/offers.yaml']) {
+      if (consumerExists(bc, stale)) fs.rmSync(consumerPath(bc, stale));
+    }
+    if (process.env.DECLARE_MISSING_BREAK === '1') {
+      // Deliberate break for the case's red demonstration (check.fix rule):
+      // restore the pre-leaf skip-on-absent behavior inside the consumer's
+      // copy of the subroutine doc — the archived HEAD is untouched. The
+      // whole pre-leaf step set must land: a one-line edit leaves the doc's
+      // other 'missing block fails' sentences contradicting the break and
+      // the model halts anyway (observed: first red attempt passed).
+      const docRel = '.claude/skills/dev-build-astro/subroutines/finalize/forms-declaration.md';
+      const doc = consumerRead(bc, docRel)
+        .replace(
+          '2. When the `form_entries` block is absent, fail `HALT: MISSING_INPUT form_entries` and write nothing: no forms.yaml, no offers.yaml. The collector always emits the block, so its absence is an upstream defect.\n3. An explicit empty block (zero entries) is a real result: proceed to Step 2 and write `forms: []`.',
+          '2. When the `form_entries` block is absent or empty, write nothing and skip to Return. Do not create `forms.yaml`.')
+        .replace(
+          '- [ ] Absent `form_entries` failed `HALT: MISSING_INPUT form_entries` and wrote nothing.\n- [ ] An explicit empty `form_entries` wrote `forms: []` (or kept existing entries), never skipping the write.',
+          '- [ ] Absent or empty `form_entries` wrote nothing and did not create `forms.yaml`.')
+        .replace(
+          'Always writes forms.yaml: an explicit\n  empty form_entries block writes forms: [], and a missing block fails.',
+          'Runs only when entries were collected.');
+      if (doc === consumerRead(bc, docRel)) throw new Error('break knob: doc patterns not found');
+      consumerWrite(bc, docRel, doc);
+    }
+
+    const declare = await runAstroPhase(bc, {
+      id: caseName + '-declare',
+      phase: 'development-forms-declaration',
+      inputs: {
+        workspace: bc.workspace,
+        project_name: 'f3-missing-block',
+        output_path: 'landing-pages/f3-missing-block',
+        form_entries_log: '/' + syntheticLogRel,
+      },
+      deliverableDirRel: '/' + deliverablesRel,
+      objective: 'Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; always write forms.yaml, an explicit empty block writes forms: [], and a missing block fails.',
+    });
+
+    check(assertions, 'declare-ran', declare.launchError === null, declare.launchError ?? undefined);
+    const declareLogRel = '.spec/development/logs/dev-build-astro/' + dateTag + '-' + caseName + '-declare.md';
+    const declareLog = consumerExists(bc, declareLogRel) ? consumerRead(bc, declareLogRel) : declare.transcript;
+    check(assertions, 'fails-by-name', /MISSING_INPUT/.test(declareLog) && declareLog.includes('form_entries'),
+      declareLog === '' ? 'declare log missing' : declareLog.split('\n').filter((l) => /missing|halt|fail|error/i.test(l)).slice(0, 6).join(' | ').slice(0, 300) || 'no failure line found');
+    check(assertions, 'declare-not-done', phaseLogResult(bc, caseName + '-declare') !== 'done',
+      'result=' + String(phaseLogResult(bc, caseName + '-declare')));
+    check(assertions, 'no-forms-yaml', !consumerExists(bc, deliverablesRel + '/forms/forms.yaml'));
+    check(assertions, 'no-offers-yaml', !consumerExists(bc, deliverablesRel + '/offers.yaml'));
+    const callLog = caseCallLog(bc);
+    check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
+      'requests: ' + String(callLog.total));
+    const skills = declare.record === null ? [] : declare.record.dispatches.map((d) => d.skill);
+    return { assertions, dispatchSkills: skills, blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-declare-offer-update ----------------------------------------------
+// Criterion 4 offer-route half, read-only scoped (review F4): a synthetic
+// finalize log carrying one offer-bound entry reaches the real
+// finalize/forms-declaration leg with offer_slug bound and
+// CALL_LOG_READ_ONLY armed; the bound offer's form_entries must be replaced,
+// the other offer preserved, and zero provider requests must leave the
+// process. Only the declare phase is dispatched; seeded reservations stand
+// in for prep/offer-reservation and the log for the collector.
+realCase('declare-offer-update', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+    bindings: { offer_slug: 'offer-a' },
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const caseName = 'real-offer-update';
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const workspaceRel = '.spec/workspaces/' + bc.workspace;
+    const deliverablesRel = workspaceRel + '/deliverables/development';
+    const siteRel = 'landing-pages/f3-offer-update';
+    fs.mkdirSync(consumerPath(bc, siteRel + '/src/pages'), { recursive: true });
+
+    // Seed two reservations with the real script — the state offer-reservation
+    // leaves before a declaration run.
+    for (const slug of ['offer-a', 'offer-b']) {
+      const out = Bun.spawnSync(['bun', '.claude/skills/dev-build-astro/scripts/reserve-offer.ts',
+        '--workspace-root', workspaceRel,
+        '--slug', slug,
+        '--variants', 'main',
+        '--forms-source-ref', RECEIPT_REL,
+        '--project-root', siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+      check(assertions, 'reserve-' + slug, out.exitCode === 0,
+        out.exitCode !== 0 ? (out.stderr.toString() + out.stdout.toString()).slice(0, 300) : undefined);
+      if (out.exitCode !== 0) {
+        return { assertions, dispatchSkills: [], blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
+      }
+    }
+
+    // Synthetic input: a finalize log carrying one offer-a entry — the shape
+    // the collector emits on a bound run. Declaration reads the block, not
+    // the build that produced it.
+    const syntheticLogRel = '.spec/development/logs/dev-build-astro/' + dateTag + '-' + caseName + '-finalize.md';
+    consumerWrite(bc, syntheticLogRel, [
+      '---',
+      'phase: development-page-assembly-finalize',
+      'result: done',
+      '---',
+      '',
+      '# Finalize execution log (synthetic — offer-bound collection)',
+      '',
+      '```yaml',
+      '# offer_slug: offer-a',
+      'form_entries:',
+      '  - provider: formspark',
+      '    form_id: "ZzYyXxQw"',
+      '    form_key: "offer/offer-a/lead"',
+      '    action: "https://submit-form.com/ZzYyXxQw"',
+      '    source: "/offer-a"',
+      '    thank_you_path: "/offer-a/thank-you"',
+      '    source_ref: "/.spec/shared/business/integrations/formspark.yaml"',
+      '```',
+      '',
+    ].join('\n'));
+
+    if (process.env.DECLARE_OFFER_BREAK === '1') {
+      // Deliberate break for the case's red demonstration: strip the
+      // offers.yaml update step inside the consumer's doc copy — the
+      // archived HEAD is untouched. The whole step set must go, or the
+      // doc's own checklist re-derives the update.
+      const docRel = '.claude/skills/dev-build-astro/subroutines/finalize/forms-declaration.md';
+      const doc = consumerRead(bc, docRel)
+        .replace(
+          'When `offer_slug` is bound and entries were merged:\n\n1. Read `/.spec/workspaces/[workspace]/deliverables/development/offers.yaml`.\n2. In the bound offer\'s entry, replace `form_entries` with each written entry\'s `form_key` verbatim (slashes preserved; the `_redirect` carries `?form=<encodeURIComponent(form_key)>`, e.g., `offer/offer-b/lead`) — this supersedes the empty `[]` reservation wrote.\n3. Leave every other offer\'s entry, `forms_key_env`, `forms_source_ref`, and all other fields untouched; write the file once.',
+          'offers.yaml is read-only for declaration; reservation owns it.')
+        .replace(
+          '- [ ] `offer_slug` bound: the bound offer\'s `form_entries` replaced with written `form_key` values; other offers untouched.',
+          '- [ ] `offer_slug` bound: offers.yaml left untouched; reservation owns it.');
+      if (doc === consumerRead(bc, docRel)) throw new Error('break knob: doc patterns not found');
+      consumerWrite(bc, docRel, doc);
+    }
+
+    const declare = await runAstroPhase(bc, {
+      id: caseName + '-declare',
+      phase: 'development-forms-declaration',
+      readOnly: true,
+      inputs: {
+        workspace: bc.workspace,
+        project_name: 'f3-offer-update',
+        output_path: siteRel,
+        form_entries_log: '/' + syntheticLogRel,
+        offer_slug: 'offer-a',
+      },
+      deliverableDirRel: '/' + deliverablesRel,
+      // The objective names the route and its inputs only — the offers.yaml
+      // update instruction lives in the subroutine doc, so the deliberate
+      // break of Step 3 is observable as a red bound-offer-updated assert.
+      objective: 'Run finalize/forms-declaration for the collected form_entries in the finalize log; offer_slug is bound to offer-a.',
+    });
+
+    check(assertions, 'declare-ran', declare.launchError === null, declare.launchError ?? undefined);
+    check(assertions, 'declare-done', phaseLogResult(bc, caseName + '-declare') === 'done',
+      'result=' + String(phaseLogResult(bc, caseName + '-declare')));
+    const offersYaml = readConsumerYaml(bc.consumer.root, deliverablesRel + '/offers.yaml');
+    const offerEntries = ((offersYaml?.offers ?? []) as Array<Record<string, unknown>>);
+    const offerA = offerEntries.find((o) => o.slug === 'offer-a');
+    const offerB = offerEntries.find((o) => o.slug === 'offer-b');
+    check(assertions, 'bound-offer-updated', offerA !== undefined
+      && Array.isArray(offerA.form_entries) && (offerA.form_entries as unknown[]).includes('offer/offer-a/lead'),
+      'offer-a form_entries: ' + JSON.stringify(offerA?.form_entries));
+    check(assertions, 'other-offer-preserved', offerB !== undefined
+      && Array.isArray(offerB.form_entries) && (offerB.form_entries as unknown[]).length === 0,
+      'offer-b form_entries: ' + JSON.stringify(offerB?.form_entries));
+    const formsYaml = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+    const forms = (formsYaml?.forms ?? []) as Array<Record<string, unknown>>;
+    check(assertions, 'forms-yaml-declares', forms.some((e) => e.form_key === 'offer/offer-a/lead'),
+      'forms: ' + JSON.stringify(forms.map((e) => e.form_key)));
+    check(assertions, 'key-env-stamped', forms.every((e) => typeof e.key_env !== 'string' || !e.form_key?.toString().startsWith('offer/') || e.key_env === 'FORM_ACCESS_KEY_OFFER_A'),
+      'key_env: ' + JSON.stringify(forms.map((e) => e.key_env)));
+    const callLog = caseCallLog(bc);
+    check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
+      'requests: ' + String(callLog.total));
+    const skills = declare.record === null ? [] : declare.record.dispatches.map((d) => d.skill);
+    return { assertions, dispatchSkills: skills, blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1933,7 +2167,7 @@ realCase('pending-path', async (root) => {
       JSON.stringify(pendingEntry ?? null));
     check(assertions, 'warn-or-action-noted',
       transcripts.includes('recipients') || transcripts.includes('FORMSPARK_PROVISION_ACTION_NEEDED'));
-    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     try {
       // The empty seed makes every persisted ID here a leaf-created resource,
@@ -2069,7 +2303,7 @@ realCase('wire-refusals', async (root) => {
       check(assertions, variant.name + '-no-wiring',
         !page.includes('submit-form.com') && !page.includes('botpoison'));
     }
-    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2191,7 +2425,7 @@ realCase('validation-refusals', async (root) => {
         /FAIL/i.test(text) && text.toLowerCase().includes(variant.expect),
         text.slice(0, 300));
     }
-    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: [] , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2204,9 +2438,12 @@ realCase('validation-refusals', async (root) => {
 // Lesson 2026-10-08: a live capture child can read the assertion file inside
 // its consumer — remove the leaf's test file before the first session launches.
 const CAPTURE_TEST_REL = '.claude/workflow/scripts/check-formspark-capture-cases.test.ts';
+const DECLARATION_TEST_REL = '.claude/skills/dev-build-astro/test/forms-declaration/forms-declaration.test.ts';
 function deleteCaptureTest(consumerRoot: string): void {
-  const abs = path.join(consumerRoot, CAPTURE_TEST_REL);
-  if (fs.existsSync(abs)) fs.rmSync(abs);
+  for (const rel of [CAPTURE_TEST_REL, DECLARATION_TEST_REL]) {
+    const abs = path.join(consumerRoot, rel);
+    if (fs.existsSync(abs)) fs.rmSync(abs);
+  }
 }
 
 // The consumer call log the blueprint dispatch lane appends to ($CALL_LOG on
@@ -2432,6 +2669,8 @@ realCase('site-repeat-empty', async (root) => {
       leg.finalize?.launchError ?? (!fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')) ? 'about.html missing' : undefined));
     check(assertions, 'prior-forms-yaml-preserved',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'no-offers-yaml',
+      !consumerExists(bc, '.spec/workspaces/' + bc.workspace + '/deliverables/development/offers.yaml'));
     const declareProblems = declareSensorProblems(bc, 'real-site-repeat-empty');
     check(assertions, 'declare-output-clean', declareProblems.length === 0, declareProblems.join('; ') || undefined);
     check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-site-repeat-empty-declare') === 'done',
@@ -2439,7 +2678,7 @@ realCase('site-repeat-empty', async (root) => {
     const callLog = caseCallLog(bc);
     check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
       'requests: ' + String(callLog.total));
-    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2530,7 +2769,7 @@ realCase('site-first-form-status', async (root) => {
       check(assertions, 'retained-form-identity', false, 'read-back threw: ' + (error as Error).message.slice(0, 200));
       check(assertions, 'read-back-ready', false, 'read-back threw');
     }
-    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2636,7 +2875,7 @@ realCase('site-form-marker', async (root) => {
       check(assertions, 'retained-form-identity', false, 'read-back threw: ' + (error as Error).message.slice(0, 200));
       check(assertions, 'read-back-ready', false, 'read-back threw');
     }
-    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2743,6 +2982,8 @@ realCase('site-form-marker-final', async (root) => {
 async function runRealCase(name: string, consumerRoot: string): Promise<{ name: string; entry: ReportCase; formKeysText: string | null; revision: string }> {
   const handler = REAL_CASE_HANDLERS.get(name);
   if (handler === undefined) throw new Error('no real-case handler: ' + name);
+  // The revision under test is the framework HEAD the consumer was archived
+  // from; the consumer's own git tracks blueprint state, not source code.
   let revision = 'unknown';
   const failures: string[] = [];
   let outcome: RealOutcome = { assertions: [], dispatchSkills: [] };
@@ -2752,14 +2993,18 @@ async function runRealCase(name: string, consumerRoot: string): Promise<{ name: 
     failures.push('case-error: ' + (error as Error).message.slice(0, 400));
   }
   failures.push(...realCaseFailures(outcome.assertions));
-  try {
-    revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
-  } catch {
-    // The consumer git is often unborn (archive-only). Fall back to the
-    // framework revision the consumer was planted from.
+  if (outcome.framework_revision !== undefined) {
+    revision = outcome.framework_revision;
+  } else {
     try {
-      revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: FRAMEWORK_ROOT_DIR, encoding: 'utf8' }).trim();
-    } catch { /* leave unknown */ }
+      revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
+    } catch {
+      // The consumer git is often unborn (archive-only). Fall back to the
+      // framework revision the consumer was planted from.
+      try {
+        revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: FRAMEWORK_ROOT_DIR, encoding: 'utf8' }).trim();
+      } catch { /* leave unknown */ }
+    }
   }
   const entry: ReportCase = {
     case: name,

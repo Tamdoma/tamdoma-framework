@@ -5,7 +5,8 @@ version: "1.0.0"
 description: |
   Single-writer merge of collected form declarations into forms.yaml. Runs
   after page-assembly-finalize collects form entries and writes the shared
-  forms declaration file exactly once.
+  forms declaration file exactly once. Always writes forms.yaml: an explicit
+  empty form_entries block writes forms: [], and a missing block fails.
 inputs:
   required:
     - key: workspace
@@ -20,9 +21,7 @@ inputs:
       description: "Bound offer slug (join mode). Collected entries are the offer's; key_env is stamped via formsKeyEnvFor(slug) and the offer's form_entries in offers.yaml are replaced with the entries' form_key values."
 outputs_written:
   - path: "/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml"
-    description: "Per-project form declaration file merged from collected form entries"
-  - path: "/.spec/workspaces/[workspace]/deliverables/development/offers.yaml"
-    description: "Reservation registry; only the bound offer's form_entries is replaced with the entry keys written (join mode)"
+    description: "Per-project form declaration file merged from collected form entries; always written, forms: [] on an explicit empty block"
 outputs:
   - key: log_path
     type: path
@@ -52,8 +51,9 @@ Invoke after `finalize/page-assembly-finalize` has collected `forms-config-v1` e
 ### Step 1: Read Collected Form Entries
 
 1. Read `form_entries` from the log at `form_entries_log`.
-2. When the `form_entries` block is absent or empty, write nothing and skip to Return. Do not create `forms.yaml`.
-3. Log: `Form entries collected: [N] entries` or `No form entries collected: forms.yaml left untouched`.
+2. When the `form_entries` block is absent, fail `HALT: MISSING_INPUT form_entries` and write nothing: no forms.yaml, no offers.yaml. The collector always emits the block, so its absence is an upstream defect.
+3. An explicit empty block (zero entries) is a real result: proceed to Step 2 and write `forms: []`.
+4. Log: `Form entries collected: [N] entries` or `No form entries collected: writing empty forms.yaml`.
 
 ### Step 2: Merge Into forms.yaml
 
@@ -62,7 +62,7 @@ Per `.claude/skills/_shared/schemas/forms-config.md`:
 1. Read the existing `forms.yaml` when present; otherwise start a new `$schema: forms-config-v1` document.
 2. Merge each collected entry, keyed by (`action`, `source`): replace an existing entry with the same key, append otherwise. Never drop entries for pages outside this run's batches — entries from other offers' runs stay. Every field the caller put on the entry merges verbatim, including `file_upload_field` when the form's wiring declares it.
 3. When `offer_slug` is bound, stamp each merged offer entry with `key_env` from `formsKeyEnvFor(slug)` in `scripts/reserve-offer.ts` (`FORM_ACCESS_KEY_<SLUG>`); the single env-name rule lives in that function. Offer entries arrive with `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the provision receipt path (`/.spec/shared/business/integrations/formspark.yaml`).
-4. Update `generated` and write the file once.
+4. Update `generated` and write the file once — including the empty document, which is written as `forms: []`.
 
 This finalize pass is the single writer of `forms.yaml`; page batches only hand entries here via the collector.
 
@@ -87,12 +87,13 @@ Log: [handoff.outputs.log_path]
 
 ## Output
 
-After finalize completes, `forms.yaml` declares every provider-backed form merged from the collected entries (when any), with prior entries from other runs preserved.
+After finalize completes, `forms.yaml` exists and declares every provider-backed form merged from the collected entries (`forms: []` when the block was empty), with prior entries from other runs preserved.
 
 ## Validation Checklist
 
 - [ ] Collected entries were read from `form_entries` in the log at `form_entries_log`.
-- [ ] Absent or empty `form_entries` wrote nothing and did not create `forms.yaml`.
+- [ ] Absent `form_entries` failed `HALT: MISSING_INPUT form_entries` and wrote nothing.
+- [ ] An explicit empty `form_entries` wrote `forms: []` (or kept existing entries), never skipping the write.
 - [ ] Existing `forms.yaml` was read when present; otherwise a new `$schema: forms-config-v1` document was started.
 - [ ] Entries merged keyed by (`action`, `source`): replaced on match, appended otherwise.
 - [ ] No entries for pages outside this run were dropped.
