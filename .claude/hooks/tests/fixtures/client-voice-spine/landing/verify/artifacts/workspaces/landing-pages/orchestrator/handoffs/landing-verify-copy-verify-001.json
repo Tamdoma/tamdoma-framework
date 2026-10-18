@@ -1,0 +1,19 @@
+{
+  "$schema": "handoff-v1",
+  "id": "7b1322e3-134a-46a9-b4ea-2b0c79bb7fd6",
+  "mode": "blueprint",
+  "skill": "test-verify",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json",
+    "previous_phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json",
+    "proper_noun_evidence_path": "/.spec/shared/business/business/info.md"
+  },
+  "outputs": {
+    "log_path": "/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-18-month-end-close-review-verify-copy-verify.md"
+  },
+  "blueprint": "advertising-landing-page",
+  "phase": "copy-verify",
+  "scope": "writing",
+  "objective": "Verify the written landing page copy covers every section of the prepared section sequence, running both writing checks: verify/content-writing-coverage and verify/proper-noun-consistency.",
+  "route": "writing"
+}

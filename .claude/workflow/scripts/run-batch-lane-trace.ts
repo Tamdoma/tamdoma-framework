@@ -776,7 +776,9 @@ async function main(): Promise<void> {
         properNounEvidencePath: path.join(consumer, properNounEvidenceRel.slice(1)),
       }) + ")));";
     const out = runBun(['-e', gateCode], consumer);
-    const pageFindings = JSON.parse(out.trim().split('\n').pop()!) as WritingPageFinding[];
+    // The gate consumer runs the manifest input shape above, so its findings
+    // always carry unit_id; the union's landing member is unreachable here.
+    const pageFindings = JSON.parse(out.trim().split('\n').pop()!) as Array<WritingPageFinding & { unit_id: string }>;
     const manifestUnits = (yaml.load(fs.readFileSync(manifestPath, 'utf8')) as { units: Array<{ unit_id: string; spec_path: string }> }).units;
     const specPaths = new Map(manifestUnits.map((u) => [u.unit_id, u.spec_path]));
     const pages = [...new Set(pageFindings.map((f) => f.page))];

@@ -14,7 +14,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, describe, expect, test } from 'bun:test';
 import * as yaml from 'js-yaml';
-import { checkWritingPages, type WritingPageFinding, type WritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
+import { checkWritingPages, readWritingPagesInput, type WritingPageFinding, type WritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
 
 const FIXTURES: string = path.join(import.meta.dir, 'fixtures', 'check-writing-pages');
 const SCRIPT: string = path.join(import.meta.dir, '..', '..', 'skills', 'test-verify', 'scripts', 'check-writing-pages.ts');
@@ -166,6 +166,157 @@ describe('proper-noun-source', () => {
     expect(findings.every((finding) => finding.check === 'proper-noun-source' && finding.kind === 'violations' && finding.page === fx.unit.path)).toBe(true);
     fs.writeFileSync(teamFile, team);
     expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Landing branch: the copy-verify gate consumes write-draft-landing-copy
+// handoffs (outputs.deliverable_dir, no write-content manifest) and reads the
+// deliverable through the landing census. Defect copies are labelled synthetic.
+// ---------------------------------------------------------------------------
+
+const LANDING_RECORDED: string = path.join(
+  import.meta.dir,
+  'fixtures',
+  'client-voice-spine',
+  'landing',
+  'happy',
+  'artifacts',
+  'workspaces',
+  'landing-pages',
+  'deliverables',
+  'writing',
+  'landing-page-copy',
+  'month-end-close-review',
+);
+
+type LandingFixture = {
+  input: WritingPagesInput;
+  copyDir: string;
+  pageFile: string;
+  writeHandoffPath: string;
+  gateHandoffPath: string;
+  evidenceDir: string;
+};
+
+// Copies the recorded happy landing deliverable into a temp root and writes the
+// write-draft-landing-copy and copy-verify handoffs the gate actually sees.
+function landingFixture(): LandingFixture {
+  const root: string = tempDir('check-writing-pages-landing-');
+  const copyDir: string = path.join(root, '.spec', 'copy');
+  fs.cpSync(LANDING_RECORDED, copyDir, { recursive: true });
+  const evidenceDir: string = path.join(root, '.spec', 'business');
+  fs.mkdirSync(evidenceDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(evidenceDir, 'info.md'),
+    '# Priya Raman\n\n- display_name: Priya Raman\n- affiliations: Ledgerline\n',
+  );
+  const writeHandoffPath: string = path.join(root, '.spec', 'write.json');
+  fs.writeFileSync(writeHandoffPath, JSON.stringify({
+    $schema: 'handoff-v1',
+    skill: 'write-draft-landing-copy',
+    inputs: { voc_research_path: path.join(evidenceDir, 'info.md') },
+    outputs: { deliverable_dir: copyDir + '/' },
+  }));
+  const gateHandoffPath: string = path.join(root, '.spec', 'gate.json');
+  fs.writeFileSync(gateHandoffPath, JSON.stringify({
+    $schema: 'handoff-v1',
+    inputs: { phase_handoff_path: writeHandoffPath, proper_noun_evidence_path: evidenceDir },
+  }));
+  return {
+    input: readWritingPagesInput(gateHandoffPath),
+    copyDir,
+    pageFile: path.join(copyDir, 'landing-page.md'),
+    writeHandoffPath,
+    gateHandoffPath,
+    evidenceDir,
+  };
+}
+
+describe('landing copy-verify input', () => {
+  test('the recorded happy landing deliverable returns no findings', () => {
+    const fx: LandingFixture = landingFixture();
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
+  test('missing prep/section-sequence.md is a finding naming the file, never an input error or manifest fallback', () => {
+    const fx: LandingFixture = landingFixture();
+    fs.rmSync(path.join(fx.copyDir, 'prep', 'section-sequence.md'));
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings).toContainEqual(
+      expect.objectContaining({ page: 'prep/section-sequence.md', check: 'section-missing', kind: 'missing_sections' }),
+    );
+  });
+
+  test('a blank section body is section-missing naming page and section', () => {
+    const fx: LandingFixture = landingFixture();
+    editFile(fx.pageFile, (page) =>
+      page.replace(/(## Problem Section\n)[\s\S]*?(\n## Solution Section)/, '$1\n$2'),
+    );
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings).toContainEqual(
+      expect.objectContaining({ page: 'landing-page.md', check: 'section-missing', kind: 'missing_sections' }),
+    );
+    expect(JSON.stringify(findings)).toMatch(/Problem/);
+  });
+
+  test('landing sections out of the census sequence order fail with a page and section finding', () => {
+    const fx: LandingFixture = landingFixture();
+    editFile(fx.pageFile, (page) => page.replace(
+      /(## Problem Section\n[\s\S]*?)(## Solution Section\n[\s\S]*?)(?=## Benefits Section)/,
+      '$2$1',
+    ));
+    expect(checkWritingPages(fx.input)).toContainEqual(expect.objectContaining({
+      page: 'landing-page.md',
+      section: 'Solution',
+      producer: 'write-draft-landing-copy',
+      check: 'structure',
+      kind: 'violations',
+    }));
+  });
+
+  test('a missing required legal page is a finding naming the file', () => {
+    const fx: LandingFixture = landingFixture();
+    fs.rmSync(path.join(fx.copyDir, 'disclaimer.md'));
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings).toContainEqual(
+      expect.objectContaining({ page: 'disclaimer.md', check: 'section-missing', kind: 'missing_sections' }),
+    );
+  });
+
+  test('every landing finding names page, section and producer write-draft-landing-copy, with no unit_id', () => {
+    const fx: LandingFixture = landingFixture();
+    fs.rmSync(path.join(fx.copyDir, 'disclaimer.md'));
+    editFile(fx.pageFile, (page) =>
+      page.replace(/(## Problem Section\n)[\s\S]*?(\n## Solution Section)/, '$1\n$2'),
+    );
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings.length).toBeGreaterThanOrEqual(2);
+    for (const finding of findings) {
+      expect(finding.page.length).toBeGreaterThan(0);
+      expect(finding).toEqual(expect.objectContaining({ section: expect.any(String) }));
+      expect(finding).toEqual(expect.objectContaining({ producer: 'write-draft-landing-copy' }));
+      expect(finding).not.toHaveProperty('unit_id');
+    }
+  });
+
+  test('an authored landing page naming a person with no evidence record fails', () => {
+    const fx: LandingFixture = landingFixture();
+    editFile(fx.pageFile, (page) => page.replace('Priya Raman, owner, Ledgerline', 'Dr. Miriam Cole, PhD'));
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings.length).toBeGreaterThan(0);
+    expect(
+      findings.some((finding) => finding.check === 'proper-noun-source' && finding.kind === 'violations' && finding.page === 'landing-page.md'),
+    ).toBe(true);
+  });
+
+  test('missing native evidence on a page with named proof is a proper-noun finding, not an input error', () => {
+    const fx: LandingFixture = landingFixture();
+    editFile(fx.pageFile, (page) => page.replace('Priya Raman, owner, Ledgerline', 'Dr. Miriam Cole, PhD'));
+    fs.rmSync(fx.evidenceDir, { recursive: true, force: true });
+    const findings: WritingPageFinding[] = checkWritingPages(fx.input);
+    expect(findings.length).toBeGreaterThan(0);
+    expect(findings.every((finding) => finding.check === 'proper-noun-source' || finding.check === 'section-missing')).toBe(true);
   });
 });
 

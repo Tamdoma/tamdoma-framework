@@ -1,0 +1,29 @@
+{
+  "case": "verify",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case verify",
+  "source_revision": "778933371a5944cf8fcec819d388445f68139e2b",
+  "recorded_at": "2026-10-18T03:49:21.311Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "advertising-landing-page",
+  "artifact_root": ".spec (recorded under artifacts/)",
+  "workspace": "landing-pages",
+  "project": "month-end-close-review",
+  "consumed_copy_recording": "landing/happy",
+  "case_wall_ms": 67281,
+  "sessions": [
+    {
+      "label": "copy-verify",
+      "skill": "test-verify",
+      "phase": "copy-verify",
+      "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-verify-copy-verify-001.json",
+      "operator_values": "01-copy-verify/operator-values.json",
+      "session_id": "3526d9a1-fb7e-4395-85b4-47098149d21f",
+      "wall_ms": 67069,
+      "total_cost_usd": 0.4998564999999999,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

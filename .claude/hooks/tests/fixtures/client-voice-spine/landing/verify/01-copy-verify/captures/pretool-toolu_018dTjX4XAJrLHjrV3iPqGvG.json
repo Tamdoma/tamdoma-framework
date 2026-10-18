@@ -1,0 +1,17 @@
+{
+  "session_id": "3526d9a1-fb7e-4395-85b4-47098149d21f",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-3736bfc3-run-zemoCi-landing-writing-brief-jduLJL-verify-opus-5-5-medium-consumer/3526d9a1-fb7e-4395-85b4-47098149d21f.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "2ea5534c-92b6-4e2f-a4e4-44f2b7ad4790",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-verify-copy-verify-001.json"
+  },
+  "tool_use_id": "toolu_018dTjX4XAJrLHjrV3iPqGvG"
+}
