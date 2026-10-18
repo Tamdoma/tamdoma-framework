@@ -760,10 +760,10 @@ async function runBatchRecovery(
   return runBatchChunk(consumer, paths, phaseName, retryJobs);
 }
 
-// One recovery pass for a judgment session phase: a blocked or undispatched
-// completion leaves the workspace phase unadvanced, so the phase relaunches
-// once on the same prompt. Non-advance after the second attempt stays loud
-// through the caller's phase check, the same cap runBatchRecovery applies.
+// One recovery pass for a judgment session phase: a transient launch failure
+// or a blocked/undispatched completion leaves the phase unadvanced, so the
+// phase relaunches once on the same prompt. Still unadvanced after the
+// second attempt stays loud, the same cap runBatchRecovery applies.
 async function runSessionPhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
@@ -775,6 +775,7 @@ async function runSessionPhase(
   sessions: SessionRecord[],
 ): Promise<void> {
   const { emit, markFailed } = phaseEmitters(events);
+  let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const record = await launchChecked(launch);
@@ -784,17 +785,20 @@ async function runSessionPhase(
       if (dispatch) {
         emit(phaseName, 'dispatched', dispatch.tool_use_id);
       }
+      lastError = null;
     } catch (error) {
       releaseLease(consumer.root);
-      markFailed(phaseName, 'session:' + phaseName);
-      throw error;
+      lastError = error;
     }
-    if (readWorkspacePhase(paths).phase === advancedTo) {
+    if (lastError === null && readWorkspacePhase(paths).phase === advancedTo) {
       emit(phaseName, 'completed', 'session:' + phaseName);
       return;
     }
   }
   markFailed(phaseName, 'session:' + phaseName);
+  if (lastError !== null) {
+    throw lastError;
+  }
   throw new Error(phaseName + ' completion did not advance to ' + advancedTo + ' after one recovery pass (state says ' + readWorkspacePhase(paths).phase + ')');
 }
 
