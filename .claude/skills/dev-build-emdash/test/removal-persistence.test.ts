@@ -55,6 +55,7 @@ test("targeted rerun keeps conversion removals in the receipt", async () => {
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
   ];
 
   const first = run(WRITE_PROFILE, profileArgs);
