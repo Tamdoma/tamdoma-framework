@@ -235,14 +235,40 @@ function findPlaceholderPattern(content: string): string | null {
   return null;
 }
 
-export function obligationSatisfied(obligation: DeclaredObligation, promotion?: PromotionRoots): boolean {
-  const resolved = resolveRepoRelativePath(
-    remappedObligationPath(normalizeDeclaredOutputPath(obligation.path), promotion)
-  );
-  if (!fs.existsSync(resolved)) {
-    return false;
+export function obligationSatisfied(obligation: DeclaredObligation, promotion?: PromotionRoots, extraRoots?: string[]): boolean {
+  const normalized = remappedObligationPath(normalizeDeclaredOutputPath(obligation.path), promotion);
+  const candidates = [resolveRepoRelativePath(normalized)];
+  // A unit's log outputs may be written relative to the handoff's output
+  // dir (unit paths rebase the same way), so a repo-relative miss retries
+  // under each declared root before it fails.
+  for (const root of extraRoots ?? []) {
+    candidates.push(resolveRepoRelativePath(normalizeDeclaredOutputPath(root) + '/' + normalized));
   }
-  return obligation.directory ? fs.statSync(resolved).isDirectory() : true;
+  for (const resolved of candidates) {
+    if (!fs.existsSync(resolved)) {
+      continue;
+    }
+    if (!obligation.directory || fs.statSync(resolved).isDirectory()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Roots a relative log-declared output may sit under: the handoff inputs'
+// output_dir and output_path, like unitOutcomes' output_dir rebase.
+function outputRootsOf(handoff: Record<string, unknown> | null | undefined): string[] {
+  const inputs = (handoff !== null && handoff !== undefined && typeof handoff === 'object' && handoff.inputs !== null && typeof handoff.inputs === 'object' && !Array.isArray(handoff.inputs)
+    ? handoff.inputs as Record<string, unknown>
+    : {});
+  const roots: string[] = [];
+  for (const key of ['output_dir', 'output_path']) {
+    const value = inputs[key];
+    if (typeof value === 'string' && value.trim() !== '' && !roots.includes(value.trim())) {
+      roots.push(value.trim());
+    }
+  }
+  return roots;
 }
 
 /**
@@ -336,6 +362,7 @@ export function runDeliverableVerification(
   }
 
   // Check 4: resolved route, unit, and log-facts obligations exist
+  const outputRoots = outputRootsOf(handoff);
   const collected = collectObligations(logPath, handoff, skill);
   unknown.push(...collected.unknown);
   const seen = new Set<string>();
@@ -347,7 +374,7 @@ export function runDeliverableVerification(
     seen.add(key);
     let satisfied = false;
     try {
-      satisfied = obligationSatisfied(obligation, promotion);
+      satisfied = obligationSatisfied(obligation, promotion, outputRoots);
     } catch (error) {
       checks.push({
         name: 'obligation',
@@ -375,8 +402,13 @@ export function runDeliverableVerification(
 
   // Check 5: existing obligation files do not contain placeholder content
   for (const key of seen) {
-    const resolved = resolveRepoRelativePath(remappedObligationPath(key, promotion));
-    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+    const normalizedKey = remappedObligationPath(key, promotion);
+    const candidates = [resolveRepoRelativePath(normalizedKey)];
+    for (const root of outputRoots) {
+      candidates.push(resolveRepoRelativePath(normalizeDeclaredOutputPath(root) + '/' + normalizedKey));
+    }
+    const resolved = candidates.find((candidate) => fs.existsSync(candidate));
+    if (resolved === undefined || !fs.statSync(resolved).isFile()) {
       continue;
     }
 
