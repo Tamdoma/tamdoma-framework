@@ -2,7 +2,7 @@
 
 - revision: 13ab46ee5e8e5c57dcdc8d0964d4ca755349dc9a
 - recorded_at: 2026-10-18T08:20:49.014Z
-- command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce
+- command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant omit-fact
 
 Purchase facts per written product page, read from the consumer product record
 and matched against the page body before <!-- METADATA -->.

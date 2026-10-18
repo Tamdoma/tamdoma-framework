@@ -987,13 +987,21 @@ function recordScripts(consumer: string, caseDir: string, scripts: ScriptStep[])
   );
 }
 
-const captureCommand = (captureCases: string): string =>
-  'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ' + captureCases;
+const shellQuote = (value: string): string => /^[\w./-]+$/.test(value) ? value : "'" + value.replace(/'/g, "'\\''") + "'";
 
-function writeMeta(caseDir: string, caseName: CaseName, captureCases: string, run: CaseRun, caseWallMs: number): void {
+const captureCommand = (captureCases: string, options: EcomOptions): string =>
+  [
+    'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ' + captureCases,
+    ...(options.records === null ? [] : ['--records', shellQuote(options.records)]),
+    ...(options.prepOnly ? ['--prep-only'] : []),
+    ...(options.pageVariant === null ? [] : ['--page-variant', shellQuote(options.pageVariant)]),
+    ...(options.fixture === null ? [] : ['--fixture', shellQuote(options.fixture)]),
+  ].join(' ');
+
+function writeMeta(caseDir: string, caseName: CaseName, run: CaseRun, caseWallMs: number): void {
   writeJson(path.join(caseDir, 'meta.json'), {
     case: caseName,
-    capture_command: captureCommand(captureCases),
+    capture_command: run.command ?? fail('the capture needs its command'),
     source_revision: run.consumer.revision,
     recorded_at: new Date().toISOString(),
     claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim(),
@@ -1067,7 +1075,7 @@ async function capture(
   for (const caseName of caseNames) {
     const started = Date.now();
     const caseDir = ecommerce ? path.join(ECOMMERCE_ROOT, caseDirName) : path.join(FIXTURE_ROOT, caseName);
-    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {}, command: captureCommand(caseNames.join('+')) };
+    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {}, command: captureCommand(caseNames.join('+'), options) };
     try {
       await runCase(run, caseName, options);
     } catch (error) {
@@ -1082,7 +1090,7 @@ async function capture(
     fs.rmSync(caseDir, { recursive: true, force: true });
     writeRecording(caseDir, run, ecommerce);
     const caseWallMs = Date.now() - started;
-    writeMeta(caseDir, caseName, caseNames.join('+'), run, caseWallMs);
+    writeMeta(caseDir, caseName, run, caseWallMs);
     for (const o of run.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
     log('recorded ' + path.relative(ROOT, caseDir) + ' case_wall_ms=' + caseWallMs);
   }

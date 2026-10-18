@@ -1,6 +1,6 @@
 {
   "case": "ecommerce",
-  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant omit-fact",
   "source_revision": "13ab46ee5e8e5c57dcdc8d0964d4ca755349dc9a",
   "recorded_at": "2026-10-18T08:20:49.026Z",
   "claude_version": "2.1.302 (Claude Code)",
