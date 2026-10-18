@@ -923,7 +923,7 @@ async function reviewEcommerce(run: CaseRun, options: EcomOptions, writerHandoff
   return { stageDir, planted };
 }
 
-async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<void> {
+export async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<void> {
   const root: string = run.consumer.root;
   const command: string = run.command ?? fail('the ecommerce run needs its capture command');
   run.outcomes.push(

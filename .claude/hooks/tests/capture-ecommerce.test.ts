@@ -21,6 +21,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { describe, expect, test } from 'bun:test';
 import { ecommerceCaseDir } from './fixtures/client-voice-spine/replay';
 import {
@@ -222,6 +223,38 @@ test('variant recording commands reproduce their original capture options', () =
   }
   expect(fs.readFileSync(path.join(ecommerceCaseDir('omit-fact'), 'verdict.md'), 'utf8'))
     .toContain('- command: ' + command + ' --page-variant omit-fact');
+});
+
+test('prep-only keeps a completed prep response without writer artifacts', () => {
+  const consumer: string = tmp();
+  const scripts: string = path.join(import.meta.dir, 'fixtures/client-voice-spine/scripts');
+  const script: string = `
+    import { mock } from 'bun:test';
+    import { existsSync } from 'node:fs';
+    import { strict as assert } from 'node:assert';
+    const shared = await import(${JSON.stringify(path.join(scripts, 'capture-shared.ts'))});
+    const calls: string[] = [];
+    const response = { label: 'prep', response: 'STOP: pantry-pack needs a product record' };
+    mock.module(${JSON.stringify(path.join(scripts, 'capture-shared.ts'))}, () => ({
+      ...shared,
+      runSession: async () => { calls.push('prep'); return response; },
+      runBun: () => { throw new Error('prep-only launched a writer command'); },
+    }));
+    const { runEcommerce, ECOM_CONTENT_REL } = await import(${JSON.stringify(path.join(scripts, 'capture-website.ts'))});
+    const run = {
+      consumer: { root: ${JSON.stringify(consumer)} },
+      command: 'capture --case ecommerce --records missing-record --prep-only',
+      outcomes: [], scripts: [], snapshots: {},
+    };
+    await runEcommerce(run, { records: 'missing-record', prepOnly: true, pageVariant: null, fixture: null });
+    assert.deepEqual(calls, ['prep']);
+    assert.deepEqual(run.outcomes, [response]);
+    assert.deepEqual(run.ecommerce, { command: run.command });
+    assert.equal(existsSync(run.consumer.root + '/' + ECOM_CONTENT_REL + '/manifest.yaml'), false);
+  `;
+  const result = spawnSync(process.execPath, ['--eval', script], { cwd: repoRoot, encoding: 'utf8' });
+  expect(result.stderr).toBe('');
+  expect(result.status).toBe(0);
 });
 
 describe('planted page variant recording (criterion 4)', () => {
