@@ -141,7 +141,7 @@ export function compositionJson(page: FixturePage): string {
 // hidden fields at the page level; the component owns the control fields.
 const COMP_SECTION_FORM = `---
 interface Props {
-  heading?: string;
+  heading?: string | string[];
   action?: string;
   submitLabel?: string;
   botpoisonKey?: string;
@@ -151,7 +151,7 @@ interface Props {
 const { heading = '', action = '', submitLabel = 'Send', botpoisonKey = '', redirect = '', errorUrl = '' } = Astro.props;
 ---
 <section class="comp-section-form">
-  <h2>{heading}</h2>
+  <h2>{Array.isArray(heading) ? heading.join(' ') : heading}</h2>
   <script src="https://unpkg.com/@botpoison/browser" async></script>
   <form method="post" action={action} data-botpoison-public-key={botpoisonKey}>
     <input type="hidden" name="_redirect" value={redirect} />
@@ -243,9 +243,15 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     ['Analytics.astro', 'Analytics.astro'],
   ];
   for (const [src, dest] of componentCopies) {
-    fs.writeFileSync(path.join(siteAbs, 'src', 'components', dest),
-      fs.readFileSync(path.join(MPA_FIXTURE, 'src', 'components', src), 'utf8')
-        .split('href="/about"').join('href="/contact"'));
+    let text = fs.readFileSync(path.join(MPA_FIXTURE, 'src', 'components', src), 'utf8')
+      .split('href="/about"').join('href="/contact"');
+    // The assembler feeds sectionProse() string[] to text props; accept both
+    // shapes so `npx astro check` admits the generated pages.
+    text = text.replace('  lead: string;', '  lead: string | string[];')
+      .replace('<p class="lead">{lead}</p>', '<p class="lead">{Array.isArray(lead) ? lead.join(\' \') : lead}</p>')
+      .replace('  body: string;', '  body: string | string[];')
+      .replace('<p>{body}</p>', '<p>{Array.isArray(body) ? body.join(\' \') : body}</p>');
+    fs.writeFileSync(path.join(siteAbs, 'src', 'components', dest), text);
   }
   fs.writeFileSync(path.join(siteAbs, 'src', 'components', 'SectionForm.astro'), COMP_SECTION_FORM);
   // Project-authored archetype pages: finalize skips emitting its own when
