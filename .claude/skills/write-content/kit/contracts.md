@@ -174,6 +174,8 @@ inputs:
   product_features: [string]
   product_specifications: {} # Key-value pairs
   product_price: string
+  purchase_facts:            # Verbatim from the product record: sale_quantity, storage_handling, bundle_fulfilment; each is {state: known, value, source} or {state: not_applicable, reason}
+  product_record_path: string # Repo-rooted record path, /.spec/shared/business/products/sample-products/[slug].md; provenance only
   # Category page fields
   category_name: string      # Render-ready display label
   category_hierarchy: [string] # [root, parent, current]
@@ -206,6 +208,8 @@ inputs:
   trust_signals: [string]
   support_contact: string
 ```
+
+Prep failure: a product in scope with no record, or a record with an absent fact, writes the spec with `status: failed` and carries no `purchase_facts` (`PRODUCT_RECORD_MISSING` for the missing record, `PURCHASE_FACT_MISSING` for the absent fact).
 
 #### For `unit_type: legal-page` (All scopes)
 
