@@ -311,6 +311,23 @@ test("delivery with a valid image header and truncated pixels fails image-delive
   }
 });
 
+test("non-media transforms compare their served bytes", async function (): Promise<void> {
+  const src: string = "/_image?href=%2F_astro%2Forig.hash.png&w=640&f=webp";
+  const emdash: Served = serveTransformSide({ body: APPROVED_PNG, status: 200 }, { body: OTHER_PNG, status: 200 }, src);
+  const approved: Served = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const captured: CapturedPage = await capturePage(new URL(emdash.origin + "/test"));
+    const reference: CapturedPage = await capturePage(new URL(approved.origin + "/test"));
+    expect(captured.images[0]?.original).toBeNull();
+    expect(captured.images[0]?.fetchFailed).toBe(false);
+    expect(aspects(comparePages(captured, reference))).not.toContain("image-digest");
+    expect(aspects(comparePages(reference, captured))).not.toContain("image-digest");
+  } finally {
+    emdash.stop();
+    approved.stop();
+  }
+});
+
 test("transform with missing, malformed or non-media href fails image-digest", async function (): Promise<void> {
   const badSrcs = [
     "/_image?w=640&f=webp",
