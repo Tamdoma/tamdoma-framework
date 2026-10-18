@@ -2564,7 +2564,10 @@ export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): s
     const cells: string[] = line.split('|').slice(1, -1).map((cell: string): string => cell.trim());
     const statusColumn: number = cells.findIndex((cell: string, index: number): boolean => index > 0 && /^(?:PASS|FAIL)\b/i.test(cell));
     if (statusColumn === -1) {
-      if (/\bFAIL\b/i.test(line)) failures.push(line.trim().replace(/^[-*]\s+/, ''));
+      // Only a result-shaped bullet counts: `- <gate>: <status>` narrative
+      // (numbered items, prose) mentioning "fail" is not gate evidence.
+      const bullet = /^\s*[-*]\s+(.+?:\s*)(FAIL\b.*)$/i.exec(line);
+      if (bullet !== null) failures.push(bullet[1] + bullet[2]);
       continue;
     }
     const failedExit: boolean = cells.slice(1, statusColumn)
