@@ -60,11 +60,14 @@ export interface PlantSpec {
   statusPages?: boolean;          // default plants project-authored thank-you/form-error pages+data; false leaves the status assets absent (forms-capture-cases)
 }
 
+// Component names follow the architecture-compliance Check 16 convention:
+// comp-<name> maps to <Name>.astro, so assembled pages import Hero, Body,
+// Nav and SectionForm and the render-order check finds no extras.
 const SECTION_COMPONENT: Record<string, string> = {
-  'comp-hero': 'PageHero',
-  'comp-body': 'ContentBlock',
-  'comp-nav': 'NavMenu',
-  'comp-section-form': 'CompSectionForm',
+  'comp-hero': 'Hero',
+  'comp-body': 'Body',
+  'comp-nav': 'Nav',
+  'comp-section-form': 'SectionForm',
 };
 
 function pageDataJson(page: FixturePage): string {
@@ -168,15 +171,15 @@ const { heading = '', action = '', submitLabel = 'Send', botpoisonKey = '', redi
 // project-authored overrides finalize preserves.
 const STATUS_PAGE = (dataKey: string) => `---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PageHero from "../components/PageHero.astro";
-import ContentBlock from "../components/ContentBlock.astro";
-import NavMenu from "../components/NavMenu.astro";
+import Hero from "../components/Hero.astro";
+import Body from "../components/Body.astro";
+import Nav from "../components/Nav.astro";
 import data from "../data/pages/${dataKey}.json";
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description} noIndex={true}>
-  <PageHero eyebrow={data.hero.eyebrow} title={data.hero.title} lead={data.hero.lead} />
-  <ContentBlock heading={data.block.heading} body={data.block.body} />
-  <NavMenu />
+  <Hero eyebrow={data.hero.eyebrow} title={data.hero.title} lead={data.hero.lead} />
+  <Body heading={data.block.heading} body={data.block.body} />
+  <Nav />
 </BaseLayout>
 `;
 
@@ -218,12 +221,33 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   for (const f of ['motion-observer.js', 'page-url.ts']) {
     fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'scripts', f), path.join(siteAbs, 'src', 'scripts', f));
   }
-  fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'layouts', 'BaseLayout.astro'),
-    path.join(siteAbs, 'src', 'layouts', 'BaseLayout.astro'));
-  for (const f of ['PageHero.astro', 'ContentBlock.astro', 'NavMenu.astro', 'NoBfcache.astro', 'ContactForm.astro', 'Analytics.astro']) {
-    fs.copyFileSync(path.join(MPA_FIXTURE, 'src', 'components', f), path.join(siteAbs, 'src', 'components', f));
+  // BaseLayout's default nav slot links /about, which this plant never
+  // builds; rewrite it to /contact so the planted skeleton's own links
+  // resolve under the post-build href gate. Written under the convention
+  // name Nav.astro for the same reason.
+  fs.writeFileSync(path.join(siteAbs, 'src', 'layouts', 'BaseLayout.astro'),
+    fs.readFileSync(path.join(MPA_FIXTURE, 'src', 'layouts', 'BaseLayout.astro'), 'utf8')
+      .split('href="/about"').join('href="/contact"'));
+  // The planted site builds format:'directory' so fileRoute() maps
+  // contact/index.html to /contact/, matching the unit-route keys that
+  // compute-batch-assignments and schema-conformance share.
+  fs.writeFileSync(path.join(siteAbs, 'astro.config.mjs'),
+    fs.readFileSync(path.join(MPA_FIXTURE, 'astro.config.mjs'), 'utf8')
+      .replace("format: 'file'", "format: 'directory'"));
+  const componentCopies: Array<[string, string]> = [
+    ['PageHero.astro', 'Hero.astro'],
+    ['ContentBlock.astro', 'Body.astro'],
+    ['NavMenu.astro', 'Nav.astro'],
+    ['NoBfcache.astro', 'NoBfcache.astro'],
+    ['ContactForm.astro', 'ContactForm.astro'],
+    ['Analytics.astro', 'Analytics.astro'],
+  ];
+  for (const [src, dest] of componentCopies) {
+    fs.writeFileSync(path.join(siteAbs, 'src', 'components', dest),
+      fs.readFileSync(path.join(MPA_FIXTURE, 'src', 'components', src), 'utf8')
+        .split('href="/about"').join('href="/contact"'));
   }
-  fs.writeFileSync(path.join(siteAbs, 'src', 'components', 'CompSectionForm.astro'), COMP_SECTION_FORM);
+  fs.writeFileSync(path.join(siteAbs, 'src', 'components', 'SectionForm.astro'), COMP_SECTION_FORM);
   // Project-authored archetype pages: finalize skips emitting its own when
   // these exist. 404 is never auto-emitted. statusPages:false withholds the
   // thank-you/form-error pair so a first-form build must produce them.
@@ -258,7 +282,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     const slugDir = path.join(siteAbs, 'src', 'offers', spec.offerSlug);
     fs.mkdirSync(path.join(slugDir, 'components'), { recursive: true });
     fs.mkdirSync(path.join(slugDir, 'data', '_approved'), { recursive: true });
-    for (const f of ['PageHero.astro', 'ContentBlock.astro', 'NavMenu.astro', 'CompSectionForm.astro']) {
+    for (const f of ['Hero.astro', 'Body.astro', 'Nav.astro', 'SectionForm.astro']) {
       fs.copyFileSync(path.join(siteAbs, 'src', 'components', f), path.join(slugDir, 'components', f));
     }
     for (const page of spec.pages) {
@@ -274,9 +298,19 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   for (const page of spec.pages) {
     consumerWrite(bc, compositionsRel + '/custom/' + page.unit_id + '.json', compositionJson(page));
   }
+  // nav-closure validates navigation-spec-v1: desktop.items plus
+  // footer.columns, with every built expected route nav-resident. Every
+  // planted page becomes a link item and a footer link; the logo href /
+  // keeps a single-page spec non-orphaned too.
+  const navRoute = (route: string): string =>
+    route !== '/' && route.endsWith('/') ? route.slice(0, -1) : route;
+  const navLinks = spec.pages.map((p) => ({
+    type: 'link', label: p.title, href: navRoute(p.route),
+  }));
   consumerWrite(bc, compositionsRel + '/_navigation-spec.json', JSON.stringify({
     $schema: 'navigation-spec-v1',
-    pages: spec.pages.map((p) => ({ unit_id: p.unit_id, url: p.route, title: p.title })),
+    desktop: { items: navLinks },
+    footer: { columns: [{ links: navLinks.map(({ label, href }) => ({ label, href })) }] },
   }, null, 2) + '\n');
 
   // family-membership resolves unit.path relative to the manifest file's
@@ -304,6 +338,9 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   // requires the <!-- schema-plan:v1 --> machine plan or it halts
   // SCHEMA_PLAN_MISSING. Plant one BASIC template per fixture route.
   const schemaRecsRel = fxRel + '/seo/schema-recommendations.md';
+  // Plan routes stay unit routes (/contact/): compute-batch-assignments
+  // covers them per unit, and under the planted format:'directory' build
+  // fileRoute() returns the same key for contact/index.html.
   const schemaRoutes = Object.fromEntries(spec.pages.map((p) => [p.route, {
     template: 'BASIC',
     tokens: { 'site-url': spec.siteUrl, 'page-url': spec.siteUrl + p.route },
@@ -330,7 +367,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   const componentLibraryRel = fxRel + '/component-library/_component-library.html';
   consumerWrite(bc, componentLibraryRel,
     spec.pages.length === 0 ? '<div></div>\n'
-      : '<section id="comp-hero"></section><section id="comp-body"></section><section id="comp-section-form"></section>\n');
+      : '<section id="comp-hero"></section><section id="comp-body"></section><section id="comp-nav"></section><section id="comp-section-form"></section>\n');
   const componentMap: Record<string, { astroComponent: string }> = {};
   for (const [comp, astro] of Object.entries(SECTION_COMPONENT)) {
     componentMap[comp] = { astroComponent: 'src/components/' + astro + '.astro' };
