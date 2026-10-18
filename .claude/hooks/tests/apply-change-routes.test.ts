@@ -88,6 +88,11 @@ const applyChangeCases: ApplyChangeCase[] = [
     inputs: { output_path: 'apply-change-test', project_name: 'apply-change-test' },
     required: ['output_path', 'project_name'],
   },
+  {
+    skill: 'write-draft-landing-copy',
+    inputs: { landing_copy_path: '/.claude/hooks/tests/fixtures/apply-change-routes/writing/landing/landing-page.md' },
+    required: ['landing_copy_path'],
+  },
 ];
 
 function applyChangeHandoff(c: ApplyChangeCase, route: string): Record<string, unknown> {

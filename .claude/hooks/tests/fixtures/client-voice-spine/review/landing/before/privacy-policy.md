@@ -1,32 +1,20 @@
 # Privacy Policy
 
-Last updated: 2026-10-09
-
-This policy explains what Ledgerline collects when you request a free month-end close review on this page, and how it is used.
-
 ## What we collect
 
-When you submit the form, we collect:
+When you submit the form on the free month-end close review page, we collect:
 
-- your name
-- your restaurant's name
-- your POS system
-- your email address
+- Your name
+- Your restaurant's name
+- Your POS system
+- Your email address
 
-If you share your restaurant's books or POS data so Ledgerline can prepare the review, we collect that too.
+We also record details about how you reached the form: the page you sent it from, the first page of your visit, and the campaign tags in the page address (utm_source, utm_medium, utm_campaign, utm_term, utm_content). We do this to know which ads bring inquiries.
 
 ## How we use it
 
-We use this information to prepare and send your free month-end close review and to contact you about it.
+We use your form details to respond to your request for the free review. We use the visit and campaign details to measure which ads bring inquiries.
 
-## Form service
+## Who handles it
 
-Form submissions are received and stored by the form and contact-management service we use to run this page. Your four form answers are saved there as a contact record.
-
-## Questions about your information
-
-To ask about the information you submitted, reply to any email you receive from Ledgerline.
-
-## Changes
-
-If this policy changes, the date above changes with it.
+The form is run through a form and contact-management service. That service receives and stores your submission on our behalf.

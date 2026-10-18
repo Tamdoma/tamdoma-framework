@@ -1,30 +1,21 @@
-The research file is built and passed the check (`usable`). It has 27 exact customer quotes: 23 from restaurant owners on forums (tagged market) and 4 from rival firms' testimonials (tagged competitor). None are from Ledgerline's own customers, because Ledgerline has no public reviews.
+I created the customer quotes file from scratch, since none existed. It passed the check (`usable`) but has no Ledgerline or competitor quotes. Every quote comes from other restaurant owners and bookkeepers, so none can describe Ledgerline's own results.
 
-The decision was `build`, since no `voc/research.md` existed yet. The market is national, so local-only sources were skipped. Ledgerline's own testimonials file was read for context only and is not in the research.
+**What's in it:** 17 quotes. I matched each one word for word against the page I downloaded.
+- 15 quotes from restaurant owners in a Cookshack forum thread about food and labor cost.
+- 2 quotes from a bookkeeper on the QuickBooks forum who couldn't make a restaurant's Toast sales match its delivery-app sales.
+- By type: 13 pains, 2 desired outcomes, 2 things tried before, 0 triggers, 0 objections.
 
-**Quotes by type:**
+**What came up empty:**
+- **Ledgerline reviews:** none exist anywhere.
+- **Competitor reviews:** the review pages I found had no reviews. Capterra's Restaurant365 page was blocked by a bot check, so I saved nothing from it.
+- **Reddit:** blocked. Searches returned 403 errors and the browser was sent to a login page.
+- **Other forums, Quora, Stack Exchange and provider pages:** no usable customer words.
 
-| Type | Count |
-|---|---|
-| Pains | 8 |
-| Desired outcomes | 7 |
-| Tried before | 5 |
-| Objections | 4 |
-| Triggers | 3 |
+**Gap for the landing page:** the page's main worry is that owners won't want to hand a month of books to a stranger. No quote backs that up, so writers have no real customer words for it. More sources would only come from Reddit with a login, or from the client's own reviews if they have any.
 
-**Sources:**
-- **Found:** three r/restaurantowners threads, a Cookshack forum thread on food and labor cost (posts from 2004), and testimonials on the Restaurant Accounting Services and Bistro Accounting websites.
-- **Blocked:** G2 (Restaurant365) and RemoteBooksOnline both returned HTTP 403.
-- **Nothing usable:** a Ledgerline review search, Trustpilot pages for restaurant bookkeepers, Quora and People-Also-Ask, market listings, and a Reddit thread that only listed prices.
-- **Reddit access:** the web fetch tool can't reach Reddit, so I read those threads in the framework browser. I closed the tab I opened afterwards.
+I closed the browser tabs I opened and deleted the temporary downloads.
 
-**Main themes for the landing copy:**
-- Owners are tired of general accountants who are "not a restaurant person".
-- Reports arrive too late to act on: "getting a june report showing ___ is too high doens't help you 3 weeks into july".
-- Food cost slowly creeps up without the owner noticing.
-- Price is the main objection, including refusing fees charged as a % of sales.
-
-Files:
-- `<consumer>/.spec/shared/business/voc/research.md` (saved file, identical to the draft)
-- `.../consumer/.spec/workspaces/landing-pages/user/research/month-end-close-review/voc-research-draft.md` (draft)
-- `.../consumer/.spec/workspaces/landing-pages/logs/writing/write-research-voc/2026-10-09-month-end-close-review-happy-research.md` (run log)
+Files are in `<consumer>/.spec/`:
+- `shared/business/voc/research.md` (saved file, same as the draft)
+- `workspaces/landing-pages/user/research/month-end-close-review/voc-research-draft.md`
+- `workspaces/landing-pages/logs/writing/write-research-voc/2026-10-18-month-end-close-review-happy-research.md` (log)

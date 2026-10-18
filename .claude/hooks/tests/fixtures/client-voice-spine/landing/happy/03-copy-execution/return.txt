@@ -1,11 +1,29 @@
 DONE
-Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-09-month-end-close-review-execution.md
+Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-happy-execution.md
 
-I wrote the landing page copy, both legal pages, and the form field mapping. All are in `.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/`, which resolves from the consumer project root. I did not run any check on the log or deliverables beyond reading the copy back.
+The Ledgerline free month-end close review page copy is written, along with the disclaimer, privacy policy and field mapping. The VOC check returned `usable`, and `approved-copy.md` was read whole (there is no `voice.md`). I didn't run any tests or a script check on the finished files. The page follows the nine-section sequence from prep and has no price section.
 
-- **Approved wording:** The founder note and "Your books, closed by the 10th. Every month." are word for word. The page presents that line as what Ledgerline does for clients and says the free review is separate from it.
-- **Customer words:** Only the two Ledgerline testimonials are quoted, as recorded. Market and competitor quotes shaped the wording and are not quoted or attributed.
-- **Left out because the records are silent:** turnaround time, how books and POS data reach Ledgerline, follow-up after the review, guarantees, and the $450 price.
-- **Privacy policy:** It covers only what the records support: the four form fields, any books or POS data shared, and the form service. It says nothing on retention, sharing, deletion, cookies or analytics. Confirm these, and the "reply to any email" contact route, before publishing.
-- **Fixture banners:** The testimonials and business info files are marked "FIXTURE: invented. Never publish." Replace them with real approved records before a live page.
-- **POS field:** `field-mapping.md` makes it a dropdown of Toast, Square, Clover and Other. The `pos_system` custom field must be created in GHL before launch.
+Deliverables are in `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/`:
+- `landing-page.md`
+- `disclaimer.md`
+- `privacy-policy.md`
+- `field-mapping.md`
+
+**Handling of the source material**
+- The approved hero line and the About paragraph appear word for word, in the proof section only.
+- The two testimonials are shown with role and place only, framed as what clients say about working with Ledgerline.
+- No forum or market quote appears on the page.
+
+**Left out because no record supports it**
+- Data handling and confidentiality.
+- Turnaround, and how the books are handed over.
+- "No obligation" or "no sales call".
+- Ledgerline's food cost definition.
+- Any savings or results figure.
+- The FAQ has no "Is my data safe?" answer, and that's the page's main friction. The log lists what the client needs to supply to close these gaps.
+
+**Open before the page ships**
+- `testimonials.md` and `info.md` are marked "FIXTURE … Never publish". Confirm they are cleared for publication.
+- The privacy policy has no contact address, retention period, user-rights process or form-service name, because the records have none.
+- I chose `companyName` and a `pos_system` custom field for the two form fields the default mapping doesn't cover. Confirm they match the CRM setup.
+- The POS field lists only Toast, Square and Clover. Decide what happens for any other system.

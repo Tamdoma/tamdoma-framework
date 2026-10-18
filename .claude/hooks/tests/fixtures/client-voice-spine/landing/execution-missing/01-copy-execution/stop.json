@@ -1,0 +1,8 @@
+{
+  "status": "MISSING",
+  "phase": "copy-execution",
+  "skill": "write-draft-landing-copy",
+  "unresolved_fields": [
+    "section_sequence_path"
+  ]
+}

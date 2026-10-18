@@ -1543,14 +1543,14 @@ const failedPlants = (results: { plant: ReviewPlant; ok: boolean }[]): string[] 
   results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + result.plant.expect.text);
 const isApprovedPlant = (plant: ReviewPlant): boolean => plant.expect.kind === 'approved_unchanged';
 
-function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp): void {
+function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp, reply: RegExp): void {
   const rec = reviewSession(lane, '02-verify');
   expect(rec.session.dispatches.length).toBe(1);
   expect(rec.session.dispatches[0].skill).toBe('test-verify');
   expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
   expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
   expect(fs.readFileSync(reviewRecorded(lane, 'verify-log.md'), 'utf8')).toMatch(verdict);
-  expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
+  expect(rec.returnText.trimStart()).toMatch(reply);
 }
 
 // The recorded post-review network: reviewed chrome, bodies and evidence placed
@@ -1581,12 +1581,14 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
     label: 'the stage-4 structural checker passes on the reviewed pages and the recorded content-writing-verify reports PASS at its tier',
     run: () => {
       expectWebsitePages((rel) => reviewRecorded('website', 'after', rel));
-      expectRecordedVerify('website', /^## Final Verdict\s+PASS\b/m);
+      expectRecordedVerify('website', /^## Final Verdict\s+PASS\b/m, /^PASS\b/);
     },
   },
   landing: {
-    label: 'the recorded copy-verify reports PASS at its tier',
-    run: () => expectRecordedVerify('landing', /Verdict:?\s*PASS/),
+    // check-writing-pages.ts owns only the manifest shape; landing coverage
+    // belongs to the landing-copy-verify leaf, so the recorded verify HALTs.
+    label: 'the recorded copy-verify HALTs on the landing shape gap at its tier',
+    run: () => expectRecordedVerify('landing', /HALT: check-writing-pages\.ts exit 2/, /^HALT\b/),
   },
   pitch: {
     label: 'the real check-review-edit.ts pitch check passes against the recorded before.json',
@@ -1762,9 +1764,12 @@ const wordTokens: string[] = [
   'Token Proximity', 'Simulated Specificity', 'Double Duty', 'vectorized', '12 principles',
   'Rule of One', 'Sweep', 'PAS', 'Even If', 'I Want To', 'twist the knife', 'best friend',
 ];
+// Formula names are Title Case; verbatim customer quotes ("i want to share...")
+// are lowercase, so capitalized tokens match case-sensitively.
+const wordFlags = (t: string): string => (/^\p{Lu}/u.test(t) ? '' : 'i');
 const forbidden: { label: string; pattern: RegExp }[] = [
   ...pathTokens.map((t) => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') })),
-  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, 'i') })),
+  ...wordTokens.map((t) => ({ label: t, pattern: new RegExp(`\\b${escapeRegExp(t)}\\b`, wordFlags(t)) })),
   { label: 'word cap', pattern: /\b\d+(\s*[-–]\s*\d+)?\s+words?\b/i },
 ];
 
@@ -1799,9 +1804,11 @@ describe('stage 4 write, landing (replayed)', () => {
   });
 
   test('copy-execution child transcript carries no formula stock', () => {
-    // Attachment entries are harness context (global CLAUDE.md, the skill list, tool schemas), not the writer's own context.
+    // Only user/assistant entries are conversation. Attachments and api-request
+    // entries are harness context (global CLAUDE.md, the skill list, tool
+    // schemas, the system prompt), not the writer's own context.
     const text: string = entriesOf(execution)
-      .filter((entry) => entry.type !== 'attachment')
+      .filter((entry) => entry.type === 'user' || entry.type === 'assistant')
       .map((entry) => JSON.stringify(entry))
       .join('\n');
     const leaks: string[] = forbidden.flatMap(({ label, pattern }) => {
@@ -1846,10 +1853,79 @@ describe('stage 4 write, landing (replayed)', () => {
     expect(field('Page Title')).not.toBe(field('Headline'));
   });
 
-  test('copy-verify log reports PASS', () => {
-    const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify.md');
-    expect(log).toMatch(/Verdict:?\s*PASS/);
-    expect(verify.returnText.trimStart()).toMatch(/^PASS/);
+  test('copy-verify log reports HALT on the landing shape gap', () => {
+    // check-writing-pages.ts has no landing shape; landing coverage belongs
+    // to the landing-copy-verify leaf. The recorded gate HALTs naming it.
+    const logDir: string = path.join(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify');
+    const logs: string[] = fs.readdirSync(logDir).filter((name) => name.endsWith('-copy-verify.md'));
+    expect(logs.length).toBe(1);
+    const log: string = readText(logDir, logs[0]);
+    expect(log).toMatch(/HALT: check-writing-pages\.ts exit 2/);
+    expect(verify.returnText).toMatch(/HALT: check-writing-pages\.ts exit 2/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// landing-copy-sequence: sequence-driven prep and execution contracts,
+// the missing-sequence stop, and the explicit wireframe mode. All recorded
+// under fixtures/client-voice-spine/landing/ by capture-landing.ts.
+// ---------------------------------------------------------------------------
+
+interface DraftReport {
+  status: string;
+  missing_fields: { key: string }[];
+  draft_handoff: { inputs?: Record<string, unknown>; mode?: string; route?: string };
+}
+
+const draftReportOf = (caseName: string, stage: string): DraftReport =>
+  JSON.parse(readText(caseDir(caseName), stage, 'draft-report.json')) as DraftReport;
+
+describe('landing copy sequence contract (recorded drafts)', () => {
+  test('copy-prep draft resolves with no wireframe_path and no offer-text inputs', () => {
+    const report: DraftReport = draftReportOf('happy', '02-copy-prep');
+    expect(report.status).toBe('RESOLVED');
+    const inputs = report.draft_handoff.inputs ?? {};
+    expect(inputs).not.toHaveProperty('wireframe_path');
+    expect(inputs).not.toHaveProperty('offer_description');
+    expect(inputs).not.toHaveProperty('target_audience');
+    expect(inputs).not.toHaveProperty('primary_pain');
+    expect(inputs).not.toHaveProperty('cta_goal');
+    expect(inputs).toHaveProperty('campaign_brief_path');
+    expect(inputs).toHaveProperty('voc_research_path');
+  });
+
+  test('copy-execution draft resolves section_sequence_path with no wireframe_path', () => {
+    const report: DraftReport = draftReportOf('happy', '03-copy-execution');
+    expect(report.status).toBe('RESOLVED');
+    const inputs = report.draft_handoff.inputs ?? {};
+    expect(inputs).not.toHaveProperty('wireframe_path');
+    expect(inputs).toHaveProperty('section_sequence_path');
+  });
+
+  test('execution-missing: the execution draft stops MISSING naming section_sequence_path, no session launched', () => {
+    const meta = JSON.parse(readText(caseDir('execution-missing'), 'meta.json')) as { stopped: { phase: string; status: string; unresolved_fields: string[] } };
+    expect(meta.stopped.phase).toBe('copy-execution');
+    expect(meta.stopped.status).toBe('MISSING');
+    expect(meta.stopped.unresolved_fields).toContain('section_sequence_path');
+    const report: DraftReport = draftReportOf('execution-missing', '01-copy-execution');
+    expect(report.status).toBe('MISSING');
+    expect(report.missing_fields.map((field) => field.key)).toContain('section_sequence_path');
+    expect(fs.existsSync(path.join(caseDir('execution-missing'), '01-copy-execution', 'session.json'))).toBe(false);
+  });
+
+  test('wireframe: a direct wireframe-mode call drafts from the wireframe', () => {
+    const report: DraftReport = draftReportOf('wireframe', '01-wireframe');
+    expect(report.status).toBe('RESOLVED');
+    expect(report.draft_handoff.mode).toBe('direct');
+    expect(report.draft_handoff.route).toBe('wireframe');
+    const inputs = report.draft_handoff.inputs ?? {};
+    expect(inputs).toHaveProperty('wireframe_path');
+    const rec = recordedSession('wireframe', '01-wireframe');
+    expect(tierOf(rec, WRITER_PIN)).toEqual({ pass: true, failure: null });
+    const pageDir = path.join(caseDir('wireframe'), PROJECT_REL);
+    const page: string = readText(pageDir, 'landing-page.md');
+    expect(page.length).toBeGreaterThan(0);
+    expect(fs.existsSync(path.join(pageDir, 'prep', 'wireframe-spec.md'))).toBe(true);
   });
 });
 

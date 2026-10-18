@@ -1,0 +1,17 @@
+{
+  "session_id": "3174cbad-fdf4-45a7-9467-7f8e69f61c4c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-vREJcn-landing-writing-brief-BfUwew-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-high-no-voc-approved-sonnet-5-5-high-consumer/3174cbad-fdf4-45a7-9467-7f8e69f61c4c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "82a4b433-924d-44a4-9fe7-71a57709b0d3",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-no-voc-copy-prep-001.json"
+  },
+  "tool_use_id": "toolu_01Aey19riyfET2sykMKnQjLc"
+}

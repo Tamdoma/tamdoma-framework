@@ -12,9 +12,9 @@ Invoke first in Phase 2a of `write-draft-landing-copy`. This subroutine has no u
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `campaign_brief` | file | Yes | `/.spec/shared/business/campaigns/brief.md` with offer, promise, and acquisition context. |
-| `audience_notes` | file | Yes | `/.spec/shared/business/goals/audience.md` with maturity, objections, and buying context. |
-| `conversion_goal` | file | Yes | `/.spec/shared/business/goals/conversion.md` with CTA friction and commitment level. |
+| `campaign_brief_path` | file | Yes | `/.spec/shared/business/campaigns/brief.md` with offer, promise, and acquisition context. |
+| `audience_path` | file | Yes | `/.spec/shared/business/goals/audience.md` with maturity, objections, and buying context. |
+| `conversion_path` | file | Yes | `/.spec/shared/business/goals/conversion.md` with CTA friction and commitment level. |
 | `context_note` | string | No | Campaign-specific observation that should influence the reasoning trace. |
 
 ## Process

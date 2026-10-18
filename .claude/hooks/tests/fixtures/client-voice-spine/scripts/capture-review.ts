@@ -24,7 +24,7 @@
  *
  * Usage:
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case pin-test --packet <dir> [--lanes website,landing]
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record [--lanes <lane,...>]
  *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case cleanup --evidence-root <dir>
  *
  * record/pin-test use a fresh mkdtemp under os.tmpdir() as the evidence
@@ -121,7 +121,7 @@ const REVIEW_SKILL = 'write-review-copy';
 const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review-edit.ts';
 const SATELLITE_SCRIPTS = '.claude/skills/write-satellite-content/scripts/';
 const BUSINESS_REL = '.spec/shared/business';
-const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir> [--lanes <lane,...>]|record> [--evidence-root <dir>]|cleanup --evidence-root <dir>';
+const USAGE = 'usage: capture-review.ts --case <pin-test --packet <dir>|record> [--lanes <lane,...>] [--evidence-root <dir>]|cleanup --evidence-root <dir>';
 
 /** opus55-medium style folder label for a pin. */
 export const pinLabel = (pin: Pin): string => pin.model.replace('claude-', '').replace(/-/g, '') + '-' + pin.effort;
@@ -559,11 +559,11 @@ function writeMeta(laneDir: string, consumer: ReplayConsumer, lane: ReviewLane, 
   });
 }
 
-async function runRecord(): Promise<number> {
+async function runRecord(lanes: readonly ReviewLane[]): Promise<number> {
   const pin: Pin = declaredPin(ROOT, REVIEW_SKILL);
   const label: string = pinLabel(pin);
   const consumer: ReplayConsumer = await prepareConsumer(path.join(EVIDENCE_ROOT, 'record-' + label), null);
-  for (const lane of LANES) {
+  for (const lane of lanes) {
     const laneDir: string = path.join(EVIDENCE_ROOT, 'record', label, lane);
     let run: LaneRun;
     try {
@@ -606,7 +606,7 @@ async function main(): Promise<number> {
   log('evidence root: ' + EVIDENCE_ROOT);
   let status = 0;
   try {
-    if (caseName === 'record') status = await runRecord();
+    if (caseName === 'record') status = await runRecord(lanes);
     else if (packet !== null && lanes.length === laneArg.length) status = await runPinTest(readPacket(path.resolve(packet)), lanes);
     else {
       console.error(USAGE);

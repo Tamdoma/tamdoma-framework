@@ -26,7 +26,7 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 ## Domain Notes
 
 - Follow the Writer brief in SKILL.md.
-- Preserve the one offer, audience, CTA goal and wireframe section contract.
+- Preserve the one offer, audience, CTA goal and the section contract the page was drafted under.
 - Do not introduce a competing offer, audience, or primary action.
 
 ## Refine sync

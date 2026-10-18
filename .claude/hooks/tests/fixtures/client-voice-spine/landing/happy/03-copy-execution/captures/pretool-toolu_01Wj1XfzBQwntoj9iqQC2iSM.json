@@ -1,0 +1,17 @@
+{
+  "session_id": "7a119507-460b-4834-a698-b22b58da512a",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-PULbCJ-landing-writing-brief-eNa6gb-happy-opus-5-5-medium-consumer/7a119507-460b-4834-a698-b22b58da512a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9f1463e0-465e-49c4-bd47-46190056a13b",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json"
+  },
+  "tool_use_id": "toolu_01Wj1XfzBQwntoj9iqQC2iSM"
+}

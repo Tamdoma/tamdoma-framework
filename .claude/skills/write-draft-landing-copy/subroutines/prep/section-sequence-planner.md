@@ -12,7 +12,7 @@ Invoke during Phase 2a after `prep/awareness-stage-classifier` has set the copy 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `campaign_brief` | file | Yes | `/.spec/shared/business/campaigns/brief.md` with offer, promise, and campaign angle. |
+| `campaign_brief_path` | file | Yes | `/.spec/shared/business/campaigns/brief.md` with offer, promise, and campaign angle. |
 | `awareness_mode` | file | Yes | `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-offer-mode.md` with the approved copy mode. |
 | `voc_synthesis` | file | No | `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md` for objection and proof pressure. |
 

@@ -12,10 +12,10 @@ Invoke during Phase 2a after `prep/section-sequence-planner` has produced the pa
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `campaign_brief` | file | Yes | `/.spec/shared/business/campaigns/brief.md` with offer claims and promise intensity. |
-| `audience_notes` | file | Yes | `/.spec/shared/business/goals/audience.md` with objections and hesitation points. |
+| `campaign_brief_path` | file | Yes | `/.spec/shared/business/campaigns/brief.md` with offer claims and promise intensity. |
+| `audience_path` | file | Yes | `/.spec/shared/business/goals/audience.md` with objections and hesitation points. |
 | `section_sequence` | file | Yes | `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md` with ordered sections. |
-| `testimonials` | file | No | `/.spec/shared/business/customers/testimonials.md` with proof language. |
+| `testimonials_path` | file | No | `/.spec/shared/business/customers/testimonials.md` with proof language. |
 | `brand_assets` | path | No | `/.spec/shared/business/brand/assets/` for logos, badges, or certifications. |
 
 ## Process

@@ -1,0 +1,20 @@
+{
+  "case": "execution-missing",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case execution-missing",
+  "source_revision": "3ec2e261a42ca6107b4615537cd93e6e016551d7",
+  "recorded_at": "2026-10-18T00:20:12.784Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "advertising-landing-page",
+  "artifact_root": ".spec (recorded under artifacts/)",
+  "workspace": "landing-pages",
+  "project": "month-end-close-review",
+  "stopped": {
+    "phase": "copy-execution",
+    "status": "MISSING",
+    "unresolved_fields": [
+      "section_sequence_path"
+    ]
+  },
+  "case_wall_ms": 120,
+  "sessions": []
+}

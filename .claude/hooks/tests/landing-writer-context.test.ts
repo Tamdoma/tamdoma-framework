@@ -23,7 +23,7 @@ const tmpDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'landing-writer-con
 
 afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
 
-const routes = ['prep', 'execution', 'default', 'targeted'] as const;
+const routes = ['prep', 'execution', 'wireframe', 'default', 'apply-change'] as const;
 type Route = (typeof routes)[number];
 
 // The retired library filename is joined from parts so cleanup greps stay clean.
@@ -48,8 +48,9 @@ const buildContext = (route: Route): RunResult => {
 const results: Record<Route, RunResult> = {
   prep: buildContext('prep'),
   execution: buildContext('execution'),
+  wireframe: buildContext('wireframe'),
   default: buildContext('default'),
-  targeted: buildContext('targeted'),
+  'apply-change': buildContext('apply-change'),
 };
 
 // Sections are joined by "\n---\n\n"; cut only where a known section heading follows.
@@ -77,6 +78,13 @@ describe('write-draft-landing-copy injector context', () => {
       (s) => s.startsWith('## Library: ') && s.split('\n')[0].toLowerCase().includes(retiredLibrary),
     );
     expect(library, `execution stdout has a ${retiredLibrary} library section`).toBeUndefined();
+  });
+
+  test('wireframe carries the wireframe-spec subroutine', () => {
+    const spec: string | undefined = sectionsOf(results.wireframe.stdout).find((s) =>
+      s.startsWith('## Subroutine: prep/wireframe-spec'),
+    );
+    expect(spec, 'wireframe stdout has no prep/wireframe-spec subroutine').toBeDefined();
   });
 });
 

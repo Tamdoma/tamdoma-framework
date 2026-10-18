@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-10-17'
+last_updated: '2026-10-18'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -294,6 +294,13 @@ input_producers:
   schema-recommendations:
     output_path_pattern: null
     producer_skill: test-audit-technical-seo
+  section_sequence_path:
+    description: >-
+      Ordered landing section list written by prep/section-sequence-planner; the single section authority for copy
+      execution, verify and composition
+    format: markdown
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md
+    producer_skill: write-draft-landing-copy
   site_dist_path:
     description: Rendered static site tree (zero-JS except one inline menu Escape handler)
     format: directory

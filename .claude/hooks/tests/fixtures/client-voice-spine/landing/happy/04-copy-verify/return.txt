@@ -1,8 +1,13 @@
-PASS
-coverage_basis: scope=census; surface=all 9 required sections in section-sequence.md plus every person/credential/affiliation surface in the prep deliverables and landing-page.md (title keyword assertion skipped, no primary keyword resolvable); renditions=landing-page.md written copy and info.md evidence record
-- [section-sequence.md:5-13 vs landing-page.md:3-144] All 9 required sections have real copy: hero, problem, solution, benefits, mechanism, social proof, form, FAQ and final CTA. None are empty or placeholder text.
-- [info.md:5-7] The prep and writing files name the same person, credential and company: Priya Raman, former restaurant controller and founder of Ledgerline. "Owner" comes from approved-copy.md:3. Testimonials give only role and city, so no person names need checking.
-- [title keyword] Skipped. There is no unit spec with a primary keyword and no seo-planning meta-mapping.md in the workspace.
-- [repairs] `copy-verify` is not a repairs gate (it is not in `ROUTE_KINDS`), so no findings.json or repairs.json was written. There were no findings, so no sanctions checks ran.
+The result is a halt. The required check script stopped with exit 2. By hand, the copy covers all 9 sections and the names check passes.
 
-Log: <consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify.md
+```text
+HALT: check-writing-pages.ts exit 2 (inputs.output_path missing on landing-happy-copy-execution-001.json)
+coverage_basis: scope=census; surface=all 9 sections in prep/section-sequence.md plus every person/credential/affiliation surface on the prep and execution deliverables; renditions=landing-page.md, info.md, approved-copy.md, testimonials.md
+```
+
+1. **Section coverage (`verify/content-writing-coverage`):** The script expects the write-content shape: `inputs.output_path` and a `manifest.yaml`. The copy-execution handoff comes from `write-draft-landing-copy`. It only declares `outputs.deliverable_dir`, and there is no manifest. The subroutine counts exit 2 as a HALT. I then compared the files by hand. All 9 sections in the sequence (hero through final CTA) are in `landing-page.md`, in order, with real copy. None are empty or placeholder.
+2. **Names (`verify/proper-noun-consistency`):** This passes. The shared name library loaded only one record from `info.md` and found no names in the copy, so I compared by hand. The prep and writing phases use the same names: Ledgerline, Priya Raman (founded 2019, former restaurant controller), Toast/Square/Clover, and the two testimonial attributions. All of them trace to business records. One note: "owner" comes from `approved-copy.md:3`, not from the evidence file `info.md`.
+3. **No repairs file:** `copy-verify` is not in `ROUTE_KINDS` in `gate-repairs.ts`, so no `findings.json` or `repairs.json` was written. There were no findings, so the sanctions check was not run.
+4. **Log:** `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-18-month-end-close-review-happy-copy-verify.md`, with `result: PARTIAL` and the script check listed as not done.
+
+The cause is a mismatch in the framework, not in the copy. Landing-page `copy-verify` routes to a script built only for write-content batch handoffs. A fix needs one of two things: the landing handoff declares `inputs.output_path` and a manifest, or the script accepts `outputs.deliverable_dir`. Until then, this gate will halt on every landing-page run.

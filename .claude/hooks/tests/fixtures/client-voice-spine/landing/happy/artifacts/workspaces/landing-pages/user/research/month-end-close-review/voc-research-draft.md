@@ -1,190 +1,132 @@
 ---
 scope:
-  offer: "Free month-end close review: Ledgerline reconciles one past month of a restaurant's books and returns a one-page list of what was wrong and what it cost. Core service is remote restaurant-only bookkeeping from $450 per month per location, working with Toast, Square and Clover POS data."
+  offer: "Restaurant-only bookkeeping from $450 per month per location, working from Toast, Square and Clover POS data. Campaign offer: a free month-end close review that reconciles one past month of the books and returns a one-page list of what was wrong and what it cost."
   audience: "Owner-operators of one or two independent restaurants who do their own books (often on Sunday nights) or pay a general bookkeeper who does not understand food and labor cost."
   market: national
-  sources: [client reviews, competitor reviews, forums, reddit and niche communities, q&a and people-also-ask, market listings]
-built: 2026-10-09
+  sources: [client reviews, competitor reviews, forums and niche communities, Reddit, Q&A and People-Also-Ask, market listings]
+built: 2026-10-18
 route: default
 sources_tried:
-  - { source: client reviews (web search for Ledgerline reviews), url: "https://www.trustpilot.com/review/ledgerloopbkpg.com", result: none, reason: "Search for Ledgerline reviews returned only similarly named firms (LedgerlyPro, LedgerLoop, LedgersOnline). No public reviews of Ledgerline exist. The listed URL is the closest unrelated match." }
-  - { source: competitor reviews (Restaurant Accounting Services site testimonials), url: "https://www.restaurant-accounting.com/bookkeeping-services/", result: found, reason: "Restaurant-only bookkeeping firm. Two named owner testimonials quoted from the page." }
-  - { source: competitor reviews (Bistro Accounting site testimonials), url: "https://www.bistroaccounting.com/", result: found, reason: "Restaurant-only bookkeeping firm. Named owner testimonials quoted from the page." }
-  - { source: competitor reviews (RemoteBooksOnline restaurant bookkeeping page), url: "https://www.remotebooksonline.com/restaurant-bookkeeping", result: blocked, reason: "HTTP 403 to fetch. Not retried in a browser because two other restaurant-only competitors already supplied testimonials." }
-  - { source: competitor reviews (Trustpilot restaurant bookkeepers), url: "https://www.trustpilot.com/review/rescountant.com", result: none, reason: "Restaurant-focused bookkeepers on Trustpilot have zero to three reviews, none with usable restaurant-owner wording." }
-  - { source: competitor reviews (G2 Restaurant365), url: "https://www.g2.com/products/restaurant365/reviews", result: blocked, reason: "HTTP 403 to plain fetch, and the browser page rendered an empty bot-check page." }
-  - { source: reddit (r/restaurantowners, How much do you pay for bookkeeping?), url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/", result: found, reason: "Owners describe past bookkeepers, late reports and price objections. Read in the framework browser because Reddit blocks the web fetch tool." }
-  - { source: reddit (r/restaurantowners, Outsource Bookkeeping?), url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/", result: found, reason: "Owners debate doing their own books versus hiring a bookkeeper." }
-  - { source: reddit (r/restaurantowners, Bookkeeping + Payroll), url: "https://www.reddit.com/r/restaurantowners/comments/1nqskam/bookkeeping_payroll/", result: found, reason: "Owner describes failing to get accurate COGS data from tools and lacking time for the books." }
-  - { source: reddit (r/restaurantowners, How much should your accountant/bookkeeper actually charge?), url: "https://www.reddit.com/r/restaurantowners/comments/1q6fewu/how_much_should_your_accountantbookkeeper/", result: none, reason: "Post is by a bookkeeper and replies only list prices. No owner pains or outcomes." }
-  - { source: forums (Cookshack, payroll and food costs), url: "https://forum.cookshack.com/topic/payroll-and-food-costs", result: found, reason: "Restaurant owners discuss food and labor cost percentages. Thread is from 2004." }
-  - { source: q&a and people-also-ask (web search for Quora threads on monthly food and labor cost), url: "https://www.quora.com/", result: none, reason: "Search returned only vendor blogs, no Quora threads or People-Also-Ask owner wording." }
-  - { source: market listings (web search for independent restaurant bookkeeping reviews), url: "https://www.restaurant-accounting.com/", result: none, reason: "Search returned vendor pages only. No independent listing with owner reviews for restaurant bookkeeping services." }
+  - { source: client reviews (web search for Ledgerline reviews), url: "https://www.trustpilot.com/search?query=Ledgerline", result: none, reason: "No reviews of Ledgerline found on Trustpilot or any review site. Search returned only similarly named firms (LedgersOnline, LedgerlyPro, LedgerLoop), none of them this business." }
+  - { source: competitor reviews (Trustpilot, Restaurant Accounting Services), url: "https://www.trustpilot.com/review/rasiusa.com", result: none, reason: "Trustpilot page shows no reviews. G2 profile also has 0 reviews." }
+  - { source: competitor reviews (Capterra, Restaurant365), url: "https://www.capterra.com/p/139768/Restaurant365/reviews/", result: blocked, reason: "Page stayed on a Cloudflare 'Just a moment...' challenge in the browser. Search-result snippets could not be verified word for word, so none were saved." }
+  - { source: competitor reviews (GoodFirms, Clutch and directory listings of restaurant bookkeeping firms), url: "https://www.goodfirms.co/company/the-foodbookkeeper", result: none, reason: "Listings found (The Food Bookkeeper, ODV Services, Monily, Comprehensive Hospitality Solutions) had no review text or zero reviews." }
+  - { source: forums and niche communities (Cookshack BBQ forum, Payroll and Food Costs thread), url: "https://forum.cookshack.com/topic/payroll-and-food-costs", result: found, reason: "Restaurant and catering owners discussing their own food cost, labor cost and books. Quotes verified against the fetched page text." }
+  - { source: forums and niche communities (QuickBooks Community, TOAST Sales thread), url: "https://quickbooks.intuit.com/learn-support/en-us/reports-and-accounting/toast-sales/01/518178", result: found, reason: "A bookkeeper describing trouble reconciling a restaurant client's Toast and delivery-app sales. Quotes verified against the fetched page text." }
+  - { source: forums and niche communities (ChefTalk, PMQ Think Tank, pizzamaking.com, smokingmeatforums.com), url: "https://www.cheftalk.com/", result: none, reason: "Web searches returned no threads from these forums about bookkeepers, accountants or food cost." }
+  - { source: Reddit (r/restaurantowners search), url: "https://www.reddit.com/r/restaurantowners/search/?q=bookkeeper", result: blocked, reason: "JSON search API returned 403 to an honest client, and the browser was redirected to the Reddit login page." }
+  - { source: Q&A (Stack Exchange Personal Finance and Money), url: "https://money.stackexchange.com/search?q=restaurant+bookkeeping", result: none, reason: "API search returned one unrelated question about employer benefits and nothing about restaurants." }
+  - { source: Q&A and People-Also-Ask (Quora and web search), url: "https://www.quora.com/search?q=restaurant%20food%20cost%20bookkeeping", result: none, reason: "Searches returned only vendor guides and textbooks about food cost formulas, no customer-voiced questions." }
+  - { source: market listings (restaurant bookkeeping provider pages), url: "https://www.straighttalkcpas.com/bookkeeping-services/restaurants", result: none, reason: "Provider pages (Straight Talk CPAs, Prepshift, Complete Controller, Meru Accounting) are marketing copy, not customer words." }
 entries:
-  - quote: "I did my own books (poorly) for awhile"
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/OptimysticPizza, restaurant owner (about $1M revenue), on r/restaurantowners, describing their bookkeeping history"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: tried_before
-  - quote: "I was paying an accountant for the first year or so after that and never really had good P&L's. I also tried to ask for help with forecasts and got nowhere."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/OptimysticPizza, restaurant owner, on r/restaurantowners, about a general accountant"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: tried_before
-  - quote: "I then switched to Bench accounting on a friend's recommendation. A decent service for a decent price, but not good for restaurants IMO"
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/OptimysticPizza, restaurant owner, on r/restaurantowners, about a generic online bookkeeping service"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: tried_before
-  - quote: "I paid an accountant friend to cleanup my quickbooks and she got it about 80-90% there, but once again, not a restaurant person. So some big stuff was not right."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/OptimysticPizza, restaurant owner, on r/restaurantowners, about a non-restaurant accountant cleaning up the books"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: "Now we're looking to hire a bookkeeper with restaurant experience."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/OptimysticPizza, restaurant owner, on r/restaurantowners, after several bookkeepers who did not know restaurants"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: triggers
-  - quote: "But i care if my food cost is 28.4% - but my counterparts is 30.1% - or theirs is 25.8% - now i know i can work on it and save much more money than he was charging me"
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/bluegrass__dude, restaurant franchisee, on r/restaurantowners, about a restaurant-specialist bookkeeper's comparative reports"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: desired_outcomes
-  - quote: "he also had too many clients and was taking forever to get me monthly reports so i left."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/bluegrass__dude, restaurant franchisee, on r/restaurantowners, on why they left a former bookkeeper"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: "i'd jump back on board for $500 a month if i could get the reports within a few days of the closing of the month/period."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/bluegrass__dude, restaurant franchisee, on r/restaurantowners, about what would win them back"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: desired_outcomes
-  - quote: "whatever you do make sure the reprots are timely. getting a june report showing ___ is too high doens't help you 3 weeks into july"
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/bluegrass__dude, restaurant franchisee, on r/restaurantowners, advice on choosing a bookkeeper"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: desired_outcomes
-  - quote: "I used to think it was a lot of money and always intended to do my own bookkeeping at some point. 12 years later I’m grateful they’re still doing it all and not me."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/bld7308, restaurant owner paying $715 per month, on r/restaurantowners, about their bookkeeping firm"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: objections
-  - quote: "I would never agree to a bookkeeper charging a % of sales."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1fpk9a4/how_much_do_you_pay_for_bookkeeping/"
-    context: "u/Joseots, restaurant owner (about $1M sales), on r/restaurantowners, about bookkeeper pricing"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: objections
-  - quote: "But it isn’t cheap either - I’m not saying their service isn’t worth every penny, but it’s a non-trivial number of pennies."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/"
-    context: "u/jyl8, prospective cafe owner, on r/restaurantowners, about a local restaurant bookkeeping firm"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: objections
-  - quote: "Restaurant books are especially wild."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/"
-    context: "u/Dont_SaaS_Me, on r/restaurantowners, urging a new owner to budget for a bookkeeper"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: "You want someone to catch oddities in sales receipts and the bank feed."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/"
-    context: "u/friendlyfireworks, restaurant owner, on r/restaurantowners, about why their bookkeeper matters"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: desired_outcomes
-  - quote: "Maybe some people have time for all that and the rest of running a business- but I sure as hell dont."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/"
-    context: "u/friendlyfireworks, restaurant owner, on r/restaurantowners, about doing the books themselves"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: "I do it myself. I only gross 800k I scan every receipt and put them in monthly folders. I have no idea if I need to do all that."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/"
-    context: "u/uberwoots, restaurant owner doing their own books, on r/restaurantowners"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: "IMO not worth paying a bookkeeper anymore."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1o0yzoy/outsource_bookkeeping/"
-    context: "u/Available_Hornet3538, restaurant controller, on r/restaurantowners, recommending automated accounting software instead"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: objections
-  - quote: "The system for XtraChef seems clunky and I haven’t been able to get accurate sales/cogs data since uploading every invoice I have."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1nqskam/bookkeeping_payroll/"
-    context: "u/parallelunicorn, owner of several restaurants on Toast, on r/restaurantowners, about invoice and COGS software"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: tried_before
-  - quote: "I’ve done everything for my other restaurants but don’t have the time for this one because it’s 2M in revenue and is more time consuming on the operational side, ATM."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1nqskam/bookkeeping_payroll/"
-    context: "u/parallelunicorn, owner who just took over a restaurant, on r/restaurantowners, about handing off bookkeeping"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: triggers
-  - quote: "ultimately it’s garbage in garbage out. The time consuming part is always invoice/recipe/inventory mapping."
-    source_url: "https://www.reddit.com/r/restaurantowners/comments/1nqskam/bookkeeping_payroll/"
-    context: "u/Suspicious-Sock-4553, on r/restaurantowners, comparing XtraChef, MarginEdge and R365 for COGS tracking"
-    retrieved: 2026-10-09
-    source_tag: market
-    bucket: pains
-  - quote: "I just finished going over my most recent books. Jan-July. My food costs have crept up to 34%. Each point takes about $6,000 off of my bottom line. I am NOT happy at all!"
+  - quote: "Seems I need to work on my food costs."
     source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
-    context: "Former Member, restaurant owner, Cookshack forum thread on payroll and food costs (2004)"
-    retrieved: 2026-10-09
+    context: "Julie, owner of two fast-food stores, after another owner asked whether her own labor was in her 20% payroll figure."
+    retrieved: 2026-10-18
     source_tag: market
     bucket: pains
-  - quote: "labor that seems to be one that can get away from you if do not watch"
+  - quote: "I have been doing some recalculating and it may not be quite 40%."
     source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
-    context: "Dave, owner of HogWild BBQ & Grill, Cookshack forum thread on payroll and food costs (2004)"
-    retrieved: 2026-10-09
+    context: "Julie, owner of two fast-food stores, unsure of her own food cost percentage."
+    retrieved: 2026-10-18
     source_tag: market
     bucket: pains
+  - quote: "Am I on target?"
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Julie, owner of two fast-food stores, opening the thread by asking other owners to judge her 20% payroll and 40% food cost."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: desired_outcomes
   - quote: "I do not keep a inventory in the computor, so i do not ajust per sale per day."
     source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
-    context: "Dave, owner of HogWild BBQ & Grill, Cookshack forum, about how he tracks food cost"
-    retrieved: 2026-10-09
+    context: "Dave, owner of HogWild BBQ & Grill, a small BBQ restaurant and catering business four months old, describing how he tracks food cost."
+    retrieved: 2026-10-18
     source_tag: market
     bucket: tried_before
-  - quote: "Their financial reporting is the best we’ve ever had."
-    source_url: "https://www.restaurant-accounting.com/bookkeeping-services/"
-    context: "Paul Wahlberg, Alma Nove / Wahlburgers, testimonial for Restaurant Accounting Services (competitor)"
-    retrieved: 2026-10-09
-    source_tag: competitor
+  - quote: "labor that seems to be one that can get away from you if do not watch"
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Dave, owner of HogWild BBQ & Grill, on labor cost."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "I would like to here more of the restaurant owners opions on food cost labor cost, it might help my bottom line."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Dave, owner of HogWild BBQ & Grill, asking other owners for food and labor cost benchmarks."
+    retrieved: 2026-10-18
+    source_tag: market
     bucket: desired_outcomes
-  - quote: "For the past sixteen years, RAS has provided more complete, timely, and accurate financials than I ever had."
-    source_url: "https://www.restaurant-accounting.com/bookkeeping-services/"
-    context: "Steve DiFillippo, Davio's, testimonial for Restaurant Accounting Services (competitor)"
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: desired_outcomes
-  - quote: "I found Bistro Accounting when I went looking for a bookkeeper who specializes in restaurants and I'm so glad I did."
-    source_url: "https://www.bistroaccounting.com/"
-    context: "Benjamin Howarth, owner of Riccotti's and Fair & Square Pizzeria, testimonial for Bistro Accounting (competitor)"
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: triggers
-  - quote: "Now I'm able to see my numbers in real time and can make quick, informed decisions in the moment. No longer do we learn about a problem weeks after it happened."
-    source_url: "https://www.bistroaccounting.com/"
-    context: "Benjamin Howarth, owner of Riccotti's and Fair & Square Pizzeria, testimonial for Bistro Accounting (competitor)"
-    retrieved: 2026-10-09
-    source_tag: competitor
-    bucket: desired_outcomes
+  - quote: "I just finished going over my most recent books. Jan-July."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Restaurant owner (unsigned post) reviewing seven months of books at once."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: tried_before
+  - quote: "My food costs have crept up to 34%. Each point takes about $6,000 off of my bottom line. I am NOT happy at all!"
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Restaurant owner (unsigned post) after reviewing January to July books."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "Food costs (Chicken and Dairy in particular) have risen drastically this year but that still doesn't account for all of the approximately $12k extra that I have spent."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Restaurant owner (unsigned post) unable to explain extra spend from the books."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "It is difficult to compare performance without being able to study the entire P&L sheet."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Restaurant owner (unsigned post) on why food cost numbers are hard to compare."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "Is your personal labor included in the 20% (remember your time has to be worth something)?"
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Mark, owner of a full-service restaurant and a catering business, replying to another owner's payroll figure."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "He has always told me that the biggest problem that small businesses face is that the owners fail to consider what their own time is worth."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Mark, restaurant and catering owner, quoting his father-in-law."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "It's 11pm just got back from the restaurant."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Mark, restaurant and catering owner, on the hours of owning a restaurant."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "Everyone uses different measures of what constitutes food cost."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Forum poster on why owners' food cost percentages cannot be compared."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "There are no easy answers, just a lot of questions."
+    source_url: "https://forum.cookshack.com/topic/payroll-and-food-costs"
+    context: "Forum poster closing a post on comparing food and labor cost margins."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "I am having a hard time reconciling sales of a restaurant client."
+    source_url: "https://quickbooks.intuit.com/learn-support/en-us/reports-and-accounting/toast-sales/01/518178"
+    context: "Bookkeeper cvmom73 on the QuickBooks Community, March 2020, about a restaurant client on Toast with Grubhub, DoorDash, Uber Eats and Postmates orders."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
+  - quote: "None of the individual sales reports match to TOAST main sales report."
+    source_url: "https://quickbooks.intuit.com/learn-support/en-us/reports-and-accounting/toast-sales/01/518178"
+    context: "Bookkeeper cvmom73 on the QuickBooks Community, March 2020, on Toast versus delivery-app sales reports."
+    retrieved: 2026-10-18
+    source_tag: market
+    bucket: pains
 ---
 
-# VOC research: restaurant month-end close review
+# VOC research: Ledgerline month-end close review
 
-Market quotes come from restaurant owners in public forums. Competitor quotes come from testimonials on rival restaurant-bookkeeping sites. Neither describes Ledgerline's own results. No public Ledgerline reviews exist, so there are no client entries.
+All entries are market quotes from restaurant owners and one general bookkeeper. None are Ledgerline customers, and none describe Ledgerline's outcomes. No client or competitor reviews were found.
+
+- Pains: owners unsure of their own food cost, labor that gets away, books reviewed months late, unexplained extra spend, bookkeeper unable to reconcile Toast and delivery sales.
+- Desired outcomes: knowing whether the numbers are on target.
+- Tried before: reviewing several months of books at once, no inventory tracking.

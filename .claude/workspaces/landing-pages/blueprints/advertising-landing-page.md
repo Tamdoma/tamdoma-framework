@@ -26,11 +26,19 @@ phases:
   - name: copy-prep
     skill: write-draft-landing-copy
     checkpoint: false
+    inputs:
+      campaign_brief_path: /.spec/shared/business/campaigns/brief.md
+      audience_path: /.spec/shared/business/goals/audience.md
+      conversion_path: /.spec/shared/business/goals/conversion.md
     scope: prep
     route: prep
   - name: copy-execution
     skill: write-draft-landing-copy
     checkpoint: false
+    inputs:
+      campaign_brief_path: /.spec/shared/business/campaigns/brief.md
+      audience_path: /.spec/shared/business/goals/audience.md
+      conversion_path: /.spec/shared/business/goals/conversion.md
     scope: execution
     route: execution
   - name: copy-review
@@ -505,19 +513,20 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Purpose:** Transform campaign inputs into a conversion brief: VOC synthesis, awareness classification, trust-signal placement, and section order.
 
 **Input:**
-- `/.spec/shared/business/campaigns/brief.md`
-- `/.spec/shared/business/goals/audience.md`
-- `/.spec/shared/business/goals/conversion.md`
-- `/.spec/shared/business/brand/voice.md` (optional)
-- `/.spec/shared/business/voc/research.md` (required, from `info-gathering-research`)
-- `/.spec/shared/business/customers/testimonials.md` (optional)
+- `campaign_brief_path`: `/.spec/shared/business/campaigns/brief.md` (bound by this phase)
+- `audience_path`: `/.spec/shared/business/goals/audience.md` (bound by this phase)
+- `conversion_path`: `/.spec/shared/business/goals/conversion.md` (bound by this phase)
+- `voc_research_path`: `/.spec/shared/business/voc/research.md` (required, resolved from the `write-research-voc` producer declaration)
+- `approved_copy_path`: `/.spec/shared/business/brand/approved-copy.md` (optional)
+- `voice_path`: `/.spec/shared/business/brand/voice.md` (optional)
+- `testimonials_path`: `/.spec/shared/business/customers/testimonials.md` (optional)
 - `/.spec/shared/business/competitors/swipe-file/` (optional)
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/voc-synthesis.md`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/awareness-and-offer-mode.md`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/trust-signal-plan.md`
-- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md`
+- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md` (declared `produces` key `section_sequence_path`)
 
 **Subroutines:**
 - `/.claude/skills/write-draft-landing-copy/subroutines/prep/voc-research-synthesis.md`
@@ -538,19 +547,20 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Scope:** `execution`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Write landing copy in the client's voice from the prepared packet, with bounded A/B variants.
+- **Purpose:** Write landing copy in the client's voice from the prepared packet.
 
 **Input:**
-- All Phase 2a outputs
-- `/.spec/shared/business/campaigns/brief.md`
-- `/.spec/shared/business/goals/audience.md`
-- `/.spec/shared/business/goals/conversion.md`
-- `/.spec/shared/business/brand/approved-copy.md` (optional)
-- `/.spec/shared/business/brand/voice.md` (optional)
+- `campaign_brief_path`: `/.spec/shared/business/campaigns/brief.md` (bound by this phase)
+- `audience_path`: `/.spec/shared/business/goals/audience.md` (bound by this phase)
+- `conversion_path`: `/.spec/shared/business/goals/conversion.md` (bound by this phase)
+- `section_sequence_path`: `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md` (resolved from the `write-draft-landing-copy` producer declaration; the single section authority, written by copy-prep)
+- `voc_research_path`: `/.spec/shared/business/voc/research.md` (resolved from the `write-research-voc` producer declaration)
+- All Phase 2a outputs inside the same prep directory
+- `approved_copy_path`: `/.spec/shared/business/brand/approved-copy.md` (optional)
+- `voice_path`: `/.spec/shared/business/brand/voice.md` (optional)
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
-- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/disclaimer.md`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/privacy-policy.md`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md`
@@ -564,9 +574,8 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
    - short mode for lower-commitment or highly aware traffic
    - long mode for colder or higher-commitment traffic
 2. Include buyer-modality coverage for competitive, methodical, spontaneous, and humanistic readers.
-3. Produce 2-3 validated headline variants and 2-3 CTA variants in `landing-page-variants.md`.
-4. Write disclaimer and privacy-policy copy for the required legal pages.
-5. Document form labels, helper text, confirmation text, and field names in `field-mapping.md`.
+3. Write disclaimer and privacy-policy copy for the required legal pages.
+4. Document form labels, helper text, confirmation text, and field names in `field-mapping.md`.
 
 #### Phase 2c: Copy Review
 - **YAML:** `copy-review`

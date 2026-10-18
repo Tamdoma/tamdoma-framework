@@ -53,6 +53,7 @@ const requireFile = (dir: string, relative: string): string => {
 };
 
 const SECTION_NAME_STOP = /[.,:—–]/;
+const SECTION_NAME_BOLD = /^\s*\*\*(.+?)\*\*/;
 
 const parseSectionSequence = (markdown: string): string[] =>
   markdown
@@ -60,9 +61,13 @@ const parseSectionSequence = (markdown: string): string[] =>
     .map((line) => /^\s*\d+\.\s+(.+)$/.exec(line)?.[1])
     .filter((head): head is string => head !== undefined)
     .map((head) => {
+      // A bold run is the whole name; qualifiers after it ("(page title, ...)")
+      // are not part of the identity. A non-bold head ends at its first
+      // punctuation stop.
+      const bold = SECTION_NAME_BOLD.exec(head)?.[1];
+      if (bold !== undefined) return bold.trim();
       const stop = head.search(SECTION_NAME_STOP);
-      const name = (stop === -1 ? head : head.slice(0, stop)).trim();
-      return name.replace(/\*\*/g, "").trim();
+      return (stop === -1 ? head : head.slice(0, stop)).trim();
     })
     .filter((name) => name.length > 0);
 
