@@ -156,7 +156,7 @@ describe('sshExec', () => {
       return true;
     }) as typeof process.stderr.write;
 
-    let outcome;
+    let outcome: Awaited<ReturnType<typeof sshExec>>;
     try {
       outcome = await sshExec({ ...baseOptions, stream: true }, harness.deps);
     } finally {
