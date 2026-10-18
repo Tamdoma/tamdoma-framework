@@ -650,6 +650,11 @@ const assertMediaKitWorkingBytes = async (projectRoot: string, phase: string): P
 };
 
 const assertMediaKitHeadBytes = async (projectRoot: string, phase: string): Promise<void> => {
+  const tree = await Bun.spawn(["git", "cat-file", "-t", "HEAD:./"], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+  const [treeExitCode, treeType] = await Promise.all([tree.exited, new Response(tree.stdout).text(), new Response(tree.stderr).text()]);
+  // No committed site tree: nothing to compare against; the source-tree
+  // guard reports missing_tree (or the working-byte check reports the kit).
+  if (treeExitCode !== 0 || treeType.trim() !== "tree") return;
   for (const name of MEDIA_KIT_FILES) {
     const proc = Bun.spawn(["git", "show", `HEAD:./${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
     const [exitCode, stdout] = await Promise.all([
