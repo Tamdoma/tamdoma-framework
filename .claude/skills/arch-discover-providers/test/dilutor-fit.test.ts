@@ -8,7 +8,9 @@ import { afterAll, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { main as buildPoolsMain } from '../scripts/build-pools';
+import { buildProviders } from '../scripts/build-providers';
 import { main as dilutorFitMain } from '../scripts/dilutor-fit';
 
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
@@ -35,12 +37,21 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
 }
 {
   let stderr = '';
+  const providers = buildProviders(
+    JSON.parse(readFileSync(join(net00, 'provider-observations.json'), 'utf8')),
+    JSON.parse(readFileSync(configPath, 'utf8')),
+    { minProviders: 8, operatorRanking: JSON.parse(readFileSync(join(net00, 'operator-ranking.json'), 'utf8')) }
+  );
+  writeFileSync(join(net00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
   const code = buildPoolsMain(
     ['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00],
     () => undefined,
     (chunk) => { stderr += chunk; }
   );
   if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
+  // build-pools regenerates citations from observations; the fixture's frozen
+  // 260-entry file is the recorded citation set the artifact binds.
+  cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), join(net00, 'citations.json'));
 }
 
 interface FitInput {
@@ -84,6 +95,7 @@ test('criterion 6: --check names the absent artifact, --freeze binds it, and a b
 });
 
 test('--freeze refuses a judgment citing a URL outside the citation pool and one covering no planned page', async () => {
+  cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), join(net00, 'citations.json'));
   const input = JSON.parse(readFileSync(fitInputPath, 'utf8')) as FitInput;
   const urls = input.citations.map((citation) => citation.url);
   writeFileSync(judgmentsPath, JSON.stringify({
