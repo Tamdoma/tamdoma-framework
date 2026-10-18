@@ -11,6 +11,7 @@ import * as path from 'path';
 import {
 	assertNoReplaySeams,
 	buildVerdict,
+	captureNetworkFiles,
 	CAPTURE_MACHINERY,
 	LOCAL_BOUNDARY,
 	SESSION_ROLES,
@@ -49,6 +50,36 @@ describe('assertNoReplaySeams', () => {
 		fs.writeFileSync(path.join(control, 'network-config.json'), '{}');
 		expect(() => assertNoReplaySeams(control)).toThrow(/network-config\.json/);
 	});
+});
+
+test('network file captures keep prior and resulting ledger and site bytes', () => {
+	const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'cadence-files-'));
+	const controlRoot: string = path.join(dir, 'control');
+	const artifactRoot: string = path.join(dir, 'sites');
+	const ledger: string = path.join(controlRoot, 'ledger.json');
+	const sitemap: string = path.join(artifactRoot, 'site-2/03-ia/sitemap.json');
+	const removed: string = path.join(artifactRoot, 'site-2/04-content/old.html');
+	try {
+		fs.mkdirSync(controlRoot, { recursive: true });
+		fs.mkdirSync(path.dirname(sitemap), { recursive: true });
+		fs.mkdirSync(path.dirname(removed), { recursive: true });
+		fs.writeFileSync(ledger, '{"update_cycles":[]}');
+		fs.writeFileSync(sitemap, '{"pages":[]}');
+		fs.writeFileSync(removed, 'prior page');
+		captureNetworkFiles({ controlRoot, artifactRoot }, path.join(dir, 'before'));
+		fs.writeFileSync(ledger, '{"update_cycles":[{"cycle_id":"cycle-1"}]}');
+		fs.writeFileSync(sitemap, '{"pages":[{"slug":"new-page"}]}');
+		fs.rmSync(removed);
+		captureNetworkFiles({ controlRoot, artifactRoot }, path.join(dir, 'after'));
+		expect(fs.readFileSync(path.join(dir, 'before/control/ledger.json'), 'utf8')).toBe('{"update_cycles":[]}');
+		expect(fs.readFileSync(path.join(dir, 'before/sites/site-2/03-ia/sitemap.json'), 'utf8')).toBe('{"pages":[]}');
+		expect(fs.readFileSync(path.join(dir, 'before/sites/site-2/04-content/old.html'), 'utf8')).toBe('prior page');
+		expect(fs.readFileSync(path.join(dir, 'after/control/ledger.json'), 'utf8')).toBe(fs.readFileSync(ledger, 'utf8'));
+		expect(fs.readFileSync(path.join(dir, 'after/sites/site-2/03-ia/sitemap.json'), 'utf8')).toBe(fs.readFileSync(sitemap, 'utf8'));
+		expect(fs.existsSync(path.join(dir, 'after/sites/site-2/04-content/old.html'))).toBe(false);
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
 });
 
 // Criterion 1: the capture stops at its declared boundary and never names a
