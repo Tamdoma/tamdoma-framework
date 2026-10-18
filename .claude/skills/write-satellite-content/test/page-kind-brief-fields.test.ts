@@ -296,3 +296,14 @@ describe('create handoff over a real prepared brief', () => {
     expect(render.stdout).not.toMatch(/avoid these banned/i);
   });
 });
+
+describe('dilutor-fit criterion 7: topic_cluster dilutor_link_count comes from the brief', () => {
+  test('page-kind-topic_cluster.md states the brief dilutors[] length, not a hard-coded range', () => {
+    const file = path.join(SKILL_DIR, 'subroutines/targeted/page-kind-topic_cluster.md');
+    const text = fs.readFileSync(file, 'utf8');
+    const countLine = text.split('\n').find((line) => line.includes('dilutor_link_count'));
+    expect(countLine, 'the file should name dilutor_link_count').not.toBeUndefined();
+    expect(countLine, 'the count should come from the brief').toContain("the length of the brief's");
+    expect(countLine, 'the count should not carry a hard-coded range').not.toMatch(/\d+-\d+/);
+  });
+});
