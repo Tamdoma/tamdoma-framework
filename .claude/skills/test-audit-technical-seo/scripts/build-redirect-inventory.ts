@@ -349,14 +349,15 @@ export const runSeoSpiderCrawl = async (
   const failure = (reason: string): Error =>
     new Error(`SEO Spider pull output has no usable crawl binding (${reason}): ${JSON.stringify({ targetUrl, command, exitCode, stdout, stderr })}`);
   if (exitCode !== 0) throw failure(`exit ${exitCode}`);
-  let result: { crawl?: { runId?: unknown; path?: unknown } };
+  let result: unknown;
   try {
-    result = JSON.parse(stdout) as { crawl?: { runId?: unknown; path?: unknown } };
+    result = JSON.parse(stdout);
   } catch {
     throw failure("stdout is not valid JSON");
   }
-  const runId = result.crawl?.runId;
-  const crawlPath = result.crawl?.path;
+  const binding = (typeof result === "object" && result !== null ? result : {}) as Record<string, unknown>;
+  const crawl = (typeof binding.crawl === "object" && binding.crawl !== null ? binding.crawl : {}) as Record<string, unknown>;
+  const { runId, path: crawlPath } = crawl;
   if (typeof runId !== "string" || runId.trim() === "" || typeof crawlPath !== "string" || crawlPath.trim() === "") {
     throw failure("result JSON lacks nonempty crawl.runId and crawl.path");
   }
@@ -413,7 +414,7 @@ export const createRedirectInventory = async (
 ): Promise<InventoryReport> => {
   const profile = options.profile ?? "technical-audit-v1";
   const approvedProfiles = loadApprovedProfiles();
-  if (approvedProfiles[profile] === undefined) {
+  if (!Object.hasOwn(approvedProfiles, profile)) {
     throw new Error(`Refusing seo-spider crawl profile: ${JSON.stringify({ profile, approved: Object.keys(approvedProfiles) })}`);
   }
   if (options.crawlRoot !== undefined && options.runId === undefined) {
