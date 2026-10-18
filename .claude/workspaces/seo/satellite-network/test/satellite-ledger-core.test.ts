@@ -257,6 +257,25 @@ test('assertValidSatelliteConfig throws HALT: SATELLITE_CONFIG_INVALID naming pa
   expect(message.includes('/sites'), 'the halt must name the failing instancePath, got: ' + message).toBe(true);
 });
 
+test('assertValidSatelliteConfig accepts a site business_name_override and rejects empty or non-string values naming the site', () => {
+  const config = satelliteConfigFixture({ network_id: networkId });
+  (config.sites[0] as Record<string, unknown>).business_name_override = 'Cottonwood Plumbing & Heating';
+  assertValidSatelliteConfig(config, '/tmp/config.json');
+  for (const bad of ['', 42] as const) {
+    const invalid = satelliteConfigFixture({ network_id: networkId });
+    (invalid.sites[0] as Record<string, unknown>).business_name_override = bad;
+    let message = '';
+    try {
+      assertValidSatelliteConfig(invalid, '/tmp/config.json');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message.startsWith('HALT: SATELLITE_CONFIG_INVALID:'), 'override ' + JSON.stringify(bad) + ' must halt at config load, got: ' + message).toBe(true);
+    expect(message.includes('/sites/0/business_name_override'), 'the halt must name the site field path, got: ' + message).toBe(true);
+    expect(!message.includes('additional propert'), 'the halt must come from the field validation, not the unknown-property guard, got: ' + message).toBe(true);
+  }
+});
+
 test('readSatelliteConfig keeps its existing error text', async () => {
   rmSync(controlRoot, { recursive: true, force: true });
   const config = satelliteConfigFixture({ network_id: networkId });
