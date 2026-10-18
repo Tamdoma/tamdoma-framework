@@ -121,7 +121,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const triage = fs.readFileSync(triagePath, 'utf8');
 
     expect(ingest).toContain('### Run Artifacts');
-    expect(ingest).toContain('Handler | File | Shape | Output Categories | Extraction Notes');
+    expect(ingest).toContain('Handler | File | Export Selector | Shape | Output Categories | Extraction Notes');
     expect(ingest).toContain('provenance.json');
     expect(ingest).toContain('manifest.json');
 
