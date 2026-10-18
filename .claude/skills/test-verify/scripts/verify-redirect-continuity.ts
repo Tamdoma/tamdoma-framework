@@ -358,7 +358,7 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
     verdict: errors.length === 0 ? "PASS" : "FAIL",
     coverage_basis: {
       scope: "census",
-      surface: "every crawled-200 URL classified against the approved redirect map and every emitted _redirects rule",
+      surface: "eligible crawled HTML and PDF server paths classified against the approved redirect map and every emitted _redirects rule",
       renditions: ["public/_redirects", "dist/_redirects", "rebuilt dist file tree"],
     },
     classified_200_count: coverage.classified,

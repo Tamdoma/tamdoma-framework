@@ -44,6 +44,6 @@ bun .claude/skills/test-verify/scripts/verify-redirect-continuity.ts \
   --wrangler-config <wrangler_config_path>
 ```
 
-The verifier may import the versioned schemas but must not import emitter generation code. It fails on any unclassified crawled `200`, stale or missing built redirect file, noncanonical path-only emitted source, semantic rule defect, chain, loop, nonterminal internal target, budget overflow, or custom Worker route shape. A confirmed `excluded` URL is listed visibly in the coverage report but is not by itself blocking.
+The verifier may import the versioned schemas but must not import emitter generation code. It fails on any unclassified eligible crawled HTML and PDF server path, stale or missing built redirect file, noncanonical path-only emitted source, semantic rule defect, chain, loop, nonterminal internal target, budget overflow, or custom Worker route shape. A confirmed `excluded` URL is listed visibly in the coverage report but is not by itself blocking.
 
-coverage_basis: scope=census; surface=every crawled-200 URL vs approved map; renditions=public/_redirects, dist/_redirects, rebuilt dist file tree (the JSON report carries coverage_basis enforced by redirect-coverage-report.schema.json)
+coverage_basis: scope=census; surface=eligible crawled HTML and PDF server paths classified against the approved redirect map and every emitted _redirects rule; renditions=public/_redirects, dist/_redirects, rebuilt dist file tree (the JSON report carries coverage_basis enforced by redirect-coverage-report.schema.json)
