@@ -8,6 +8,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AuditHalt, CheckResultHalt, runNamedCheck, type AuditHandoff, type CheckResult } from '../scripts/audit-core';
+import { ensureDilutorLivenessStub } from './dilutor-liveness-stub';
 import {
   allocateSiteLinks,
   applyDilutorSwaps,
@@ -348,9 +349,8 @@ describe('check-dilutor-liveness', () => {
     }
   });
 
-  test('AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN rebases the probed request onto a controlled server', async () => {
+  test('fixture stub answers non-loopback manifest URLs; the audit requests the manifest URL as written', async () => {
     const root = siteRoot();
-    requests.length = 0;
     const manifest = parseDilutors({
       schema_version: '0.1.0',
       site_id: 'site-1',
@@ -360,18 +360,19 @@ describe('check-dilutor-liveness', () => {
       pages: [{ slug: 'home', dilutors: [{ url: 'https://unreachable.public.example/flaky', title: 'U', source: 'fresh', verified_at: NOW }] }]
     }, 'dilutors.json');
     writeManifest(root, manifest);
-    process.env.AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN = countedBase;
+    const restore: () => void = ensureDilutorLivenessStub();
     let result: CheckResult;
     try {
       result = await runNamedCheck('check-dilutor-liveness', handoff(root));
     } finally {
-      delete process.env.AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN;
+      restore();
     }
     expect(result.status).toBe('pass');
-    expect(requests).toEqual(['/flaky']);
     const rows = detailsOf(result).urls;
+    // The check requested the manifest URL unchanged; the fixture process
+    // answered it locally, so url and final_url both stay the manifest value.
     expect(rows[0].url).toBe('https://unreachable.public.example/flaky');
-    expect(rows[0].final_url).toBe(`${countedBase}/flaky`);
+    expect(rows[0].final_url).toBe('https://unreachable.public.example/flaky');
     expect(rows[0].outcome).toBe('live');
     expect(rows[0].attempts).toBe(1);
   });
