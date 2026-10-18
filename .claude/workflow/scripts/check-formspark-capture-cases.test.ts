@@ -66,6 +66,7 @@ test('finalize gate evidence reads the status column in the recorded form-case l
   const tables: string[] = [
     '| Gate | Result | Output |\n|---|---|---|\n| default-404 | PASS | |\n| nav-closure | FAIL | NAV_CLOSURE_SPEC_INVALID: _navigation-spec.json desktop.items must be an array |',
     '| gate | result |\n|---|---|\n| default-404 | PASS |\n| nav-closure | FAIL |',
+    '- default-404: PASS.\n- nav-closure: FAIL. `NAV_CLOSURE_SPEC_INVALID: desktop.items must be an array` in the fixture _navigation-spec.json.',
   ];
   try {
     fs.mkdirSync(logDir, { recursive: true });
@@ -74,7 +75,7 @@ test('finalize gate evidence reads the status column in the recorded form-case l
       const failures: string[] = runner.finalizeGateFailures(bc, 'real-site-form-marker');
       expect(failures.some((failure: string): boolean => failure.startsWith('nav-closure: FAIL'))).toBe(true);
       expect(failures).not.toContain('post-build gate table missing');
-      fs.writeFileSync(log, '---\nresult: done\n---\n' + table.replace('| nav-closure | FAIL', '| nav-closure | PASS'));
+      fs.writeFileSync(log, '---\nresult: done\n---\n' + table.replace(/\bFAIL\b/g, 'PASS'));
       expect(runner.finalizeGateFailures(bc, 'real-site-form-marker')).toEqual([]);
     }
   } finally {
