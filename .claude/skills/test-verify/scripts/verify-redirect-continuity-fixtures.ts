@@ -38,7 +38,7 @@ const testAsync = (name: string, run: () => Promise<void>): void => {
   asyncTests.push({ name, run });
 };
 
-const assert = (condition: boolean, message: string): void => {
+const assert = (condition: boolean, message: string): asserts condition => {
   if (!condition) throw new Error(message);
 };
 
@@ -516,9 +516,12 @@ testAsync("recorded real crawl projects six HTML entries with balanced summary",
   assert(fs.existsSync(outputPath), "inventory file should be written");
   const written = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { entries: { normalized_path: string }[] };
   assert(written.entries.length === 6, "written inventory should carry the six entries");
+  fs.writeFileSync(path.join(root, "decisions.yaml"), "version: 1.0.0\ndecisions: []\n", "utf8");
   const decisionsPath = path.join(root, "decisions.json");
-  materializeMappingDecisions(path.join(root, "missing.yaml"), decisionsPath);
-  const proposal = buildProposedMap({ inventoryPath: outputPath, decisionsPath, pagesRoot: path.join(root, "src", "pages") });
+  materializeMappingDecisions(path.join(root, "decisions.yaml"), decisionsPath);
+  const pagesRoot = path.join(root, "src", "pages");
+  fs.mkdirSync(pagesRoot, { recursive: true });
+  const proposal = buildProposedMap({ inventoryPath: outputPath, decisionsPath, pagesRoot });
   assert(proposal.entries.length === 6, "proposal reader should accept the written inventory");
   fs.rmSync(root, { recursive: true, force: true });
 });
