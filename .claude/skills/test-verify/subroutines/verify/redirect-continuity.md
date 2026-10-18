@@ -2,7 +2,7 @@
 name: verify/redirect-continuity
 parent_skill: test-verify
 version: "1.0.0"
-description: Independently prove that every crawled 200 URL is classified and the rebuilt static redirect file matches the approved map.
+description: Independently prove that every eligible crawled HTML and PDF server path is classified and the rebuilt static redirect file matches the approved map.
 inputs:
   required:
     - key: existing_url_inventory_path
