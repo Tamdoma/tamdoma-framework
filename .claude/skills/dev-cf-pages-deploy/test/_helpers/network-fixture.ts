@@ -121,7 +121,15 @@ export const setupNetwork = async (
     const dist = path.join(siteRoot, "07-build", "dist");
     await mkdir(dist, { recursive: true });
     const tag = spec.distTag ?? "v1";
-    await writeFile(path.join(dist, "index.html"), "<!doctype html><title>" + spec.siteId + " " + tag + "</title><p>" + spec.siteId + "</p>");
+    const siteUrl = "https://" + siteDomain(spec.siteId) + "/";
+    await writeFile(path.join(dist, "index.html"),
+      "<!doctype html><title>" + spec.siteId + " " + tag + "</title>"
+      + '<link rel="canonical" href="' + siteUrl + '">'
+      + '<meta property="og:url" content="' + siteUrl + '">'
+      + "<p>" + spec.siteId + "</p>");
+    await writeFile(path.join(dist, "sitemap.xml"),
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + "  <url><loc>" + siteUrl + "</loc></url>\n</urlset>\n");
     await writeJson(path.join(siteRoot, "01-persona", "persona.json"), { business_name: spec.siteId });
     const distHash = await treeHash(dist, []);
     distHashes.set(spec.siteId, distHash);

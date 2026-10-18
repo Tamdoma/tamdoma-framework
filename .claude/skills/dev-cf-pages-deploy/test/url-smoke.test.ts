@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
 import os from "os";
 import path from "path";
 import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
@@ -44,7 +44,7 @@ const makeDist = async (name: string): Promise<string> => {
   for (const file of await walkFiles(dist)) {
     const text = await readFile(file, "utf8").catch(() => null);
     if (text === null || !text.includes(SOURCE_ORIGIN)) continue;
-    await writeFile(file, text.replaceAll(SOURCE_ORIGIN, "smoke.test"));
+    await writeFile(file, text.replaceAll(SOURCE_ORIGIN, ORIGIN));
   }
   return dist;
 };
@@ -141,7 +141,9 @@ test("a dist with no emitted page URLs halts the smoke", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "url-smoke-empty-"));
   roots.push(root);
   const dist = path.join(root, "dist");
-  await cp(path.join(SOURCE_DIST, "404.html"), path.join(dist, "404.html"));
+  await mkdir(dist, { recursive: true });
+  // Only asset bytes: no html, no sitemap, nothing emits a page URL.
+  await cp(path.join(SOURCE_DIST, "favicon.png"), path.join(dist, "favicon.png"));
   const { fetch } = serveDist(dist);
   const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
     () => { throw new Error("expected the smoke to halt"); },

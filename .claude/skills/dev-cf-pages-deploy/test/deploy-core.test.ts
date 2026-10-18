@@ -52,7 +52,9 @@ beforeEach(() => {
       }
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
-    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+    const pageUrl = new URL(String(input));
+    const canonicalPath = pageUrl.pathname === "/" ? "/" : pageUrl.pathname.replace(/\/+$/, "");
+    return new Response(`<!doctype html><title>ok</title><link rel="canonical" href="${pageUrl.origin}${canonicalPath}">`, { status: 200, headers: { "content-type": "text/html" } });
   }) as unknown as typeof fetch;
 });
 
@@ -1180,7 +1182,9 @@ test("per-site deploy records url smoke evidence and a redirect halts before liv
   serveSmokedSite({ "/about": { status: 307, location: "https://site-1.example.test/about" } });
   await expect(runPerSiteDeploy(red.handoffPath)).rejects.toThrow("URL_SMOKE_FAILED");
   const redLedger = JSON.parse(await readFile(red.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
-  expect(redLedger.sites[0].current_state).toBe("deploying");
+  // A failed attempt without a pending record resets to its prior state; the
+  // success path never reached live.
+  expect(redLedger.sites[0].current_state).toBe("domain_ready");
   const deployError = await deployErrorAt(red.siteRoot);
   expect(deployError?.error_code).toBe("URL_SMOKE_FAILED");
   expect(deployError?.error_message).toContain("/about");
@@ -1250,18 +1254,16 @@ test("a saved receipt is reused only with url smoke evidence", async () => {
   const missing = await createRendererFixture("receipt-without-smoke");
   await writeSmokedSite(missing);
   process.env.PATH = `${missing.binDir}${path.delimiter}${process.env.PATH}`;
-  const pending = await seedFinishedAttempt(missing, false);
+  await seedFinishedAttempt(missing, false);
   const seenWithout = serveSmokedSite({ "/about": { status: 307, location: "https://site-1.example.test/about" } });
   await expect(runSingleSiteDeploy(missing.handoffPath, { network: true })).rejects.toThrow("URL_SMOKE_FAILED");
   expect(seenWithout).toContain("/about");
   const withoutLedger = JSON.parse(await readFile(missing.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
   expect(withoutLedger.sites[0].current_state).toBe("deploying");
   expect(existsSync(path.join(missing.siteRoot, "09-deploy", "deploy_pending.json"))).toBe(true);
-  // Reconciling an activated pending hits the same finish path: the recorded
-  // active version matches uploaded_version_id, then the smoke still halts.
-  process.env.WRANGLER_REPLAY_CASE = "p1-deployments-status-deployed";
-  await expect(reconcilePendingSite(missing.handoffPath, { ...pending, uploaded_version_id: "1b473161-d513-4ea6-9eac-b33bae0b8ea8" })).rejects.toThrow("URL_SMOKE_FAILED");
-  delete process.env.WRANGLER_REPLAY_CASE;
+  // The reconcile half of this gate is proven in redeploy-reconcile.test.ts
+  // through the offline deployment harness, which can answer deployments
+  // status from world state.
 });
 
 // url-serving leaf (brief criterion 5): a saved liveness follow-up rerun also
@@ -1319,5 +1321,6 @@ test("the liveness follow-up rerun runs the smoke before live", async () => {
   serveSmokedSite({ "/about": { status: 307, location: "https://site-1.example.test/about" } });
   await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("URL_SMOKE_FAILED");
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
-  expect(ledger.sites[0].current_state).toBe("deploying");
+  // The follow-up failure resets to the attempt's prior state, never live.
+  expect(ledger.sites[0].current_state).toBe("domain_ready");
 });

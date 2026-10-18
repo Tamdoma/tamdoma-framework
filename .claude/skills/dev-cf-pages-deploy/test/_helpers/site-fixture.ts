@@ -56,6 +56,8 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     "<style>.inline-only{letter-spacing:0}</style>",
     "<link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\">",
     "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\"}</script>",
+    `<link rel="canonical" href="https://${siteId}.example.test/">`,
+    `<meta property="og:url" content="https://${siteId}.example.test/">`,
     "</head><body data-astro-cid-a=\"x\">",
     "<main data-role=\"service-grid\"><section class=\"bg-red flex card\">Hello</section><section class=\"text-blue grid inline-only sm:bg-red w-[10px]\">World</section></main>",
     "<svg class=\"icon text-blue\"><style>.icon{display:block}</style></svg>",
@@ -64,6 +66,11 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   ].join(""));
   await writeFile(path.join(dist, "_astro", "style.abc123.css"), ".bg-red{color:red}.flex{display:flex}.card:hover{color:blue}.text-blue,.grid{display:grid}.icon{width:1rem}@media (min-width: 640px){.sm\\:bg-red{color:red}}@supports (display:grid){.w-\\[10px\\]{width:10px}}");
   await writeFile(path.join(dist, "_astro", "app.abc123.js"), "document.body.classList.add(\"bg-red\"); document.body.className = \"flex card\"; document.body.setAttribute(\"class\", \"text-blue grid\");");
+  await writeFile(
+    path.join(dist, "sitemap.xml"),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + `  <url><loc>https://${siteId}.example.test/</loc></url>\n</urlset>\n`,
+  );
   const distHash = await treeHash(dist, []);
   await writeJson(path.join(siteRoot, BUILD_SUMMARY_PATH), { status: "ok" });
   await writeJson(path.join(siteRoot, BUILD_REPORT_PATH), { output_dist_hash: distHash });
@@ -201,7 +208,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const binDir = path.resolve(root, "bin");
   const wranglerCallsPath = path.join(root, "wrangler-calls.log");
   await mkdir(dist, { recursive: true });
-  await writeFile(path.join(dist, "index.html"), '<!doctype html><title>site-1</title><a href="https://client.example.test/">Client</a>');
+  await writeFile(path.join(dist, "index.html"), '<!doctype html><title>site-1</title><link rel="canonical" href="https://site-1.example.test/"><a href="https://client.example.test/">Client</a>');
   const distHash = await treeHash(dist, []);
   const deployLogPath = path.join(siteRoot, "09-deploy", "deploy_log.json");
   await writeJson(deployLogPath, {
@@ -229,6 +236,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
     deploy_at_actual: "2026-05-09T00:00:00.000Z",
     quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
     liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "site-1", duration_seconds: 0 },
+    url_smoke: { skipped: false, urls_checked: 1, duration_seconds: 0 },
     wrangler_invocations: [],
     iso_timestamp: "2026-05-09T00:00:00.000Z",
   });

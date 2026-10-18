@@ -44,7 +44,9 @@ beforeEach(() => {
     if (url.includes("api.cloudflare.com")) {
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
-    return new Response("<!doctype html><title>site-1</title>", { status: 200, headers: { "content-type": "text/html" } });
+    const pageUrl = new URL(String(input));
+    const canonicalPath = pageUrl.pathname === "/" ? "/" : pageUrl.pathname.replace(/\/+$/, "");
+    return new Response(`<!doctype html><title>site-1</title><link rel="canonical" href="${pageUrl.origin}${canonicalPath}">`, { status: 200, headers: { "content-type": "text/html" } });
   }) as unknown as typeof fetch;
 });
 
