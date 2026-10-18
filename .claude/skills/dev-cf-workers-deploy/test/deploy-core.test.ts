@@ -11165,3 +11165,23 @@ describe("media delivery", () => {
     }
   });
 });
+
+test("go_live checks media on the canonical origin after workers.dev is disabled", async () => {
+  const fixture: Fixture = await createFixture("media-go-live-canonical");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.live_commit_sha = "live-commit-sha-1";
+  await writeYaml(fixture.projectConfigPath, config);
+  await installWranglerReplayStub();
+  const checkedOrigins: string[] = [];
+  await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+    createCfRestClient: () => createRollbackClient([], [], [], "active"),
+    fetchServedCsp: servedCspFetch(),
+    checkMediaRange: async (_root: string, commit: string, baseUrl: string) => {
+      checkedOrigins.push(baseUrl);
+      return { status: "none", commit_sha: commit };
+    },
+  });
+  expect(config.worker.workers_dev_post_go_live).toBe("disable_after_config_sync");
+  expect(checkedOrigins).toEqual([`https://${config.worker.canonical_host}`]);
+});
