@@ -1,0 +1,17 @@
+{
+  "renderer_version": "1.8.3",
+  "files": {
+    "assets/.claude/shared/background-patterns/version.json": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
+    "assets/.claude/shared/logo-templates/version.json": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
+    "assets/.claude/skills/arch-define-entity/data/persona.schema.json": "2307880994c93f233c1d08ed08c7248c1b02fe23855ffb0912faed2aac148b2b",
+    "assets/.claude/skills/arch-discover-page-schema/schema.schema.json": "53c226d1c4d266f79fac487317188d72d8ee431444dd0e6f7416824cb3f7d611",
+    "assets/.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json": "6ae2d7fdd76e6be222bdc558e349850d713a4e8558772129448def76c7abc10d",
+    "assets/.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json": "e105a4a43d0510f54591e3f987bf57b55a816bee66df28b47a9ba0cd719392ed",
+    "assets/.claude/skills/design-bootstrap-image-slots/data/prompt-components.json": "db747b5c690af854d92333dc7067f39cba251bc9ac384d2e1d729be0fa3ced0c",
+    "assets/.claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json": "eeb0492015cd5cd2152b573cc47044c3307f1db1571cb77c89a26dd5f4ca8b91",
+    "assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json": "a0368881351580d8ca41d33ebceb27b5f81a5c4fd22eb88a1d64c42a0204f0d8",
+    "assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json": "0024b71e90240c87ef1f00e69623ccc156243f273e2119459a2943422d1a6fed",
+    "modules.json": "0c618d41cd28c9e16e7b3ec5e71ebc551f137e1e4f80636619224978b356fc27",
+    "render.js": "e9823a1bc4adacfa14add6e4f8d9377b177d3783bf54cedc9629874aef615424"
+  }
+}
