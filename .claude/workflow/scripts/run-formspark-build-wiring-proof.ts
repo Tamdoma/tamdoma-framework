@@ -940,6 +940,7 @@ interface RealOutcome {
   dispatchSkills: string[];
   blueprint?: string;
   call_log?: CallLogSummary;   // new capture cases record their real call log; older cases leave it empty
+  framework_revision?: string; // bc.consumer.revision — the HEAD the consumer was archived from
 }
 
 // Case verdict lines from the assertion map: every failed RealAssert fails the
@@ -1637,7 +1638,7 @@ realCase('site-form', async (root) => {
       'provider responses: ' + JSON.stringify(provider).slice(0, 300));
     consumerWrite(bc, '.temp/formspark-proof/submission.json', JSON.stringify(submit.raw, null, 2));
 
-    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(leg, [validation.record]) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -1738,7 +1739,7 @@ realCase('landing-noform', async (root) => {
       path.join(distAbsOf(bc, spec.siteRel), 'offer-z.html'), callLog);
     check(assertions, 'build-succeeded', outcome.built);
     check(assertions, 'zero-requests', outcome.zeroRequests, 'requests: ' + String(callLog.total));
-    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint };
+    return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2454,7 +2455,7 @@ realCase('site-repeat-empty', async (root) => {
     const callLog = caseCallLog(bc);
     check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
       'requests: ' + String(callLog.total));
-    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
   } finally {
     releaseBlueprintConsumer(bc);
   }
@@ -2758,6 +2759,8 @@ realCase('site-form-marker-final', async (root) => {
 async function runRealCase(name: string, consumerRoot: string): Promise<{ name: string; entry: ReportCase; formKeysText: string | null; revision: string }> {
   const handler = REAL_CASE_HANDLERS.get(name);
   if (handler === undefined) throw new Error('no real-case handler: ' + name);
+  // The revision under test is the framework HEAD the consumer was archived
+  // from; the consumer's own git tracks blueprint state, not source code.
   let revision = 'unknown';
   const failures: string[] = [];
   let outcome: RealOutcome = { assertions: [], dispatchSkills: [] };
@@ -2767,14 +2770,18 @@ async function runRealCase(name: string, consumerRoot: string): Promise<{ name: 
     failures.push('case-error: ' + (error as Error).message.slice(0, 400));
   }
   failures.push(...realCaseFailures(outcome.assertions));
-  try {
-    revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
-  } catch {
-    // The consumer git is often unborn (archive-only). Fall back to the
-    // framework revision the consumer was planted from.
+  if (outcome.framework_revision !== undefined) {
+    revision = outcome.framework_revision;
+  } else {
     try {
-      revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: FRAMEWORK_ROOT_DIR, encoding: 'utf8' }).trim();
-    } catch { /* leave unknown */ }
+      revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
+    } catch {
+      // The consumer git is often unborn (archive-only). Fall back to the
+      // framework revision the consumer was planted from.
+      try {
+        revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: FRAMEWORK_ROOT_DIR, encoding: 'utf8' }).trim();
+      } catch { /* leave unknown */ }
+    }
   }
   const entry: ReportCase = {
     case: name,
