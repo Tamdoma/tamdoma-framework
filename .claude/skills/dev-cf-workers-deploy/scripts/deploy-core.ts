@@ -2595,7 +2595,7 @@ const expectedReviewCommit = async ({
   if (projectHasUploads(config)) {
     await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
   }
-  await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
+  if (!dryRun) await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
@@ -3126,7 +3126,7 @@ export const runBringUp = async (
       await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
     } else {
       await assertMediaKitWorkingBytes(handoff.inputs.project_root, "validation/media-kit");
-      await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
+      if (!dryRun) await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
     }
     const sourceProof: BringUpSourceProof | null = dryRun
       ? null
