@@ -1,0 +1,427 @@
+// dilutor-liveness: the check reads the producer manifest shape, probes every
+// distinct URL over direct HTTP against an in-process fixture server, and
+// writes per-URL evidence. Boundary: runNamedCheck over a site_root that
+// carries only 04-content/dilutors.json — the check touches nothing else.
+
+import { afterAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { AuditHalt, CheckResultHalt, runNamedCheck, type AuditHandoff, type CheckResult } from '../scripts/audit-core';
+import { ensureDilutorLivenessStub } from './dilutor-liveness-stub';
+import {
+  allocateSiteLinks,
+  applyDilutorSwaps,
+  type DilutorsFile,
+  type FrozenCitation,
+} from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import type { Sitemap } from '../../arch-plan-satellite-network/scripts/schema-mapper';
+
+const server = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch(req: Request): Response {
+    const path = new URL(req.url).pathname;
+    if (path === '/live' || path === '/new-authority') return new Response('ok', { status: 200 });
+    if (path === '/redirect') return Response.redirect(base + '/live', 302);
+    if (path === '/malformed-redirect') return new Response(null, { status: 302, headers: { location: 'http://[unclosed' } });
+    if (path === '/challenge') return new Response('ok', { status: 200, headers: { 'cf-mitigated': 'challenge' } });
+    if (path === '/unauthorized') return new Response('auth', { status: 401 });
+    if (path === '/forbidden') return new Response('no', { status: 403 });
+    if (path === '/missing') return new Response('gone', { status: 404 });
+    return new Response('boom', { status: 500 });
+  }
+});
+const base = `http://127.0.0.1:${server.port}`;
+const requests: string[] = [];
+const counted = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch(req: Request): Response {
+    requests.push(new URL(req.url).pathname);
+    return new Response('ok', { status: 200 });
+  }
+});
+const countedBase = `http://127.0.0.1:${counted.port}`;
+
+afterAll(() => {
+  server.stop(true);
+  counted.stop(true);
+});
+
+const roots: string[] = [];
+function siteRoot(): string {
+  const root = mkdtempSync(join(tmpdir(), 'dilutor-liveness-'));
+  roots.push(root);
+  mkdirSync(join(root, 'site', '04-content'), { recursive: true });
+  mkdirSync(join(root, 'control'), { recursive: true });
+  writeFileSync(join(root, 'control', 'ledger.json'), JSON.stringify({ _schema_version: '0.4.0' }));
+  writeFileSync(join(root, 'control', 'config.json'), JSON.stringify({}));
+  return root;
+}
+afterAll(() => {
+  while (roots.length > 0) rmSync(roots.pop()!, { recursive: true, force: true });
+});
+
+function handoff(root: string): AuditHandoff {
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'per-site',
+      site_id: 'site-1',
+      site_root: join(root, 'site'),
+      network_config_path: join(root, 'control', 'config.json'),
+      ledger_path: join(root, 'control', 'ledger.json')
+    },
+    outputs: { log_path: join(root, 'log.json') }
+  };
+}
+
+function writeManifest(root: string, manifest: DilutorsFile): void {
+  writeFileSync(join(root, 'site', '04-content', 'dilutors.json'), JSON.stringify(manifest, null, 2) + '\n');
+}
+
+interface UrlRow {
+  url: string;
+  final_url: string;
+  status: number | null;
+  outcome: string;
+  reason: string | null;
+  cited_by: string[];
+  attempts: number;
+}
+interface Details {
+  urls: UrlRow[];
+  distinct_urls: number;
+  requests: number;
+  challenge_detection: string;
+}
+function detailsOf(result: CheckResult): Details {
+  return JSON.parse(result.details) as Details;
+}
+
+async function runCheck(root: string): Promise<CheckResult> {
+  return runNamedCheck('check-dilutor-liveness', handoff(root));
+}
+
+const sitemap: Sitemap = {
+  _schema_version: '0.1.0',
+  site_id: 'site-1',
+  site_type: 'info_or_blog',
+  niche: 'plumbing',
+  geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+  seed: 'seed',
+  pages: [
+    { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'home', depth: 0 },
+    { url_path: '/guide', slug: 'guide', page_kind: 'article', parent_url_path: '/', display_title: 'guide', depth: 1 }
+  ]
+};
+const SEED = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
+const NOW = '2026-10-18T00:00:00.000Z';
+const citations: FrozenCitation[] = [
+  { url: `${base}/live`, title: 'Live Authority' },
+  { url: `${base}/redirect`, title: 'Redirect Authority' },
+  { url: `${base}/new-authority`, title: 'New Authority' }
+];
+const allocateArgs = {
+  sitemap,
+  siteId: 'site-1',
+  citations,
+  clientUrl: 'https://client.example/',
+  clientName: 'Client',
+  seed: SEED,
+  dilutorRange: { min: 1, max: 1 },
+  placement: 'home' as const,
+  anchorType: 'branded' as const,
+  homeSlug: 'home',
+  now: NOW
+};
+
+function manifestOf(root: string): DilutorsFile {
+  return JSON.parse(readFileSync(join(root, 'site', '04-content', 'dilutors.json'), 'utf8')) as DilutorsFile;
+}
+function distinctUrls(manifest: DilutorsFile): string[] {
+  return [...new Set(manifest.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)))];
+}
+
+describe('check-dilutor-liveness', () => {
+  test('fixture stub remains available when an earlier parallel process exits', async () => {
+    const childCode: string = `
+      import { ensureDilutorLivenessStub, DILUTOR_LIVENESS_ORIGIN } from ${JSON.stringify(join(import.meta.dir, 'dilutor-liveness-stub.ts'))};
+      ensureDilutorLivenessStub();
+      console.log('ready');
+      await Bun.stdin.text();
+      const response = await fetch(DILUTOR_LIVENESS_ORIGIN + '/authority');
+      if (response.status !== 200) throw new Error('Unexpected stub status: ' + response.status);
+    `;
+    const owner: Bun.Subprocess<'pipe', 'pipe', 'pipe'> = Bun.spawn([process.execPath, '-e', childCode], {
+      stdin: 'pipe', stdout: 'pipe', stderr: 'pipe'
+    });
+    try {
+      await owner.stdout.getReader().read();
+      const borrower: Bun.Subprocess<'pipe', 'pipe', 'pipe'> = Bun.spawn([process.execPath, '-e', childCode], {
+        stdin: 'pipe', stdout: 'pipe', stderr: 'pipe'
+      });
+      try {
+        await borrower.stdout.getReader().read();
+        owner.stdin.end();
+        expect(await owner.exited).toBe(0);
+        borrower.stdin.end();
+        const borrowerError: string = await new Response(borrower.stderr).text();
+        expect(await borrower.exited, borrowerError).toBe(0);
+      } finally {
+        borrower.stdin.end();
+        await borrower.exited;
+      }
+    } finally {
+      owner.stdin.end();
+      await owner.exited;
+    }
+  });
+
+  test('reads a manifest written by the real network-plan allocator', async () => {
+    const { linkPlan, dilutors } = allocateSiteLinks(allocateArgs);
+    expect(linkPlan.schema_version).toBe('0.2.0');
+    const root = siteRoot();
+    writeManifest(root, dilutors);
+    const expected = distinctUrls(dilutors);
+    const result = await runCheck(root);
+    expect(result.id).toBe('check-dilutor-liveness');
+    expect(result.status).toBe('pass');
+    const details = detailsOf(result);
+    expect(details.distinct_urls).toBe(expected.length);
+    expect(details.requests).toBe(expected.length);
+    for (const url of expected) {
+      const row = details.urls.find((entry) => entry.url === url)!;
+      expect(row.outcome).toBe('live');
+      expect(row.cited_by.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('reads a manifest rewritten by the real finalize-network swap', async () => {
+    const { linkPlan, dilutors } = allocateSiteLinks(allocateArgs);
+    const dilutorsPath = 'dilutors.json';
+    // finalize-network.ts:430 verbatim: swaps applied through the shared
+    // allocator, re-parsed through parseDilutors, then written.
+    const swapped = parseDilutors(
+      applyDilutorSwaps(linkPlan, dilutors, dilutors.pages.map((page) => ({
+        page_slugs: [page.slug],
+        replace_url: page.dilutors[0].url,
+        dilutor_url: `${base}/new-authority`
+      }))).dilutors,
+      dilutorsPath
+    );
+    const root = siteRoot();
+    writeManifest(root, swapped);
+    const result = await runCheck(root);
+    expect(result.status).toBe('pass');
+    const details = detailsOf(result);
+    expect(details.distinct_urls).toBe(1);
+    const row = details.urls[0];
+    expect(row.url).toBe(`${base}/new-authority`);
+    expect(row.cited_by).toEqual(['home', 'guide']);
+  });
+
+  test('a URL cited on several pages is requested once', async () => {
+    const root = siteRoot();
+    requests.length = 0;
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: ['home', 'guide'].map((slug) => ({
+        slug,
+        dilutors: [{ url: `${countedBase}/shared`, title: 'Shared', source: 'fresh', verified_at: NOW }]
+      }))
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    const result = await runCheck(root);
+    expect(result.status).toBe('pass');
+    expect(requests).toEqual(['/shared']);
+    const row = detailsOf(result).urls[0];
+    expect(row.cited_by).toEqual(['home', 'guide']);
+    expect(row.attempts).toBe(1);
+  });
+
+  test('redirect ending in 2xx passes and keeps original and final urls', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/redirect`, title: 'R', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    const result = await runCheck(root);
+    expect(result.status).toBe('pass');
+    const row = detailsOf(result).urls[0];
+    expect(row.url).toBe(`${base}/redirect`);
+    expect(row.final_url).toBe(`${base}/live`);
+    expect(row.status).toBe(200);
+  });
+
+  test('malformed redirect halts dead with response evidence instead of throwing a raw parse error', async () => {
+    const root: string = siteRoot();
+    const manifest: DilutorsFile = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/malformed-redirect`, title: 'R', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt: CheckResultHalt = error as CheckResultHalt;
+      expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
+      expect(halt.checkResult.status).toBe('fail');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `${base}/malformed-redirect`,
+        final_url: `${base}/malformed-redirect`,
+        status: 302,
+        outcome: 'dead',
+        reason: 'redirect_invalid_location',
+        cited_by: ['home'],
+        attempts: 1
+      }]);
+    }
+  });
+
+  test('cf-mitigated challenge on a 200 halts unverified, not dead', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/challenge`, title: 'C', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(AuditHalt);
+      const halt = error as AuditHalt;
+      expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+      expect(halt.message).toContain('/challenge');
+    }
+  });
+
+  test('final 401 halts unverified naming the url and status, no retry', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/unauthorized`, title: 'U', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt = error as CheckResultHalt;
+      expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+      expect(halt.message).toContain('/unauthorized');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `${base}/unauthorized`,
+        final_url: `${base}/unauthorized`,
+        status: 401,
+        outcome: 'unverified',
+        reason: 'status-401',
+        cited_by: ['home'],
+        attempts: 1
+      }]);
+    }
+  });
+
+  test('fixture stub answers non-loopback manifest URLs; the audit requests the manifest URL as written', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: 'https://unreachable.public.example/flaky', title: 'U', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    const restore: () => void = ensureDilutorLivenessStub();
+    let result: CheckResult;
+    try {
+      result = await runNamedCheck('check-dilutor-liveness', handoff(root));
+    } finally {
+      restore();
+    }
+    expect(result.status).toBe('pass');
+    const rows = detailsOf(result).urls;
+    // The check requested the manifest URL unchanged; the fixture process
+    // answered it locally, so url and final_url both stay the manifest value.
+    expect(rows[0].url).toBe('https://unreachable.public.example/flaky');
+    expect(rows[0].final_url).toBe('https://unreachable.public.example/flaky');
+    expect(rows[0].outcome).toBe('live');
+    expect(rows[0].attempts).toBe(1);
+  });
+
+  test('final 403 and final 404 halt: unverified vs dead', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [
+        { slug: 'home', dilutors: [{ url: `${base}/forbidden`, title: 'F', source: 'fresh', verified_at: NOW }] },
+        { slug: 'guide', dilutors: [{ url: `${base}/missing`, title: 'M', source: 'fresh', verified_at: NOW }] }
+      ]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(AuditHalt);
+      expect((error as AuditHalt).code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+    }
+  });
+
+  test('challenge detection is cf-mitigated-header only and evidence says so', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/live`, title: 'L', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    const result = await runCheck(root);
+    expect(detailsOf(result).challenge_detection).toContain('cf-mitigated');
+    expect(detailsOf(result).challenge_detection).toContain('not detected');
+  });
+
+  test('SKILL description and subroutine name direct HTTP, not a browser', () => {
+    const skill = readFileSync(join(import.meta.dir, '..', 'SKILL.md'), 'utf8');
+    const subroutine = readFileSync(join(import.meta.dir, '..', 'subroutines', 'validation', 'check-dilutor-liveness.md'), 'utf8');
+    expect(skill).toContain('direct HTTP');
+    expect(subroutine).toContain('direct HTTP');
+    expect(skill).not.toContain('browser');
+    expect(subroutine).not.toContain('browser');
+  });
+});
