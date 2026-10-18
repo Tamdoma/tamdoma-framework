@@ -10,7 +10,7 @@
 
 - Workspace: `seo`.
 - Blueprint: `.claude/workspaces/seo/blueprints/satellite-network-v2.md`.
-- Network config: `satellite-network-config.json` with `strategy.audit_evidence_ttl_days`, optional `network_concurrency_cap`, and `entity_intake` on each partner property.
+- Network config: `satellite-network-config.json` with `strategy.audit_evidence_ttl_days`, optional `network_concurrency_cap`, and `entity_intake` on each partner property. On a new network, init freezes one distinct Cloudflare account per site by writing `per_site_overrides[].overrides.cf_hosting_label`, so `infrastructure.cf_hosting_pool` must hold at least as many distinct `account_id`s as `sites`.
 - Prerequisite skill-version convention: pin each upstream leaf skill version in the operator handoff notes; this convention is recorded here rather than enforced by the manifest.
 
 ## State Machine
