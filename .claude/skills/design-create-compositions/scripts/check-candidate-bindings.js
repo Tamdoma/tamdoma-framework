@@ -6,6 +6,7 @@
  * Usage:
  *   check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]
  *     [--phone <value>] [--email <value>] [--forms-config <forms.yaml>] [--intake-root <dir>]
+ *     [--landing-census <dir> --offer-slug <slug>]
  *
  * asset-root is the filesystem root media values resolve under: after the
  * /.spec/ or /public/ prefix gate a bound media path must exist on disk
@@ -22,6 +23,16 @@
  * join the known-route set for unresolved-ref checks; pass "-" when no IA
  * file applies and routes fall back to writer frontmatter routes + member
  * slugs.
+ *
+ * --landing-census <dir> --offer-slug <slug> read a landing copy deliverable
+ * as the writer side: its files register by file stem (landing-page,
+ * disclaimer, privacy-policy) bound to the offer routes the shared
+ * offerRoutes owner emits, so link and fragment targets resolve against the
+ * offer's real pages. The base file's sources are its `##` blocks keyed by the
+ * census section names in sequence order — the census is the section
+ * authority — and a block/name count mismatch keeps one source named for the
+ * file stem instead of inventing ids. Both flags are required together and
+ * ia-path must then be "-": an IA file and a census never merge.
  *
  * --phone/--email carry the business-source contact values (read by the agent
  * from the business profile lane); phone/email props and tel:/mailto: hrefs
@@ -142,6 +153,63 @@ function parseSections(body) {
   return sections;
 }
 
+// Census mode: the landing copy files carry no route frontmatter, so each file
+// stem names the route suffix it serves on the offer. The empty suffix is the
+// offer's own route, which offerRoutes emits first.
+const CENSUS_ROUTE_SUFFIX = new Map([
+  ['landing-page', ''],
+  ['disclaimer', '/disclaimer'],
+  ['privacy-policy', '/privacy'],
+]);
+
+const SHARED_OFFER_ROUTES = path.resolve(__dirname, '..', '..', '_shared', 'scripts', 'offer-routes.ts');
+
+// Routes come from the shared owner only; a second route rule here would drift
+// from the reservation. A missing module stops the run naming it.
+function censusOfferRoutes(slug) {
+  if (!fs.existsSync(SHARED_OFFER_ROUTES)) {
+    halt('INVALID_INPUT', 'landing census needs the shared route owner ' + SHARED_OFFER_ROUTES);
+  }
+  return require(SHARED_OFFER_ROUTES).offerRoutes(slug, []);
+}
+
+// Census section name -> source id: a parenthetical is a qualifier, everything
+// outside [a-z0-9] becomes a single '-' ("Form (CTA)" -> "form-cta").
+function kebabId(name) {
+  return String(name)
+    .replace(/\([^)]*\)/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+// One block per `##` heading: the heading line plus everything nested under it.
+// Text above the first `##` belongs to no census section.
+function splitH2Blocks(body) {
+  const blocks = [];
+  let buffer = null;
+  for (const line of body.split('\n')) {
+    if (/^##\s/.test(line.trim())) {
+      if (buffer !== null) blocks.push(buffer.join('\n'));
+      buffer = [line];
+      continue;
+    }
+    if (buffer !== null) buffer.push(line);
+  }
+  if (buffer !== null) blocks.push(buffer.join('\n'));
+  return blocks;
+}
+
+// The census is the section authority: the Nth `##` block takes the Nth census
+// name. A count mismatch keys the whole file by its stem rather than inventing
+// ids for the extra block or the missing name.
+function censusSections(body, names, stem) {
+  const blocks = splitH2Blocks(body);
+  if (blocks.length !== names.length) return new Map([[stem, body]]);
+  return new Map(names.map((name, index) => [kebabId(name), blocks[index]]));
+}
+
 function walkMarkdown(dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -175,14 +243,14 @@ function iaRoutes(iaPath) {
 function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>]');
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>] [--landing-census <dir> --offer-slug <slug>]');
     process.exit(0);
   }
   const positionals = [];
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup') {
+    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup' || token === '--landing-census' || token === '--offer-slug') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -196,6 +264,23 @@ function main() {
   const [compositionPath, contentRoot, componentMapPath, assetRoot, iaPath] = positionals;
   if (!compositionPath || !contentRoot || !componentMapPath || !assetRoot) {
     halt('INVALID_INPUT', 'usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path]');
+  }
+  const censusDir = flags['--landing-census'];
+  const offerSlug = flags['--offer-slug'];
+  if ((censusDir === undefined) !== (offerSlug === undefined)) {
+    halt('INVALID_INPUT', '--landing-census and --offer-slug are required together');
+  }
+  if (censusDir !== undefined && iaPath !== '-') {
+    halt('INVALID_INPUT', 'census mode takes the ia-path positional as "-", never an IA file');
+  }
+  let census = null;
+  if (censusDir !== undefined) {
+    const { readLandingCensus } = require('../../_shared/libraries/landing-census.ts');
+    try {
+      census = readLandingCensus(censusDir);
+    } catch (error) {
+      halt('INVALID_INPUT', error.message);
+    }
   }
   if (flags['--forms-config'] && !flags['--intake-root']) {
     halt('INVALID_INPUT', '--forms-config requires --intake-root');
@@ -268,9 +353,46 @@ function main() {
       }
     }
   }
+  // Census mode: every census file joins writerPages by file stem with its
+  // offer route bound, and the base file's sections come from the census
+  // sequence instead of marker parsing. The walk above still runs, so frontmatter
+  // routes on other writer files keep joining the known-route set.
+  const censusRoutes = [];
+  if (census) {
+    const offer = censusOfferRoutes(offerSlug);
+    censusRoutes.push(...offer.routes, ...offer.optional_routes);
+    for (const file of [census.basePage, ...census.legalPages.map((page) => page.file)]) {
+      const stem = path.basename(file, '.md');
+      const suffix = CENSUS_ROUTE_SUFFIX.get(stem);
+      if (suffix === undefined) halt('INVALID_INPUT', 'census file ' + file + ' has no offer route');
+      const route = suffix === ''
+        ? offer.routes[0]
+        : censusRoutes.find((candidate) => candidate.endsWith(suffix));
+      if (route === undefined) {
+        halt('INVALID_INPUT', 'offerRoutes emits no route ending ' + suffix + ' for census file ' + file);
+      }
+      const absolute = path.join(censusDir, file);
+      const raw = fs.readFileSync(absolute, 'utf8');
+      const { body } = parseFrontmatter(raw);
+      const truncated = truncateAtMetadataBoundary(body);
+      const entry = {
+        slug: stem,
+        file: absolute,
+        route,
+        sections: file === census.basePage
+          ? censusSections(truncated, census.sections, stem)
+          : parseSections(truncated),
+        landingCopy: isLandingCopyMarkdown(raw),
+      };
+      writerPages.set(stem, entry);
+      writerRoutes.set(normalizeRouteValue(route), entry);
+    }
+  }
+
   const knownRoutes = new Set(
     [...writerPages.values()].filter((p) => p.route).map((p) => p.route));
   for (const route of iaRoutes(iaPath)) knownRoutes.add(route);
+  for (const route of censusRoutes) knownRoutes.add(route);
 
   // Fragment map: normalized writer route -> heading anchor slugs, built from
   // the same writer markdown the inventories parse. Routes without a writer
