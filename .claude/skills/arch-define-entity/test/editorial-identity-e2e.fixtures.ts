@@ -167,7 +167,15 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
     'Elderberry', 'Fescue', 'Goldenrod', 'Henbane', 'Ivy',
     'Joepye', 'Kinnikinnick', 'Lupine', 'Milkweed', 'Nannyberry', 'Osier', 'Pawpaw', 'Quaking',
     'Redbud', 'Sedge', 'Tupelo', 'Umbel', 'Vervain', 'Waxmyrtle', 'Yerba', 'Zelkova', 'Ajuga', 'Burnet',
-    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu'
+    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu',
+    // The shared pool-observations file grew again (frozen hosting labels
+    // reseeded the network); three clone rounds need 3*records + groups words.
+    'Lavatera', 'Melilot', 'Nemesia', 'Origanum', 'Phacelia', 'Queen-Anne', 'Rudbeckia', 'Scabiosa',
+    'Tagetes', 'Urceolate', 'Veronica', 'Woodruff', 'Xanthisma', 'Yarrow-B', 'Zantedeschia', 'Alcea',
+    'Begonia', 'Calluna', 'Delphin', 'Eschscholzia', 'Felicia', 'Gaura', 'Heliotrope', 'Isotoma',
+    'Jasione', 'Knautia', 'Linaria', 'Malva', 'Nigella', 'Omphalodes', 'Penstemon', 'Reseda',
+    'Scopolia', 'Trifolium', 'Ursinia', 'Verbascum', 'Wahlenberg', 'Xerochrysum', 'Yucca-G', 'Zauschneria',
+    'Alyssum-B', 'Baptisia', 'Campanula', 'Draba', 'Erigeron', 'Filipendula', 'Geum', 'Hosta'
   ];
   const baseRecords = [...(fixtureObs.page_records as Record<string, unknown>[])];
   const records = fixtureObs.page_records as Record<string, unknown>[];
