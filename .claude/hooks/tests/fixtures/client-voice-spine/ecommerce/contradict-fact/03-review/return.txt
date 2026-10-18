@@ -1,0 +1,16 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
+
+I reviewed 4 pages: the camp-kitchen category page and the pantry-pack, cooler-tote and camp-kit product pages. I made 16 edits in place. The final structure check (`check-review-edit.ts check website`) exits 0.
+
+1. **Pantry Pack:** the page said a case holds 12 pouches. The record says 24, so I corrected it in the specs list and the CTA. I removed claims with no record behind them: "single stove is enough for the whole trip", "rather than eating bars" and "enough for a four-day trip for two". I also removed the dinner and serving counts, which the unit spec and the owner's voice rule both exclude. I added the price and an Add to Cart button to the hero, which had neither. I added the sourced pouch-count review quote word for word.
+2. **Camp Kitchen category:** I removed a line that just repeated the H1, a duplicate "three products" sentence, and the cooler and parcel limits that the product guide repeats word for word. The "Shop Camp Kitchen" button linked to the kit page, so I relabeled it "Shop the Camp Kitchen Kit".
+3. **Cooler Tote:** the ice-limit sentence appeared twice. I kept it under the customer's question, where it answers it, and cut the repeated feature wording.
+4. **Camp Kitchen Kit:** the second-parcel fact appeared four times. I took it out of the hero and cut the repeated reason clause in the CTA. The two-parcel note stays in "How it ships", the spec table and next to the buy button.
+
+There are no approved-text conflicts. No page has approved markers, and `brand/approved-copy.md` does not exist.
+
+Left for the writer or owner, listed in the log's Handoff Notes:
+- The pantry-pack frontmatter is missing `created`, `skill`, `status` and `business`. Frontmatter is off-limits to review.
+- The pantry-pack product record's description contradicts its own supplier spec sheet on counts.
+- The cooler-tote records don't directly answer the customer's fridge-or-car question.
