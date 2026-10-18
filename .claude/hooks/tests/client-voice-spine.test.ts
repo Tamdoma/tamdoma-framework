@@ -1847,9 +1847,76 @@ describe('stage 4 write, landing (replayed)', () => {
   });
 
   test('copy-verify log reports PASS', () => {
-    const log: string = readText(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify/2026-10-09-month-end-close-review-copy-verify.md');
+    const logDir: string = path.join(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify');
+    const logs: string[] = fs.readdirSync(logDir).filter((name) => name.endsWith('-copy-verify.md'));
+    expect(logs.length).toBe(1);
+    const log: string = readText(logDir, logs[0]);
     expect(log).toMatch(/Verdict:?\s*PASS/);
     expect(verify.returnText.trimStart()).toMatch(/^PASS/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// landing-copy-sequence: sequence-driven prep and execution contracts,
+// the missing-sequence stop, and the explicit wireframe mode. All recorded
+// under fixtures/client-voice-spine/landing/ by capture-landing.ts.
+// ---------------------------------------------------------------------------
+
+interface DraftReport {
+  status: string;
+  missing_fields: { key: string }[];
+  draft_handoff: { inputs?: Record<string, unknown>; mode?: string; route?: string };
+}
+
+const draftReportOf = (caseName: string, stage: string): DraftReport =>
+  JSON.parse(readText(caseDir(caseName), stage, 'draft-report.json')) as DraftReport;
+
+describe('landing copy sequence contract (recorded drafts)', () => {
+  test('copy-prep draft resolves with no wireframe_path and no offer-text inputs', () => {
+    const report: DraftReport = draftReportOf('happy', '02-copy-prep');
+    expect(report.status).toBe('RESOLVED');
+    const inputs = report.draft_handoff.inputs ?? {};
+    expect(inputs).not.toHaveProperty('wireframe_path');
+    expect(inputs).not.toHaveProperty('offer_description');
+    expect(inputs).not.toHaveProperty('target_audience');
+    expect(inputs).not.toHaveProperty('primary_pain');
+    expect(inputs).not.toHaveProperty('cta_goal');
+    expect(inputs).toHaveProperty('campaign_brief_path');
+    expect(inputs).toHaveProperty('voc_research_path');
+  });
+
+  test('copy-execution draft resolves section_sequence_path with no wireframe_path', () => {
+    const report: DraftReport = draftReportOf('happy', '03-copy-execution');
+    expect(report.status).toBe('RESOLVED');
+    const inputs = report.draft_handoff.inputs ?? {};
+    expect(inputs).not.toHaveProperty('wireframe_path');
+    expect(inputs).toHaveProperty('section_sequence_path');
+  });
+
+  test('execution-missing: the execution draft stops MISSING naming section_sequence_path, no session launched', () => {
+    const meta = JSON.parse(readText(caseDir('execution-missing'), 'meta.json')) as { stopped: { phase: string; status: string; unresolved_fields: string[] } };
+    expect(meta.stopped.phase).toBe('copy-execution');
+    expect(meta.stopped.status).toBe('MISSING');
+    expect(meta.stopped.unresolved_fields).toContain('section_sequence_path');
+    const report: DraftReport = draftReportOf('execution-missing', '01-copy-execution');
+    expect(report.status).toBe('MISSING');
+    expect(report.missing_fields.map((field) => field.key)).toContain('section_sequence_path');
+    expect(fs.existsSync(path.join(caseDir('execution-missing'), '01-copy-execution', 'session.json'))).toBe(false);
+  });
+
+  test('wireframe: a direct wireframe-mode call drafts from the wireframe', () => {
+    const report: DraftReport = draftReportOf('wireframe', '01-wireframe');
+    expect(report.status).toBe('RESOLVED');
+    expect(report.draft_handoff.mode).toBe('direct');
+    expect(report.draft_handoff.route).toBe('wireframe');
+    const inputs = report.draft_handoff.inputs ?? {};
+    expect(inputs).toHaveProperty('wireframe_path');
+    const rec = recordedSession('wireframe', '01-wireframe');
+    expect(tierOf(rec, WRITER_PIN)).toEqual({ pass: true, failure: null });
+    const pageDir = path.join(caseDir('wireframe'), PROJECT_REL);
+    const page: string = readText(pageDir, 'landing-page.md');
+    expect(page.length).toBeGreaterThan(0);
+    expect(fs.existsSync(path.join(pageDir, 'prep', 'wireframe-spec.md'))).toBe(true);
   });
 });
 
