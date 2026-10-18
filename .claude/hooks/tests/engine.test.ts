@@ -103,6 +103,22 @@ const RULE_INPUT = {
   session_id: 'test'
 };
 
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
+
+// Hook children resolve the repo root from CLAUDE_PROJECT_DIR, which sibling
+// test files pin at module scope; pin it per call so these e2e runs are
+// hermetic whatever file order bun picks.
+function runPretoolSkill(rulesDir: string) {
+  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-e2e-spec-'));
+  return runCliHook('pretool/pretool-skill.ts', RULE_INPUT, {
+    env: {
+      TAMDOMA_RULES_DIR: rulesDir,
+      TAMDOMA_TEST_SPEC_ROOT: specRoot,
+      CLAUDE_PROJECT_DIR: REPO_ROOT
+    }
+  });
+}
+
 test('a stray .ts file is never loaded and its top level never runs', () => {
   const marker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'engine-marker-')), 'stray-ran');
   const rulesDir = makeRegisteredRulesDir({
@@ -112,10 +128,7 @@ test('a stray .ts file is never loaded and its top level never runs', () => {
   expect(loaded.map(r => r.id)).toEqual(expectedOrder);
   expect(fs.existsSync(marker), 'stray.ts top level ran during loadRules').toBe(false);
 
-  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-e2e-spec-'));
-  const result = runCliHook('pretool/pretool-skill.ts', RULE_INPUT, {
-    env: { TAMDOMA_RULES_DIR: rulesDir, TAMDOMA_TEST_SPEC_ROOT: specRoot }
-  });
+  const result = runPretoolSkill(rulesDir);
   expect(result.exitCode, 'expected exit 0, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(0);
   expect(fs.existsSync(marker), 'stray.ts top level ran during pretool-skill').toBe(false);
 });
@@ -155,15 +168,15 @@ for (const variant of FAILURE_VARIANTS) {
     for (const pattern of variant.patterns) {
       expect(() => loadRules(dir)).toThrow(pattern);
     }
+    const result = runPretoolSkill(dir);
+    expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+    expect(result.stderr).toContain('checkpoint-gate.ts');
   });
 }
 
 test('pretool-skill exits 2 naming the missing registered rule file on stderr', () => {
   const rulesDir = makeRegisteredRulesDir({ 'checkpoint-gate.ts': null });
-  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-e2e-spec-'));
-  const result = runCliHook('pretool/pretool-skill.ts', RULE_INPUT, {
-    env: { TAMDOMA_RULES_DIR: rulesDir, TAMDOMA_TEST_SPEC_ROOT: specRoot }
-  });
+  const result = runPretoolSkill(rulesDir);
   expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
   expect(result.stderr).toContain('checkpoint-gate.ts');
 });
