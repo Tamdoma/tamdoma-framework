@@ -138,6 +138,34 @@ describe("check-ingest-input-completeness", () => {
     }
   });
 
+  test("each promised security filter needs its own file and Address column", () => {
+    const files: string[] = [
+      "security_missing_contentsecuritypolicy_header.csv",
+      "security_missing_hsts_header.csv",
+      "security_missing_secure_referrerpolicy_header.csv",
+      "security_missing_xcontenttypeoptions_header.csv",
+      "security_missing_xframeoptions_header.csv",
+    ];
+    for (const file of files) {
+      for (const missingFile of [true, false]) {
+        const dir: string = makeTemp();
+        try {
+          copyBundle(dir);
+          const target: string = join(dir, "raw", file);
+          if (missingFile) rmSync(target);
+          else writeFileSync(target, readFileSync(target, "utf8").replace('"Address"', '"RemovedAddress"'));
+          const run: ReturnType<typeof spawnSync> = runScript(join(dir, "manifest.json"));
+          expect(run.status, `${file}: missing ${missingFile ? "file" : "Address"}`).toBe(1);
+          const out: { incomplete: { missing_files: string[]; missing_columns: { file: string; columns: string[] }[] }[] } = JSON.parse(String(run.stdout));
+          if (missingFile) expect(out.incomplete.flatMap((entry) => entry.missing_files)).toContain(file);
+          else expect(out.incomplete.flatMap((entry) => entry.missing_columns)).toContainEqual({ file, columns: ["Address"] });
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }
+    }
+  });
+
   test("missing images_all.csv in a full-tier bundle exits 1 naming the file", () => {
     const dir = makeTemp();
     try {
