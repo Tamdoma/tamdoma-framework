@@ -14,7 +14,14 @@
  * worktree root become <home>/<worktree>.
  *
  * Usage:
- *   bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts
+ *   bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts \
+ *     [--manifest <path to a crawl bundle's manifest.json>] \
+ *     [--dest <recording case directory>]
+ *
+ * --manifest defaults to the page-inventory fixture manifest; the bundle
+ * (manifest.json plus raw/ beside it) is materialized inside the replay
+ * consumer and site_slug comes from the manifest. --dest defaults to the
+ * technical-page-inventory recording case dir.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -33,22 +40,79 @@ import { createReplayConsumer, type ReplayConsumer } from '../../../workflow/scr
 // satellite-replay-consumer.ts derives FRAMEWORK_ROOT with from its lib dir.
 const ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL = 'test-audit-technical-seo';
-const EVIDENCE_DIR = path.join(ROOT, '.temp', 'technical-page-inventory', 'evidence');
-const CASE_DIR = path.join(ROOT, '.claude', 'skills', SKILL, 'kit', 'fixtures', 'recordings', 'technical-page-inventory');
-const STAGE_DIR = path.join(CASE_DIR, '01-ingest');
-const TMP_REL = '.temp/technical-page-inventory';
-const HANDOFF_REL = TMP_REL + '/handoff.json';
-const DELIVERABLE_REL = TMP_REL + '/deliverable/';
-const LOG_REL = TMP_REL + '/logs/ingest.md';
-const MANIFEST_REL = '.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json';
-const CAPTURE_COMMAND = 'bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts';
+const DRIVER_REL = '.claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts';
+const DEFAULT_MANIFEST_REL = '.claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json';
+const DEFAULT_CASE_REL = '.claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory';
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 const STRIPPED_ENV = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
+
+interface CaptureArgs {
+  manifestAbs: string;
+  caseDir: string;
+  caseName: string;
+  captureCommand: string;
+}
+
+// Parsed before any filesystem mutation: a bad invocation must not delete
+// the default case dir or tmp area (the old fixed driver deleted first).
+function parseArgs(): CaptureArgs {
+  const args = process.argv.slice(2);
+  const flags = new Map<string, string>();
+  for (let i = 0; i < args.length; i += 2) {
+    if (args[i] !== '--manifest' && args[i] !== '--dest') {
+      fail('unrecognized or dangling argument ' + JSON.stringify(args.slice(i)) + '; usage: --manifest <path> --dest <dir>');
+    }
+    if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+      fail('missing value for ' + args[i] + '; usage: --manifest <path> --dest <dir>');
+    }
+    flags.set(args[i], args[i + 1]);
+  }
+  const manifestAbs = flags.has('--manifest') ? path.resolve(flags.get('--manifest')!) : path.join(ROOT, DEFAULT_MANIFEST_REL);
+  if (!fs.existsSync(manifestAbs)) {
+    fail('manifest not found: ' + manifestAbs);
+  }
+  if (path.basename(manifestAbs) !== 'manifest.json') {
+    fail('--manifest must name a crawl bundle manifest.json, got ' + manifestAbs);
+  }
+  const caseDir = flags.has('--dest') ? path.resolve(flags.get('--dest')!) : path.join(ROOT, DEFAULT_CASE_REL);
+  const manifest = JSON.parse(fs.readFileSync(manifestAbs, 'utf8')) as { site_slug?: unknown };
+  if (typeof manifest.site_slug !== 'string' || manifest.site_slug === '') {
+    fail('manifest lacks a site_slug string: ' + manifestAbs);
+  }
+  const caseName = path.basename(caseDir);
+  const captureCommand = 'bun ' + DRIVER_REL + ' --manifest ' + manifestAbs + ' --dest ' + caseDir;
+  return { manifestAbs, caseDir, caseName, captureCommand };
+}
+
+let CASE_DIR = '';
+let STAGE_DIR = '';
+let TMP_REL = '';
+let HANDOFF_REL = '';
+let DELIVERABLE_REL = '';
+let LOG_REL = '';
+let MANIFEST_REL = '';
+let SITE_SLUG = '';
+let EVIDENCE_DIR = '';
+let CAPTURE_COMMAND = '';
 
 const startedAt = Date.now();
 
 function fail(msg: string): never {
   throw new Error('capture-page-inventory-ingest: ' + msg);
+}
+
+// Stages the manifest's bundle (manifest.json + raw/) inside the consumer at
+// TMP_REL/staging and returns the manifest's repo-relative path there.
+function stageBundle(consumerRoot: string, manifestAbs: string): string {
+  const bundleDir = path.dirname(manifestAbs);
+  const stagingRel = TMP_REL + '/staging';
+  const stagingAbs = path.join(consumerRoot, stagingRel);
+  fs.mkdirSync(stagingAbs, { recursive: true });
+  for (const name of ['manifest.json', 'raw']) {
+    const src = path.join(bundleDir, name);
+    if (fs.existsSync(src)) fs.cpSync(src, path.join(stagingAbs, name), { recursive: true });
+  }
+  return stagingRel + '/manifest.json';
 }
 
 function log(msg: string): void {
@@ -225,13 +289,11 @@ function summarizeFindings(findingsRel: string): string[] {
     return lines;
   }
   const pages = inv.pages ?? [];
-  const rooted = pages.every((p) => typeof p.address === 'string' && p.address.startsWith('https://page-inventory.ref.test/'));
   lines.push(
     '- findings.json (' + findingsRel + '): findings=' + (Array.isArray(doc.findings) ? doc.findings.length : 'not-array')
       + ', page_inventory.manifest_status=' + String(inv.manifest_status)
       + ', source_file=' + String(inv.source_file)
-      + ', pages=' + pages.length
-      + ', page-inventory.ref.test addresses=' + (rooted ? 'all' : 'MISMATCH'),
+      + ', pages=' + pages.length,
   );
   return lines;
 }
@@ -249,10 +311,22 @@ function cleanup(): void {
 let consumer: ReplayConsumer;
 
 async function main(): Promise<void> {
+  const parsed = parseArgs();
+  CASE_DIR = parsed.caseDir;
+  STAGE_DIR = path.join(CASE_DIR, '01-ingest');
+  TMP_REL = '.temp/' + parsed.caseName;
+  HANDOFF_REL = TMP_REL + '/handoff.json';
+  DELIVERABLE_REL = TMP_REL + '/deliverable/';
+  LOG_REL = TMP_REL + '/logs/ingest.md';
+  EVIDENCE_DIR = path.join(ROOT, '.temp', parsed.caseName, 'evidence');
+  CAPTURE_COMMAND = parsed.captureCommand;
+  SITE_SLUG = (JSON.parse(fs.readFileSync(parsed.manifestAbs, 'utf8')) as { site_slug: string }).site_slug;
+
   fs.rmSync(path.join(ROOT, TMP_REL), { recursive: true, force: true });
   fs.rmSync(CASE_DIR, { recursive: true, force: true });
   consumer = await createReplayConsumer(EVIDENCE_DIR);
   consumerRoot = consumer.root;
+  MANIFEST_REL = stageBundle(consumerRoot, parsed.manifestAbs);
   const pin = skillPin();
   writeAvailableModels(pin);
 
@@ -260,16 +334,16 @@ async function main(): Promise<void> {
   fs.mkdirSync(path.join(consumerRoot, path.dirname(LOG_REL)), { recursive: true });
   const handoff = {
     $schema: 'handoff-v1',
-    id: 'technical-page-inventory-ingest',
+    id: parsed.caseName + '-ingest',
     skill: SKILL,
     mode: 'direct',
     route: 'analysis',
     objective:
-      'Run the analysis route for the scrubbed crawl export: ingest the Screaming Frog bundle into findings.json and triage it into remediation-plan.md.',
+      'Run the analysis route for the crawl export in ' + MANIFEST_REL + ': ingest the Screaming Frog bundle into findings.json and triage it into remediation-plan.md.',
     inputs: {
       scope: 'analysis',
       manifest_path: MANIFEST_REL,
-      site_slug: 'page-inventory-ref-test',
+      site_slug: SITE_SLUG,
       deliverable_dir: DELIVERABLE_REL,
       // Triage's required path input is satisfied in-phase: it names the
       // findings.json the ingest subroutine declares in outputs_written.
@@ -297,7 +371,7 @@ async function main(): Promise<void> {
   const wallSeconds = Math.round((Date.now() - startedAt) / 1000);
 
   const logLines = [
-    '# Capture log — technical-page-inventory ingest',
+    '# Capture log — ' + parsed.caseName + ' ingest',
     '',
     '- capture_command: ' + CAPTURE_COMMAND,
     '- source_revision: ' + consumer.revision,
@@ -317,7 +391,7 @@ async function main(): Promise<void> {
   ];
   writeText(path.join(CASE_DIR, 'log.md'), logLines.join('\n'));
   writeJson(path.join(CASE_DIR, 'meta.json'), {
-    case: 'technical-page-inventory',
+    case: parsed.caseName,
     stage: '01-ingest',
     skill: SKILL,
     capture_command: CAPTURE_COMMAND,

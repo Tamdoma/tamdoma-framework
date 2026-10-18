@@ -171,7 +171,16 @@ const EXPORT_TIER_FLAGS: Record<ExportTier, { exportTabs: string[]; bulkExport: 
       'Sitemaps:All',
       'Security:All',
       'URL:All',
-      'Hreflang:All'
+      'Hreflang:All',
+      'Content:All',
+      'Images:All',
+      'JavaScript:All',
+      'Pagination:All',
+      'Security:Missing HSTS Header',
+      'Security:Missing X-Content-Type-Options Header',
+      'Security:Missing X-Frame-Options Header',
+      'Security:Missing Content-Security-Policy Header',
+      'Security:Missing Secure Referrer-Policy Header'
     ],
     bulkExport: ['Links:All Inlinks', 'Links:All Outlinks', 'Response Codes:Redirection (3xx) Inlinks', 'Structured Data:Contains Structured Data'],
     saveReport: ['Crawl Overview', 'Redirects:All Redirects', 'Redirects:Redirect Chains', 'Structured Data:Validation Errors & Warnings']

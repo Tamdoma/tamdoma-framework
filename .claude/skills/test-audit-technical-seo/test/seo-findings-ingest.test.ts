@@ -162,8 +162,8 @@ describe("check-ingest-input-completeness", () => {
       writeFileSync(target, csv.replace(/^.*$/m, (line) => line.replace(/,"Dimensions"$/, "")));
       const run = runScript(join(dir, "manifest.json"));
       expect(run.status).toBe(1);
-      const out = JSON.parse(run.stdout) as { incomplete: { missing_columns: string[] }[] };
-      expect(out.incomplete.flatMap((i) => i.missing_columns)).toContain("Dimensions");
+      const out = JSON.parse(run.stdout) as { incomplete: { missing_columns: { columns: string[] }[] }[] };
+      expect(out.incomplete.flatMap((i) => i.missing_columns.flatMap((c) => c.columns))).toContain("Dimensions");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -180,10 +180,22 @@ describe("check-ingest-input-completeness", () => {
           site_slug: "example-com",
           export_tier: "core",
           status: "complete",
-          files: [{ name: "internal_all.csv" }],
+          files: [
+            { name: "internal_all.csv" },
+            { name: "response_codes_client_error_(4xx).csv" },
+            { name: "crawl_overview.csv" },
+          ],
         }),
       );
-      writeFileSync(join(dir, "raw", "internal_all.csv"), '"Address"\n"https://example.com/"\n');
+      writeFileSync(
+        join(dir, "raw", "internal_all.csv"),
+        '"Address","Status Code","Indexability"\n"https://example.com/","200","Indexable"\n',
+      );
+      writeFileSync(
+        join(dir, "raw", "response_codes_client_error_(4xx).csv"),
+        '"Address","Status Code"\n',
+      );
+      writeFileSync(join(dir, "raw", "crawl_overview.csv"), '"Site Crawled"\n"https://example.com/"\n');
       const run = runScript(join(dir, "manifest.json"));
       expect(run.status).toBe(0);
     } finally {
