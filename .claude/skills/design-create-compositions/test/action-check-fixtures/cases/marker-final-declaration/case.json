@@ -1,0 +1,13 @@
+{
+  "name": "marker-final-declaration",
+  "ia": null,
+  "flags": {
+    "forms-config": "forms.yaml",
+    "intake-root": "intake"
+  },
+  "expectFindings": [
+    "page1 form form-provenance action=formspark (no forms.yaml entry) design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

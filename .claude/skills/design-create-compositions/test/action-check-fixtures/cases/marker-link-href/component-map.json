@@ -1,0 +1,12 @@
+{
+  "components": {
+    "comp-section-cta": {
+      "astroComponent": "../../components/CompSectionCta.astro",
+      "status": "matched"
+    },
+    "comp-section-body": {
+      "astroComponent": "../../components/CompSectionBody.astro",
+      "status": "matched"
+    }
+  }
+}
