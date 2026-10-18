@@ -257,6 +257,8 @@ units:
   - unit_id: landing-page
     unit_type: custom
     path: custom/landing-page.json
+    route: /<offer_slug>
+    content_sources: [hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta]  # kebab-cased census names in section-sequence order
     content_files:
       - "<landing_copy_path>/landing-page.md"
     members: null
