@@ -929,12 +929,12 @@ export async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<
   run.outcomes.push(
     await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: ECOM_PREP_REL, handoff: ecommercePrepHandoff() }, ECOM_TARGET),
   );
-  for (const rel of [ECOM_CONTENT_REL + '/manifest.yaml', ECOM_SPEC_DIR_REL + '/_batch-assignments.yaml']) {
-    if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
-  }
   if (options.prepOnly) {
     run.ecommerce = { command };
     return;
+  }
+  for (const rel of [ECOM_CONTENT_REL + '/manifest.yaml', ECOM_SPEC_DIR_REL + '/_batch-assignments.yaml']) {
+    if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
   }
 
   const create = runBun(run.consumer, 'batch-lane create', [
