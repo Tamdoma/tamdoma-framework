@@ -28,6 +28,9 @@
  *   no-voc     copy-prep with an empty voc/research.md (expects NO_CUSTOMER_WORDS)
  *   no-voc-approved
  *              copy-prep with an empty voc/research.md, with no_customer_words_approval
+ *   verify     one fresh copy-verify session on the deliverables recorded under
+ *              landing/happy: the recorded deliverables and handoffs are staged
+ *              before the draft, so nothing is rewritten
  *
  * stop, neutral and execution-missing stage voc/research.md from the committed
  * landing/happy/01-research/research-after.md before the draft.
@@ -36,7 +39,7 @@
  * voice-source gate still refuses.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|execution-missing|wireframe|happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|execution-missing|wireframe|happy|stop|neutral|no-voc|no-voc-approved|verify>[+<case>...]
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (the grant marker)
  *
  * Cases joined with + run in order in one consumer. Each case reseeds the
@@ -100,7 +103,7 @@ const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/cli
 const RESEARCH_SOURCE: string = path.join(RECORDING_ROOT, 'happy', '01-research', 'research-after.md');
 const EMPTY_RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/empty/01-research/research-after.md');
 
-const CASES = ['research', 'execution-missing', 'wireframe', 'happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
+const CASES = ['research', 'execution-missing', 'wireframe', 'happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'verify'] as const;
 type CaseName = (typeof CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
@@ -113,7 +116,11 @@ const CASE_PIN: Record<CaseName, string> = {
   neutral: 'sonnet-5-5-high',
   'no-voc': 'sonnet-5-5-high',
   'no-voc-approved': 'sonnet-5-5-high',
+  verify: 'opus-5-5-medium',
 };
+
+// Cases that consume an earlier case's recording name it in meta.json.
+const CONSUMED_RECORDING: Partial<Record<CaseName, string>> = { verify: 'landing/happy' };
 
 const BLUEPRINT = 'advertising-landing-page';
 const TARGET = { workspace: 'landing-pages', blueprint: BLUEPRINT, bindings: { offer_slug: 'month-end-close-review' } } as const;
@@ -235,6 +242,18 @@ function stageSpecs(caseName: CaseName): StageSpec[] {
     }
     case 'happy':
       return [research(), copyPrepSpec(caseName), execution(), verify()];
+    case 'verify': {
+      // The recorded deliverables and their handoffs stand in for the copy
+      // stages, so the verify draft resolves against real upstream files.
+      const spec = verify();
+      if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture happy first');
+      spec.stageArtifacts = [
+        { from: path.join(RECORDING_ROOT, 'happy', 'artifacts/workspaces/landing-pages/deliverables'), to: WS_REL + '/deliverables' },
+        { from: path.join(RECORDING_ROOT, 'happy', 'artifacts/workspaces/landing-pages/orchestrator/handoffs'), to: HANDOFF_DIR_REL },
+        { from: RESEARCH_SOURCE, to: RESEARCH_REL },
+      ];
+      return [spec];
+    }
     default:
       return [copyPrepSpec(caseName)];
   }
@@ -467,6 +486,7 @@ function writeMeta(caseDir: string, caseName: CaseName, captureCases: string, ru
     artifact_root: '.spec (recorded under artifacts/)',
     workspace: WORKSPACE,
     project: PROJECT,
+    ...(CONSUMED_RECORDING[caseName] === undefined ? {} : { consumed_copy_recording: CONSUMED_RECORDING[caseName] }),
     ...(stopped
       ? {
           stopped: {

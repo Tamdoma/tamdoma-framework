@@ -1,0 +1,12 @@
+{
+  "objective": "Verify the written landing page copy covers every section of the prepared section sequence.",
+  "route": "writing",
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json",
+    "previous_phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json",
+    "proper_noun_evidence_path": "/.spec/shared/business/business/info.md"
+  },
+  "outputs": {
+    "log_path": "/.spec/workspaces/landing-pages/logs/testing/test-verify/{date}-month-end-close-review-{case}-copy-verify.md"
+  }
+}
