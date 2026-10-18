@@ -328,11 +328,10 @@ test("non-media transforms compare their served bytes", async function (): Promi
   }
 });
 
-test("transform with missing, malformed or non-media href fails image-digest", async function (): Promise<void> {
+test("transform with missing or unparseable href fails image-digest", async function (): Promise<void> {
   const badSrcs = [
     "/_image?w=640&f=webp",
-    "/_image?href=%%%&w=640",
-    "/_image?href=%2Fnot-media%2Fx.png&w=640",
+    "/_image?href=http%3A%2F%2Fa%20b&w=640",
   ];
   for (const src of badSrcs) {
     const emdash = serveTransformSide({ body: APPROVED_PNG, status: 200 }, { body: APPROVED_PNG, status: 200 }, src);
