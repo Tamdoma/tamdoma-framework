@@ -91,7 +91,7 @@ const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const COMPOSE_LOG_DIR_REL = WS_REL + '/logs/design/design-compose-batch';
 const MANIFEST_REL = OUT_DIR_REL + '/manifest.yaml';
 const ASSIGNMENTS_REL = OUT_DIR_REL + '/_batch-assignments.yaml';
-const PLAN_REL = OUT_DIR_REL + '/plan.yaml';
+const PLAN_REL = OUT_DIR_REL + '/_composition-plan.yaml';
 const NOTES_REL = OUT_DIR_REL + '/_composition-notes.md';
 const VOCAB_REL = OUT_DIR_REL + '/_vocabulary-manifest.json';
 const COMPOSE_OBJECTIVE_REL = '.temp/phase-capture/compose-objective.md';
@@ -130,7 +130,7 @@ const PREP_OPERATOR_VALUES: UserOverlay = {
   objective:
     'Plan the composition for the ' + PROJECT + ' landing page. Read the landing census under ' +
     'landing_copy_path, plan the base page landing-page on /' + PROJECT + ' as CUSTOM with the two ' +
-    'legal pages SECONDARY and zero template types, and write plan.yaml, manifest.yaml and the ' +
+    'legal pages SECONDARY and zero template types, and write _composition-plan.yaml, manifest.yaml and the ' +
     'published _batch-assignments.yaml under output_path.',
   inputs: { output_path: abs(OUT_DIR_REL) + '/' },
   outputs: {

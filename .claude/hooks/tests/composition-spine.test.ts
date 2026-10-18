@@ -1520,7 +1520,7 @@ describe('landing recording: composition walk on recorded copy', () => {
   test('prep resolved and planned the base page CUSTOM on the offer route', () => {
     const prepReport = readJson(path.join(recDir, 'prep', 'draft-report.json'));
     expect(prepReport.status).toBe('RESOLVED');
-    const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', 'plan.yaml'), 'utf8');
+    const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', '_composition-plan.yaml'), 'utf8');
     const parsed = yaml.load(plan) as {
       custom_pages?: { pages?: { slug: string; url: string }[] };
       template_types?: { count?: number };

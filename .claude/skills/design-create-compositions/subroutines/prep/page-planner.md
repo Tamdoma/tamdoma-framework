@@ -183,7 +183,7 @@ plan:
 
 ## Write Batch Assignments
 
-After writing the plan YAML, also stage `_batch-assignments.candidate.yaml` at `output_path` in the standard batch contract format consumed by `design-compose-batch` workers:
+The plan YAML is written to `output_path` as `_composition-plan.yaml`. After writing it, also stage `_batch-assignments.candidate.yaml` at `output_path` in the standard batch contract format consumed by `design-compose-batch` workers:
 
 ```yaml
 total_units: N           # Total units across all batches (CUSTOM pages + template types)
