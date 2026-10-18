@@ -14,6 +14,7 @@ import { join, resolve } from "path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "bun";
 import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
+import type { NetworkConfig } from "../scripts/proposal-inputs";
 
 const REPO = resolve(import.meta.dir, "..", "..", "..", "..");
 const ENGINE = join(REPO, ".claude", "skills", "write-satellite-publish-cadence", "scripts", "run-drip-cadence.ts");
@@ -222,6 +223,35 @@ type LedgerDoc = {
 };
 
 describe("proposal boundary (criteria 2-6)", () => {
+  test("appended fit counts respect the network minimum and maximum", () => {
+    for (const count of [1, 3]) {
+      const root: string = buildFixture();
+      const p: ReturnType<typeof pathsFor> = pathsFor(root);
+      const config: NetworkConfig = readJson<NetworkConfig>(p.configPath);
+      const bounded: NetworkConfig & { readonly dilutor_count_range: { readonly min: number; readonly max: number } } = {
+        ...config,
+        dilutor_count_range: { min: 2, max: 2 }
+      };
+      writeJson(p.configPath, bounded);
+      const ledger: LedgerDoc = readJson<LedgerDoc>(p.ledgerPath);
+      writeJson(p.ledgerPath, { ...ledger, config_hash: sha256(stableJsonForHash(bounded as never)) });
+      const proposal: Proposal = mutateSite(validProposal(root), "site-1", (site) => ({
+        ...site,
+        new_articles: site.new_articles.map((idea) => ({
+          ...idea,
+          dilutor_fit: CITATIONS.slice(0, count).map(({ url, title, source_url }) => ({ url, title, source_url, rationale: "Fits the topic." }))
+        }))
+      }));
+      writeProposal(root, proposal);
+      const before: string = hashFile(p.ledgerPath);
+      const run: ReturnType<typeof runEngine> = runEngine(root, ["--apply"]);
+      expect(run.exitCode, run.output).not.toBe(0);
+      expect(run.output).toContain("CAP_OVERFLOW");
+      expect(run.output).toContain("dilutor_fit");
+      expect(hashFile(p.ledgerPath)).toBe(before);
+    }
+  });
+
   test("handed-off-only apply records recency without opening a cycle", () => {
     const root: string = buildFixture();
     const p: ReturnType<typeof pathsFor> = pathsFor(root);
