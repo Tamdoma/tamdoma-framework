@@ -65,6 +65,10 @@ export interface WalkFinding {
   key: string;
   producer: string;
   edge: 'missing-producer' | 'producer-only-later';
+  // 'active' findings come from inputs admission actually requires;
+  // 'undetermined' findings come from a when branch that cannot be
+  // evaluated statically and can never activate on this walk.
+  lane: 'active' | 'undetermined';
 }
 
 export type WalkInputClass = 'producer' | 'phase-bound' | 'operator-business' | 'output-destination' | 'unmodelled';
@@ -107,18 +111,26 @@ export interface ProducerDependencyEntry {
   output_path_pattern?: string | null;
 }
 
+export type WalkGapExclusion = (finding: WalkFinding) => boolean;
+
 export interface ConsumerProducerWalkCheckInput {
   blueprint: string;
   phases: WalkPhaseInput[];
-  dependencyRegistry: { input_producers?: Record<string, ProducerDependencyEntry> };
+  dependencyRegistry: { input_producers?: Record<string, ProducerDependencyEntry>;
+  };
   skillRoutes: Record<string, string[] | null>;
   receivingManifest: (skill: string, route: string | null) => InputManifest | null;
   producerBindings?: ProducerDeliverableBinding[];
+  // Out-of-chart gaps the design excludes from repair: they report as
+  // operatorFindings and never block. Any other active finding blocks.
+  exclusions?: WalkGapExclusion;
 }
 
 export interface ConsumerProducerWalkCheckResult {
   violations: BindingViolation[];
   walkFindings: WalkFinding[];
+  blockedFindings: WalkFinding[];
+  operatorFindings: WalkFinding[];
   unmodelled: UnmodelledInput[];
   unmodelledCount: number;
   classes: WalkInputClassification[];
@@ -381,7 +393,8 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
     ];
 
     const seenKeys = new Set<string>();
-    for (const branch of branches) {
+    for (const [branchIndex, branch] of branches.entries()) {
+      const lane: WalkFinding['lane'] = branchIndex === 0 ? 'active' : 'undetermined';
       for (const entry of branch) {
         if (seenKeys.has(entry.key)) continue;
         seenKeys.add(entry.key);
@@ -416,7 +429,8 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
               ...named,
               key: entry.key,
               producer: candidate,
-              edge: 'missing-producer'
+              edge: 'missing-producer',
+              lane
             });
           }
           const absent = producers.filter((candidate) => !phaseSkills.includes(candidate));
@@ -432,7 +446,8 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
             ...named,
             key: entry.key,
             producer: producerSkill,
-            edge: 'producer-only-later'
+            edge: 'producer-only-later',
+            lane
           });
         }
         classes.push({ ...named, key: entry.key, class: 'producer', producer: producerSkill });
@@ -440,7 +455,11 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
     }
   }
 
-  return { violations, walkFindings, unmodelled, unmodelledCount: unmodelled.length, classes };
+  const excluded = input.exclusions ?? (() => false);
+  const blockedFindings = walkFindings.filter((finding) => finding.lane === 'active' && !excluded(finding));
+  const operatorFindings = walkFindings.filter((finding) => finding.lane === 'active' && excluded(finding));
+
+  return { violations, walkFindings, blockedFindings, operatorFindings, unmodelled, unmodelledCount: unmodelled.length, classes };
 }
 
 function matchedVariantRequiredEntries(
@@ -507,12 +526,31 @@ function normalizeWalkPhase(phase: ParsedPhase): WalkPhaseInput {
   return { name: phase.name, skill: phase.skill, route: phase.route ?? null, actor: phase.actor ?? null, parallel_with: phase.parallel_with, inputs: phase.inputs };
 }
 
+// The design's excluded out-of-chart gaps: documented blueprint inputs that
+// presently lack an in-walk producer. They are operator findings to report
+// and remove, never silent passes; removal lands with the owning blueprint
+// repair, not this leaf.
+const EXCLUDED_WALK_GAPS: ReadonlyArray<{ blueprint: string; phase: string; key: string }> = [
+  { blueprint: 'landing-pages/advertising-landing-page', phase: 'mockups-refine', key: 'content_path' },
+  { blueprint: 'landing-pages/advertising-landing-page', phase: 'design-components', key: 'content_path' },
+  { blueprint: 'website/technical-seo-fix', phase: 'redirect-rebuild', key: 'component_library_path' },
+  { blueprint: 'website/technical-seo-fix', phase: 'redirect-rebuild', key: 'composition_maps_path' },
+  { blueprint: 'website/technical-seo-fix', phase: 'redirect-rebuild', key: 'analytics_config_path' }
+];
+
+function excludedWalkGap(finding: WalkFinding): boolean {
+  return EXCLUDED_WALK_GAPS.some((gap) =>
+    gap.blueprint === finding.blueprint && gap.phase === finding.phase && gap.key === finding.key);
+}
+
 export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanResult {
   const producerBindings = producerBindingsFromRegistry();
   const coveredBlueprints: string[] = [];
   const compositionFailures: CompositionFailure[] = [];
   const violations: BindingViolation[] = [];
   const walkFindings: WalkFinding[] = [];
+  const blockedFindings: WalkFinding[] = [];
+  const operatorFindings: WalkFinding[] = [];
   const unmodelled: UnmodelledInput[] = [];
   const classes: WalkInputClassification[] = [];
   const routingInputs: Record<string, ConsumerRoutingInputs[]> = {};
@@ -547,10 +585,13 @@ export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanR
       dependencyRegistry,
       skillRoutes,
       receivingManifest,
-      producerBindings
+      producerBindings,
+      exclusions: excludedWalkGap
     });
     violations.push(...walk.violations);
     walkFindings.push(...walk.walkFindings);
+    blockedFindings.push(...walk.blockedFindings);
+    operatorFindings.push(...walk.operatorFindings);
     unmodelled.push(...walk.unmodelled);
     classes.push(...walk.classes);
   }
@@ -564,6 +605,8 @@ export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanR
     violations: [...violations, ...bindingResult.violations],
     compositionFailures,
     walkFindings,
+    blockedFindings,
+    operatorFindings,
     unmodelled,
     unmodelledCount: unmodelled.length,
     classes,
@@ -573,6 +616,8 @@ export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanR
 
 export interface ProducerConsumerBindingScanResult extends ProducerConsumerBindingCheckResult {
   walkFindings: WalkFinding[];
+  blockedFindings: WalkFinding[];
+  operatorFindings: WalkFinding[];
   unmodelled: UnmodelledInput[];
   unmodelledCount: number;
   classes: WalkInputClassification[];
