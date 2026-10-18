@@ -6,7 +6,7 @@ import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution'
 import { repoRoot } from '../infrastructure/paths';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
 import { loadSkillDependencies } from '../infrastructure/handoff-resolver';
-import { ReceivingContractError, resolveReceivingManifest } from '../infrastructure/subroutine-registry';
+import { resolveReceivingManifest } from '../infrastructure/subroutine-registry';
 import type {
   InputManifest,
   ManifestEntry,
@@ -295,6 +295,7 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
     const route = phase.route ?? null;
     const named = { blueprint: input.blueprint, phase: phase.name, route };
     const declaredRoutes = input.skillRoutes[phase.skill];
+    const manifest: InputManifest | null = input.receivingManifest(phase.skill, route);
 
     // Route-scoped manifest violations: produces.consumers entries that name
     // this skill but a route it does not declare, or an input the resolved
@@ -321,9 +322,8 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
           });
           continue;
         }
-        const manifest = input.receivingManifest(parsed.skill, route);
         const entry = manifestEntryByKey(manifest, parsed.input);
-        if (entry === undefined) {
+        if (manifest !== null && entry === undefined) {
           violations.push({
             code: 'CONSUMER_INPUT_UNDECLARED',
             producerSkill: binding.producerSkill,
@@ -341,7 +341,6 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
       }
     }
 
-    const manifest = input.receivingManifest(phase.skill, route);
     const variants = manifest?.variants ?? [];
     const phaseInputs = phase.inputs ?? {};
     const handoffFields: Record<string, unknown> = {
@@ -491,15 +490,8 @@ export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanR
   const dependencyRegistry = loadSkillDependencies();
   const skillRoutes = skillRoutesFromRegistry();
   const receivingManifest = (skill: string, route: string | null): InputManifest | null => {
-    // Batch children and skills without their own inputs inherit the parent
-    // manifest, the same fallback the legacy blind lookup uses.
-    try {
-      const resolved = resolveReceivingManifest(skill, route);
-      return resolved.kind === 'manifest' ? resolved.manifest : consumerSkillInputs(skill);
-    } catch (error) {
-      if (error instanceof ReceivingContractError) return consumerSkillInputs(skill);
-      throw error;
-    }
+    const resolved = resolveReceivingManifest(skill, route);
+    return resolved.kind === 'manifest' ? resolved.manifest : null;
   };
 
   for (const listed of listAvailableBlueprints()) {
