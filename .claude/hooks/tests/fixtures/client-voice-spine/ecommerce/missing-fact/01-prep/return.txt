@@ -1,20 +1,27 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
 
-The prep route ran: 4 unit specs, `internal-links.yaml`, the manifest, and the published `_batch-assignments.yaml`. No pages were written.
+Prep ran and `_batch-assignments.yaml` is published, but the `pantry-pack` spec is failed, so no page can be written for it yet. `batch-lane.ts fit` passed (`batch=1 pages=3 size=63535`). I re-ran it on the published file and it still passes. No candidate file remains.
 
-- **Fit check:** `batch-lane.ts fit` exited 0 (`batch=1 pages=3 size=62319`), so I renamed the candidate to `_batch-assignments.yaml`. It replaces the earlier `batches: []` placeholder.
-- **Units:** `camp-kitchen` is a category page. `pantry-pack`, `cooler-tote` and `camp-kit` are product pages. All four are in one batch, and all are `pending` in `manifest.yaml`.
-- **Voice and customer words:** Voice comes from `voice.md` only, because `approved-copy.md` doesn't exist. The customer-words check returned `usable`.
+## What was produced
+- **Unit specs:** `camp-kitchen` (category-page), `pantry-pack`, `cooler-tote` and `camp-kit` (product-page), plus `internal-links.yaml`, in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`.
+- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`, with 4 units, all `pending`, in 1 batch. The output directories are created.
+- **Voice and customer words:** voice comes from `brand/voice.md` only, because there is no `approved-copy.md`. The customer-words check returned `usable`.
+- **Purchase facts:** `check-purchase-facts.ts` exits 0 on the `cooler-tote` and `camp-kit` specs.
 
-Two data gaps need an owner decision (both warnings in the log):
-1. **Missing `sale_quantity` key:** The `pantry-pack` record has no `sale_quantity` key in its `purchase_facts` block. I set it to `null`. The case-of-24-pouches sale unit is still carried by the record's features and specs.
-2. **Conflicting claims:** The `pantry-pack` description says "nine meals" and "four days", plus pouch counts and a swap line. These conflict with the sale unit of 24 pouches per case. I left them out of the spec and noted this in `source.notes`. The owner must confirm before any writer uses them.
+## F1: pantry-pack spec is failed (PURCHASE_FACT_MISSING)
+- **Cause:** the `pantry-pack` record has no `sale_quantity` in its `purchase_facts` block.
+- **Why prep didn't infer it:** the record's body says "case of 24 pouches", but that line has no supplier source.
+- **Effect:** the spec has `status: failed` and carries no `purchase_facts` or `product_record_path`. A writer dispatched on it fails fast.
+- **Fix needed from the owner:** the sale unit for the Pantry Pack and the supplier document that states it. Once added, re-spec the unit with `rewrite_unit_ids`.
+- **Check output:** `check-purchase-facts.ts` on this spec reports `storage_handling` and `bundle_fulfilment` as record-only. That is expected for a failed spec.
 
-Two decisions I made beyond the template:
-- I added `inputs.purchase_facts` and `inputs.fulfilment` to the product specs. Writers can't read the business folder, and the wireframe and owner voice need sale unit, storage and parcel count on the page.
-- I added one fact line per product to the category spec's `category_description_points`, for the same reason.
+## F2: Record inconsistency, not a prep gate
+The `pantry-pack` description says "Nine shelf-stable meals ... two people ... four days". The same record says one sale unit is 24 pouches. Settle both when the owner supplies the sale unit.
 
-Skipped as not applicable: team overview, legal sources and area facts, since the IA has no homepage, about, contact, legal or local pages.
+## F3: Manifest status choice
+I kept the failed unit in the manifest as `pending`, following the init-manifest checklist that all units start pending. The failure is recorded in the spec and the log.
 
-Files are in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/` and `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`.
+## F4: Gaps that did not block prep
+- `team/overview.md` is absent. No in-scope content type is in this batch, so there is no halt and no `inputs.team`.
+- `content_research` is null on all four units, which is an info-level data gap. Area facts were skipped because the scope is ecommerce.

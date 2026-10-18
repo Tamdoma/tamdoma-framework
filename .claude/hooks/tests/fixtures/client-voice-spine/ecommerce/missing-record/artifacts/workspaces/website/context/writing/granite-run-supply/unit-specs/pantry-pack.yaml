@@ -37,22 +37,19 @@ inputs:
   product_name: "Pantry Pack"
   product_category: "Camp Kitchen"
   product_description_brief: null
-  product_description: null
   product_features: null
   product_specifications: null
   product_price: null
-  product_price_note: null
-  product_purchase_facts: null
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
-  notes: "MISSING_PRODUCT_RECORD: /.spec/shared/business/products/sample-products/pantry-pack.md does not exist, although catalog-overview.md lists it. Description, features, specifications, price and purchase_facts (sale quantity, storage and handling, bundle fulfilment) are null. seo.description makes content, case and shelf-life claims with no product record behind them; the writer must not treat them as facts."
+  notes: "No product record at /.spec/shared/business/products/sample-products/pantry-pack.md. Description, features, specifications, price and purchase_facts are not carried."
 
-status: pending
-reason: null
+status: failed
+reason: "PRODUCT_RECORD_MISSING pantry-pack: Add /.spec/shared/business/products/sample-products/pantry-pack.md. What is the Pantry Pack's price, what does one sale unit hold (sale quantity), does it have storage or handling limits, and does it ship in one parcel or more? Each purchase fact needs a value and a source, or a reason it does not apply."
 
 batch:
   batch_id: 1

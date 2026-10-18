@@ -1,6 +1,6 @@
 rules:
   category_to_products: true
-  product_to_category: true
+  products_to_category: true
 links:
   - from_slug: "camp-kitchen"
     to_route: "/products/pantry-pack/"

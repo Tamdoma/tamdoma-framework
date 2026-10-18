@@ -1,8 +1,2 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
-
-One unit will fail writing: `pantry-pack` has no product record. `products/sample-products/pantry-pack.md` does not exist, though the catalog lists it. Its spec has null product fields and a note, and the writer will fail fast on it until the record exists and the unit is re-specced.
-
-Prep wrote 4 unit specs (1 category, 3 product). Batch fit passed and `_batch-assignments.yaml` is published: 1 batch of 4 units, with a manifest of 4 pending units.
-
-The log also lists the smaller gaps and my additions to the spec template: extra fields that carry record facts to the writers, which cannot read the records themselves.

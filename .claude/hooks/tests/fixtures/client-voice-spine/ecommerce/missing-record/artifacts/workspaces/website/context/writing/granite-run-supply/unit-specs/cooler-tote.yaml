@@ -34,13 +34,28 @@ inputs:
     - to_route: "/categories/camp-kitchen/"
       anchor_text: "Camp Kitchen"
 
+  purchase_facts:
+    sale_quantity:
+      state: known
+      value: "one tote per order"
+      source: "supplier spec sheet 2026-09"
+    storage_handling:
+      state: known
+      value: "store at 4-8 °C"
+      source: "supplier spec sheet 2026-09"
+    bundle_fulfilment:
+      state: not_applicable
+      reason: "single item, no bundle components"
+  product_record_path: "/.spec/shared/business/products/sample-products/cooler-tote.md"
+
   product_name: "Cooler Tote"
   product_category: "Camp Kitchen"
-  product_description_brief: "A soft cooler that holds a day of chilled food and carries like a duffel."
-  product_description: |
+  product_description_brief: |-
     A soft cooler that holds a day of chilled food and carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag.
 
     It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people. Ice keeps overnight in a car in summer; it is not a three-day cooler and the product page says so.
+
+    Ships from Bozeman, MT in one parcel.
   product_features:
     - "Welded leak-proof liner, drains at one corner"
     - "Rigid base so it stands when loaded"
@@ -52,25 +67,13 @@ inputs:
     Outer: "600D recycled polyester"
     Storage: "store at 4-8 °C"
   product_price: "USD 148.00"
-  product_price_note: "Ships from Bozeman, MT in one parcel."
-  product_purchase_facts:
-    sale_quantity:
-      state: not_applicable
-      reason: "single tote; no pack or case quantity sold"
-    storage_handling:
-      state: known
-      value: "store at 4-8 °C"
-      source: "supplier spec sheet 2026-09"
-    bundle_fulfilment:
-      state: not_applicable
-      reason: "single item, no bundle components"
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Cooler Tote | /products/cooler-tote/ | PRODUCT"
-  notes: "Facts copied from /.spec/shared/business/products/sample-products/cooler-tote.md. The product wireframe's cta section links back to the category page, so that is the only internal link."
+  notes: null
 
 status: pending
 reason: null
