@@ -98,6 +98,30 @@
         "account_id": "00000000000000000000000000000002",
         "account_id_env": "CF_PAGES_B_ACCOUNT_ID",
         "api_token_env": "CF_PAGES_B_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-c",
+        "account_id": "00000000000000000000000000000003",
+        "account_id_env": "CF_PAGES_C_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_C_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-d",
+        "account_id": "00000000000000000000000000000004",
+        "account_id_env": "CF_PAGES_D_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_D_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-e",
+        "account_id": "00000000000000000000000000000005",
+        "account_id_env": "CF_PAGES_E_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_E_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-f",
+        "account_id": "00000000000000000000000000000006",
+        "account_id_env": "CF_PAGES_F_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_F_API_TOKEN"
       }
     ],
     "cf_deploy_rotation_strategy": "round_robin",

@@ -84,7 +84,39 @@
   "infrastructure": {
     "registrar": "cloudflare",
     "hosting": "cloudflare_workers",
-    "rotation_strategy": "balanced"
+    "rotation_strategy": "balanced",
+    "cf_hosting_pool": [
+      {
+        "cf_hosting_label": "cf-pages-a",
+        "account_id": "00000000000000000000000000000001",
+        "account_id_env": "CF_PAGES_A_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_A_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-b",
+        "account_id": "00000000000000000000000000000002",
+        "account_id_env": "CF_PAGES_B_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_B_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-c",
+        "account_id": "00000000000000000000000000000003",
+        "account_id_env": "CF_PAGES_C_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_C_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-d",
+        "account_id": "00000000000000000000000000000004",
+        "account_id_env": "CF_PAGES_D_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_D_API_TOKEN"
+      },
+      {
+        "cf_hosting_label": "cf-pages-e",
+        "account_id": "00000000000000000000000000000005",
+        "account_id_env": "CF_PAGES_E_ACCOUNT_ID",
+        "api_token_env": "CF_PAGES_E_API_TOKEN"
+      }
+    ]
   },
   "content": {
     "language": "en",
