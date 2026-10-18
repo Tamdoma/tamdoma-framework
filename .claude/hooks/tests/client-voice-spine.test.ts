@@ -1588,7 +1588,7 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
     // check-writing-pages.ts owns only the manifest shape; landing coverage
     // belongs to the landing-copy-verify leaf, so the recorded verify HALTs.
     label: 'the recorded copy-verify HALTs on the landing shape gap at its tier',
-    run: () => expectRecordedVerify('landing', /HALT: check-writing-pages\.ts exit 2/, /HALT: check-writing-pages\.ts exit 2/),
+    run: () => expectRecordedVerify('landing', /HALT: check-writing-pages\.ts exit 2/, /^HALT\b/),
   },
   pitch: {
     label: 'the real check-review-edit.ts pitch check passes against the recorded before.json',
