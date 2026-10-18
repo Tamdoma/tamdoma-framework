@@ -19,7 +19,7 @@ import type { FormCreateFields } from './settings';
 // Any problem stops the run before the create and protection loops (design step 5, C2).
 
 const FORM_LIMIT = 100;
-const REQUIRED_SCOPES = ['workspaces:read', 'forms:read', 'forms:write'] as const;
+export const REQUIRED_SCOPES = ['workspaces:read', 'forms:read', 'forms:write'] as const;
 
 interface ProvisionAction {
   type: string;
@@ -47,7 +47,7 @@ interface ProvisionArtifact {
   errors: Array<Record<string, unknown>>;
 }
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
@@ -78,7 +78,7 @@ function readProvisionInput(repoRoot: string, ctx: IntegrationContext): ParsedPr
   return parseProvisionInput(JSON.stringify(raw));
 }
 
-function requiredEnv(ctx: IntegrationContext, setting: string): string {
+export function requiredEnv(ctx: IntegrationContext, setting: string): string {
   const envName = ctx.settings[setting];
   if (typeof envName !== 'string' || envName === '') {
     throw new Error(`formspark config is missing settings.${setting}`);
@@ -90,7 +90,7 @@ function requiredEnv(ctx: IntegrationContext, setting: string): string {
   return value;
 }
 
-function sameStrings(a: string[], b: string[]): boolean {
+export function sameStrings(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
@@ -110,7 +110,7 @@ function driftProblems(
   return problems.concat(diffApplied(entry.applied, form).map((problem) => ({ ...problem, key: entry.key })));
 }
 
-function scopeProblems(me: Record<string, unknown>): Problem[] {
+export function scopeProblems(me: Record<string, unknown>): Problem[] {
   const scopes = Array.isArray(me.scopes) ? me.scopes : [];
   const missing = REQUIRED_SCOPES.filter((scope) => !scopes.includes(scope));
   return missing.map((scope) => ({

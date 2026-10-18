@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import yaml from 'js-yaml';
@@ -118,7 +117,11 @@ function copyTree(source: string, target: string): void {
 }
 
 function makeRepo(): string {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'formspark-update-test-'));
+  // Fixtures must sit under the real repo so bare imports (js-yaml, dotenv)
+  // resolve against the repo's node_modules; /tmp has none above it.
+  const fixtureBase = path.join(REAL_INTEGRATIONS, '..', '.temp');
+  fs.mkdirSync(fixtureBase, { recursive: true });
+  const repo = fs.mkdtempSync(path.join(fixtureBase, 'formspark-update-test-'));
   tempDirs.push(repo);
   copyTree(path.join(REAL_INTEGRATIONS, '_internal'), path.join(repo, 'integrations', '_internal'));
   copyTree(path.join(REAL_INTEGRATIONS, 'formspark'), path.join(repo, 'integrations', 'formspark'));

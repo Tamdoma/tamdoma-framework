@@ -6,6 +6,7 @@ Form provisioning and diagnosis for client sites through the Formspark public AP
 
 - `bun run integration formspark doctor` — config, env, token scope, and workspace checks (credential-tolerant)
 - `bun run integration formspark provision --input <path> --agent-acknowledged-write true` — validate the input file, create the missing forms, apply settings, and write the receipt entries (write)
+- `bun run integration formspark update --key <form key> --change <JSON> --agent-acknowledged-write true` — PATCH provider-writable settings (`notificationEmails`, `customSpamWords`, `automaticSpamFilter`, `emailThreading`) on one recorded form and update its receipt entry (write)
 
 ## Credentials
 
