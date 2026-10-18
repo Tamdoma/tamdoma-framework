@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/write-satellite-publish-cadence/drip-proposal.schema.json",
+  "title": "Drip Proposal",
+  "description": "The one recorded producer output the drip engine consumes at <networkControlRoot>/drip-proposal.json. Every emitted URL carries the citation source_url and its rationale; the engine derives target domains and enforces the caps, recency windows, domain policy and page identity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "network_id",
+    "generated_at",
+    "producer",
+    "input_binding",
+    "sites"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "network_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skill",
+        "skill_version",
+        "model_used"
+      ],
+      "properties": {
+        "skill": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skill_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_used": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "input_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config_hash",
+        "ledger_updated_at"
+      ],
+      "properties": {
+        "config_hash": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ledger_updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "sites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/site"
+      }
+    }
+  },
+  "$defs": {
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "output_mode",
+        "persona_id",
+        "persona_schema_version",
+        "new_articles",
+        "refresh_without_rewrite",
+        "internal_links",
+        "outbound_authority_links",
+        "dilutor_refreshes"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "output_mode": {
+          "type": "string",
+          "enum": [
+            "full",
+            "typed_empty"
+          ]
+        },
+        "persona_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "persona_schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "paused_reason": {
+          "type": "string"
+        },
+        "halt_evidence": {
+          "type": "string"
+        },
+        "new_articles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/new_article"
+          }
+        },
+        "refresh_without_rewrite": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/refresh"
+          }
+        },
+        "internal_links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/internal_link"
+          }
+        },
+        "outbound_authority_links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outbound_authority"
+          }
+        },
+        "dilutor_refreshes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dilutor_refresh"
+          }
+        }
+      }
+    },
+    "sourced_url": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "title",
+        "source_url",
+        "rationale"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "new_article": {
+      "type": "object",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "idea_id",
+            "subject",
+            "title",
+            "slug",
+            "page_kind",
+            "group",
+            "topic_tags",
+            "rationale",
+            "dilutor_fit"
+          ],
+          "properties": {
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "page_kind": {
+              "const": "article"
+            },
+            "group": {
+              "type": "string",
+              "minLength": 1
+            },
+            "topic_tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dilutor_fit": {
+              "$ref": "#/$defs/dilutor_fit"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "idea_id",
+            "subject",
+            "title",
+            "slug",
+            "page_kind",
+            "group",
+            "topic_tags",
+            "rationale",
+            "dilutor_fit"
+          ],
+          "properties": {
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "page_kind": {
+              "const": "blog_post"
+            },
+            "group": {
+              "type": "null"
+            },
+            "topic_tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dilutor_fit": {
+              "$ref": "#/$defs/dilutor_fit"
+            }
+          }
+        }
+      ]
+    },
+    "dilutor_fit": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/sourced_url"
+      }
+    },
+    "refresh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea_id",
+        "page_id",
+        "angle",
+        "rationale"
+      ],
+      "properties": {
+        "idea_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "angle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "internal_link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea_id",
+        "source_page_id",
+        "target_page_id",
+        "anchor_text_options",
+        "topical_authority_rationale"
+      ],
+      "properties": {
+        "idea_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_page_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_page_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchor_text_options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "topical_authority_rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "outbound_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea_id",
+        "source_page_id",
+        "target_url",
+        "anchor_text_options",
+        "authority_rationale",
+        "source_url"
+      ],
+      "properties": {
+        "idea_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_page_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "anchor_text_options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "authority_rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "dilutor_refresh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea_id",
+        "replace_url",
+        "candidates",
+        "rationale"
+      ],
+      "properties": {
+        "idea_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "replace_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sourced_url"
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -647,6 +647,38 @@
           "type": "string",
           "minLength": 1
         },
+        "suggested_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "suggestions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "refresh_page_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "internal_link_pairs": {
+              "description": "Each item is '<source_page_id>-><target_page_id>'.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "dilutor_replace_urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        },
         "notes": {
           "type": "string"
         }

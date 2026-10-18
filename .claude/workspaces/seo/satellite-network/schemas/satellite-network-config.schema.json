@@ -328,7 +328,7 @@
       "minLength": 1
     },
     "drip_cadence": {
-      "description": "Post-launch drip cadence caps, the approved authority and dilutor pool paths, and the inline banned-outbound-domain policy the drip engine reads.",
+      "description": "Post-launch drip cadence caps and the inline banned-outbound-domain policy the drip engine reads.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -339,8 +339,6 @@
         "internal_link_recency_window_days",
         "outbound_authority_count_per_quarter",
         "dilutor_refresh_quarter_days",
-        "approved_authority_pool_path",
-        "approved_dilutor_pool_path",
         "banned_outbound_domains"
       ],
       "properties": {
@@ -372,14 +370,6 @@
           "type": "integer",
           "minimum": 1,
           "default": 90
-        },
-        "approved_authority_pool_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "approved_dilutor_pool_path": {
-          "type": "string",
-          "minLength": 1
         },
         "banned_outbound_domains": {
           "type": "array",
