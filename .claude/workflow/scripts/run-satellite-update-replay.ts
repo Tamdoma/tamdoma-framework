@@ -44,6 +44,8 @@ import {
   createReplayConsumer,
   seedFixtureNetwork,
   researchFinalizeObjective,
+  readPinnedTier,
+  slotGroupMembers,
   readTrapHits,
   DirtyWorktreeError,
   type ReplayConsumer,
@@ -162,7 +164,6 @@ const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/
 const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
 const APPROVE_GATE = '.claude/skills/admin-satellite-approve/scripts/resolve-gate.ts';
 const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
-const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const RESEARCH_SKILL = 'arch-discover-providers';
 const RESEARCH_ROUTE = 'finalize';
@@ -346,32 +347,7 @@ function releaseLease(ctx: ReplayCtx): void {
   }
 }
 
-function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
-  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
-  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
-  const end = lines.findIndex((line, i) => i > 0 && line === '---');
-  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
-  const frontmatterValue = (key: string): string => {
-    const line = head.find((l) => l.startsWith(key + ':'));
-    const value = line?.slice(key.length + 1).trim();
-    if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
-    return value;
-  };
-  return { model: frontmatterValue('model'), effort: frontmatterValue('effort') };
-}
 
-export function slotPoolSize(consumerRoot: string): number {
-  const file = path.join(consumerRoot, SLOT_POOL_PATH);
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
-    groups?: { name?: unknown; model?: unknown; effort?: unknown; members?: unknown }[];
-  };
-  const pin = readPinnedTier(consumerRoot, 'meta-batch-slot-1');
-  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
-  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
-  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
-  return members.length;
-}
 
 // Skill-dispatch args carry repo-relative handoff paths WITHOUT a leading
 // slash (the one form both resolvers accept).
@@ -630,6 +606,7 @@ async function runBatchPhase(
   ctx: ReplayCtx,
   paths: ConsumerPaths,
   phaseName: string,
+  workerSkill: string,
   handoffDirAbs: string,
   manifestRel: string,
   closeTo: string,
@@ -640,9 +617,11 @@ async function runBatchPhase(
   if (handoffFiles.length === 0) {
     throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
   }
-  const poolSize = slotPoolSize(ctx.consumer.root);
+  // Slot choice is keyed to the worker's pin: the pin-mismatch guard refuses
+  // a worker dispatched on a differently-pinned slot.
+  const members = slotGroupMembers(ctx.consumer.root, workerSkill);
   const jobs: BatchChunkJob[] = handoffFiles.map((file, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const slot = members[i % members.length];
     const pin = readPinnedTier(ctx.consumer.root, slot);
     const handoffRel = path.relative(ctx.consumer.root, path.join(handoffDirAbs, file));
     return {
@@ -694,7 +673,7 @@ async function runBatchPhase(
   }
   ctx.sessions.push(...records);
   records.forEach((record, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const slot = members[i % members.length];
     const dispatch = record.dispatches.find((d) => d.skill === slot);
     if (!dispatch) {
       throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
@@ -1335,7 +1314,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
   });
 
   await runBatchPhase(
-    ctx, paths, 'content-writing',
+    ctx, paths, 'content-writing', 'write-satellite-batch',
     path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
     paths.networkOut + '/' + CONTENT_MANIFEST,
     'content-finalize',
@@ -1388,7 +1367,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
   advanceOrdinary(ctx, 'review-prep', 'network-rendered-review');
 
   await runBatchPhase(
-    ctx, paths, 'network-rendered-review',
+    ctx, paths, 'network-rendered-review', 'test-rendered-satellite-batch',
     path.join(paths.artifactRoot, '08-review', 'handoffs'),
     paths.networkOut + '/' + REVIEW_MANIFEST,
     'network-review-verify',
@@ -1767,7 +1746,7 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
     const newest = rounds.length === 0 ? null : rounds[rounds.length - 1];
     if (newest === null) fail('AC4', 'no content-handoffs/round-N after content-prep');
     await runBatchPhase(
-      ctx, paths, 'content-writing',
+      ctx, paths, 'content-writing', 'write-satellite-batch',
       path.join(handoffRoot, newest as string),
       paths.networkOut + '/' + CONTENT_MANIFEST,
       'content-finalize',
@@ -1814,7 +1793,7 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
   runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
   advanceOrdinary(ctx, 'review-prep', 'network-rendered-review');
   await runBatchPhase(
-    ctx, paths, 'network-rendered-review',
+    ctx, paths, 'network-rendered-review', 'test-rendered-satellite-batch',
     path.join(paths.artifactRoot, '08-review', 'handoffs'),
     paths.networkOut + '/' + REVIEW_MANIFEST,
     'network-review-verify',

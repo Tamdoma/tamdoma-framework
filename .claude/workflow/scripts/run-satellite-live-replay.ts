@@ -53,10 +53,13 @@ import {
   createReplayConsumer,
   seedFixtureNetwork,
   researchFinalizeObjective,
+  readPinnedTier,
+  slotGroupMembers,
   readTrapHits,
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
+export { readPinnedTier };
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
@@ -120,7 +123,6 @@ const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/
 const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
-const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const E2E_SCRIPT_NAME = 'test:e2e:satellite-live-replay';
 const RESEARCH_SKILL = 'arch-discover-providers';
@@ -298,38 +300,9 @@ export function applyConsumerEnv(consumer: ReplayConsumer): void {
 }
 
 // ---------------------------------------------------------------------------
-// Pins: model/effort read live from the consumer's SKILL.md frontmatter (N2)
+// Pins and slot groups: readPinnedTier and slotGroupMembers live in the
+// consumer lib; readPinnedTier is re-exported at the import block above.
 // ---------------------------------------------------------------------------
-
-export function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
-  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
-  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
-  const end = lines.findIndex((line, i) => i > 0 && line === '---');
-  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
-  const frontmatterValue = (key: string): string => {
-    const line = head.find((l) => l.startsWith(key + ':'));
-    const value = line?.slice(key.length + 1).trim();
-    if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
-    return value;
-  };
-  return { model: frontmatterValue('model'), effort: frontmatterValue('effort') };
-}
-
-export function slotPoolSize(consumerRoot: string): number {
-  // Grouped pool (sonnet-slot-group): our workers run opus/medium, so we
-  // cycle the member slots of slot-1's group (slots 1-5 today). Never the
-  // whole pool: sonnet slots would mistier opus workers.
-  const file = path.join(consumerRoot, SLOT_POOL_PATH);
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
-    groups?: { name?: unknown; model?: unknown; effort?: unknown; members?: unknown }[];
-  };
-  const pin = readPinnedTier(consumerRoot, 'meta-batch-slot-1');
-  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
-  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
-  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
-  return members.length;
-}
 
 // ---------------------------------------------------------------------------
 // Consumer runtime paths
@@ -732,6 +705,7 @@ async function runBatchPhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
   phaseName: string,
+  workerSkill: string,
   handoffDirAbs: string,
   manifestRel: string,
   closeTo: string,
@@ -744,13 +718,13 @@ async function runBatchPhase(
   if (handoffFiles.length === 0) {
     throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
   }
-  const poolSize = slotPoolSize(consumer.root);
-  // Every handoff runs: slots are reusable lanes, so files beyond the pool
-  // cycle back over slot-1..N. Capping at poolSize would leave batches
-  // unexecuted and fail manifest coverage at advance (proven by live-replay
-  // run 8).
+  // Slot choice is keyed to the worker's pin: the pin-mismatch guard refuses
+  // a worker dispatched on a differently-pinned slot, so the group matching
+  // workerSkill cycles round-robin. Every handoff still runs (live-replay
+  // run 8 proved coverage).
+  const members = slotGroupMembers(consumer.root, workerSkill);
   const jobs: BatchChunkJob[] = handoffFiles.map((file, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const slot = members[i % members.length];
     const pin = readPinnedTier(consumer.root, slot);
     const handoffRel = path.relative(consumer.root, path.join(handoffDirAbs, file));
     return {
@@ -762,7 +736,7 @@ async function runBatchPhase(
   const records = await runBatchChunk(consumer, paths, phaseName, jobs);
   sessions.push(...records);
   records.forEach((record, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1); // same cycle as the launch loop above
+    const slot = members[i % members.length]; // same cycle as the launch loop above
     const dispatch = record.dispatches.find((d) => d.skill === slot);
     if (!dispatch) {
       throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
@@ -784,7 +758,8 @@ async function runBatchPhase(
 }
 
 // One repair batch inside a gate phase: same slot session path, no advance
-// (the gate phase stays open until the rerun gate handoff closes it).
+// (the gate phase stays open until the rerun gate handoff closes it). The
+// slot comes from the repair worker's own pin, read from the handoff skill.
 async function runRepairSession(
   consumer: ReplayConsumer,
   phaseName: string,
@@ -792,7 +767,11 @@ async function runRepairSession(
   events: PhaseEvent[],
   sessions: SessionRecord[],
 ): Promise<void> {
-  const slot = 'meta-batch-slot-1';
+  const handoffSkill = (JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { skill?: unknown }).skill;
+  if (typeof handoffSkill !== 'string' || handoffSkill === '') {
+    throw new Error(phaseName + ' repair: handoff has no skill: ' + handoffAbs);
+  }
+  const slot = slotGroupMembers(consumer.root, handoffSkill)[0];
   const pin = readPinnedTier(consumer.root, slot);
   const record = await launchChecked({
     consumer: consumer.root,
@@ -1075,7 +1054,7 @@ function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: str
     const seq = String(index + 1).padStart(2, '0');
     let line = '  ' + seq + ' ' + phase.name.padEnd(24) + phase.kind.padEnd(8) + ' skill=' + phase.skill.padEnd(28) + ' ' + phase.describe;
     if (phase.kind === 'session' || phase.kind === 'batch') {
-      const pin = readPinnedTier(scratch.root, phase.kind === 'batch' ? 'meta-batch-slot-1' : phase.skill);
+      const pin = readPinnedTier(scratch.root, phase.kind === 'batch' ? slotGroupMembers(scratch.root, phase.skill)[0] : phase.skill);
       line += ' [model=' + pin.model + ' effort=' + pin.effort + ']';
     }
     out.push(line);
@@ -1293,6 +1272,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       consumer,
       paths,
       'content-writing',
+      WRITE_BATCH_SKILL,
       path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
       paths.networkOut + '/' + CONTENT_MANIFEST,
       'content-finalize',
@@ -1476,6 +1456,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       consumer,
       paths,
       'network-rendered-review',
+      REVIEW_BATCH_SKILL,
       path.join(paths.artifactRoot, '08-review', 'handoffs'),
       paths.networkOut + '/' + REVIEW_MANIFEST,
       'network-review-verify',

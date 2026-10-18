@@ -15,11 +15,11 @@ import { afterAll, afterEach, expect, test } from 'bun:test';
 import {
   consumerPaths,
   runBatchChunk,
-  slotPoolSize,
   watchDispatchCapture,
   type BatchChunkJob,
   type BatchChunkSeams,
 } from '../../workflow/scripts/run-satellite-live-replay';
+import { slotGroupMembers } from '../../workflow/scripts/lib/satellite-replay-consumer';
 import {
   launchSkillSession,
   launchSkillSessionAsync,
@@ -299,12 +299,12 @@ test('watchDispatchCapture ignores pre-existing and foreign-slot pretools, then 
   await expect(pending).rejects.toThrow(/content-writing.*meta-batch-slot-2/);
 });
 
-test('slotPoolSize returns the member count of slot-1 group tier', () => {
+test('slotGroupMembers returns the members of the worker skill\'s group tier', () => {
   const root = tempDir('slot-pool-');
-  fs.mkdirSync(path.join(root, '.claude', 'skills', 'meta-batch-slot-1'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.claude', 'skills', 'worker-skill'), { recursive: true });
   fs.writeFileSync(
-    path.join(root, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md'),
-    '---\nname: meta-batch-slot-1\nmodel: claude-opus-5-5\neffort: medium\n---\n'
+    path.join(root, '.claude', 'skills', 'worker-skill', 'SKILL.md'),
+    '---\nname: worker-skill\nmodel: claude-opus-5-5\neffort: medium\n---\n'
   );
   fs.mkdirSync(path.join(root, '.claude', 'skills', '_shared', 'constants'), { recursive: true });
   fs.writeFileSync(
@@ -317,20 +317,20 @@ test('slotPoolSize returns the member count of slot-1 group tier', () => {
       ],
     })
   );
-  expect(slotPoolSize(root)).toBe(3);
+  expect(slotGroupMembers(root, 'worker-skill')).toEqual(['meta-batch-slot-1', 'meta-batch-slot-2', 'meta-batch-slot-3']);
 });
 
-test('slotPoolSize throws when no group matches slot-1 pin', () => {
+test('slotGroupMembers throws when no group matches the worker pin', () => {
   const root = tempDir('slot-pool-');
-  fs.mkdirSync(path.join(root, '.claude', 'skills', 'meta-batch-slot-1'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.claude', 'skills', 'worker-skill'), { recursive: true });
   fs.writeFileSync(
-    path.join(root, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md'),
-    '---\nname: meta-batch-slot-1\nmodel: claude-opus-5-5\neffort: medium\n---\n'
+    path.join(root, '.claude', 'skills', 'worker-skill', 'SKILL.md'),
+    '---\nname: worker-skill\nmodel: claude-opus-5-5\neffort: medium\n---\n'
   );
   fs.mkdirSync(path.join(root, '.claude', 'skills', '_shared', 'constants'), { recursive: true });
   fs.writeFileSync(
     path.join(root, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'),
     JSON.stringify({ groups: [] })
   );
-  expect(() => slotPoolSize(root)).toThrow('batch slot pool has no group');
+  expect(() => slotGroupMembers(root, 'worker-skill')).toThrow('batch slot pool has no group');
 });
