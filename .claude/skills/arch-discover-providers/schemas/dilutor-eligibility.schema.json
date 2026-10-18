@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/arch-discover-providers/dilutor-eligibility.schema.json",
+  "title": "Dilutor Eligibility File",
+  "description": "Page-to-citation fit evidence written by finalize/dilutor-fit through dilutor-fit.ts --freeze. Binds the judged eligible URL set per planned page to the config, the planned pages and the frozen citations; network-plan refuses a fresh plan whose binding no longer matches. Shape per dilutor-fit plan D1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "network_id",
+    "generated_at",
+    "binding",
+    "pages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "network_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "binding": {
+      "$ref": "#/$defs/binding"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    },
+    "recording": {
+      "$ref": "#/$defs/recording"
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config_sha256",
+        "pages_sha256",
+        "citations_sha256"
+      ],
+      "properties": {
+        "config_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "pages_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "citations_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "slug",
+        "eligible"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eligible": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "recording": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "captured_at",
+        "command"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "captured_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

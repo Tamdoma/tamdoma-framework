@@ -1,0 +1,219 @@
+// dilutor-contract.ts: the dilutor eligibility artifact (00-network/
+// dilutor-eligibility.json) as one source of truth. The research fit producer
+// (arch-discover-providers/scripts/dilutor-fit.ts) and the fresh-plan consumer
+// (network-plan.ts) share these functions, so the pages hash and the binding
+// axes cannot drift between writer and reader. The artifact binds each planned
+// page's judged eligible citation URLs to the config bytes, the planned pages
+// drawn by the shared preview and the frozen citations bytes.
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
+import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { loadJsonArtifact, parseWithSchema } from '../../_shared/libraries/artifact-contract';
+import type { DrawPreview, SiteDrawResult } from '../../_shared/scripts/site-draws';
+import type { FrozenCitation } from './link-allocator';
+
+export interface FitBinding {
+  config_sha256: string;
+  pages_sha256: string;
+  citations_sha256: string;
+}
+
+export interface FitPage {
+  site_id: string;
+  slug: string;
+  display_title: string;
+  page_kind: string;
+  subject?: string;
+  count: number;
+}
+
+export interface FitInput {
+  binding: FitBinding;
+  pages: FitPage[];
+  citations: FrozenCitation[];
+}
+
+export interface EligibilityPage {
+  site_id: string;
+  slug: string;
+  eligible: string[];
+}
+
+export interface FitRecording {
+  revision: string;
+  captured_at: string;
+  command: string;
+}
+
+export interface EligibilityFile {
+  schema_version: '1.0.0';
+  network_id: string;
+  generated_at: string;
+  binding: FitBinding;
+  pages: EligibilityPage[];
+  recording?: FitRecording;
+}
+
+// The judgment the fit step writes before --freeze: exactly one entry per
+// previewed page, each listing the citation URLs judged eligible for it.
+export interface FitJudgments {
+  pages: EligibilityPage[];
+}
+
+export interface ExpectedFit {
+  configHash: string;
+  pagesHash: string;
+  citationsSha256: string;
+}
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+addFormats(ajv);
+const eligibilitySchemaPath = fileURLToPath(
+  new URL('../../arch-discover-providers/schemas/dilutor-eligibility.schema.json', import.meta.url)
+);
+export const validateEligibility = ajv.compile<EligibilityFile>(
+  JSON.parse(readFileSync(eligibilitySchemaPath, 'utf8')) as Record<string, unknown>
+);
+
+// Plan D1: the planned pages hash covers each site's drawn pages in config
+// order, one canonical definition for the producer and the consumer.
+export function pagesHash(sites: SiteDrawResult[]): string {
+  return sha256(stableJsonForHash(sites.map((site) => ({
+    site_id: site.site_id,
+    pages: (site.sitemap?.pages ?? []).map((page) => ({
+      slug: page.slug,
+      display_title: page.display_title,
+      page_kind: page.page_kind
+    }))
+  })) as never));
+}
+
+export function configHash(configRaw: unknown): string {
+  return sha256(stableJsonForHash(configRaw as never));
+}
+
+function dilutorCount(site: SiteDrawResult, slug: string): number {
+  const count = site.dilutor_counts?.[slug];
+  if (count === undefined) {
+    throw new Error('HALT: DILUTOR_FIT_PREVIEW_FAILED: ' + site.site_id + '/' + slug + ' has no dilutor count');
+  }
+  return count;
+}
+
+// The binding plus every page the fit judges (drawn pages then appended pages,
+// per site in config order) and every frozen citation.
+export function fitInput(
+  configRaw: unknown,
+  preview: DrawPreview,
+  citations: FrozenCitation[],
+  citationsBytes: Buffer
+): FitInput {
+  return {
+    binding: {
+      config_sha256: configHash(configRaw),
+      pages_sha256: pagesHash(preview.sites),
+      citations_sha256: sha256(citationsBytes)
+    },
+    pages: preview.sites.flatMap((site): FitPage[] =>
+      [...(site.sitemap?.pages ?? []), ...(site.appended ?? [])].map((page) => ({
+        site_id: site.site_id,
+        slug: page.slug,
+        display_title: page.display_title,
+        page_kind: page.page_kind,
+        ...(page.subject === undefined ? {} : { subject: page.subject }),
+        count: dilutorCount(site, page.slug)
+      }))),
+    citations: citations.map((citation) => ({ url: citation.url, title: citation.title }))
+  };
+}
+
+export function parseEligibility(value: unknown, file: string): EligibilityFile {
+  return parseWithSchema(value, file, 'ELIGIBILITY', validateEligibility);
+}
+
+export function loadDilutorEligibility(file: string): EligibilityFile {
+  return loadJsonArtifact(file, 'ELIGIBILITY', parseEligibility);
+}
+
+export function eligibleBySlug(file: EligibilityFile): Map<string, Set<string>> {
+  return new Map(file.pages.map((page) => [page.site_id + '/' + page.slug, new Set(page.eligible)]));
+}
+
+export type FitAxis = 'config' | 'citations' | 'pages';
+
+// The first binding axis that disagrees with the values the caller computed,
+// in the fixed order config, citations, pages.
+export function staleAxis(file: EligibilityFile, expected: ExpectedFit): FitAxis | null {
+  const axes: Array<[FitAxis, string, string]> = [
+    ['config', file.binding.config_sha256, expected.configHash],
+    ['citations', file.binding.citations_sha256, expected.citationsSha256],
+    ['pages', file.binding.pages_sha256, expected.pagesHash]
+  ];
+  const stale = axes.find(([, recorded, actual]) => recorded !== actual);
+  return stale === undefined ? null : stale[0];
+}
+
+export function assertFitCurrent(file: EligibilityFile, expected: ExpectedFit): void {
+  const axis = staleAxis(file, expected);
+  if (axis !== null) {
+    throw new Error('HALT: PLAN_FIT_STALE: ' + file.network_id + '/dilutor-eligibility.json: ' + axis + ' differs');
+  }
+}
+
+function assertJudgmentsUsable(judgments: FitJudgments, input: FitInput): void {
+  const planned = new Set(input.pages.map((page) => page.site_id + '/' + page.slug));
+  const citations = new Set(input.citations.map((citation) => citation.url));
+  const judged = new Set<string>();
+  for (const page of judgments.pages) {
+    const key = page.site_id + '/' + page.slug;
+    if (!planned.has(key)) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + key + ' is not a planned page');
+    }
+    if (judged.has(key)) {
+      throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + key + ' is judged more than once');
+    }
+    for (const url of page.eligible) {
+      if (!citations.has(url)) {
+        throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + key + ': ' + url + ' is not a frozen citation');
+      }
+    }
+    judged.add(key);
+  }
+  const unjudged = input.pages.map((page) => page.site_id + '/' + page.slug).filter((key) => !judged.has(key));
+  if (unjudged.length > 0) {
+    throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + unjudged[0] + ' has no judgment');
+  }
+}
+
+// Exact page coverage and every eligible URL inside the frozen citations, then
+// the schema. A page may carry fewer eligible URLs than its drawn count: the
+// shortage is the allocator's halt, not the freeze's.
+export function buildEligibilityFile(
+  judgments: FitJudgments,
+  input: FitInput,
+  now: string,
+  networkId: string
+): EligibilityFile {
+  assertJudgmentsUsable(judgments, input);
+  const judged = new Map(judgments.pages.map((page) => [page.site_id + '/' + page.slug, page]));
+  const file: EligibilityFile = {
+    schema_version: '1.0.0',
+    network_id: networkId,
+    generated_at: now,
+    binding: input.binding,
+    pages: input.pages.map((page) => {
+      const entry = judged.get(page.site_id + '/' + page.slug);
+      if (entry === undefined) {
+        throw new Error('HALT: DILUTOR_FIT_JUDGMENTS_INVALID: ' + page.site_id + '/' + page.slug + ' has no judgment');
+      }
+      return { site_id: page.site_id, slug: page.slug, eligible: entry.eligible };
+    })
+  };
+  if (!validateEligibility(file)) {
+    throw new Error('HALT: DILUTOR_FIT_INVALID: ' + ajv.errorsText(validateEligibility.errors));
+  }
+  return file;
+}
