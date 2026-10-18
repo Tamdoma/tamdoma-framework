@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -36,6 +36,113 @@ function checkEntries(data: string, composition: string): SpawnSyncReturns<strin
     '--ia', join(FAMILY, 'family/ia/architecture.md'),
   ], { cwd: ROOT, encoding: 'utf8' });
 }
+
+function withLandingFixture(run: (root: string) => void): void {
+  const root: string = mkdtempSync(join(tmpdir(), 'extracted-landing-'));
+  try {
+    cpSync(join(ROOT, '.claude/skills/dev-build-astro/test/check-extracted-entries/landing-full'), root, { recursive: true });
+    run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function checkLanding(root: string): SpawnSyncReturns<string> {
+  return spawnSync('bun', [
+    join(ROOT, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
+    '--data', 'data', '--writer', 'writer', '--writer-manifest', 'writer-manifest.yaml',
+    '--composition', 'composition',
+    '--component-map', 'deliverables/design/components/landing/_component-map.json',
+    '--component-root', root, '--manifest', 'manifest.yaml', '--log', 'log.md',
+    '--asset-root', root, '--secondary', 'secondary.txt', '--ia', 'ia.md',
+  ], { cwd: root, encoding: 'utf8' });
+}
+
+test('array URL fields resolve page routes rather than media files', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { hero: { cards?: { title: string; url: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      sections: {
+        ...page.sections,
+        hero: { ...page.sections.hero, cards: [{ title: 'Go', url: '/landing/' }] },
+      },
+    }));
+    const result: SpawnSyncReturns<string> = checkLanding(root);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toBe('');
+    expect(result.status).toBe(0);
+  });
+});
+
+test('secondary pages require the metadata consumed by their prose layout', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/privacy-policy.json');
+    const page: { content: string } = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ content: page.content }));
+    const result: SpawnSyncReturns<string> = checkLanding(root);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('privacy-policy  props-misfit meta.title');
+  });
+});
+
+test('required gallery images cannot have blank media targets', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { gallery: { images: { url: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      sections: {
+        ...page.sections,
+        gallery: { ...page.sections.gallery, images: page.sections.gallery.images.map(
+          (image: { url: string }): { url: string } => ({ ...image, url: '' })),
+        },
+      },
+    }));
+    const result: SpawnSyncReturns<string> = checkLanding(root);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('gallery unresolved-ref images[0].url=');
+  });
+});
+
+test('canonical published SectionImage targets and aliases resolve without checking metadata as paths', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { gallery: { images: { slot: string; alt: string; source: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
+    const image: { slot: string; src: string; alt: string; source: string; treatment: { objectFit: string } } = {
+      slot: page.sections.gallery.images[0].slot,
+      src: '/media/photos/ledgerline-desk.png',
+      alt: page.sections.gallery.images[0].alt,
+      source: page.sections.gallery.images[0].source,
+      treatment: { objectFit: 'cover' },
+    };
+    const asset: string = join(root, 'public/media/photos/ledgerline-desk.png');
+    mkdirSync(join(root, 'public/media/photos'), { recursive: true });
+    cpSync(join(root, 'public/photos/ledgerline-desk.png'), asset);
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      sections: {
+        ...page.sections,
+        gallery: { ...page.sections.gallery, images: [image], image },
+      },
+    }));
+    const valid: SpawnSyncReturns<string> = checkLanding(root);
+    expect(valid.stderr).toBe('');
+    expect(valid.stdout).toBe('');
+    expect(valid.status).toBe(0);
+    rmSync(asset);
+    const missing: SpawnSyncReturns<string> = checkLanding(root);
+    expect(missing.stderr).toBe('');
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain('unresolved-ref images[0].src=');
+  });
+});
 
 test('source-backed blocks must fit the actual array Props', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-props-'));

@@ -4,7 +4,15 @@
  *
  * Each case dir under test/check-extracted-entries/ holds literal inputs:
  *   fixture.json       — description + runs[] ({data, log, expectStatus, expectIncludes, expectCount})
- *                        + optional "composition" (file or dir, default composition.json)
+ *                        + optional fixture fields, each defaulting to the layout above:
+ *                          "composition"     — file or dir under the fixture root, default composition.json
+ *                          "component_map"   — component map file under the fixture root, default component-map.json
+ *                          "component_root"  — component root under the fixture root, default the fixture root
+ *                          "secondary"       — secondary-unit list file under the fixture root; when it
+ *                                              exists it is passed as --secondary
+ *                          "writer"          — writer dir; when declared, resolved against the fixture dir
+ *                                              when that path exists there, else against the copied root
+ *                          "writer_manifest" — same resolution rule as "writer"
  *   writer/            — writer deliverable markdown
  *   writer-manifest.yaml, manifest.yaml, log.md (+ per-run log overrides)
  *   composition.json   — sections with binding {consumer_id, sources, component, shown};
@@ -35,6 +43,11 @@ interface Fixture {
   description: string;
   runs: FixtureRun[];
   composition?: string;
+  component_map?: string;
+  component_root?: string;
+  secondary?: string;
+  writer?: string;
+  writer_manifest?: string;
 }
 
 function assert(condition: boolean, message: string): void {
@@ -54,22 +67,34 @@ for (const name of cases) {
     const fixture = JSON.parse(readFileSync(join(fixtureDir, 'fixture.json'), 'utf8')) as Fixture;
     assert(Array.isArray(fixture.runs) && fixture.runs.length > 0, name + ': runs[] required');
     const root = mkdtempSync(join(tmpdir(), `check-extracted-${name}-`));
+    // Runs read the copy; a fixture-relative input that is not inside the case
+    // dir (a shared writer dir) is read in place.
+    const resolvedInput = (value: string): string => {
+      if (value.startsWith('/')) return value;
+      const inFixture = join(fixtureDir, value);
+      return existsSync(inFixture) ? inFixture : join(root, value);
+    };
     try {
       cpSync(fixtureDir, root, { recursive: true });
       for (const run of fixture.runs) {
         const cliArgs = [
           script,
           '--data', join(root, run.data),
-          '--writer', join(root, 'writer'),
-          '--writer-manifest', join(root, 'writer-manifest.yaml'),
+          '--writer', fixture.writer ? resolvedInput(fixture.writer) : join(root, 'writer'),
+          '--writer-manifest', fixture.writer_manifest
+            ? resolvedInput(fixture.writer_manifest)
+            : join(root, 'writer-manifest.yaml'),
           '--composition', join(root, fixture.composition ?? 'composition.json'),
-          '--component-map', join(root, 'component-map.json'),
+          '--component-map', join(root, fixture.component_map ?? 'component-map.json'),
           '--manifest', join(root, 'manifest.yaml'),
           '--log', join(root, run.log),
           '--asset-root', root,
-          '--component-root', root,
+          '--component-root', fixture.component_root ? join(root, fixture.component_root) : root,
         ];
         if (existsSync(join(root, 'ia.md'))) cliArgs.push('--ia', join(root, 'ia.md'));
+        if (fixture.secondary && existsSync(join(root, fixture.secondary))) {
+          cliArgs.push('--secondary', join(root, fixture.secondary));
+        }
         const result = spawnSync('bun', cliArgs, { cwd: repoRoot, encoding: 'utf8' });
         const status = result.status ?? -1;
         const stdout = (result.stdout ?? '').trim();
