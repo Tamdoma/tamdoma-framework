@@ -589,7 +589,14 @@ const readActiveDeployment = async (run: DeploymentRun, workerName: string): Pro
     if (version === undefined || typeof version.version_id !== "string") return null;
     return { version_id: version.version_id, percentage: version.percentage ?? 100, created_on: status.created_on ?? "" };
   } catch (error) {
-    if (error instanceof DeployHalt && error.message.includes("no deployments")) return null;
+    // Wrangler exits non-zero when a Worker has no deployments (or does not
+    // exist: API code 10007); that absence is data, not a crash.
+    if (
+      error instanceof DeployHalt &&
+      (error.message.includes("no deployments") || error.message.includes("[code: 10007]"))
+    ) {
+      return null;
+    }
     throw error;
   }
 };

@@ -168,9 +168,11 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   });
   await mkdir(binDir, { recursive: true });
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
-  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nbun "${shimPath}" %*\r\n`);
+  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nif not defined WRANGLER_REPLAY_CASE set WRANGLER_REPLAY_CASE=p1-deploy-first\r\nbun "${shimPath}" %*\r\n`);
   const shimWrapperPath = path.join(binDir, "wrangler");
-  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
+  // Satellite and pitch sites are always new Workers: the first-deploy case
+  // unless the test overrides WRANGLER_REPLAY_CASE.
+  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nWRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-first}" bun "${shimPath}" "$@"\n`);
   await chmod(shimWrapperPath, 0o755);
   return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir };
 };
@@ -250,13 +252,15 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   });
   await mkdir(binDir, { recursive: true });
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
-  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nbun "${shimPath}" %*\r\n`);
+  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nif not defined WRANGLER_REPLAY_CASE set WRANGLER_REPLAY_CASE=p1-deploy-existing\r\nbun "${shimPath}" %*\r\n`);
   const shimWrapperPath = path.join(binDir, "wrangler");
-  // When logWranglerCalls is set the wrapper records every argv (including the
-  // direct `--version` spawn that bypasses the runner's invocation list).
+  // The shutdown Worker already exists: the existing-deploy case unless the
+  // test overrides WRANGLER_REPLAY_CASE. When logWranglerCalls is set the
+  // wrapper records every argv (including the direct `--version` spawn that
+  // bypasses the runner's invocation list).
   const wrapperBody = options.logWranglerCalls === true
-    ? `echo "$@" >> "${wranglerCallsPath}"\nbun "${shimPath}" "$@"`
-    : `bun "${shimPath}" "$@"`;
+    ? `echo "$@" >> "${wranglerCallsPath}"\nWRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" bun "${shimPath}" "$@"`
+    : `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" bun "${shimPath}" "$@"`;
   await writeFile(shimWrapperPath, `#!/usr/bin/env sh\n${wrapperBody}\n`);
   await chmod(shimWrapperPath, 0o755);
   return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath, wranglerCallsPath };

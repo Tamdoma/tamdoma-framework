@@ -19,6 +19,7 @@
 import { chmod, mkdir, readFile, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { join } from "path";
+import type { OfflineAnswer } from "../_helpers/wrangler-replay";
 
 export interface OfflineWorld {
   account_id: string;
@@ -29,6 +30,9 @@ export interface OfflineWorld {
 export interface OfflineControls {
   liveness: Record<string, { status: number; html: string }>;
   kill_parent_after: "deploy" | "versions upload" | "versions deploy" | null;
+  // Test-side answer overrides derived from the resolved recorded answer
+  // (pages-replay D3): argv prefix match -> replace literals -> set fields.
+  wrangler_answers?: OfflineAnswer[];
 }
 
 export interface OfflineCloudflare {
@@ -67,167 +71,39 @@ const SEED_TIME = "2026-01-01T00:00:00.000Z";
 
 const WRANGLER_STUB = String.raw`#!/usr/bin/env bun
 // Generated offline wrangler stub (see test/offline-cloudflare/index.ts).
-import { readFileSync, appendFileSync, writeFileSync } from "fs";
+// Every production argv replays a wrangler-4.54.0 recording through
+// test/_helpers/wrangler-replay.ts; the world (state.json) drives case
+// selection and supplies the correlated ids, tags and timestamps; an argv
+// with no production caller fails recording-missing.
+import { readFileSync, appendFileSync } from "fs";
+import { answerWrangler } from __HELPER_PATH__;
 
 const STATE_PATH = __STATE_PATH__;
 const CONTROLS_PATH = __CONTROLS_PATH__;
 const CALLS_PATH = __CALLS_PATH__;
-const WRANGLER_VERSION = "4.54.0";
 
 const args = process.argv.slice(2);
-const argvLine = args.join(" ");
-
-const recognized = (a) =>
-  argvLine === "--version" ||
-  a[0] === "whoami" || a[0] === "deploy" || a[0] === "delete" ||
-  (a[0] === "versions" && (a[1] === "upload" || a[1] === "deploy" || a[1] === "view")) ||
-  (a[0] === "deployments" && a[1] === "status");
-
-appendFileSync(CALLS_PATH, JSON.stringify({ kind: "wrangler", detail: argvLine, unmatched: !recognized(args) }) + "\n");
-
-const loadState = () => JSON.parse(readFileSync(STATE_PATH, "utf8"));
-const saveState = (state) => writeFileSync(STATE_PATH, JSON.stringify(state, null, 2));
-const controls = () => JSON.parse(readFileSync(CONTROLS_PATH, "utf8"));
-
-const flag = (name) => {
-  const i = args.indexOf(name);
-  return i === -1 ? null : args[i + 1] ?? null;
-};
-
-const nameFromConfig = () => {
-  const configPath = flag("--config");
-  if (configPath === null) return null;
-  let text;
-  try { text = readFileSync(configPath, "utf8"); } catch { return null; }
-  try {
-    const parsed = JSON.parse(text);
-    if (typeof parsed.name === "string") return parsed.name;
-  } catch {}
-  const match = text.match(/^\s*name\s*=\s*["']([^"']+)["']/m);
-  return match ? match[1] : null;
-};
-
-const workerName = () => flag("--name") ?? nameFromConfig();
-
-const killIf = (key) => {
-  if (controls().kill_parent_after === key) {
-    try { process.kill(process.ppid, "SIGKILL"); } catch {}
-  }
-};
-
-const findWorker = (state, name) => state.workers.find((w) => w.name === name);
-const ensureWorker = (state, name) => {
-  let worker = findWorker(state, name);
-  if (!worker) {
-    worker = { name, versions: [], deployments: [] };
-    state.workers.push(worker);
-  }
-  return worker;
-};
-
-const newVersion = (worker, tag, message) => {
-  const version = {
-    id: crypto.randomUUID(),
-    number: worker.versions.length + 1,
-    annotations: { "workers/tag": tag, "workers/message": message },
-    metadata: { created_on: new Date().toISOString() },
-  };
-  worker.versions.push(version);
-  return version;
-};
-
-const newDeployment = (worker, versionId, percentage, message) => {
-  const deployment = {
-    id: crypto.randomUUID(),
-    number: worker.deployments.length + 1,
-    versions: [{ version_id: versionId, percentage }],
-    created_on: new Date().toISOString(),
-    annotations: { "workers/message": message },
-  };
-  worker.deployments.push(deployment);
-  return deployment;
-};
-
-const fail = (message) => {
-  console.error(message);
-  process.exit(1);
-};
-
-if (argvLine === "--version") {
-  console.log("wrangler " + WRANGLER_VERSION);
-} else if (args[0] === "whoami") {
-  const state = loadState();
-  console.log(JSON.stringify({ account_id: process.env.CLOUDFLARE_ACCOUNT_ID ?? state.account_id }));
-} else if (args[0] === "deploy") {
-  const state = loadState();
-  const name = workerName();
-  if (name === null) fail("wrangler deploy requires --name or name in --config");
-  const worker = ensureWorker(state, name);
-  const version = newVersion(worker, null, flag("--message"));
-  newDeployment(worker, version.id, 100, flag("--message"));
-  saveState(state);
-  console.log("Uploaded " + name + " (x secs)");
-  console.log("Deployed " + name + " triggers (x secs)");
-  console.log("Current Version ID: " + version.id);
-  killIf("deploy");
-} else if (args[0] === "versions" && args[1] === "upload") {
-  const state = loadState();
-  const name = workerName();
-  if (name === null) fail("wrangler versions upload requires --name or name in --config");
-  const worker = findWorker(state, name);
-  if (!worker) fail("The Worker " + name + " does not exist. [code: 10007]");
-  const version = newVersion(worker, flag("--tag"), flag("--message"));
-  saveState(state);
-  console.log("Worker Version ID: " + version.id);
-  killIf("versions upload");
-} else if (args[0] === "versions" && args[1] === "deploy") {
-  const spec = args[2] ?? "";
-  const versionId = spec.split("@")[0];
-  const percentage = Number((spec.split("@")[1] ?? "100").replace("%", ""));
-  const state = loadState();
-  const name = workerName();
-  const worker = name === null ? undefined : findWorker(state, name);
-  if (!worker) fail("The Worker " + String(name) + " does not exist. [code: 10007]");
-  if (!worker.versions.some((v) => v.id === versionId)) fail("Version " + versionId + " not found for " + name);
-  newDeployment(worker, versionId, Number.isFinite(percentage) ? percentage : 100, flag("--message"));
-  saveState(state);
-  console.log("Deployed " + name + " to version " + versionId);
-  killIf("versions deploy");
-} else if (args[0] === "versions" && args[1] === "view") {
-  const versionId = args[2];
-  const state = loadState();
-  const name = workerName();
-  const worker = name === null ? undefined : findWorker(state, name);
-  const version = worker ? worker.versions.find((v) => v.id === versionId) : undefined;
-  if (!version) fail("Version " + String(versionId) + " not found for " + String(name));
-  if (args.includes("--json")) {
-    console.log(JSON.stringify(version, null, 2));
-  } else {
-    console.log("Version ID: " + version.id);
-  }
-} else if (args[0] === "deployments" && args[1] === "status") {
-  const state = loadState();
-  const name = workerName();
-  const worker = name === null ? undefined : findWorker(state, name);
-  const latest = worker && worker.deployments.length > 0 ? worker.deployments[worker.deployments.length - 1] : null;
-  if (latest === null) fail("The Worker " + String(name) + " has no deployments.");
-  if (args.includes("--json")) {
-    console.log(JSON.stringify(latest, null, 2));
-  } else {
-    console.log("Current deployment: " + latest.id);
-  }
-} else if (args[0] === "delete") {
-  const state = loadState();
-  const name = flag("--name") ?? args[1] ?? null;
-  const index = name === null ? -1 : state.workers.findIndex((w) => w.name === name);
-  if (index === -1) fail("The Worker " + String(name) + " does not exist. [code: 10007]");
-  state.workers.splice(index, 1);
-  saveState(state);
-  console.log("Successfully deleted " + name);
-} else {
-  console.error("unexpected wrangler args: " + argvLine);
-  process.exit(2);
+let answer = null;
+let error = null;
+try {
+  answer = answerWrangler(args, { statePath: STATE_PATH, controlsPath: CONTROLS_PATH, env: process.env });
+} catch (e) {
+  error = e;
 }
+const unmatched = error !== null && String(error.message).includes("no production caller");
+appendFileSync(CALLS_PATH, JSON.stringify({ kind: "wrangler", detail: args.join(" "), unmatched }) + "\n");
+
+if (error !== null) {
+  process.stderr.write(String(error.message) + "\n");
+  process.exit(3);
+}
+process.stdout.write(answer.result.stdout);
+process.stderr.write(answer.result.stderr);
+const controls = () => JSON.parse(readFileSync(CONTROLS_PATH, "utf8"));
+if (answer.command !== null && controls().kill_parent_after === answer.command && answer.result.exit_code === 0) {
+  try { process.kill(process.ppid, "SIGKILL"); } catch {}
+}
+process.exit(answer.result.exit_code);
 `;
 
 const PRELOAD = String.raw`// Generated offline Cloudflare preload (see test/offline-cloudflare/index.ts).
@@ -357,11 +233,12 @@ globalThis[Symbol.for("tamdoma.cloudflare.transport")] = {
 globalThis.fetch = offlineFetch;
 `;
 
-const renderSource = (source: string, paths: { state: string; controls: string; calls: string }): string =>
+const renderSource = (source: string, paths: { state: string; controls: string; calls: string; helper: string }): string =>
   source
     .replaceAll("__STATE_PATH__", JSON.stringify(paths.state))
     .replaceAll("__CONTROLS_PATH__", JSON.stringify(paths.controls))
-    .replaceAll("__CALLS_PATH__", JSON.stringify(paths.calls));
+    .replaceAll("__CALLS_PATH__", JSON.stringify(paths.calls))
+    .replaceAll("__HELPER_PATH__", JSON.stringify(paths.helper));
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, JSON.stringify(value, null, 2) + "\n");
@@ -396,7 +273,12 @@ export const installOfflineCloudflare = async (root: string, world: OfflineWorld
     })),
   };
 
-  const paths = { state: state_path, controls: controls_path, calls: calls_path };
+  const paths = {
+    state: state_path,
+    controls: controls_path,
+    calls: calls_path,
+    helper: join(import.meta.dir, "..", "_helpers", "wrangler-replay.ts"),
+  };
   await mkdir(bin_dir, { recursive: true });
   await writeJson(state_path, state);
   await writeJson(controls_path, controls);

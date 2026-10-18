@@ -250,7 +250,7 @@ describe("offline cloudflare seam", () => {
       '  const [stdout, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);',
       "  return { stdout, code };",
       "};",
-      'const up = await run(["versions", "upload", "--config", "' + configPath + '", "--tag", "killed-attempt"]);',
+      'const up = await run(["versions", "upload", "--config", "' + configPath + '", "--tag", "killed-attempt", "--message", "killed-attempt"]);',
       'console.log("upload", up.code, up.stdout.includes("Worker Version ID: "));',
       'const id = up.stdout.match(/Worker Version ID: ([0-9a-f-]+)/)[1];',
       'const dep = await run(["versions", "deploy", id + "@100%", "--name", "net-worker-1", "--yes"]);',
