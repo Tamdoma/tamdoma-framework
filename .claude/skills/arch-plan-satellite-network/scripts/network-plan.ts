@@ -909,11 +909,12 @@ async function planSites(
       const siteDilutors = fitted === undefined
         ? preservedDilutors(root, siteId)
         : allocateEligibleDilutors(state.drawnSitemap.pages, site.site_id, citations, config.dilutor_count_range, seed, now, fitted);
+      const effectiveTarget = (configSite as { client_target_url?: string }).client_target_url ?? clientUrl;
       const drawnLinks = allocateSiteLinks({
         sitemap: state.drawnSitemap,
         siteId: site.site_id,
         citations,
-        clientUrl,
+        clientUrl: effectiveTarget,
         clientName,
         seed,
         dilutorRange: config.dilutor_count_range,
