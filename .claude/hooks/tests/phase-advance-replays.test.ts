@@ -1369,7 +1369,7 @@ test('replay: a suspended record without a stored offer re-resolves the recordin
   expect(record.completed_at !== undefined, 'the terminal stop finalized (blocked on delivery)').toBe(true);
 }, 90000);
 
-test('replay: unreadable offer evidence keeps the record unresolved naming it', () => {
+test('replay: unreadable offer evidence keeps the record unresolved naming it even with a ledger handback', () => {
   const variants: Array<{ name: string; transcript_path?: string; build?: () => string }> = [
     { name: 'no transcript path' },
     { name: 'missing transcript file', transcript_path: path.join(TEMP_ROOT, '.temp', 'never-written.jsonl') },
@@ -1401,6 +1401,9 @@ test('replay: unreadable offer evidence keeps the record unresolved naming it', 
     if (resolved !== undefined) worker.transcript_path = resolved;
     const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic', worker,
       {}, (entry) => {
+        // A delivered handback does not rescue unreadable offer evidence:
+        // criterion 6 keeps the suspended record unresolved.
+        entry.handback = { tool_use_id: 'toolu-seeded-handback', message: 'done', at: 0 };
         entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
       });
     setHookField((s: any) => {

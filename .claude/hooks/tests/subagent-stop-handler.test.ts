@@ -604,36 +604,71 @@ test('delivery-b: unreadable fork transcript records transcript-unreadable', asy
   });
 }, { timeout: 30000 });
 
-test('delivery-pinned-error: corrupt transcript records failure and releases the pinned slot', async () => {
-  await inTempRoot(async () => {
-    ensureEffortSkill(EFFORT_SLOT);
-    ensureEffortSkill(EFFORT_WORKER);
-    const run = await seedEffortDispatch('delivery-corrupt');
-    writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
-    fs.writeFileSync(run.forkTranscript, 'null\n' + fs.readFileSync(run.forkTranscript, 'utf8'));
-    writeLiveSuccessLog(run.log, EFFORT_WORKER);
-    // The worker's handback is on the ledger, so the corrupt transcript's
-    // unreadable offer state never suspends the terminal stop.
-    recordHandback(run.sessionId, run.agentId, 'toolu_corrupt_handback', 'DONE');
+// unreadable offer evidence suspends even after a delivered handback
+{
+  const variants: Array<{
+    name: string;
+    write?: (run: EffortRun) => void;
+    path?: (run: EffortRun) => string | null;
+  }> = [
+    {
+      name: 'unparseable line',
+      write: (run) => {
+        writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+        fs.writeFileSync(run.forkTranscript, 'null\n' + fs.readFileSync(run.forkTranscript, 'utf8'));
+      }
+    },
+    {
+      name: 'missing transcript file',
+      path: (run) => run.forkTranscript + '.never-written'
+    },
+    {
+      name: 'absent transcript path',
+      path: () => null
+    },
+    {
+      name: 'foreign-attributed offer signal',
+      write: (run) => {
+        writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+        fs.appendFileSync(run.forkTranscript, JSON.stringify({
+          type: 'user', isMeta: true, agentId: 'a-foreign', sessionId: 'sess-foreign',
+          message: { role: 'user', content: '<system-reminder>\nYour final report is delivered through SubagentHandback</system-reminder>' }
+        }) + '\n');
+      }
+    }
+  ];
+  for (const variant of variants) {
+    test(`a delivered handback cannot terminalize ${variant.name}`, async () => {
+      await inTempRoot(async () => {
+        ensureEffortSkill(EFFORT_SLOT);
+        ensureEffortSkill(EFFORT_WORKER);
+        const run = await seedEffortDispatch('offer-unknown-' + variant.name);
+        if (variant.write) variant.write(run);
+        const transcriptPath = variant.path ? variant.path(run) : run.forkTranscript;
+        writeLiveSuccessLog(run.log, EFFORT_WORKER);
+        // The worker's handback is on the ledger; criterion 6 still suspends
+        // the stop while the offer evidence stays unreadable.
+        recordHandback(run.sessionId, run.agentId, 'toolu_corrupt_handback', 'DONE');
 
-    const startedAt: number = Date.now();
-    const outcome = await handleSubagentStop({
-      session_id: run.sessionId,
-      agent_id: run.agentId,
-      agent_transcript_path: run.forkTranscript,
-      last_assistant_message: 'DONE'
-    }, 100);
-    expect(outcome, 'stop outcome').toBe('completed');
-    expect(Date.now() - startedAt).toBeLessThan(3000);
-    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
-    expect(dispatch?.failure_evidence).toMatch(/context-delivery check-error/);
-    expect(dispatch?.completed_at).toBeDefined();
-    expectSlotReleased(run);
-    expect(windowOpen(run.handoff)).toBe(false);
-    expect(stepCommits()).toEqual([]);
-    expect(readState().deferred_progressions?.[run.dispatchId]).toBeUndefined();
-  });
-}, { timeout: 30000 });
+        const outcome = await handleSubagentStop({
+          session_id: run.sessionId,
+          agent_id: run.agentId,
+          ...(transcriptPath === null ? {} : { agent_transcript_path: transcriptPath }),
+          last_assistant_message: 'DONE'
+        }, 100);
+        expect(outcome, variant.name).toBe('suspended');
+        const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+        expect(dispatch?.completed_at, variant.name).toBeUndefined();
+        const conditions = dispatch?.suspended_stop?.conditions as Array<{ kind: string; detail?: string }> | undefined;
+        expect(conditions?.[0]?.kind, variant.name).toBe('offer-unknown');
+        expect(getSlotDispatches()[run.sessionId + ':' + EFFORT_SLOT], 'slot retained while suspended').toBeDefined();
+        expect(windowOpen(run.handoff), 'window stays open').toBe(true);
+        expect(stepCommits()).toEqual([]);
+        expect(readState().deferred_progressions?.[run.dispatchId]).toBeUndefined();
+      });
+    }, { timeout: 30000 });
+  }
+}
 
 test('delivery-d: delivery failure outranks the killed-run text when no log exists', async () => {
   await inTempRoot(async () => {
