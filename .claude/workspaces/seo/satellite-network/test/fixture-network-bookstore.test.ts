@@ -19,7 +19,6 @@ import { main as poolsMain } from '../../../../skills/arch-discover-providers/sc
 import { siteRegion, type SiteGeography } from '../lib/pool-paths';
 import type { SiteType } from '../lib/satellite-vocabulary';
 
-const PLUMBING_ROOT = '.claude/workspaces/seo/satellite-network/test/fixture-network';
 const BOOKSTORE_ROOT = '.claude/workspaces/seo/satellite-network/test/fixture-network-bookstore';
 const IDENTITIES_PATH = '.claude/skills/arch-define-entity/data/editorial-identities.json';
 
@@ -108,7 +107,7 @@ function drawSites(config: FixtureConfig): SiteDraw[] {
 }
 
 describe('fixture-network-bookstore', () => {
-  test('seeds a valid research pass', () => {
+  test('seeds a valid research pass', async () => {
     expect(existsSync(BOOKSTORE_ROOT)).toBe(true);
     const configPath = join(BOOKSTORE_ROOT, 'control/satellite-network-config.json');
     const observationsDir = join(BOOKSTORE_ROOT, '00-network');
@@ -131,7 +130,7 @@ describe('fixture-network-bookstore', () => {
     // real consumer's <artifactRoot>/00-network call.
     const outputDir = join(mkdtempSync(join(tmpdir(), 'bookstore-pools-')), '00-network');
     try {
-      const code = poolsMain(
+      const code = await poolsMain(
         [
           '--network-config', configPath,
           '--observations', join(observationsDir, 'pool-observations.json'),
@@ -146,40 +145,44 @@ describe('fixture-network-bookstore', () => {
     }
   });
 
+  // The draws pin against this leaf's committed bookstore config, not the
+  // plumbing fixture: that file tracks main (cf_hosting_pool landed there and
+  // changed its hash), so a fixed reference is required for a meaningful
+  // selection invariant.
   test('same seed and config select identical cells and identities', () => {
-    const draws = drawSites(configAt(PLUMBING_ROOT));
+    const draws = drawSites(configAt(BOOKSTORE_ROOT));
     expect(draws).toEqual([
       {
         site_id: 'site-1',
         site_type: 'partner_business',
-        brand_archetype: 'pragmatic',
-        temperament: 'warm',
-        persona_id: '97a2689dddba96ea',
-        identity_id: 'ed-13'
+        brand_archetype: 'family_owned',
+        temperament: 'sharp',
+        persona_id: '2e9b2d7dda056520',
+        identity_id: 'ed-03'
       },
       {
         site_id: 'site-2',
         site_type: 'review_or_comparison',
-        brand_archetype: 'luxury',
-        temperament: 'sharp',
-        persona_id: '6fa69ebac34d4b9a',
-        identity_id: 'ed-17'
+        brand_archetype: 'pragmatic',
+        temperament: 'warm',
+        persona_id: '5ec50c9ae87816e8',
+        identity_id: 'ed-04'
       },
       {
         site_id: 'site-3',
         site_type: 'info_or_blog',
-        brand_archetype: 'editorial',
-        temperament: 'warm',
-        persona_id: '1197b6c72b76d76e',
-        identity_id: 'ed-19'
+        brand_archetype: 'eco',
+        temperament: 'neutral',
+        persona_id: '1c74c62124bc332a',
+        identity_id: 'ed-17'
       },
       {
         site_id: 'site-4',
         site_type: 'local_qa',
         brand_archetype: 'master_practitioner',
-        temperament: 'neutral',
-        persona_id: '4ec8488ee2f53a1c',
-        identity_id: 'ed-07'
+        temperament: 'sharp',
+        persona_id: '849435d0f98fd2b5',
+        identity_id: 'ed-12'
       }
     ]);
   });
