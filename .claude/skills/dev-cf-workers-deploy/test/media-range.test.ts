@@ -19,6 +19,7 @@ const KIT_DIR: string = path.join(import.meta.dir, "..", "kit");
 
 const MEDIA_PATH = "/a/b/clip.mp4";
 const LONG_MEDIA_PATH = "/a/b/long.mp4";
+const LONG_LENGTH = 3 * 1024 * 1024;
 
 type MiniflareInstance = {
   ready: Promise<URL>;
@@ -39,7 +40,7 @@ const clipBytes = async (): Promise<Uint8Array> =>
 // that offset reproduces the pre-window discard path. Expected bytes come from
 // the same definition the stage step writes.
 const longBytes = (): Uint8Array => {
-  const file = new Uint8Array(3 * 1024 * 1024);
+  const file = new Uint8Array(LONG_LENGTH);
   for (let i = 0; i < file.length; i++) file[i] = i % 251;
   return file;
 };
@@ -145,13 +146,22 @@ const assertWindow = async (response: Response, status: number, range: string, f
 const fetchLong = (origin: URL, range: string): Promise<Response> =>
   fetch(new URL(LONG_MEDIA_PATH, origin), { headers: { Range: range }, signal: AbortSignal.timeout(5000) });
 
+const LATE_RANGES: [string, string, number, number][] = [
+  ["bounded", "bytes=1500000-1500999", 1500000, 1500999],
+  ["open-ended", "bytes=2000000-", 2000000, LONG_LENGTH - 1],
+  ["suffix", "bytes=-1000", LONG_LENGTH - 1000, LONG_LENGTH - 1],
+];
+
 for (const [label, origin] of allBoots) {
-  test(`${label}: ranges starting past the first source chunk stream the exact window`, async () => {
-    const file = longBytes();
-    await assertWindow(await fetchLong(origin, "bytes=1500000-1500999"), 206, `bytes 1500000-1500999/${file.length}`, file, 1500000, 1500999);
-    await assertWindow(await fetchLong(origin, "bytes=2000000-"), 206, `bytes 2000000-${file.length - 1}/${file.length}`, file, 2000000, file.length - 1);
-    await assertWindow(await fetchLong(origin, "bytes=-1000"), 206, `bytes ${file.length - 1000}-${file.length - 1}/${file.length}`, file, file.length - 1000, file.length - 1);
-  });
+  // One test per (boot, range) so a hang on one case can't mask the red or
+  // green evidence of the others — sequential awaits inside one test hid the
+  // open-ended and suffix outcomes when the bounded request failed first.
+  for (const [shape, range, start, end] of LATE_RANGES) {
+    test(`${label}: ${shape} range starting past the first source chunk streams the exact window`, async () => {
+      const file = longBytes();
+      await assertWindow(await fetchLong(origin, range), 206, `bytes ${start}-${end}/${LONG_LENGTH}`, file, start, end);
+    });
+  }
 
   test(`${label}: bounded and open ranges stream the exact window`, async () => {
     const file = await clipBytes();
