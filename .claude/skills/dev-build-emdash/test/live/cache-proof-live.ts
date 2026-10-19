@@ -60,7 +60,7 @@ const ACCOUNT_LABEL: string = "tamdoma-primary";
 const COMPATIBILITY_DATE: string = "2026-09-01";
 const INERT_MAIN: string = "src/inert.ts";
 // One project per pass: bump this after a failed run, before the single rerun.
-const PROBE_INDEX: number = 2;
+const PROBE_INDEX: number = 3;
 const LOCAL_ID: string = "emdash-src";
 const LOCAL_POLL_MS: number = 180_000;
 const BUILD_POLL_INTERVAL_MS: number = 15_000;
