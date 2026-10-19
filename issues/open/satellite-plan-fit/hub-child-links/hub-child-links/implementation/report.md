@@ -55,6 +55,22 @@ Every deterministic blocker mapped to a committed fix above. No remaining fixabl
 
 - None outstanding: C4 accepted by operator decision 2026-10-18 over the recorded run receipts above.
 
+## check.fix round 1 (review-B Fixes F1-F3)
+
+- F1 `b2a886032`: C3 test extended through repaired hub bodies + verify rerun for both kinds. Red shown against an always-flag `checkPage` break (check-fix-f1-red-1792337093552-737334.log), green restored (check-fix-f1-green-1792337098351-742457.log).
+- F2 `b58191a07`: output-root test declares `work.items` so the log unit resolves; asserts `passed`, no `unknown`. Red on the pre-fix checker (check-fix-f2-red-1792337115576-757529.log), green on HEAD (check-fix-f2-green-1792337109315-751052.log).
+- F3 `09553eefa`: batch fixture declares `batch.parent`, log names the dispatched skill, asserts Write allowed. Red without the allowance (check-fix-f3-red-1792337189597-839612.log), green on HEAD (check-fix-f3-verify-1792337192083-841769.log).
+- Post-repair `akrogon verify` green on `09553eefa` (check-cheap-1792337228399-848098.log).
+
+## check.fix round 2 (merge attempt reds M1-M2)
+
+Rejected merge verify ran on head `b7e8413ca` onto `07c25cf8a` (check-verify-1792353872965-302344.log). Two integration fixtures produced generic hub bodies with no sitemap child links, so `hub_child_link_missing` failed them — direct leaf-caused reds, not flakes.
+
+- Reproducing commands: `bun test ./.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts` (check-fix-m1-red-1792353960272-694245.log) and `bun test ./.claude/skills/arch-plan-satellite-network/test/one-client-link-e2e.test.ts` (check-fix-m2-red-1792353969953-694581.log) — both red on the rejected head.
+- M1 `639c90ef5`: chrome-copy fixture `pageBody`/`writePage` now emit a sentinel-bearing link sentence per sitemap child for `topic_hub`/`topic_cluster` pages, with a YES judgment per link. Green: check-fix-m1-green-1792354127966-840365.log.
+- M2 `227af5c11`: one-client-link e2e runner appends a per-site link sentence for each brief `children` entry on hub pages before `injectClientLink`; evidence judgments already follow body links. Green: check-fix-m2-green-1792354139593-844588.log.
+- Repaired base/head: `07c25cf8a` / `227af5c11`. Post-repair `akrogon verify` green (check-cheap-1792354173726-852701.log).
+
 ## Known limitations
 
 - Wall time per live replay run: ~30-45 minutes to reach the failure point observed.

@@ -1,0 +1,84 @@
+{
+  "site_id": "site-2",
+  "editorial_identity": {
+    "identity_id": "ed-12",
+    "site_reason": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard.",
+    "topic_focus": "Heavy-use wear patterns, cleaning and upkeep routines, and lifespan under real family conditions.",
+    "research_method": "Combines manufacturer care instructions with wear-rate studies and inspection findings.",
+    "voice": "A practical explainer that assumes real messes."
+  },
+  "section_roots": [
+    {
+      "route": "/leak-detection-services",
+      "kind": "topn_list",
+      "display_title": "Leak Detection Services"
+    },
+    {
+      "route": "/tank-water-heater-sizing",
+      "kind": "topn_list",
+      "display_title": "Tank Water Heater Sizing Guide"
+    },
+    {
+      "route": "/water-heater-installers",
+      "kind": "topn_list",
+      "display_title": "Water Heater Installers in Town"
+    },
+    {
+      "route": "/drain-specialists",
+      "kind": "topn_list",
+      "display_title": "Drain Specialists Ranked"
+    },
+    {
+      "route": "/licensed-bonded-and-insured",
+      "kind": "about",
+      "display_title": "Licensed Bonded And Insured"
+    }
+  ],
+  "label_constraints": {
+    "min_words": 1,
+    "max_words": 3,
+    "max_length": 22
+  },
+  "colliding_fields": [
+    "not_found.body",
+    "not_found.return_link",
+    "footer_line"
+  ],
+  "peer_strings": [
+    {
+      "site_id": "site-1",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-1",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-1",
+      "field": "footer_line",
+      "value": "Home, written in Tucson, AZ"
+    },
+    {
+      "site_id": "site-3",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-3",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-4",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-4",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    }
+  ]
+}

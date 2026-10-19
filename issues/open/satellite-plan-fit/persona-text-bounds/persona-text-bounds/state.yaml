@@ -1,9 +1,31 @@
 slug: persona-text-bounds
-phase: plan.synthesis
-created: '2026-10-18'
+phase: merged
+created: 2026-10-18
 repo: framework
-debate: 'no'
+debate: "no"
 blocked-by:
   - satellite-no-inert-form
 sources:
-  - 'Tamdoma/tamdoma-framework#281'
+  - "Tamdoma/tamdoma-framework#281"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tMF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18R
+  B: wA:p18S
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T17:34:04.106Z
+frozen:
+  .claude/skills/arch-define-entity/test/generate-persona.test.ts: 18038add1e845a5d871bfaba11d40b349990f527
+  .claude/skills/dev-render-satellite/test/persona-bounds.test.ts: 49c4e6645eb92b9429f55bebbb1c4496913dd2fa
+frozen_cited: []

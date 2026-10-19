@@ -1,0 +1,34 @@
+slug: launch-recovery
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - fresh-bringup
+sources:
+  - "Tamdoma/tamdoma-framework#235"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tMB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18G
+  B: wA:p18H
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T22:19:46.481Z
+frozen:
+  .claude/skills/dev-build-emdash/test/launch-recovery.test.ts: bded03866678391004c114f1fd0f74e6d4c71a22
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: fc8d9e179c57505d94fcb6a33d8846f7b8abb322
+  .claude/skills/dev-build-emdash/test/live/launch-recovery-live.ts: bfdbfe586812f6410defc8e34ad744b59b26de53
+  .claude/skills/dev-build-emdash/test/placeholder-worker.test.ts: 2f66d5e08530f06586c0e57211a4f8513ba00733
+  .claude/skills/dev-build-emdash/test/route-cli.test.ts: ebebac988964a91c14182ba7c057da42ae4584f1
+frozen_cited: []

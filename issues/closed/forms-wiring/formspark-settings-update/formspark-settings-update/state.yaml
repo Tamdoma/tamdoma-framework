@@ -1,0 +1,29 @@
+slug: formspark-settings-update
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#238"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tM1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p17W
+  B: wA:p17X
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T11:51:33.602Z
+frozen:
+  integrations/tests/formspark-update.test.ts: 93eb9df898fc43235392fe5296bc55d16f0ee96d
+frozen_cited: []

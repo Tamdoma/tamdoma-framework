@@ -1,0 +1,34 @@
+slug: fresh-bringup
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - d1-location
+sources:
+  - "Tamdoma/tamdoma-framework#236"
+  - "Tamdoma/tamdoma-framework#237"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tMA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18E
+  B: wA:p18F
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T15:07:15.773Z
+frozen:
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: 2306ce62633c1836a8a43f27045a2fc099d180af
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 79f25469ce441803b4fd53cd3839fbf095b393af
+frozen_cited:
+  - ".claude/skills/dev-build-emdash/test/launch-sequence.test.ts new tests for criteria 2 and 4 (fresh-bringup plan.synthesis, Tamdoma/tamdoma-framework#237): post-import liveness ordering, login-redirect halt, gate-proof ordering; fetch/deps stubs extended to record redirect mode and liveness routes"
+  - ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts new tests for criteria 1, 3 and 4 (fresh-bringup plan.synthesis, Tamdoma/tamdoma-framework#236): Builds provisioning on empty builds block, setup-readiness redirect manual, checkLiveness redirect manual"

@@ -1,0 +1,79 @@
+{
+  "site_id": "site-1",
+  "editorial_identity": {
+    "identity_id": "ed-17",
+    "site_reason": "This site exists to explain how homes age and which systems demand attention at each stage.",
+    "topic_focus": "Age-based maintenance maps, aging-system warning signs, and planning ahead for replacements.",
+    "research_method": "Builds timelines from expected service-life data and inspection findings across housing stock.",
+    "voice": "A long-view explainer that plans past the next fix."
+  },
+  "section_roots": [
+    {
+      "route": "/water-heater-services",
+      "kind": "service",
+      "display_title": "Water Heater Services"
+    },
+    {
+      "route": "/appliance-installation",
+      "kind": "service",
+      "display_title": "Appliance Installation"
+    },
+    {
+      "route": "/plumbing-installation-services",
+      "kind": "service",
+      "display_title": "Plumbing Installation Services"
+    },
+    {
+      "route": "/awards-and-recognition",
+      "kind": "about",
+      "display_title": "Awards And Recognition"
+    }
+  ],
+  "label_constraints": {
+    "min_words": 1,
+    "max_words": 3,
+    "max_length": 22
+  },
+  "colliding_fields": [
+    "not_found.body",
+    "not_found.return_link",
+    "footer_line"
+  ],
+  "peer_strings": [
+    {
+      "site_id": "site-2",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-2",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-2",
+      "field": "footer_line",
+      "value": "Home, written in Tucson, AZ"
+    },
+    {
+      "site_id": "site-3",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-3",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-4",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-4",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    }
+  ]
+}

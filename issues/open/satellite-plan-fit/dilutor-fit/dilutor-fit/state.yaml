@@ -1,8 +1,33 @@
 slug: dilutor-fit
-phase: plan.synthesis
-created: '2026-10-17'
+phase: merged
+created: 2026-10-17
 repo: framework
-debate: 'no'
-blocked-by: [page-draw-preview, replay-cases]
+debate: "no"
+blocked-by:
+  - page-draw-preview
+  - replay-cases
 sources:
-  - 'Tamdoma/tamdoma-framework#292'
+  - "Tamdoma/tamdoma-framework#292"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tMD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18M
+  B: wA:p18N
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T18:58:25.067Z
+frozen:
+  .claude/skills/arch-discover-providers/test/dilutor-fit.test.ts: 5af7667493161b30c097349ee3f76a6a7a9a2cef
+  .claude/skills/arch-plan-satellite-network/test/dilutor-fit.test.ts: 99412a24c269ccec8ed7c7845c43255e1d837eb8
+  .claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts: 8073d614efd52e2400aad18733e9771ab769a026
+frozen_cited: []

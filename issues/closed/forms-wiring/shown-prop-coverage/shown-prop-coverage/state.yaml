@@ -1,0 +1,35 @@
+slug: shown-prop-coverage
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#248"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tK0
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p17T
+  B: wA:p17V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T11:54:54.973Z
+frozen:
+  .claude/skills/design-create-compositions/kit/fixtures/composition-rules/shown-unbound-negative.json: 57ca938d1aa257f27f8bc5d6f54b4565433dfd59
+  .claude/skills/design-create-compositions/scripts/verify-composition-rules-fixtures.js: c06cd2baf1d0879807d9a559bae80d645a5d4a16
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-blank-literal/fixture.json: ed0e04c4c708563c0a63991981286a70ccfb1e29
+  .claude/skills/dev-build-astro/test/section-required-fields/fail-custom-shown-unbound/fixture.json: 204ec42b907a02bd401ae1d7fff94cf93fa03d5e
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-literal/fixture.json: 6c0446362aefdc2d62d8de0b009349f6c2f66682
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-custom-shown-ref-blocks/fixture.json: 4873f3e195e673591fda902b64eea0f309e137f0
+  .claude/skills/dev-build-astro/test/section-required-fields/pass-template-shown-ref-entry/fixture.json: 5bf7ed11c492611e125b0673a25fd362692efe49
+frozen_cited: []

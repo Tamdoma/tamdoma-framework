@@ -1,0 +1,94 @@
+{
+  "site_id": "site-4",
+  "editorial_identity": {
+    "identity_id": "ed-19",
+    "site_reason": "This site exists to explain what a fair price looks like before a real quote is on the table.",
+    "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a bid and an estimate.",
+    "research_method": "Surveys published rate guides and cost databases, then explains the spread.",
+    "voice": "An unhurried explainer that makes pricing legible."
+  },
+  "section_roots": [
+    {
+      "route": "/water-heaters",
+      "kind": "topic_cluster",
+      "display_title": "Water Heaters"
+    },
+    {
+      "route": "/kitchen-plumbing",
+      "kind": "topic_cluster",
+      "display_title": "Kitchen Plumbing"
+    },
+    {
+      "route": "/maintenance-and-prevention",
+      "kind": "topic_cluster",
+      "display_title": "Maintenance and Prevention"
+    },
+    {
+      "route": "/corrales",
+      "kind": "geo_cluster",
+      "display_title": "Corrales"
+    },
+    {
+      "route": "/bosque-farms",
+      "kind": "geo_cluster",
+      "display_title": "Bosque Farms"
+    },
+    {
+      "route": "/torrance-county",
+      "kind": "geo_cluster",
+      "display_title": "Torrance County"
+    },
+    {
+      "route": "/licenses-certifications-and-insurance",
+      "kind": "about",
+      "display_title": "Licenses Certifications And Insurance"
+    }
+  ],
+  "label_constraints": {
+    "min_words": 1,
+    "max_words": 3,
+    "max_length": 22
+  },
+  "colliding_fields": [
+    "not_found.body",
+    "not_found.return_link",
+    "footer_line"
+  ],
+  "peer_strings": [
+    {
+      "site_id": "site-1",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-1",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-2",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-2",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-3",
+      "field": "not_found.body",
+      "value": "That page is not here. The home page lists everything we have written."
+    },
+    {
+      "site_id": "site-3",
+      "field": "not_found.return_link",
+      "value": "Back to the home page"
+    },
+    {
+      "site_id": "site-3",
+      "field": "footer_line",
+      "value": "Home, written in Albuquerque, NM"
+    }
+  ]
+}

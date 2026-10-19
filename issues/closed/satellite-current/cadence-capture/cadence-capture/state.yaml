@@ -1,0 +1,28 @@
+slug: cadence-capture
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tKQ
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p178
+  B: wA:p179
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T15:27:09.854Z
+frozen:
+  .claude/workflow/scripts/run-satellite-cadence-capture.test.ts: bf8fd53d65ce4b4a12ff4edd84f452e1826df8aa
+frozen_cited: []

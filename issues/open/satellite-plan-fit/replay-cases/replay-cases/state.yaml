@@ -1,33 +1,28 @@
 slug: replay-cases
-phase: check.review
+phase: merged
 created: 2026-10-17
 repo: framework
 debate: "no"
 blocked-by: []
 sources: []
-busy_since:
-  A: 2026-10-18T15:22:48.550Z
-  B: 2026-10-18T15:22:53.025Z
+busy_since: {}
 busy_notified: {}
 attempts:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: wA:tKV
-worktree: /home/ivan/.akrogon/worktrees/framework/replay-cases
 env_names: []
 env_generation: 2
 pane:
   A: wA:p17G
   B: wA:p17H
-prompted:
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-replay-cases--/2026-10-18T09-38-23-342Z_01a14e60-67ee-7761-92d2-cddb568b1535.jsonl
-prompted_at:
-  A: 2026-10-18T15:22:48.550Z
-  B: 2026-10-18T15:22:53.025Z
+prompted: {}
+prompted_at: {}
 delivery_error: {}
+merge_stamp: 2026-10-18T16:18:01.032Z
 frozen:
   .claude/hooks/tests/satellite-live-replay-cases.test.ts: ad5828f6cb860968dca307ec390eec754a5a4752
 frozen_cited: []

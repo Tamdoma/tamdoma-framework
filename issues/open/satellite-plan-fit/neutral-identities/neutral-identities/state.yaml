@@ -1,8 +1,30 @@
 slug: neutral-identities
-phase: plan.synthesis
-created: '2026-10-17'
+phase: merged
+created: 2026-10-17
 repo: framework
-debate: 'no'
-blocked-by: [replay-cases]
+debate: "no"
+blocked-by:
+  - replay-cases
 sources:
-  - 'Tamdoma/tamdoma-framework#284'
+  - "Tamdoma/tamdoma-framework#284"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tME
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18P
+  B: wA:p18Q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T02:11:08.127Z
+frozen:
+  .claude/workspaces/seo/satellite-network/test/fixture-network-bookstore.test.ts: 6484ae03c325a545632c2c6f5c104ccb2eed6caa
+frozen_cited: []

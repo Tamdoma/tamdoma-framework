@@ -1,0 +1,36 @@
+slug: cadence-ideation
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - cadence-inputs
+  - cadence-capture
+sources:
+  - "Tamdoma/tamdoma-framework#188"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tMC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18J
+  B: wA:p18K
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-18T22:05:12.506Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/appended-page-records-e2e.test.ts: 9a0030dd718370202da65e884a61e574f03c47b8
+  .claude/skills/write-satellite-publish-cadence/test/proposal-boundary.test.ts: bbbae85266ba6a6efb64fca2e81e541a510ce78d
+  .claude/skills/write-satellite-publish-cadence/test/recorded-cadence-chain.test.ts: 6cbc360f2154aa57c80b5adb02130df6dead2f49
+  .claude/workflow/scripts/fixtures/satellite-update-replay/proposals/cycle-1/drip-proposal.json: 5e8edc4ede7b41bc501db830bd5c4f9667428654
+  .claude/workflow/scripts/run-satellite-cadence-capture.test.ts: 425a5897f98f41026f11dcdcbd4c8675d03bf4e7
+  package.json: 99d2e523005f46ea487d14bb60f727cc447a598f
+frozen_cited: []
