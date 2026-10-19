@@ -556,10 +556,15 @@ async function closeSession(runtimeDir) {
   clearInterval(session.watchdog);
   try { session.child.stdin.end(); } catch {}
   if (!session.exited) {
-    await Promise.race([
-      once(session.child, 'close').then(() => { session.exited = true; }),
-      new Promise((res) => setTimeout(res, OP_TIMEOUT_MS + SERVE_CLOSE_GRACE_MS)),
-    ]);
+    let timer;
+    try {
+      await Promise.race([
+        once(session.child, 'close').then(() => { session.exited = true; }),
+        new Promise((res) => { timer = setTimeout(res, OP_TIMEOUT_MS + SERVE_CLOSE_GRACE_MS); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
     if (!session.exited) {
       try { session.child.kill('SIGKILL'); } catch {}
       try { await once(session.child, 'close'); } catch {}
