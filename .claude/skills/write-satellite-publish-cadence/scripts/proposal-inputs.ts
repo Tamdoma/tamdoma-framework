@@ -4,10 +4,12 @@
 // (proposal-context.ts) import these so one module owns every rule.
 
 import { existsSync, readFileSync } from "fs";
+import { resolve } from "path";
 import { fileURLToPath } from "url";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
+import { repoRoot } from "../../../hooks/infrastructure/paths";
 import type { UpdateCycle } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 
 export type TriggerReason = "scheduled_quarterly" | "persona_content_changed" | "force_flag" | "manual_invocation";
@@ -25,6 +27,7 @@ export type DripCadenceConfig = {
   readonly outbound_authority_count_per_quarter: CountRange;
   readonly dilutor_refresh_quarter_days: number;
   readonly banned_outbound_domains?: readonly string[];
+  readonly banned_outbound_domains_path?: string;
 };
 
 export type NetworkConfig = {
@@ -226,10 +229,31 @@ export const resolveRunTrigger = (reasons: ReadonlySet<TriggerReason>): TriggerR
   return "manual_invocation";
 };
 
-// The ban policy is the control config's inline list; siblings come from the
-// ledger's site domains.
-export const bannedOutboundDomains = (domains: readonly string[] | undefined): readonly string[] => {
-  assert(Array.isArray(domains), "MISSING_INPUT", "drip_cadence.banned_outbound_domains");
+// The ban policy source is the drip_cadence block's inline list or the legacy
+// banned_outbound_domains_path file (relative to the repo root); siblings come
+// from the ledger's site domains.
+export const bannedOutboundDomains = (drip: DripCadenceConfig): readonly string[] => {
+  const inline = drip.banned_outbound_domains;
+  const legacyPath = drip.banned_outbound_domains_path;
+  assert(!(inline !== undefined && legacyPath !== undefined), "INVALID_INPUT", "drip_cadence.banned_outbound_domains and drip_cadence.banned_outbound_domains_path are mutually exclusive");
+  let domains: readonly string[];
+  if (legacyPath !== undefined) {
+    const resolved = resolve(repoRoot(), legacyPath);
+    assert(existsSync(resolved), "MISSING_INPUT", resolved);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(resolved, "utf8")) as unknown;
+    } catch (error) {
+      throw new DripCadenceError("INVALID_INPUT", `${resolved}: ${(error as Error).message}`);
+    }
+    assert(parsed !== null && typeof parsed === "object", "INVALID_INPUT", resolved);
+    const entries = (parsed as { readonly domains?: unknown }).domains;
+    assert(Array.isArray(entries) && entries.every((domain) => typeof domain === "string"), "INVALID_INPUT", resolved);
+    domains = entries as readonly string[];
+  } else {
+    assert(inline !== undefined, "MISSING_INPUT", "drip_cadence.banned_outbound_domains or drip_cadence.banned_outbound_domains_path");
+    domains = inline;
+  }
   return [...new Set(domains.map((domain) => domain.toLowerCase()))];
 };
 

@@ -49,6 +49,8 @@ Foundation schema versions are migration boundaries. Current versions:
 
 Downstream leaves must treat each schema version as a migration boundary: changes that reshape field names, enums, path semantics, or required fields require an explicit version bump and a migration note in the owning issue.
 
+At `_schema_version` 0.6.0 the config schema still accepts the four deprecated pre-dda95eaaa `drip_cadence` keys (`banned_outbound_domains_path`, `site_domain_list_path`, `page_inventory_path_pattern`, `page_inventory_freshness_threshold_days`), of which only `banned_outbound_domains_path` is still read.
+
 ## Runtime Roots
 
 The framework uses two separate runtime roots:

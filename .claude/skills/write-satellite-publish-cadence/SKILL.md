@@ -80,4 +80,4 @@ Satellite-network sites are never linked to each other. Internal linking means w
 
 ## Validation
 
-Preflight refuses an open update cycle, a missing `config_hash` or `ledger_updated_at`, a missing ledger, persona, sitemap, weave manifest, page file, or `drip_cadence.banned_outbound_domains` array, and a network id disagreement. Post-suggest self-checks the assembled proposal against `data/drip-proposal.schema.json` and the class invariants before the atomic write.
+Preflight refuses an open update cycle, a missing `config_hash` or `ledger_updated_at`, a missing ledger, persona, sitemap, weave manifest or page file, and a network id disagreement. Use the proposal context's resolved `banned_domains`, including `[]`, and stop with its code if it refuses the configured ban source. Post-suggest self-checks the assembled proposal against `data/drip-proposal.schema.json` and the class invariants before the atomic write.

@@ -9,7 +9,8 @@
 import { createHash } from "crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { dirname, join, resolve } from "path";
+import { fileURLToPath } from "url";
 import { spawnSync } from "bun";
 import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
@@ -632,5 +633,97 @@ for (let index = 0; index < t12BPaths.length; index += 1) {
   assert(hashFile(t12BPaths[index]) === t12BHashes[index], `network B file unchanged: ${t12BPaths[index]}`);
 }
 rmSync(t12Entry.sandbox, { recursive: true, force: true });
+
+// --- legacy ban-source compat (brief criteria 3-6) -------------------------
+// A pre-dda95eaaa drip_cadence: a path-sourced ban list plus the retired keys
+// pointing at missing files. Only banned_outbound_domains_path is still read.
+const engineScriptPath = fileURLToPath(new URL("../scripts/run-drip-cadence.ts", import.meta.url));
+const proposalContextScriptPath = fileURLToPath(new URL("../scripts/proposal-context.ts", import.meta.url));
+const legacyCadence = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  quarter_length_days: 90,
+  new_article_count_per_quarter: [4, 8],
+  refresh_cap_per_page_days: 30,
+  internal_link_count_per_quarter: [10, 30],
+  internal_link_recency_window_days: 180,
+  outbound_authority_count_per_quarter: [4, 10],
+  dilutor_refresh_quarter_days: 90,
+  page_inventory_freshness_threshold_days: 30,
+  approved_authority_pool_path: "legacy-missing/approved-authority-pool.json",
+  approved_dilutor_pool_path: "legacy-missing/approved-dilutor-pool.json",
+  banned_outbound_domains_path: "legacy/banned-domains.json",
+  site_domain_list_path: "legacy-missing/site-domains.json",
+  page_inventory_path_pattern: "legacy-missing/<site_id>/page-inventory.json",
+  ...overrides
+});
+const spawnEngineAt = (cwd: string, args: readonly string[]): { readonly exitCode: number; readonly output: string } => {
+  const result = spawnSync(["bun", engineScriptPath, "--network-id", networkId, ...args], { cwd, stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+  return { exitCode: result.exitCode ?? 1, output: `${result.stdout.toString()}\n${result.stderr.toString()}` };
+};
+// regenerate() wipes fixtureRoot, so the domains file lands after each
+// regenerate() that precedes a leg reading it.
+const legacyDomainsPath = join(fixtureRoot, "legacy", "banned-domains.json");
+const writeLegacyDomains = (): void => {
+  mkdirSync(dirname(legacyDomainsPath), { recursive: true });
+  writeFileSync(legacyDomainsPath, JSON.stringify({ domains: ["banned.example"] }));
+};
+
+// C3 legacy arm: the context publishes the path-sourced domain and the engine
+// rejects a proposal targeting it with BANNED_DOMAIN_TARGET. The inline arm is
+// the existing fixture refusal plus run-real-inputs C3.
+regenerate();
+writeLegacyDomains();
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence() }));
+const legacyContext = JSON.parse(run([proposalContextScriptPath, "--network-id", networkId])) as { banned_domains: readonly string[] };
+assert(legacyContext.banned_domains.includes("banned.example"), "proposal context must publish the legacy path domains, got: " + JSON.stringify(legacyContext.banned_domains));
+mutateSite("site-1", (site) => ({
+  ...site,
+  outbound_authority_links: [{ idea_id: "legacy-authority-banned", source_page_id: "home", target_url: "https://banned.example/resource", anchor_text_options: ["banned target"], authority_rationale: "Fixture violation.", source_url: "https://banned.example/resource" }]
+}));
+runExpectFailure(engineArgs(), "BANNED_DOMAIN_TARGET");
+
+// C4: the relative path resolves against the fixture repo root even when the
+// engine runs from a different cwd; an absolute path is used as given.
+regenerate();
+writeLegacyDomains();
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence() }));
+const foreignCwd = mkdtempSync(join(tmpdir(), "drip-foreign-cwd-"));
+const foreignRun = spawnEngineAt(foreignCwd, ["--dry-run"]);
+assert(foreignRun.exitCode === 0, `legacy relative path must resolve against the repo root under a foreign cwd\n${foreignRun.output}`);
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: legacyDomainsPath }) }));
+const absoluteRun = spawnEngineAt(foreignCwd, ["--dry-run"]);
+assert(absoluteRun.exitCode === 0, `legacy absolute path must be used as given\n${absoluteRun.output}`);
+
+// C5 cadence arms: dual source, neither source, a missing file and a malformed
+// file each refuse before any cadence write naming the cause; a legacy
+// {"domains": []} file is an accepted empty policy.
+regenerate();
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains: ["other.example"] }) }));
+const dualOutput = runExpectFailure(engineArgs(["--dry-run"]), "banned_outbound_domains");
+assert(dualOutput.includes("banned_outbound_domains_path"), "dual-source refusal must name both keys");
+regenerate();
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: undefined }) }));
+const neitherOutput = runExpectFailure(engineArgs(["--dry-run"]), "MISSING_INPUT");
+assert(neitherOutput.includes("banned_outbound_domains"), "no-source refusal must name the ban keys");
+regenerate();
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: "legacy/missing-domains.json" }) }));
+const missingFileOutput = runExpectFailure(engineArgs(["--dry-run"]), "MISSING_INPUT");
+assert(missingFileOutput.includes("missing-domains.json"), "missing legacy file must be refused by path");
+regenerate();
+mkdirSync(join(fixtureRoot, "legacy"), { recursive: true });
+writeFileSync(join(fixtureRoot, "legacy", "malformed-domains.json"), JSON.stringify({ entries: ["banned.example"] }));
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: "legacy/malformed-domains.json" }) }));
+const malformedFileOutput = runExpectFailure(engineArgs(["--dry-run"]), "malformed-domains.json");
+assert(malformedFileOutput.includes("INVALID_INPUT"), "malformed legacy file must be refused INVALID_INPUT");
+regenerate();
+mkdirSync(join(fixtureRoot, "legacy"), { recursive: true });
+writeFileSync(join(fixtureRoot, "legacy", "empty-domains.json"), JSON.stringify({ domains: [] }));
+patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: "legacy/empty-domains.json" }) }));
+const emptyPolicySites = (JSON.parse(runEngine(["--dry-run"])) as { readonly sites: readonly unknown[] }).sites;
+assert(emptyPolicySites.length === 5, "a legacy empty domains file must be an accepted empty policy");
+
+// C6: the retired site-domain-list and page-inventory keys point at missing
+// files in every legacy leg above and cadence still runs; the acceptance run
+// is the foreign-cwd and empty-policy runs. Restore the canonical config.
+regenerate();
 
 console.log("drip fixture smoke: ok");

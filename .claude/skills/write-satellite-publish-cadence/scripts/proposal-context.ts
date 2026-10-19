@@ -56,7 +56,7 @@ const main = (): void => {
     ledger_updated_at: ledger.updated_at,
     dilutor_count_range: config.dilutor_count_range,
     drip_cadence: cadence,
-    banned_domains: bannedOutboundDomains(cadence.banned_outbound_domains),
+    banned_domains: bannedOutboundDomains(cadence),
     sibling_domains: ledgerSiblingDomains(ledger),
     citations: readCitations(resolve(networkArtifactRoot(networkId), "00-network", "citations.json")),
     sites: ledger.sites.map((site) => ({
