@@ -50,6 +50,8 @@ const runWorker = (handoff: string, env: Record<string, string>) =>
       ...process.env,
       LEDGER_ACCOUNT_ID: ACCOUNT_ID,
       LEDGER_API_TOKEN: 'dummy-token',
+      TAMDOMA_LEDGER_CF_ACCOUNT_ID: 'ledger-account-1',
+      TAMDOMA_LEDGER_D1_TOKEN: 'ledger-token-1',
       ...env
     }
   });

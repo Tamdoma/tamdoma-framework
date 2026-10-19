@@ -172,6 +172,7 @@ function readLedger(): FixtureLedger {
 
 async function haltMessage(configPath: string, extra?: { handoffNetworkId?: string }, deps?: InitDeps): Promise<string> {
   try {
+    const deps = await freshDeps();
     await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW, handoffNetworkId: extra?.handoffNetworkId }, deps);
   } catch (error) {
     return (error as Error).message;
@@ -204,7 +205,8 @@ test('invalid config halts SATELLITE_CONFIG_INVALID naming the field', async () 
 test('fresh init creates a 0.4.0 ledger, seeds and one network-init entry', async () => {
   resetRoots();
   const configPath = writeConfig(defaultConfig);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deps = await freshDeps();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
 
   const writtenConfig = JSON.parse(readFileSync(defaultConfigPath), 'utf8') as SatelliteNetworkConfig;
   const writtenConfigHash = sha256(stableJsonForHash(writtenConfig as never));
@@ -238,7 +240,8 @@ test('a domain override becomes the planned name', async () => {
     }]
   });
   const configPath = writeConfig(config);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deps = await freshDeps();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   const site1 = readLedger().sites.find((site) => site.site_id === 'site-1');
   expect(site1?.domain?.mode === 'existing' && site1?.domain?.name === 'override-domain.example' && site1?.domain?.status === 'planned', 'the override domain should win the planned record').toBe(true);
 });
@@ -256,11 +259,12 @@ test('a deferred site halts PLANNED_DOMAIN_UNBUILDABLE naming the site', async (
 test('a rerun on the same config writes nothing', async () => {
   resetRoots();
   const configPath = writeConfig(defaultConfig);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deps = await freshDeps();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   const ledgerBytes = readFileSync(ledgerPath);
   const seedsBytes = readFileSync(seedsPath);
   rmSync(seedsPath);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }, deps);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'a same-config rerun must not rewrite the ledger').toBe(true);
   expect(readLedger().phase_log.length === 1, 'a same-config rerun must not append a ledger entry').toBe(true);
   expect(existsSync(seedsPath), 'a same-config rerun must not rewrite persona-seeds.json').toBe(false);
@@ -269,7 +273,8 @@ test('a rerun on the same config writes nothing', async () => {
 test('a rerun with a different config halts naming both hashes and writes nothing', async () => {
   resetRoots();
   const configPath = writeConfig(defaultConfig);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deps = await freshDeps();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   const ledgerBytes = readFileSync(ledgerPath);
   const recordedHash = sha256(stableJsonForHash(JSON.parse(readFileSync(configPath), 'utf8') as never));
   const changed = testConfig({ sites: [schemaSite('site-1', { mode: 'new', preferred_name: 'changed.example' })] });
@@ -301,7 +306,8 @@ test('an all-terminal ledger with an open cycle is a matching-hash no-op', async
   resetRoots();
   writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')], [openCycle(['site-1'])]);
   const ledgerBytes = readFileSync(ledgerPath);
-  await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN });
+  const deps = await freshDeps();
+  await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN }, deps);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'an open cycle should turn the rerun into a no-op').toBe(true);
 });
 
@@ -309,7 +315,8 @@ test('a partly unfinished ledger with no cycle is a matching-hash no-op', async 
   resetRoots();
   writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'deploying')]);
   const ledgerBytes = readFileSync(ledgerPath);
-  await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN });
+  const deps = await freshDeps();
+  await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN }, deps);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'an unfinished first build stays a no-op').toBe(true);
 });
 
@@ -317,7 +324,8 @@ test('a matching-hash rerun on a finished 0.3.0 ledger is a silent no-op', async
   resetRoots();
   writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'handed_off')], undefined, '0.3.0');
   const ledgerBytes = readFileSync(ledgerPath);
-  const result = await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN });
+  const deps = await freshDeps();
+  const result = await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN }, deps);
   expect(result === ledgerPath, 'a matching-hash 0.3.0 rerun should return the ledger path, got: ' + result).toBe(true);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'a 0.3.0 rerun must not rewrite the ledger').toBe(true);
   expect(existsSync(seedsPath), 'a 0.3.0 rerun must not write persona-seeds.json').toBe(false);
@@ -328,7 +336,8 @@ test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => 
   const wrongRoot = join(project.root, 'other-control-root');
   let message = '';
   try {
-    await runInit({ config: writeConfig(defaultConfig), controlRoot: wrongRoot, artifactRoot, now: NOW });
+    const deps = await freshDeps();
+    await runInit({ config: writeConfig(defaultConfig), controlRoot: wrongRoot, artifactRoot, now: NOW }, deps);
   } catch (error) {
     message = (error as Error).message;
   }
@@ -340,14 +349,15 @@ test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => 
 test('seeds without a ledger self-heal: rerun creates the ledger and the next run writes nothing', async () => {
   resetRoots();
   const configPath = writeConfig(defaultConfig);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deps = await freshDeps();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   rmSync(ledgerPath); // the crash window: seeds written, ledger never created
   expect(existsSync(seedsPath) && !existsSync(ledgerPath), 'the crash state is seeds without a ledger').toBe(true);
   const seedsBytes = readFileSync(seedsPath);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }, deps);
   expect(existsSync(ledgerPath), 'the rerun should create the missing ledger').toBe(true);
   const ledgerBytes = readFileSync(ledgerPath);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN }, deps);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the third run must not rewrite the ledger').toBe(true);
   expect(readFileSync(seedsPath).equals(seedsBytes), 'the third run must not rewrite persona-seeds.json').toBe(true);
 });
@@ -586,7 +596,8 @@ test('an existing ledger prints the sharing diagnostic on stderr and writes noth
   const ledgerBytes = readFileSync(ledgerPath);
   const configBytes = readFileSync(configPath);
 
-  const result = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const deps = await freshDeps();
+  const result = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   expect(result === ledgerPath, 'the existing-ledger run should return the ledger path').toBe(true);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the existing-ledger run must not rewrite the ledger').toBe(true);
   expect(readFileSync(configPath).equals(configBytes), 'the existing-ledger run must not rewrite the config').toBe(true);
@@ -703,7 +714,8 @@ test('missing ledger env halts by name with nothing written (c4)', async () => {
   delete process.env.TAMDOMA_LEDGER_D1_TOKEN;
   let message = '';
   try {
-    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    const deps = await freshDeps();
+    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
   } catch (error) {
     message = (error as Error).message;
   } finally {

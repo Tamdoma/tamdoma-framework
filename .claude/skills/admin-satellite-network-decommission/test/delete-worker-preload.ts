@@ -44,6 +44,9 @@ const nextQuery500 = { remaining: process.env.NEXT_QUERY_500 === '1' ? 1 : 0 };
 
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (url.includes('/d1/database?') || url.includes('/d1/database?name=')) {
+    return Response.json({ success: true, result: [{ name: 'tamdoma-hosting-ledger', uuid: 'preload-ledger-db' }] });
+  }
   if (url.includes('/d1/database/') && url.endsWith('/query')) {
     const body = JSON.parse(String(init?.body ?? '{}')) as { sql?: string; params?: unknown[] };
     if (typeof body.sql !== 'string') return Response.json({ success: false, errors: [{ code: 7500, message: 'bad query body' }] }, { status: 400 });
