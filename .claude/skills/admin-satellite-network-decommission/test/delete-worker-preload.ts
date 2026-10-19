@@ -41,6 +41,7 @@ for (const row of assignments) {
 const originalFetch = globalThis.fetch;
 const crashBeforeLog = process.env.CRASH_BEFORE_LOG === '1';
 const nextQuery500 = { remaining: process.env.NEXT_QUERY_500 === '1' ? 1 : 0 };
+const deleteFailures = { remaining: Number(process.env.CF_DELETE_TRANSIENT_FAILURES ?? 0) };
 
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -58,9 +59,10 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promis
     return Response.json({ success: true, result: [{ results: rows, success: true, meta: {} }] });
   }
   if (url.includes('/workers/scripts/')) {
-    const status = Number(process.env.CF_DELETE_STATUS ?? 200);
+    const status = deleteFailures.remaining > 0 ? 500 : Number(process.env.CF_DELETE_STATUS ?? 200);
+    deleteFailures.remaining -= 1;
     const errors = JSON.parse(process.env.CF_DELETE_ERRORS ?? '[]') as Array<{ code: number; message: string }>;
-    return Response.json({ success: status < 400, errors }, { status });
+    return Response.json({ success: status < 400, errors }, { status, headers: { 'Retry-After': '0' } });
   }
   return originalFetch(input, init);
 }) as typeof fetch;

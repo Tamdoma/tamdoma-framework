@@ -67,6 +67,20 @@ const row = (overrides?: Partial<Record<string, unknown>>): Record<string, unkno
   ...overrides
 });
 
+test('worker delete recovers after two transient Cloudflare 5xx responses', () => {
+  const dir = scratch();
+  const { handoff, log } = writeHandoff(dir, {
+    mode: 'delete-worker',
+    site_id: 'site-1',
+    worker_name: 'net-2026-q2-site-1',
+    cf_account_id_env: 'LEDGER_ACCOUNT_ID',
+    cf_api_token_env: 'LEDGER_API_TOKEN'
+  });
+  const result = runWorker(handoff, { CF_DELETE_TRANSIENT_FAILURES: '2' });
+  expect(result.status).toBe(0);
+  expect(existsSync(log)).toBe(true);
+});
+
 test('a confirmed delete releases the row and a rerun with already_absent recovers', async () => {
   const dir = scratch();
   const { handoff, log } = writeHandoff(dir, {
