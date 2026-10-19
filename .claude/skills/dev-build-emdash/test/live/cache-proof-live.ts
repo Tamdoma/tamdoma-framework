@@ -1464,7 +1464,7 @@ const main = async (): Promise<number> => {
   const handoffsDir: string = path.join(scratchRoot, "handoffs");
   await mkdir(evidenceDir, { recursive: true });
 
-  const report: ReportShape & { p1?: P1Row[]; p2?: P2Row[]; verdicts?: Record<string, Verdict>; criteria?: JsonRecord } = {
+  const report: ReportShape & { p1?: P1Row[]; p2?: P2Row[]; measurements?: Measurement[]; verdicts?: Record<string, Verdict>; criteria?: JsonRecord } = {
     worker_name: worker,
     started_at: new Date().toISOString(),
     finished_at: null,
