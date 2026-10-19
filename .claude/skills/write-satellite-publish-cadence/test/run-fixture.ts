@@ -718,8 +718,8 @@ regenerate();
 mkdirSync(join(fixtureRoot, "legacy"), { recursive: true });
 writeFileSync(join(fixtureRoot, "legacy", "empty-domains.json"), JSON.stringify({ domains: [] }));
 patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: "legacy/empty-domains.json" }) }));
-const emptyPolicyRun = runEngine(["--dry-run"]);
-assert(emptyPolicyRun.includes("sites_processed=5"), "a legacy empty domains file must be an accepted empty policy");
+const emptyPolicySites = (JSON.parse(runEngine(["--dry-run"])) as { readonly sites: readonly unknown[] }).sites;
+assert(emptyPolicySites.length === 5, "a legacy empty domains file must be an accepted empty policy");
 
 // C6: the retired site-domain-list and page-inventory keys point at missing
 // files in every legacy leg above and cadence still runs; the acceptance run
