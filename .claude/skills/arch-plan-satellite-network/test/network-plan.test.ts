@@ -46,6 +46,7 @@ interface TestSite {
   domain: SiteDomainConfig;
   business_name_override?: string;
   entity_intake?: Record<string, unknown>;
+  client_target_url?: string;
 }
 
 function testSite(siteId: string, siteType: string, city: string): TestSite {
@@ -505,6 +506,8 @@ interface SchemaAuthor {
   '@type'?: string;
   name?: string;
   jobTitle?: string;
+  url?: string;
+  sameAs?: string;
 }
 
 function questionDetailAuthors(siteId: string): SchemaAuthor[] {
@@ -558,6 +561,97 @@ test('no expert fields leaves every question_detail author an Organization witho
     expect('jobTitle' in author, 'Organization authors carry no jobTitle key').toBe(false);
   }
 });
+
+// site-client-target leaf: an optional per-site client_target_url on the
+// primary_site origin routes that site's link plan; identity stays on
+// primary_site.
+const LOCATION_URLS = [
+  'https://www.lakefrontcomfort.example/locations/des-plaines-il/',
+  'https://www.lakefrontcomfort.example/locations/milford-oh/',
+  'https://www.lakefrontcomfort.example/locations/new-baltimore-mi/',
+  'https://www.lakefrontcomfort.example/locations/oak-lawn-il/',
+  'https://www.lakefrontcomfort.example/locations/columbus-westerville-oh/'
+];
+
+function siteWithTarget(siteId: string, siteType: string, city: string, target?: string): TestSite {
+  const site = testSite(siteId, siteType, city);
+  if (target !== undefined) site.client_target_url = target;
+  return site;
+}
+
+interface LinkPlanPageRow {
+  slug: string;
+  client_link?: { url: string; anchor_type: string; anchor_text: string; position: string };
+}
+
+function readLinkPlan(siteId: string): { client_url: string; pages: LinkPlanPageRow[] } {
+  return JSON.parse(readFileSync(join(artifactRoot, siteId, '04-content', 'link-plan.json'), 'utf8')) as {
+    client_url: string;
+    pages: LinkPlanPageRow[];
+  };
+}
+
+function assertPlanTargets(siteIds: string[], expected: Map<string, string>): void {
+  for (const siteId of siteIds) {
+    const plan = readLinkPlan(siteId);
+    const target = expected.get(siteId) ?? '';
+    expect(plan.client_url, siteId + ' link-plan client_url must be its own target').toBe(target);
+    const links = plan.pages.flatMap((page) => page.client_link === undefined ? [] : [page.client_link]);
+    expect(links.length > 0, siteId + ' should carry at least one client link').toBe(true);
+    for (const link of links) {
+      expect(link.url, siteId + ' client link must use its own target').toBe(target);
+    }
+  }
+}
+
+test('ten-site config with five client_target_url values routes every site to its own target', async () => {
+  const types = ['partner_business', 'partner_business', 'info_or_blog', 'info_or_blog', 'review_or_comparison',
+    'partner_business', 'partner_business', 'info_or_blog', 'info_or_blog', 'local_qa'];
+  const cities = ['Chicago', 'Evanston', 'Naperville', 'Aurora', 'Springfield',
+    'Peoria', 'Rockford', 'Joliet', 'Waukegan', 'Cicero'];
+  const sites = types.map((type, index) =>
+    siteWithTarget('site-' + String(index + 1), type, cities[index], LOCATION_URLS[Math.floor(index / 2)]));
+  const config = testConfig(sites);
+  (config.package as { size: number }).size = 10;
+  (config.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const expected = new Map(sites.map((site, index) => [site.site_id, LOCATION_URLS[Math.floor(index / 2)]]));
+  assertPlanTargets(sites.map((site) => site.site_id), expected);
+}, { timeout: 120000 });
+
+test('sites omitting client_target_url fall back to primary_site and identity stays on primary_site', async () => {
+  const primary = 'https://www.lakefrontcomfort.example';
+  const target = LOCATION_URLS[0];
+  const config = testConfig([
+    siteWithTarget('site-1', 'info_or_blog', 'Chicago', target),
+    siteWithTarget('site-2', 'local_qa', 'Evanston', undefined),
+    siteWithTarget('site-3', 'info_or_blog', 'Naperville', LOCATION_URLS[1])
+  ]);
+  (config.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  assertPlanTargets(['site-1', 'site-2', 'site-3'], new Map([['site-1', target], ['site-2', primary], ['site-3', LOCATION_URLS[1]]]));
+  const authors = questionDetailAuthors('site-2');
+  expect(authors.length > 0, 'the local_qa site should emit question_detail pages').toBe(true);
+  for (const author of authors) {
+    expect(author.url, 'author url stays on primary_site').toBe(primary);
+    expect(author.sameAs, 'author sameAs stays on primary_site').toBe(primary);
+  }
+}, { timeout: 120000 });
+
+test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_MISMATCH', async () => {
+  const config = twoCityConfig;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const copied = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  (copied.sites[0] as TestSite).client_target_url = config.client.primary_site + '/locations/new/';
+  writeJson(configPath, copied);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('CONFIG_HASH_MISMATCH'), 'bound config change must halt CONFIG_HASH_MISMATCH, got: ' + error.message).toBe(true);
+  const last = lastPlanEntry();
+  expect(last.status, 'the refused replan must not append a completed entry').not.toBe('completed');
+}, { timeout: 120000 });
 
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
   const config = testConfig([

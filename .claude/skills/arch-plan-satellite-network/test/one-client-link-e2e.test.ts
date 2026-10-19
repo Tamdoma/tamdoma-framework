@@ -21,7 +21,16 @@ interface E2eReport {
   verify_verdict: string;
   audit_cli_exits: { site_id: string; exit: number }[];
   routes_checked: number;
+  client_urls: Record<string, string>;
+  negative_link_check: { site_id: string; exit: number };
 }
+
+const CLIENT_URL = 'https://sonoranflow.example';
+const EXPECTED_TARGETS: Record<string, string> = {
+  'site-1': CLIENT_URL + '/locations/rincon/',
+  'site-3': CLIENT_URL + '/locations/sabino/',
+  'site-5': CLIENT_URL + '/locations/oro-valley/',
+};
 
 test('one-client-link e2e: six-site network, mixed placements, real verify and audit', () => {
   const runRoot = realpathSync(mkdtempSync(join(tmpdir(), 'one-client-link-e2e-')));
@@ -52,6 +61,10 @@ test('one-client-link e2e: six-site network, mixed placements, real verify and a
   for (const run of report.audit_cli_exits) {
     expect(run.exit, 'check-link-payload exit for ' + run.site_id).toBe(0);
   }
+  for (const [siteId, url] of Object.entries(report.client_urls)) {
+    expect(url, siteId + ' link plan client_url').toBe(EXPECTED_TARGETS[siteId] ?? CLIENT_URL);
+  }
+  expect(report.negative_link_check.exit).not.toBe(0);
   expect(existsSync(join(runRoot, 'seo', 'satellite-network', 'one-client-link-e2e-2026-q2'))).toBe(true);
 }, 540000);
 
