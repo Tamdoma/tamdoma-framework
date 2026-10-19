@@ -1389,38 +1389,54 @@ export const checkMediaRange = async (
     }
     const fullBody = new Uint8Array(await fullResponse.arrayBuffer());
     const length = fullBody.byteLength;
-    const range = "bytes=1-";
-    const rangeResponse = await fetchImpl(url, { headers: { Range: range } });
-    const rangeBody = new Uint8Array(await rangeResponse.arrayBuffer());
-    const contentRange = rangeResponse.headers.get("content-range");
-    const expectedContentRange = `bytes 1-${length - 1}/${length}`;
-    const bytesEqual = rangeBody.length === length - 1 && rangeBody.every((byte, index) => byte === fullBody[index + 1] && byte === expected[index + 1]);
-    const result: MediaCheckResult = {
-      path: repoPath,
-      url,
-      range,
-      status: rangeResponse.status,
-      content_range: contentRange,
-      bytes: rangeBody.byteLength,
-      bytes_equal: bytesEqual,
-      length,
-      commit_sha: commitSha,
-    };
-    results.push(result);
-    if (
-      rangeResponse.status !== 206
-      || contentRange !== expectedContentRange
-      || !bytesEqual
-    ) {
-      mediaLiveHalt(`deployed media ${url} did not serve the requested window`, phase, {
+    if (fullBody.length !== expected.length || !fullBody.every((byte, index) => byte === expected[index])) {
+      mediaLiveHalt(`deployed media ${url} differs from the committed file`, phase, {
+        url,
+        bytes: fullBody.byteLength,
+        committed_bytes: expected.length,
+        commit_sha: commitSha,
+      });
+    }
+    const midStart = Math.floor(length / 2);
+    const midEnd = Math.min(length - 1, midStart + 1023);
+    const suffixLength = Math.min(1024, length);
+    const windows: Array<{ range: string; start: number; end: number }> = [
+      { range: `bytes=${midStart}-${midEnd}`, start: midStart, end: midEnd },
+      { range: `bytes=-${suffixLength}`, start: length - suffixLength, end: length - 1 },
+    ];
+    for (const { range, start, end } of windows) {
+      const rangeResponse = await fetchImpl(url, { headers: { Range: range } });
+      const rangeBody = new Uint8Array(await rangeResponse.arrayBuffer());
+      const contentRange = rangeResponse.headers.get("content-range");
+      const expectedContentRange = `bytes ${start}-${end}/${length}`;
+      const bytesEqual = rangeBody.length === end - start + 1 && rangeBody.every((byte, index) => byte === fullBody[start + index] && byte === expected[start + index]);
+      const result: MediaCheckResult = {
+        path: repoPath,
         url,
         range,
         status: rangeResponse.status,
         content_range: contentRange,
-        expected_content_range: expectedContentRange,
+        bytes: rangeBody.byteLength,
         bytes_equal: bytesEqual,
+        length,
         commit_sha: commitSha,
-      });
+      };
+      results.push(result);
+      if (
+        rangeResponse.status !== 206
+        || contentRange !== expectedContentRange
+        || !bytesEqual
+      ) {
+        mediaLiveHalt(`deployed media ${url} did not serve the requested window`, phase, {
+          url,
+          range,
+          status: rangeResponse.status,
+          content_range: contentRange,
+          expected_content_range: expectedContentRange,
+          bytes_equal: bytesEqual,
+          commit_sha: commitSha,
+        });
+      }
     }
   }
   return { status: "checked", results };
