@@ -2,8 +2,8 @@
 // D2/D3). Every route in <dist_root>/.build-origin.json's routes[] is served
 // as-is (transform: null; the probe fields are the script's own evals) and
 // captured at SITE_REVIEW_WIDTHS: <slug>-<width>.png plus a measured JSON that
-// adds storefront evidence in the screenshot visit, plus action_inventory
-// and section_surfaces measured in a second tab.
+// adds storefront evidence, action_inventory and section_surfaces in the
+// screenshot visit's scroll-0 evidence (single-visit).
 // The caller decides the browser: a live IsolatedBrowser from page-measure, or
 // null under SITE_REVIEW_CAPTURE_STUB for deterministic test captures.
 // assertSiteDistRoot is a verbatim TS port of
@@ -17,10 +17,7 @@ import { writeJsonAtomic } from "../atomic-write";
 import {
   bcOk,
   capturePage,
-  closePage,
   evalOnPage,
-  openPage,
-  setViewport,
   type IsolatedBrowser,
 } from "../page-measure.mjs";
 import { resolveStaticFile, serveStatic } from "../static-http.mjs";
@@ -161,7 +158,9 @@ const sha256Bytes = (bytes: Buffer): string =>
 // ---------------------------------------------------------------------------
 // Review-evidence evals (same style as page-measure.mjs in-page expressions:
 // each returns a JSON string parsed by evalOnPage). Action inventory and
-// section surfaces run on a second tab at the same width.
+// section surfaces run in the scroll-0 afterScreenshot evidence before the
+// consent click (single-visit), through evalOnPage so a throw halts the
+// capture exactly as the removed second visit's evals did.
 // ---------------------------------------------------------------------------
 
 // Every rendered a[href]/button with its visible label and resolved href.
@@ -594,30 +593,18 @@ const STUB_PNG = Buffer.from(
   "base64",
 );
 
-const measureRouteExtras = async (
-  browser: IsolatedBrowser,
-  url: string,
-  width: number,
-): Promise<{ action_inventory: unknown; section_surfaces: unknown }> => {
-  const target = await openPage(browser, url);
-  try {
-    await setViewport(browser, target, width);
-    const actionInventory = await evalOnPage(browser, target, EXPR_ACTION_INVENTORY);
-    const sectionSurfaces = await evalOnPage(browser, target, EXPR_SECTION_SURFACES);
-    return { action_inventory: actionInventory, section_surfaces: sectionSurfaces };
-  } finally {
-    await closePage(browser, target);
-  }
-};
-
-// Scroll-0 evidence for capturePage's afterScreenshot hook: first-screen
-// positions, consent state (with the single permitted click on a positively
-// identified data-consent-accept control when an overlay covers an action),
-// and per-image evidence, all before the focus-order Tab-walk can scroll.
+// Scroll-0 evidence for capturePage's afterScreenshot hook: action inventory
+// and section surfaces (evalOnPage, a throw halts the capture), then
+// first-screen positions, consent state (with the single permitted click on
+// a positively identified data-consent-accept control when an overlay covers
+// an action), and per-image evidence, all before the focus-order Tab-walk
+// can scroll.
 const routeScrollEvidence = async (
   browser: IsolatedBrowser,
   target: string,
 ): Promise<Record<string, unknown>> => {
+  const actionInventory = await evalOnPage(browser, target, EXPR_ACTION_INVENTORY);
+  const sectionSurfaces = await evalOnPage(browser, target, EXPR_SECTION_SURFACES);
   const firstScreen = await tryEval(browser, target, EXPR_FIRST_SCREEN);
   const firstVisit = await tryEval(browser, target, EXPR_CONSENT_STATE);
   const overlay =
@@ -639,6 +626,8 @@ const routeScrollEvidence = async (
   const imageResult = await tryEval(browser, target, EXPR_IMAGES);
   const { flags, ...images } = imageResult;
   return {
+    action_inventory: actionInventory,
+    section_surfaces: sectionSurfaces,
     first_screen: firstScreen,
     consent: {
       status: clickError === null && firstVisit.status === "complete" && (dismissed === null || dismissed.status === "complete")
@@ -756,14 +745,11 @@ export const captureFinishedSite = async (opts: {
               ? {}
               : { beforeScriptOff: routeCardEvidence }),
           });
-          const extras = await measureRouteExtras(browser, url, width);
           const merged = {
             ...measured,
             ...(measureCards === false ? { cards: { status: "skipped", clicks_sent: [], items: [] } } : {}),
             url_path: urlPath,
             width,
-            action_inventory: extras.action_inventory,
-            section_surfaces: extras.section_surfaces,
             failed_requests: [
               ...new Set([...measured.failed_requests, ...serverFailed()]),
             ].sort(),

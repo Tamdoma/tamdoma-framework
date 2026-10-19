@@ -32,6 +32,7 @@ const runCapture = (
   root: string,
   extraArgs: string[] = [],
   stub = false,
+  envExtra: Record<string, string> = {},
 ): { status: number | null; stdout: string; stderr: string; outDir: string } => {
   mkdirSync(root, { recursive: true });
   const handoffPath = writeHandoff(root, {
@@ -39,7 +40,7 @@ const runCapture = (
     project_path: join(fixtureRoot, "project"),
   });
   const outDir = join(root, "out");
-  const env = { ...process.env };
+  const env = { ...process.env, ...envExtra };
   delete env.SITE_REVIEW_CAPTURE_STUB;
   if (stub) env.SITE_REVIEW_CAPTURE_STUB = "1";
   const result = spawnSync("bun", [cliPath, "--handoff", handoffPath, "--out", outDir, ...extraArgs], {
@@ -281,6 +282,52 @@ test("a throwing measurement records incomplete with its error", () => {
   expect(m.first_screen.status).toBe("complete");
   expect(m.cards.status).toBe("complete");
 }, 240000);
+
+// single-visit: the extras evals fold into the scroll-0 visit, so one real
+// capture opens exactly one tab per route x width and navigates each route
+// URL once. A PATH shim logs every blepsis argv; the capture's own op stream
+// is the counted surface (production-gain 3a).
+test("one page visit per route and width, extras folded into scroll-0 evidence", () => {
+  withRoot((root) => {
+    const realBlepsis = spawnSync("which", ["blepsis"], { encoding: "utf8" }).stdout.trim();
+    expect(realBlepsis.length, "blepsis not on PATH").toBeGreaterThan(0);
+    const shimDir = join(root, "shim");
+    const opLog = join(root, "ops.log");
+    mkdirSync(shimDir, { recursive: true });
+    const shimPath = join(shimDir, "blepsis");
+    writeFileSync(
+      shimPath,
+      "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"" + opLog + "\"\nexec \"" + realBlepsis + "\" \"$@\"\n",
+      { mode: 0o755 },
+    );
+    const run = runCapture(root, [], false, {
+      PATH: shimDir + ":" + String(process.env.PATH),
+    });
+    expect(run.status, run.stderr).toBe(0);
+
+    const ops = readFileSync(opLog, "utf8").trim().split("\n");
+    const openTabs = ops.filter((line) => line.startsWith("open_tab "));
+    // SITE_REVIEW_WIDTHS is [360, 1440]: one tab and one navigation per
+    // route per width; the script-off check uses reload, not navigate.
+    expect(openTabs.length).toBe(FIXTURE_ROUTES.length * 2);
+
+    const navigatedRoutes = ops
+      .filter((line) => line.startsWith("navigate "))
+      .map((line) => {
+        const url = line.trim().split(/\s+/).pop() || "";
+        return new URL(url).pathname;
+      });
+    for (const route of FIXTURE_ROUTES) {
+      const count = navigatedRoutes.filter((pathname) => pathname === route).length;
+      expect(count, `${route} navigated ${count} times`).toBe(2);
+    }
+
+    const product = measured(run.outDir, "product");
+    expect(Array.isArray(product.action_inventory)).toBe(true);
+    expect(product.action_inventory.length).toBeGreaterThan(0);
+    expect(Array.isArray(product.section_surfaces)).toBe(true);
+  });
+}, 300000);
 
 test("per-route timings record core and evidence milliseconds", () => {
   const run = sharedDefault();
