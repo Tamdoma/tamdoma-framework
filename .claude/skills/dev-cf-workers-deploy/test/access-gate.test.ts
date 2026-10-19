@@ -111,6 +111,8 @@ const gateClient = (
   listBuildTokens: unexpectedCall("listBuildTokens"),
   listWorkerScripts: unexpectedCall("listWorkerScripts"),
   listDeployments: unexpectedCall("listDeployments"),
+  listWorkerTriggers: unexpectedCall("listWorkerTriggers"),
+  listWorkerBuilds: unexpectedCall("listWorkerBuilds"),
   listWorkerDomains: unexpectedCall("listWorkerDomains"),
   createBuildTrigger: unexpectedCall("createBuildTrigger"),
   setTriggerBuildVariables: unexpectedCall("setTriggerBuildVariables"),

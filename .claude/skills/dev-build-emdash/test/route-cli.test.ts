@@ -372,15 +372,36 @@ test("route-cli recover-gate-close closes an open gate with stubbed client", asy
     closed_at: null,
   };
   await writeFile(recordPath, JSON.stringify(record, null, 2) + "\n");
+  let deploymentsCalls = 0;
+  const recoveryClient = {
+    ...stubLaunchClient(fix.workerName),
+    listDeployments: async () => {
+      deploymentsCalls += 1;
+      void deploymentsCalls;
+      return [
+        { id: "deploy-old", created_on: "2026-10-18T00:00:00.000Z", versions: [{ version_id: "v-old", percentage: 100 }] },
+        { id: "deploy-placeholder", created_on: "2026-10-18T01:00:00.000Z", versions: [{ version_id: "v-placeholder", percentage: 100 }] },
+      ];
+    },
+    listWorkerTriggers: async () => [],
+    listWorkerBuilds: async () => [],
+    deleteBuildTrigger: async () => {},
+  } as unknown as CfRestClient;
   let closed = false;
-  await launchCliMain(["--recover-gate-close", "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir], {
+  await launchCliMain(["--recover-gate-close", "--project", fix.projectRoot, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir], {
     closeGate: (async (_client: CfRestClient, rec: GateRecord, recPath: string) => {
       closed = true;
       rec.closed_at = new Date().toISOString();
       await writeFile(recPath, JSON.stringify(rec, null, 2) + "\n");
       return { app_ids_absent: rec.app_ids, token_absent: true, closed_at: rec.closed_at as string };
     }) as unknown as LaunchDeps["closeGate"],
-    recoverClientFactory: async () => stubLaunchClient(fix.workerName),
+    recoverClientFactory: async () => recoveryClient,
+    deployPlaceholder: async () => ({ versionId: "v-placeholder" }),
+    readGateCredentials: async () => ({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET }),
+    // The placeholder is serving when recovery probes: every route carries the
+    // marker header.
+    fetch: (async () => new Response("placeholder", { status: 200, headers: { "x-launch-placeholder": "emdash-launch-placeholder" } })) as unknown as typeof globalThis.fetch,
+    sleep: async () => {},
   });
   expect(closed).toBe(true);
 });

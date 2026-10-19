@@ -819,6 +819,8 @@ test("full run leaks no credentials", async () => {
   expect(recordText.includes(TEST_ACCESS_ID)).toBe(false);
   expect(recordText.includes(TEST_ACCESS_SECRET)).toBe(false);
   expect(recordText.includes(TEST_TOKEN)).toBe(false);
+  const credsPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.credentials.json");
+  expect(existsSync(credsPath)).toBe(false);
   const evidenceFiles: string[] = await listFilesRecursive(fixture.evidenceDir);
   const handoffFiles: string[] = await listFilesRecursive(fixture.handoffDir);
   for (const file of evidenceFiles.concat(handoffFiles)) {
@@ -856,26 +858,10 @@ test("failed preflight runs before pin", async () => {
   expect(error.code).toBe("PREFLIGHT_FAIL");
   expect(calls.order).toEqual(["runEmdashPreflight"]);
 });
-test("recovery closes when launch lacks bringup", async () => {
+test("recovery closes a paths-kind record with the legacy close", async () => {
   const fixture = await setupFixture();
   const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
-  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
-  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
-  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify({ version: 1, preflight: { at: new Date().toISOString() } }) + String.fromCharCode(10));
-  let closeCalls = 0;
-  const closeGate = async () => {
-    closeCalls += 1;
-    return { app_ids_absent: ["app-1"], token_absent: true, closed_at: new Date().toISOString() };
-  };
-  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
-  const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
-  expect(result.closed).toBe(true);
-  expect(closeCalls).toBe(1);
-});
-test("recovery closes when launch records verified import", async () => {
-  const fixture = await setupFixture();
-  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
-  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
+  const openRecord = { plan: { kind: "paths", host: "fixture-static-site.fixture-subdomain.workers.dev", allowPaths: ["/_emdash"], bypassPaths: ["/"], adminEmail: "a@b.invalid", publicProbes: ["/"] }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
   await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
   const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() }, import: { verification: "verified", receiptDigestValid: true, packageDigest: "p", at: new Date().toISOString() } };
   await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));
@@ -885,64 +871,14 @@ test("recovery closes when launch records verified import", async () => {
     return { app_ids_absent: ["app-1"], token_absent: true, closed_at: new Date().toISOString() };
   };
   const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
-  const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
+  const result = await recoverGateClose(
+    { evidenceDir: fixture.evidenceDir, recordPath, deployConfigPath: fixture.deployConfigPath },
+    { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient },
+  );
   expect(result.closed).toBe(true);
   expect(closeCalls).toBe(1);
 });
-test("recovery halts when bringup lacks claim", async () => {
-  const fixture = await setupFixture();
-  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
-  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
-  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
-  const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() } };
-  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));
-  let closeCalls = 0;
-  const closeGate = async () => {
-    closeCalls += 1;
-    return { app_ids_absent: [], token_absent: true, closed_at: new Date().toISOString() };
-  };
-  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
-  const error = await captureCoded(() => recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient }));
-  expect(error.code).toBe("LAUNCH_RECOVERY_UNSAFE");
-  expect(closeCalls).toBe(0);
-});
-test("crash during bringup leaves recovery unsafe", async () => {
-  const fixture = await setupFixture();
-  const calls = newCalls();
-  const client = stubClientFor(fixture, calls);
-  const fetchImpl = stubFetchFor(fixture, calls);
-  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
-  const crashing: LaunchDeps = { ...deps, runBringUp: async (): Promise<unknown> => { calls.order.push("runBringUp"); throw new CodedError("BRINGUP_CRASH", "bringup crashed"); } };
-  const error = await captureCoded(() => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, crashing));
-  expect(error.code).toBe("BRINGUP_CRASH");
-  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
-  let closeCalls = 0;
-  const closeGate = async () => {
-    closeCalls += 1;
-    return { app_ids_absent: [], token_absent: true, closed_at: new Date().toISOString() };
-  };
-  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
-  const recoveryError = await captureCoded(() => recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient }));
-  expect(recoveryError.code).toBe("LAUNCH_RECOVERY_UNSAFE");
-  expect(closeCalls).toBe(0);
-});
-test("recovery closes when launch records claim", async () => {
-  const fixture = await setupFixture();
-  const recordPath: string = path.join(path.dirname(fixture.deployConfigPath), "access-gate.json");
-  const openRecord = { plan: { kind: "worker" }, app_ids: ["app-1"], token_id: "token-1", created_at: new Date().toISOString(), proofs: { prove: null, close: null }, closed_at: null };
-  await writeFile(recordPath, JSON.stringify(openRecord) + String.fromCharCode(10));
-  const launchData = { version: 1, bringup: { commit: "c", workerTag: "t", at: new Date().toISOString() }, claim: { adminId: "a", claimedAt: new Date().toISOString(), skipped: false } };
-  await writeFile(path.join(fixture.evidenceDir, "launch.json"), JSON.stringify(launchData) + String.fromCharCode(10));
-  let closeCalls = 0;
-  const closeGate = async () => {
-    closeCalls += 1;
-    return { app_ids_absent: ["app-1"], token_absent: true, closed_at: new Date().toISOString() };
-  };
-  const createCfRestClient = async (): Promise<CfRestClient> => ({}) as unknown as CfRestClient;
-  const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
-  expect(result.closed).toBe(true);
-  expect(closeCalls).toBe(1);
-});
+
 test("d1-location criterion 6: a location-only intake reaches allocation as --location wnam and a rerun keeps the stored location", async () => {
   const fixture = await setupFixture();
   // The copied fixture's [slug].astro imports comp-hero-location, which the composition

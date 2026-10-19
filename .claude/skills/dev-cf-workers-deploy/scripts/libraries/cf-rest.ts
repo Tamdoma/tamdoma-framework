@@ -8,7 +8,9 @@ export type CfRestClient = {
   connectRepository(config: ProjectDeployConfig): Promise<string>;
   listBuildTokens(): Promise<Array<{ build_token_uuid: string; build_token_name?: string }>>;
   listWorkerScripts(): Promise<Array<{ id: string; tag: string }>>;
-  listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string }>>;
+  listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string; versions?: DeploymentVersion[] }>>;
+  listWorkerTriggers(workerTag: string): Promise<WorkerTriggerRow[]>;
+  listWorkerBuilds(workerTag: string): Promise<WorkerBuildRow[]>;
   listWorkerDomains(): Promise<Array<{ hostname: string; service: string }>>;
   createBuildTrigger(input: BuildTriggerInput): Promise<string>;
   setTriggerBuildVariables(triggerUuid: string, vars: Record<string, string>): Promise<Record<string, { value: string }>>;
@@ -60,6 +62,10 @@ export type BuildTriggerInput = {
 };
 
 export type BuildPollStatus = "pending" | "success" | "failed" | "canceled";
+
+export type DeploymentVersion = { version_id: string; percentage: number };
+export type WorkerTriggerRow = { trigger_uuid?: string; uuid?: string };
+export type WorkerBuildRow = { build_uuid?: string; uuid?: string; status?: string | null; build_outcome?: string | null };
 
 export type AccessDestination = { type: "worker"; worker_id: string } | { type: "public"; uri: string };
 export type AccessInlinePolicy =
@@ -248,13 +254,13 @@ export const createCfRestClient = (
       return response.result;
     },
 
-    async listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string }>> {
-      const response = await request<{ deployments?: Array<{ id: string; created_on: string }> }>(
+    async listDeployments(scriptName: string): Promise<Array<{ id: string; created_on: string; versions?: DeploymentVersion[] }>> {
+      const response = await request<{ deployments?: Array<{ id: string; created_on: string; versions?: DeploymentVersion[] }> }>(
         accountBase,
         `/workers/scripts/${encodeURIComponent(scriptName)}/deployments`,
         { method: "GET" },
         "validation/hub-check",
-        { deployments: [{ id: "dry-run-deployment", created_on: "1970-01-01T00:00:00.000Z" }] },
+        { deployments: [{ id: "dry-run-deployment", created_on: "1970-01-01T00:00:00.000Z", versions: [{ version_id: "dry-run-version", percentage: 100 }] }] },
         "BUILD_POLL_FAILED",
       );
       const deployments = response.result.deployments;
@@ -264,7 +270,38 @@ export const createCfRestClient = (
           observed_keys: Object.keys(response.result ?? {}).join(","),
         });
       }
-      return deployments.map((deployment) => ({ id: deployment.id, created_on: deployment.created_on }));
+      return deployments.map((deployment) => ({ id: deployment.id, created_on: deployment.created_on, ...(deployment.versions === undefined ? {} : { versions: deployment.versions }) }));
+    },
+
+    async listWorkerTriggers(workerTag: string): Promise<WorkerTriggerRow[]> {
+      const rows: WorkerTriggerRow[] = [];
+      for (let page = 1; ; page += 1) {
+        const response = await request<WorkerTriggerRow[]>(
+          accountBase,
+          `/builds/workers/${encodeURIComponent(workerTag)}/triggers?per_page=100&page=${page}`,
+          { method: "GET" },
+          "connectors/builds-wiring",
+          [],
+          "BUILDS_TRIGGER_FAILED",
+        );
+        rows.push(...response.result);
+        if (response.result.length < 100) return rows;
+      }
+    },
+
+    async listWorkerBuilds(workerTag: string): Promise<WorkerBuildRow[]> {
+      const rows: WorkerBuildRow[] = [];
+      for (let page = 1; ; page += 1) {
+        const response = await request<WorkerBuildRow[]>(
+          accountBase,
+          `/builds/workers/${encodeURIComponent(workerTag)}/builds?per_page=100&page=${page}`,
+          { method: "GET" },
+          "validation/build-poll",
+          [],
+        );
+        rows.push(...response.result);
+        if (response.result.length < 100) return rows;
+      }
     },
 
     async listWorkerDomains(): Promise<Array<{ hostname: string; service: string }>> {
