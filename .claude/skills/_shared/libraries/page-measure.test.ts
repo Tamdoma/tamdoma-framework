@@ -455,7 +455,7 @@ test("a request that times out fails ambiguous, is never replayed, and its late 
     await withStubEnv(root, {
       "eval slow": { delay: 31000, stdout: "LATE" },
       "eval ping": { delay: 30, stdout: "PONG" },
-      "eval after": { delay: 30, stdout: "AFTER-OK" },
+      "eval across": { delay: 4000, stdout: "ACROSS-OK" },
     }, async () => {
       const slow = pageMeasure.bcOk(runtimeDir, ["eval", "slow"]).then(
         () => "resolved",
@@ -472,11 +472,16 @@ test("a request that times out fails ambiguous, is never replayed, and its late 
       expect(slowResult).not.toBe("resolved");
       expect(slowResult).toContain("blepsis eval failed");
       expect(Date.now() - t0).toBeGreaterThanOrEqual(25000);
-      // The session survived one timed-out request: the next op still answers
-      // on the same serve process, and the slow reply arriving at ~31 s is
-      // discarded rather than misdelivered.
-      const after = await pageMeasure.bcOk(runtimeDir, ["eval", "after"]);
-      expect(after).toBe("AFTER-OK");
+      // The slow reply lands at ~31 s, after its request already settled
+      // (~30 s). `across` is dispatched at ~30.3 s and stays pending until
+      // ~34.3 s, so it is in flight across that arrival: the late reply must
+      // be discarded by its settled id — a misdelivered reply would resolve
+      // `across` with LATE, and one that counted as an answer would mask
+      // silence. The sibling's own reply still arrives and the session stays
+      // productive.
+      await new Promise((r) => setTimeout(r, 300));
+      const across = await pageMeasure.bcOk(runtimeDir, ["eval", "across"]);
+      expect(across).toBe("ACROSS-OK");
       const pong = await Promise.all(pings);
       expect(pong.every((p) => p === "PONG")).toBe(true);
     });
