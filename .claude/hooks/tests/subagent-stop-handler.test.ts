@@ -69,6 +69,7 @@ const {
   bindDispatchAgent,
   claimSlotDispatch,
   DECLARED_OUTPUT_WINDOW_TTL_MS,
+  recordHandback,
   stampDispatchForked
 } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
 const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');
@@ -448,6 +449,10 @@ test('2b: SubagentStop closes its own window, sibling stays open', async () => {
 
     const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-sibling-a.jsonl');
     writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+    // The transcript ends on the delivered handback, so its receipt lands
+    // on the ledger before the stop (the offer rule would suspend an
+    // offered worker without one).
+    recordHandback(sessionId, 'a1', 'toolu_sib_handback', 'DONE');
     const outcome = await handleSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE\nLog: /' + first.log.replace(/^\/+/, '') + '\nCoverage: complete', agent_transcript_path: forkTranscript });
     expect(outcome, 'stop outcome').toBe('completed');
 
@@ -470,6 +475,7 @@ test('2d: duplicated SubagentStop is a no-op', async () => {
 
     const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dupe.jsonl');
     writeVerifiedForkTranscript(forkTranscript, 'a1', run.sessionId);
+    recordHandback(run.sessionId, 'a1', 'toolu_dupe_handback', 'DONE');
     const first = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
     expect(first, 'first stop outcome').toBe('completed');
     const completedAt = getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at;
@@ -514,6 +520,7 @@ test('2f: stop with no log is non-success', async () => {
 
     const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-nolog.jsonl');
     writeVerifiedForkTranscript(forkTranscript, 'a1', run.sessionId);
+    recordHandback(run.sessionId, 'a1', 'toolu_nolog_handback', 'DONE');
     const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'worker killed', agent_transcript_path: forkTranscript });
     expect(outcome, 'stop outcome').toBe('completed');
 
@@ -533,6 +540,8 @@ test('2g: residue log plus HALT evidence vetoes progression', async () => {
 
     const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-veto.jsonl');
     writeVerifiedForkTranscript(forkTranscript, 'a1', run.sessionId);
+    // The delivered handback report carries the HALT the veto reads.
+    recordHandback(run.sessionId, 'a1', 'toolu_veto_handback', 'HALT: MISSING_INPUT: [scope]\nstatus: failed');
     const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed', agent_transcript_path: forkTranscript });
     expect(outcome, 'stop outcome').toBe('completed');
 
@@ -556,6 +565,7 @@ test('delivery-a: persisted first prompt records failure and skips progression',
       JSON.stringify({ type: 'assistant', agentId: 'a1', sessionId: run.sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } }),
       ...handbackTailEntries('a1', run.sessionId).map((entry) => JSON.stringify(entry))
     ].join('\n') + '\n', 'utf8');
+    recordHandback(run.sessionId, 'a1', 'toolu_persisted_handback', 'DONE');
     const startedAt = Date.now();
     const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
     const elapsedMs = Date.now() - startedAt;
@@ -571,12 +581,19 @@ test('delivery-a: persisted first prompt records failure and skips progression',
   });
 }, { timeout: 30000 });
 
-test('delivery-b: missing transcript path records transcript-unreadable', async () => {
+test('delivery-b: unreadable fork transcript records transcript-unreadable', async () => {
   await inTempRoot(async () => {
     const run = await seedForkedRun('delivery-unreadable');
     writeSuccessLog(run.log);
 
-    const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE' });
+    // A readable transcript with no entries resolves not-offered and the
+    // delivery check reports it transcript-unreadable; a missing path is
+    // unreadable offer evidence and suspends instead (contract pinned by
+    // the missing-transcript stop test).
+    const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-unreadable.jsonl');
+    fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
+    fs.writeFileSync(forkTranscript, '');
+    const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
     expect(outcome, 'stop outcome').toBe('completed');
 
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
@@ -595,6 +612,9 @@ test('delivery-pinned-error: corrupt transcript records failure and releases the
     writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
     fs.writeFileSync(run.forkTranscript, 'null\n' + fs.readFileSync(run.forkTranscript, 'utf8'));
     writeLiveSuccessLog(run.log, EFFORT_WORKER);
+    // The worker's handback is on the ledger, so the corrupt transcript's
+    // unreadable offer state never suspends the terminal stop.
+    recordHandback(run.sessionId, run.agentId, 'toolu_corrupt_handback', 'DONE');
 
     const startedAt: number = Date.now();
     const outcome = await handleSubagentStop({
@@ -619,7 +639,10 @@ test('delivery-d: delivery failure outranks the killed-run text when no log exis
   await inTempRoot(async () => {
     const run = await seedForkedRun('delivery-killed');
 
-    const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'worker killed' });
+    const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-killed-unreadable.jsonl');
+    fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
+    fs.writeFileSync(forkTranscript, '');
+    const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'worker killed', agent_transcript_path: forkTranscript });
     expect(outcome, 'stop outcome').toBe('completed');
 
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
@@ -688,6 +711,7 @@ test('delivery-checkpoint: forked completion with the recorded host reminder arm
       }),
       ...handbackTailEntries('a1', sessionId).map((entry) => JSON.stringify(entry))
     ].join('\n') + '\n', 'utf8');
+    recordHandback(sessionId, 'a1', 'toolu_checkpoint_handback', 'DONE');
 
     const outcome = await handleSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
     expect(outcome, 'stop outcome').toBe('completed');
@@ -710,6 +734,10 @@ test('effort-a: verified fork records verified evidence and releases the slot', 
     const run = await seedEffortDispatch('verified');
     writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
     writeLiveSuccessLog(run.log, EFFORT_WORKER);
+    // The transcript ends on the delivered handback; its receipt is on the
+    // ledger before the stop (the offer rule suspends an offered worker
+    // without it).
+    recordHandback(run.sessionId, run.agentId, 'toolu_a_handback', 'DONE');
 
     const outcome = await handleSubagentStop({
       session_id: run.sessionId,
@@ -741,6 +769,7 @@ test('effort-b: multi-block verified fork records one verified record', async ()
     const run = await seedEffortDispatch('multiblock');
     writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId, 3);
     writeLiveSuccessLog(run.log, EFFORT_WORKER);
+    recordHandback(run.sessionId, run.agentId, 'toolu_b_handback', 'DONE');
 
     const outcome = await handleSubagentStop({
       session_id: run.sessionId,
@@ -767,6 +796,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
     const run = await seedEffortDispatch('mismatch');
     writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ effort: 'high', stop_reason: 'end_turn' }, ...handbackTailEntries(run.agentId, run.sessionId, { effort: 'high' })]);
     writeLiveSuccessLog(run.log, EFFORT_WORKER);
+    recordHandback(run.sessionId, run.agentId, 'toolu_c_handback', 'DONE');
     const commitsBefore = stepCommits();
 
     const outcome = await handleSubagentStop({
@@ -858,6 +888,7 @@ test('effort-f: killed worker with no log still records evidence and releases th
     ensureEffortSkill(EFFORT_WORKER);
     const run = await seedEffortDispatch('killed');
     writeVerifiedForkTranscript(run.forkTranscript, run.agentId, run.sessionId);
+    recordHandback(run.sessionId, run.agentId, 'toolu_killed_handback', 'DONE');
     const commitsBefore = stepCommits();
 
     const outcome = await handleSubagentStop({
@@ -885,20 +916,25 @@ test('effort-o: killed unverified fork with no log leaves only the evidence reco
     ensureEffortSkill(EFFORT_SLOT);
     ensureEffortSkill(EFFORT_WORKER);
     const run = await seedEffortDispatch('killedunv');
-    // No transcript path and no log: killed run with unobservable evidence.
+    // A readable transcript with no entries resolves not-offered; the
+    // completer records unverified evidence and releases the slot. An
+    // absent path is unreadable offer evidence and suspends instead.
+    fs.mkdirSync(path.dirname(run.forkTranscript), { recursive: true });
+    fs.writeFileSync(run.forkTranscript, '');
     const commitsBefore = stepCommits();
 
     const outcome = await handleSubagentStop({
       session_id: run.sessionId,
       agent_id: run.agentId,
       last_assistant_message: 'worker killed',
+      agent_transcript_path: run.forkTranscript,
       effort: { level: 'medium' }
     });
     expect(outcome, 'stop outcome').toBe('completed');
 
     const record = expectSingleEvidence(run);
     expect(record.status).toBe('unverified');
-    expect(record.reason).toBe('missing-transcript');
+    expect(record.reason).toBe('no-assistant-entries');
     expect(getEffortFailures(), 'killed unverified writes no effort failure').toEqual({});
     expect(getDeferredProgressions(), 'killed run defers nothing').toEqual({});
     expectSlotReleased(run);
@@ -931,6 +967,7 @@ test('effort-k: forked positional dispatch records guarded verified evidence', a
     seedPositionalDispatch(sessionId, 'tu-pos-fork', agentId);
     const dispatch = getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)];
     expect(dispatch?.expected_pin, 'forked positional record carries the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
+    recordHandback(sessionId, agentId, 'toolu_posfork_handback', 'DONE');
 
     const outcome = await handleSubagentStop({
       session_id: sessionId,
@@ -960,6 +997,7 @@ test('effort-l: forked positional dispatch with wrong effort records mismatch an
     writeForkTranscript(forkTranscript, agentId, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }, ...handbackTailEntries(agentId, sessionId, { effort: 'high' })]);
 
     seedPositionalDispatch(sessionId, 'tu-pos-mismatch', agentId);
+    recordHandback(sessionId, agentId, 'toolu_posmm_handback', 'DONE');
 
     const outcome = await handleSubagentStop({
       session_id: sessionId,
@@ -992,12 +1030,14 @@ test('effort-m: sequential forked positional dispatches with identical args each
     writeVerifiedForkTranscript(transcriptTwo, agentTwo, sessionId);
 
     seedPositionalDispatch(sessionId, 'tu-pos-seq-1', agentOne);
+    recordHandback(sessionId, agentOne, 'toolu_posseq1_handback', 'DONE');
     expect(await handleSubagentStop({ session_id: sessionId, agent_id: agentOne, last_assistant_message: 'DONE', agent_transcript_path: transcriptOne, effort: { level: 'medium' } }), 'first stop').toBe('completed');
     const first = getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)];
     expect(first?.claimed_at !== undefined, 'first dispatch claimed').toBe(true);
     expect(first?.completed_at !== undefined, 'first dispatch completed').toBe(true);
 
     seedPositionalDispatch(sessionId, 'tu-pos-seq-2', agentTwo);
+    recordHandback(sessionId, agentTwo, 'toolu_posseq2_handback', 'DONE');
     const rebound = getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)];
     expect(rebound?.agent_id, 'second dispatch rebinds the window key').toBe(agentTwo);
     expect(rebound?.claimed_at, 'second dispatch record is fresh').toBe(undefined);
@@ -1027,6 +1067,7 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
     writeVerifiedForkTranscript(transcriptTwo, agentTwo, sessionId);
 
     seedPositionalDispatch(sessionId, 'tu-pos-rerun-1', agentOne);
+    recordHandback(sessionId, agentOne, 'toolu_rerun1_handback', 'DONE');
     expect(await handleSubagentStop({ session_id: sessionId, agent_id: agentOne, last_assistant_message: 'DONE', agent_transcript_path: transcriptOne, effort: { level: 'medium' } }), 'first stop').toBe('completed');
 
     const firstDispatchId = sessionId + ':tu-pos-rerun-1';
@@ -1055,6 +1096,7 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
     expect(rerunResult.blocks.length, 're-run of the same skill, phase and handoff path is allowed').toBe(0);
 
     seedPositionalDispatch(sessionId, 'tu-pos-rerun-2', agentTwo);
+    recordHandback(sessionId, agentTwo, 'toolu_rerun2_handback', 'DONE');
     expect(await handleSubagentStop({ session_id: sessionId, agent_id: agentTwo, last_assistant_message: 'DONE', agent_transcript_path: transcriptTwo, effort: { level: 'medium' } }), 're-run stop').toBe('completed');
 
     const records = readEvidenceRecords();

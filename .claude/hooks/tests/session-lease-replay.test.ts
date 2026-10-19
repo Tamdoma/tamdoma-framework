@@ -44,6 +44,7 @@ const {
 const { invalidateCache, mutateHookStateStrict } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
 const {
   bindDispatchAgent,
+  recordHandback,
   stampDispatchForked,
   takePendingInlineCompletion
 } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
@@ -421,6 +422,10 @@ function stop(sessionId: string, agentId: string): Record<string, any> {
   const p = replay(FIX_A_STOP, sessionId);
   p.agent_id = agentId;
   p.agent_transcript_path = writeVerifiedForkTranscript(TEMP_ROOT, sessionId, agentId);
+  // The transcript shows the worker's SubagentHandback delivered, so the
+  // ledger carries it: under the offer-evidence rule an offered worker
+  // without a handback would suspend the stop.
+  recordHandback(sessionId, agentId, 'toolu_handback', 'DONE');
   return p;
 }
 

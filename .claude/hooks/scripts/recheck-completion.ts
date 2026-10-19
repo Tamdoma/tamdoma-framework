@@ -34,7 +34,8 @@ import { specPath } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import {
   buildForkEvidence,
-  inspectWorkerTranscript
+  inspectWorkerTranscript,
+  resolveHandbackOffer
 } from '../infrastructure/effort-evidence';
 import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 import { readHookState } from '../infrastructure/hook-state';
@@ -253,10 +254,25 @@ function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch):
 
 function conditionReason(condition: { kind: string; id?: string; detail: string }): string {
   return condition.kind === 'missing-handback'
-    ? 'missing handback in auto mode (CLAUDE_CODE_SENDMESSAGE_HANDBACK)'
-    : condition.kind === 'shell-running'
-      ? `background shell ${condition.id} still running`
-      : `background child ${condition.id} not yet terminal`;
+    ? 'worker was offered SubagentHandback and has not handed back'
+    : condition.kind === 'offer-unknown'
+      ? `handback offer evidence unreadable (${condition.detail})`
+      : condition.kind === 'shell-running'
+        ? `background shell ${condition.id} still running`
+        : `background child ${condition.id} not yet terminal`;
+}
+
+// The judged stop event for the record's worker: its last stop with no
+// later start, or null when the ledger proves it still runs or has none.
+// The event's frozen offer and message are the evidence replays read.
+function judgedStop(state: HookStateData, sessionId: string, agentId: string): { at: number; outcome?: string; offer?: { state: 'offered' | 'not-offered' | 'unknown'; detail: string | null }; message?: string } | null {
+  const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
+  if (entry === undefined) return null;
+  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
+  if (stopIndex === -1) return null;
+  if (entry.events.slice(stopIndex + 1).some((event) => event.kind === 'start')) return null;
+  const event = entry.events[stopIndex];
+  return { at: event.at, outcome: event.outcome, offer: event.offer, message: event.message };
 }
 
 // A deferred record re-verifies effort from the worker transcript: on a
@@ -267,9 +283,12 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const { dispatch } = attempt.match;
   const dispatchId = dispatchIdOf(dispatch);
   const ledger = ledgerEntry(state, dispatch);
+  const judged = dispatch.agent_id === undefined
+    ? null
+    : judgedStop(state, dispatch.session_id, dispatch.agent_id);
   const terminal = ledger === null
     ? legacyTerminalEvidence(state, dispatch)
-    : { handback: ledger.handback?.message };
+    : { handback: ledger.handback?.message ?? judged?.message };
   if (ledger !== null) {
     const refusal = ledgerRefusal(state, ledger);
     if (refusal !== null) return 'unresolved: ' + refusal;
@@ -285,7 +304,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     agentId: source.agentId,
     sessionId: dispatch.session_id,
     hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-    lastAssistantMessage: dispatch.suspended_stop?.last_assistant_message ?? null
+    lastAssistantMessage: judged?.message ?? dispatch.suspended_stop?.last_assistant_message ?? null
   };
   const rebuilt = buildForkEvidence(dispatch.expected_pin, input, {
     session_id: dispatch.session_id,
@@ -360,8 +379,13 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
   if (entry.events.slice(latestStop.index + 1).some((event) => event.kind === 'start')) {
     return `unresolved: worker ${agentId} still running`;
   }
+  // The stop was judged on the offer resolution frozen on its event. A
+  // pre-leaf record without a snapshot re-resolves the same transcript the
+  // stop was judged on (a stopped worker's transcript never shrinks).
+  const offer = latestStop.event.offer ?? resolveHandbackOffer(
+    stop.agent_transcript_path ?? null, agentId, dispatch.session_id);
   const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
-    permission_mode: stop.permission_mode,
+    offer,
     background_tasks: stop.background_tasks
   }, latestStop.event.at);
   if (verdict.outcome !== 'terminal' || !noStartAfterStop(state, dispatch.session_id, agentId, latestStop.index)) {
@@ -381,7 +405,7 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
     }
     dispatch.claimed_at = Date.now();
   }
-  const evidence = entry.handback?.message ?? stop.last_assistant_message;
+  const evidence = entry.handback?.message ?? latestStop.event.message ?? stop.last_assistant_message;
   const result = completeDispatchResult(dispatch, {
     skillName: dispatch.skill,
     argsPath: dispatch.handoff_path,
@@ -393,7 +417,7 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
       agentId,
       sessionId: dispatch.session_id,
       hookEffortLevel: stop.effort_level ?? null,
-      lastAssistantMessage: stop.last_assistant_message ?? null
+      lastAssistantMessage: latestStop.event.message ?? stop.last_assistant_message ?? null
     },
     evidenceSource: 'cli-replay',
     recheck: true
@@ -407,12 +431,15 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
 function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
   const { dispatch, handoff } = attempt.match;
   const ledger = ledgerEntry(state, dispatch);
+  const judged = dispatch.agent_id === undefined
+    ? null
+    : judgedStop(state, dispatch.session_id, dispatch.agent_id);
   let terminalEvidence: string | undefined;
   let effort: ReturnType<typeof workerTranscript> | null = null;
   if (ledger !== null) {
     const refusal = ledgerRefusal(state, ledger);
     if (refusal !== null) return 'unresolved: ' + refusal;
-    terminalEvidence = ledger.handback?.message;
+    terminalEvidence = ledger.handback?.message ?? judged?.message;
     effort = workerTranscript(state, dispatch);
   } else {
     const terminal = legacyTerminalEvidence(state, dispatch);
@@ -438,7 +465,7 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
       agentId: effort.agentId,
       sessionId: dispatch.session_id,
       hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-      lastAssistantMessage: dispatch.suspended_stop?.last_assistant_message ?? null
+      lastAssistantMessage: judged?.message ?? dispatch.suspended_stop?.last_assistant_message ?? null
     },
     evidenceSource: 'cli-replay',
     recheck: true

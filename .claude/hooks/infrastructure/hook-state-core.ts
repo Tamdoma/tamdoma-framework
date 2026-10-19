@@ -442,7 +442,7 @@ export interface SkillDispatch {
   suspended_stop?: SuspendedStop;
 }
 
-export type StopConditionKind = 'missing-handback' | 'shell-running' | 'child-not-terminal';
+export type StopConditionKind = 'missing-handback' | 'shell-running' | 'child-not-terminal' | 'offer-unknown';
 
 export interface StopCondition {
   kind: StopConditionKind;
@@ -488,6 +488,13 @@ export interface AgentLifecycleEvent {
   kind: 'start' | 'stop';
   at: number;
   outcome?: 'terminal' | 'suspended';
+  // The handback-offer resolution at judgment time: the replay and the
+  // held-stop drain consume this frozen snapshot, never a re-read of a
+  // transcript that may have grown since the stop.
+  offer?: { state: 'offered' | 'not-offered' | 'unknown'; detail: string | null };
+  // The worker's last assistant message the judged stop carried; replay
+  // feeds a not-offered worker's terminal evidence from it.
+  message?: string;
 }
 
 export interface AgentLifecycleHandback {

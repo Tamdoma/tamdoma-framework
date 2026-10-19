@@ -237,6 +237,7 @@ const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
 const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
 
 const { readHookState } = require('../infrastructure/hook-state');
+const { recordHandback } = require('../infrastructure/hook-state-tracking');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
 
@@ -364,6 +365,9 @@ function completeDispatch(phase: string): { abs: string; handoff: Record<string,
   const dispatches = (readHookState(true).skill_dispatches ?? {}) as Record<string, any>;
   const dispatch = Object.values(dispatches).find((d) => d.agent_id === agentId) as any;
   const pin = dispatch?.expected_pin as { model: string; effort: string } | undefined;
+  // The stop transcript ends on the delivered SubagentHandback; the ledger
+  // records that receipt so the offered worker's stop is terminal.
+  if (pin) recordHandback(SESSION, agentId, 'toolu-fsplit-handback', 'done');
   const stop = runHook(STOP_HOOK, {
     hook_event_name: 'SubagentStop', session_id: SESSION, agent_id: agentId,
     agent_type: 'worker', last_assistant_message: 'done',

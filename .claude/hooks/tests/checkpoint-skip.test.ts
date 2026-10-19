@@ -26,6 +26,7 @@ delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
 const { readHookState, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { recordHandback } = require('../infrastructure/hook-state-tracking');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
 
@@ -329,7 +330,11 @@ function defaultStopEvidence(agentId: string): Record<string, unknown> {
   const dispatch = (Object.values(dispatches()) as Array<any>).find((d) => d.agent_id === agentId);
   const pin = dispatch?.expected_pin as { model: string; effort: string } | undefined;
   if (!pin) return {};
-  return { agent_transcript_path: forkTranscript(agentId, pin) };
+  const transcript = forkTranscript(agentId, pin);
+  // The transcript ends on the worker's delivered SubagentHandback, so the
+  // ledger records it: an offered worker without a handback suspends.
+  recordHandback(SESSION, agentId, nextId('toolu-handback-receipt'), 'done');
+  return { agent_transcript_path: transcript };
 }
 
 function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {

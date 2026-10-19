@@ -399,14 +399,15 @@ function stopAgent(agentId: string, extra: Record<string, unknown> = {}, timeout
 }
 
 // Production SubagentStop always carries the child transcript. Attach a
-// verified one matching the dispatch's expected pin unless the caller pins
-// its own evidence (the effort pair) or no dispatch exists (held stops).
+// not-offered one ending on the stop's own 'done' message (matching the
+// dispatch's expected pin) unless the caller pins its own evidence (the
+// effort pair) or no dispatch exists (held stops).
 function defaultStopEvidence(agentId: string, extra: Record<string, unknown>): Record<string, unknown> {
   if ('agent_transcript_path' in extra) return {};
   const dispatch = (Object.values(dispatches()) as Array<any>).find((d) => d.agent_id === agentId);
   const pin = dispatch?.expected_pin as { model: string; effort: string } | undefined;
   if (!pin) return {};
-  return { agent_transcript_path: forkTranscript(agentId, 'end_turn', pin) };
+  return { agent_transcript_path: forkTranscript(agentId, 'end_turn', pin, { handback: false, lastText: 'done' }) };
 }
 
 function setStateField(key: string, value: string): void {
@@ -530,7 +531,7 @@ function mainTranscript(toolUseId: string): string {
   return abs;
 }
 
-function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }): string {
+function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }, opts: { handback?: boolean; lastText?: string } = {}): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const lines: string[] = [JSON.stringify(forkPromptEntry(agentId, SESSION)), JSON.stringify({
@@ -539,9 +540,9 @@ function forkTranscript(agentId: string, stopReason: string, pin: { model: strin
     sessionId: SESSION,
     version: '2.1.280',
     effort: pin.effort,
-    message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: 'work' }] }
+    message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: opts.lastText ?? 'work' }] }
   })];
-  if (stopReason === 'end_turn') {
+  if (stopReason === 'end_turn' && opts.handback !== false) {
     const handbackId = nextId('toolu-handback');
     lines.push(JSON.stringify({
       type: 'assistant',
@@ -1430,11 +1431,11 @@ test('replay: not-offered fork-completion and deferred records rebuild from the 
         ? seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker)
         : seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker);
       if (kind === 'fork-completion') {
-        // A completion-kind record: claimed and finalized blocked, no
-        // suspended stop and no killed evidence on it.
+        // A completion-kind record: claimed and finalized, no killed-run
+        // evidence on it. The retained suspended_stop stays, as it does on
+        // a real record when the last suspension preceded the completion.
         setHookField((s: any) => {
           delete s.skill_dispatches[rec.key].failure_evidence;
-          delete s.skill_dispatches[rec.key].suspended_stop;
         });
       }
       // The worker was never offered the handback: its judged stop is
