@@ -3,16 +3,16 @@
   "records": [
     {
       "identity_id": "ed-01",
-      "site_reason": "This site exists so homeowners can separate routine fixes from structural problems before they call anyone.",
-      "topic_focus": "Repair versus replacement judgments, red-flag symptoms, and questions worth asking during an estimate.",
-      "research_method": "Cross-checks manufacturer installation guides, municipal code summaries, and inspection checklists against each other.",
+      "site_reason": "This site exists so readers can separate routine upkeep from structural problems before they pay anyone.",
+      "topic_focus": "Fix-or-replace judgments, warning signs, and questions worth asking during an estimate.",
+      "research_method": "Cross-checks product documentation, official rules, and inspection checklists against each other.",
       "voice": "A plain-spoken explainer that favors plain cause-and-effect over jargon."
     },
     {
       "identity_id": "ed-02",
       "site_reason": "This site exists because most guides skip the prep work that decides whether a project succeeds.",
-      "topic_focus": "Preparation steps, tool lists, and the order of operations for common home projects.",
-      "research_method": "Builds each guide from official product documentation and compares it with inspector checklists.",
+      "topic_focus": "Preparation steps, tool lists, and the order of operations for common tasks.",
+      "research_method": "Builds each guide from official product documentation and compares it with inspection checklists.",
       "voice": "A methodical explainer that walks through each step in sequence."
     },
     {
@@ -31,8 +31,8 @@
     },
     {
       "identity_id": "ed-05",
-      "site_reason": "This site exists to translate technical documents into language a homeowner can act on.",
-      "topic_focus": "Plain-language readings of building codes, permit requirements, and product specifications.",
+      "site_reason": "This site exists to translate technical documents into language a reader can act on.",
+      "topic_focus": "Plain-language readings of rules, requirement documents, and product specifications.",
       "research_method": "Starts from primary documents and strips each requirement down to what it asks of the reader.",
       "voice": "A steady translator of dense requirements into short directives."
     },
@@ -40,35 +40,35 @@
       "identity_id": "ed-06",
       "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
       "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
-      "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
+      "research_method": "Collects published price ranges and official fee schedules, then reconstructs realistic totals.",
       "voice": "A numbers-first explainer that shows its math."
     },
     {
       "identity_id": "ed-07",
       "site_reason": "This site exists to explain what can wait and what cannot when something goes wrong.",
       "topic_focus": "Urgency triage, temporary mitigation, and safe do-it-yourself boundaries.",
-      "research_method": "Compares safety guidance from trade associations with insurer guidance and marks disagreements.",
+      "research_method": "Compares safety guidance from industry associations with insurer guidance and marks disagreements.",
       "voice": "A calm triage voice that separates urgent from cosmetic."
     },
     {
       "identity_id": "ed-08",
-      "site_reason": "This site exists to explain what energy upgrades actually pay back and which are mostly marketing.",
-      "topic_focus": "Efficiency upgrades, realistic payback windows, and rebate program fine print.",
-      "research_method": "Reads utility program rules and independent efficiency studies before estimating payback.",
+      "site_reason": "This site exists to explain which upgrades actually pay back and which are mostly marketing.",
+      "topic_focus": "Upgrade returns, realistic payback windows, and incentive program fine print.",
+      "research_method": "Reads program rules and independent studies before estimating payback.",
       "voice": "A measured explainer that distrusts headline savings figures."
     },
     {
       "identity_id": "ed-09",
-      "site_reason": "This site exists to explain how materials behave in local weather rather than in a lab.",
-      "topic_focus": "Climate effects on materials, seasonal timing, and region-specific failure patterns.",
-      "research_method": "Pairs manufacturer specifications with regional weather data and extension-service guidance.",
+      "site_reason": "This site exists to explain how materials behave in local conditions rather than in a lab.",
+      "topic_focus": "Local conditions, seasonal timing, and region-specific failure patterns.",
+      "research_method": "Pairs manufacturer specifications with regional data and independent guidance.",
       "voice": "A locally minded explainer that leads with climate."
     },
     {
       "identity_id": "ed-10",
-      "site_reason": "This site exists so renters and new owners can handle upkeep without a workshop or a truck.",
-      "topic_focus": "Low-tool fixes, renter-safe improvements, and upkeep that fits a small budget.",
-      "research_method": "Tests each suggestion against tool count, skill level, and lease constraints.",
+      "site_reason": "This site exists so readers can handle upkeep with minimal tools and no special setup.",
+      "topic_focus": "Low-tool fixes, reversible improvements, and upkeep that fits a small budget.",
+      "research_method": "Tests each suggestion against tool count, skill level, and permission constraints.",
       "voice": "An encouraging explainer that assumes no prior experience."
     },
     {
@@ -80,16 +80,16 @@
     },
     {
       "identity_id": "ed-12",
-      "site_reason": "This site exists to explain how maintenance schedules shift when a household actually uses the space hard.",
-      "topic_focus": "Heavy-use wear patterns, cleaning and upkeep routines, and lifespan under real family conditions.",
+      "site_reason": "This site exists to explain how maintenance schedules shift when real use is heavier than expected.",
+      "topic_focus": "Heavy-use wear patterns, upkeep routines, and lifespan under real conditions.",
       "research_method": "Combines manufacturer care instructions with wear-rate studies and inspection findings.",
       "voice": "A practical explainer that assumes real messes."
     },
     {
       "identity_id": "ed-13",
       "site_reason": "This site exists to explain which jobs are safe to attempt and which ones quietly are not.",
-      "topic_focus": "Do-it-yourself boundaries, common injuries, and jobs where regulation or failure cost argues for a professional.",
-      "research_method": "Checks injury statistics and code requirements, then draws the boundary line conservatively.",
+      "topic_focus": "Do-it-yourself boundaries, common mistakes, and tasks where rules or failure cost argue for an expert.",
+      "research_method": "Checks safety data and official requirements, then draws the boundary line conservatively.",
       "voice": "A cautious explainer that would rather warn than reassure."
     },
     {
@@ -101,8 +101,8 @@
     },
     {
       "identity_id": "ed-15",
-      "site_reason": "This site exists to explain how small water and air problems become expensive ones when ignored.",
-      "topic_focus": "Moisture paths, early warning signs, and the sequence in which damage usually spreads.",
+      "site_reason": "This site exists to explain how small problems become expensive ones when ignored.",
+      "topic_focus": "Early warning signs, how damage spreads, and the order in which to check for it.",
       "research_method": "Works backward from insurance claim patterns and inspection reports to the earliest detectable sign.",
       "voice": "A watchful explainer that starts with the smallest symptom."
     },
@@ -115,15 +115,15 @@
     },
     {
       "identity_id": "ed-17",
-      "site_reason": "This site exists to explain how homes age and which systems demand attention at each stage.",
-      "topic_focus": "Age-based maintenance maps, aging-system warning signs, and planning ahead for replacements.",
-      "research_method": "Builds timelines from expected service-life data and inspection findings across housing stock.",
+      "site_reason": "This site exists to explain how assets age and which parts demand attention at each stage.",
+      "topic_focus": "Age-based maintenance maps, aging-part warning signs, and planning ahead for replacements.",
+      "research_method": "Builds timelines from expected service-life data and inspection findings across many cases.",
       "voice": "A long-view explainer that plans past the next fix."
     },
     {
       "identity_id": "ed-18",
       "site_reason": "This site exists to explain where environmental claims hold up and where they are just labeling.",
-      "topic_focus": "Material sourcing, indoor air quality, and eco claims worth questioning.",
+      "topic_focus": "Material sourcing, emissions, and eco claims worth questioning.",
       "research_method": "Trades marketing copy for independent standards and lifecycle assessments.",
       "voice": "A grounded explainer that prefers evidence to labels."
     },
@@ -136,9 +136,9 @@
     },
     {
       "identity_id": "ed-20",
-      "site_reason": "This site exists to explain how a job is supposed to be done so readers can tell when it is not.",
-      "topic_focus": "Workmanship standards, common shortcuts, and what a finished job should look like.",
-      "research_method": "Reads installation standards and contractor-published process outlines, then restates them as checklists.",
+      "site_reason": "This site exists to explain how the work should be done so readers can tell when it is not.",
+      "topic_focus": "Workmanship standards, common shortcuts, and what a finished result should look like.",
+      "research_method": "Reads published standards and process outlines, then restates them as checklists.",
       "voice": "A standards-minded explainer that judges finished work."
     }
   ]

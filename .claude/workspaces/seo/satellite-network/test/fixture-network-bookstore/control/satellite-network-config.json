@@ -1,0 +1,215 @@
+{
+  "_schema_version": "0.6.0",
+  "network_id": "fixture-network-bookstore-2026-q1",
+  "package": {
+    "size": 5,
+    "tier": "starter"
+  },
+  "client": {
+    "name": "Fern & Quill Books",
+    "industry": "independent bookstores",
+    "source": "manual",
+    "primary_site": "https://fernandquill.example/",
+    "target_offer": "New, used and special-order books for Portland readers",
+    "expert_name": "Nadia Farrow",
+    "expert_title": "Head Bookseller and Buying Lead"
+  },
+  "geography": {
+    "country": "US",
+    "region": "OR",
+    "city": "Portland",
+    "service_area": [
+      "Portland",
+      "Eugene"
+    ]
+  },
+  "strategy": {
+    "network_theme": "Portland and Eugene independent bookstore guides and book-buying help",
+    "site_type_distribution": {
+      "partner_business": 1,
+      "review_or_comparison": 1,
+      "info_or_blog": 1,
+      "local_qa": 1
+    },
+    "authority_linking": "client_only",
+    "approval_mode": "network",
+    "audit_evidence_ttl_days": 14
+  },
+  "anchor_distribution": {
+    "branded": 0.6316,
+    "partial_match": 0.2632,
+    "naked": 0.1052,
+    "exact_match": 0
+  },
+  "cross_link_mode": "off",
+  "body_link_target_unsatisfied_policy": "halt",
+  "dilutor_count_range": {
+    "min": 2,
+    "max": 4
+  },
+  "weaver_reroll_ceiling_per_run": 100,
+  "prose_generation_temperature": 0,
+  "dilutor_placeholder_token": "[[DILUTOR_PLACEHOLDER_<N>]]",
+  "body_link_anchor_probe_enabled": true,
+  "network_dilutor_ledger_path": ".spec/workspaces/seo/satellite-network/fixture-network-bookstore-2026-q1/ledger.json",
+  "drip_cadence": {
+    "quarter_length_days": 90,
+    "new_article_count_per_quarter": [
+      4,
+      8
+    ],
+    "refresh_cap_per_page_days": 30,
+    "internal_link_count_per_quarter": [
+      10,
+      30
+    ],
+    "internal_link_recency_window_days": 180,
+    "outbound_authority_count_per_quarter": [
+      4,
+      10
+    ],
+    "dilutor_refresh_quarter_days": 90,
+    "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/fixture-network-bookstore-2026-q1/approved-authority-pool.json",
+    "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/fixture-network-bookstore-2026-q1/approved-dilutor-pool.json",
+    "banned_outbound_domains": [
+      "banned.example"
+    ]
+  },
+  "weaver_voice_seed_shape_version": "1.0.0",
+  "niche_stopwords_override": [],
+  "exact_match_anchor_pool": [
+    "independent bookstore portland",
+    "used books eugene"
+  ],
+  "infrastructure": {
+    "registrar": "cloudflare",
+    "hosting": "cloudflare_workers",
+    "rotation_strategy": "balanced"
+  },
+  "content": {
+    "language": "en",
+    "tone": "local_service",
+    "pages_per_site": 8,
+    "rewrite_policy": "unique"
+  },
+  "images": {
+    "strategy": "generated",
+    "folder_mode": "per_page",
+    "alt_text_policy": "local_relevant"
+  },
+  "indexing": {
+    "provider": "indexnow",
+    "submission_mode": "after_live"
+  },
+  "deployment": {
+    "strategy": "cloudflare_workers",
+    "hosting_provider": "cloudflare_workers",
+    "domain_mode": "new_domains"
+  },
+  "pool_exhaustion_strategy": "block_at_network_planning",
+  "picker_seed": "fixture-network-bookstore-2026-q1",
+  "layout_variance_seed_offset": 76,
+  "layout_variance_floor_pct": 40,
+  "layout_variance_retry_budget": 3,
+  "cross_site_content_overlap_threshold": 1,
+  "url_slug_jaccard_threshold": 1,
+  "dom_structural_similarity_threshold": 1,
+  "banned_word_threshold_per_1k_words": 0.5,
+  "sentence_length_variance_min": 0,
+  "sentence_length_variance_max": 10,
+  "lighthouse_floors": {
+    "performance": 85,
+    "seo": 90,
+    "accessibility": 90,
+    "best_practices": 90
+  },
+  "lighthouse_sample_size_per_site": 7,
+  "sitemap_lastmod_band_days_min": 30,
+  "sitemap_lastmod_band_days_max": 90,
+  "dilutor_liveness_concurrency": 4,
+  "network_comparison_min_sites": 4,
+  "network_concurrency_cap": 2,
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "partner_business",
+      "working_title": "Fern & Quill Books",
+      "persona_angle": "Family-run bookstore on a Portland east-side commercial street",
+      "region": "OR",
+      "target_city": "Portland",
+      "target_keywords": [
+        "independent bookstore portland",
+        "used books portland"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "fernandquill.example"
+      },
+      "entity_intake": {
+        "streetAddress": "3312 SE Hawthorne Blvd",
+        "addressLocality": "Portland",
+        "addressRegion": "OR",
+        "addressCountry": "US",
+        "postalCode": "97214",
+        "telephone": "+15035550148",
+        "geo": {
+          "latitude": 45.5121,
+          "longitude": -122.6288
+        },
+        "openingHours": "Mo-Sa 10:00-19:00 Su 11:00-17:00",
+        "priceRange": "$$",
+        "relationship_to_client": "owned",
+        "authorization_note": "Client-owned storefront NAP for Fern & Quill Books"
+      }
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "review_or_comparison",
+      "working_title": "Rose City Book Scout",
+      "persona_angle": "Independent comparison desk for Portland bookshops",
+      "region": "OR",
+      "target_city": "Portland",
+      "target_keywords": [
+        "bookstore portland",
+        "used bookstore portland"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "rosecitybookscout.example"
+      }
+    },
+    {
+      "site_id": "site-3",
+      "site_type": "info_or_blog",
+      "working_title": "Willamette Reading Room",
+      "persona_angle": "Reading and buying guide for Eugene book shoppers",
+      "region": "OR",
+      "target_city": "Eugene",
+      "target_keywords": [
+        "bookstore eugene",
+        "used books eugene"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "willamettereadingroom.example"
+      }
+    },
+    {
+      "site_id": "site-4",
+      "site_type": "local_qa",
+      "working_title": "Eugene Book Answers",
+      "persona_angle": "Single-bookseller question desk for Eugene readers",
+      "region": "OR",
+      "target_city": "Eugene",
+      "target_keywords": [
+        "bookstore eugene",
+        "book club eugene"
+      ],
+      "domain": {
+        "mode": "new",
+        "preferred_name": "eugenebookanswers.example"
+      }
+    }
+  ],
+  "per_site_overrides": []
+}

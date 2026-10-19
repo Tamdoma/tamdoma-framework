@@ -1,0 +1,4566 @@
+{
+  "network_id": "fixture-network-bookstore-2026-q1",
+  "name_topics": [
+    {
+      "value": "Shelf",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Page",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Chapter",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Prose",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Binding",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Spine",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Ink",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Story",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Novel",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Verse",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Tome",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Leaflet",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Quill",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Margin",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Index",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Bookmark",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Folio",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Author",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Genre",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Reading",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Library",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Catalog",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Notes",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Answers",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Ledger",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Bookshop",
+      "source_url": "https://library-journal.example/bookstore-name-stems",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "qa_topics": [
+    {
+      "value": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "slug_pools": [
+    {
+      "value": "used-book-trade-in",
+      "page_kind": "service",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "special-orders-and-holds",
+      "page_kind": "service",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "signed-edition-sourcing",
+      "page_kind": "service",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "childrens-story-hour",
+      "page_kind": "service",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "author-signing-nights",
+      "page_kind": "service",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "book-club-picks",
+      "page_kind": "service",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "bookshop-in-north-portland",
+      "page_kind": "service_city",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "bookshop-in-southeast-portland",
+      "page_kind": "service_city",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "bookshop-near-hawthorne",
+      "page_kind": "service_city",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "bookshop-near-alberta-arts",
+      "page_kind": "service_city",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "bookshop-for-eastside-readers",
+      "page_kind": "service_city",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "our-booksellers",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "our-buying-policy",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "our-storefront-history",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "our-community-partners",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "our-ordering-desk",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "our-repair-bench",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "visit-the-shop",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "reach-the-buying-desk",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "ask-a-bookseller",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "event-booking-request",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "order-desk-hours",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "trade-in-appointment",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "staff-picks-for-rainy-weeks",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "notes-from-the-repair-bench",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "how-trade-in-credit-works",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "building-a-poetry-shelf",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "reading-lists-for-book-clubs",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "what-arrives-this-month",
+      "page_kind": "blog_post",
+      "route_key": "family_owned",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "events-and-clubs",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "staff-picks",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "ordering-and-shipping",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "used-books",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "gift-and-membership",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "store-visits",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "portland-bookshops",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "eugene-bookshops",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "southeast-portland-bookshops",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "willamette-valley-bookshops",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "tickets-for-an-author-signing",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "arriving-early-for-a-reading",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "book-club-back-room-meetings",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "children-at-evening-events",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "monthly-club-book-selection",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "launch-parties-for-local-writers",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "poetry-circle-cover-charge",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "bringing-your-own-book-to-signings",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "pitching-a-novel-for-events",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "signing-versus-reading-formats",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "event-seating-arrangements",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "reserving-a-table-for-reading-groups",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "recordings-of-author-talks",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "mystery-club-meeting-schedule",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "parking-on-event-nights",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "writing-the-staff-pick-cards",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "staff-pick-rotation-timing",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "suggesting-books-for-the-staff-shelf",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "staff-pick-table-placement",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "used-copies-on-staff-picks",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "member-discounts-on-staff-picks",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "poetry-picks-by-staff",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "staff-pick-reviews-online",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "past-staff-pick-lists",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "new-releases-in-staff-picks",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "monthly-staff-pick-count",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "ordering-staff-picks-by-phone",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "childrens-titles-in-staff-picks",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "short-story-staff-picks",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "special-order-turnaround",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "shipping-outside-oregon",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "deposits-on-preorders",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "carriers-for-delivery",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "used-books-in-shipping",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://shelf-awareness.example/bookseller-slug-ideas",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "qa_questions": [
+    {
+      "question": "Do I need a ticket for an author signing?",
+      "slug": "do-i-need-a-ticket-for-an-author-signing",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How early should I arrive for a reading?",
+      "slug": "how-early-should-i-arrive-for-a-reading",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can my book club meet in the back room?",
+      "slug": "can-my-book-club-meet-in-the-back-room",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are children welcome at evening events?",
+      "slug": "are-children-welcome-at-evening-events",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Who chooses the book for the monthly club?",
+      "slug": "who-chooses-the-book-for-the-monthly-club",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you host launch parties for local writers?",
+      "slug": "do-you-host-launch-parties-for-local-writers",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is there a cover charge for the poetry circle?",
+      "slug": "is-there-a-cover-charge-for-the-poetry-circle",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I bring my own book to a signing?",
+      "slug": "can-i-bring-my-own-book-to-a-signing",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How do I pitch my novel for an event slot?",
+      "slug": "how-do-i-pitch-my-novel-for-an-event-slot",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do signings include a reading or only signing?",
+      "slug": "do-signings-include-a-reading-or-only-signing",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are events seated or standing room?",
+      "slug": "are-events-seated-or-standing-room",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I reserve a table for my reading group?",
+      "slug": "can-i-reserve-a-table-for-my-reading-group",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you record author talks for later viewing?",
+      "slug": "do-you-record-author-talks-for-later-viewing",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How often does the mystery club meet?",
+      "slug": "how-often-does-the-mystery-club-meet",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is parking available near event nights?",
+      "slug": "is-parking-available-near-event-nights",
+      "group": "Events and Clubs",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Who writes the staff pick cards?",
+      "slug": "who-writes-the-staff-pick-cards",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How often do staff picks rotate?",
+      "slug": "how-often-do-staff-picks-rotate",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I suggest a book for the staff shelf?",
+      "slug": "can-i-suggest-a-book-for-the-staff-shelf",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Why is the staff pick table near the door?",
+      "slug": "why-is-the-staff-pick-table-near-the-door",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do staff picks include used copies?",
+      "slug": "do-staff-picks-include-used-copies",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are staff picks discounted for members?",
+      "slug": "are-staff-picks-discounted-for-members",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Which staff member picks poetry?",
+      "slug": "which-staff-member-picks-poetry",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I read a staff pick review online?",
+      "slug": "can-i-read-a-staff-pick-review-online",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you keep past staff pick lists?",
+      "slug": "do-you-keep-past-staff-pick-lists",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are staff picks mostly new releases?",
+      "slug": "are-staff-picks-mostly-new-releases",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How many staff picks go up each month?",
+      "slug": "how-many-staff-picks-go-up-each-month",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I order a staff pick by phone?",
+      "slug": "can-i-order-a-staff-pick-by-phone",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do staff picks cover childrens titles?",
+      "slug": "do-staff-picks-cover-childrens-titles",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is there a staff pick for short stories?",
+      "slug": "is-there-a-staff-pick-for-short-stories",
+      "group": "Staff Picks",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How long does a special order take?",
+      "slug": "how-long-does-a-special-order-take",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you ship outside Oregon?",
+      "slug": "do-you-ship-outside-oregon",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I pay a deposit on a preorder?",
+      "slug": "can-i-pay-a-deposit-on-a-preorder",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "What carriers do you use for delivery?",
+      "slug": "what-carriers-do-you-use-for-delivery",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you ship used books as well as new?",
+      "slug": "do-you-ship-used-books-as-well-as-new",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is there a minimum for free shipping?",
+      "slug": "is-there-a-minimum-for-free-shipping",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I track an order once it leaves?",
+      "slug": "can-i-track-an-order-once-it-leaves",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you hold special orders for pickup?",
+      "slug": "do-you-hold-special-orders-for-pickup",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "What happens if an order arrives damaged?",
+      "slug": "what-happens-if-an-order-arrives-damaged",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I change a shipping address after ordering?",
+      "slug": "can-i-change-a-shipping-address-after-ordering",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you ship gift orders with a note?",
+      "slug": "do-you-ship-gift-orders-with-a-note",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are international orders accepted?",
+      "slug": "are-international-orders-accepted",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How are hardcovers packed for shipping?",
+      "slug": "how-are-hardcovers-packed-for-shipping",
+      "group": "Ordering and Shipping",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "What condition counts as good used?",
+      "slug": "what-condition-counts-as-good-used",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you take trade-ins on Sundays?",
+      "slug": "do-you-take-trade-ins-on-sundays",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How much credit do paperbacks earn?",
+      "slug": "how-much-credit-do-paperbacks-earn",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Will you buy ex-library copies?",
+      "slug": "will-you-buy-ex-library-copies",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are marked-up textbooks accepted?",
+      "slug": "are-marked-up-textbooks-accepted",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I return a used book I disliked?",
+      "slug": "can-i-return-a-used-book-i-disliked",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How do you price a used first edition?",
+      "slug": "how-do-you-price-a-used-first-edition",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do trade-in credits expire?",
+      "slug": "do-trade-in-credits-expire",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are used book bargains in the back room?",
+      "slug": "are-used-book-bargains-in-the-back-room",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Will you hold used stock for a day?",
+      "slug": "will-you-hold-used-stock-for-a-day",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you buy complete boxed sets?",
+      "slug": "do-you-buy-complete-boxed-sets",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How do you handle water-damaged books?",
+      "slug": "how-do-you-handle-water-damaged-books",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I donate books I cannot trade?",
+      "slug": "can-i-donate-books-i-cannot-trade",
+      "group": "Used Books",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How does a gift card get delivered?",
+      "slug": "how-does-a-gift-card-get-delivered",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Does membership include event priority?",
+      "slug": "does-membership-include-event-priority",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I gift a membership to a friend?",
+      "slug": "can-i-gift-a-membership-to-a-friend",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "What is included in the reader membership?",
+      "slug": "what-is-included-in-the-reader-membership",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are gift cards usable on used stock?",
+      "slug": "are-gift-cards-usable-on-used-stock",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How long is a gift card valid?",
+      "slug": "how-long-is-a-gift-card-valid",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do members get a birthday discount?",
+      "slug": "do-members-get-a-birthday-discount",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I renew a membership early?",
+      "slug": "can-i-renew-a-membership-early",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is there a membership for students?",
+      "slug": "is-there-a-membership-for-students",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do members pay for gift wrapping?",
+      "slug": "do-members-pay-for-gift-wrapping",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can gift cards be reloaded later?",
+      "slug": "can-gift-cards-be-reloaded-later",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are membership perks shared with a partner?",
+      "slug": "are-membership-perks-shared-with-a-partner",
+      "group": "Gift and Membership",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "What are your weekend opening hours?",
+      "slug": "what-are-your-weekend-opening-hours",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is the shop wheelchair accessible?",
+      "slug": "is-the-shop-wheelchair-accessible",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I bring a dog into the store?",
+      "slug": "can-i-bring-a-dog-into-the-store",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is there seating for reading inside?",
+      "slug": "is-there-seating-for-reading-inside",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you have a public restroom?",
+      "slug": "do-you-have-a-public-restroom",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Where is the nearest bus stop?",
+      "slug": "where-is-the-nearest-bus-stop",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Can I take photos of the shelves?",
+      "slug": "can-i-take-photos-of-the-shelves",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Is there a quiet corner for browsing?",
+      "slug": "is-there-a-quiet-corner-for-browsing",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Do you offer a store map at the desk?",
+      "slug": "do-you-offer-a-store-map-at-the-desk",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "How late is the espresso counter open?",
+      "slug": "how-late-is-the-espresso-counter-open",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "question": "Are strollers allowed in the aisles?",
+      "slug": "are-strollers-allowed-in-the-aisles",
+      "group": "Store Visits",
+      "source_url": "https://portlandbookreview.example/reader-questions",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "value": "Alderbrook",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Bellwether Hill",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Cedar Hollow",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Drapers Yard",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Ember Lane",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Fernwood Terrace",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Gable Row",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Harlow Bend",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Inkwell Court",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Juniper Rise",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Kestrel Park",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Lantern District",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Marlowe Heights",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Nettle Creek",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Orchard Gate",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Pemberton Green",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Quill Street",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Rowan Mills",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Sable Point",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Tanners Wharf",
+      "geo_key": "portland-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Ashbury Common",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Birchwood Steps",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Cardamom Row",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Dellwood Landing",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Elmstead Green",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Fairweather Bend",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Grange Hill",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Hazel Grove",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Iris Hollow",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Jasper Landing",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Kingsley Yard",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Larkspur Rise",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Mossgate",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Nutmeg Cross",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Old Mill Terrace",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Pinecrest Row",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Quarry Gate",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Rookery Field",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Sparrow Reach",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Thistle Down",
+      "geo_key": "eugene-or",
+      "source_url": "https://portlandbookreview.example/neighborhood-notes",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "qa_geo_scopes": [
+    {
+      "value": "Central Portland",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "North Portland Corridor",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Southeast Portland Belt",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "West Hills Rim",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Riverfront District",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Eastside Arts Quarter",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Hawthorne Corridor",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Alberta Arts Row",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Division Street Belt",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Pearl District Blocks",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Sellwood Riverside",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "St Johns Waterfront",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Montavilla Blocks",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Laurelhurst Ring",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Woodlawn Terrace",
+      "geo_key": "portland-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Central Eugene",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Willamette Riverside",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "College Hill Area",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Mill Race District",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Whitaker Corridor",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Amazon Creek Belt",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Ferry Street Blocks",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Jefferson Westside",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Cal Young Ring",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Friendly Street Blocks",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "South Hills Rise",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Bethel Reach",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "River Road Corridor",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Santa Clara Blocks",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "value": "Harlow Neighbourhood",
+      "geo_key": "eugene-or",
+      "source_url": "https://eugeneweekly.example/neighbourhood-scopes",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "page_records": [
+    {
+      "subject": "seasonal reading lists",
+      "title": "Reading Lists and Seasonal Picks",
+      "slug": "reading-lists-hub",
+      "group": "Reading Lists",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "book club reading lists",
+      "title": "Reading Lists for Book Clubs",
+      "slug": "reading-lists-for-clubs-hub",
+      "group": "Reading Lists",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "author events",
+      "title": "Author Events and Signings",
+      "slug": "author-events-hub",
+      "group": "Author Events",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "used books",
+      "title": "Used Books and Trade-In",
+      "slug": "used-books-hub",
+      "group": "Used Books",
+      "page_kind": "topic_hub",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "winter reading lists",
+      "title": "Reading Lists for Winter Nights",
+      "slug": "reading-lists-for-winter-nights",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "book club selections",
+      "title": "Choosing Books a Club Will Finish",
+      "slug": "choosing-books-a-club-will-finish",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "local author shelves",
+      "title": "Building a Shelf of Local Authors",
+      "slug": "building-a-shelf-of-local-authors",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "short story collections",
+      "title": "Short Story Collections Worth Rereading",
+      "slug": "short-story-collections-worth-rereading",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "poetry for new readers",
+      "title": "Poetry Picks for First-Time Readers",
+      "slug": "poetry-picks-for-first-time-readers",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "regional nature writing",
+      "title": "Pacific Northwest Nature Writing",
+      "slug": "pacific-northwest-nature-writing",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "oregon settings in fiction",
+      "title": "Novels Set in Oregon",
+      "slug": "novels-set-in-oregon",
+      "group": "Reading Lists",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "signed book nights",
+      "title": "Hosting a Signed Book Night",
+      "slug": "hosting-a-signed-book-night",
+      "group": "Author Events",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "author readings",
+      "title": "What Happens at an Author Reading",
+      "slug": "what-happens-at-an-author-reading",
+      "group": "Author Events",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "visiting writers at clubs",
+      "title": "Book Club Meetings with Visiting Writers",
+      "slug": "book-club-meetings-with-visiting-writers",
+      "group": "Author Events",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "launch parties",
+      "title": "Planning a Launch Party at a Bookstore",
+      "slug": "planning-a-launch-party-at-a-bookstore",
+      "group": "Author Events",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "paperback trade-in",
+      "title": "Trading In Paperbacks for Credit",
+      "slug": "trading-in-paperbacks-for-credit",
+      "group": "Used Books",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "first editions",
+      "title": "Spotting a First Edition",
+      "slug": "spotting-a-first-edition",
+      "group": "Used Books",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "used book value",
+      "title": "Which Used Books Are Worth Buying",
+      "slug": "which-used-books-are-worth-buying",
+      "group": "Used Books",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "paper and cloth care",
+      "title": "Caring for Old Paper and Cloth",
+      "slug": "caring-for-old-paper-and-cloth",
+      "group": "Used Books",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "independent bookshops",
+      "title": "Independent Bookshops in Portland",
+      "slug": "independent-bookshops-portland",
+      "group": "Independent Bookshops",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "used book stores",
+      "title": "Used Book Stores in Portland",
+      "slug": "used-book-stores-portland",
+      "group": "Used Book Stores",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "bookish gift shops",
+      "title": "Bookish Gift Shops",
+      "slug": "bookish-gift-shops",
+      "group": "Bookish Gift Shops",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "small press poetry",
+      "title": "Small Press Poetry Shops",
+      "slug": "small-press-poetry-shops",
+      "group": "Small Press Poetry",
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "alder lane books",
+      "title": "Alder Lane Books Review",
+      "slug": "alder-lane-books-review",
+      "group": "Independent Bookshops",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "cobalt margin books",
+      "title": "Cobalt Margin Books Review",
+      "slug": "cobalt-margin-books-review",
+      "group": "Independent Bookshops",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "quarry street books",
+      "title": "Quarry Street Books Review",
+      "slug": "quarry-street-books-review",
+      "group": "Used Book Stores",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "riverbend bookroom",
+      "title": "Riverbend Bookroom Review",
+      "slug": "riverbend-bookroom-review",
+      "group": "Used Book Stores",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "paper lantern reads",
+      "title": "Paper Lantern Reads Review",
+      "slug": "paper-lantern-reads-review",
+      "group": "Bookish Gift Shops",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "halcyon spine and page",
+      "title": "Halcyon Spine and Page Review",
+      "slug": "halcyon-spine-and-page-review",
+      "group": "Bookish Gift Shops",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "bramble house books",
+      "title": "Bramble House Books Review",
+      "slug": "bramble-house-books-review",
+      "group": "Small Press Poetry",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "subject": "fern and quill books",
+      "title": "Fern and Quill Books Review",
+      "slug": "fern-and-quill-books-review",
+      "group": "Small Press Poetry",
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "source_url": "https://shelf-awareness.example/bookstore-page-ideas",
+      "observed_at": "2026-01-15"
+    }
+  ],
+  "citations": [
+    {
+      "url": "https://library-journal.example/features/independent-bookstore-outlook-01",
+      "title": "Library Journal feature: independent bookstore outlook",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "Library Journal | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/used-book-trade-in-trends-02",
+      "title": "Library Journal feature: used book trade in trends",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "Library Journal | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/author-signing-calendar-03",
+      "title": "Library Journal feature: author signing calendar",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/author-signing-calendar-03",
+        "fetched_title": "Library Journal | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/book-club-picks-report-04",
+      "title": "Library Journal feature: book club picks report",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/book-club-picks-report-04",
+        "fetched_title": "Library Journal | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/small-press-poetry-catalogs-05",
+      "title": "Library Journal feature: small press poetry catalogs",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "Library Journal | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/childrens-story-hour-programmes-06",
+      "title": "Library Journal feature: childrens story hour programmes",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "Library Journal | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/storefront-lease-costs-07",
+      "title": "Library Journal feature: storefront lease costs",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/storefront-lease-costs-07",
+        "fetched_title": "Library Journal | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/paperback-reprint-schedules-08",
+      "title": "Library Journal feature: paperback reprint schedules",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "Library Journal | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/signed-edition-authenticity-09",
+      "title": "Library Journal feature: signed edition authenticity",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/signed-edition-authenticity-09",
+        "fetched_title": "Library Journal | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/bookish-gift-guides-10",
+      "title": "Library Journal feature: bookish gift guides",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/bookish-gift-guides-10",
+        "fetched_title": "Library Journal | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/regional-nature-writing-lists-11",
+      "title": "Library Journal feature: regional nature writing lists",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "Library Journal | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/literary-festival-planning-12",
+      "title": "Library Journal feature: literary festival planning",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/literary-festival-planning-12",
+        "fetched_title": "Library Journal | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/paper-repair-and-rebinding-13",
+      "title": "Library Journal feature: paper repair and rebinding",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "Library Journal | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/special-order-fulfilment-14",
+      "title": "Library Journal feature: special order fulfilment",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/special-order-fulfilment-14",
+        "fetched_title": "Library Journal | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/staff-pick-marketing-15",
+      "title": "Library Journal feature: staff pick marketing",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/staff-pick-marketing-15",
+        "fetched_title": "Library Journal | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/reading-list-curation-16",
+      "title": "Library Journal feature: reading list curation",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/reading-list-curation-16",
+        "fetched_title": "Library Journal | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/membership-programme-design-17",
+      "title": "Library Journal feature: membership programme design",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/membership-programme-design-17",
+        "fetched_title": "Library Journal | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/store-layout-and-browsing-18",
+      "title": "Library Journal feature: store layout and browsing",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/store-layout-and-browsing-18",
+        "fetched_title": "Library Journal | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/event-ticketing-practices-19",
+      "title": "Library Journal feature: event ticketing practices",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/event-ticketing-practices-19",
+        "fetched_title": "Library Journal | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/trade-in-credit-policies-20",
+      "title": "Library Journal feature: trade in credit policies",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/trade-in-credit-policies-20",
+        "fetched_title": "Library Journal | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/bookstore-cafe-partnerships-21",
+      "title": "Library Journal feature: bookstore cafe partnerships",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "Library Journal | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/poetry-circle-formatting-22",
+      "title": "Library Journal feature: poetry circle formatting",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/poetry-circle-formatting-22",
+        "fetched_title": "Library Journal | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/library-sale-donations-23",
+      "title": "Library Journal feature: library sale donations",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/library-sale-donations-23",
+        "fetched_title": "Library Journal | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/first-edition-identification-24",
+      "title": "Library Journal feature: first edition identification",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/first-edition-identification-24",
+        "fetched_title": "Library Journal | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://library-journal.example/features/book-club-facilitation-25",
+      "title": "Library Journal feature: book club facilitation",
+      "publisher": "Library Journal",
+      "source_url": "https://library-journal.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://library-journal.example/features/book-club-facilitation-25",
+        "fetched_title": "Library Journal | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/independent-bookstore-outlook-01",
+      "title": "Oregon Live Books feature: independent bookstore outlook",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "Oregon Live Books | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/used-book-trade-in-trends-02",
+      "title": "Oregon Live Books feature: used book trade in trends",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "Oregon Live Books | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/author-signing-calendar-03",
+      "title": "Oregon Live Books feature: author signing calendar",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/author-signing-calendar-03",
+        "fetched_title": "Oregon Live Books | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/book-club-picks-report-04",
+      "title": "Oregon Live Books feature: book club picks report",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/book-club-picks-report-04",
+        "fetched_title": "Oregon Live Books | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/small-press-poetry-catalogs-05",
+      "title": "Oregon Live Books feature: small press poetry catalogs",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "Oregon Live Books | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/childrens-story-hour-programmes-06",
+      "title": "Oregon Live Books feature: childrens story hour programmes",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "Oregon Live Books | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/storefront-lease-costs-07",
+      "title": "Oregon Live Books feature: storefront lease costs",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/storefront-lease-costs-07",
+        "fetched_title": "Oregon Live Books | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/paperback-reprint-schedules-08",
+      "title": "Oregon Live Books feature: paperback reprint schedules",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "Oregon Live Books | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/signed-edition-authenticity-09",
+      "title": "Oregon Live Books feature: signed edition authenticity",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/signed-edition-authenticity-09",
+        "fetched_title": "Oregon Live Books | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/bookish-gift-guides-10",
+      "title": "Oregon Live Books feature: bookish gift guides",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/bookish-gift-guides-10",
+        "fetched_title": "Oregon Live Books | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/regional-nature-writing-lists-11",
+      "title": "Oregon Live Books feature: regional nature writing lists",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "Oregon Live Books | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/literary-festival-planning-12",
+      "title": "Oregon Live Books feature: literary festival planning",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/literary-festival-planning-12",
+        "fetched_title": "Oregon Live Books | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/paper-repair-and-rebinding-13",
+      "title": "Oregon Live Books feature: paper repair and rebinding",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "Oregon Live Books | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/special-order-fulfilment-14",
+      "title": "Oregon Live Books feature: special order fulfilment",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/special-order-fulfilment-14",
+        "fetched_title": "Oregon Live Books | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/staff-pick-marketing-15",
+      "title": "Oregon Live Books feature: staff pick marketing",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/staff-pick-marketing-15",
+        "fetched_title": "Oregon Live Books | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/reading-list-curation-16",
+      "title": "Oregon Live Books feature: reading list curation",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/reading-list-curation-16",
+        "fetched_title": "Oregon Live Books | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/membership-programme-design-17",
+      "title": "Oregon Live Books feature: membership programme design",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/membership-programme-design-17",
+        "fetched_title": "Oregon Live Books | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/store-layout-and-browsing-18",
+      "title": "Oregon Live Books feature: store layout and browsing",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/store-layout-and-browsing-18",
+        "fetched_title": "Oregon Live Books | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/event-ticketing-practices-19",
+      "title": "Oregon Live Books feature: event ticketing practices",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/event-ticketing-practices-19",
+        "fetched_title": "Oregon Live Books | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/trade-in-credit-policies-20",
+      "title": "Oregon Live Books feature: trade in credit policies",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/trade-in-credit-policies-20",
+        "fetched_title": "Oregon Live Books | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/bookstore-cafe-partnerships-21",
+      "title": "Oregon Live Books feature: bookstore cafe partnerships",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "Oregon Live Books | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/poetry-circle-formatting-22",
+      "title": "Oregon Live Books feature: poetry circle formatting",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/poetry-circle-formatting-22",
+        "fetched_title": "Oregon Live Books | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/library-sale-donations-23",
+      "title": "Oregon Live Books feature: library sale donations",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/library-sale-donations-23",
+        "fetched_title": "Oregon Live Books | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/first-edition-identification-24",
+      "title": "Oregon Live Books feature: first edition identification",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/first-edition-identification-24",
+        "fetched_title": "Oregon Live Books | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://oregonlive.example/features/book-club-facilitation-25",
+      "title": "Oregon Live Books feature: book club facilitation",
+      "publisher": "Oregon Live Books",
+      "source_url": "https://oregonlive.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://oregonlive.example/features/book-club-facilitation-25",
+        "fetched_title": "Oregon Live Books | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/independent-bookstore-outlook-01",
+      "title": "Shelf Awareness feature: independent bookstore outlook",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "Shelf Awareness | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/used-book-trade-in-trends-02",
+      "title": "Shelf Awareness feature: used book trade in trends",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "Shelf Awareness | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/author-signing-calendar-03",
+      "title": "Shelf Awareness feature: author signing calendar",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/author-signing-calendar-03",
+        "fetched_title": "Shelf Awareness | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/book-club-picks-report-04",
+      "title": "Shelf Awareness feature: book club picks report",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/book-club-picks-report-04",
+        "fetched_title": "Shelf Awareness | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/small-press-poetry-catalogs-05",
+      "title": "Shelf Awareness feature: small press poetry catalogs",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "Shelf Awareness | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/childrens-story-hour-programmes-06",
+      "title": "Shelf Awareness feature: childrens story hour programmes",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "Shelf Awareness | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/storefront-lease-costs-07",
+      "title": "Shelf Awareness feature: storefront lease costs",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/storefront-lease-costs-07",
+        "fetched_title": "Shelf Awareness | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/paperback-reprint-schedules-08",
+      "title": "Shelf Awareness feature: paperback reprint schedules",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "Shelf Awareness | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/signed-edition-authenticity-09",
+      "title": "Shelf Awareness feature: signed edition authenticity",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/signed-edition-authenticity-09",
+        "fetched_title": "Shelf Awareness | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/bookish-gift-guides-10",
+      "title": "Shelf Awareness feature: bookish gift guides",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/bookish-gift-guides-10",
+        "fetched_title": "Shelf Awareness | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/regional-nature-writing-lists-11",
+      "title": "Shelf Awareness feature: regional nature writing lists",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "Shelf Awareness | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/literary-festival-planning-12",
+      "title": "Shelf Awareness feature: literary festival planning",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/literary-festival-planning-12",
+        "fetched_title": "Shelf Awareness | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/paper-repair-and-rebinding-13",
+      "title": "Shelf Awareness feature: paper repair and rebinding",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "Shelf Awareness | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/special-order-fulfilment-14",
+      "title": "Shelf Awareness feature: special order fulfilment",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/special-order-fulfilment-14",
+        "fetched_title": "Shelf Awareness | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/staff-pick-marketing-15",
+      "title": "Shelf Awareness feature: staff pick marketing",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/staff-pick-marketing-15",
+        "fetched_title": "Shelf Awareness | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/reading-list-curation-16",
+      "title": "Shelf Awareness feature: reading list curation",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/reading-list-curation-16",
+        "fetched_title": "Shelf Awareness | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/membership-programme-design-17",
+      "title": "Shelf Awareness feature: membership programme design",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/membership-programme-design-17",
+        "fetched_title": "Shelf Awareness | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/store-layout-and-browsing-18",
+      "title": "Shelf Awareness feature: store layout and browsing",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/store-layout-and-browsing-18",
+        "fetched_title": "Shelf Awareness | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/event-ticketing-practices-19",
+      "title": "Shelf Awareness feature: event ticketing practices",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/event-ticketing-practices-19",
+        "fetched_title": "Shelf Awareness | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/trade-in-credit-policies-20",
+      "title": "Shelf Awareness feature: trade in credit policies",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/trade-in-credit-policies-20",
+        "fetched_title": "Shelf Awareness | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/bookstore-cafe-partnerships-21",
+      "title": "Shelf Awareness feature: bookstore cafe partnerships",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "Shelf Awareness | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/poetry-circle-formatting-22",
+      "title": "Shelf Awareness feature: poetry circle formatting",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/poetry-circle-formatting-22",
+        "fetched_title": "Shelf Awareness | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/library-sale-donations-23",
+      "title": "Shelf Awareness feature: library sale donations",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/library-sale-donations-23",
+        "fetched_title": "Shelf Awareness | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/first-edition-identification-24",
+      "title": "Shelf Awareness feature: first edition identification",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/first-edition-identification-24",
+        "fetched_title": "Shelf Awareness | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://shelf-awareness.example/features/book-club-facilitation-25",
+      "title": "Shelf Awareness feature: book club facilitation",
+      "publisher": "Shelf Awareness",
+      "source_url": "https://shelf-awareness.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://shelf-awareness.example/features/book-club-facilitation-25",
+        "fetched_title": "Shelf Awareness | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/independent-bookstore-outlook-01",
+      "title": "Publishers Weekly feature: independent bookstore outlook",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "Publishers Weekly | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/used-book-trade-in-trends-02",
+      "title": "Publishers Weekly feature: used book trade in trends",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "Publishers Weekly | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/author-signing-calendar-03",
+      "title": "Publishers Weekly feature: author signing calendar",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/author-signing-calendar-03",
+        "fetched_title": "Publishers Weekly | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/book-club-picks-report-04",
+      "title": "Publishers Weekly feature: book club picks report",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/book-club-picks-report-04",
+        "fetched_title": "Publishers Weekly | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/small-press-poetry-catalogs-05",
+      "title": "Publishers Weekly feature: small press poetry catalogs",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "Publishers Weekly | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/childrens-story-hour-programmes-06",
+      "title": "Publishers Weekly feature: childrens story hour programmes",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "Publishers Weekly | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/storefront-lease-costs-07",
+      "title": "Publishers Weekly feature: storefront lease costs",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/storefront-lease-costs-07",
+        "fetched_title": "Publishers Weekly | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/paperback-reprint-schedules-08",
+      "title": "Publishers Weekly feature: paperback reprint schedules",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "Publishers Weekly | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/signed-edition-authenticity-09",
+      "title": "Publishers Weekly feature: signed edition authenticity",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/signed-edition-authenticity-09",
+        "fetched_title": "Publishers Weekly | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/bookish-gift-guides-10",
+      "title": "Publishers Weekly feature: bookish gift guides",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/bookish-gift-guides-10",
+        "fetched_title": "Publishers Weekly | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/regional-nature-writing-lists-11",
+      "title": "Publishers Weekly feature: regional nature writing lists",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "Publishers Weekly | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/literary-festival-planning-12",
+      "title": "Publishers Weekly feature: literary festival planning",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/literary-festival-planning-12",
+        "fetched_title": "Publishers Weekly | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/paper-repair-and-rebinding-13",
+      "title": "Publishers Weekly feature: paper repair and rebinding",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "Publishers Weekly | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/special-order-fulfilment-14",
+      "title": "Publishers Weekly feature: special order fulfilment",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/special-order-fulfilment-14",
+        "fetched_title": "Publishers Weekly | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/staff-pick-marketing-15",
+      "title": "Publishers Weekly feature: staff pick marketing",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/staff-pick-marketing-15",
+        "fetched_title": "Publishers Weekly | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/reading-list-curation-16",
+      "title": "Publishers Weekly feature: reading list curation",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/reading-list-curation-16",
+        "fetched_title": "Publishers Weekly | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/membership-programme-design-17",
+      "title": "Publishers Weekly feature: membership programme design",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/membership-programme-design-17",
+        "fetched_title": "Publishers Weekly | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/store-layout-and-browsing-18",
+      "title": "Publishers Weekly feature: store layout and browsing",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/store-layout-and-browsing-18",
+        "fetched_title": "Publishers Weekly | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/event-ticketing-practices-19",
+      "title": "Publishers Weekly feature: event ticketing practices",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/event-ticketing-practices-19",
+        "fetched_title": "Publishers Weekly | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/trade-in-credit-policies-20",
+      "title": "Publishers Weekly feature: trade in credit policies",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/trade-in-credit-policies-20",
+        "fetched_title": "Publishers Weekly | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/bookstore-cafe-partnerships-21",
+      "title": "Publishers Weekly feature: bookstore cafe partnerships",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "Publishers Weekly | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/poetry-circle-formatting-22",
+      "title": "Publishers Weekly feature: poetry circle formatting",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/poetry-circle-formatting-22",
+        "fetched_title": "Publishers Weekly | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/library-sale-donations-23",
+      "title": "Publishers Weekly feature: library sale donations",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/library-sale-donations-23",
+        "fetched_title": "Publishers Weekly | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/first-edition-identification-24",
+      "title": "Publishers Weekly feature: first edition identification",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/first-edition-identification-24",
+        "fetched_title": "Publishers Weekly | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://publishers-weekly.example/features/book-club-facilitation-25",
+      "title": "Publishers Weekly feature: book club facilitation",
+      "publisher": "Publishers Weekly",
+      "source_url": "https://publishers-weekly.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://publishers-weekly.example/features/book-club-facilitation-25",
+        "fetched_title": "Publishers Weekly | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/independent-bookstore-outlook-01",
+      "title": "BookWeb feature: independent bookstore outlook",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "BookWeb | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/used-book-trade-in-trends-02",
+      "title": "BookWeb feature: used book trade in trends",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "BookWeb | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/author-signing-calendar-03",
+      "title": "BookWeb feature: author signing calendar",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/author-signing-calendar-03",
+        "fetched_title": "BookWeb | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/book-club-picks-report-04",
+      "title": "BookWeb feature: book club picks report",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/book-club-picks-report-04",
+        "fetched_title": "BookWeb | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/small-press-poetry-catalogs-05",
+      "title": "BookWeb feature: small press poetry catalogs",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "BookWeb | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/childrens-story-hour-programmes-06",
+      "title": "BookWeb feature: childrens story hour programmes",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "BookWeb | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/storefront-lease-costs-07",
+      "title": "BookWeb feature: storefront lease costs",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/storefront-lease-costs-07",
+        "fetched_title": "BookWeb | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/paperback-reprint-schedules-08",
+      "title": "BookWeb feature: paperback reprint schedules",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "BookWeb | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/signed-edition-authenticity-09",
+      "title": "BookWeb feature: signed edition authenticity",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/signed-edition-authenticity-09",
+        "fetched_title": "BookWeb | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/bookish-gift-guides-10",
+      "title": "BookWeb feature: bookish gift guides",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/bookish-gift-guides-10",
+        "fetched_title": "BookWeb | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/regional-nature-writing-lists-11",
+      "title": "BookWeb feature: regional nature writing lists",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "BookWeb | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/literary-festival-planning-12",
+      "title": "BookWeb feature: literary festival planning",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/literary-festival-planning-12",
+        "fetched_title": "BookWeb | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/paper-repair-and-rebinding-13",
+      "title": "BookWeb feature: paper repair and rebinding",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "BookWeb | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/special-order-fulfilment-14",
+      "title": "BookWeb feature: special order fulfilment",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/special-order-fulfilment-14",
+        "fetched_title": "BookWeb | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/staff-pick-marketing-15",
+      "title": "BookWeb feature: staff pick marketing",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/staff-pick-marketing-15",
+        "fetched_title": "BookWeb | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/reading-list-curation-16",
+      "title": "BookWeb feature: reading list curation",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/reading-list-curation-16",
+        "fetched_title": "BookWeb | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/membership-programme-design-17",
+      "title": "BookWeb feature: membership programme design",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/membership-programme-design-17",
+        "fetched_title": "BookWeb | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/store-layout-and-browsing-18",
+      "title": "BookWeb feature: store layout and browsing",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/store-layout-and-browsing-18",
+        "fetched_title": "BookWeb | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/event-ticketing-practices-19",
+      "title": "BookWeb feature: event ticketing practices",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/event-ticketing-practices-19",
+        "fetched_title": "BookWeb | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/trade-in-credit-policies-20",
+      "title": "BookWeb feature: trade in credit policies",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/trade-in-credit-policies-20",
+        "fetched_title": "BookWeb | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/bookstore-cafe-partnerships-21",
+      "title": "BookWeb feature: bookstore cafe partnerships",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "BookWeb | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/poetry-circle-formatting-22",
+      "title": "BookWeb feature: poetry circle formatting",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/poetry-circle-formatting-22",
+        "fetched_title": "BookWeb | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/library-sale-donations-23",
+      "title": "BookWeb feature: library sale donations",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/library-sale-donations-23",
+        "fetched_title": "BookWeb | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/first-edition-identification-24",
+      "title": "BookWeb feature: first edition identification",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/first-edition-identification-24",
+        "fetched_title": "BookWeb | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://bookweb.example/features/book-club-facilitation-25",
+      "title": "BookWeb feature: book club facilitation",
+      "publisher": "BookWeb",
+      "source_url": "https://bookweb.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://bookweb.example/features/book-club-facilitation-25",
+        "fetched_title": "BookWeb | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/independent-bookstore-outlook-01",
+      "title": "Portland Book Review feature: independent bookstore outlook",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "Portland Book Review | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/used-book-trade-in-trends-02",
+      "title": "Portland Book Review feature: used book trade in trends",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "Portland Book Review | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/author-signing-calendar-03",
+      "title": "Portland Book Review feature: author signing calendar",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/author-signing-calendar-03",
+        "fetched_title": "Portland Book Review | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/book-club-picks-report-04",
+      "title": "Portland Book Review feature: book club picks report",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/book-club-picks-report-04",
+        "fetched_title": "Portland Book Review | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/small-press-poetry-catalogs-05",
+      "title": "Portland Book Review feature: small press poetry catalogs",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "Portland Book Review | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/childrens-story-hour-programmes-06",
+      "title": "Portland Book Review feature: childrens story hour programmes",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "Portland Book Review | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/storefront-lease-costs-07",
+      "title": "Portland Book Review feature: storefront lease costs",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/storefront-lease-costs-07",
+        "fetched_title": "Portland Book Review | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/paperback-reprint-schedules-08",
+      "title": "Portland Book Review feature: paperback reprint schedules",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "Portland Book Review | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/signed-edition-authenticity-09",
+      "title": "Portland Book Review feature: signed edition authenticity",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/signed-edition-authenticity-09",
+        "fetched_title": "Portland Book Review | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/bookish-gift-guides-10",
+      "title": "Portland Book Review feature: bookish gift guides",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/bookish-gift-guides-10",
+        "fetched_title": "Portland Book Review | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/regional-nature-writing-lists-11",
+      "title": "Portland Book Review feature: regional nature writing lists",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "Portland Book Review | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/literary-festival-planning-12",
+      "title": "Portland Book Review feature: literary festival planning",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/literary-festival-planning-12",
+        "fetched_title": "Portland Book Review | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/paper-repair-and-rebinding-13",
+      "title": "Portland Book Review feature: paper repair and rebinding",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "Portland Book Review | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/special-order-fulfilment-14",
+      "title": "Portland Book Review feature: special order fulfilment",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/special-order-fulfilment-14",
+        "fetched_title": "Portland Book Review | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/staff-pick-marketing-15",
+      "title": "Portland Book Review feature: staff pick marketing",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/staff-pick-marketing-15",
+        "fetched_title": "Portland Book Review | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/reading-list-curation-16",
+      "title": "Portland Book Review feature: reading list curation",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/reading-list-curation-16",
+        "fetched_title": "Portland Book Review | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/membership-programme-design-17",
+      "title": "Portland Book Review feature: membership programme design",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/membership-programme-design-17",
+        "fetched_title": "Portland Book Review | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/store-layout-and-browsing-18",
+      "title": "Portland Book Review feature: store layout and browsing",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/store-layout-and-browsing-18",
+        "fetched_title": "Portland Book Review | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/event-ticketing-practices-19",
+      "title": "Portland Book Review feature: event ticketing practices",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/event-ticketing-practices-19",
+        "fetched_title": "Portland Book Review | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/trade-in-credit-policies-20",
+      "title": "Portland Book Review feature: trade in credit policies",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/trade-in-credit-policies-20",
+        "fetched_title": "Portland Book Review | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/bookstore-cafe-partnerships-21",
+      "title": "Portland Book Review feature: bookstore cafe partnerships",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "Portland Book Review | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/poetry-circle-formatting-22",
+      "title": "Portland Book Review feature: poetry circle formatting",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/poetry-circle-formatting-22",
+        "fetched_title": "Portland Book Review | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/library-sale-donations-23",
+      "title": "Portland Book Review feature: library sale donations",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/library-sale-donations-23",
+        "fetched_title": "Portland Book Review | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/first-edition-identification-24",
+      "title": "Portland Book Review feature: first edition identification",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/first-edition-identification-24",
+        "fetched_title": "Portland Book Review | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://portlandbookreview.example/features/book-club-facilitation-25",
+      "title": "Portland Book Review feature: book club facilitation",
+      "publisher": "Portland Book Review",
+      "source_url": "https://portlandbookreview.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://portlandbookreview.example/features/book-club-facilitation-25",
+        "fetched_title": "Portland Book Review | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/independent-bookstore-outlook-01",
+      "title": "Eugene Weekly Books feature: independent bookstore outlook",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "Eugene Weekly Books | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/used-book-trade-in-trends-02",
+      "title": "Eugene Weekly Books feature: used book trade in trends",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "Eugene Weekly Books | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/author-signing-calendar-03",
+      "title": "Eugene Weekly Books feature: author signing calendar",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/author-signing-calendar-03",
+        "fetched_title": "Eugene Weekly Books | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/book-club-picks-report-04",
+      "title": "Eugene Weekly Books feature: book club picks report",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/book-club-picks-report-04",
+        "fetched_title": "Eugene Weekly Books | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/small-press-poetry-catalogs-05",
+      "title": "Eugene Weekly Books feature: small press poetry catalogs",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "Eugene Weekly Books | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/childrens-story-hour-programmes-06",
+      "title": "Eugene Weekly Books feature: childrens story hour programmes",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "Eugene Weekly Books | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/storefront-lease-costs-07",
+      "title": "Eugene Weekly Books feature: storefront lease costs",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/storefront-lease-costs-07",
+        "fetched_title": "Eugene Weekly Books | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/paperback-reprint-schedules-08",
+      "title": "Eugene Weekly Books feature: paperback reprint schedules",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "Eugene Weekly Books | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/signed-edition-authenticity-09",
+      "title": "Eugene Weekly Books feature: signed edition authenticity",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/signed-edition-authenticity-09",
+        "fetched_title": "Eugene Weekly Books | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/bookish-gift-guides-10",
+      "title": "Eugene Weekly Books feature: bookish gift guides",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/bookish-gift-guides-10",
+        "fetched_title": "Eugene Weekly Books | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/regional-nature-writing-lists-11",
+      "title": "Eugene Weekly Books feature: regional nature writing lists",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "Eugene Weekly Books | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/literary-festival-planning-12",
+      "title": "Eugene Weekly Books feature: literary festival planning",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/literary-festival-planning-12",
+        "fetched_title": "Eugene Weekly Books | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/paper-repair-and-rebinding-13",
+      "title": "Eugene Weekly Books feature: paper repair and rebinding",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "Eugene Weekly Books | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/special-order-fulfilment-14",
+      "title": "Eugene Weekly Books feature: special order fulfilment",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/special-order-fulfilment-14",
+        "fetched_title": "Eugene Weekly Books | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/staff-pick-marketing-15",
+      "title": "Eugene Weekly Books feature: staff pick marketing",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/staff-pick-marketing-15",
+        "fetched_title": "Eugene Weekly Books | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/reading-list-curation-16",
+      "title": "Eugene Weekly Books feature: reading list curation",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/reading-list-curation-16",
+        "fetched_title": "Eugene Weekly Books | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/membership-programme-design-17",
+      "title": "Eugene Weekly Books feature: membership programme design",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/membership-programme-design-17",
+        "fetched_title": "Eugene Weekly Books | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/store-layout-and-browsing-18",
+      "title": "Eugene Weekly Books feature: store layout and browsing",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/store-layout-and-browsing-18",
+        "fetched_title": "Eugene Weekly Books | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/event-ticketing-practices-19",
+      "title": "Eugene Weekly Books feature: event ticketing practices",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/event-ticketing-practices-19",
+        "fetched_title": "Eugene Weekly Books | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/trade-in-credit-policies-20",
+      "title": "Eugene Weekly Books feature: trade in credit policies",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/trade-in-credit-policies-20",
+        "fetched_title": "Eugene Weekly Books | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/bookstore-cafe-partnerships-21",
+      "title": "Eugene Weekly Books feature: bookstore cafe partnerships",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "Eugene Weekly Books | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/poetry-circle-formatting-22",
+      "title": "Eugene Weekly Books feature: poetry circle formatting",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/poetry-circle-formatting-22",
+        "fetched_title": "Eugene Weekly Books | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/library-sale-donations-23",
+      "title": "Eugene Weekly Books feature: library sale donations",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/library-sale-donations-23",
+        "fetched_title": "Eugene Weekly Books | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/first-edition-identification-24",
+      "title": "Eugene Weekly Books feature: first edition identification",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/first-edition-identification-24",
+        "fetched_title": "Eugene Weekly Books | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://eugeneweekly.example/features/book-club-facilitation-25",
+      "title": "Eugene Weekly Books feature: book club facilitation",
+      "publisher": "Eugene Weekly Books",
+      "source_url": "https://eugeneweekly.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://eugeneweekly.example/features/book-club-facilitation-25",
+        "fetched_title": "Eugene Weekly Books | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/independent-bookstore-outlook-01",
+      "title": "American Booksellers Desk feature: independent bookstore outlook",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/independent-bookstore-outlook-01",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/independent-bookstore-outlook-01",
+        "fetched_title": "American Booksellers Desk | independent bookstore outlook",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/used-book-trade-in-trends-02",
+      "title": "American Booksellers Desk feature: used book trade in trends",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/used-book-trade-in-trends-02",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/used-book-trade-in-trends-02",
+        "fetched_title": "American Booksellers Desk | used book trade in trends",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/author-signing-calendar-03",
+      "title": "American Booksellers Desk feature: author signing calendar",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/author-signing-calendar-03",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/author-signing-calendar-03",
+        "fetched_title": "American Booksellers Desk | author signing calendar",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/book-club-picks-report-04",
+      "title": "American Booksellers Desk feature: book club picks report",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/book-club-picks-report-04",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/book-club-picks-report-04",
+        "fetched_title": "American Booksellers Desk | book club picks report",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/small-press-poetry-catalogs-05",
+      "title": "American Booksellers Desk feature: small press poetry catalogs",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/small-press-poetry-catalogs-05",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/small-press-poetry-catalogs-05",
+        "fetched_title": "American Booksellers Desk | small press poetry catalogs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/childrens-story-hour-programmes-06",
+      "title": "American Booksellers Desk feature: childrens story hour programmes",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/childrens-story-hour-programmes-06",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/childrens-story-hour-programmes-06",
+        "fetched_title": "American Booksellers Desk | childrens story hour programmes",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/storefront-lease-costs-07",
+      "title": "American Booksellers Desk feature: storefront lease costs",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/storefront-lease-costs-07",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/storefront-lease-costs-07",
+        "fetched_title": "American Booksellers Desk | storefront lease costs",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/paperback-reprint-schedules-08",
+      "title": "American Booksellers Desk feature: paperback reprint schedules",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/paperback-reprint-schedules-08",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/paperback-reprint-schedules-08",
+        "fetched_title": "American Booksellers Desk | paperback reprint schedules",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/signed-edition-authenticity-09",
+      "title": "American Booksellers Desk feature: signed edition authenticity",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/signed-edition-authenticity-09",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/signed-edition-authenticity-09",
+        "fetched_title": "American Booksellers Desk | signed edition authenticity",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/bookish-gift-guides-10",
+      "title": "American Booksellers Desk feature: bookish gift guides",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/bookish-gift-guides-10",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/bookish-gift-guides-10",
+        "fetched_title": "American Booksellers Desk | bookish gift guides",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/regional-nature-writing-lists-11",
+      "title": "American Booksellers Desk feature: regional nature writing lists",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/regional-nature-writing-lists-11",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/regional-nature-writing-lists-11",
+        "fetched_title": "American Booksellers Desk | regional nature writing lists",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/literary-festival-planning-12",
+      "title": "American Booksellers Desk feature: literary festival planning",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/literary-festival-planning-12",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/literary-festival-planning-12",
+        "fetched_title": "American Booksellers Desk | literary festival planning",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/paper-repair-and-rebinding-13",
+      "title": "American Booksellers Desk feature: paper repair and rebinding",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/paper-repair-and-rebinding-13",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/paper-repair-and-rebinding-13",
+        "fetched_title": "American Booksellers Desk | paper repair and rebinding",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/special-order-fulfilment-14",
+      "title": "American Booksellers Desk feature: special order fulfilment",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/special-order-fulfilment-14",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/special-order-fulfilment-14",
+        "fetched_title": "American Booksellers Desk | special order fulfilment",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/staff-pick-marketing-15",
+      "title": "American Booksellers Desk feature: staff pick marketing",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/staff-pick-marketing-15",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/staff-pick-marketing-15",
+        "fetched_title": "American Booksellers Desk | staff pick marketing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/reading-list-curation-16",
+      "title": "American Booksellers Desk feature: reading list curation",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/reading-list-curation-16",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/reading-list-curation-16",
+        "fetched_title": "American Booksellers Desk | reading list curation",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/membership-programme-design-17",
+      "title": "American Booksellers Desk feature: membership programme design",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/membership-programme-design-17",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/membership-programme-design-17",
+        "fetched_title": "American Booksellers Desk | membership programme design",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/store-layout-and-browsing-18",
+      "title": "American Booksellers Desk feature: store layout and browsing",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/store-layout-and-browsing-18",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/store-layout-and-browsing-18",
+        "fetched_title": "American Booksellers Desk | store layout and browsing",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/event-ticketing-practices-19",
+      "title": "American Booksellers Desk feature: event ticketing practices",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/event-ticketing-practices-19",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/event-ticketing-practices-19",
+        "fetched_title": "American Booksellers Desk | event ticketing practices",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/trade-in-credit-policies-20",
+      "title": "American Booksellers Desk feature: trade in credit policies",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/trade-in-credit-policies-20",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/trade-in-credit-policies-20",
+        "fetched_title": "American Booksellers Desk | trade in credit policies",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/bookstore-cafe-partnerships-21",
+      "title": "American Booksellers Desk feature: bookstore cafe partnerships",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/bookstore-cafe-partnerships-21",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/bookstore-cafe-partnerships-21",
+        "fetched_title": "American Booksellers Desk | bookstore cafe partnerships",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/poetry-circle-formatting-22",
+      "title": "American Booksellers Desk feature: poetry circle formatting",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/poetry-circle-formatting-22",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/poetry-circle-formatting-22",
+        "fetched_title": "American Booksellers Desk | poetry circle formatting",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/library-sale-donations-23",
+      "title": "American Booksellers Desk feature: library sale donations",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/library-sale-donations-23",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/library-sale-donations-23",
+        "fetched_title": "American Booksellers Desk | library sale donations",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/first-edition-identification-24",
+      "title": "American Booksellers Desk feature: first edition identification",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/first-edition-identification-24",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/first-edition-identification-24",
+        "fetched_title": "American Booksellers Desk | first edition identification",
+        "probed_at": "2026-01-15"
+      }
+    },
+    {
+      "url": "https://american-booksellers.example/features/book-club-facilitation-25",
+      "title": "American Booksellers Desk feature: book club facilitation",
+      "publisher": "American Booksellers Desk",
+      "source_url": "https://american-booksellers.example/features/book-club-facilitation-25",
+      "observed_at": "2026-01-15",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://american-booksellers.example/features/book-club-facilitation-25",
+        "fetched_title": "American Booksellers Desk | book club facilitation",
+        "probed_at": "2026-01-15"
+      }
+    }
+  ]
+}
