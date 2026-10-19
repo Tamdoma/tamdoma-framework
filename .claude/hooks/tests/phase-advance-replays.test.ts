@@ -1137,8 +1137,13 @@ test('replay: deferred record whose transcript records a launch reports unresolv
   writeFactsLog(rec10.handoff);
   const r10 = runRecheck(selectorArgs('hp1', dispatches()[rec10.key]));
   expect(r10.status).toBe(1);
-  expect(r10.stdout + r10.stderr).toContain('unresolved');
-  expect(r10.stdout + r10.stderr).toMatch(/Bash|shell/i);
+  const out10 = r10.stdout + r10.stderr;
+  expect(out10).toContain('unresolved');
+  // legacy-shell-notice: the noticed Bash launch clears the terminal gate, so
+  // the replay reaches the completer, where the pre-paging recorded prompt
+  // fails context delivery on a handoff seed. The launch is never named open.
+  expect(out10).toContain('CONTEXT_DELIVERY_FAILED');
+  expect(out10).not.toContain('Bash background task');
 }, 90000);
 
 test('replay: report separates verified-but-waiting from failed verification', () => {
