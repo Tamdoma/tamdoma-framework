@@ -275,8 +275,16 @@ const recordAssertion = (ctx: Context, name: string, ok: boolean, evidence: Json
   log("assert", { name, ok, ...evidence });
 };
 
-const findRegistrySourcePath = (): string => {
+const findRegistrySourcePath = async (): Promise<string> => {
   const candidates: string[] = [path.resolve(process.cwd(), REGISTRY_SOURCE_REL), path.join(REPO_ROOT, REGISTRY_SOURCE_REL)];
+  // .spec is consumer-owned runtime state: the worktree carries none, so the
+  // registered checkout's registry source is resolved through the shared
+  // .git dir like the media-range live script does.
+  const common = await runCommand(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], REPO_ROOT);
+  if (common.exitCode === 0) {
+    const mainCheckout = path.dirname(common.stdout.trim());
+    candidates.push(path.join(mainCheckout, REGISTRY_SOURCE_REL));
+  }
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate;
   }
@@ -1414,7 +1422,7 @@ const main = async (): Promise<number> => {
   const githubToken = requireEnv("TAMDOMA_GITHUB_REPO_TOKEN");
   registerSecret(encodeURIComponent(githubToken));
 
-  const registrySourcePath: string = findRegistrySourcePath();
+  const registrySourcePath: string = await findRegistrySourcePath();
   const registrySource = asRecord(Bun.YAML.parse(await readFile(registrySourcePath, "utf8")));
   const registryAccount = asArray(registrySource?.["accounts"])
     .map(asRecord)
