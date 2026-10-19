@@ -98,3 +98,24 @@ test('closeBrowser ends the blepsis serve session', async () => {
     rmSync(root, { recursive: true, force: true });
   }
 }, 120000);
+
+test('a process exits promptly after closing its blepsis serve session', () => {
+  const moduleUrl: string = new URL('./page-measure.mjs', import.meta.url).href;
+  const script: string = `
+    const pm = await import(${JSON.stringify(moduleUrl)});
+    const browser = await pm.launchIsolatedBrowser();
+    try {
+      await pm.openBlankTab(browser);
+    } finally {
+      await pm.closeBrowser(browser);
+    }
+    process.stdout.write('CLOSED');
+  `;
+  const run: ReturnType<typeof spawnSync> = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8',
+    timeout: 10000,
+  });
+  expect(run.stdout, String(run.stderr)).toBe('CLOSED');
+  expect(run.error).toBeUndefined();
+  expect(run.status, String(run.stderr)).toBe(0);
+}, 15000);
