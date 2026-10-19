@@ -647,10 +647,10 @@ test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_M
   const copied = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
   (copied.sites[0] as TestSite).client_target_url = config.client.primary_site + '/locations/new/';
   writeJson(configPath, copied);
+  const entriesBefore = readLedger().phase_log.length;
   const error = await planError(configPath, NOW_RERUN);
   expect(error.message.includes('CONFIG_HASH_MISMATCH'), 'bound config change must halt CONFIG_HASH_MISMATCH, got: ' + error.message).toBe(true);
-  const last = lastPlanEntry();
-  expect(last.status, 'the refused replan must not append a completed entry').not.toBe('completed');
+  expect(readLedger().phase_log.length, 'the refused replan must append no ledger entry').toBe(entriesBefore);
 }, { timeout: 120000 });
 
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
