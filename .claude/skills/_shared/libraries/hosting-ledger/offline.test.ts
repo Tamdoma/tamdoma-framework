@@ -36,6 +36,17 @@ describe('memory ledger', () => {
     expect(alpha[0].legacy).toBe(1);
   });
 
+  test('identical sheet reimport preserves stored account and assignment rows', async () => {
+    const ledger = memoryHostingLedger();
+    await ledger.importSheet(CSV);
+    const accounts = await ledger.listAccounts();
+    const assignments = await ledger.query('SELECT * FROM assignments ORDER BY network_key, site_id');
+    await Bun.sleep(10);
+    await ledger.importSheet(CSV);
+    expect(await ledger.listAccounts()).toEqual(accounts);
+    expect(await ledger.query('SELECT * FROM assignments ORDER BY network_key, site_id')).toEqual(assignments);
+  });
+
   test('an inactive status keeps the account disabled for assign', async () => {
     const ledger = memoryHostingLedger();
     const inactive = CSV.replace(',two,b.example,beta,active', ',two,b.example,beta,inactive');
