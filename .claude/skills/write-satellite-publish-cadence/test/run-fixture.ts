@@ -659,14 +659,19 @@ const spawnEngineAt = (cwd: string, args: readonly string[]): { readonly exitCod
   const result = spawnSync(["bun", engineScriptPath, "--network-id", networkId, ...args], { cwd, stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   return { exitCode: result.exitCode ?? 1, output: `${result.stdout.toString()}\n${result.stderr.toString()}` };
 };
+// regenerate() wipes fixtureRoot, so the domains file lands after each
+// regenerate() that precedes a leg reading it.
 const legacyDomainsPath = join(fixtureRoot, "legacy", "banned-domains.json");
-mkdirSync(dirname(legacyDomainsPath), { recursive: true });
-writeFileSync(legacyDomainsPath, JSON.stringify({ domains: ["banned.example"] }));
+const writeLegacyDomains = (): void => {
+  mkdirSync(dirname(legacyDomainsPath), { recursive: true });
+  writeFileSync(legacyDomainsPath, JSON.stringify({ domains: ["banned.example"] }));
+};
 
 // C3 legacy arm: the context publishes the path-sourced domain and the engine
 // rejects a proposal targeting it with BANNED_DOMAIN_TARGET. The inline arm is
 // the existing fixture refusal plus run-real-inputs C3.
 regenerate();
+writeLegacyDomains();
 patchConfig((config) => ({ ...config, drip_cadence: legacyCadence() }));
 const legacyContext = JSON.parse(run([proposalContextScriptPath, "--network-id", networkId])) as { banned_domains: readonly string[] };
 assert(legacyContext.banned_domains.includes("banned.example"), "proposal context must publish the legacy path domains, got: " + JSON.stringify(legacyContext.banned_domains));
@@ -679,6 +684,7 @@ runExpectFailure(engineArgs(), "BANNED_DOMAIN_TARGET");
 // C4: the relative path resolves against the fixture repo root even when the
 // engine runs from a different cwd; an absolute path is used as given.
 regenerate();
+writeLegacyDomains();
 patchConfig((config) => ({ ...config, drip_cadence: legacyCadence() }));
 const foreignCwd = mkdtempSync(join(tmpdir(), "drip-foreign-cwd-"));
 const foreignRun = spawnEngineAt(foreignCwd, ["--dry-run"]);
