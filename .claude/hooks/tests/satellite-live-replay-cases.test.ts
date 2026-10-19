@@ -115,6 +115,17 @@ test('fixture root without control config or 00-network fails before a consumer,
   expect(err).toContain(missing);
 });
 
+test('print-plan builds the recorded research inputs before planning', () => {
+  const scratch = tmpdir('replay-print-plan-');
+  const proc = Bun.spawnSync([process.execPath, driver, '--print-plan', '--evidence-dir', path.join(scratch, 'evidence')], {
+    cwd: repoRoot,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: { ...process.env, TMPDIR: scratch },
+  });
+  expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+}, 60_000);
+
 test('the research skill declares a finalize route the replay can read', async () => {
   const route = await routeEntries(repoRoot);
   expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file', 'finalize/dilutor-fit']);

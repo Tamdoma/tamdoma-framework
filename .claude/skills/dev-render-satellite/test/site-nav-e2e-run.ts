@@ -136,7 +136,7 @@ await upstream.execProviderBuild(upstreamCtx);
 const pools = await import(join(REPO, ".claude", "skills", "arch-discover-providers", "scripts", "build-pools.ts"));
 {
   const errs: string[] = [];
-  const code = pools.main(
+  const code = await pools.main(
     ["--network-config", join(ctx.controlRoot, "satellite-network-config.json"), "--observations", obsPath, "--output-dir", join(ctx.artifactRoot, "00-network")],
     () => {}, (c: string) => errs.push(c));
   check("pools", code === 0, errs.join(" ").slice(0, 300));

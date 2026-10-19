@@ -40,7 +40,7 @@ const negatives: NegativeSpec[] = [
   {
     name: 'schema-violation-in-real-step-output',
     lastStep: 'per-site-ia',
-    expectStep: 'network-plan',
+    expectStep: 'network-pool-build',
     expectReason: /PROVIDERS_SCHEMA_INVALID/,
     afterStep: 'network-provider-discovery',
     inject: (ctx) => {

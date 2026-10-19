@@ -190,14 +190,19 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   const outputDir = join(ctx.artifactRoot, '00-network');
   const config = join(ctx.controlRoot, 'satellite-network-config.json');
   const observations = join(FIXTURE_ROOT, '00-network', 'pool-observations.json');
-  const invoke = (argv: string[], out: string[]): void => {
+  const invoke = async (argv: string[], out: string[]): Promise<{ code: number; stderr: string }> => {
     const errs: string[] = [];
-    const code = mod.main(argv, (chunk) => out.push(chunk), (chunk) => errs.push(chunk));
-    if (code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + code + ' ' + errs.join('').trim());
+    const code = await mod.main(argv, (chunk) => out.push(chunk), (chunk) => errs.push(chunk));
+    return { code, stderr: errs.join('').trim() };
   };
   const wrote: string[] = [];
-  invoke(['--network-config', config, '--observations', observations, '--output-dir', outputDir], wrote);
-  invoke(['--network-config', config, '--output-dir', outputDir, '--check'], []);
+  const build = await invoke(['--network-config', config, '--observations', observations, '--output-dir', outputDir], wrote);
+  if (build.code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + build.code + ' ' + build.stderr);
+  // execDilutorFit seeds the eligibility artifact after this step, so --check
+  // reports MISSING dilutor-eligibility.json (exit 4) here: the pool bytes are
+  // the ones execDilutorFitAssert and runPlan later read.
+  const check = await invoke(['--network-config', config, '--output-dir', outputDir, '--check'], []);
+  if (check.code !== 0 && check.code !== 4) throw new Error('BUILD_POOLS_FAILED: exit ' + check.code + ' ' + check.stderr);
   return wrote.length + ' pool files + citations.json';
 };
 

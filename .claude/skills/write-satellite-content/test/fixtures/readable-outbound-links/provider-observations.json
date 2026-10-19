@@ -108,6 +108,186 @@
           "observed_at": "2026-09-26"
         }
       ]
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Saguaro Climate Care",
+      "website": {
+        "value": "https://saguaroclimate.example/",
+        "source_url": "https://profiles.example/saguaro-climate",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/saguaro-climate",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.5,
+        "source_url": "https://profiles.example/saguaro-climate",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 208,
+        "source_url": "https://profiles.example/saguaro-climate",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
+        "source_url": "https://profiles.example/saguaro-climate",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Saguaro Climate Care publishes a flat diagnostic fee.",
+          "source_url": "https://profiles.example/saguaro-climate",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Catalina Air Works",
+      "website": {
+        "value": "https://catalinaair.example/",
+        "source_url": "https://profiles.example/catalina-air",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/catalina-air",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.4,
+        "source_url": "https://profiles.example/catalina-air",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 355,
+        "source_url": "https://profiles.example/catalina-air",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
+        "source_url": "https://profiles.example/catalina-air",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Catalina Air Works schedules two-hour arrival windows.",
+          "source_url": "https://profiles.example/catalina-air",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Rincon Heating and Cooling",
+      "website": {
+        "value": "https://rinconheating.example/",
+        "source_url": "https://profiles.example/rincon-heating",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/rincon-heating",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.3,
+        "source_url": "https://profiles.example/rincon-heating",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 144,
+        "source_url": "https://profiles.example/rincon-heating",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
+        "source_url": "https://profiles.example/rincon-heating",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Rincon Heating and Cooling runs weekend service calls.",
+          "source_url": "https://profiles.example/rincon-heating",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Sentinel Peak HVAC",
+      "website": {
+        "value": "https://sentinelpeak.example/",
+        "source_url": "https://profiles.example/sentinel-peak",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/sentinel-peak",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.1,
+        "source_url": "https://profiles.example/sentinel-peak",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 96,
+        "source_url": "https://profiles.example/sentinel-peak",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
+        "source_url": "https://profiles.example/sentinel-peak",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Sentinel Peak HVAC stocks common capacitor sizes on the truck.",
+          "source_url": "https://profiles.example/sentinel-peak",
+          "observed_at": "2026-09-26"
+        }
+      ]
+    },
+    {
+      "target_city": "Tucson",
+      "name": "Tortolita Comfort Systems",
+      "website": {
+        "value": "https://tortolitacomfort.example/",
+        "source_url": "https://profiles.example/tortolita-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "city": {
+        "value": "Tucson",
+        "source_url": "https://profiles.example/tortolita-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "google_rating": {
+        "value": 4.0,
+        "source_url": "https://profiles.example/tortolita-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "google_review_count": {
+        "value": 57,
+        "source_url": "https://profiles.example/tortolita-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "google_business_profile": {
+        "value": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
+        "source_url": "https://profiles.example/tortolita-comfort",
+        "observed_at": "2026-09-26"
+      },
+      "facts": [
+        {
+          "claim": "Tortolita Comfort Systems offers a seasonal tune-up plan.",
+          "source_url": "https://profiles.example/tortolita-comfort",
+          "observed_at": "2026-09-26"
+        }
+      ]
     }
   ]
 }

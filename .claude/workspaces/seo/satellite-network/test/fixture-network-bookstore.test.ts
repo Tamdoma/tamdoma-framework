@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -130,6 +130,8 @@ describe('fixture-network-bookstore', () => {
     // real consumer's <artifactRoot>/00-network call.
     const outputDir = join(mkdtempSync(join(tmpdir(), 'bookstore-pools-')), '00-network');
     try {
+      mkdirSync(outputDir, { recursive: true });
+      writeFileSync(join(outputDir, 'providers.json'), stableJsonForHash(providers as unknown as JsonValue));
       const code = await poolsMain(
         [
           '--network-config', configPath,

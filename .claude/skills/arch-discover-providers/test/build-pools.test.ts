@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { main } from "../scripts/build-pools";
+import { writeAllEligible } from "./fit-helpers";
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 
@@ -15,10 +16,10 @@ function fixture<T>(name: string): T {
   return readJson<T>(join(FIXTURES, name));
 }
 
-function runCli(argv: string[]): { code: number; stdout: string; stderr: string } {
+async function runCli(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   let stdout = "";
   let stderr = "";
-  const code = main(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  const code = await main(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
   return { code, stdout, stderr };
 }
 
@@ -71,8 +72,8 @@ function writeTemp(dir: string, name: string, value: unknown): string {
   return path;
 }
 
-function runBuild(obs: ObsFile, config: ConfigFile, dir: string): { code: number; stdout: string; stderr: string } {
-  return runCli([
+async function runBuild(obs: ObsFile, config: ConfigFile, dir: string): Promise<{ code: number; stdout: string; stderr: string }> {
+  return await runCli([
     "--network-config", writeTemp(dir, "config.json", config),
     "--observations", writeTemp(dir, "observations.json", obs),
     "--output-dir", outputDir(dir)
@@ -86,12 +87,12 @@ interface HaltExpect {
 
 // Every negative case is a structuredClone mutation of the valid fixture pair.
 // mutate === undefined runs the valid pair unchanged (used for red proofs).
-function expectHalt(mutate: ((doc: ObsFile) => void) | undefined, expected: HaltExpect, config?: ConfigFile): void {
+async function expectHalt(mutate: ((doc: ObsFile) => void) | undefined, expected: HaltExpect, config?: ConfigFile): Promise<void> {
   const dir = tempDir();
   try {
     const doc = validObs();
     if (mutate !== undefined) mutate(doc);
-    const result = runBuild(doc, config ?? validConfig(), dir);
+    const result = await runBuild(doc, config ?? validConfig(), dir);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`HALT: ${expected.code}:`);
     for (const match of expected.matches) expect(result.stderr).toMatch(match);
@@ -119,10 +120,10 @@ function treeHash(root: string): string {
 }
 
 describe("valid build", () => {
-  test("writes every expected pool file plus citations", () => {
+  test("writes every expected pool file plus citations", async () => {
     const dir = tempDir();
     try {
-      const result = runBuild(validObs(), validConfig(), dir);
+      const result = await runBuild(validObs(), validConfig(), dir);
       expect(result.code).toBe(0);
       const rel = walkFiles(outputDir(dir)).sort();
       expect(rel).toEqual([
@@ -152,14 +153,14 @@ describe("valid build", () => {
 });
 
 describe("negative cases (plan C7)", () => {
-  test("citation without source_url halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("citation without source_url halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       delete (doc.citations[0] as Record<string, unknown>).source_url;
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
   });
 
-  test("slug pool below need names kind plus have plus need", () => {
-    expectHalt((doc) => {
+  test("slug pool below need names kind plus have plus need", async () => {
+    await expectHalt((doc) => {
       doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "service" && entry.route_key === "family_owned"));
       doc.slug_pools.push(...[0, 1].map((index) => ({
         value: `service-family-owned-0${index + 1}`,
@@ -171,7 +172,7 @@ describe("negative cases (plan C7)", () => {
     }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 2/, /need 4/] });
   });
 
-  test("fresh network with no persona plus nonexistent pool paths computes needs and halts", () => {
+  test("fresh network with no persona plus nonexistent pool paths computes needs and halts", async () => {
     const dir = tempDir();
     try {
       const obs = validObs();
@@ -185,7 +186,7 @@ describe("negative cases (plan C7)", () => {
           { site_id: "site-2", site_type: "local_qa", target_city: "Boise", region: "ID" }
         ]
       };
-      const result = runBuild(obs, config, dir);
+      const result = await runBuild(obs, config, dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: POOL_COUNT_INSUFFICIENT:");
       expect(result.stderr).toMatch(/slug pool service\/luxury/);
@@ -197,20 +198,20 @@ describe("negative cases (plan C7)", () => {
     }
   });
 
-  test("duplicate slug halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("duplicate slug halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       doc.slug_pools[1].value = doc.slug_pools[0].value;
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/not unique case-insensitively/] });
   });
 
-  test("page kind outside vocab halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("page kind outside vocab halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       doc.slug_pools[0].page_kind = "wizard";
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/wizard/, /outside PAGE_KINDS/] });
   });
 
-  test.each(["slug", "group"])("question missing %s halts POOLS_SCHEMA_INVALID", (field) => {
-    expectHalt((doc) => {
+  test.each(["slug", "group"])("question missing %s halts POOLS_SCHEMA_INVALID", async (field) => {
+    await expectHalt((doc) => {
       if (field === "slug") {
         doc.qa_questions[0].slug = "Bad Slug!";
       } else {
@@ -219,8 +220,8 @@ describe("negative cases (plan C7)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [] });
   });
 
-  test("empty observations halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("empty observations halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       doc.name_topics = [];
       doc.slug_pools = [];
       doc.qa_questions = [];
@@ -232,14 +233,14 @@ describe("negative cases (plan C7)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/every pool array plus citations has zero entries/] });
   });
 
-  test("two-city network missing one neighborhoods file names the geo key", () => {
-    expectHalt((doc) => {
+  test("two-city network missing one neighborhoods file names the geo key", async () => {
+    await expectHalt((doc) => {
       doc.neighborhoods = doc.neighborhoods.filter((entry) => entry.geo_key !== "phoenix-az");
     }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/neighborhoods phoenix-az/, /have 0/, /need 1/] });
   });
 
-  test("split route keys with one route pool missing names kind plus route", () => {
-    expectHalt((doc) => {
+  test("split route keys with one route pool missing names kind plus route", async () => {
+    await expectHalt((doc) => {
       doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "family_owned");
     }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool service\/family_owned/, /have 0/, /need 4/] });
   });
@@ -247,8 +248,8 @@ describe("negative cases (plan C7)", () => {
 
 
 describe("page records (plan D4)", () => {
-  test("dangling article group names the child slug and group", () => {
-    expectHalt((doc) => {
+  test("dangling article group names the child slug and group", async () => {
+    await expectHalt((doc) => {
       doc.page_records.push({
         subject: "orphan plumbing topic", title: "Orphan Plumbing Topic", slug: "orphan-plumbing-topic",
         group: "Missing Group", page_kind: "article", route_key: "editorial",
@@ -257,26 +258,26 @@ describe("page records (plan D4)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/orphan-plumbing-topic/, /Missing Group/, /dangling/] });
   });
 
-  test("duplicate record title halts case-insensitively", () => {
-    expectHalt((doc) => {
+  test("duplicate record title halts case-insensitively", async () => {
+    await expectHalt((doc) => {
       doc.page_records[4].title = doc.page_records[0].title.toUpperCase();
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/record title duplicates/i] });
   });
 
-  test("formulaic record title halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("formulaic record title halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       doc.page_records[0].title = "Top 7 Water Heaters";
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/formulaic pattern: Top 7 Water Heaters/] });
   });
 
-  test("reserved record slug halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("reserved record slug halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       doc.page_records[0].slug = "sitemap";
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/sitemap/, /reserved/] });
   });
 
-  test("combined records below summed need names file plus have plus need", () => {
-    expectHalt((doc) => {
+  test("combined records below summed need names file plus have plus need", async () => {
+    await expectHalt((doc) => {
       const hubs = ["Water Heaters", "Drain Care", "Emergency Leaks"];
       doc.page_records = [
         ...hubs.map((group, index) => ({
@@ -294,8 +295,8 @@ describe("page records (plan D4)", () => {
     }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/page-records\.json/, /have 12/, /need 14/] });
   });
 
-  test("topic_hub group below minimum names group plus have plus need", () => {
-    expectHalt((doc) => {
+  test("topic_hub group below minimum names group plus have plus need", async () => {
+    await expectHalt((doc) => {
       doc.page_records.push({
         subject: "isolated sewer group", title: "Isolated Sewer Group", slug: "isolated-sewer-group",
         group: "Sewer Lines", page_kind: "topic_hub", route_key: "editorial",
@@ -309,28 +310,28 @@ describe("page records (plan D4)", () => {
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/Sewer Lines/, /below minimum 3/, /has 1/] });
   });
 
-  test("record route_key outside default or archetypes halts", () => {
-    expectHalt((doc) => {
+  test("record route_key outside default or archetypes halts", async () => {
+    await expectHalt((doc) => {
       doc.page_records[0].route_key = "mystery";
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/route_key mystery/, /not default or a BRAND_ARCHETYPES entry/] });
   });
 });
 
 describe("pool smell gate (plan D)", () => {
-  test("top-N slug halts POOL_SMELL_FAILED with zero writes", () => {
-    expectHalt((doc) => {
+  test("top-N slug halts POOL_SMELL_FAILED with zero writes", async () => {
+    await expectHalt((doc) => {
       doc.slug_pools[0].value = "top-5-leak-detection-tools";
     }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/service\/family_owned\.json/, /slugs/, /formulaic pattern/] });
   });
 
-  test("formulaic blog_post slug halts POOL_SMELL_FAILED", () => {
-    expectHalt((doc) => {
+  test("formulaic blog_post slug halts POOL_SMELL_FAILED", async () => {
+    await expectHalt((doc) => {
       doc.slug_pools[14].value = "top-5-pipe-repair";
     }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/blog_post\/family_owned\.json/, /slugs/, /formulaic pattern: top-5-pipe-repair/] });
   });
 
-  test("repeated five-word question prefix halts POOL_SMELL_FAILED", () => {
-    expectHalt((doc) => {
+  test("repeated five-word question prefix halts POOL_SMELL_FAILED", async () => {
+    await expectHalt((doc) => {
       const prefix = "Which plumber handles emergency leak";
       for (const [index, tail] of ["repairs today", "this week", "near me", "in phoenix"].entries()) {
         doc.qa_questions[index].question = `${prefix} ${tail}?`;
@@ -347,14 +348,14 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
     probed_at: "2026-09-26"
   });
 
-  test("citation without probe halts POOLS_SCHEMA_INVALID", () => {
-    expectHalt((doc) => {
+  test("citation without probe halts POOLS_SCHEMA_INVALID", async () => {
+    await expectHalt((doc) => {
       delete (doc.citations[0] as Record<string, unknown>).probe;
     }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
   });
 
-  test("cloudflare page plus 403 plus 404 halt POOLS_SOURCE_REJECTED naming all three urls and reasons", () => {
-    expectHalt((doc) => {
+  test("cloudflare page plus 403 plus 404 halt POOLS_SOURCE_REJECTED naming all three urls and reasons", async () => {
+    await expectHalt((doc) => {
       doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Attention Required! | Cloudflare");
       doc.citations[1].probe = probeFor(403, doc.citations[1].url, "Forbidden");
       doc.citations.push({
@@ -374,8 +375,8 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
     });
   });
 
-  test("error-page title and empty title reject with their reasons in one halt", () => {
-    expectHalt((doc) => {
+  test("error-page title and empty title reject with their reasons in one halt", async () => {
+    await expectHalt((doc) => {
       doc.citations[0].probe = probeFor(200, doc.citations[0].url, "Page Not Found");
       doc.citations[1].probe = probeFor(200, doc.citations[1].url, "");
     }, {
@@ -387,12 +388,12 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
     });
   });
 
-  test("session title never gates; frozen citations.json uses the fetched title", () => {
+  test("session title never gates; frozen citations.json uses the fetched title", async () => {
     const dir = tempDir();
     try {
       const doc = validObs();
       doc.citations[0].title = "Attention Required!";
-      const result = runBuild(doc, validConfig(), dir);
+      const result = await runBuild(doc, validConfig(), dir);
       expect(result.code).toBe(0);
       const frozen = readJson<{ citations: Array<{ url: string; title: string }> }>(join(outputDir(dir), "citations.json"));
       const entry = frozen.citations.find((citation) => citation.url === "https://codes.example.com/plumbing-code");
@@ -404,25 +405,28 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
 });
 
 describe("--check preflight (plan C9)", () => {
-  function buildOnce(dir: string): void {
-    const result = runBuild(validObs(), validConfig(), dir);
+  // The real pipeline order: pools build, then the fit step seeds eligibility,
+  // then --check reads it. No ledger exists yet, so the seed path is absent.
+  async function buildOnce(dir: string): Promise<void> {
+    const result = await runBuild(validObs(), validConfig(), dir);
     if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
+    await writeAllEligible(join(dir, "config.json"), outputDir(dir), join(dir, "ledger.json"), "2026-09-26T00:00:00.000Z");
   }
 
-  function check(dir: string): { code: number; stdout: string; stderr: string } {
-    return runCli([
+  async function check(dir: string): Promise<{ code: number; stdout: string; stderr: string }> {
+    return await runCli([
       "--network-config", join(dir, "config.json"),
       "--output-dir", outputDir(dir),
       "--check"
     ]);
   }
 
-  test("full pass exits 0 with every byte unchanged", () => {
+  test("full pass exits 0 with every byte unchanged", async () => {
     const dir = tempDir();
     try {
-      buildOnce(dir);
+      await buildOnce(dir);
       const before = treeHash(outputDir(dir));
-      const result = check(dir);
+      const result = await check(dir);
       expect(result.code).toBe(0);
       expect(result.stdout).toContain("OK 17 files pass");
       expect(treeHash(outputDir(dir))).toBe(before);
@@ -431,13 +435,13 @@ describe("--check preflight (plan C9)", () => {
     }
   });
 
-  test("one missing file halts FROZEN_POOLS_INVALID with zero writes", () => {
+  test("one missing file halts FROZEN_POOLS_INVALID with zero writes", async () => {
     const dir = tempDir();
     try {
-      buildOnce(dir);
+      await buildOnce(dir);
       rmSync(join(outputDir(dir), "pools", "qa-topics.json"));
       const before = treeHash(outputDir(dir));
-      const result = check(dir);
+      const result = await check(dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
       expect(result.stderr).toMatch(/qa-topics\.json: file missing/);
@@ -447,16 +451,16 @@ describe("--check preflight (plan C9)", () => {
     }
   });
 
-  test("one count-failing file halts FROZEN_POOLS_INVALID with zero writes", () => {
+  test("one count-failing file halts FROZEN_POOLS_INVALID with zero writes", async () => {
     const dir = tempDir();
     try {
-      buildOnce(dir);
+      await buildOnce(dir);
       const topicsPath = join(outputDir(dir), "pools", "name-topics.json");
       const doc = readJson<Record<string, unknown>>(topicsPath);
       doc.topics = [];
       writeFileSync(topicsPath, JSON.stringify(doc, null, 2) + "\n");
       const before = treeHash(outputDir(dir));
-      const result = check(dir);
+      const result = await check(dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
       expect(result.stderr).toMatch(/name-topics\.json: size 0 below need 1/);
@@ -466,16 +470,16 @@ describe("--check preflight (plan C9)", () => {
     }
   });
 
-  test("frozen formulaic value halts POOL_SMELL_FAILED with zero writes", () => {
+  test("frozen formulaic value halts POOL_SMELL_FAILED with zero writes", async () => {
     const dir = tempDir();
     try {
-      buildOnce(dir);
+      await buildOnce(dir);
       const topicsPath = join(outputDir(dir), "pools", "name-topics.json");
       const doc = readJson<Record<string, unknown>>(topicsPath);
       doc.topics = ["Top 5 Repairs", ...(doc.topics as string[]).slice(1)];
       writeFileSync(topicsPath, JSON.stringify(doc, null, 2) + "\n");
       const before = treeHash(outputDir(dir));
-      const result = check(dir);
+      const result = await check(dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: POOL_SMELL_FAILED:");
       expect(result.stderr).toMatch(/pools\/name-topics\.json/);

@@ -1,10 +1,24 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
+import { previewSiteDraws, type DrawPreview } from '../../_shared/scripts/site-draws';
+import {
+  configHash,
+  eligibleBySlug,
+  loadDilutorEligibility,
+  pagesHash,
+  staleAxis,
+  type EligibilityFile,
+  type ExpectedFit,
+  type FitAxis
+} from '../../arch-plan-satellite-network/scripts/dilutor-contract';
+import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   assignPersonaCell,
   BRAND_ARCHETYPES,
@@ -686,7 +700,140 @@ function readPoolFile(path: string, expected: ExpectedFile): PoolFile {
   };
 }
 
-function runCheck(outputDir: string, expected: Map<string, ExpectedFile>, stdout: (chunk: string) => void): number {
+interface ParityGateArgs {
+  mode: 'check' | 'build';
+  configRaw: unknown;
+  outputDir: string;
+  artifactRoot: string;
+  ledgerPath: string;
+  stdout: (chunk: string) => void;
+}
+
+type EvidenceVerdict =
+  | { kind: 'bound'; file: EligibilityFile }
+  | { kind: 'missing' }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'stale'; axis: FitAxis };
+
+// dilutor-fit --check's verdict vocabulary: bound, or why the artifact is not.
+function evidenceVerdict(path: string, expected: ExpectedFit): EvidenceVerdict {
+  if (!existsSync(path)) return { kind: 'missing' };
+  let file: EligibilityFile;
+  try {
+    file = loadDilutorEligibility(path);
+  } catch (error) {
+    if (!(error instanceof ArtifactLoadStop)) throw error;
+    return { kind: 'invalid', message: error.message };
+  }
+  const axis = staleAxis(file, expected);
+  return axis === null ? { kind: 'bound', file } : { kind: 'stale', axis };
+}
+
+// One line per failing observation, in plan order: run failures, then per site
+// its independent failures, the first failed draw (or blocked) in config order.
+function drawReport(preview: DrawPreview): string[] {
+  const one = (code: string, detail: string): string => (detail === code ? code : `${code} ${detail}`);
+  const lines = preview.run_failures.map((failure) => one(failure.code, failure.detail));
+  for (const site of preview.sites) {
+    for (const failure of site.independent_failures ?? []) {
+      lines.push(`${site.site_id}: independent: ${one(failure.code, failure.detail)}`);
+    }
+    if (site.status === 'failed') {
+      const failure = site.failure;
+      lines.push([
+        `${site.site_id}:`,
+        failure === undefined ? 'DRAW_FAILED' : one(failure.code, failure.detail),
+        failure?.need === undefined ? '' : `need ${failure.need}`,
+        failure?.have === undefined ? '' : `have ${failure.have}`
+      ].filter((part) => part.length > 0).join(' '));
+    } else if (site.status === 'blocked') {
+      lines.push(`${site.site_id}: blocked`);
+    }
+  }
+  return lines;
+}
+
+// A bound artifact gates page by page like allocateEligibleDilutors; without
+// one (build mode before the fit step) the only evaluable bound is per-page
+// need against the whole citation supply — aggregate supply is not a bound
+// because eligible URLs are reused across pages.
+function shortageLines(preview: DrawPreview, verdict: EvidenceVerdict, citationCount: number): string[] {
+  if (verdict.kind !== 'bound') {
+    return preview.sites.flatMap((site) => (site.sitemap?.pages ?? []).flatMap((page) => {
+      const need = site.dilutor_counts?.[page.slug] ?? 0;
+      return need > citationCount
+        ? [`${site.site_id}/${page.slug}: subject ${page.subject ?? page.display_title} need ${need} candidates ${citationCount}`]
+        : [];
+    }));
+  }
+  const eligible = eligibleBySlug(verdict.file);
+  return preview.sites.flatMap((site) => (site.sitemap?.pages ?? []).flatMap((page) => {
+    const need = site.dilutor_counts?.[page.slug] ?? 0;
+    const have = eligible.get(`${site.site_id}/${page.slug}`)?.size ?? 0;
+    return have < need
+      ? [`${site.site_id}/${page.slug}: subject ${page.subject ?? page.display_title} need ${need} candidates ${have}`]
+      : [];
+  }));
+}
+
+// Fails exactly when network-plan's draws would fail on the same pool bytes:
+// the shared draw preview first, then the dilutor eligibility gate a fresh
+// plan applies after its draws succeed.
+async function parityGate(args: ParityGateArgs): Promise<number> {
+  const configHashValue = configHash(args.configRaw);
+  const ledger = existsSync(args.ledgerPath)
+    ? (JSON.parse(readFileSync(args.ledgerPath, 'utf8')) as NetworkLedger)
+    : null;
+  const rawConfig = args.configRaw as SatelliteNetworkConfig & {
+    dilutor_count_range?: { min: number; max: number };
+  };
+  const preview = await previewSiteDraws({
+    // D2: a config that never provisioned dilutors or overrides previews as
+    // zero counts and no overrides, so no shortage is invented for it.
+    config: {
+      ...rawConfig,
+      dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
+      per_site_overrides: rawConfig.per_site_overrides ?? []
+    } as Parameters<typeof previewSiteDraws>[0]['config'],
+    config_hash: configHashValue,
+    artifact_root: args.artifactRoot,
+    ledger
+  });
+  if (preview.status === 'uncertified') {
+    throw new HaltError('POOL_DRAWS_UNCERTIFIED', preview.missing_inputs.join(', '));
+  }
+  const draws = drawReport(preview);
+  if (draws.length > 0) throw new HaltError('POOL_DRAWS_FAILED', draws.join('\n'));
+
+  // An update run keeps the eligibility evidence its first plan recorded.
+  const cycles = (ledger?.update_cycles as unknown[] | undefined) ?? [];
+  if (cycles.length > 0) return 0;
+
+  const citationsBytes = readFileSync(join(args.artifactRoot, '00-network', 'citations.json'));
+  const verdict = evidenceVerdict(join(args.outputDir, 'dilutor-eligibility.json'), {
+    configHash: configHashValue,
+    pagesHash: pagesHash(preview.sites),
+    citationsSha256: sha256(citationsBytes)
+  });
+  if (verdict.kind !== 'bound' && args.mode === 'check') {
+    args.stdout(verdict.kind === 'missing'
+      ? 'MISSING dilutor-eligibility.json\n'
+      : verdict.kind === 'invalid' ? `INVALID ${verdict.message}\n` : `STALE ${verdict.axis}\n`);
+    return 4;
+  }
+  const citationCount = (JSON.parse(citationsBytes.toString('utf8')) as { citations?: unknown[] }).citations?.length ?? 0;
+  const shortages = shortageLines(preview, verdict, citationCount);
+  if (shortages.length > 0) throw new HaltError('POOL_FIT_SHORTAGE', shortages.join('\n'));
+  return 0;
+}
+
+async function runCheck(
+  outputDir: string,
+  expected: Map<string, ExpectedFile>,
+  configRaw: unknown,
+  ledgerPath: string,
+  stdout: (chunk: string) => void
+): Promise<number> {
   const poolsDir = join(outputDir, 'pools');
   const citationsPath = join(outputDir, 'citations.json');
   const poolsEmpty = !existsSync(poolsDir) ||
@@ -712,6 +859,8 @@ function runCheck(outputDir: string, expected: Map<string, ExpectedFile>, stdout
     }
   }
   assertPoolsSmellClean(checked, outputDir);
+  const gate = await parityGate({ mode: 'check', configRaw, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
+  if (gate !== 0) return gate;
   stdout(`OK ${expected.size} files pass\n`);
   return 0;
 }
@@ -763,7 +912,11 @@ function readJsonFile(path: string): unknown {
   }
 }
 
-export function main(argv: string[], stdout: (chunk: string) => void, stderr: (chunk: string) => void): number {
+export async function main(
+  argv: string[],
+  stdout: (chunk: string) => void,
+  stderr: (chunk: string) => void
+): Promise<number> {
   let args: CliArgs;
   try {
     args = parseArgs(argv);
@@ -778,8 +931,9 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
     const plans = planSites(config);
     const expected = expectedFiles(args.outputDir, plans);
 
+    const ledgerPath = join(dirname(args.networkConfig), 'ledger.json');
     if (args.check) {
-      return runCheck(args.outputDir, expected, stdout);
+      return await runCheck(args.outputDir, expected, config, ledgerPath, stdout);
     }
 
     const observations = readJsonFile(args.observations ?? '');
@@ -807,6 +961,40 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
 
     assertPoolsSmellClean([...files.values()], args.outputDir);
 
+    // Parity gate: the candidate bytes materialized under a scratch artifact
+    // root so the shared preview resolves the exact set a write would commit.
+    const scratch = mkdtempSync(join(tmpdir(), 'pool-parity-'));
+    try {
+      for (const file of files.values()) {
+        const target = join(scratch, '00-network', relative(args.outputDir, file.path));
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, stableJsonForHash(file.body as JsonValue), 'utf8');
+      }
+      const providersPath = join(args.outputDir, 'providers.json');
+      if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
+      for (const site of config.sites) {
+        for (const file of ['01-persona/persona.json', '03-ia/sitemap.json']) {
+          const source = join(dirname(args.outputDir), site.site_id, file);
+          if (existsSync(source)) {
+            const target = join(scratch, site.site_id, file);
+            mkdirSync(dirname(target), { recursive: true });
+            copyFileSync(source, target);
+          }
+        }
+      }
+      const gate = await parityGate({
+        mode: 'build',
+        configRaw: config,
+        outputDir: args.outputDir,
+        artifactRoot: scratch,
+        ledgerPath,
+        stdout
+      });
+      if (gate !== 0) return gate;
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+
     mkdirSync(args.outputDir, { recursive: true });
     for (const file of files.values()) {
       mkdirSync(dirname(file.path), { recursive: true });
@@ -826,10 +1014,9 @@ export function main(argv: string[], stdout: (chunk: string) => void, stderr: (c
 }
 
 if (import.meta.main) {
-  const code = main(
+  process.exit(await main(
     Bun.argv.slice(2),
     (chunk) => process.stdout.write(chunk),
     (chunk) => process.stderr.write(chunk)
-  );
-  process.exit(code);
+  ));
 }

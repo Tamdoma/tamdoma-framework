@@ -468,238 +468,238 @@
     {
       "question": "Amber repairs: how much do they cost?",
       "slug": "amber-question",
-      "group": "repair",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Birch repairs: how much do they cost?",
       "slug": "birch-question",
-      "group": "cost",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Cedar repairs: how much do they cost?",
       "slug": "cedar-question",
-      "group": "repair",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Dune repairs: how much do they cost?",
       "slug": "dune-question",
-      "group": "cost",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Ember repairs: how much do they cost?",
       "slug": "ember-question",
-      "group": "repair",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Fern repairs: how much do they cost?",
       "slug": "fern-question",
-      "group": "cost",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Grove repairs: how much do they cost?",
       "slug": "grove-question",
-      "group": "repair",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Harbor repairs: how much do they cost?",
       "slug": "harbor-question",
-      "group": "cost",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Iris repairs: how much do they cost?",
       "slug": "iris-question",
-      "group": "repair",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Juniper repairs: how much do they cost?",
       "slug": "juniper-question",
-      "group": "cost",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Kelp repairs: how much do they cost?",
       "slug": "kelp-question",
-      "group": "repair",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Lark repairs: how much do they cost?",
       "slug": "lark-question",
-      "group": "cost",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Mesa repairs: how much do they cost?",
       "slug": "mesa-question",
-      "group": "repair",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "North repairs: how much do they cost?",
       "slug": "north-question",
-      "group": "cost",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Orchid repairs: how much do they cost?",
       "slug": "orchid-question",
-      "group": "repair",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Pine repairs: how much do they cost?",
       "slug": "pine-question",
-      "group": "cost",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Quail repairs: how much do they cost?",
       "slug": "quail-question",
-      "group": "repair",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Ridge repairs: how much do they cost?",
       "slug": "ridge-question",
-      "group": "cost",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Stone repairs: how much do they cost?",
       "slug": "stone-question",
-      "group": "repair",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Timber repairs: how much do they cost?",
       "slug": "timber-question",
-      "group": "cost",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Upland repairs: how much do they cost?",
       "slug": "upland-question",
-      "group": "repair",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Violet repairs: how much do they cost?",
       "slug": "violet-question",
-      "group": "cost",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Willow repairs: how much do they cost?",
       "slug": "willow-question",
-      "group": "repair",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Yarrow repairs: how much do they cost?",
       "slug": "yarrow-question",
-      "group": "cost",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Zephyr repairs: how much do they cost?",
       "slug": "zephyr-question",
-      "group": "repair",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Aspen repairs: how much do they cost?",
       "slug": "aspen-question",
-      "group": "cost",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Brook repairs: how much do they cost?",
       "slug": "brook-question",
-      "group": "repair",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Canyon repairs: how much do they cost?",
       "slug": "canyon-question",
-      "group": "cost",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Delta repairs: how much do they cost?",
       "slug": "delta-question",
-      "group": "repair",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Elm repairs: how much do they cost?",
       "slug": "elm-question",
-      "group": "cost",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Foxglove repairs: how much do they cost?",
       "slug": "foxglove-question",
-      "group": "repair",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Glen repairs: how much do they cost?",
       "slug": "glen-question",
-      "group": "cost",
+      "group": "Drain cleaning",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Hollow repairs: how much do they cost?",
       "slug": "hollow-question",
-      "group": "repair",
+      "group": "Water heaters",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     },
     {
       "question": "Sable repairs: how much do they cost?",
       "slug": "sable-question",
-      "group": "cost",
+      "group": "Leak repair",
       "source_url": "https://pools.example.com/obs",
       "observed_at": "2026-09-26"
     }

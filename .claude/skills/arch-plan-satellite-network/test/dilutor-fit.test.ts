@@ -69,7 +69,7 @@ function rebindNetworkId(path: string): void {
   writeFileSync(path, JSON.stringify(doc, null, 2) + '\n');
 }
 
-function buildInputs(): void {
+async function buildInputs(): Promise<void> {
   rebindNetworkId(join(net00, 'pool-observations.json'));
   rebindNetworkId(join(net00, 'provider-observations.json'));
   const providers = buildProviders(
@@ -79,7 +79,7 @@ function buildInputs(): void {
   );
   writeFileSync(join(net00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
   let stderr = '';
-  const code = buildPoolsMain(
+  const code = await buildPoolsMain(
     ['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00],
     () => undefined,
     (chunk) => { stderr += chunk; }
@@ -131,7 +131,7 @@ async function planError(now = NOW): Promise<Error> {
 
 test('criterion 1: fitted allocation draws only eligible URLs, keeps the configured count and per-page uniqueness, and reuses URLs across pages', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   await seedFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const eligible = eligibleMap();
@@ -160,7 +160,7 @@ test('criterion 1: fitted allocation draws only eligible URLs, keeps the configu
 
 test('criterion 2: a page with fewer eligible URLs than its count halts naming page, subject, need and candidates, taking nothing from other sets', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   // init freezes the hosting labels and reseeds the draw, so the judged
   // pages must come from the post-init preview.
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
@@ -188,7 +188,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
 
 test('criterion 3: a missing artifact or a stale config, citations or pages hash fails naming the stale axis', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
@@ -196,7 +196,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
 
   for (const [field, axis] of [['config_sha256', 'config'], ['citations_sha256', 'citations'], ['pages_sha256', 'pages']] as const) {
     stage();
-    buildInputs();
+    await buildInputs();
     await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
     await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
     const file = JSON.parse(readFileSync(eligibilityPath, 'utf8')) as { binding: Record<string, string> };
@@ -208,7 +208,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   }
 
   stage();
-  buildInputs();
+  await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   const citationsDoc = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: unknown[] };
@@ -237,7 +237,7 @@ async function pushCycle(sites: Array<{ site_id: string; ideas: CycleIdea[] }>):
 
 test('criterion 5a: a snapshotted fitted network keeps every drawn page dilutor through an update except recorded swaps', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   await seedFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const siteId = 'site-1';
@@ -283,7 +283,7 @@ test('criterion 5a: a snapshotted fitted network keeps every drawn page dilutor 
 
 test('criterion 5b: a legacy network update keeps its append and swap results with no artifact', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   // A pre-fit network is a fresh plan followed by the artifact being absent.
   // The dilutors the update must preserve are the pre-fit allocator's output:
   // rewrite every site's dilutors.json with what allocateDilutors produced at
@@ -359,7 +359,7 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
 
 test('criterion 6: pools frozen with eligibility absent never pass as fitted, then the artifact completes the plan', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
@@ -372,7 +372,7 @@ test('criterion 6: pools frozen with eligibility absent never pass as fitted, th
 
 test('a repeated finalize judgment changes the recorded fresh-plan input identity', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   await seedFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const first: NetworkLedger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger;
@@ -387,7 +387,7 @@ test('a repeated finalize judgment changes the recorded fresh-plan input identit
 
 test('update replay first-build planning refuses a missing research judgment without synthesizing one', async () => {
   stage();
-  buildInputs();
+  await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   symlinkSync(join(import.meta.dir, '../../..'), join(project.root, '.claude'), 'dir');
   const preloadPath: string = join(project.root, 'empty-preload.ts');

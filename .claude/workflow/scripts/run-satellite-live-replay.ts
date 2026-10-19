@@ -1054,14 +1054,17 @@ function gateReceipt(run: GateRun, accepted: boolean): GateRecord {
 function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): void {
   const outDir = path.join(paths.artifactRoot, '00-network');
   const recorded = path.join(consumer.root, RECORDED_00_REL);
-  const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
-  if (poolsCheck.code !== 0) {
-    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
-  }
   const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');
   fs.mkdirSync(path.dirname(rankingScratch), { recursive: true });
   fs.copyFileSync(path.join(recorded, 'operator-ranking.json'), rankingScratch);
   runBun([RESEARCH_SCRIPTS + '/build-providers.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'provider-observations.json'), '--output-dir', outDir, '--min-providers', '8', '--operator-ranking', rankingScratch], consumer.root, 'build-providers');
+  const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
+  // Exit 4 is the eligibility verdict (MISSING/STALE/INVALID dilutor-eligibility.json):
+  // print-plan seeds that artifact after this step, so the pool bytes are good.
+  if (poolsCheck.code !== 0 && poolsCheck.code !== 4) {
+    runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
+  }
+
 }
 
 // A fresh plan reads 00-network/dilutor-eligibility.json and print-plan has no

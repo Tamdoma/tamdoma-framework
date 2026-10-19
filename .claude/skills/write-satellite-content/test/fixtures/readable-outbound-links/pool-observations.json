@@ -3053,6 +3053,26 @@
       "observed_at": "2026-09-26"
     },
     {
+      "subject": "programming a thermostat schedule",
+      "title": "Programming a Thermostat Schedule",
+      "slug": "programming-a-thermostat-schedule",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "replacing a mercury thermostat",
+      "title": "Replacing a Mercury Thermostat",
+      "slug": "replacing-a-mercury-thermostat",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
       "subject": "reading refrigerant gauges",
       "title": "Reading Refrigerant Gauges",
       "slug": "reading-refrigerant-gauges",
@@ -3077,6 +3097,46 @@
       "title": "Handling Refrigerant Safely",
       "slug": "handling-refrigerant-safely",
       "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "charging refrigerant",
+      "title": "Charging Refrigerant",
+      "slug": "charging-refrigerant",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "evacuating refrigerant lines",
+      "title": "Evacuating Refrigerant Lines",
+      "slug": "evacuating-refrigerant-lines",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "rinsing condenser coils",
+      "title": "Rinsing Condenser Coils",
+      "slug": "rinsing-condenser-coils",
+      "group": "AC Coil Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "taping flexible duct",
+      "title": "Taping Flexible Duct",
+      "slug": "taping-flexible-duct",
+      "group": "Ductwork Care",
       "page_kind": "article",
       "route_key": "editorial",
       "source_url": "https://hvac-guides.example/topics",
@@ -3106,6 +3166,32 @@
         "http_status": 200,
         "final_url": "https://standards.example/refrigerant-handling",
         "fetched_title": "Refrigerant Handling Rules",
+        "probed_at": "2026-09-26"
+      }
+    },
+    {
+      "url": "https://energy.example/duct-sealing",
+      "title": "Duct Sealing Guide",
+      "publisher": "Energy Desk",
+      "source_url": "https://energy.example/duct-sealing",
+      "observed_at": "2026-09-26",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://energy.example/duct-sealing",
+        "fetched_title": "Duct Sealing Guide",
+        "probed_at": "2026-09-26"
+      }
+    },
+    {
+      "url": "https://standards.example/thermostat-placement",
+      "title": "Thermostat Placement Rules",
+      "publisher": "Standards Desk",
+      "source_url": "https://standards.example/thermostat-placement",
+      "observed_at": "2026-09-26",
+      "probe": {
+        "http_status": 200,
+        "final_url": "https://standards.example/thermostat-placement",
+        "fetched_title": "Thermostat Placement Rules",
         "probed_at": "2026-09-26"
       }
     }
