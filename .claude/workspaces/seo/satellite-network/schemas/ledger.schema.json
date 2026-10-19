@@ -46,6 +46,10 @@
       "type": "string",
       "minLength": 1
     },
+    "hosting_network_key": {
+      "type": "string",
+      "minLength": 1
+    },
     "current_state": {
       "$ref": "#/$defs/network_state"
     },

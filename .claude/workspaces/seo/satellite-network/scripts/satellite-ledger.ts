@@ -64,6 +64,9 @@ export interface SiteLedger {
 
 export interface NetworkLedger {
   network_id: string;
+  // '<owner/repo>/<network_id>' key of this network's hosting-ledger
+  // assignment rows. Absent on ledgers written before the D1 hosting ledger.
+  hosting_network_key?: string;
   current_state: string;
   gate_opened_at?: string;
   purchase_approval?: PurchaseApproval;

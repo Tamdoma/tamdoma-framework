@@ -208,12 +208,22 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
 
 export const execNetworkInit = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'init.ts'));
+  const ledgerLib = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'hosting-ledger', 'index.ts'));
+  const config = readJson<{ infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> } }>(join(ctx.controlRoot, 'satellite-network-config.json'));
+  const hosting = ledgerLib.memoryHostingLedger();
+  await hosting.ensureSchema();
+  for (const entry of config.infrastructure?.cf_hosting_pool ?? []) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'fixture', ?)",
+      [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env, FROZEN]
+    );
+  }
   const ledgerPath = await mod.runInit({
     config: join(ctx.controlRoot, 'satellite-network-config.json'),
     controlRoot: ctx.controlRoot,
     artifactRoot: ctx.artifactRoot,
     now: FROZEN
-  });
+  }, { hosting, networkKey: 'fixture/repo/' + NETWORK_ID });
   const ledger = readJson<any>(ledgerPath);
   return 'ledger ' + ledger._schema_version + ', ' + ledger.sites.length + ' sites planned';
 };

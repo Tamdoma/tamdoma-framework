@@ -944,10 +944,30 @@
               ]
             },
             "preferred_name": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "deferred"
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              "else": {
+                "properties": {
+                  "preferred_name": {
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
         },
         "entity_intake": {
           "$ref": "#/$defs/entity_intake",
@@ -1136,10 +1156,30 @@
                   ]
                 },
                 "preferred_name": {
-                  "type": "string",
-                  "minLength": 1
+                  "type": "string"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "deferred"
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ]
+                  },
+                  "else": {
+                    "properties": {
+                      "preferred_name": {
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              ]
             },
             "cf_hosting_label": {
               "type": "string",

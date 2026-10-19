@@ -25,6 +25,13 @@ import {
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
+import {
+  createHostingLedger,
+  networkKeyForOrigin,
+  resolveConsumerOrigin,
+  type AccountRow,
+  type HostingLedger
+} from '../../_shared/libraries/hosting-ledger/index';
 
 export interface InitCli {
   config: string;
@@ -32,6 +39,14 @@ export interface InitCli {
   artifactRoot: string;
   now?: string;
   handoffNetworkId?: string;
+}
+
+// Injected seams for tests and fixture runs; production falls back to
+// createHostingLedger() and a git-origin-derived key, both resolved only on
+// the fresh-ledger path.
+export interface InitDeps {
+  hosting?: HostingLedger;
+  networkKey?: string;
 }
 
 export function siteSeed(networkSeed: string, siteId: string): string {
@@ -106,7 +121,7 @@ async function writeJsonAtomic(path: string, value: object): Promise<void> {
   await rename(tempPath, path);
 }
 
-export async function runInit(cli: InitCli): Promise<string> {
+export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
   const now = cli.now ?? new Date().toISOString();
   const config = JSON.parse(await readFile(cli.config, 'utf8')) as unknown;
   assertValidSatelliteConfig(config, cli.config);
@@ -152,40 +167,85 @@ export async function runInit(cli: InitCli): Promise<string> {
     return ledgerPath;
   }
 
-  // Freeze one distinct hosting account per site into the config before hashing,
-  // so the ledger, the phase-log input_hash and the persona seeds all hash the
-  // labeled config every later consumer reads back.
-  const pool = config.infrastructure?.cf_hosting_pool ?? [];
-  const distinctPoolAccounts = new Set(pool.map((entry) => entry.account_id));
-  if (distinctPoolAccounts.size < config.sites.length) {
-    throw new Error('HALT: INIT_HOSTING_POOL_EXHAUSTED: ' + networkId + ': infrastructure.cf_hosting_pool has '
-      + distinctPoolAccounts.size + ' distinct account_id for ' + config.sites.length + ' sites');
+  // Assign one distinct hosting account per site through the team hosting
+  // ledger, then publish the labeled config before hashing so the ledger, the
+  // phase-log input_hash and the persona seeds all hash the config every later
+  // consumer reads back. The effective-domain check runs before any ledger
+  // traffic so a deferred site costs zero requests.
+  for (const site of config.sites) {
+    const domain = effectiveSiteDomain(config, site.site_id);
+    if (domain.mode === 'deferred' || domain.preferred_name === '') {
+      throw new Error('HALT: PLANNED_DOMAIN_UNBUILDABLE: ' + site.site_id + ': effective domain is deferred or has no preferred_name');
+    }
   }
-  const pinned = new Map<string, SatelliteHostingPoolEntry>();
-  const reservedAccounts = new Set<string>();
+  const hostingLedger: HostingLedger = deps?.hosting ?? await createHostingLedger();
+  const networkKey = deps?.networkKey ?? networkKeyForOrigin(resolveConsumerOrigin(), networkId);
+
+  // Pin resolution: each per_site_overrides cf_hosting_label must name an
+  // enabled ledger account. Two sites pinning the same account halt naming
+  // both sites before any D1 write.
+  const accounts = await hostingLedger.listAccounts();
+  const accountByLabel = new Map<string, AccountRow>(accounts.map((account) => [account.label, account]));
+  const accountById = new Map<string, AccountRow>(accounts.map((account) => [account.account_id, account]));
+  const pins = new Map<string, AccountRow>();
   for (const site of config.sites) {
     const label = config.per_site_overrides.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label;
     if (label === undefined) continue;
-    const entry = pool.find((candidate) => candidate.cf_hosting_label === label);
-    if (entry === undefined) {
-      throw new Error('HALT: INVALID_HOSTING_LABEL: ' + site.site_id + ': ' + label + ' is not in infrastructure.cf_hosting_pool');
+    const account = accountByLabel.get(label);
+    if (account === undefined || account.enabled !== 1) {
+      throw new Error('HALT: INVALID_HOSTING_LABEL: ' + site.site_id + ': ' + label + ' names no enabled ledger account');
     }
-    pinned.set(site.site_id, entry);
-    reservedAccounts.add(entry.account_id);
+    pins.set(site.site_id, account);
   }
+  const pinGroups = groupByAccount([...pins.entries()].map(([site_id, account]) => ({ site_id, account_id: account.account_id, cf_hosting_label: account.label })));
+  for (const [accountId, shared] of pinGroups) {
+    if (shared.length < 2) continue;
+    throw new Error('HALT: INIT_HOSTING_ACCOUNT_COLLISION: account ' + accountId + ': '
+      + shared.map((assignment) => assignment.site_id + ' (' + assignment.cf_hosting_label + ')').join(', '));
+  }
+
+  const { rows } = await hostingLedger.assign(
+    networkKey,
+    config.sites.map((site) => ({ site_id: site.site_id, pinnedAccountId: pins.get(site.site_id)?.account_id ?? null }))
+  );
+
+  const siteAccounts = new Map<string, AccountRow>(
+    rows.map((row) => {
+      const account = accountById.get(row.account_id);
+      if (account === undefined) {
+        throw new Error('HALT: INIT_HOSTING_ASSIGN_VERIFY: ' + networkKey + ': stored row for ' + row.site_id + ' names unknown account ' + row.account_id);
+      }
+      return [row.site_id, account];
+    })
+  );
   const hosting: HostingAssignment[] = config.sites.map((site) => {
-    const explicit = pinned.get(site.site_id);
-    if (explicit !== undefined) {
-      return { site_id: site.site_id, cf_hosting_label: explicit.cf_hosting_label, account_id: explicit.account_id };
+    const account = siteAccounts.get(site.site_id);
+    if (account === undefined) {
+      throw new Error('HALT: INIT_HOSTING_ASSIGN_VERIFY: ' + networkKey + ': no stored row for ' + site.site_id);
     }
-    const fresh = pool.find((entry) => !reservedAccounts.has(entry.account_id));
-    if (fresh === undefined) {
-      throw new Error('HALT: INIT_HOSTING_POOL_EXHAUSTED: ' + site.site_id + ': no unreserved account_id left in infrastructure.cf_hosting_pool');
-    }
-    reservedAccounts.add(fresh.account_id);
-    return { site_id: site.site_id, cf_hosting_label: fresh.cf_hosting_label, account_id: fresh.account_id };
+    return { site_id: site.site_id, cf_hosting_label: account.label, account_id: account.account_id };
   });
+
+  // Each stored row becomes a cf_hosting_pool entry, upserted by label over
+  // the declared pool so unassigned candidate entries stay declared and the
+  // published config only changes where the ledger wrote.
   const labeledConfig = structuredClone(config);
+  const poolByLabel = new Map<string, SatelliteHostingPoolEntry>(
+    (labeledConfig.infrastructure?.cf_hosting_pool ?? []).map((entry) => [entry.cf_hosting_label, entry])
+  );
+  for (const assignment of hosting) {
+    const account = siteAccounts.get(assignment.site_id);
+    if (account === undefined) {
+      throw new Error('HALT: INIT_HOSTING_ASSIGN_VERIFY: ' + networkKey + ': no account row for ' + assignment.site_id);
+    }
+    poolByLabel.set(account.label, {
+      cf_hosting_label: account.label,
+      account_id: account.account_id,
+      account_id_env: account.account_id_env,
+      api_token_env: account.api_token_env
+    });
+  }
+  labeledConfig.infrastructure = { ...labeledConfig.infrastructure, cf_hosting_pool: [...poolByLabel.values()] };
   for (const assignment of hosting) {
     const override = labeledConfig.per_site_overrides.find((entry) => entry.site_id === assignment.site_id);
     if (override === undefined) {
@@ -195,12 +255,13 @@ export async function runInit(cli: InitCli): Promise<string> {
     }
   }
   assertValidSatelliteConfig(labeledConfig, cli.config);
+  const writtenPool = labeledConfig.infrastructure?.cf_hosting_pool ?? [];
   const resolvedHosting: HostingAssignment[] = labeledConfig.sites.map((site): HostingAssignment => {
     const label: string | undefined = labeledConfig.per_site_overrides.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label;
     if (label === undefined) {
       throw new Error('HALT: INIT_HOSTING_POOL_EXHAUSTED: ' + site.site_id + ': no cf_hosting_label assigned');
     }
-    const entry: SatelliteHostingPoolEntry | undefined = pool.find((candidate) => candidate.cf_hosting_label === label);
+    const entry: SatelliteHostingPoolEntry | undefined = writtenPool.find((candidate) => candidate.cf_hosting_label === label);
     if (entry === undefined) {
       throw new Error('HALT: INVALID_HOSTING_LABEL: ' + site.site_id + ': ' + label + ' is not in infrastructure.cf_hosting_pool');
     }
@@ -216,9 +277,6 @@ export async function runInit(cli: InitCli): Promise<string> {
 
   const sites: SiteLedger[] = config.sites.map((site) => {
     const domain = effectiveSiteDomain(config, site.site_id);
-    if (domain.mode === 'deferred' || domain.preferred_name === '') {
-      throw new Error('HALT: PLANNED_DOMAIN_UNBUILDABLE: ' + site.site_id + ': effective domain is deferred or has no preferred_name');
-    }
     return {
       site_id: site.site_id,
       site_type: site.site_type,
@@ -247,6 +305,7 @@ export async function runInit(cli: InitCli): Promise<string> {
     ...newLedgerHeader(),
     network_id: networkId,
     config_hash: configHash,
+    hosting_network_key: networkKey,
     current_state: 'building',
     created_at: now,
     updated_at: now,
