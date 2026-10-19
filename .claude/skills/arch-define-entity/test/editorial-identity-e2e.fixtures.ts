@@ -167,7 +167,15 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
     'Elderberry', 'Fescue', 'Goldenrod', 'Henbane', 'Ivy',
     'Joepye', 'Kinnikinnick', 'Lupine', 'Milkweed', 'Nannyberry', 'Osier', 'Pawpaw', 'Quaking',
     'Redbud', 'Sedge', 'Tupelo', 'Umbel', 'Vervain', 'Waxmyrtle', 'Yerba', 'Zelkova', 'Ajuga', 'Burnet',
-    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu'
+    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu',
+    // The shared pool-observations file grew again (frozen hosting labels
+    // reseeded the network); three clone rounds need 3*records + groups words.
+    'Lavatera', 'Melilot', 'Nemesia', 'Origanum', 'Phacelia', 'Queen-Anne', 'Rudbeckia', 'Scabiosa',
+    'Tagetes', 'Urceolate', 'Veronica', 'Woodruff', 'Xanthisma', 'Yarrow-B', 'Zantedeschia', 'Alcea',
+    'Begonia', 'Calluna', 'Delphin', 'Eschscholzia', 'Felicia', 'Gaura', 'Heliotrope', 'Isotoma',
+    'Jasione', 'Knautia', 'Linaria', 'Malva', 'Nigella', 'Omphalodes', 'Penstemon', 'Reseda',
+    'Scopolia', 'Trifolium', 'Ursinia', 'Verbascum', 'Wahlenberg', 'Xerochrysum', 'Yucca-G', 'Zauschneria',
+    'Alyssum-B', 'Baptisia', 'Campanula', 'Draba', 'Erigeron', 'Filipendula', 'Geum', 'Hosta'
   ];
   const baseRecords = [...(fixtureObs.page_records as Record<string, unknown>[])];
   const records = fixtureObs.page_records as Record<string, unknown>[];
@@ -197,8 +205,12 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
   };
   invoke(['--network-config', net.configPath, '--observations', obsPath, '--output-dir', join(net.artifactRoot, '00-network')], []);
   invoke(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], []);
-  // Fresh plans run fitted: seed the eligibility artifact bound to these
-  // inputs so runPlan draws eligible sets.
+}
+
+// Fresh plans run fitted: seed the eligibility artifact through the producer
+// helper after runInit. Init freezes the hosting labels and changes the config
+// hash, so the binding must come from the final initialized inputs.
+export async function seedEligible(net: RunNet): Promise<void> {
   const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
   await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), FROZEN);
 }

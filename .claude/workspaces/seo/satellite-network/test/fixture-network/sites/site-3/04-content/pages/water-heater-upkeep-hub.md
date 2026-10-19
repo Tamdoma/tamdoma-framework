@@ -1,27 +1,31 @@
 ---
 _schema_version: 2.0.0
-_weave_run_id: fixture-weave-site-3
+_weave_run_id: content-batch-site-3
 _weaver_seed: 4202c54ea4dba8df
 _weaver_skill_version: 1.0.0
 kind: topic_hub
-meta_description: "Practical plumbing notes for Albuquerque homes: Water Heater Upkeep."
+meta_description: 'Residential water heater upkeep as a budget: the jobs worth planning, the terms on a quote and where to check permits.'
 schema_payload_path: 02-schema/schema.json
 slug: water-heater-upkeep-hub
-title: Water Heater Upkeep - Rio Grande Pipe Notes
+title: Water Heater Upkeep
 url_path: /water-heater-upkeep-hub
 ---
-A slow drain under a bathroom sink usually traces to a simple trap clog.
 
-Hard desert water leaves mineral scale inside heater tanks over time.
+# Water Heater Upkeep
 
-A pressure test at the hose bib tells a homeowner plenty about the main.
+On this site, water heater upkeep means the maintenance jobs on a residential water heater that you can plan and price ahead of time. Each article below turns one job into line items, so a quote can be checked against your own list. For Albuquerque readers, the first stop for permit questions is the City of Albuquerque's [online planning and permitting applications page](https://www.cabq.gov/planning/online-planning-permitting-applications).
 
-Routine flushes keep sediment from hardening at the bottom of the tank.
+## Articles in this topic
 
-See [A Homeowners Guide: Installing a Septic Tank and Drainfield](https://cloud.env.nm.gov/resources/_translator.php/NDM4NDQ4ZTI4MDM2MzQ2NWRhYjUzNTdhNF8yMzQ3MDk~.pdf) for guidance 1.
+- **Draining scale fast:** a budget for a tank sediment flush, including what to look up in your manual and which lines a quote should show.
+- **Calibrating a heater thermostat:** what to write down, what to ask, and which lines a calibration quote should itemize.
 
-See [CONSERVATION & REBATES-WaterSmart WORKSHOPS AND EVENTS - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-workshops/) for guidance 2.
+## Terms you will see on a quote
 
-See [Your Drinking Water - Water Quality Report - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/your-drinking-water-water-quality-report/) for guidance 3.
+**Sewer connection permit.** A quote that carries this line is pricing work at the sewer connection, not at the heater. A county in Arizona publishes its [sewer connection permits page](https://www.pima.gov/1076/Sewer-Connection-Permits) as an example of how such a permit is described. Look for your local office's version before you accept the line.
 
-See [How to Unclog a Drain | The Family Handyman](https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all) for guidance 4.
+**Utility customer portal.** Many jobs involve the utility that serves your address. The [about page for Pima County's wastewater reclamation customer portal](https://sewerservicerequest.pima.gov/about-rwrd) is one example of a utility-run page to compare with your own utility's.
+
+## Next steps
+
+Start with the article that matches the job on your quote, then run its line-item sums. Upkeep sometimes turns into a fixture purchase. If it does, the Department of Energy page on [purchasing water-efficient faucets, showerheads and toilets](https://www.energy.gov/cmei/femp/purchasing-water-efficient-faucets-showerheads-toilets-urinals-irrigation-controllers-and) is a published place to read about the fixture side of the budget. Questions about drains and sewer lines have their own hub, drain and sewer care.

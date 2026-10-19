@@ -218,7 +218,12 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
     'Elderberry', 'Fescue', 'Goldenrod', 'Henbane', 'Ivy',
     'Joepye', 'Kinnikinnick', 'Lupine', 'Milkweed', 'Nannyberry', 'Osier', 'Pawpaw', 'Quaking',
     'Redbud', 'Sedge', 'Tupelo', 'Umbel', 'Vervain', 'Waxmyrtle', 'Yerba', 'Zelkova', 'Ajuga', 'Burnet',
-    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu'
+    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu',
+    'Lavatera', 'Mallow', 'Nerine', 'Oxeye', 'Pimpernel', 'Quamash', 'Rampion', 'Sainfoin', 'Teasel',
+    'Unicorn', 'Viscaria', 'Wallflower', 'Xeranthemum', 'Yarrow', 'Zauschneria', 'Achillea', 'Baptisia',
+    'Coreopsis', 'Digitalis', 'Echinacea', 'Forsythia', 'Geranium', 'Hydrangea', 'Impatiens', 'Jasmine',
+    'Kalmia', 'Lilac', 'Magnolia', 'Nasturtium', 'Oleander', 'Petunia', 'Quince', 'Rhodora', 'Spiraea',
+    'Trumpet', 'Umbelwort', 'Verbena', 'Windflower', 'Yucca', 'Zephyranthes', 'Aster', 'Bergamot'
   ];
   const baseRecords = [...(fixtureObs.page_records as Record<string, unknown>[])];
   const records = fixtureObs.page_records as Record<string, unknown>[];
@@ -248,11 +253,14 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
   };
   invoke(['--network-config', net.configPath, '--observations', obsPath, '--output-dir', join(net.artifactRoot, '00-network')], []);
   invoke(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], []);
-  // Fresh plans run fitted: seed the eligibility artifact bound to these
-  // inputs so runPlan draws eligible sets. The ledger is absent or cycle-free
-  // here, so the bound state stays fresh at plan time.
+}
+
+// Fresh plans run fitted: seed the eligibility artifact through the producer
+// helper after runInit. Init freezes the hosting labels and changes the config
+// hash, so the binding must come from the final initialized inputs.
+export async function seedEligible(net: RunNet): Promise<void> {
   const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
-  await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), '2026-10-01T00:00:00.000Z');
+  await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), FROZEN);
 }
 
 // The persona cell space caps local_qa at 4 archetypes x 3 temperaments = 12

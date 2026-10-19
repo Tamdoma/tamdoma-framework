@@ -356,13 +356,26 @@ describe("photo gate replies", () => {
 });
 
 describe("photo gate placements", () => {
+	// Seeded sitemap draws shift with config changes, so the target slug is
+	// picked from site-2's built sitemap instead of a recorded slug.
+	const pickTargetSlug = (): string => {
+		for (const page of sitemapOf("site-2")) {
+			if (page.url_path === "/" || ["thank_you", "not_found"].includes(page.page_kind)) continue;
+			if (listPhotoTargets(siteRoot("site-2"), page.slug).blocks.length > 0) {
+				return page.slug;
+			}
+		}
+		throw new Error("no site-2 page exposes a photo block");
+	};
+
 	test("valid canned placements write photos.json entries with _content_hashes after prepare", async () => {
 		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
 		restrictAffected(["site-1", "site-2"]);
-		const catalog = listPhotoTargets(siteRoot("site-2"), "licensed-bonded-and-insured");
+		const targetSlug = pickTargetSlug();
+		const catalog = listPhotoTargets(siteRoot("site-2"), targetSlug);
 		expect(catalog.hero).toBe(true);
 		expect(catalog.blocks.length).toBeGreaterThan(0);
-		const teamDir = join(siteRoot("site-2"), "06-images", "pages", "licensed-bonded-and-insured");
+		const teamDir = join(siteRoot("site-2"), "06-images", "pages", targetSlug);
 		mkdirSync(teamDir, { recursive: true });
 		writeFileSync(join(teamDir, "team.webp"), webpVp8Bytes(800, 600));
 		writeFileSync(join(teamDir, "crew.jpg"), jpegBytes(1024, 768));
@@ -375,7 +388,7 @@ describe("photo gate placements", () => {
 					entries: [
 						{
 							file: "team.webp",
-							page: "licensed-bonded-and-insured",
+							page: targetSlug,
 							placement: "hero-image",
 							target: "hero",
 							decorative: false,
@@ -383,7 +396,7 @@ describe("photo gate placements", () => {
 						},
 						{
 							file: "crew.jpg",
-							page: "licensed-bonded-and-insured",
+							page: targetSlug,
 							placement: "inline",
 							target: "0:after",
 							decorative: true,
@@ -397,14 +410,14 @@ describe("photo gate placements", () => {
 		expect(doc.entries).toHaveLength(2);
 		expect(doc.entries[0]).toMatchObject({
 			file: "team.webp",
-			page: "licensed-bonded-and-insured",
+			page: targetSlug,
 			placement: "hero-image",
 			target: "hero",
 			decorative: false,
 			alt: "The founding crew in front of the first shop.",
 		});
-		expect(doc._content_hashes["licensed-bonded-and-insured"]).toBe(
-			bodyHash("site-2", "licensed-bonded-and-insured"),
+		expect(doc._content_hashes[targetSlug]).toBe(
+			bodyHash("site-2", targetSlug),
 		);
 		expect(photosDoc("site-1").entries).toEqual([]);
 		expectPrepared("site-2");
@@ -420,7 +433,6 @@ describe("photo gate placements", () => {
 			name: "unresolved target",
 			entry: {
 				file: "x.jpg",
-				page: "licensed-bonded-and-insured",
 				placement: "section-background",
 				target: "no-such-section",
 				decorative: false,
@@ -433,7 +445,6 @@ describe("photo gate placements", () => {
 			name: "missing file",
 			entry: {
 				file: "absent.jpg",
-				page: "licensed-bonded-and-insured",
 				placement: "hero-image",
 				target: "hero",
 				decorative: false,
@@ -446,7 +457,6 @@ describe("photo gate placements", () => {
 			name: "bad entry (unsupported format)",
 			entry: {
 				file: "x.png",
-				page: "licensed-bonded-and-insured",
 				placement: "hero-image",
 				target: "hero",
 				decorative: false,
@@ -460,9 +470,11 @@ describe("photo gate placements", () => {
 		test(`halts ${invalid.code} naming site, page and file: ${invalid.name}`, async () => {
 			resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
 			restrictAffected(["site-1", "site-2"]);
-			const file = invalid.entry.file as string;
+			const targetSlug = pickTargetSlug();
+			const entry = { ...invalid.entry, page: targetSlug };
+			const file = entry.file as string;
 			if (invalid.dropFile) {
-				const dropDir = join(siteRoot("site-2"), "06-images", "pages", "licensed-bonded-and-insured");
+				const dropDir = join(siteRoot("site-2"), "06-images", "pages", targetSlug);
 				mkdirSync(dropDir, { recursive: true });
 				writeFileSync(join(dropDir, file), jpegBytes(800, 600));
 			}
@@ -470,12 +482,12 @@ describe("photo gate placements", () => {
 				runPhotoGate({
 					network_id: NETWORK_ID,
 					reply: "done",
-					placements: [{ site_id: "site-2", entries: [invalid.entry as never] }],
+					placements: [{ site_id: "site-2", entries: [entry as never] }],
 				}),
 			);
 			expect(halt.code).toBe(invalid.code);
 			expect(halt.message).toContain("site-2");
-			expect(halt.message).toContain("/licensed-bonded-and-insured");
+			expect(halt.message).toContain("/" + targetSlug);
 			expect(halt.message).toContain(file);
 			// prepare ran before the placement input was consumed (criterion 5)
 			expect(existsSync(join(imagesDir("site-2"), "preview", "home.html"))).toBe(

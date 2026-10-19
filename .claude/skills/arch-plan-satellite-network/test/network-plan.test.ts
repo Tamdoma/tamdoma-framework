@@ -320,11 +320,14 @@ async function setupNetwork(config: FullConfig): Promise<string> {
   resetRoots();
   const configPath = join(project.root, 'config.json');
   writeJson(configPath, config);
-  writeGenericPools(config);
-  writeSizedPools(config);
-  writeProviders(config);
-  writeCitations();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // init freezes cf_hosting_label overrides into the file and hashes the
+  // labeled config, so every seed probe must read the post-init bytes.
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  writeGenericPools(labeled);
+  writeSizedPools(labeled);
+  writeProviders(labeled);
+  writeCitations();
   // Every fresh plan in this suite runs fitted: seed the eligibility artifact
   // binding the just-staged config/pages/citations through the producer helper.
   await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
@@ -1101,6 +1104,14 @@ test('a network larger than the identity pool halts before any write naming both
   resetRoots();
   const config = testConfig(Array.from({ length: 21 }, (_v, i) => testSite('site-' + String(i + 1), 'info_or_blog', 'Chicago')));
   const configPath = join(project.root, 'config-oversized.json');
+  // init requires one distinct hosting account per site, so a 21-site
+  // oversized network needs a 21-account pool to reach the plan halt.
+  config.infrastructure!.cf_hosting_pool = Array.from({ length: 21 }, (_v, i) => ({
+    cf_hosting_label: 'cf-pool-' + String(i + 1),
+    account_id: '000000000000000000000000000000' + String(i + 1).padStart(2, '0'),
+    account_id_env: 'CF_POOL_' + String(i + 1) + '_ACCOUNT_ID',
+    api_token_env: 'CF_POOL_' + String(i + 1) + '_API_TOKEN'
+  }));
   writeJson(configPath, config);
   writeProviders(config);
   writeCitations();

@@ -534,18 +534,9 @@ export const execStatusAndDrip = execStatusReport('STATUS.html');
 export const execGate = async (ctx: RunCtx): Promise<string> => {
   const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
   const gate = await import(join(REPO, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts'));
-  // The renderer approval binds each site's assigned hosting account, so the
-  // fixture control config gains a pool at gate time (after pool-build, which
-  // hashes the config to plan pools).
-  const configPath = join(ctx.controlRoot, 'satellite-network-config.json');
-  const config = readJson<any>(configPath);
-  config.infrastructure.cf_hosting_pool = [{
-    cf_hosting_label: 'cf-fixture-a',
-    account_id: '00000000000000000000000000000001',
-    account_id_env: 'CF_FIXTURE_A_ACCOUNT_ID',
-    api_token_env: 'CF_FIXTURE_A_API_TOKEN'
-  }];
-  writeJson(configPath, config);
+  // The renderer approval binds each site's assigned hosting account; the
+  // fixture control config carries its own pool from init on, so the gate
+  // reads the frozen labels without any config mutation.
   hooks.setCheckpointGate({ blueprint: 'satellite-network', phase: 'network-human-gate', phaseIndex: 15, skill: 'manual' });
   await gate.approveSatelliteGate(NETWORK_ID, FROZEN, { max_network_spend: 500, max_account_spend: 200 });
   return 'gate approved';

@@ -27,6 +27,7 @@ import {
   REVIEW_KINDS,
   FROZEN,
   finalBody,
+  seedEligible,
   NETWORK_ID,
   NETWORK_ID_POOL,
   ONE_PERSON,
@@ -123,6 +124,7 @@ describe('editorial identity end-to-end', () => {
     const net = seedRoot(root, NETWORK_ID);
     await buildNetworkInputs(net);
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await seedEligible(net);
     await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
 
     // Brief preparation on the post-deploy ledger covers all five sites while

@@ -4,9 +4,9 @@
   "renderer_version": "1.7.0",
   "source": "seed",
   "slots": {
-    "header_nav": "brand-center",
-    "hero": "hero-plain",
-    "hierarchy": "standard",
+    "header_nav": "brand-left",
+    "hero": "hero-lede",
+    "hierarchy": "deep-nav",
     "columns": "two-col",
     "footer": "single-line"
   }

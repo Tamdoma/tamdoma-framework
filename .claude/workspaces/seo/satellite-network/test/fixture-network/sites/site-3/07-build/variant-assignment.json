@@ -8,6 +8,6 @@
     "hero": "hero-plain",
     "hierarchy": "deep-nav",
     "columns": "single",
-    "footer": "single-line"
+    "footer": "grid"
   }
 }

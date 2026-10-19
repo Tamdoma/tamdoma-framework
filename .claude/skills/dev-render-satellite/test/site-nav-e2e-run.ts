@@ -97,11 +97,13 @@ const extraSites = readJson<Array<Record<string, unknown>>>(join(FIXTURE_DIR, "e
 // items are nowrap + no-shrink, so a site whose section-root count exceeds its
 // header row overflows for real. This key has no code path of its own; it only
 // feeds configHash and thereby reseeds the seeded persona and sitemap draws.
-// Offset 101 gives every site a root count its row can hold: <=4 for the
+// Offset 441 under the labeled-config hash gives every site a root count
+// its row can hold: <=4 for the
 // two shared-row variants (site-6 nav-minimal, site-7 brand-left) and <=6 for
 // the own-row layouts (brand-center column and every pinned-bar nav row);
 // site-8's wider persona font caps its brand-center row at 5 links.
-config.layout_variance_seed_offset = 101;
+// Drawn roots: site-1 4, site-4 6, site-6 4, site-7 4, site-8 5.
+config.layout_variance_seed_offset = 441;
 
 const obs = readJson<{ page_records: Array<Record<string, unknown>> }>(
   join(REPO, FIXTURE_REL, "00-network", "pool-observations.json"));

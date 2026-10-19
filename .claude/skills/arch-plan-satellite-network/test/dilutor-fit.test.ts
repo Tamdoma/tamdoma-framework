@@ -161,6 +161,9 @@ test('criterion 1: fitted allocation draws only eligible URLs, keeps the configu
 test('criterion 2: a page with fewer eligible URLs than its count halts naming page, subject, need and candidates, taking nothing from other sets', async () => {
   stage();
   buildInputs();
+  // init freezes the hosting labels and reseeds the draw, so the judged
+  // pages must come from the post-init preview.
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   const shortPage = input.pages.find((page) => page.count > 1)!;
@@ -171,7 +174,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
       eligible: page.slug === shortPage.slug ? urls.slice(0, Math.max(0, page.count - 1)) : urls
     }))
   };
-  await seedFitted(judgments);
+  await writeEligibility(configPath, net00, ledgerPath, judgments, NOW);
   const error = await planError();
   expect(error.message.includes('INSUFFICIENT_AUTHORITIES'), 'the halt should be INSUFFICIENT_AUTHORITIES, got: ' + error.message).toBe(true);
   const details = (error as { details?: Record<string, unknown> }).details ?? {};

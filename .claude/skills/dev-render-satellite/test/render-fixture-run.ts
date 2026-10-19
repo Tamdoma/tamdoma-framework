@@ -1091,6 +1091,91 @@ async function runPhotoLane(
 			spec.sectionPage.heading,
 		);
 	}
+	// Fresh sitemaps re-seed with the frozen hosting labels, so spec-page
+	// slugs that drew out of the recorded set are grafted onto a drawn
+	// depth-1 page before the gate validates placements: the row keeps its
+	// legal page_kind and parent while slug, url_path and content files take
+	// the spec's names.
+	if (spec !== null) {
+		const titled = (slug: string): string =>
+			slug
+				.split("-")
+				.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+				.join(" ");
+		const graftSpecPage = (siteId: string, slug: string): void => {
+			const siteRoot = siteRootOf(ctx, siteId);
+			const sitemapPath = join(siteRoot, "03-ia", "sitemap.json");
+			const sitemap = readJson<{ pages: Array<Record<string, unknown>> }>(sitemapPath);
+			const parentPaths = new Set(
+				sitemap.pages.map((page) => page.parent_url_path),
+			);
+			const graftable = sitemap.pages.find((page) => {
+				if (page.depth !== 1 || page.parent_url_path !== "/") return false;
+				if (["home", "contact", "thank_you", "not_found"].includes(
+					page.page_kind as string,
+				)) return false;
+				return !parentPaths.has(page.url_path);
+			});
+			if (graftable === undefined) {
+				throw new Error(`no depth-1 graftable page in ${siteId} sitemap`);
+			}
+			const fromSlug = graftable.slug as string;
+			const fromPath = graftable.url_path as string;
+			const title = titled(slug);
+			graftable.slug = slug;
+			graftable.url_path = "/" + slug;
+			graftable.display_title = title;
+			writeJson(sitemapPath, sitemap);
+			const pagesDir = join(siteRoot, "04-content", "pages");
+			const fromFile = join(pagesDir, fromSlug + ".md");
+			if (existsSync(fromFile)) {
+				const raw = readFileSync(fromFile, "utf8")
+					.replace(/^(slug: ).+$/m, `$1${slug}`)
+					.replace(/^(url_path: ).+$/m, `$1/${slug}`)
+					.replace(/^(title: ).+$/m, `$1${title}`);
+				writeFileSync(join(pagesDir, slug + ".md"), raw);
+				rmSync(fromFile);
+			}
+			const linkPlanPath = join(siteRoot, "04-content", "link-plan.json");
+			const linkPlan = readJson<{ pages: Array<Record<string, unknown>> }>(linkPlanPath);
+			const linkRow = linkPlan.pages.find((entry) => entry.slug === fromSlug);
+			if (linkRow !== undefined) {
+				linkRow.slug = slug;
+				writeJson(linkPlanPath, linkPlan);
+			}
+			const schemaPath = join(siteRoot, "02-schema", "schema.json");
+			const schema = readJson<{ pages: Record<string, Record<string, unknown>> }>(schemaPath);
+			if (schema.pages[fromSlug] !== undefined) {
+				schema.pages[slug] = schema.pages[fromSlug] as Record<string, unknown>;
+				delete schema.pages[fromSlug];
+				writeJson(schemaPath, schema);
+			}
+			// nav_labels keys each depth-1 root by url_path, so the grafted key
+			// follows the page or CHROME_COPY_INVALID names a missing label.
+			const chromePath = join(siteRoot, "04-content", "chrome.json");
+			if (existsSync(chromePath)) {
+				const chrome = readJson<{ nav_labels?: Record<string, string> }>(chromePath);
+				if (chrome.nav_labels !== undefined) {
+					if (chrome.nav_labels[fromPath] !== undefined) {
+						chrome.nav_labels["/" + slug] = chrome.nav_labels[fromPath] as string;
+						delete chrome.nav_labels[fromPath];
+					}
+					writeJson(chromePath, chrome);
+				}
+			}
+		};
+		const specPages = spec.placements.flatMap((placement) =>
+			placement.entries.map((entry) => ({ site_id: placement.site_id, slug: entry.page })),
+		);
+		for (const page of specPages) {
+			const sitemap = readJson<{ pages: Array<{ slug: string }> }>(
+				join(siteRootOf(ctx, page.site_id), "03-ia", "sitemap.json"),
+			);
+			if (!sitemap.pages.some((entry) => entry.slug === page.slug)) {
+				graftSpecPage(page.site_id, page.slug);
+			}
+		}
+	}
 	for (const siteId of affected) await writeEvidence(siteId);
 	const photoPaths = spec === null ? [] : dropPhotoFiles(ctx, spec);
 	result.gate = await runGate("done", spec?.placements);

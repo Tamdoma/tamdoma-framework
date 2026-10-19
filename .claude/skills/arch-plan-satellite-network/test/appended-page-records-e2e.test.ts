@@ -172,6 +172,17 @@ function partnerSlugEntries(): ObsSlugEntry[] {
 // untouched; the cloned sitemap for site-5 is drawn by the real generator.
 function cloneConfig(): ConfigDoc {
   const config = structuredClone(readJson<ConfigDoc>(join(FIXTURES, 'control', 'satellite-network-config.json')));
+  // init freezes one distinct hosting account per site, so the clone carries a
+  // pool sized to the site count; the committed fixture stays label-free.
+  config.infrastructure = {
+    ...(config.infrastructure as Record<string, unknown>),
+    cf_hosting_pool: config.sites.map((site, index) => ({
+      cf_hosting_label: 'cf-pages-' + String.fromCharCode(97 + index),
+      account_id: '000000000000000000000000000000' + String(index + 1).padStart(2, '0'),
+      account_id_env: 'CF_PAGES_' + String.fromCharCode(65 + index) + '_ACCOUNT_ID',
+      api_token_env: 'CF_PAGES_' + String.fromCharCode(65 + index) + '_API_TOKEN'
+    }))
+  };
   config.strategy.site_type_distribution.partner_business = 1;
   config.strategy.site_type_distribution.info_or_blog -= 1;
   const partner = config.sites.find((site) => site.site_id === PARTNER_SITE)!;

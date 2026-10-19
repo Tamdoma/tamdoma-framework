@@ -1,3 +1,0 @@
-# Refusals
-
-None.

@@ -4,24 +4,24 @@
   "site_url_pattern": "https://<site_id>.fixture.test",
   "sites": {
     "site-1": {
-      "dist_tree_hash": "58b319b370119847b52e728d16e6e9462bde312610ff995302ffe7ee9d1f2010",
-      "tokens_sha256": "c6c11455e95bcfeb90718ec35eb4a836f417c06e2de3698291a54419661bcc9b",
-      "manifest_sha256": "9ec130c0a7d5ff573b14de7e1746d7742ae4f67ee8d2cd4614a58e4f2cf33d65"
+      "dist_tree_hash": "12dc5cc5011e3a7de8ba5c8ec5793efaa1d6f94299f9d9d822caada1ab168ead",
+      "tokens_sha256": "46fa791e701660e2cef8c79e8df1e20af4db745724fcca4b98c3b0394176af0d",
+      "manifest_sha256": "49223690ec89e2bda294f1954e1f75e75588de9487c8b6df91c021e75eca067b"
     },
     "site-2": {
-      "dist_tree_hash": "092197b2e77bfcfdeb9de72f180f6393e01e7afe7e6812dbf4ef8250d2bf0636",
-      "tokens_sha256": "e607687617cc6abea467a94396853453b499246b24ec2c0574c2ce099c66fffd",
-      "manifest_sha256": "2443f06d078f44f5e1068f1c75d5c03812d2138d3ec0e252a6e44b97c096b2a0"
+      "dist_tree_hash": "026b28730c7ba654829704e3e7f2e60b8c261c38a68d353881d7289b6a52df37",
+      "tokens_sha256": "6bbfa31f4c937870b3b853615159eed894e0f12d122d4eed21c58acaa3dd4fce",
+      "manifest_sha256": "d71ae1b2111f69ec38fe43935ad791bbadd1fb7ac93ecb685b7c725d43a72e7e"
     },
     "site-3": {
-      "dist_tree_hash": "15b43575ad5ca392f9cf7f5c5c4e0b80145f6f0512df9a93bf1d06022714a4a0",
-      "tokens_sha256": "dc056c1f5194becde07c27a40bb25a9d30de8689a76b51c2ccbb10fb1e9bd733",
-      "manifest_sha256": "47d7cfa76ffa2d0b1347b3533183e98e14fdbcb8dffd06dff55e8942063ef4e6"
+      "dist_tree_hash": "396fb0a8c50a307e22eb4b06f6be003b8069d9fadca62aeefc07e8c7bf67c9df",
+      "tokens_sha256": "24eff2a60bad1e49a3ed7b09a285dc900a52f759c78e6d7ee32a06e450fb5a3a",
+      "manifest_sha256": "170b21ce349fb562af540be717ec2f34c70ef054b545e5c495dfbe061487f0cb"
     },
     "site-4": {
-      "dist_tree_hash": "a134b94895304b9618928f702cb99c36ff4cd784f468ff8f82c4c2df0a4fbfe2",
-      "tokens_sha256": "df4dd39938c83ca3f13df7299818136dbb8b8366c6fef1fd92c451a72375f2ff",
-      "manifest_sha256": "003bd327ff62acd70efe1026f5075c675f0f58cc073aba1a3d179940de717c41"
+      "dist_tree_hash": "4a0bacfbf8f2fffe518d39344e3ad5559986b85fd02767632d0d5fb30bf39d60",
+      "tokens_sha256": "835bb37016cdf560fa9217c234cac911839184fe252ccbeb52b456ff74315e2f",
+      "manifest_sha256": "635ba46be524852b17210d0ce09ff6ed253f421e61bc9d52d89520354ec58b11"
     }
   }
 }

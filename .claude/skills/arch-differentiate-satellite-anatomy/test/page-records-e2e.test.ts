@@ -145,6 +145,20 @@ describe('page-records end-to-end (plan C9)', () => {
       mkdirSync(controlRoot, { recursive: true });
       mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
       copyFileSync(join(FIXTURES, 'control', 'satellite-network-config.json'), configPath);
+      // init freezes one distinct hosting account per site; the pool lands on
+      // the run copy only, keeping the committed fixture label-free for the
+      // negatives' unmodified build-pools boundary.
+      const runConfig = readJson<Record<string, unknown>>(configPath);
+      runConfig.infrastructure = {
+        ...(runConfig.infrastructure as Record<string, unknown>),
+        cf_hosting_pool: (runConfig.sites as unknown[]).map((_site, index) => ({
+          cf_hosting_label: 'cf-pages-' + String.fromCharCode(97 + index),
+          account_id: '000000000000000000000000000000' + String(index + 1).padStart(2, '0'),
+          account_id_env: 'CF_PAGES_' + String.fromCharCode(65 + index) + '_ACCOUNT_ID',
+          api_token_env: 'CF_PAGES_' + String.fromCharCode(65 + index) + '_API_TOKEN'
+        }))
+      };
+      writeFileSync(configPath, JSON.stringify(runConfig, null, 2) + '\n');
       copyFileSync(join(FIXTURES, '00-network', 'providers.json'), join(artifactRoot, '00-network', 'providers.json'));
       process.env.CLAUDE_PROJECT_DIR = runRoot;
       process.env.TAMDOMA_TEST_SPEC_ROOT = join(runRoot, '.spec');
