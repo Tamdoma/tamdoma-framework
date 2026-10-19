@@ -46,6 +46,7 @@ interface TestSite {
   domain: SiteDomainConfig;
   business_name_override?: string;
   entity_intake?: Record<string, unknown>;
+  client_target_url?: string;
 }
 
 function testSite(siteId: string, siteType: string, city: string): TestSite {
@@ -505,6 +506,8 @@ interface SchemaAuthor {
   '@type'?: string;
   name?: string;
   jobTitle?: string;
+  url?: string;
+  sameAs?: string;
 }
 
 function questionDetailAuthors(siteId: string): SchemaAuthor[] {
@@ -517,6 +520,33 @@ function questionDetailAuthors(siteId: string): SchemaAuthor[] {
       const qaPage = page.payload.find((node) => node['@type'] === 'QAPage') as { mainEntity: { acceptedAnswer: { author: SchemaAuthor } } };
       return qaPage.mainEntity.acceptedAnswer.author;
     });
+}
+
+function assertAuthorIdentity(siteId: string, primary: string): void {
+  const authors = questionDetailAuthors(siteId);
+  expect(authors.length > 0, siteId + ' should emit question_detail pages').toBe(true);
+  for (const author of authors) {
+    expect(author.url, siteId + ' author url stays on primary_site').toBe(primary);
+    expect(author.sameAs, siteId + ' author sameAs stays on primary_site').toBe(primary);
+  }
+}
+
+function schemaStrings(node: unknown, out: string[]): string[] {
+  if (typeof node === 'string') out.push(node);
+  else if (Array.isArray(node)) {
+    for (const item of node) schemaStrings(item, out);
+  } else if (node !== null && typeof node === 'object') {
+    for (const value of Object.values(node as Record<string, unknown>)) schemaStrings(value, out);
+  }
+  return out;
+}
+
+// Criterion 2: a site's emitted schema never resolves client identity to its
+// location target; target paths only appear in link plans and rendered links.
+function assertNoTargetInSchema(siteId: string): void {
+  const schema = JSON.parse(readFileSync(join(artifactRoot, siteId, '02-schema/schema.json'), 'utf8'));
+  const strings = schemaStrings(schema, []);
+  expect(strings.some((s) => s.includes('/locations/')), siteId + ' schema carries a location target string').toBe(false);
 }
 
 const localQaSites = [
@@ -558,6 +588,106 @@ test('no expert fields leaves every question_detail author an Organization witho
     expect('jobTitle' in author, 'Organization authors carry no jobTitle key').toBe(false);
   }
 });
+
+// site-client-target leaf: an optional per-site client_target_url on the
+// primary_site origin routes that site's link plan; identity stays on
+// primary_site.
+const LOCATION_URLS = [
+  'https://www.lakefrontcomfort.example/locations/des-plaines-il/',
+  'https://www.lakefrontcomfort.example/locations/milford-oh/',
+  'https://www.lakefrontcomfort.example/locations/new-baltimore-mi/',
+  'https://www.lakefrontcomfort.example/locations/oak-lawn-il/',
+  'https://www.lakefrontcomfort.example/locations/columbus-westerville-oh/'
+];
+
+function siteWithTarget(siteId: string, siteType: string, city: string, target?: string): TestSite {
+  const site = testSite(siteId, siteType, city);
+  if (target !== undefined) site.client_target_url = target;
+  return site;
+}
+
+interface LinkPlanPageRow {
+  slug: string;
+  client_link?: { url: string; anchor_type: string; anchor_text: string; position: string };
+}
+
+function readLinkPlan(siteId: string): { client_url: string; pages: LinkPlanPageRow[] } {
+  return JSON.parse(readFileSync(join(artifactRoot, siteId, '04-content', 'link-plan.json'), 'utf8')) as {
+    client_url: string;
+    pages: LinkPlanPageRow[];
+  };
+}
+
+function assertPlanTargets(siteIds: string[], expected: Map<string, string>): void {
+  for (const siteId of siteIds) {
+    const plan = readLinkPlan(siteId);
+    const target = expected.get(siteId) ?? '';
+    expect(plan.client_url, siteId + ' link-plan client_url must be its own target').toBe(target);
+    const links = plan.pages.flatMap((page) => page.client_link === undefined ? [] : [page.client_link]);
+    expect(links.length > 0, siteId + ' should carry at least one client link').toBe(true);
+    for (const link of links) {
+      expect(link.url, siteId + ' client link must use its own target').toBe(target);
+    }
+  }
+}
+
+test('ten-site config with five client_target_url values routes every site to its own target', async () => {
+  const types = ['partner_business', 'partner_business', 'info_or_blog', 'info_or_blog', 'review_or_comparison',
+    'partner_business', 'partner_business', 'info_or_blog', 'info_or_blog', 'local_qa'];
+  const cities = ['Chicago', 'Evanston', 'Naperville', 'Aurora', 'Springfield',
+    'Peoria', 'Rockford', 'Joliet', 'Waukegan', 'Cicero'];
+  const sites = types.map((type, index) =>
+    siteWithTarget('site-' + String(index + 1), type, cities[index], LOCATION_URLS[Math.floor(index / 2)]));
+  const config = testConfig(sites);
+  (config.package as { size: number }).size = 10;
+  (config.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const expected = new Map(sites.map((site, index) => [site.site_id, LOCATION_URLS[Math.floor(index / 2)]]));
+  assertPlanTargets(sites.map((site) => site.site_id), expected);
+  // Criterion 2: emitted client identity stays on client.primary_site on
+  // every site even when the site carries a location target — no schema
+  // string may carry a location path, and the local_qa site's author nodes
+  // keep url and sameAs on primary_site.
+  for (const site of sites) {
+    assertNoTargetInSchema(site.site_id);
+  }
+  assertAuthorIdentity('site-10', config.client.primary_site);
+}, { timeout: 120000 });
+
+test('sites omitting client_target_url fall back to primary_site and identity stays on primary_site', async () => {
+  const primary = 'https://www.lakefrontcomfort.example';
+  const target = LOCATION_URLS[0];
+  const config = testConfig([
+    siteWithTarget('site-1', 'info_or_blog', 'Chicago', target),
+    siteWithTarget('site-2', 'local_qa', 'Evanston', LOCATION_URLS[1]),
+    siteWithTarget('site-3', 'info_or_blog', 'Naperville', undefined)
+  ]);
+  (config.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  assertPlanTargets(['site-1', 'site-2', 'site-3'], new Map([['site-1', target], ['site-2', LOCATION_URLS[1]], ['site-3', primary]]));
+  // Criterion 2 on the mixed network: the target-bearing local_qa site keeps
+  // its author identity on client.primary_site despite routing links to its
+  // location page, and no site's schema carries a location target string.
+  assertNoTargetInSchema('site-1');
+  assertNoTargetInSchema('site-2');
+  assertNoTargetInSchema('site-3');
+  assertAuthorIdentity('site-2', primary);
+}, { timeout: 120000 });
+
+test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_MISMATCH', async () => {
+  const config = twoCityConfig;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const copied = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  (copied.sites[0] as TestSite).client_target_url = config.client.primary_site + '/locations/new/';
+  writeJson(configPath, copied);
+  const entriesBefore = readLedger().phase_log.length;
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('CONFIG_HASH_MISMATCH'), 'bound config change must halt CONFIG_HASH_MISMATCH, got: ' + error.message).toBe(true);
+  expect(readLedger().phase_log.length, 'the refused replan must append no ledger entry').toBe(entriesBefore);
+}, { timeout: 120000 });
 
 test('two affected sites draw disjoint record_ids, exclude the peer, and rerun byte-identical', async () => {
   const config = testConfig([

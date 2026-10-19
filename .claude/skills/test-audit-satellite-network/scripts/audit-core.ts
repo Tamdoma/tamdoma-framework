@@ -976,6 +976,7 @@ type ClientLinkViolationReason =
   | 'route_page_missing'
   | 'link_missing'
   | 'anchor_text_mismatch'
+  | 'link_target_mismatch'
   | 'position_mismatch'
   | 'extra_link';
 
@@ -1099,6 +1100,10 @@ function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
     const plannedText = plan.site_placement === 'footer' || plan.site_placement === 'rank' ? plannedLink?.anchor_text : undefined;
     if (plannedText !== undefined && anchor.text.trim() !== plannedText) {
       violations.push({ slug: entry.slug, route: entry.route, reason: 'anchor_text_mismatch', expected: plannedText, actual: anchor.text.trim() });
+    }
+    const plannedUrl = plannedLink?.url ?? plan.client_url;
+    if (new URL(anchor.attributes.href).href !== new URL(plannedUrl).href) {
+      violations.push({ slug: entry.slug, route: entry.route, reason: 'link_target_mismatch', expected: new URL(plannedUrl).href, actual: new URL(anchor.attributes.href).href });
     }
   }
 

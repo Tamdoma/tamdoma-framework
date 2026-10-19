@@ -829,23 +829,30 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
   return siteRoot;
 }
 
-type ClientLinkScenario = 'clean' | 'subdomain' | 'missing-anchor' | 'extra-route-link' | 'duplicate-footer' | 'footer-text-mismatch' | 'body-position' | 'route-page-missing' | 'unplanned-page-link' | 'planned-link-missing' | 'footer-position-in-plan' | 'link-off-route';
-type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'clean' | 'subdomain'>;
+type ClientLinkScenario = 'clean' | 'subdomain' | 'wrong-target' | 'missing-anchor' | 'extra-route-link' | 'duplicate-footer' | 'footer-text-mismatch' | 'body-position' | 'route-page-missing' | 'unplanned-page-link' | 'planned-link-missing' | 'footer-position-in-plan' | 'link-off-route';
+type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'clean'>;
 
 interface ClientLinkViolationRow {
   slug: string;
   route: string | null;
   reason: string;
+  expected?: string;
+  actual?: string;
 }
 
 // Footer-placement site: both routes plan the same footer client link. The
 // audit requires exactly one client-domain anchor inside <footer> on every
 // sitemap route and zero anywhere else.
 const expectedFooterViolations: Record<ClientLinkFailureScenario, ClientLinkViolationRow[]> = {
+  'subdomain': [{ slug: 'home', route: '/', reason: 'link_target_mismatch', expected: 'https://client.example/', actual: 'https://app.client.example/offer' }],
+  'wrong-target': [
+    { slug: 'home', route: '/', reason: 'link_target_mismatch', expected: 'https://client.example/', actual: 'https://client.example/locations/other/' },
+    { slug: 'page-2', route: '/page-2', reason: 'link_target_mismatch', expected: 'https://client.example/', actual: 'https://client.example/locations/other/' }
+  ],
   'missing-anchor': [{ slug: 'page-2', route: '/page-2', reason: 'link_missing' }],
   'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
   'duplicate-footer': [{ slug: 'home', route: '/', reason: 'extra_link' }],
-  'footer-text-mismatch': [{ slug: 'home', route: '/', reason: 'anchor_text_mismatch' }],
+  'footer-text-mismatch': [{ slug: 'home', route: '/', reason: 'anchor_text_mismatch', expected: 'Client', actual: 'Wrong text' }],
   'body-position': [{ slug: 'home', route: '/', reason: 'position_mismatch' }],
   'route-page-missing': [{ slug: 'page-2', route: '/page-2', reason: 'route_page_missing' }],
   'unplanned-page-link': [{ slug: 'ghost', route: null, reason: 'planned_page_missing' }],
@@ -854,8 +861,8 @@ const expectedFooterViolations: Record<ClientLinkFailureScenario, ClientLinkViol
     { slug: 'page-2', route: '/page-2', reason: 'link_missing' }
   ],
   'footer-position-in-plan': [
-    { slug: 'home', route: '/', reason: 'planned_position_mismatch' },
-    { slug: 'page-2', route: '/page-2', reason: 'planned_position_mismatch' }
+    { slug: 'home', route: '/', reason: 'planned_position_mismatch', expected: 'footer', actual: 'body' },
+    { slug: 'page-2', route: '/page-2', reason: 'planned_position_mismatch', expected: 'footer', actual: 'body' }
   ],
   'link-off-route': [
     { slug: 'home', route: '/', reason: 'link_missing' },
@@ -891,6 +898,7 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
   const rendered: Record<ClientLinkScenario, { home: string; nested: string }> = {
     'clean': { home: `<footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
     'subdomain': { home: `<footer><a class="text-role-link" href="https://app.client.example/offer">Client</a></footer>`, nested: `<footer>${anchor}</footer>` },
+    'wrong-target': { home: `<footer><a class="text-role-link" href="https://client.example/locations/other/">Client</a></footer>`, nested: `<footer><a class="text-role-link" href="https://client.example/locations/other/">Client</a></footer>` },
     'missing-anchor': { home: `<footer>${anchor}</footer>`, nested: '<footer></footer>' },
     'extra-route-link': { home: `<main>${anchor}</main><footer>${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
     'duplicate-footer': { home: `<footer>${anchor}${anchor}</footer>`, nested: `<footer>${anchor}</footer>` },
@@ -1015,28 +1023,29 @@ const expectedRankViolations: Record<Exclude<RankLinkScenario, RankLinkPassScena
   'extra-route-link': [{ slug: 'home', route: '/', reason: 'extra_link' }],
   'second-item': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
   'unranked-list': [{ slug: 'page-2', route: '/page-2', reason: 'position_mismatch' }],
-  'text-mismatch': [{ slug: 'page-2', route: '/page-2', reason: 'anchor_text_mismatch' }],
+  'text-mismatch': [{ slug: 'page-2', route: '/page-2', reason: 'anchor_text_mismatch', expected: 'Client Co', actual: 'Client Other' }],
   'extra-item-link': [{ slug: 'page-2', route: '/page-2', reason: 'extra_link' }]
 };
 
 function violationRows(details: string): ClientLinkViolationRow[] {
-  const parsed = JSON.parse(details) as { site_id?: string; violations?: Array<{ slug: string; route: string | null; reason: string }> };
+  const parsed = JSON.parse(details) as { site_id?: string; violations?: Array<{ slug: string; route: string | null; reason: string; expected?: string; actual?: string }> };
   return (parsed.violations ?? [])
-    .map((violation) => ({ slug: violation.slug, route: violation.route, reason: violation.reason }))
-    .sort((left, right) => (left.slug + '|' + left.reason).localeCompare(right.slug + '|' + right.reason));
+    .map((violation) => ({ slug: violation.slug, route: violation.route, reason: violation.reason, ...(violation.expected === undefined ? {} : { expected: violation.expected, actual: violation.actual }) }))
+    .sort((left, right) => (left.slug + '|' + left.reason + '|' + (left.actual ?? '')).localeCompare(right.slug + '|' + right.reason + '|' + (right.actual ?? '')));
 }
 
 function sameViolations(actual: ClientLinkViolationRow[], expected: ClientLinkViolationRow[]): boolean {
-  const sorted = [...expected].sort((left, right) => (left.slug + '|' + left.reason).localeCompare(right.slug + '|' + right.reason));
+  const sorted = [...expected].sort((left, right) => (left.slug + '|' + left.reason + '|' + (left.actual ?? '')).localeCompare(right.slug + '|' + right.reason + '|' + (right.actual ?? '')));
   return JSON.stringify(actual) === JSON.stringify(sorted);
 }
 
-async function clientLinkPassCase(scenario: 'clean' | 'subdomain' | { placement: 'home' } | { placement: 'rank'; scenario?: RankLinkPassScenario }): Promise<CaseResult> {
+async function clientLinkPassCase(scenario: 'clean' | { placement: 'home' } | { placement: 'rank'; scenario?: RankLinkPassScenario }): Promise<CaseResult> {
   const rankScenario = typeof scenario === 'object' && scenario.placement === 'rank' ? scenario.scenario ?? 'clean' : 'clean';
-  const name = scenario === 'clean' || scenario === 'subdomain' ? `client-link footer ${scenario}` : `client-link ${scenario.placement} ${rankScenario}`;
+  const name = scenario === 'clean' ? 'client-link footer clean'
+    : `client-link ${scenario.placement} ${rankScenario}`;
   return captureCase(name, async () => {
     reset();
-    const siteRoot = scenario === 'clean' || scenario === 'subdomain' ? makeClientLinkSite(scenario)
+    const siteRoot = scenario === 'clean' ? makeClientLinkSite(scenario)
       : scenario.placement === 'home' ? makeHomeLinkSite('clean') : makeRankLinkSite(rankScenario);
     const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as {
       checks: Array<{ id: string; status: string; details: string }>;
@@ -3028,7 +3037,8 @@ async function run(): Promise<CaseResult[]> {
   }));
 
   results.push(await clientLinkPassCase('clean'));
-  results.push(await clientLinkPassCase('subdomain'));
+  results.push(await clientLinkFailureCase('footer', 'subdomain'));
+  results.push(await clientLinkFailureCase('footer', 'wrong-target'));
   results.push(await clientLinkPassCase({ placement: 'home' }));
   results.push(await clientLinkPassCase({ placement: 'rank' }));
   results.push(await clientLinkPassCase({ placement: 'rank', scenario: 'the-ranked-list' }));

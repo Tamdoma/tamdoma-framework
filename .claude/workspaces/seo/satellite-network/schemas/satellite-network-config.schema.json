@@ -997,6 +997,10 @@
             }
           ]
         },
+        "client_target_url": {
+          "type": "string",
+          "format": "uri"
+        },
         "entity_intake": {
           "$ref": "#/$defs/entity_intake",
           "description": "Operator-supplied business identity for partner_business sites. Required when site_type is partner_business. Never invented by the framework."

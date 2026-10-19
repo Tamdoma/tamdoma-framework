@@ -5,6 +5,8 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { buildProviders, HaltError, main, validateProviders } from "../scripts/build-providers";
+import { assertValidSatelliteConfig, type SatelliteNetworkConfig } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { satelliteConfigFixture } from "../../../hooks/tests/harness/satellite-config-fixture";
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 const SCHEMAS = join(import.meta.dir, "..", "schemas");
@@ -133,6 +135,25 @@ describe("two-city fixture", () => {
       rmSync(dirA, { recursive: true, force: true });
       rmSync(dirB, { recursive: true, force: true });
     }
+  });
+
+  // site-client-target: provider discovery and the dossier keep client.website
+  // on client.primary_site even when sites carry client_target_url.
+  test("a validated config carrying client_target_url still emits client.website === primary_site", () => {
+    const config = satelliteConfigFixture() as SatelliteNetworkConfig & {
+      client: { primary_site: string };
+      sites: Array<{ site_id: string; client_target_url?: string }>;
+    };
+    config.sites[0].client_target_url = config.client.primary_site + "/locations/branch-a/";
+    config.sites[3].client_target_url = config.client.primary_site + "/locations/branch-b/";
+    assertValidSatelliteConfig(config, "fixture config");
+    const twoCities = JSON.parse(JSON.stringify(fixture<Record<string, unknown>>("config-two-review-cities.json"))) as {
+      client: { primary_site: string };
+      sites: Array<{ client_target_url?: string }>;
+    };
+    twoCities.sites[0].client_target_url = twoCities.client.primary_site + "/locations/branch-a/";
+    const file = buildProviders(fixture("observations-two-cities.json"), twoCities as never, { minProviders: 12 });
+    expect(file.client.website).toBe(twoCities.client.primary_site);
   });
 });
 

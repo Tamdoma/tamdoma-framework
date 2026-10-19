@@ -96,16 +96,21 @@ interface SiteSpec {
   site_type: string;
   city: string;
   domain: string;
+  client_target_url?: string;
 }
 
+// site-client-target: sites 1, 3 and 5 carry same-origin location-page targets;
+// 2, 4 and 6 omit the field and must fall back to client.primary_site.
 const SITES: SiteSpec[] = [
-  { site_id: 'site-1', site_type: 'partner_business', city: CITY_TUCSON, domain: 'valleyrouteplumbing.example' },
+  { site_id: 'site-1', site_type: 'partner_business', city: CITY_TUCSON, domain: 'valleyrouteplumbing.example', client_target_url: CLIENT_URL + '/locations/rincon/' },
   { site_id: 'site-2', site_type: 'review_or_comparison', city: CITY_TUCSON, domain: 'tucsonplumbingscout.example' },
-  { site_id: 'site-3', site_type: 'info_or_blog', city: CITY_ABQ, domain: 'riograndepipenotes.example' },
+  { site_id: 'site-3', site_type: 'info_or_blog', city: CITY_ABQ, domain: 'riograndepipenotes.example', client_target_url: CLIENT_URL + '/locations/sabino/' },
   { site_id: 'site-4', site_type: 'partner_business', city: CITY_TUCSON, domain: 'desertflowservices.example' },
-  { site_id: 'site-5', site_type: 'partner_business', city: CITY_TUCSON, domain: 'catalinapipeco.example' },
+  { site_id: 'site-5', site_type: 'partner_business', city: CITY_TUCSON, domain: 'catalinapipeco.example', client_target_url: CLIENT_URL + '/locations/oro-valley/' },
   { site_id: 'site-6', site_type: 'info_or_blog', city: CITY_ABQ, domain: 'highdesertplumb.example' },
 ];
+
+const effectiveTarget = (site: SiteSpec): string => site.client_target_url ?? CLIENT_URL;
 
 function buildConfig(): Json {
   const example = readJson<Json>(join(WORKTREE, '.claude', 'workspaces', 'seo', 'satellite-network', 'examples', 'satellite-network-config.example.json'));
@@ -133,6 +138,7 @@ function buildConfig(): Json {
     target_city: site.city,
     target_keywords: ['fixture plumbing keyword'],
     domain: { mode: 'new', preferred_name: site.domain },
+    ...(site.client_target_url === undefined ? {} : { client_target_url: site.client_target_url }),
     ...(site.site_type === 'partner_business'
       ? {
           entity_intake: {
@@ -400,6 +406,19 @@ async function main(): Promise<void> {
   const rankSlug = linkPlans.get(rankSiteId)!.rank_topn_slug;
   if (typeof rankSlug !== 'string' || rankSlug.length === 0) fail('rank plan lacks rank_topn_slug');
 
+  // site-client-target: every link plan routes to its own effective target.
+  for (const site of SITES) {
+    const plan = linkPlans.get(site.site_id)!;
+    if (plan.client_url !== effectiveTarget(site)) {
+      fail(site.site_id + ' client_url ' + plan.client_url + ' != ' + effectiveTarget(site));
+    }
+    for (const page of plan.pages) {
+      if (page.client_link !== undefined && page.client_link.url !== effectiveTarget(site)) {
+        fail(site.site_id + '/' + page.slug + ' client_link.url ' + page.client_link.url + ' != ' + effectiveTarget(site));
+      }
+    }
+  }
+
   // 04-content/chrome.json stands in for the writer's chrome copy (the
   // prep/chrome-copy instruction). Labels come from the real sectionRoots;
   // every shared string is domain-keyed so the cross-site repeat gate sees
@@ -630,6 +649,13 @@ async function main(): Promise<void> {
       if (!existsSync(file)) fail('dist missing route ' + site.site_id + ' ' + route + ' file ' + file);
       const root = parseHtml(readFileSync(file, 'utf8'));
       const anchors = root.querySelectorAll('a[href]').filter((anchor) => isClient(anchor.getAttribute('href') ?? ''));
+      for (const clientAnchor of anchors) {
+        const renderedUrl = new URL(clientAnchor.getAttribute('href')!).href;
+        const plannedUrl = new URL(plannedBySlug.get(page.slug)?.url ?? plan.client_url).href;
+        if (renderedUrl !== plannedUrl) {
+          fail(site.site_id + ' ' + route + ' rendered client link ' + renderedUrl + ' != planned ' + plannedUrl);
+        }
+      }
       const planned = plannedBySlug.get(page.slug);
       if (plan.site_placement === 'footer') {
         if (planned === undefined || planned.position !== 'footer') fail('footer plan page lacks client_link: ' + page.slug);
@@ -669,6 +695,44 @@ async function main(): Promise<void> {
     report.push({ site_id: site.site_id, placement: plan.site_placement, anchor_type: anchorType, routes: routesChecked });
   }
 
+  // Negative leg: the audit's rendered link check must refuse a same-host URL
+  // that differs from the planned target, naming planned and rendered values.
+  // Corrupt one anchor in tmp, run the real CLI, restore.
+  const negativeSite = SITES[0];
+  const negativePlan = linkPlans.get(negativeSite.site_id)!;
+  const negativePlanned = new URL(negativePlan.pages.find((page) => page.client_link !== undefined)!.client_link!.url).href;
+  const negativeRendered = new URL(negativePlanned).origin + '/locations/elsewhere/';
+  const corruptPath = routeFile(negativeSite.site_id, '/');
+  const corruptOriginal = readFileSync(corruptPath, 'utf8');
+  const hrefPattern = new RegExp('(href=["\'])' + negativePlanned.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+  const corrupted = corruptOriginal.replace(hrefPattern, '$1' + negativeRendered);
+  if (corrupted === corruptOriginal) fail('negative leg: no anchor href ' + negativePlanned + ' found in ' + corruptPath);
+  writeFileSync(corruptPath, corrupted);
+  const negativeHandoff = join(RUN_ROOT, 'audit-negative.json');
+  writeJson(negativeHandoff, {
+    $schema: 'handoff-v1',
+    inputs: {
+      site_root: join(ARTIFACT_ROOT, negativeSite.site_id),
+      site_id: negativeSite.site_id,
+      network_id: NETWORK_ID,
+      network_config_path: join(CONTROL_ROOT, 'satellite-network-config.json'),
+      ledger_path: join(CONTROL_ROOT, 'ledger.json'),
+    },
+    outputs: { log_path: join(RUN_ROOT, 'audit-negative.log.json') },
+  });
+  const negativeCheck = spawnSync(process.execPath, [checkLink, negativeHandoff], {
+    cwd: RUN_ROOT,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: RUN_ROOT, TAMDOMA_TEST_SPEC_ROOT: join(RUN_ROOT, '.spec') },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const negativeStderr = negativeCheck.stderr.toString() + negativeCheck.stdout.toString();
+  if (negativeCheck.status === 0) fail('negative leg: check-link-payload passed a wrong-target anchor');
+  if (!negativeStderr.includes('link_target_mismatch') || !negativeStderr.includes(negativePlanned) || !negativeStderr.includes(negativeRendered)) {
+    fail('negative leg output must name link_target_mismatch with planned and rendered URLs, got: ' + negativeStderr.slice(0, 1500));
+  }
+  writeFileSync(corruptPath, corruptOriginal);
+
   const out = {
     ok: true,
     network_id: NETWORK_ID,
@@ -676,6 +740,8 @@ async function main(): Promise<void> {
     artifact_root: ARTIFACT_ROOT,
     placements: { footer: footerIds, rank: rankSiteId + ':' + rankSlug, home: homeIds },
     anchor_types: Object.fromEntries(report.map((row) => [row.site_id, row.anchor_type])),
+    client_urls: Object.fromEntries(SITES.map((site) => [site.site_id, linkPlans.get(site.site_id)!.client_url])),
+    negative_link_check: { site_id: negativeSite.site_id, exit: negativeCheck.status },
     partial_home_site: partialHomeIds[0],
     assembled_pages: assembledPages,
     verify_verdict: findings.verdict,
