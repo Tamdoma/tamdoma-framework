@@ -43,6 +43,8 @@ export interface Measurement {
   family: string;
   phase: "cold" | "warm" | "expired";
   status: string | null;
+  /** True marks a row reconstructed from code paths, never read live; c3 rejects it. */
+  reconstructed?: boolean;
 }
 
 export interface Verdict {
@@ -151,6 +153,8 @@ export const proveCriteria = (input: {
   measurements: Measurement[];
   verdicts: Record<string, Verdict>;
   phases?: readonly ["cold", "warm", "expired"];
+  /** The route families the proof must cover; missing ones fail c3. Defaults to the measured set. */
+  expected_families?: string[];
   control_family?: string;
 }): Criteria => {
   const phases = input.phases ?? (["cold", "warm", "expired"] as const);
@@ -192,9 +196,17 @@ export const proveCriteria = (input: {
     byFamily.set(m.family, set);
   }
   const incompleteFamilies = [...byFamily.keys()].filter((family) => phases.some((phase) => !byFamily.get(family)?.has(phase)));
+  const expectedFamilies: string[] = input.expected_families ?? [...byFamily.keys()];
+  const missingFamilies: string[] = expectedFamilies.filter((family) => !byFamily.has(family));
+  const incompleteExpected = expectedFamilies.filter((family) => byFamily.has(family) && phases.some((phase) => !byFamily.get(family)?.has(phase)));
+  const reconstructedFamilies = [
+    ...new Set(input.measurements.filter((m) => m.reconstructed === true).map((m) => m.family)),
+  ];
   const c3: CriterionResult = {
-    status: byFamily.size > 0 && incompleteFamilies.length === 0 ? "pass" : "fail",
-    incomplete_families: incompleteFamilies,
+    status: byFamily.size > 0 && missingFamilies.length === 0 && incompleteExpected.length === 0 && reconstructedFamilies.length === 0 ? "pass" : "fail",
+    incomplete_families: [...new Set([...incompleteFamilies, ...incompleteExpected])],
+    missing_families: missingFamilies,
+    reconstructed_families: reconstructedFamilies,
   };
 
   const missingVerdicts = Object.keys(input.verdicts).length === 0 ? ["<none recorded>"] : [];
