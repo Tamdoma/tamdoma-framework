@@ -307,6 +307,8 @@ test("one page visit per route and width, extras folded into scroll-0 evidence",
 
     const ops = readFileSync(opLog, "utf8").trim().split("\n");
     const openTabs = ops.filter((line) => line.startsWith("open_tab "));
+    // SITE_REVIEW_WIDTHS is [360, 1440]: one tab and one navigation per
+    // route per width; the script-off check uses reload, not navigate.
     expect(openTabs.length).toBe(FIXTURE_ROUTES.length * 2);
 
     const navigatedRoutes = ops
@@ -317,7 +319,7 @@ test("one page visit per route and width, extras folded into scroll-0 evidence",
       });
     for (const route of FIXTURE_ROUTES) {
       const count = navigatedRoutes.filter((pathname) => pathname === route).length;
-      expect(count, `${route} navigated ${count} times`).toBe(1);
+      expect(count, `${route} navigated ${count} times`).toBe(2);
     }
 
     const product = measured(run.outDir, "product");
