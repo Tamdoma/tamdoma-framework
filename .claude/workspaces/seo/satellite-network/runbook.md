@@ -10,7 +10,7 @@
 
 - Workspace: `seo`.
 - Blueprint: `.claude/workspaces/seo/blueprints/satellite-network-v2.md`.
-- Network config: `satellite-network-config.json` with `strategy.audit_evidence_ttl_days`, optional `network_concurrency_cap`, and `entity_intake` on each partner property. On a new network, init freezes one distinct Cloudflare account per site by writing `per_site_overrides[].overrides.cf_hosting_label`, so `infrastructure.cf_hosting_pool` must hold at least as many distinct `account_id`s as `sites`.
+- Network config: `satellite-network-config.json` with `strategy.audit_evidence_ttl_days`, optional `network_concurrency_cap`, and `entity_intake` on each partner property. On a new network, init freezes one distinct Cloudflare account per site by assigning accounts from the team hosting ledger (`tamdoma-hosting-ledger` D1) and writing `per_site_overrides[].overrides.cf_hosting_label` plus the `infrastructure.cf_hosting_pool` entries itself. The ledger CLI is `bun --env-file=<framework>/.env <framework>/.claude/skills/_shared/libraries/hosting-ledger/cli.ts <import-sheet <csv>|release <network_key> <site_id> --ref <evidence>|list [--network <network_key>]>`; `release legacy/<network_label> <website> --ref <evidence>` releases a sheet-imported row.
 - Prerequisite skill-version convention: pin each upstream leaf skill version in the operator handoff notes; this convention is recorded here rather than enforced by the manifest.
 
 ## State Machine

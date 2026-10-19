@@ -24,7 +24,8 @@ import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/d
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { previewFitInput, writeAllEligible, writeEligibility, type FitJudgments } from './fit-helpers';
-import { runInit } from '../../arch-plan-satellite-network/scripts/init';
+import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
+import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
 
 const NETWORK_ID = 'pool-parity-2026-q1';
@@ -70,6 +71,35 @@ function stage(): void {
 
 interface CliResult { code: number; stdout: string; stderr: string }
 
+// Fresh-path runInit calls inject a memory ledger mirroring the config's
+// cf_hosting_pool: the pool's labels and env names survive the published
+// bytes unchanged so the seeded draws match production, and the seed keeps
+// one enabled account per site plus headroom. Tests never touch D1.
+async function hostingDeps(configPath: string): Promise<InitDeps> {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+    network_id: string;
+    sites: unknown[];
+    infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> };
+  };
+  const hosting = memoryHostingLedger();
+  await hosting.ensureSchema();
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  for (const entry of pool) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env]
+    );
+  }
+  for (let index = pool.length; index < config.sites.length + 2; index += 1) {
+    const env = 'CF_ACCT_' + String(index + 1);
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+  return { hosting, networkKey: 'test/repo/' + config.network_id };
+}
+
 async function checkPools(): Promise<CliResult> {
   let stdout = '';
   let stderr = '';
@@ -111,7 +141,7 @@ test('criterion 1+4: frozen pools the plan accepts pass the check; absent fit ev
   expect(missing.stdout).toContain('MISSING dilutor-eligibility.json');
   expect(missing.stderr).toBe('');
 
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
 
   const fitted = await checkPools();
@@ -123,7 +153,7 @@ test('criterion 2+4: a group-capacity draw failure fails the check naming site, 
   stage();
   const built = await buildPools();
   expect(built.code, 'build exit ' + built.code + ': ' + built.stderr).toBe(0);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
 
   // Labelled synthetic: every comparison record joins a group no topn_list
@@ -154,7 +184,7 @@ test('criterion 3+4: page fit shortages fail the check naming page, subject, nee
   stage();
   const built = await buildPools();
   expect(built.code, 'build exit ' + built.code + ': ' + built.stderr).toBe(0);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
 
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
@@ -212,7 +242,7 @@ test('criterion 6: EMPTY output stays on an empty output directory', async () =>
 test('update rebuild previews candidate pools with the existing peer state', async () => {
   stage();
   expect((await buildPools()).code).toBe(0);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeAllEligible(configPath, net00, ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {

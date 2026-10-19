@@ -28,7 +28,8 @@ import {
   type FitJudgments
 } from '../../arch-discover-providers/test/fit-helpers';
 import { loadDilutorEligibility } from '../scripts/dilutor-contract';
-import { runInit, siteSeed } from '../scripts/init';
+import { runInit, siteSeed, type InitDeps } from '../scripts/init';
+import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { allocateDilutors } from '../scripts/link-allocator';
 import { runPlan } from '../scripts/network-plan';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
@@ -69,6 +70,35 @@ function rebindNetworkId(path: string): void {
   writeFileSync(path, JSON.stringify(doc, null, 2) + '\n');
 }
 
+// Fresh-path runInit calls inject a memory ledger mirroring the config's
+// cf_hosting_pool: the pool's labels and env names survive the published
+// bytes unchanged so the seeded draws match production, and the seed keeps
+// one enabled account per site plus headroom. Tests never touch D1.
+async function hostingDeps(configPath: string): Promise<InitDeps> {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+    network_id: string;
+    sites: unknown[];
+    infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> };
+  };
+  const hosting = memoryHostingLedger();
+  await hosting.ensureSchema();
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  for (const entry of pool) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env]
+    );
+  }
+  for (let index = pool.length; index < config.sites.length + 2; index += 1) {
+    const env = 'CF_ACCT_' + String(index + 1);
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+  return { hosting, networkKey: 'test/repo/' + config.network_id };
+}
+
 async function buildInputs(): Promise<void> {
   rebindNetworkId(join(net00, 'pool-observations.json'));
   rebindNetworkId(join(net00, 'provider-observations.json'));
@@ -98,7 +128,7 @@ async function allEligibleJudgments(): Promise<FitJudgments> {
 }
 
 async function seedFitted(judgments?: FitJudgments): Promise<void> {
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeEligibility(configPath, net00, ledgerPath, judgments ?? await allEligibleJudgments(), NOW);
 }
 
@@ -163,7 +193,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
   await buildInputs();
   // init freezes the hosting labels and reseeds the draw, so the judged
   // pages must come from the post-init preview.
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
   const shortPage = input.pages.find((page) => page.count > 1)!;
@@ -189,7 +219,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
 test('criterion 3: a missing artifact or a stale config, citations or pages hash fails naming the stale axis', async () => {
   stage();
   await buildInputs();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
   expect(missingText.includes('missing') || missingText.includes('MISSING'), 'absent artifact should halt naming the missing fit evidence, got: ' + missingText).toBe(true);
@@ -197,7 +227,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   for (const [field, axis] of [['config_sha256', 'config'], ['citations_sha256', 'citations'], ['pages_sha256', 'pages']] as const) {
     stage();
     await buildInputs();
-    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
     await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
     const file = JSON.parse(readFileSync(eligibilityPath, 'utf8')) as { binding: Record<string, string> };
     file.binding[field] = '0'.repeat(64);
@@ -209,7 +239,7 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
 
   stage();
   await buildInputs();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   const citationsDoc = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: unknown[] };
   citationsDoc.citations = citationsDoc.citations.slice(1);
@@ -289,7 +319,7 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
   // rewrite every site's dilutors.json with what allocateDilutors produced at
   // base (same function, same inputs), so the preserved set is genuinely
   // site-wide unique with the old exclusion rule, not the fitted draw.
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   rmSync(eligibilityPath);
@@ -360,7 +390,7 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
 test('criterion 6: pools frozen with eligibility absent never pass as fitted, then the artifact completes the plan', async () => {
   stage();
   await buildInputs();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
   expect(missingText.includes('missing') || missingText.includes('MISSING'), 'frozen pools without eligibility should not pass network-plan, got: ' + missingText).toBe(true);
@@ -388,7 +418,7 @@ test('a repeated finalize judgment changes the recorded fresh-plan input identit
 test('update replay first-build planning refuses a missing research judgment without synthesizing one', async () => {
   stage();
   await buildInputs();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   symlinkSync(join(import.meta.dir, '../../..'), join(project.root, '.claude'), 'dir');
   const preloadPath: string = join(project.root, 'empty-preload.ts');
   writeFileSync(preloadPath, 'export {};\n');

@@ -44,6 +44,7 @@ import {
   createReplayConsumer,
   seedFixtureNetwork,
   researchFinalizeObjective,
+  offlineLedgerInitSpawn,
   readPinnedTier,
   slotGroupMembers,
   readTrapHits,
@@ -288,18 +289,19 @@ export function scriptSpawnEnv(consumer: ReplayConsumer, seam: OfflineCloudflare
   return env;
 }
 
-function spawnBun(ctx: ReplayCtx, argv: string[]): SpawnResult {
+function spawnBun(ctx: ReplayCtx, argv: string[], extraEnv?: Record<string, string>): SpawnResult {
+  const base = ctx.scriptEnv === 'live' ? liveSpawnEnv(process.env, ctx.consumer, ctx.seam) : scriptSpawnEnv(ctx.consumer, ctx.seam);
   const result = Bun.spawnSync([process.execPath, ...argv], {
     cwd: ctx.consumer.root,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: ctx.scriptEnv === 'live' ? liveSpawnEnv(process.env, ctx.consumer, ctx.seam) : scriptSpawnEnv(ctx.consumer, ctx.seam),
+    env: extraEnv === undefined ? base : { ...base, ...extraEnv },
   });
   return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
-function runBun(ctx: ReplayCtx, argv: string[], label: string): SpawnResult {
-  const result = spawnBun(ctx, argv);
+function runBun(ctx: ReplayCtx, argv: string[], label: string, extraEnv?: Record<string, string>): SpawnResult {
+  const result = spawnBun(ctx, argv, extraEnv);
   if (result.code !== 0) {
     throw new Error(label + ' failed (exit ' + result.code + '): ' + result.stderr.slice(0, 2000));
   }
@@ -307,8 +309,10 @@ function runBun(ctx: ReplayCtx, argv: string[], label: string): SpawnResult {
 }
 
 // Repo-relative bun script entry (gate CLIs, ledger CLIs, phase scripts).
-function runScript(ctx: ReplayCtx, relativeBunPath: string, args: string[], label?: string): SpawnResult {
-  return runBun(ctx, [relativeBunPath, ...args], label ?? relativeBunPath);
+// extraArgv prefixes the script path (bun-level flags like --preload);
+// extraEnv merges over the spawn env for subprocesses that need it.
+function runScript(ctx: ReplayCtx, relativeBunPath: string, args: string[], label?: string, extraArgv: string[] = [], extraEnv?: Record<string, string>): SpawnResult {
+  return runBun(ctx, [...extraArgv, relativeBunPath, ...args], label ?? relativeBunPath, extraEnv);
 }
 
 function runNpm(ctx: ReplayCtx, argv: string[], extraEnv: Record<string, string>): SpawnResult {
@@ -1232,7 +1236,8 @@ async function stageSeed(ctx: ReplayCtx): Promise<void> {
 }
 
 function runInit(ctx: ReplayCtx, paths: ConsumerPaths): void {
-  runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init');
+  const spawn = offlineLedgerInitSpawn(ctx.consumer.root, paths.configPath);
+  runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init', spawn.argv, spawn.env);
 }
 
 export interface SessionHandoffInput {

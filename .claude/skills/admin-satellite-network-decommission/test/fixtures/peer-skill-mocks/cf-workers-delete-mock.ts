@@ -8,8 +8,10 @@ interface CfWorkersDeleteHandoff {
     readonly mode: "delete-worker";
     readonly site_id: string;
     readonly worker_name: string;
+    readonly cf_account_id: string;
     readonly cf_account_id_env: string;
     readonly cf_api_token_env: string;
+    readonly hosting_network_key?: string;
   };
   readonly outputs: {
     readonly log_path: string;

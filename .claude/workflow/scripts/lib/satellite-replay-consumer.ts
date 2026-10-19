@@ -337,6 +337,32 @@ export async function seedFixtureNetwork(
   return { network_id: networkId, config_path: configPath };
 }
 
+// Fresh init assigns hosting through the shared D1 ledger; replay init
+// spawns run the CLI under the consumer's init-preload.ts, which
+// substitutes an in-memory ledger seeded from HOSTING_LEDGER_SEED and a
+// fixture HOSTING_LEDGER_ORIGIN. Seeds mirror the config's cf_hosting_pool
+// (padded so every site can draw an account when the pool is short), so the
+// labeled config the replay hashes later carries the recorded env names.
+export function offlineLedgerInitSpawn(consumerRoot: string, configPath: string): { argv: string[]; env: Record<string, string> } {
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8')) as SatelliteNetworkConfig;
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  const pad = Array.from({ length: Math.max(0, config.sites.length - pool.length) }, (_, i) => ({
+    cf_hosting_label: 'replay-' + (i + 1),
+    account_id: (i + 100).toString(16).padStart(32, '0'),
+    account_id_env: '',
+    api_token_env: ''
+  }));
+  const seed = [...pool, ...pad].map((entry) => ({
+    account_id: entry.account_id,
+    label: entry.cf_hosting_label,
+    ...(entry.account_id_env === '' ? {} : { account_id_env: entry.account_id_env, api_token_env: entry.api_token_env })
+  }));
+  return {
+    argv: ['--preload', path.join(consumerRoot, '.claude/skills/arch-plan-satellite-network/test/init-preload.ts')],
+    env: { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'https://replay.local/replay/consumer' }
+  };
+}
+
 export async function readTrapHits(consumer: ReplayConsumer): Promise<{ url: string; at: string }[]> {
   if (!fs.existsSync(consumer.trap_log_path)) return [];
   return fs.readFileSync(consumer.trap_log_path, 'utf8')

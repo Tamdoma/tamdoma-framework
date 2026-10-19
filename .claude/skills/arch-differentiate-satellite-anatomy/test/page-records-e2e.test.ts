@@ -27,7 +27,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
-import { runInit } from '../../arch-plan-satellite-network/scripts/init';
+import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
+import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -91,6 +92,35 @@ interface ObsDoc {
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
+}
+
+// Fresh-path runInit calls inject a memory ledger mirroring the config's
+// cf_hosting_pool: the pool's labels and env names survive the published
+// bytes unchanged so the seeded draws match production, and the seed keeps
+// one enabled account per site plus headroom. Tests never touch D1.
+async function hostingDeps(configPath: string): Promise<InitDeps> {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+    network_id: string;
+    sites: unknown[];
+    infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> };
+  };
+  const hosting = memoryHostingLedger();
+  await hosting.ensureSchema();
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  for (const entry of pool) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env]
+    );
+  }
+  for (let index = pool.length; index < config.sites.length + 2; index += 1) {
+    const env = 'CF_ACCT_' + String(index + 1);
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+  return { hosting, networkKey: 'test/repo/' + config.network_id };
 }
 
 function walkFiles(root: string, base = ''): string[] {
@@ -177,7 +207,7 @@ describe('page-records end-to-end (plan C9)', () => {
       );
       expect(poolCode, 'build-pools exit ' + poolCode + ': ' + poolStderr).toBe(0);
 
-      const ledgerPath = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+      const ledgerPath = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 

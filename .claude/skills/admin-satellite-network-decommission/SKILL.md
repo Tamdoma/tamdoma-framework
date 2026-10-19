@@ -23,6 +23,14 @@ routes:
     - phases/stage-1
   stage-2:
     - phases/stage-2
+inputs:
+  optional:
+    - key: cf_account_id
+      type: string
+      description: "Resolved Cloudflare account id the worker script lives in, copied from the site's deploy log into the delete-worker handoff; scopes the hosting-ledger release ref."
+    - key: hosting_network_key
+      type: string
+      description: "<owner/repo>/<network_id> from the network ledger; when present the delete-worker runner releases the site's hosting-ledger assignment after a confirmed delete."
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-network-decommission "$ARGUMENTS" --page 1`
