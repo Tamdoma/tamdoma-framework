@@ -1184,19 +1184,33 @@ export interface AgentStopVerdict {
 // consumed identically by the stop handler, the held-stop drain and
 // completion-replay. A worker owes a handback when its own transcript's
 // latest offer state is offered (Q2); unreadable offer evidence suspends as
-// offer-unknown; own shells must not be listed running; every launched
-// child must hold a terminal latest stop with no later SubagentStart.
-// `evaluateAgentStopBefore` re-judges a stop recorded at `beforeAt`: only
-// child ledger events written before that instant count, so a child's later
-// terminal stop never makes an earlier worker stop terminal.
+// offer-unknown even when a handback is already on the ledger — a delivered
+// handback never rescues unreadable evidence (criterion 6); own shells must
+// not be listed running; every launched child must hold a terminal latest
+// stop with no later SubagentStart. `evaluateAgentStopBefore` re-judges a
+// stop recorded at `beforeAt`: only child ledger events written before that
+// instant count, so a child's later terminal stop never makes an earlier
+// worker stop terminal.
 export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number): AgentStopVerdict {
   const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
   const conditions: StopCondition[] = [];
-  if (entry?.handback === undefined) {
+  // A worker whose ledger already holds a terminal stop without a later
+  // SubagentStart does not re-judge the obligation on a duplicated stop.
+  let lastTerminalStopAt = 0;
+  let lastStartAt = 0;
+  for (const event of (entry?.events ?? []).filter((event) => event.at < beforeAt)) {
+    if (event.kind === 'stop' && event.outcome === 'terminal') {
+      lastTerminalStopAt = Math.max(lastTerminalStopAt, event.at);
+    } else if (event.kind === 'start') {
+      lastStartAt = Math.max(lastStartAt, event.at);
+    }
+  }
+  const alreadyTerminal = lastTerminalStopAt > 0 && lastStartAt < lastTerminalStopAt;
+  if (!alreadyTerminal) {
     const offer = stop.offer;
     if (offer === undefined || offer.state === 'unknown') {
       conditions.push({ kind: 'offer-unknown', detail: offer?.detail ?? 'handback offer evidence unreadable (no offer resolution on the stop event)' });
-    } else if (offer.state === 'offered') {
+    } else if (offer.state === 'offered' && entry?.handback === undefined) {
       conditions.push({ kind: 'missing-handback', detail: 'worker was offered SubagentHandback and has not handed back' });
     }
   }
