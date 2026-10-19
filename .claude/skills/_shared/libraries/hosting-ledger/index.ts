@@ -510,7 +510,7 @@ export const memoryHostingLedger = (seed?: readonly MemorySeed[]): HostingLedger
 
 export const createDisposableLedgerDb = async (): Promise<DisposableDb> => {
   const { accountId, auth } = ledgerAuth();
-  const name = `probe-${nowIso().slice(0, 10).replaceAll('-', '')}-ledger-1`;
+  const name = `probe-${nowIso().slice(0, 10).replaceAll('-', '')}-ledger-${Math.floor(Math.random() * 0xffff).toString(16)}`;
   const envelope = await requestCf<D1DatabaseInfo>({
     auth,
     path: `/accounts/${accountId}/d1/database`,
