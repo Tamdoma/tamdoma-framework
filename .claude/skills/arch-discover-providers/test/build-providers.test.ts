@@ -147,8 +147,13 @@ describe("two-city fixture", () => {
     config.sites[0].client_target_url = config.client.primary_site + "/locations/branch-a/";
     config.sites[3].client_target_url = config.client.primary_site + "/locations/branch-b/";
     assertValidSatelliteConfig(config, "fixture config");
-    const file = buildProviders(fixture("observations-two-cities.json"), config as never, { minProviders: 12 });
-    expect(file.client.website).toBe(config.client.primary_site);
+    const twoCities = JSON.parse(JSON.stringify(fixture<Record<string, unknown>>("config-two-review-cities.json"))) as {
+      client: { primary_site: string };
+      sites: Array<{ client_target_url?: string }>;
+    };
+    twoCities.sites[0].client_target_url = twoCities.client.primary_site + "/locations/branch-a/";
+    const file = buildProviders(fixture("observations-two-cities.json"), twoCities as never, { minProviders: 12 });
+    expect(file.client.website).toBe(twoCities.client.primary_site);
   });
 });
 
