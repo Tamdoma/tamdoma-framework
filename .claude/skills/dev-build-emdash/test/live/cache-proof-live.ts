@@ -702,15 +702,15 @@ const entryIdFor = async (p: ProofCtx, collection: string, slug: string): Promis
   return id;
 };
 
-/** Served-from-cache-layer statuses: the edge held a copy (fresh, stale, or revalidating). */
-const SERVED_FROM_CACHE: ReadonlySet<string> = new Set(["HIT", "STALE", "UPDATING", "REVALIDATED", "EXPIRED"]);
+const SERVED_FROM_CACHE: ReadonlySet<string> = new Set(["HIT"]);
 
-/** Re-read the unaffected check; it must still be served from the cache layer. */
+/** The unaffected copy must stay HIT before its natural expiry. */
 const checkUnaffected = async (p: ProofCtx, check: string, before: CacheRead): Promise<{ hit: boolean; rising: boolean | null; read: CacheRead }> => {
   const read = await p.anon(check);
-  const hit = read.status !== null && SERVED_FROM_CACHE.has(read.status);
+  const hit: boolean = before.status === "HIT" && read.status === "HIT" &&
+    before.age !== null && read.age !== null && before.age < MAX_AGE_S && read.age < MAX_AGE_S;
   const rising =
-    read.status === "HIT" && before.status === "HIT" && read.age !== null && before.age !== null && read.age >= before.age ? true : read.status === "HIT" && before.status === "HIT" ? false : null;
+    read.status === "HIT" && before.status === "HIT" && read.age !== null && before.age !== null && read.age > before.age ? true : read.status === "HIT" && before.status === "HIT" ? false : null;
   return { hit, rising, read };
 };
 

@@ -159,7 +159,9 @@ export const proveCriteria = (input: {
   const staleRows = input.p1.filter((row) => row.edit_visible_within_s === null);
   const missingVisible = staleRows.map((row) => row.edit);
   const requiredStale = staleRows.filter((row) => REQUIRED_VISIBLE.has(row.edit)).map((row) => row.edit);
-  const unaffectedFailures = input.p1.filter((row) => !row.unaffected_hit).map((row) => row.edit + ":" + row.unaffected_check);
+  const unaffectedFailures: string[] = input.p1
+    .filter((row) => !row.unaffected_hit || row.unaffected_age_rising !== true)
+    .map((row) => row.edit + ":" + row.unaffected_check);
 
   const c1: CriterionResult = {
     status: missingEdits.length === 0 && requiredStale.length === 0 && unaffectedFailures.length === 0 ? "pass" : "fail",
