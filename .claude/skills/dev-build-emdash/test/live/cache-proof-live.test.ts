@@ -39,6 +39,28 @@ describe("classifyStatus", () => {
 });
 
 describe("computeVerdicts", () => {
+  test("run-2 menu staleness blocks shared CMS dependencies and redirect expiry does not prove purge", () => {
+    const rows: P1Row[] = [
+      row({ edit: "menu", affected: ["/", "/locations/north-town"], edit_visible_within_s: null, reads: [
+        { path: "/", phase: "after", status: "HIT", age: 121, body_has_edit: false },
+      ] }),
+      row({ edit: "redirect_delete", affected: ["/cp-redirect"], edit_visible_within_s: 309.806, reads: [
+        { path: "/cp-redirect", phase: "after", status: "HIT", age: 304, body_has_edit: false, http_status: 301 },
+        { path: "/cp-redirect", phase: "after", status: "BYPASS", age: null, body_has_edit: true, http_status: 404 },
+      ] }),
+    ];
+    const verdicts: Record<string, import("./cache-proof-report").Verdict> = computeVerdicts(
+      ["/", "/about", "/spring-sale", "/spring-sale/v/alt", "/cp-redirect", "/cache-control"], rows,
+    );
+    expect(verdicts["/about"].failing_edits).toEqual(["menu"]);
+    expect(verdicts["/spring-sale"].verdict).toBe("fail");
+    expect(verdicts["/spring-sale/v/alt"].verdict).toBe("fail");
+    expect(verdicts["/about"].stale_pages).toBeUndefined();
+    expect(verdicts["/cp-redirect"].failing_edits).toEqual(["redirect_delete"]);
+    expect(verdicts["/cp-redirect"].stale_pages).toEqual(["/cp-redirect"]);
+    expect(verdicts["/cache-control"]).toBeUndefined();
+  });
+
   test("a route family passes only when every row touching its dependency set shows the edit", () => {
     const rows: P1Row[] = [
       freshRow,
