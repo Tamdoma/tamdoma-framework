@@ -4,7 +4,7 @@
 // run-site-capture.ts against the committed fixture dist; the stub test pins
 // stub-mode field parity. Fixture routes are named per assertion block.
 
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -64,6 +64,19 @@ const withRoot = (fn: (root: string) => void): void => {
   }
 };
 
+// One shared root holds the two real capture outputs every real-capture case
+// reads: one default run and one --no-card-measure run, produced lazily on
+// first use so the paying case's own timeout covers its capture.
+const sharedRoot = mkdtempSync(join(tmpdir(), "storefront-share-"));
+afterAll(() => {
+  rmSync(sharedRoot, { recursive: true, force: true });
+});
+
+let defaultRun: ReturnType<typeof runCapture> | undefined;
+let noCardRun: ReturnType<typeof runCapture> | undefined;
+const sharedDefault = () => (defaultRun ??= runCapture(join(sharedRoot, "default")));
+const sharedNoCard = () => (noCardRun ??= runCapture(join(sharedRoot, "no-card"), ["--no-card-measure"]));
+
 test("storefront stub capture emits the new evidence fields", () => {
   withRoot((root) => {
     const run = runCapture(root, [], true);
@@ -76,221 +89,207 @@ test("storefront stub capture emits the new evidence fields", () => {
 });
 
 test("first screen records price candidates, action bounds and fixed/sticky", () => {
-  withRoot((root) => {
-    const run = runCapture(root);
-    expect(run.status, run.stderr).toBe(0);
+  const run = sharedDefault();
+  expect(run.status, run.stderr).toBe(0);
 
-    const product = measured(run.outDir, "product");
-    expect(product.first_screen.scroll_y).toBe(0);
-    // Structured-data price matched to visible text, plus a plain currency run.
-    const sd = product.first_screen.price_candidates.find(
-      (c: any) => c.source === "structured-data",
-    );
-    expect(sd, "no structured-data price candidate").toBeTruthy();
-    expect(sd.bounds.top).toBeGreaterThanOrEqual(0);
-    expect(sd.bounds.top).toBeLessThan(800);
-    expect(
-      product.first_screen.price_candidates.some((c: any) => c.source === "currency-text"),
-    ).toBe(true);
-    const buy = product.first_screen.actions.find((a: any) => a.label === "Add to basket");
-    expect(buy, "buy action not recorded").toBeTruthy();
-    expect(buy.bounds.top).toBeLessThan(800);
+  const product = measured(run.outDir, "product");
+  expect(product.first_screen.scroll_y).toBe(0);
+  // Structured-data price matched to visible text, plus a plain currency run.
+  const sd = product.first_screen.price_candidates.find(
+    (c: any) => c.source === "structured-data",
+  );
+  expect(sd, "no structured-data price candidate").toBeTruthy();
+  expect(sd.bounds.top).toBeGreaterThanOrEqual(0);
+  expect(sd.bounds.top).toBeLessThan(800);
+  expect(
+    product.first_screen.price_candidates.some((c: any) => c.source === "currency-text"),
+  ).toBe(true);
+  const buy = product.first_screen.actions.find((a: any) => a.label === "Add to basket");
+  expect(buy, "buy action not recorded").toBeTruthy();
+  expect(buy.bounds.top).toBeLessThan(800);
 
-    // Buy action below the 800 CSS px first screen is recorded where it sits.
-    const low = measured(run.outDir, "product-low-buy");
-    const lowBuy = low.first_screen.actions.find((a: any) => a.label === "Add to basket");
-    expect(lowBuy, "low buy action not recorded").toBeTruthy();
-    expect(lowBuy.bounds.top).toBeGreaterThanOrEqual(800);
+  // Buy action below the 800 CSS px first screen is recorded where it sits.
+  const low = measured(run.outDir, "product-low-buy");
+  const lowBuy = low.first_screen.actions.find((a: any) => a.label === "Add to basket");
+  expect(lowBuy, "low buy action not recorded").toBeTruthy();
+  expect(lowBuy.bounds.top).toBeGreaterThanOrEqual(800);
 
-    // Sticky buy bar visible at load is marked fixed/sticky with its bounds.
-    const sticky = measured(run.outDir, "product-sticky");
-    const bar = sticky.first_screen.actions.find((a: any) => a.label === "Buy now");
-    expect(bar, "sticky buy action not recorded").toBeTruthy();
-    expect(["fixed", "sticky"]).toContain(bar.positioning);
-    expect(bar.bounds.top).toBeLessThan(800);
-  });
+  // Sticky buy bar visible at load is marked fixed/sticky with its bounds.
+  const sticky = measured(run.outDir, "product-sticky");
+  const bar = sticky.first_screen.actions.find((a: any) => a.label === "Buy now");
+  expect(bar, "sticky buy action not recorded").toBeTruthy();
+  expect(["fixed", "sticky"]).toContain(bar.positioning);
+  expect(bar.bounds.top).toBeLessThan(800);
 }, 240000);
 
 test("consent overlay dismissal and unidentified overlay are recorded", () => {
-  withRoot((root) => {
-    const run = runCapture(root);
-    expect(run.status, run.stderr).toBe(0);
+  const run = sharedDefault();
+  expect(run.status, run.stderr).toBe(0);
 
-    const consent = measured(run.outDir, "product-consent").consent;
-    expect(consent.overlay.found).toBe(true);
-    expect(consent.overlay.identified).toBe(true);
-    expect(consent.hidden_by_capture).toBe(false);
-    expect(consent.measurements.first_visit).toBeTruthy();
-    expect(consent.measurements.dismissed).toBeTruthy();
-    expect(consent.clicked).toBe("[data-consent-accept]");
-    // First visit covered the buy action; the dismissed state does not.
-    const coveredBefore = consent.measurements.first_visit.covered_actions.map(
-      (a: any) => a.label,
-    );
-    const coveredAfter = consent.measurements.dismissed.covered_actions.map(
-      (a: any) => a.label,
-    );
-    expect(coveredBefore).toContain("Add to basket");
-    expect(coveredAfter).not.toContain("Add to basket");
+  const consent = measured(run.outDir, "product-consent").consent;
+  expect(consent.overlay.found).toBe(true);
+  expect(consent.overlay.identified).toBe(true);
+  expect(consent.hidden_by_capture).toBe(false);
+  expect(consent.measurements.first_visit).toBeTruthy();
+  expect(consent.measurements.dismissed).toBeTruthy();
+  expect(consent.clicked).toBe("[data-consent-accept]");
+  // First visit covered the buy action; the dismissed state does not.
+  const coveredBefore = consent.measurements.first_visit.covered_actions.map(
+    (a: any) => a.label,
+  );
+  const coveredAfter = consent.measurements.dismissed.covered_actions.map(
+    (a: any) => a.label,
+  );
+  expect(coveredBefore).toContain("Add to basket");
+  expect(coveredAfter).not.toContain("Add to basket");
 
-    const overlay = measured(run.outDir, "product-overlay").consent;
-    expect(overlay.overlay.found).toBe(true);
-    expect(overlay.overlay.identified).toBe(false);
-    expect(Array.isArray(overlay.overlay.controls)).toBe(true);
-    expect(overlay.overlay.controls.length).toBeGreaterThan(0);
-    expect(overlay.clicked).toBeNull();
-    expect(overlay.measurements.dismissed).toBeNull();
-  });
+  const overlay = measured(run.outDir, "product-overlay").consent;
+  expect(overlay.overlay.found).toBe(true);
+  expect(overlay.overlay.identified).toBe(false);
+  expect(Array.isArray(overlay.overlay.controls)).toBe(true);
+  expect(overlay.overlay.controls.length).toBeGreaterThan(0);
+  expect(overlay.clicked).toBeNull();
+  expect(overlay.measurements.dismissed).toBeNull();
 }, 240000);
 
 test("image evidence records size, srcset choice, lazy state, bytes and remote flags", () => {
-  withRoot((root) => {
-    const run = runCapture(root);
-    expect(run.status, run.stderr).toBe(0);
+  const run = sharedDefault();
+  expect(run.status, run.stderr).toBe(0);
 
-    const product = measured(run.outDir, "product");
-    expect(product.images.status).toBe("complete");
-    const images = product.images.items;
+  const product = measured(run.outDir, "product");
+  expect(product.images.status).toBe("complete");
+  const images = product.images.items;
 
-    const oversized = images.find((i: any) => i.current_src.includes("hero-1600"));
-    expect(oversized, "oversized image not recorded").toBeTruthy();
-    expect(oversized.oversized_pointer).toBe(true);
-    expect(oversized.pointer_dimensions.natural_width).toBe(1600);
-    expect(oversized.pointer_dimensions.rendered_width).toBeLessThanOrEqual(360);
-    expect(typeof oversized.bytes === "number" || oversized.bytes === "unavailable").toBe(true);
-    expect(typeof oversized.dpr).toBe("number");
+  const oversized = images.find((i: any) => i.current_src.includes("hero-1600"));
+  expect(oversized, "oversized image not recorded").toBeTruthy();
+  expect(oversized.oversized_pointer).toBe(true);
+  expect(oversized.pointer_dimensions.natural_width).toBe(1600);
+  expect(oversized.pointer_dimensions.rendered_width).toBeLessThanOrEqual(360);
+  expect(typeof oversized.bytes === "number" || oversized.bytes === "unavailable").toBe(true);
+  expect(typeof oversized.dpr).toBe("number");
 
-    const srcsetImg = images.find((i: any) => i.current_src.includes("gallery"));
-    expect(srcsetImg, "srcset image not recorded").toBeTruthy();
-    expect(srcsetImg.srcset).toContain("gallery-640");
-    expect(srcsetImg.current_src).toMatch(/gallery-\d+w/);
-    expect(srcsetImg.oversized_pointer).toBe(false);
+  const srcsetImg = images.find((i: any) => i.current_src.includes("gallery"));
+  expect(srcsetImg, "srcset image not recorded").toBeTruthy();
+  expect(srcsetImg.srcset).toContain("gallery-640");
+  expect(srcsetImg.current_src).toMatch(/gallery-\d+w/);
+  expect(srcsetImg.oversized_pointer).toBe(false);
 
-    const lazy = images.find((i: any) => (i.src || "").includes("lazy-below"));
-    expect(lazy, "lazy below-fold image not recorded").toBeTruthy();
-    expect(lazy.state).toBe("unobserved");
-    expect(lazy.loaded).toBe(false);
+  const lazy = images.find((i: any) => (i.src || "").includes("lazy-below"));
+  expect(lazy, "lazy below-fold image not recorded").toBeTruthy();
+  expect(lazy.state).toBe("unobserved");
+  expect(lazy.loaded).toBe(false);
 
-    expect(
-      product.image_flags.some((f: any) => String(f.url).includes("images.example-cdn.test")),
-    ).toBe(true);
-    // The flagged remote URL is attribute evidence only: never fetched.
-    expect(product.request_hosts).not.toContain("images.example-cdn.test");
-    expect(product.request_hosts.every((h: string) => h.startsWith("127.0.0.1"))).toBe(true);
-  });
+  expect(
+    product.image_flags.some((f: any) => String(f.url).includes("images.example-cdn.test")),
+  ).toBe(true);
+  // The flagged remote URL is attribute evidence only: never fetched.
+  expect(product.request_hosts).not.toContain("images.example-cdn.test");
+  expect(product.request_hosts.every((h: string) => h.startsWith("127.0.0.1"))).toBe(true);
 }, 240000);
 
 test("card measurement records hit-test ownership with no clicks or navigation", () => {
-  withRoot((root) => {
-    const run = runCapture(root);
-    expect(run.status, run.stderr).toBe(0);
+  const run = sharedDefault();
+  expect(run.status, run.stderr).toBe(0);
 
-    const cards = measured(run.outDir, "cards").cards;
-    expect(cards.status).toBe("complete");
-    expect(cards.clicks_sent).toEqual([]);
-    expect(cards.page_state_before.location_href).toBe(cards.page_state_after.location_href);
-    expect(cards.page_state_before.body_text_hash).toBe(cards.page_state_after.body_text_hash);
-    expect(cards.page_state_before.body_child_count).toBe(cards.page_state_after.body_child_count);
+  const cards = measured(run.outDir, "cards").cards;
+  expect(cards.status).toBe("complete");
+  expect(cards.clicks_sent).toEqual([]);
+  expect(cards.page_state_before.location_href).toBe(cards.page_state_after.location_href);
+  expect(cards.page_state_before.body_text_hash).toBe(cards.page_state_after.body_text_hash);
+  expect(cards.page_state_before.body_child_count).toBe(cards.page_state_after.body_child_count);
 
-    // Each variant carries a unique card link; the structural signature is
-    // asserted present, while the stable identity for lookup is the link.
-    const byLink = (href: string) =>
-      cards.items.find((c: any) => c.link === href);
-    const smallCta = byLink("/products/alpha");
-    expect(smallCta, "small-cta card not measured").toBeTruthy();
-    expect(smallCta.photo_point.owning_anchor).toBeNull();
-    expect(smallCta.title_point.owning_anchor).toBeNull();
+  // Each variant carries a unique card link; the structural signature is
+  // asserted present, while the stable identity for lookup is the link.
+  const byLink = (href: string) =>
+    cards.items.find((c: any) => c.link === href);
+  const smallCta = byLink("/products/alpha");
+  expect(smallCta, "small-cta card not measured").toBeTruthy();
+  expect(smallCta.photo_point.owning_anchor).toBeNull();
+  expect(smallCta.title_point.owning_anchor).toBeNull();
 
-    const stretched = byLink("/products/beta");
-    expect(stretched, "stretched-title card not measured").toBeTruthy();
-    expect(stretched.photo_point.owning_anchor).toBe("/products/beta");
-    expect(stretched.title_point.owning_anchor).toBe("/products/beta");
+  const stretched = byLink("/products/beta");
+  expect(stretched, "stretched-title card not measured").toBeTruthy();
+  expect(stretched.photo_point.owning_anchor).toBe("/products/beta");
+  expect(stretched.title_point.owning_anchor).toBe("/products/beta");
 
-    const wholeAnchor = byLink("/products/gamma");
-    expect(wholeAnchor, "whole-anchor card not measured").toBeTruthy();
-    expect(wholeAnchor.photo_point.owning_anchor).toBe("/products/gamma");
-    expect(wholeAnchor.title_point.owning_anchor).toBe("/products/gamma");
+  const wholeAnchor = byLink("/products/gamma");
+  expect(wholeAnchor, "whole-anchor card not measured").toBeTruthy();
+  expect(wholeAnchor.photo_point.owning_anchor).toBe("/products/gamma");
+  expect(wholeAnchor.title_point.owning_anchor).toBe("/products/gamma");
 
-    const siblingCart = byLink("/products/delta");
-    expect(siblingCart, "sibling-cart card not measured").toBeTruthy();
-    expect(siblingCart.photo_point.owning_anchor).toBe("/products/delta");
-    expect(siblingCart.title_point.owning_anchor).toBe("/products/delta");
-    expect(
-      siblingCart.other_controls.some((c: any) => c.label === "Add to basket"),
-    ).toBe(true);
+  const siblingCart = byLink("/products/delta");
+  expect(siblingCart, "sibling-cart card not measured").toBeTruthy();
+  expect(siblingCart.photo_point.owning_anchor).toBe("/products/delta");
+  expect(siblingCart.title_point.owning_anchor).toBe("/products/delta");
+  expect(
+    siblingCart.other_controls.some((c: any) => c.label === "Add to basket"),
+  ).toBe(true);
 
-    const belowFold = byLink("/products/epsilon");
-    expect(belowFold, "below-fold card not measured").toBeTruthy();
-    expect(belowFold.scrolled_into_view).toBe(true);
+  const belowFold = byLink("/products/epsilon");
+  expect(belowFold, "below-fold card not measured").toBeTruthy();
+  expect(belowFold.scrolled_into_view).toBe(true);
 
-    for (const card of cards.items) {
-      expect(typeof card.signature).toBe("string");
-      expect(card.signature.length).toBeGreaterThan(0);
-    }
+  for (const card of cards.items) {
+    expect(typeof card.signature).toBe("string");
+    expect(card.signature.length).toBeGreaterThan(0);
+  }
 
-    for (const card of cards.items) {
-      expect(Array.isArray(card.states_not_exercised)).toBe(true);
-      expect(card.states_not_exercised.length).toBeGreaterThan(0);
-    }
-  });
+  for (const card of cards.items) {
+    expect(Array.isArray(card.states_not_exercised)).toBe(true);
+    expect(card.states_not_exercised.length).toBeGreaterThan(0);
+  }
 }, 240000);
 
 test("scroll-0 evidence is identical with and without card measurement", () => {
-  withRoot((root) => {
-    const runA = runCapture(join(root, "a"));
-    const runB = runCapture(join(root, "b"), ["--no-card-measure"]);
-    expect(runA.status, runA.stderr).toBe(0);
-    expect(runB.status, runB.stderr).toBe(0);
+  const runA = sharedDefault();
+  const runB = sharedNoCard();
+  expect(runA.status, runA.stderr).toBe(0);
+  expect(runB.status, runB.stderr).toBe(0);
 
-    const mA = manifest(runA.outDir);
-    const mB = manifest(runB.outDir);
-    const pngHash = (m: any, route: string, width: number) =>
-      m.routes
-        .find((r: any) => r.url_path === route)
-        .captures.find((c: any) => c.width === width).png_sha256;
-    for (const route of FIXTURE_ROUTES) {
-      expect(pngHash(mB, route, 360), `screenshot differed for ${route}`).toBe(
-        pngHash(mA, route, 360),
-      );
-    }
+  const mA = manifest(runA.outDir);
+  const mB = manifest(runB.outDir);
+  const pngHash = (m: any, route: string, width: number) =>
+    m.routes
+      .find((r: any) => r.url_path === route)
+      .captures.find((c: any) => c.width === width).png_sha256;
+  for (const route of FIXTURE_ROUTES) {
+    expect(pngHash(mB, route, 360), `screenshot differed for ${route}`).toBe(
+      pngHash(mA, route, 360),
+    );
+  }
 
-    for (const slug of ["cards", "product", "product-consent"]) {
-      const a = measured(runA.outDir, slug);
-      const b = measured(runB.outDir, slug);
-      expect(b.first_screen).toEqual(a.first_screen);
-      expect(b.images).toEqual(a.images);
-      expect(b.consent).toEqual(a.consent);
-      expect(b.image_flags).toEqual(a.image_flags);
-    }
-    expect(measured(runB.outDir, "cards").cards.status).toBe("skipped");
-  });
+  for (const slug of ["cards", "product", "product-consent"]) {
+    const a = measured(runA.outDir, slug);
+    const b = measured(runB.outDir, slug);
+    expect(b.first_screen).toEqual(a.first_screen);
+    expect(b.images).toEqual(a.images);
+    expect(b.consent).toEqual(a.consent);
+    expect(b.image_flags).toEqual(a.image_flags);
+  }
+  expect(measured(runB.outDir, "cards").cards.status).toBe("skipped");
 }, 480000);
 
 test("a throwing measurement records incomplete with its error", () => {
-  withRoot((root) => {
-    const run = runCapture(root);
-    expect(run.status, run.stderr).toBe(0);
+  const run = sharedDefault();
+  expect(run.status, run.stderr).toBe(0);
 
-    const m = measured(run.outDir, "throwing");
-    expect(m.images.status).toBe("incomplete");
-    expect(typeof m.images.error).toBe("string");
-    expect(m.images.error.length).toBeGreaterThan(0);
-    // One failed measurement does not contaminate sibling measurements.
-    expect(m.first_screen.status).toBe("complete");
-    expect(m.cards.status).toBe("complete");
-  });
+  const m = measured(run.outDir, "throwing");
+  expect(m.images.status).toBe("incomplete");
+  expect(typeof m.images.error).toBe("string");
+  expect(m.images.error.length).toBeGreaterThan(0);
+  // One failed measurement does not contaminate sibling measurements.
+  expect(m.first_screen.status).toBe("complete");
+  expect(m.cards.status).toBe("complete");
 }, 240000);
 
 test("per-route timings record core and evidence milliseconds", () => {
-  withRoot((root) => {
-    const run = runCapture(root);
-    expect(run.status, run.stderr).toBe(0);
-    for (const slug of ["product", "cards"]) {
-      const m = measured(run.outDir, slug);
-      expect(typeof m.timings.core_ms).toBe("number");
-      expect(typeof m.timings.evidence_ms).toBe("number");
-      expect(m.timings.core_ms).toBeGreaterThanOrEqual(0);
-      expect(m.timings.evidence_ms).toBeGreaterThanOrEqual(0);
-    }
-  });
+  const run = sharedDefault();
+  expect(run.status, run.stderr).toBe(0);
+  for (const slug of ["product", "cards"]) {
+    const m = measured(run.outDir, slug);
+    expect(typeof m.timings.core_ms).toBe("number");
+    expect(typeof m.timings.evidence_ms).toBe("number");
+    expect(m.timings.core_ms).toBeGreaterThanOrEqual(0);
+    expect(m.timings.evidence_ms).toBeGreaterThanOrEqual(0);
+  }
 }, 240000);
