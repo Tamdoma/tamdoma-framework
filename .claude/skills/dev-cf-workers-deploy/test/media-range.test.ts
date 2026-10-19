@@ -18,6 +18,8 @@ const FIXTURE: string = fixtureFx.fixtureDir;
 const KIT_DIR: string = path.join(import.meta.dir, "..", "kit");
 
 const MEDIA_PATH = "/a/b/clip.mp4";
+const LONG_MEDIA_PATH = "/a/b/long.mp4";
+const LONG_LENGTH = 3 * 1024 * 1024;
 
 type MiniflareInstance = {
   ready: Promise<URL>;
@@ -33,12 +35,23 @@ const { Miniflare, convertV4MiniflareOptions } = requireFromFixture("miniflare")
 const clipBytes = async (): Promise<Uint8Array> =>
   new Uint8Array(await readFile(path.join(FIXTURE, "media", "clip.mp4")));
 
+// Several workerd ASSETS chunks long: the 3,145,851-byte charting measurement
+// hung on ranges starting at 1,500,000, so a 3MiB asset with windows at or past
+// that offset reproduces the pre-window discard path. Expected bytes come from
+// the same definition the stage step writes.
+const longBytes = (): Uint8Array => {
+  const file = new Uint8Array(LONG_LENGTH);
+  for (let i = 0; i < file.length; i++) file[i] = i % 251;
+  return file;
+};
+
 // Stage the deployed asset tree by hand: createFixtureRoot intentionally skips
 // dist/ when copying the fixture, so tests materialize assets under it.
 const stageAssets = async (workerDir: string): Promise<string> => {
   const assetsDir = path.join(workerDir, "dist");
   await mkdir(path.join(assetsDir, "a", "b"), { recursive: true });
   await cp(path.join(FIXTURE, "media", "clip.mp4"), path.join(assetsDir, "a", "b", "clip.mp4"));
+  await writeFile(path.join(assetsDir, "a", "b", "long.mp4"), longBytes());
   await cp(
     path.join(import.meta.dir, "fixtures", "upload-review-miniflare", "dist", "index.html"),
     path.join(assetsDir, "index.html"),
@@ -127,7 +140,29 @@ const assertWindow = async (response: Response, status: number, range: string, f
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.slice(start, end + 1));
 };
 
+// The bug under test: `pull` returns after discarding a chunk that ends before
+// the window, so workerd never pulls again and the request hangs. The client
+// timeout bounds the red run; a correct kit answers in well under a second.
+const fetchLong = (origin: URL, range: string): Promise<Response> =>
+  fetch(new URL(LONG_MEDIA_PATH, origin), { headers: { Range: range }, signal: AbortSignal.timeout(5000) });
+
+const LATE_RANGES: [string, string, number, number][] = [
+  ["bounded", "bytes=1500000-1500999", 1500000, 1500999],
+  ["open-ended", "bytes=2000000-", 2000000, LONG_LENGTH - 1],
+  ["suffix", "bytes=-1000", LONG_LENGTH - 1000, LONG_LENGTH - 1],
+];
+
 for (const [label, origin] of allBoots) {
+  // One test per (boot, range) so a hang on one case can't mask the red or
+  // green evidence of the others — sequential awaits inside one test hid the
+  // open-ended and suffix outcomes when the bounded request failed first.
+  for (const [shape, range, start, end] of LATE_RANGES) {
+    test(`${label}: ${shape} range starting past the first source chunk streams the exact window`, async () => {
+      const file = longBytes();
+      await assertWindow(await fetchLong(origin, range), 206, `bytes ${start}-${end}/${LONG_LENGTH}`, file, start, end);
+    });
+  }
+
   test(`${label}: bounded and open ranges stream the exact window`, async () => {
     const file = await clipBytes();
     await assertWindow(await mediaFetch(origin, { Range: "bytes=0-1023" }), 206, "bytes 0-1023/8208", file, 0, 1023);
@@ -192,7 +227,7 @@ test("media entry routing keeps non-media paths assets-first", async () => {
   expect(media.status).toBe(206);
 });
 
-test("serveMediaRange streams the window and cancels the source before it ends", async () => {
+test("serveMediaRange streams a late window and cancels the source before it ends", async () => {
   // FixedLengthStream exists only inside workerd, so this proof runs the media
   // entry through Miniflare with ASSETS bound to an external HTTP service. A
   // function binding buffers its response body across the bridge, which would
@@ -201,6 +236,7 @@ test("serveMediaRange streams the window and cancels the source before it ends",
   const file = Buffer.alloc(4 * 1024 * 1024, (index) => index % 251);
   const chunks = 64;
   const chunkSize = file.length / chunks;
+  const HOLD_AT = 48;
   const perFetch: { sent: number; cancelled: boolean }[] = [];
   const server = createServer((request, response) => {
     const state = { sent: 0, cancelled: false };
@@ -213,6 +249,21 @@ test("serveMediaRange streams the window and cancels the source before it ends",
     });
     const write = async (): Promise<void> => {
       while (state.sent < chunks && !response.destroyed) {
+        // The window fetch (index 1; the count-length pass is index 0) holds
+        // once its remaining chunks fit inside the bridge's buffer: without
+        // the hold the whole 4MiB body can drain before reader.cancel()
+        // reaches the socket, and cancelled would measure buffer timing
+        // instead of cancellation. The 8s fallback keeps a non-cancelling
+        // implementation failing deterministically instead of stalling.
+        if (perFetch.length === 2 && state.sent === HOLD_AT && !state.cancelled && !response.destroyed) {
+          await new Promise((resolve) => {
+            const timer = setTimeout(resolve, 8000);
+            const done = (): void => { clearTimeout(timer); resolve(); };
+            request.once("aborted", done);
+            request.once("close", done);
+            response.once("close", done);
+          });
+        }
         const start = state.sent * chunkSize;
         if (!response.write(file.subarray(start, start + chunkSize))) {
           await new Promise((resolve) => response.once("drain", resolve));
@@ -249,16 +300,21 @@ test("serveMediaRange streams the window and cancels the source before it ends",
   );
   try {
     const origin = await mf.ready;
-    const response = await fetch(new URL(MEDIA_PATH, origin), { headers: { Range: "bytes=0-1023" } });
+    // Late bounded window: starts in chunk 33 of 64 and ends far before EOF.
+    // The socket only proves cancellation because backpressure stops the writes;
+    // the client timeout bounds the run on a kit that hangs instead.
+    const response = await fetch(new URL(MEDIA_PATH, origin), { headers: { Range: "bytes=2097152-2098175" }, signal: AbortSignal.timeout(15000) });
     expect(response.status).toBe(206);
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.subarray(0, 1024));
+    expect(response.headers.get("content-range")).toBe(`bytes 2097152-2098175/${file.length}`);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.subarray(2097152, 2098176));
     // The abort lands on the origin socket asynchronously after the window
     // closes; give workerd a beat before asserting.
     await new Promise((resolve) => setTimeout(resolve, 250));
     const windowFetch = perFetch.at(-1)!;
     expect(windowFetch.cancelled).toBe(true);
-    // A buffering implementation drains all 64 chunks before the body
-    // resolves; streaming stops after the 1024-byte window is emitted.
+    // The hold at chunk 48 means chunks 48-63 can only have left the socket
+    // after the cancel arrived: sent < 64 proves the source stopped before
+    // all chunks were sent, never buffer timing.
     expect(windowFetch.sent).toBeLessThan(chunks);
   } finally {
     await mf.dispose();
