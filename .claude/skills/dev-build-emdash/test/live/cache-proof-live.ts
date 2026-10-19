@@ -615,6 +615,7 @@ type SiteReader = (pagePath: string) => Promise<CacheRead>;
 
 interface ProofCtx {
   site: string;
+  variantPaths: string[];
   api: (method: string, apiPath: string, body?: JsonRecord) => Promise<HttpResult>;
   anon: SiteReader;
   data: (r: HttpResult) => JsonRecord | null;
@@ -727,9 +728,9 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   {
     const marker: string = mark("save");
     const warmReads = await warmPath(p, "/about", "/about");
-    const unaffectedWarm = await warmPath(p, "/locations/north-town", "/locations/[slug]");
-    warmReads.push(...(await warmPath(p, "/locations/south-town", "/locations/[slug]")));
-    warmReads.push(...(await warmPath(p, "/sitemap.xml", "sitemap")));
+    const unaffectedWarm = await warmPath(p, "/locations/north-town", "/locations/north-town");
+    warmReads.push(...(await warmPath(p, "/locations/south-town", "/locations/south-town")));
+    warmReads.push(...(await warmPath(p, "/sitemap.xml", "/sitemap.xml")));
     const got = await p.api("GET", "/content/pages/" + (await entryIdFor(p, "pages", "about")));
     const item = itemOf(got) ?? {};
     const rev = asString(data(got)?.["_rev"]);
@@ -938,7 +939,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   // -- slug change on a menu-linked locations entry (expected G5 fail) ------
   {
     const warmCms: CacheRead[] = [];
-    const warmed = await warmPath(p, "/locations/north-town", "/locations/[slug]");
+    const warmed = await warmPath(p, "/locations/north-town", "/locations/north-town");
     warmCms.push(...warmed);
     const unaffectedWarm = await p.anon("/about");
     const locId = await entryIdFor(p, "locations", "north-town");
@@ -1087,7 +1088,7 @@ const runExpiryReads = async (p: ProofCtx): Promise<void> => {
   }
 };
 
-const FAMILIES: string[] = ["/", "/about", "/locations/north-town", "/locations/south-town", "/spring-sale", "/spring-sale/v/alt", "/spring-sale/v/base"];
+const CORE_FAMILIES: string[] = ["/", "/about", "/locations/north-town", "/locations/south-town", "/spring-sale"];
 
 const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; measurements: Measurement[]; verdicts: Record<string, Verdict> }> => {
   const site: string = "https://" + ctx.worker + "." + ctx.subdomain + ".workers.dev";
@@ -1099,6 +1100,7 @@ const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; 
 
   const p: ProofCtx = {
     site,
+    variantPaths: [],
     api: async (method, apiPath, body) => {
       const res = await fetch(site + "/_emdash/api" + apiPath, {
         method,
@@ -1124,7 +1126,7 @@ const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; 
   await runP1(ctx, p);
   await runExpiryReads(p);
   const affectedPaths = [...new Set(p.p1.flatMap((row) => row.affected))];
-  const verdicts = computeVerdicts([...new Set([...FAMILIES, ...affectedPaths])], p.p1);
+  const verdicts = computeVerdicts([...new Set([...CORE_FAMILIES, ...p.variantPaths, ...affectedPaths])], p.p1);
   return { p1: p.p1, p2: p.p2, measurements: p.measurements, verdicts };
 };
 

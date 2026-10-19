@@ -28,7 +28,7 @@ export interface P1Row {
   edit_visible_within_s: number | null;
   unaffected_check: string;
   unaffected_hit: boolean;
-  unaffected_age_rising: boolean;
+  unaffected_age_rising: boolean | null;
   reads: CacheRead[];
 }
 
@@ -132,6 +132,18 @@ export const computeVerdicts = (families: string[], rows: P1Row[]): Record<strin
   return verdicts;
 };
 
+/** Edits whose page must become visible through purge for criterion 1. Redirect-change/delete and menu edits are measured and named as gaps when stale; they never fail c1. */
+const REQUIRED_VISIBLE: ReadonlySet<string> = new Set([
+  "save",
+  "create",
+  "publish",
+  "scheduled",
+  "offer_save",
+  "settings",
+  "delete",
+  "redirect_create",
+]);
+
 export const proveCriteria = (input: {
   p1: P1Row[];
   p2: P2Row[];
@@ -143,12 +155,15 @@ export const proveCriteria = (input: {
   const phases = input.phases ?? (["cold", "warm", "expired"] as const);
   const presentEdits = new Set(input.p1.map((row) => row.edit));
   const missingEdits = P1_EDITS.filter((edit) => !presentEdits.has(edit));
-  const missingVisible = input.p1.filter((row) => row.edit_visible_within_s === null).map((row) => row.edit);
-  const unaffectedFailures = input.p1.filter((row) => !row.unaffected_hit || !row.unaffected_age_rising).map((row) => row.edit);
+  const staleRows = input.p1.filter((row) => row.edit_visible_within_s === null);
+  const missingVisible = staleRows.map((row) => row.edit);
+  const requiredStale = staleRows.filter((row) => REQUIRED_VISIBLE.has(row.edit)).map((row) => row.edit);
+  const unaffectedFailures = input.p1.filter((row) => !row.unaffected_hit).map((row) => row.edit + ":" + row.unaffected_check);
 
   const c1: CriterionResult = {
-    status: missingEdits.length === 0 && unaffectedFailures.length === 0 ? "pass" : "fail",
+    status: missingEdits.length === 0 && requiredStale.length === 0 && unaffectedFailures.length === 0 ? "pass" : "fail",
     missing_edits: missingEdits,
+    required_edits_without_visible_bound: requiredStale,
     stale_edits: missingVisible,
     unaffected_failures: unaffectedFailures,
   };

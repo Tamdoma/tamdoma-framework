@@ -93,7 +93,20 @@ describe("proveCriteria", () => {
   test("an unaffected check that dropped HIT fails criterion 1", () => {
     const result = proveCriteria({ p1: [row({ edit: "save", unaffected_hit: false })], p2: goodP2, measurements: goodMeasurements, verdicts: {} });
     expect(result.c1.status).toBe("fail");
-    expect(result.c1.unaffected_failures).toEqual(["save"]);
+    expect(result.c1.unaffected_failures).toEqual(["save:/cache-control"]);
+  });
+
+  test("a required edit without a visible bound fails criterion 1; a gap edit does not", () => {
+    const edits = ["save", "create", "publish", "delete", "slug_change", "menu", "settings", "offer_save", "scheduled", "redirect_create", "redirect_change", "redirect_delete"];
+    const allVisible: P1Row[] = edits.map((edit) => row({ edit }));
+    const staleMenu = allVisible.map((r) => (r.edit === "menu" ? row({ edit: "menu", edit_visible_within_s: null }) : r));
+    const passResult = proveCriteria({ p1: staleMenu, p2: goodP2, measurements: goodMeasurements, verdicts: { "/": { verdict: "fail", failing_edits: ["menu"], stale_pages: ["/"] } } });
+    expect(passResult.c1.status).toBe("pass");
+    expect(passResult.c1.stale_edits).toEqual(["menu"]);
+    const staleSave = allVisible.map((r) => (r.edit === "save" ? row({ edit: "save", edit_visible_within_s: null }) : r));
+    const failResult = proveCriteria({ p1: staleSave, p2: goodP2, measurements: goodMeasurements, verdicts: {} });
+    expect(failResult.c1.status).toBe("fail");
+    expect(failResult.c1.required_edits_without_visible_bound).toEqual(["save"]);
   });
 
   test("criterion 2 records the observation even when no STALE or UPDATING appears", () => {
