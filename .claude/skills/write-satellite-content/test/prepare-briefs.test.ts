@@ -157,6 +157,9 @@ interface PageSpec {
   url_path?: string;
   subject?: string;
   city?: string;
+  parent_url_path?: string;
+  topic_slug?: string;
+  question_text?: string;
   geo_scope?: string;
 }
 
@@ -232,11 +235,13 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       url_path: p.url_path ?? '/' + p.slug,
       slug: p.slug,
       page_kind: p.page_kind,
-      parent_url_path: p.page_kind === 'home' ? null : '/',
+      parent_url_path: p.page_kind === 'home' ? null : (p.parent_url_path ?? '/'),
       display_title: p.display_title,
       depth: p.page_kind === 'home' ? 0 : (p.url_path ?? '/' + p.slug).split('/').length - 1,
       ...(p.subject === undefined ? {} : { subject: p.subject }),
       ...(p.city === undefined ? {} : { city: p.city }),
+      ...(p.topic_slug === undefined ? {} : { topic_slug: p.topic_slug }),
+      ...(p.question_text === undefined ? {} : { question_text: p.question_text }),
       ...(p.geo_scope === undefined ? {} : { geo_scope: p.geo_scope })
     }))
   });
@@ -525,6 +530,49 @@ describe('prepare-briefs', () => {
     expect('subject' in withoutSubject).toBe(false);
     expect(validateBriefSchema(withSubject)).toBe(true);
     expect(validateBriefSchema(withoutSubject)).toBe(true);
+  });
+
+  test('hub briefs carry exactly their sitemap children', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics', url_path: '/topics' },
+      { slug: 'child-a', page_kind: 'article', display_title: 'Child A', url_path: '/topics/child-a', parent_url_path: '/topics' },
+      { slug: 'child-b', page_kind: 'article', display_title: 'Child B', url_path: '/topics/child-b', parent_url_path: '/topics' },
+      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
+    ]);
+    writeSite(repo, 'site-2', [
+      { slug: 'pipes', page_kind: 'topic_cluster', display_title: 'Pipes', url_path: '/pipes', topic_slug: 'pipes' },
+      { slug: 'question-a', page_kind: 'question_detail', display_title: 'Question A', url_path: '/pipes/question-a', parent_url_path: '/pipes', question_text: 'Question A?' },
+      { slug: 'question-b', page_kind: 'question_detail', display_title: 'Question B', url_path: '/pipes/question-b', parent_url_path: '/pipes', question_text: 'Question B?' }
+    ]);
+    writePools(repo);
+    const r = await runPrep(repo);
+    expectOk(r);
+
+    const hub = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/topics.json'), 'utf8')
+    ) as { children?: { slug: string; title: string; url: string }[] };
+    expect(hub.children).toEqual([
+      { slug: 'child-a', title: 'Child A', url: '/topics/child-a' },
+      { slug: 'child-b', title: 'Child B', url: '/topics/child-b' }
+    ]);
+    const plain = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/plain-page.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect('children' in plain).toBe(false);
+
+    const cluster = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-2/04-content/briefs/pipes.json'), 'utf8')
+    ) as { children?: { slug: string; title: string; url: string }[] };
+    expect(cluster.children).toEqual([
+      { slug: 'question-a', title: 'Question A', url: '/pipes/question-a' },
+      { slug: 'question-b', title: 'Question B', url: '/pipes/question-b' }
+    ]);
+    expect(validateBriefSchema(hub)).toBe(true);
+    expect(validateBriefSchema(cluster)).toBe(true);
+    expect(validateBriefSchema(plain)).toBe(true);
   });
 
   test('D7/D8 place-titled service_city page gains its subject; sibling and foreign nouns stay flagged', async () => {

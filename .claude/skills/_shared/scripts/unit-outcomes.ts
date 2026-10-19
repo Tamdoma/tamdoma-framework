@@ -431,7 +431,16 @@ const evaluateUnits = (
     const kind = kindFor(skill, unit);
     const facts = factsByUnit.get(unitId) ?? null;
     const unitPath = unitPathOf(unit, manifest, manifestDir);
-    const outputs = facts?.outputs ?? [];
+    // A log-declared output that does not resolve as written may be rooted
+    // at the manifest's output_dir (unit paths rebase the same way); the
+    // output_dir form wins only when it alone exists.
+    const outputs = (facts?.outputs ?? []).map((output) => {
+      if (existsSync(resolveDeclaredPath(output))) return output;
+      const outputDir = manifest.output_dir;
+      if (typeof outputDir !== 'string' || outputDir === '') return output;
+      const underRoot = outputDir.replace(/\/+$/, '') + '/' + output.replace(/^\/+/, '');
+      return existsSync(resolveDeclaredPath(underRoot)) ? underRoot : output;
+    });
     const artifactPaths = [...outputs, ...(unitPath !== null ? [unitPath] : [])];
     const artifactPath = kind === 'rendered-review'
       ? reviewArtifactPath(unitPath, outputs)

@@ -152,7 +152,7 @@ const bodyWord = (slug: string, index: number) => slugWords(slug)[index] ?? "not
 // Deterministic lowercase bodies. No digits (claim bindings need dossier
 // numbers), no capitalized prose (proper-noun scans), no banned tokens. Every
 // sentence carries a slug word so about pages never repeat across sites.
-function pageBody(siteId: string, page: SitemapPage, withBodyCta: boolean): string {
+function pageBody(siteId: string, page: SitemapPage, withBodyCta: boolean, children: SitemapPage[]): string {
   const sent = SENTINEL[siteId]!.toLowerCase();
   const w0 = bodyWord(page.slug, 0);
   const w1 = bodyWord(page.slug, 1);
@@ -167,6 +167,11 @@ function pageBody(siteId: string, page: SitemapPage, withBodyCta: boolean): stri
     "every " + w0 + " visit ends with a " + w1 + " checklist and plain " + sent + " next steps. small " + sent + " fixes stay ahead of the bigger " + w1 + " repairs.",
     "the " + w1 + " reminders stay brief so " + sent + " readers can act fast.",
   ];
+  // Hub kinds must link every sitemap child (hub_child_link_missing); each
+  // sentence keeps the site's sentinel word so cross-site repeats stay clean.
+  for (const child of children) {
+    paras.push("the " + w0 + " hub keeps " + sent + " readers pointed at [" + child.slug.replace(/-/g, " ") + "](" + child.url_path + ").");
+  }
   if (withBodyCta) {
     paras.splice(2, 0,
       "when the job needs a licensed crew we point readers to [" + dossier.client.name + "](" + clientUrl + ") for scheduling. the " + w0 + " page keeps that referral separate from the " + sent + " notes.");
@@ -174,10 +179,10 @@ function pageBody(siteId: string, page: SitemapPage, withBodyCta: boolean): stri
   return paras.join("\n\n") + "\n";
 }
 
-function writePage(siteId: string, page: SitemapPage, withBodyCta: boolean): { bodyHash: string; judgments: unknown[]; links: unknown[] } {
+function writePage(siteId: string, page: SitemapPage, withBodyCta: boolean, children: SitemapPage[]): { bodyHash: string; judgments: unknown[]; links: unknown[] } {
   const title = page.display_title ?? page.slug.split("-").join(" ");
   const meta = (SENTINEL[siteId] + " guide to " + page.slug.replace(/-/g, " ") + ".").slice(0, 170);
-  const body = pageBody(siteId, page, withBodyCta);
+  const body = pageBody(siteId, page, withBodyCta, children);
   const raw = "---\n" +
     "slug: " + page.slug + "\n" +
     "kind: " + page.page_kind + "\n" +
@@ -190,9 +195,12 @@ function writePage(siteId: string, page: SitemapPage, withBodyCta: boolean): { b
   writeFileSync(file, raw);
   const parsed = parseMarkdownDocument(raw);
   const bodyHash = sha256(parsed.body);
-  const judgments = withBodyCta
-    ? [{ anchor_text: dossier.client.name, target_url: clientUrl, verdict: "YES", rationale: "client link fits this page", session_id: "e2e-session", tool_use_id: "e2e-tool" }]
-    : [];
+  const judgments = [
+    ...(withBodyCta
+      ? [{ anchor_text: dossier.client.name, target_url: clientUrl, verdict: "YES", rationale: "client link fits this page", session_id: "e2e-session", tool_use_id: "e2e-tool" }]
+      : []),
+    ...children.map((child) => ({ anchor_text: child.slug.replace(/-/g, " "), target_url: child.url_path, verdict: "YES", rationale: "sitemap child link fits this hub", session_id: "e2e-session", tool_use_id: "e2e-tool" })),
+  ];
   const links = withBodyCta
     ? [{ kind: "client", anchor_text: dossier.client.name, anchor_type: "branded", target_url: clientUrl, position: "body" }]
     : [];
@@ -225,7 +233,10 @@ for (const siteId of SITES) {
   const planPages: unknown[] = [];
   for (const page of sm.pages) {
     const withCta = ctaSlugs.has(page.slug);
-    const { bodyHash, judgments, links } = writePage(siteId, page, withCta);
+    const children = (page.page_kind === "topic_hub" || page.page_kind === "topic_cluster")
+      ? sm.pages.filter((p) => p.parent_url_path === page.url_path)
+      : [];
+    const { bodyHash, judgments, links } = writePage(siteId, page, withCta, children);
     if (page.page_kind === 'contact') {
       const briefDir = join(siteRoot(siteId), '04-content', 'briefs');
       mkdirSync(briefDir, { recursive: true });

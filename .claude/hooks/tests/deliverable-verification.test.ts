@@ -218,6 +218,33 @@ test('an unsubstituted [Your X] slot fails; a real link starting with Your passe
   expect(passed.checks.some((check) => check.name === 'placeholder' && !check.passed)).toBe(false);
 });
 
+test('unit log outputs resolve relative to the handoff output_dir', () => {
+  const outdir = path.join(TEMP_ROOT, 'net-out');
+  const rel = repoStylePath(writeTempFile('net-out/site-1/pages/home.md', '# home\n'));
+  const unitRel = 'site-1/pages/home.md';
+  const logPath = writeFactsLog('outdir-rel', {
+    skill: 'x',
+    units: [{ unit_id: 'site-1/home', result: 'done', outputs: [unitRel] }]
+  });
+
+  const result = runDeliverableVerification(
+    logPath,
+    {
+      skill: 'x',
+      mode: 'direct',
+      inputs: { output_dir: path.relative(process.cwd(), outdir) },
+      work: { items: [{ unit_id: 'site-1/home' }] },
+      outputs: { log_path: logPath }
+    },
+    'x'
+  );
+
+  expect(rel.endsWith(unitRel)).toBe(true);
+  expect(result.unknown).toEqual([]);
+  expect(result.failed).toEqual([]);
+  expect(result.passed).toBe(true);
+});
+
 test('missing handoff output is a structured failure', () => {
   const missing = repoStylePath(path.join(TEMP_ROOT, 'missing', 'handoff-out.md'));
   const logPath = writeFactsLog('handoff-out', { skill: 'x' });

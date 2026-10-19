@@ -2,7 +2,7 @@
 // It wraps validateSitemap, so schema and invariant failures stop SITEMAP_INVALID.
 
 import { ArtifactLoadStop, loadJsonArtifact } from '../../_shared/libraries/artifact-contract';
-import { SitemapGenerationError, validateSitemap, type Sitemap } from './generate-sitemap';
+import { SitemapGenerationError, validateSitemap, type Sitemap, type SitemapPage } from './generate-sitemap';
 
 export function parseSitemap(value: unknown, file: string): Sitemap {
   try {
@@ -18,4 +18,8 @@ export function parseSitemap(value: unknown, file: string): Sitemap {
 
 export function loadSitemap(file: string): Sitemap {
   return loadJsonArtifact(file, 'SITEMAP', parseSitemap);
+}
+
+export function sitemapChildren(sitemap: Sitemap, urlPath: string): SitemapPage[] {
+  return sitemap.pages.filter((page) => page.parent_url_path === urlPath);
 }

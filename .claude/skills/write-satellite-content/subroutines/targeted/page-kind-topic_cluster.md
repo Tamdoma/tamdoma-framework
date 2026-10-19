@@ -8,6 +8,8 @@ Do not emit `[[BODY_LINK_HOST]]` for this page kind.
 - question-list
 - expert-guidance
 
+In `question-list`, list the brief's `children[]` in sitemap order, one `[title](url)` Markdown link each — every child linked exactly once.
+
 Write one `[worded anchor](url)` Markdown link per `dilutors[]` entry, `dilutor_link_count` links total, in body prose.
 
 Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

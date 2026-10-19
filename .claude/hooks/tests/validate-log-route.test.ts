@@ -91,6 +91,22 @@ routes:
 # stub
 `, {});
 
+// dev-batch-skill: parent skill carries the subroutines a batch worker may plan
+writeSkill('dev-parent-skill', `---
+name: dev-parent-skill
+---
+# stub
+`, {
+  'targeted/unit-kind-one.md': 'targeted/unit-kind-one.md'
+});
+writeSkill('dev-batch-skill', `---
+name: dev-batch-skill
+batch:
+  parent: dev-parent-skill
+---
+# stub
+`, {});
+
 const skillRegistry = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 skillRegistry.invalidateCache();
 
@@ -108,18 +124,18 @@ function hookEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-function runHook(toolInput: Record<string, unknown>, toolName: 'Write' | 'Edit' = 'Write'): ReturnType<typeof spawnSync> {
+function runHook(toolInput: Record<string, unknown>, toolName: 'Write' | 'Edit' = 'Write', agentId?: string): ReturnType<typeof spawnSync> {
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts')], {
     cwd: SOURCE_ROOT,
-    input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
+    input: JSON.stringify({ tool_name: toolName, tool_input: toolInput, ...(agentId === undefined ? {} : { agent_id: agentId }) }),
     encoding: 'utf8',
     timeout: 60000,
     env: hookEnv()
   });
 }
 
-function runWrite(logPath: string, content: string): ReturnType<typeof spawnSync> {
-  return runHook({ file_path: logPath, content });
+function runWrite(logPath: string, content: string, agentId?: string): ReturnType<typeof spawnSync> {
+  return runHook({ file_path: logPath, content }, 'Write', agentId);
 }
 
 function runEdit(logPath: string, oldString: string, newString: string): ReturnType<typeof spawnSync> {
@@ -319,6 +335,27 @@ coverage: complete
     const out = hookOutput(result);
     expect(out).toContain('log-route-file-missing');
     expect(out).toContain('phases/ghost');
+  });
+
+  test('batch skill local_plans accepts ids from its batch.parent subroutines', () => {
+    const { logPath } = dispatchLog('dev-batch-skill', 'parent-plan');
+    // log-facts requires the log's skill to match the dispatched skill, so
+    // factsFrontmatter's dev-test-skill header cannot be reused here.
+    const content = `---
+skill: dev-batch-skill
+result: DONE
+status: success
+coverage: complete
+local_plans:
+  - targeted/unit-kind-one
+---
+
+# Log
+`;
+    // A skill output write is only admitted as a dispatched agent inside
+    // its declared window; the hook resolves agentId from the stdin payload.
+    const result = runWrite(logPath, content, 'agent-parent-plan');
+    expect(result.status, 'Write of a batch parent subroutine plan is allowed: ' + hookOutput(result)).toBe(0);
   });
 });
 

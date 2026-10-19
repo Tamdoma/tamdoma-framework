@@ -24,6 +24,7 @@ import {
   logFactsContextForLogPath,
   parseLogFacts
 } from '../infrastructure/log-facts';
+import { batchParentFromContent } from '../infrastructure/frontmatter-utils';
 import { resolveInClaude } from '../infrastructure/paths';
 import { getSkillByName } from '../infrastructure/skill-registry';
 
@@ -64,7 +65,12 @@ function subroutineFileExists(skillName: string, subroutineId: string): boolean 
 }
 
 function missingSubroutines(skillName: string, ids: string[]): string[] {
-  return ids.filter((id) => !subroutineFileExists(skillName, id));
+  // A batch worker may use its batch.parent skill's injected subroutines,
+  // the same allowance log-facts.ts gives its local_plans check.
+  const skillFile = resolveInClaude('skills', skillName, 'SKILL.md');
+  const parent = fs.existsSync(skillFile) ? batchParentFromContent(fs.readFileSync(skillFile, 'utf8')) : null;
+  const planSkills = parent === null ? [skillName] : [skillName, parent];
+  return ids.filter((id) => !planSkills.some((skill) => subroutineFileExists(skill, id)));
 }
 
 export function validateLogRoute(filePath: string, content: string): LogRouteResult {

@@ -88,6 +88,19 @@
         }
       }
     },
+    "children": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slug", "title", "url"],
+        "properties": {
+          "slug": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "proper_noun_allowlist": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 }

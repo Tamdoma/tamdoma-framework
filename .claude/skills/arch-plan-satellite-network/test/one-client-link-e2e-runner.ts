@@ -449,6 +449,7 @@ async function main(): Promise<void> {
         site_id: string; slug: string; page_kind: string; url_path: string; title: string;
         client_link?: { url: string; anchor_type: string; anchor_text: string; position: string };
         dilutors: { url: string; title: string }[];
+        children?: { slug: string; title: string; url: string }[];
       }>(briefPath);
       const isRankPage = site.site_id === rankSiteId && brief.slug === rankSlug;
       const body = isRankPage
@@ -479,6 +480,13 @@ async function main(): Promise<void> {
           session = session.trimEnd() + '\n\n' + dilutorLink(dilutor);
         }
       });
+      // Hub kinds must link every sitemap child (hub_child_link_missing);
+      // the site id keeps each sentence unique across sites.
+      if (brief.page_kind === 'topic_hub' || brief.page_kind === 'topic_cluster') {
+        for (const child of brief.children ?? []) {
+          session = session.trimEnd() + '\n\nthe ' + site.site_id + ' guide also links [' + child.slug.replace(/-/g, ' ') + '](' + child.url + ').';
+        }
+      }
       const linked = weaver.injectClientLink(session, {
         slug: brief.slug,
         page_kind: brief.page_kind,

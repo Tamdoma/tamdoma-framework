@@ -295,7 +295,7 @@ function writePersona(repo: RepoFixture, siteId: string): void {
 // file. Both default to an info_or_blog site with a topic_hub root at
 // /topics plus the about utility root; tests overwrite the chrome file for
 // invalid cases.
-function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean }[]): void {
+function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots: { url_path: string; slug: string; page_kind: string; display_title: string; noindex?: boolean; parent_url_path?: string; topic_slug?: string; question_text?: string }[]): void {
   writeJson(path.join(repo.artifact, siteId, '03-ia', 'sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
@@ -305,7 +305,17 @@ function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots
     seed: 'seed-' + siteId,
     pages: [
       { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 },
-      ...roots.map((r) => ({ ...r, parent_url_path: '/', depth: 1 }))
+      ...roots.map((r) => ({
+        url_path: r.url_path,
+        slug: r.slug,
+        page_kind: r.page_kind,
+        parent_url_path: r.parent_url_path ?? '/',
+        display_title: r.display_title,
+        depth: r.url_path.split('/').length - 1,
+        ...(r.noindex === undefined ? {} : { noindex: r.noindex }),
+        ...(r.topic_slug === undefined ? {} : { topic_slug: r.topic_slug }),
+        ...(r.question_text === undefined ? {} : { question_text: r.question_text })
+      }))
     ]
   });
 }
@@ -765,6 +775,164 @@ describe('verify-network', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('a topic_hub missing a child link fails; linked and childless hubs pass', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/lone-hub', slug: 'lone-hub', page_kind: 'topic_hub', display_title: 'Lone Hub' },
+      { url_path: '/topics/child-a', slug: 'child-a', page_kind: 'article', display_title: 'Child A', parent_url_path: '/topics' },
+      { url_path: '/topics/child-b', slug: 'child-b', page_kind: 'article', display_title: 'Child B', parent_url_path: '/topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+    ]);
+    writeChrome(repo, 'site-1', { nav_labels: { '/topics': 'Topics', '/lone-hub': 'Lone Hub', '/about': 'About' } });
+    const hubBody = 'intro paragraph one.\n\nSee [the first child page](/topics/child-a) here.\n';
+    const slugs = ['topics', 'lone-hub', 'child-a', 'child-b'];
+    writeLinkPlan(repo, 'site-1', 'footer', slugs.map((slug) => ({ slug })));
+    writePage(repo, 'site-1', 'topics', 'topic_hub', hubBody);
+    writePage(repo, 'site-1', 'lone-hub', 'topic_hub', BODY);
+    writePage(repo, 'site-1', 'child-a', 'article', BODY);
+    writePage(repo, 'site-1', 'child-b', 'article', BODY);
+    for (const slug of slugs) {
+      writeBrief(repo, 'site-1', slug, slug.endsWith('hub') || slug === 'topics' ? 'topic_hub' : 'article');
+      writeEvidence(repo, 'site-1', slug);
+    }
+    writeWeaveManifest(repo, 'site-1', slugs.map((slug) => ({
+      slug,
+      kind: slug === 'topics' || slug === 'lone-hub' ? 'topic_hub' : 'article'
+    })));
+    const handoff = writeGateHandoff(repo);
+
+    const failRun = await runVerify(repo, handoff);
+    expect(failRun.code, 'exit ' + failRun.code + ': ' + failRun.stderr + failRun.stdout).toBe(0);
+    const entries = readRepairs(repo).repairs;
+    const entry = entries.find((e) => e.unit_id === 'site-1/topics');
+    expect(entry, 'topics repair entry present; got ' + entries.map((e) => e.unit_id).join(',')).toBeDefined();
+    expect(entry.unit_id).toBe('site-1/topics');
+    expect(entry.kind).toBe('links');
+    expect(entry.unit_type).toBe('topic_hub');
+    expect((entry.items as string[]).some((item) => item === 'hub_child_link_missing: topics -> child-b /topics/child-b')).toBe(true);
+
+    const linkedBody = 'intro paragraph one.\n\nSee [the first child page](/topics/child-a) here.\n\nThen [the second child page](/topics/child-b) too.\n';
+    writePage(repo, 'site-1', 'topics', 'topic_hub', linkedBody);
+    writeEvidence(repo, 'site-1', 'topics');
+    writeWeaveManifest(repo, 'site-1', slugs.map((slug) => ({
+      slug,
+      kind: slug === 'topics' || slug === 'lone-hub' ? 'topic_hub' : 'article'
+    })));
+    const passRun = await runVerify(repo, handoff);
+    expect(passRun.code, 'verify: ' + passRun.stderr + passRun.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('an added child flags the parent hub and the repair brief lists current sitemap children', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    writeProviders(repo);
+    // Site-1 info_or_blog: /topics topic_hub plus woven child-a; the update
+    // added child-c to the sitemap (and manifest as a page unit target).
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/topics/child-a', slug: 'child-a', page_kind: 'article', display_title: 'Child A', parent_url_path: '/topics' },
+      { url_path: '/topics/child-c', slug: 'child-c', page_kind: 'article', display_title: 'Child C', parent_url_path: '/topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+    ]);
+    // Site-2 local_qa: /pipes topic_cluster plus woven question-a; the update
+    // added question-b to the sitemap.
+    writeSitemap(repo, 'site-2', 'local_qa', [
+      { url_path: '/pipes', slug: 'pipes', page_kind: 'topic_cluster', display_title: 'Pipes', topic_slug: 'pipes' },
+      { url_path: '/pipes/question-a', slug: 'question-a', page_kind: 'question_detail', display_title: 'Question A', parent_url_path: '/pipes', question_text: 'Question A?' },
+      { url_path: '/pipes/question-b', slug: 'question-b', page_kind: 'question_detail', display_title: 'Question B', parent_url_path: '/pipes', question_text: 'Question B?' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+    ]);
+    const staleChildren = [{ slug: 'child-a', title: 'Child A', url: '/topics/child-a' }];
+    const staleCluster = [{ slug: 'question-a', title: 'Question A', url: '/pipes/question-a' }];
+    const linkA = '[the first child page](/topics/child-a)';
+    const linkQ = '[the first question](/pipes/question-a)';
+    writeLinkPlan(repo, 'site-1', 'footer', ['topics', 'child-a'].map((slug) => ({ slug })));
+    writeLinkPlan(repo, 'site-2', 'footer', ['pipes', 'question-a'].map((slug) => ({ slug })));
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n');
+    writePage(repo, 'site-1', 'child-a', 'article', BODY);
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n');
+    writePage(repo, 'site-2', 'question-a', 'question_detail', BODY);
+    writeBriefWith(repo, 'site-1', 'topics', 'topic_hub', { children: staleChildren });
+    writeBrief(repo, 'site-1', 'child-a', 'article');
+    writeBriefWith(repo, 'site-2', 'pipes', 'topic_cluster', { children: staleCluster });
+    writeBrief(repo, 'site-2', 'question-a', 'question_detail');
+    for (const [siteId, slug] of [['site-1', 'topics'], ['site-1', 'child-a'], ['site-2', 'pipes'], ['site-2', 'question-a']] as const) {
+      writeEvidence(repo, siteId, slug);
+    }
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'topics', kind: 'topic_hub' },
+      { slug: 'child-a', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'pipes', kind: 'topic_cluster' },
+      { slug: 'question-a', kind: 'question_detail' }
+    ]);
+    writeChrome(repo, 'site-1', { nav_labels: { '/topics': 'Topics', '/about': 'About' } });
+    writeChrome(repo, 'site-2', { nav_labels: { '/pipes': 'Pipes', '/about': 'About' } });
+    writeLedger(repo, ['site-1', 'site-2'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({ kind: 'new_article', idea_id: 'idea-n1', slug: 'child-c', page_kind: 'article', subject: 'child c', title: 'Child C', group: 'Topics', rationale: 'new' })
+          ]),
+          cycleSite('site-2', [
+            pendingIdea({ kind: 'new_article', idea_id: 'idea-n2', slug: 'question-b', page_kind: 'article', subject: 'question b', title: 'Question B', group: 'Pipes', rationale: 'new' })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    const hubEntry = repairs.find((e) => e.unit_id === 'site-1/topics')!;
+    expect(hubEntry, 'hub repair entry present').toBeDefined();
+    expect((hubEntry.items as string[]).some((item) => item === 'hub_child_link_missing: topics -> child-c /topics/child-c')).toBe(true);
+    const hubBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, hubEntry), 'utf8')) as { children?: { slug: string; title: string; url: string }[] };
+    expect(hubBrief.children).toEqual([
+      { slug: 'child-a', title: 'Child A', url: '/topics/child-a' },
+      { slug: 'child-c', title: 'Child C', url: '/topics/child-c' }
+    ]);
+    const clusterEntry = repairs.find((e) => e.unit_id === 'site-2/pipes')!;
+    expect(clusterEntry, 'cluster repair entry present').toBeDefined();
+    expect((clusterEntry.items as string[]).some((item) => item === 'hub_child_link_missing: pipes -> question-b /pipes/question-b')).toBe(true);
+    const clusterBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, clusterEntry), 'utf8')) as { children?: { slug: string; title: string; url: string }[] };
+    expect(clusterBrief.children).toEqual([
+      { slug: 'question-a', title: 'Question A', url: '/pipes/question-a' },
+      { slug: 'question-b', title: 'Question B', url: '/pipes/question-b' }
+    ]);
+
+    // Criterion 3's other half: a repaired body that links the added child
+    // passes verify for both hub kinds. Rewrite the bodies, refresh
+    // evidence and manifest hashes, and rerun the same gate.
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n\nAlso [the new child page](/topics/child-c).\n');
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n\nAlso [the new question](/pipes/question-b).\n');
+    writeEvidence(repo, 'site-1', 'topics');
+    writeEvidence(repo, 'site-2', 'pipes');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'topics', kind: 'topic_hub' },
+      { slug: 'child-a', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'pipes', kind: 'topic_cluster' },
+      { slug: 'question-a', kind: 'question_detail' }
+    ]);
+    const rerun = await runVerify(repo, handoff);
+    expect(rerun.code, 'verify rerun: ' + rerun.stderr + rerun.stdout).toBe(0);
+    const rerunUnits = new Set(readRepairs(repo).repairs.map((e) => e.unit_id));
+    expect(rerunUnits.has('site-1/topics')).toBe(false);
+    expect(rerunUnits.has('site-2/pipes')).toBe(false);
   });
 
   // #289 F1: the recorded writer run's own brief/body/evidence through all
