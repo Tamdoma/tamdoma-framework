@@ -13,7 +13,8 @@ import { parse, NodeType, type HTMLElement } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { satelliteConfigSchemaDefault } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { effectiveSiteGeography, type SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import type { DilutorsFile } from '../../arch-plan-satellite-network/scripts/link-allocator';
@@ -117,6 +118,10 @@ export interface AuditConfig {
     region?: string;
     entity_intake?: EntityIntake | null;
   }>;
+  per_site_overrides?: Array<{
+    site_id: string;
+    overrides?: { target_city?: string };
+  }>;
 }
 
 export interface CheckResult {
@@ -189,7 +194,7 @@ interface ExpectedContrastPage {
 }
 
 export interface SitemapDocument {
-  pages?: Array<{ slug: string; url_path?: string; page_kind?: string; kind?: string; pageKind?: string }>;
+  pages?: Array<{ slug: string; url_path?: string; page_kind?: string; kind?: string; pageKind?: string; noindex?: boolean }>;
 }
 
 interface Readiness {
@@ -257,6 +262,8 @@ interface NetworkPairwiseResult {
   value: number;
   threshold: number;
   status: 'pass' | 'fail';
+  threshold_source?: 'config' | 'schema_default';
+  threshold_source_version?: string;
 }
 
 interface PreflightContext {
@@ -309,6 +316,24 @@ const requiredThresholdFields = [
   'dom_structural_similarity_threshold'
 ] as const;
 
+const OVERLAP_MARKER = 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION';
+
+// network-build-audit-repairs D1: the exact legacy marker resolves to the
+// config schema's own default; explicit numbers pass through; missing and any
+// other value keep halting. The resolved provenance lands in the pairwise
+// output so a used default stays visible.
+function resolveOverlapThreshold(config: AuditConfig): { value: number; source: 'config' | 'schema_default'; sourceVersion?: string } {
+  const raw = config.cross_site_content_overlap_threshold;
+  if (typeof raw === 'number' && Number.isFinite(raw)) return { value: raw, source: 'config' };
+  if (raw === OVERLAP_MARKER) {
+    const policy = satelliteConfigSchemaDefault('cross_site_content_overlap_threshold');
+    if (typeof policy.value === 'number' && Number.isFinite(policy.value)) {
+      return { value: policy.value, source: 'schema_default', sourceVersion: policy.schemaVersion };
+    }
+  }
+  throw new AuditHalt('THRESHOLDS_NOT_CALIBRATED', 'cross_site_content_overlap_threshold');
+}
+
 export { readHandoff, sha256, stableJson };
 
 function nowIso(handoff: AuditHandoff): string {
@@ -346,8 +371,12 @@ export function preflight(handoff: AuditHandoff): void {
 
 function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   const config = readConfig(handoff);
-  const missingThresholds = requiredThresholdFields.filter((field) => config[field] === undefined || config[field] === 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION');
+  // network-build-audit-repairs: the overlap field resolves through
+  // resolveOverlapThreshold (marker -> schema default); the other two keep
+  // the marker/missing halt.
+  const missingThresholds = requiredThresholdFields.filter((field) => field !== 'cross_site_content_overlap_threshold' && (config[field] === undefined || config[field] === 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION'));
   if (missingThresholds.length > 0) throw new AuditHalt('THRESHOLDS_NOT_CALIBRATED', missingThresholds.join(','));
+  resolveOverlapThreshold(config);
   const lighthouseVersion = process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION || commandOutput(['lighthouse', '--version'], 'LIGHTHOUSE_VERSION_MISMATCH');
   const exiftoolVersion = process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION || commandOutput(['exiftool', '-ver'], 'EXIFTOOL_VERSION_MISMATCH');
   if (!majorInRange(lighthouseVersion, 11, 12)) throw new AuditHalt('LIGHTHOUSE_VERSION_MISMATCH', lighthouseVersion);
@@ -361,8 +390,6 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
     auditContract(handoff);
     const missing = requiredInputPaths(siteRoot);
     if (missing.length > 0) throw new AuditHalt('MISSING_INPUTS', missing.join(','));
-    const pageKindCount = new Set(pageKindEntries(siteRoot).map((entry) => entry.page_kind)).size;
-    if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
   }
   // favicon-audit: the empty-payload_paths MISSING_INPUTS fires inside
   // runNetworkComparisonStrict after the held-set scan, so a held site
@@ -785,7 +812,7 @@ async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object
   const failedPairs = pairwise.filter((result) => result.status === 'fail');
   const overallStatus = payloads.length < minSites ? 'skipped' : failedPairs.length > 0 ? 'blocked' : 'pass';
   const comparison = {
-    _schema_version: '2.0.0',
+    _schema_version: '2.1.0',
     audit_run_id: auditRunId,
     network_id: config.network_id || 'network',
     pairwise,
@@ -865,7 +892,7 @@ function allHtml(siteRoot: string): string {
   return htmlFiles(siteDist(siteRoot)).map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
 }
 
-function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; route: string; file_path: string }> {
+function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; route: string; file_path: string; noindex: boolean }> {
   const dist = siteDist(siteRoot);
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const htmlByRoute = new Map(htmlFiles(dist).map((filePath) => [distRoute(dist, filePath), filePath]));
@@ -879,26 +906,29 @@ function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: str
       slug: page.slug,
       page_kind: page.page_kind || page.kind || page.pageKind || page.slug,
       route,
-      file_path: filePath
+      file_path: filePath,
+      noindex: page.noindex === true
     }];
   });
   if (entries.length > 0) return entries;
   return htmlFiles(dist).map((filePath) => {
     const route = distRoute(dist, filePath);
-    return { slug: slugForHtml(dist, filePath), page_kind: route, route, file_path: filePath };
+    return { slug: slugForHtml(dist, filePath), page_kind: route, route, file_path: filePath, noindex: false };
   });
 }
 
 export function sampledPageFiles(siteRoot: string, config: AuditConfig): string[] {
   const entries = pageKindEntries(siteRoot);
-  const byKind = new Map<string, { slug: string; page_kind: string; route: string; file_path: string }>();
+  const byKind = new Map<string, { slug: string; page_kind: string; route: string; file_path: string; noindex: boolean }>();
   for (const entry of entries) {
     if (!byKind.has(entry.page_kind)) byKind.set(entry.page_kind, entry);
   }
   const home = entries.find((entry) => entry.route === '/' || entry.slug === 'index' || entry.page_kind === 'home');
   const required = [home, ...[...byKind.values()].filter((entry) => entry !== home)]
-    .filter((entry): entry is { slug: string; page_kind: string; route: string; file_path: string } => entry !== undefined);
-  const sampleSize = config.lighthouse_sample_size_per_site || required.length;
+    .filter((entry): entry is { slug: string; page_kind: string; route: string; file_path: string; noindex: boolean } => entry !== undefined);
+  // The configured count is a minimum: required pages always enter the sample
+  // and remaining pages fill up to it (network-build-audit-repairs D3).
+  const sampleSize = Math.max(config.lighthouse_sample_size_per_site || 0, required.length);
   const remaining = entries
     .filter((entry) => !required.some((requiredEntry) => requiredEntry.file_path === entry.file_path))
     .sort((left, right) => sha256(left.file_path).localeCompare(sha256(right.file_path)));
@@ -1292,12 +1322,23 @@ function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
 async function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<void> {
   const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
   const recorded = recordedPath === undefined || recordedPath.length === 0 ? await runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
+  const dist = siteDist(siteRoot);
   const sampleFiles = sampledPageFiles(siteRoot, config);
-  const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(siteDist(siteRoot), filePath));
+  const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(dist, filePath));
   const recordedSlugs = recorded.pages.map((page) => page.path);
   if (recordedSlugs.join(',') !== sampleSlugs.join(',')) throw new AuditHalt('LIGHTHOUSE_SAMPLE_DRIFT', `${recordedSlugs.join(',')} != ${sampleSlugs.join(',')}`);
+  // network-build-audit-repairs D4: only the sitemap noindex flag exempts the
+  // seo floor, keyed by the same slug the drift check uses; a flagged page
+  // must render the robots noindex meta and every other floor still binds.
+  const noindexBySlug = new Map(pageKindEntries(siteRoot).map((entry) => [slugForHtml(dist, entry.file_path), entry.noindex]));
   const floors = config.lighthouse_floors || {};
-  const failed = recorded.pages.flatMap((page) => Object.entries(floors).filter(([key, floor]) => page.scores[key as keyof LighthouseRecordedOutput['pages'][number]['scores']] < floor).map(([key]) => `${page.path}:${key}`));
+  for (const filePath of sampleFiles) {
+    const slug = slugForHtml(dist, filePath);
+    if (noindexBySlug.get(slug) === true && !readFileSync(filePath, 'utf8').includes('<meta name="robots" content="noindex">')) {
+      throw new AuditHalt('LIGHTHOUSE_NOINDEX_META_MISSING', slug);
+    }
+  }
+  const failed = recorded.pages.flatMap((page) => Object.entries(floors).filter(([key, floor]) => !(key === 'seo' && noindexBySlug.get(page.path) === true) && page.scores[key as keyof LighthouseRecordedOutput['pages'][number]['scores']] < floor).map(([key]) => `${page.path}:${key}`));
   if (failed.length > 0) throw new AuditHalt('LIGHTHOUSE_FLOOR_FAILED', failed.join(','));
 }
 
@@ -1676,11 +1717,15 @@ function identityBindingFor(siteRoot: string, siteId: string, config: AuditConfi
   if (!existsSync(schemaPath)) throw new AuditHalt('MISSING_INPUTS', schemaPath);
   const site = (config.sites || []).find((entry) => entry.site_id === siteId);
   const persona = readJson<{ persona_id?: string }>(join(siteRoot, '01-persona', 'persona.json'));
-  if (site === undefined || typeof site.target_city !== 'string' || typeof config.geography?.country !== 'string' || typeof persona.persona_id !== 'string') {
+  if (site === undefined || typeof site.target_city !== 'string' || typeof config.geography?.region !== 'string' || typeof config.geography.country !== 'string' || typeof persona.persona_id !== 'string') {
     throw new AuditHalt('IDENTITY_BINDING_MISMATCH', siteId + ': config site, geography or persona_id unavailable for re-derivation');
   }
   const configHash = sha256(stableJsonForHash(readJson<object>(resolveRepoPathField(handoff.inputs.network_config_path)) as never));
-  const geography: SiteGeography = { city: site.target_city, region: site.region as string, country: config.geography.country };
+  // network-build-audit-repairs D5: the shared effective-site rule supplies
+  // override city and inherited region, matching the writer's binding. The
+  // guards above narrow geography.region/country and site.target_city for the
+  // structural cast.
+  const geography = effectiveSiteGeography(config as { geography: { region: string; country: string }; sites: Array<{ site_id: string; target_city: string; region?: string }>; per_site_overrides?: Array<{ site_id: string; overrides?: { target_city?: string } }> }, siteId);
   const derived = identityBindingHash(site.entity_intake ?? null, persona.persona_id, geography, siteSeed(configHash, siteId));
   const recorded = readJson<{ _identity_binding_hash?: string }>(schemaPath)._identity_binding_hash;
   if (recorded !== derived) throw new AuditHalt('IDENTITY_BINDING_MISMATCH', schemaPath + ': ' + String(recorded) + ' != ' + derived);
@@ -1854,16 +1899,18 @@ function pairwiseResults(left: Payload, right: Payload, config: AuditConfig): Ne
   const dom = structuralSimilarity(left, right);
   const slug = jaccard(left.url_slugs, right.url_slugs);
   const design = left.design_system_slug === right.design_system_slug ? 1 : 0;
+  const overlap = resolveOverlapThreshold(config);
   return [
-    pair(left, right, 'cross_site_content_overlap', content, Number(config.cross_site_content_overlap_threshold)),
-    pair(left, right, 'dom_structural_similarity', dom, Number(config.dom_structural_similarity_threshold)),
-    pair(left, right, 'url_slug_jaccard', slug, Number(config.url_slug_jaccard_threshold)),
+    pair(left, right, 'cross_site_content_overlap', content, overlap.value, overlap.source, overlap.sourceVersion),
+    pair(left, right, 'dom_structural_similarity', dom, Number(config.dom_structural_similarity_threshold), 'config'),
+    pair(left, right, 'url_slug_jaccard', slug, Number(config.url_slug_jaccard_threshold), 'config'),
     pair(left, right, 'design_system_uniqueness', design, 0)
   ];
 }
 
-function pair(left: Payload, right: Payload, metric: NetworkPairwiseResult['metric'], value: number, threshold: number): NetworkPairwiseResult {
-  return { left_site_id: left.site_id, right_site_id: right.site_id, metric, value, threshold, status: value > threshold ? 'fail' : 'pass' };
+function pair(left: Payload, right: Payload, metric: NetworkPairwiseResult['metric'], value: number, threshold: number, thresholdSource?: 'config' | 'schema_default', thresholdSourceVersion?: string): NetworkPairwiseResult {
+  const base = { left_site_id: left.site_id, right_site_id: right.site_id, metric, value, threshold, status: value > threshold ? 'fail' as const : 'pass' as const };
+  return thresholdSource === undefined ? base : { ...base, threshold_source: thresholdSource, ...(thresholdSourceVersion === undefined ? {} : { threshold_source_version: thresholdSourceVersion }) };
 }
 
 function maxContainment(left: Payload['content_shingles'], right: Payload['content_shingles']): number {

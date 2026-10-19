@@ -161,7 +161,7 @@
   "layout_variance_seed_offset": 0,
   "layout_variance_floor_pct": 40,
   "layout_variance_retry_budget": 3,
-  "cross_site_content_overlap_threshold": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION",
+  "cross_site_content_overlap_threshold": 0.3,
   "url_slug_jaccard_threshold": 0.6,
   "dom_structural_similarity_threshold": 0.7,
   "banned_word_threshold_per_1k_words": 0.5,

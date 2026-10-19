@@ -12,7 +12,7 @@
     "overall_status"
   ],
   "properties": {
-    "_schema_version": { "const": "2.0.0" },
+    "_schema_version": { "const": "2.1.0" },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "network_id": { "type": "string", "minLength": 1 },
     "pairwise": {
@@ -35,8 +35,16 @@
           },
           "value": { "type": "number" },
           "threshold": { "type": "number" },
-          "status": { "type": "string", "enum": ["pass", "fail"] }
-        }
+          "status": { "type": "string", "enum": ["pass", "fail"] },
+          "threshold_source": { "type": "string", "enum": ["config", "schema_default"] },
+          "threshold_source_version": { "type": "string" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "metric": { "const": "cross_site_content_overlap" } }, "required": ["metric"] },
+            "then": { "required": ["threshold_source"] }
+          }
+        ]
       }
     },
     "advisory_near_similarity": {

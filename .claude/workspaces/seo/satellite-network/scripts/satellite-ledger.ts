@@ -250,15 +250,26 @@ type SatelliteConfigValidator = ((data: unknown) => boolean) & { errors?: { inst
 
 let satelliteConfigValidate: SatelliteConfigValidator | null = null;
 
+const satelliteConfigSchemaPath = fileURLToPath(new URL('../schemas/satellite-network-config.schema.json', import.meta.url));
+
 function satelliteConfigValidator(): SatelliteConfigValidator {
   if (!satelliteConfigValidate) {
-    const schemaPath = fileURLToPath(new URL('../schemas/satellite-network-config.schema.json', import.meta.url));
-    const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
+    const schema = JSON.parse(readFileSync(satelliteConfigSchemaPath, 'utf8')) as object;
     const ajv = new Ajv2020({ strict: false, allErrors: true });
     addFormats(ajv);
     satelliteConfigValidate = ajv.compile(schema) as SatelliteConfigValidator;
   }
   return satelliteConfigValidate;
+}
+
+// One default definition (network-build-audit-repairs D1): the schema's own
+// `default` is the policy the audit resolves a legacy marker to; callers get
+// the value plus the schema's _schema_version for policy provenance, never a
+// copy of the rule.
+export function satelliteConfigSchemaDefault(field: string): { value: unknown; schemaVersion: string } {
+  const schema = JSON.parse(readFileSync(satelliteConfigSchemaPath, 'utf8')) as { properties?: Record<string, { default?: unknown; const?: unknown }> };
+  const version = schema.properties?._schema_version?.const;
+  return { value: schema.properties?.[field]?.default, schemaVersion: typeof version === 'string' ? version : '' };
 }
 
 export type PlanConfig = SatelliteNetworkConfig;

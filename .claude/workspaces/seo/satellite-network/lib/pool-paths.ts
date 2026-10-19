@@ -95,6 +95,32 @@ export function siteGeography(
   };
 }
 
+export interface EffectiveSiteConfigShape {
+  geography: { region: string; country: string };
+  sites: Array<{ site_id: string; target_city: string; region?: string }>;
+  per_site_overrides?: Array<{ site_id: string; overrides?: { target_city?: string } }>;
+}
+
+export function siteOverrideFor(config: EffectiveSiteConfigShape, siteId: string): { target_city?: string } | undefined {
+  return (config.per_site_overrides ?? []).find((entry) => entry.site_id === siteId)?.overrides;
+}
+
+// The one effective-site geography rule (network-build-audit-repairs D5):
+// per_site_overrides target_city wins, region inherits from the network when
+// the site omits it. Planner (network-plan effectiveSite), shared draws
+// (site-draws effectivePreviewSite) and the audit's identityBindingFor all
+// consume this.
+export function effectiveSiteGeography(config: EffectiveSiteConfigShape, siteId: string): SiteGeography {
+  const site = config.sites.find((entry) => entry.site_id === siteId);
+  if (site === undefined) throw new Error('PLAN_SITE_NOT_IN_CONFIG: ' + siteId);
+  const override = siteOverrideFor(config, siteId);
+  return {
+    city: override?.target_city ?? site.target_city,
+    region: siteRegion(site, config.geography.region),
+    country: config.geography.country
+  };
+}
+
 export function skillPoolPaths(niche: string, geography: SiteGeography): PoolPaths {
   const key = geoKey(geography);
   return {

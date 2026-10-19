@@ -30,8 +30,9 @@ Confirm every sampled page meets configured Lighthouse category floors.
 ## Steps
 
 1. Run `scripts/check-lighthouse.ts` with the handoff path.
-2. Select home, one page per page kind, and deterministic extras.
+2. Select home, one page per page kind, and deterministic extras up to `lighthouse_sample_size_per_site`, which acts as a minimum and never drops a required page kind.
 3. Use recorded Lighthouse JSON in test mode or real Lighthouse in integration mode.
+4. A page the sitemap flags `noindex` is exempt from the seo floor only when it renders the robots noindex meta; every other floor still applies.
 
 ## Outputs
 
@@ -39,7 +40,7 @@ Confirm every sampled page meets configured Lighthouse category floors.
 
 ## Halt Conditions
 
-- `LIGHTHOUSE_SAMPLE_TOO_SMALL`
 - `LIGHTHOUSE_SAMPLE_DRIFT`
+- `LIGHTHOUSE_NOINDEX_META_MISSING`
 - `LIGHTHOUSE_VERSION_MISMATCH`
 - `LIGHTHOUSE_RUN_FAILED`

@@ -4,7 +4,7 @@ import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, 
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import {
@@ -17,8 +17,10 @@ import {
   runNetworkComparison,
   runNamedCheck,
   runPerSite,
+  sampledPageFiles,
   sha256,
   stableJson,
+  type AuditConfig,
   type AuditHandoff,
   type ContrastRecordedOutput,
   type Payload
@@ -222,6 +224,8 @@ interface SiteOptions {
   city?: string;
   region?: string;
   entityIntake?: EntityIntake;
+  sitemapNoindex?: string[];
+  noindexMeta?: string[];
 }
 
 interface SiteFixturePage {
@@ -510,18 +514,19 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
 
 const secondSentence = 'The second sentence runs considerably longer than the first and keeps the prose variance healthy.';
 
-function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`): string {
+function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}. ${secondSentence}`, robotsNoindex = false): string {
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
+  const noindex = robotsNoindex ? '<meta name="robots" content="noindex">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
   const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
   const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
-  return `<html><head>${generator}${darkMedia}${tintStyle}<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
+  return `<html><head>${generator}${darkMedia}${tintStyle}${noindex}<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
   const pages = siteFixturePages(siteRoot, options);
-  pages.forEach((page) => { writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText)); });
+  pages.forEach((page) => { writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText, options.noindexMeta?.includes(page.slug) === true)); });
   writeText(join(siteRoot, '07-build', 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
   writeText(join(siteRoot, '07-build', 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
   writeText(join(siteRoot, '07-build', 'dist', 'logo.jpg'), 'fixture image');
@@ -615,7 +620,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   writeLighthouseFixture(siteRoot, pages);
   writeImageFixture(siteRoot, options);
   writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, persona_id: `persona-${siteId}`, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
-  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug: slug === 'index' ? 'home' : slug, url_path: slug === 'index' ? '/' : `/${slug}`, page_kind })) });
+  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug: slug === 'index' ? 'home' : slug, url_path: slug === 'index' ? '/' : `/${slug}`, page_kind, ...(options.sitemapNoindex?.includes(slug) ? { noindex: true } : {}) })) });
   writeLinkPlan(siteRoot, siteId, pages.map((page) => ({
     slug: page.slug === 'index' ? 'home' : page.slug,
     page_kind: page.page_kind,
@@ -699,10 +704,13 @@ async function faviconize(siteRoot: string, siteId: string, mark?: string, color
 // Renderer-contract inputs (ledger 0.4.0): schema.json carries the binding hash the
 // plan script wrote, and 07-build/build-record.json records the build.
 function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteOptions): void {
-  const config = readJsonFile<{ geography?: { region?: string; country?: string }; sites?: Array<{ site_id: string; region?: string; target_city?: string; entity_intake?: EntityIntake | null }> }>(configPath);
+  const config = readJsonFile<{ geography?: { region?: string; country?: string }; sites?: Array<{ site_id: string; region?: string; target_city?: string; entity_intake?: EntityIntake | null }>; per_site_overrides?: Array<{ site_id: string; overrides?: { target_city?: string } }> }>(configPath);
   const site = (config.sites || []).find((entry) => entry.site_id === siteId);
-  const city = options.city ?? site?.target_city ?? 'Tucson';
-  const geography: SiteGeography = { city, region: options.region ?? site?.region ?? 'AZ', country: config.geography?.country ?? 'US' };
+  // Mirrors the shared effective-site rule literally so the fixture is an
+  // independent expectation: override city, site region else network region.
+  const override = (config.per_site_overrides || []).find((entry) => entry.site_id === siteId)?.overrides;
+  const city = options.city ?? override?.target_city ?? site?.target_city ?? 'Tucson';
+  const geography: SiteGeography = { city, region: options.region ?? site?.region ?? config.geography?.region ?? 'AZ', country: config.geography?.country ?? 'US' };
   const intake = options.entityIntake ?? site?.entity_intake ?? null;
   const seed = siteSeed(sha256(stableJsonForHash(config as never)), siteId);
   const bindingHash = options.tamperBindingHash
@@ -1533,7 +1541,7 @@ async function contentOverlapSensitivityCase(): Promise<CaseResult> {
   await faviconize(site2, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
-  const near = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  const near = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string; threshold: number; threshold_source?: string }> };
   const nearMetric = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
   const structuralMetrics = ['dom_structural_similarity', 'url_slug_jaccard', 'design_system_uniqueness'] as const;
   const structuralMetricsPass = structuralMetrics.every((metric) => near.pairwise.find((pair) => pair.metric === metric)?.status === 'pass');
@@ -1551,12 +1559,14 @@ async function contentOverlapSensitivityCase(): Promise<CaseResult> {
   if (!(near.overall_status === 'blocked'
       && nearMetric?.status === 'fail'
       && structuralMetricsPass
+      && nearMetric.threshold === 0.3
+      && nearMetric.threshold_source === 'config'
       && nearMetric.value > 0
       && nearMetric.value < 1
       && distinct.overall_status === 'pass'
       && distinctMetric !== undefined
       && nearMetric.value > distinctMetric.value)) {
-    fail("near blocked on cross_site_content_overlap with structural metrics passing and distinct pair passes lower");
+    fail("near blocked on cross_site_content_overlap with structural metrics passing, config-sourced threshold 0.3, and distinct pair passes lower");
   }
   });
 }
@@ -2659,8 +2669,71 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', async () => {
     reset();
-    writeBaseConfig({ cross_site_content_overlap_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
+    writeBaseConfig({ url_slug_jaccard_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
+  }));
+
+  results.push(await captureCase('shipped overlap policy is 0.3', () => {
+    const schema = readJsonFile<{ properties: Record<string, { default?: unknown }> }>('.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json');
+    const example = readJsonFile<{ cross_site_content_overlap_threshold: unknown }>('.claude/workspaces/seo/satellite-network/examples/satellite-network-config.example.json');
+    const localQa = readJsonFile<{ cross_site_content_overlap_threshold: unknown }>('.claude/workspaces/seo/satellite-network/examples/satellite-network-config.local-qa.example.json');
+    if (!(schema.properties.cross_site_content_overlap_threshold.default === 0.3
+        && example.cross_site_content_overlap_threshold === 0.3
+        && localQa.cross_site_content_overlap_threshold === 0.3)) {
+      fail('schema default and both examples carry 0.3');
+    }
+    return 'pass' as const;
+  }));
+
+  results.push(await captureCase('overlap marker passes per-site and resolves at the gate with provenance', async () => {
+    reset();
+    writeBaseConfig({ cross_site_content_overlap_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION', sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+    const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
+    const site2 = makeSite('site-2', { bodyText: 'Careful local roofing teams inspect every flashing joint while summer crews document gutters and repair worn tiles.' });
+    await faviconize(site1, 'site-1');
+    await faviconize(site2, 'site-2');
+    // Per-site mode completes without THRESHOLDS_NOT_CALIBRATED.
+    await runPerSite(perSiteHandoff('site-1', site1));
+    await runPerSite(perSiteHandoff('site-2', site2));
+    const near = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'marker-near')) as { overall_status: string; pairwise: Array<{ metric: string; threshold: number; status: string; threshold_source?: string; threshold_source_version?: string }> };
+    const overlap = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+    const jaccard = near.pairwise.find((pair) => pair.metric === 'url_slug_jaccard');
+    const schemaVersion = readJsonFile<{ properties: { _schema_version: { const: string } } }>('.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json').properties._schema_version.const;
+    if (!(near.overall_status === 'blocked'
+        && overlap?.status === 'fail'
+        && overlap.threshold === 0.3
+        && overlap.threshold_source === 'schema_default'
+        && overlap.threshold_source_version === schemaVersion
+        && jaccard?.threshold_source === 'config'
+        && jaccard.threshold_source_version === undefined)) {
+      fail('near-copy pair blocks at resolved 0.3 with default-policy provenance and config-sourced peers');
+    }
+    reset();
+    writeBaseConfig({ cross_site_content_overlap_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION', sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+    const site3 = makeSite('site-1', { bodyText: 'Roof specialists assess slate condition, chimney seals, drainage routes, and attic ventilation during a complete property survey.' });
+    const site4 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, qualified contractors, warranties, and seasonal leak prevention.' });
+    await faviconize(site3, 'site-1');
+    await faviconize(site4, 'site-2');
+    await runPerSite(perSiteHandoff('site-1', site3));
+    await runPerSite(perSiteHandoff('site-2', site4));
+    const distinct = await runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'marker-distinct')) as { overall_status: string };
+    if (distinct.overall_status !== 'pass') fail('distinct pair passes with the marker');
+    return 'pass' as const;
+  }));
+
+  results.push(await captureCase('overlap threshold missing or non-numeric still halts', async () => {
+    for (const value of ['soon', undefined] as const) {
+      reset();
+      writeBaseConfig(value === undefined ? { cross_site_content_overlap_threshold: undefined } : { cross_site_content_overlap_threshold: value });
+      try {
+        preflight(perSiteHandoff('site-1', makeSite('site-1')));
+      } catch (error) {
+        if (error instanceof AuditHalt && error.code === 'THRESHOLDS_NOT_CALIBRATED') continue;
+        throw error;
+      }
+      fail(`preflight halted THRESHOLDS_NOT_CALIBRATED for ${String(value)}`);
+    }
+    return 'pass' as const;
   }));
 
   results.push(await expectHalt('MISSING_INPUTS', 'MISSING_INPUTS', async () => {
@@ -2681,10 +2754,29 @@ async function run(): Promise<CaseResult[]> {
       if (!(readiness._lighthouse_version === process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION && readiness._exiftool_version === process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION)) fail('readiness._lighthouse_version === process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION && readiness._exiftool_version === process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION');
   }));
 
-  results.push(await expectHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', 'LIGHTHOUSE_SAMPLE_TOO_SMALL', async () => {
+  results.push(await captureCase('lighthouse sample is a minimum over page kinds', async () => {
+    const full = { performance: 100, seo: 100, accessibility: 100, best_practices: 100 };
+    const recordSample = (site: string, slugs: string[]): string => lighthouseRecorded(full, slugs);
+    // Configured count below the kind count keeps every required page.
     reset();
-    writeBaseConfig({ lighthouse_sample_size_per_site: 5 });
-    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { pages: 8 })));
+    writeBaseConfig({ lighthouse_sample_size_per_site: 3 });
+    const small = makeSite('site-1', { pages: 7, pageKinds: ['home', 'service', 'service', 'article', 'article', 'topic_cluster', 'geo_cluster'] });
+    const expectedRequired = ['index', 'page-2', 'page-4', 'page-6', 'page-7'];
+    await runPerSite(perSiteHandoff('site-1', small, recordSample(small, expectedRequired)));
+    // Extras fill up to the configured count: the direct sampler and the audit
+    // agree on the same six-page list.
+    reset();
+    writeBaseConfig({ lighthouse_sample_size_per_site: 6 });
+    const filled = makeSite('site-1', { pages: 8, pageKinds: ['home', 'service', 'service', 'service', 'service', 'service', 'article', 'article'] });
+    const filledSlugs = sampledPageFiles(resolve(filled), readJsonFile<AuditConfig>(configPath)).map((file) => file.replace(resolve(join(filled, '07-build', 'dist')), '').replace(/\/index\.html$/, '').replace(/^\//, '').replace(/\.html$/, '') || 'index');
+    if (filledSlugs.length !== 6 || JSON.stringify(filledSlugs.slice(0, 3)) !== JSON.stringify(['index', 'page-2', 'page-7'])) fail('sample holds required pages then deterministic extras up to the configured count');
+    await runPerSite(perSiteHandoff('site-1', filled, recordSample(filled, filledSlugs)));
+    // A configured count above the page count caps at the pages that exist.
+    reset();
+    writeBaseConfig({ lighthouse_sample_size_per_site: 10 });
+    const capped = makeSite('site-1', { pages: 2 });
+    await runPerSite(perSiteHandoff('site-1', capped));
+    return 'pass' as const;
   }));
 
   results.push(await captureCase('Lighthouse sample covers page kinds', async () => {
@@ -2708,6 +2800,73 @@ async function run(): Promise<CaseResult[]> {
     reset();
     const site = makeSite('site-1');
     await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
+  }));
+
+  // Replays the recorded Lighthouse 12.8.2 output captured 2026-10-19 with the
+  // runLighthouse command form (issues/chart/satellite-audit-blockers/proofs/).
+  const lighthouseScoresFromReport = (reportPath: string): { performance: number; seo: number; accessibility: number; best_practices: number } => {
+    const report = readJsonFile<{ categories: Record<string, { score: number | null }> }>(reportPath);
+    const score = (key: string): number => Math.round((report.categories[key]?.score || 0) * 100);
+    return { performance: score('performance'), seo: score('seo'), accessibility: score('accessibility'), best_practices: score('best-practices') };
+  };
+  const recordedNoindexScores = lighthouseScoresFromReport(join(checkoutRoot, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'fixtures', 'lighthouse-12.8.2-noindex.json'));
+  const fullScores = { performance: 100, seo: 100, accessibility: 100, best_practices: 100 };
+  const runPerSiteExpecting = async (siteId: string, siteRoot: string, code?: string, messageIncludes?: string): Promise<void> => {
+    try {
+      await runPerSite(perSiteHandoff(siteId, siteRoot));
+    } catch (error) {
+      if (error instanceof AuditHalt && error.code === code && (messageIncludes === undefined || error.message.includes(messageIncludes))) return;
+      throw error;
+    }
+    if (code !== undefined) fail(`runPerSite halted ${code}`);
+  };
+
+  results.push(await captureCase('sitemap noindex flag exempts only the seo floor', async () => {
+    // Flagged + meta: recorded seo 63 (Lighthouse 12.8.2) passes the seo 90 floor.
+    reset();
+    const passSite = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'], noindexMeta: ['page-2'] });
+    writeJson(join(passSite, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: recordedNoindexScores }] });
+    await runPerSiteExpecting('site-1', passSite);
+    // Flagged + meta: other floors still bind.
+    reset();
+    const lowPerf = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'], noindexMeta: ['page-2'] });
+    writeJson(join(lowPerf, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: { ...recordedNoindexScores, performance: 60 } }] });
+    await runPerSiteExpecting('site-1', lowPerf, 'LIGHTHOUSE_FLOOR_FAILED', 'page-2:performance');
+    // Flagged without the meta fails.
+    reset();
+    const noMeta = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'] });
+    writeJson(join(noMeta, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: recordedNoindexScores }] });
+    await runPerSiteExpecting('site-1', noMeta, 'LIGHTHOUSE_NOINDEX_META_MISSING', 'page-2');
+    // Meta without the flag fails the seo floor as before.
+    reset();
+    const metaOnly = makeSite('site-1', { pages: 2, noindexMeta: ['page-2'] });
+    writeJson(join(metaOnly, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: recordedNoindexScores }] });
+    await runPerSiteExpecting('site-1', metaOnly, 'LIGHTHOUSE_FLOOR_FAILED', 'page-2:seo');
+    return 'pass' as const;
+  }));
+
+  results.push(await captureCase('identity binding re-derives shared effective-site geography', async () => {
+    reset();
+    writeLedger('0.4.0', [ledgerSiteRow('site-1', 'built'), ledgerSiteRow('site-2', 'built'), ledgerSiteRow('site-3', 'built')]);
+    writeBaseConfig({
+      geography: { region: 'WA', country: 'US' },
+      sites: [
+        { site_id: 'site-1', site_type: 'partner_business', target_city: 'Spokane' },
+        { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' },
+        { site_id: 'site-3', site_type: 'partner_business', target_city: 'Olympia' }
+      ],
+      per_site_overrides: [{ site_id: 'site-3', overrides: { target_city: 'Flagstaff' } }]
+    });
+    for (const siteId of ['site-1', 'site-2', 'site-3']) {
+      const siteRoot = makeSite(siteId);
+      await runPerSiteExpecting(siteId, siteRoot);
+    }
+    // Independent expectation for the overridden-city binding.
+    const configHash = sha256(stableJsonForHash(readJsonFile<object>(configPath) as never));
+    const expected = identityBindingHash(null, 'persona-site-3', { city: 'Flagstaff', region: 'WA', country: 'US' }, siteSeed(configHash, 'site-3'));
+    const recorded = readJsonFile<{ _identity_binding_hash?: string }>(join(tempRoot, 'site-3', '02-schema', 'schema.json'))._identity_binding_hash;
+    if (recorded !== expected) fail('site-3 binding hash matches the override-city independent expectation');
+    return 'pass' as const;
   }));
 
   results.push(await captureCase('lighthouse chrome flags disable crash reporter', async () => {

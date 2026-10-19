@@ -30,7 +30,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
   networkPoolPaths,
-  siteRegion,
+  effectiveSiteGeography,
   type PoolPaths,
   type SiteGeography
 } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -146,11 +146,12 @@ export function effectivePreviewSite(config: SatelliteNetworkConfig, siteId: str
   const site = config.sites.find((entry) => entry.site_id === siteId);
   if (site === undefined) throw new Error('PLAN_SITE_NOT_IN_CONFIG: ' + siteId);
   const override = config.per_site_overrides.find((entry) => entry.site_id === siteId)?.overrides;
+  const geography = effectiveSiteGeography(config, siteId);
   return {
     site_id: siteId,
     site_type: (override?.site_type ?? site.site_type) as SiteType,
-    target_city: override?.target_city ?? site.target_city,
-    region: siteRegion(site, config.geography.region)
+    target_city: geography.city,
+    region: geography.region
   };
 }
 

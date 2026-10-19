@@ -33,7 +33,7 @@ Stop before audit work when required inputs, thresholds, or peer tools are not a
 
 1. Run `scripts/preflight.ts` with the handoff path.
 2. Resolve all files required by the selected mode.
-3. Validate threshold calibration.
+3. Validate threshold calibration. `cross_site_content_overlap_threshold` resolves the legacy `RECOMMENDED_DEFAULT_PENDING_CALIBRATION` marker to the shipped schema default; the other required thresholds still halt on the marker, and a missing or non-numeric value always halts.
 
 ## Outputs
 

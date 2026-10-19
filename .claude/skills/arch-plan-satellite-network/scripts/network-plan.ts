@@ -25,8 +25,7 @@ import {
   type PhaseLogEntry,
   type PlanConfig
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { networkPoolPaths, siteRegion } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
-import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { networkPoolPaths, effectiveSiteGeography, type SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import {
   affectedSites,
   effectiveIdeas,
@@ -184,11 +183,12 @@ function effectiveSite(config: PlanConfigFull, siteId: string): EffectiveSite {
   const site = config.sites.find((entry) => entry.site_id === siteId);
   if (site === undefined) halt('PLAN_SITE_NOT_IN_CONFIG', siteId);
   const override = config.per_site_overrides.find((entry) => entry.site_id === siteId)?.overrides;
+  const geography = effectiveSiteGeography(config, siteId);
   return {
     site_id: siteId,
     site_type: (override?.site_type ?? site.site_type) as SiteType,
-    target_city: override?.target_city ?? site.target_city,
-    region: siteRegion(site, config.geography.region),
+    target_city: geography.city,
+    region: geography.region,
     entity_intake: site.entity_intake ?? null,
     business_name_override: site.business_name_override,
     domain_name: effectiveSiteDomain(config, siteId).preferred_name

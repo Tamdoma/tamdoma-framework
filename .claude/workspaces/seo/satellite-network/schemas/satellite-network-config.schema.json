@@ -729,7 +729,7 @@
           "const": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
         }
       ],
-      "default": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION"
+      "default": 0.3
     },
     "url_slug_jaccard_threshold": {
       "oneOf": [
