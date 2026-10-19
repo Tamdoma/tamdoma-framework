@@ -175,8 +175,11 @@ export const proveCriteria = (input: {
   const expiryRow = input.p2.find((row) => row.after === "expiry");
   const allStatuses = input.p2.flatMap((row) => row.statuses).map((s) => classifyStatus(s));
   const observedStaleOrUpdating = allStatuses.includes("stale") || allStatuses.includes("updating");
+  const missingRefills: string[] = ["purge", "expiry"].filter((after) => !input.p2.some((row) =>
+    row.after === after && row.statuses.length > 1 && classifyStatus(row.statuses.at(-1) ?? null) === "hit"));
   const c2: CriterionResult = {
-    status: purgeRow !== undefined && expiryRow !== undefined ? "pass" : "fail",
+    status: missingRefills.length === 0 ? "pass" : "fail",
+    missing_refills: missingRefills,
     observed_stale_or_updating: observedStaleOrUpdating,
     purge_statuses: purgeRow?.statuses ?? null,
     expiry_statuses: expiryRow?.statuses ?? null,
