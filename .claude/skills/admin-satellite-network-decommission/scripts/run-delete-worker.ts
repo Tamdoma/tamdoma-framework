@@ -50,7 +50,7 @@ const response = await requestCloudflareWorkersApi<CfResponse>({
   url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${handoff.inputs.worker_name}`,
   apiToken,
   method: "DELETE",
-  retries: 1,
+  retries: 5,
   initialBackoffSeconds: 2,
   maxBackoffSeconds: 60,
 });
