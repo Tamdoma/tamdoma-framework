@@ -87,6 +87,18 @@ describe("computeVerdicts", () => {
 });
 
 describe("proveCriteria", () => {
+  test("run-2 MISS and UPDATING pairs do not prove completed refill", () => {
+    const p2: P2Row[] = [
+      { after: "purge", statuses: ["MISS"] },
+      { after: "expiry", statuses: ["UPDATING", "UPDATING"] },
+    ];
+    const criteria: import("./cache-proof-report").Criteria = proveCriteria({
+      p1: [], p2, measurements: [], verdicts: {},
+    });
+    expect(criteria.c2.status).toBe("fail");
+    expect(criteria.c2.missing_refills).toEqual(["purge", "expiry"]);
+  });
+
   test("run-2 scheduled age reset and unmeasured create ages cannot pass the unaffected criterion", () => {
     const rows: P1Row[] = P1_EDITS.map((edit) => row({
       edit,
