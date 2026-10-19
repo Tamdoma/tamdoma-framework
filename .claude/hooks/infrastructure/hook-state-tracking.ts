@@ -19,6 +19,7 @@ import { checkerProblemGate, findingUnitIds, runCoversFinding } from './residue-
 import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AgentLifecycleEntry,
+  AgentLifecycleEvent,
   AttemptRecord,
   CompletionNoticeState,
   DeclaredOutputWindow,
@@ -1166,7 +1167,11 @@ export function recordAgentStart(sessionId: string, agentId: string, now: number
 }
 
 export interface AgentStopInput {
-  permission_mode?: string;
+  // The handback-offer resolution for this stop, judged from the worker's
+  // own transcript before the rule runs. Absent resolution (pre-leaf
+  // callers) is unreadable evidence, so it suspends as offer-unknown.
+  offer?: { state: 'offered' | 'not-offered' | 'unknown'; detail: string | null };
+  last_assistant_message?: string;
   background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
 }
 
@@ -1177,17 +1182,37 @@ export interface AgentStopVerdict {
 
 // The one terminal-stop rule, evaluated inside `recordAgentStop`'s lock and
 // consumed identically by the stop handler, the held-stop drain and
-// completion-replay. Only auto mode requires a handback (H5); own shells
-// must not be listed running; every launched child must hold a terminal
-// latest stop with no later SubagentStart. `evaluateAgentStopBefore`
-// re-judges a stop recorded at `beforeAt`: only child ledger events written
-// before that instant count, so a child's later terminal stop never makes an
-// earlier worker stop terminal.
+// completion-replay. A worker owes a handback when its own transcript's
+// latest offer state is offered (Q2); unreadable offer evidence suspends as
+// offer-unknown even when a handback is already on the ledger — a delivered
+// handback never rescues unreadable evidence (criterion 6); own shells must
+// not be listed running; every launched child must hold a terminal latest
+// stop with no later SubagentStart. `evaluateAgentStopBefore` re-judges a
+// stop recorded at `beforeAt`: only child ledger events written before that
+// instant count, so a child's later terminal stop never makes an earlier
+// worker stop terminal.
 export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number): AgentStopVerdict {
   const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
   const conditions: StopCondition[] = [];
-  if (stop.permission_mode === 'auto' && entry?.handback === undefined) {
-    conditions.push({ kind: 'missing-handback', detail: 'missing handback in auto mode (CLAUDE_CODE_SENDMESSAGE_HANDBACK)' });
+  // A worker whose ledger already holds a terminal stop without a later
+  // SubagentStart does not re-judge the obligation on a duplicated stop.
+  let lastTerminalStopAt = 0;
+  let lastStartAt = 0;
+  for (const event of (entry?.events ?? []).filter((event) => event.at < beforeAt)) {
+    if (event.kind === 'stop' && event.outcome === 'terminal') {
+      lastTerminalStopAt = Math.max(lastTerminalStopAt, event.at);
+    } else if (event.kind === 'start') {
+      lastStartAt = Math.max(lastStartAt, event.at);
+    }
+  }
+  const alreadyTerminal = lastTerminalStopAt > 0 && lastStartAt < lastTerminalStopAt;
+  if (!alreadyTerminal) {
+    const offer = stop.offer;
+    if (offer === undefined || offer.state === 'unknown') {
+      conditions.push({ kind: 'offer-unknown', detail: offer?.detail ?? 'handback offer evidence unreadable (no offer resolution on the stop event)' });
+    } else if (offer.state === 'offered' && entry?.handback === undefined) {
+      conditions.push({ kind: 'missing-handback', detail: 'worker was offered SubagentHandback and has not handed back' });
+    }
   }
   const tasks = stop.background_tasks ?? [];
   for (const shell of entry?.launched_shells ?? []) {
@@ -1228,13 +1253,22 @@ export interface RecordedStop extends AgentStopVerdict {
 }
 
 // Evaluate then append the stop on the agent's ledger entry in one mutation,
-// so write order under the state lock is also event order.
+// so write order under the state lock is also event order. The stop event
+// freezes its offer resolution and last message for the replay and the
+// held-stop drain.
 export function recordAgentStop(sessionId: string, agentId: string, stop: AgentStopInput, now: number = Date.now()): RecordedStop {
   return mutateHookStateStrict((state) => {
     const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
     const entry = lifecycleEntry(state, sessionId, agentId, now);
     const stopEventIndex: number = entry.events.length;
-    entry.events.push({ kind: 'stop', at: now, outcome: verdict.outcome });
+    const event: AgentLifecycleEvent = { kind: 'stop', at: now, outcome: verdict.outcome };
+    if (stop.offer !== undefined) {
+      event.offer = stop.offer;
+    }
+    if (stop.last_assistant_message !== undefined) {
+      event.message = stop.last_assistant_message;
+    }
+    entry.events.push(event);
     return { ...verdict, at: now, stop_event_index: stopEventIndex, handback: entry.handback?.message ?? null };
   });
 }

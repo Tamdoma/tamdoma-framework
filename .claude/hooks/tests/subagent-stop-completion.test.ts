@@ -184,6 +184,27 @@ function runPosttoolReceipt(skillName: string, args: string, receipt: Record<str
   });
 }
 
+// The worker's delivered SubagentHandback receipt, as lifecycle-posttool
+// records it: the ledger handback the terminal-stop rule reads for an
+// offered worker. Emit it before any stop whose transcript ends on the
+// handback tail (writeVerifiedForkTranscript).
+function runHandbackReceipt(sessionId: string, agentId: string, message: string = 'DONE'): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'lifecycle-posttool.ts')], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify({
+      tool_name: 'SubagentHandback',
+      tool_use_id: 'toolu_handback',
+      tool_input: { message },
+      tool_response: { success: true },
+      session_id: sessionId,
+      agent_id: agentId
+    }),
+    encoding: 'utf8',
+    timeout: 10000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
+  });
+}
+
 function runSubagentStop(payload: Record<string, unknown>): ReturnType<typeof spawnSync> {
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'subagentstop-skill.ts')], {
     cwd: TEMP_ROOT,
@@ -347,6 +368,9 @@ test('2c: reversed order holds stop then drains on receipt', () => {
 
   const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-reversed.jsonl');
   writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  // The transcript ends on a delivered handback, so its receipt lands on
+  // the ledger before the worker's stop.
+  expect(runHandbackReceipt(sessionId, 'a1').status, 'handback receipt').toBe(0);
   const early = runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
   expect(early.status, 'early stop exit: ' + early.stderr).toBe(0);
   expect(windowOpen(handoff), 'window stays open while stop held').toBe(true);
@@ -439,6 +463,7 @@ test('3a: userprompt drain emits queued notice once per session', () => {
   writeSuccessLog(log);
   const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-drain.jsonl');
   writeVerifiedForkTranscript(forkTranscript, 'a1', sessionId);
+  expect(runHandbackReceipt(sessionId, 'a1').status, 'handback receipt').toBe(0);
   expect(runSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript }).status, 'stop').toBe(0);
 
   const key = normalizeRepoRelative(handoff);
@@ -472,6 +497,7 @@ test('3b: task notification dedups against queued notice', () => {
   writeSuccessLog(firstPaths.log);
   const firstForkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dedup-drain.jsonl');
   writeVerifiedForkTranscript(firstForkTranscript, 'a1', firstSession);
+  expect(runHandbackReceipt(firstSession, 'a1').status, 'handback receipt a').toBe(0);
   expect(runSubagentStop({ session_id: firstSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: firstForkTranscript }).status, 'stop a').toBe(0);
   const firstKey = normalizeRepoRelative(firstPaths.handoff);
   const firstNotice = getDispatches()[firstKey]?.notice_line as string;
@@ -490,6 +516,7 @@ test('3b: task notification dedups against queued notice', () => {
   writeSuccessLog(secondPaths.log);
   const secondForkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-dedup-notif.jsonl');
   writeVerifiedForkTranscript(secondForkTranscript, 'a1', secondSession);
+  expect(runHandbackReceipt(secondSession, 'a1').status, 'handback receipt b').toBe(0);
   expect(runSubagentStop({ session_id: secondSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: secondForkTranscript }).status, 'stop b').toBe(0);
   const secondKey = normalizeRepoRelative(secondPaths.handoff);
   const secondNotice = getDispatches()[secondKey]?.notice_line as string;
@@ -666,6 +693,9 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
   writeLiveSuccessLog(run.log, EFFORT_GATED_WORKER);
   const commitsBefore = stepCommits();
 
+  // The transcript shows the offered handback delivered; its receipt lands
+  // on the ledger before the stop.
+  expect(runHandbackReceipt(run.sessionId, run.agentId).status, 'handback receipt').toBe(0);
   const stop = runSubagentStop({
     session_id: run.sessionId,
     agent_id: run.agentId,

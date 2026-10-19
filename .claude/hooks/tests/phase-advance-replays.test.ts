@@ -399,14 +399,15 @@ function stopAgent(agentId: string, extra: Record<string, unknown> = {}, timeout
 }
 
 // Production SubagentStop always carries the child transcript. Attach a
-// verified one matching the dispatch's expected pin unless the caller pins
-// its own evidence (the effort pair) or no dispatch exists (held stops).
+// not-offered one ending on the stop's own 'done' message (matching the
+// dispatch's expected pin) unless the caller pins its own evidence (the
+// effort pair) or no dispatch exists (held stops).
 function defaultStopEvidence(agentId: string, extra: Record<string, unknown>): Record<string, unknown> {
   if ('agent_transcript_path' in extra) return {};
   const dispatch = (Object.values(dispatches()) as Array<any>).find((d) => d.agent_id === agentId);
   const pin = dispatch?.expected_pin as { model: string; effort: string } | undefined;
   if (!pin) return {};
-  return { agent_transcript_path: forkTranscript(agentId, 'end_turn', pin) };
+  return { agent_transcript_path: forkTranscript(agentId, 'end_turn', pin, { handback: false, lastText: 'done' }) };
 }
 
 function setStateField(key: string, value: string): void {
@@ -530,7 +531,7 @@ function mainTranscript(toolUseId: string): string {
   return abs;
 }
 
-function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }): string {
+function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }, opts: { handback?: boolean; lastText?: string } = {}): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const lines: string[] = [JSON.stringify(forkPromptEntry(agentId, SESSION)), JSON.stringify({
@@ -539,9 +540,9 @@ function forkTranscript(agentId: string, stopReason: string, pin: { model: strin
     sessionId: SESSION,
     version: '2.1.280',
     effort: pin.effort,
-    message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: 'work' }] }
+    message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: opts.lastText ?? 'work' }] }
   })];
-  if (stopReason === 'end_turn') {
+  if (stopReason === 'end_turn' && opts.handback !== false) {
     const handbackId = nextId('toolu-handback');
     lines.push(JSON.stringify({
       type: 'assistant',
@@ -891,6 +892,11 @@ const P6_CHILD_AGENT = 'af02e50a9522ab60d';
 const P6_FORK_AGENT = 'a4d074602992e0d9f';
 const P10_SESSION = '032b954c-d99d-4317-aee3-d4bfdbeeb404';
 const P10_FORK_AGENT = 'a9d813455d4e72a30';
+// The recorded p11 session identities: transcript entries stamp them, so
+// offer-evidence attribution checks match the real handler.
+const P11_SESSION = '29b4bd70-9565-40a8-9340-b482b28f526d';
+const P11_FORK_AGENT = 'a9a24f469cc5a6436';
+const P11_CHILD_AGENT = 'a84eb7241b0786234';
 const HAIKU_PIN = { model: 'claude-haiku-5-5', effort: 'medium' };
 
 // Copies a recorded transcript into the temp root so replay reads it like a
@@ -975,26 +981,37 @@ function seedDeferredRecord(skill: string, phase: string, blueprintName: string,
 }
 
 // Synthetic pinned fork transcript: fingerprinted first prompt (so the
-// delivery check passes), matching model/effort, handback tail. Labelled
-// synthetic; the recorded p6/p10 transcripts above are used unmodified.
-function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model?: string; handbackMessage?: string } = {}): string {
+// delivery check passes), matching model/effort, and either a handback tail
+// (offer evidence: the tool_use counts as an offer signal) or an end_turn
+// text tail with no offer signal. Labelled synthetic; the recorded
+// p6/p10/p11/p12 transcripts above are used unmodified where proof needs them.
+function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model?: string; handbackMessage?: string; ending?: { kind: 'handback' } | { kind: 'text'; text: string } } = {}): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('synth-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const pin = { model: opts.model ?? HAIKU_PIN.model, effort: HAIKU_PIN.effort };
-  const handbackId = nextId('toolu-handback');
-  fs.writeFileSync(abs, [
-    JSON.stringify(forkPromptEntry(agentId, sessionId)),
-    JSON.stringify({
+  const ending = opts.ending ?? { kind: 'handback' };
+  const lines = [JSON.stringify(forkPromptEntry(agentId, sessionId))];
+  if (ending.kind === 'handback') {
+    const handbackId = nextId('toolu-handback');
+    lines.push(
+      JSON.stringify({
+        type: 'assistant', agentId, sessionId, version: '2.1.280', effort: pin.effort,
+        message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: opts.handbackMessage ?? 'done' } }] }
+      }),
+      JSON.stringify({
+        type: 'user', agentId, sessionId,
+        toolUseResult: { success: true, message: 'Report delivered to your caller.' },
+        toolEndsTurn: true,
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Report delivered to your caller.' }] }
+      })
+    );
+  } else {
+    lines.push(JSON.stringify({
       type: 'assistant', agentId, sessionId, version: '2.1.280', effort: pin.effort,
-      message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: opts.handbackMessage ?? 'done' } }] }
-    }),
-    JSON.stringify({
-      type: 'user', agentId, sessionId,
-      toolUseResult: { success: true, message: 'Report delivered to your caller.' },
-      toolEndsTurn: true,
-      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Report delivered to your caller.' }] }
-    })
-  ].join('\n') + '\n');
+      message: { role: 'assistant', model: pin.model, stop_reason: 'end_turn', content: [{ type: 'text', text: ending.text }] }
+    }));
+  }
+  fs.writeFileSync(abs, lines.join('\n') + '\n');
   return abs;
 }
 
@@ -1254,14 +1271,14 @@ test('replay: suspended record stays unresolved when the worker resumed', () => 
   expect(out).toMatch(/still running/i);
 }, 90000);
 
-test('replay: suspended auto-mode record reports the missing handback with its flag', () => {
+test('replay: suspended record from an offered worker without a handback reports the offer reason', () => {
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
-  const transcript = synthPinnedTranscript('agent-replay-h', 'sess-replay');
+  const transcript = synthPinnedTranscript('agent-replay-h', 'sess-replay', { model: 'claude-opus-5-5' });
   const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-h', transcript_path: transcript },
     { permission_mode: 'auto' }, (entry) => {
-      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended', offer: { state: 'offered', detail: null } });
     });
   setHookField((s: any) => {
     const record = s.skill_dispatches[rec.key];
@@ -1273,7 +1290,183 @@ test('replay: suspended auto-mode record reports the missing handback with its f
   expect(r.status).toBe(1);
   const out = r.stdout + r.stderr;
   expect(out).toContain('unresolved');
-  expect(out).toContain('CLAUDE_CODE_SENDMESSAGE_HANDBACK');
+  expect(out).toContain('worker was offered SubagentHandback and has not handed back');
+}, 90000);
+
+test('replay: not-offered worker suspended record replays terminal from its frozen offer snapshot', () => {
+  // Criterion 1's replay leg: the p11 recording produced `not-offered` at
+  // stop time (proven by the handler/drain legs in fork-terminal-stop); the
+  // judged ledger stop carries that frozen state plus the worker's final
+  // message. The seeded transcript is the synthetic fingerprinted
+  // not-offered variant because the committed p11 recording predates the
+  // completer's delivery fingerprints.
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const transcript = synthPinnedTranscript(P11_FORK_AGENT, P11_SESSION, { ending: { kind: 'text', text: 'FORK-DONE' } });
+  const rec = seedSuspendedRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P11_SESSION, agent_id: P11_FORK_AGENT, transcript_path: transcript },
+    { permission_mode: 'auto', last_assistant_message: 'FORK-DONE' }, (entry) => {
+      entry.launched_agents.push(P11_CHILD_AGENT);
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended', offer: { state: 'not-offered', detail: null }, message: 'FORK-DONE' });
+    });
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    record.expected_pin = HAIKU_PIN;
+    const stopAt = record.suspended_stop.at;
+    s.agent_lifecycle[P11_SESSION + ':' + P11_FORK_AGENT].events[0].at = stopAt;
+    // The p11 child went terminal before the worker's final stop.
+    s.agent_lifecycle[P11_SESSION + ':' + P11_CHILD_AGENT] = {
+      session_id: P11_SESSION, agent_id: P11_CHILD_AGENT,
+      launched_agents: [], launched_shells: [],
+      events: [{ kind: 'stop', at: stopAt - 1, outcome: 'terminal' }],
+      updated_at: stopAt - 1
+    };
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[rec.key].completion_outcome).toBe('passed');
+}, 90000);
+
+test('replay: a suspended record without a stored offer re-resolves the recording', () => {
+  // Pre-leaf records carry no event.offer snapshot: the replay re-resolves
+  // the same worker transcript the stop was judged on. The committed p11
+  // recording resolves not-offered, so the terminality gate passes; the
+  // only residual block is the pre-fingerprint context-delivery check.
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const transcript = fixtureTranscript('transcript-p11-fork');
+  const rec = seedSuspendedRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P11_SESSION, agent_id: P11_FORK_AGENT, transcript_path: transcript },
+    { last_assistant_message: 'FORK-DONE' }, (entry) => {
+      entry.launched_agents.push(P11_CHILD_AGENT);
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+    });
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    record.expected_pin = HAIKU_PIN;
+    const stopAt = record.suspended_stop.at;
+    s.agent_lifecycle[P11_SESSION + ':' + P11_FORK_AGENT].events[0].at = stopAt;
+    s.agent_lifecycle[P11_SESSION + ':' + P11_CHILD_AGENT] = {
+      session_id: P11_SESSION, agent_id: P11_CHILD_AGENT,
+      launched_agents: [], launched_shells: [],
+      events: [{ kind: 'stop', at: stopAt - 1, outcome: 'terminal' }],
+      updated_at: stopAt - 1
+    };
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('unresolved');
+  expect(out).toContain('context-delivery');
+  expect(out).not.toContain('handback');
+  const record = dispatches()[rec.key];
+  expect(record.claimed_at !== undefined, 'the terminality gate let the replay claim the record').toBe(true);
+  expect(record.completed_at !== undefined, 'the terminal stop finalized (blocked on delivery)').toBe(true);
+}, 90000);
+
+test('replay: unreadable offer evidence keeps the record unresolved naming it even with a ledger handback', () => {
+  const variants: Array<{ name: string; transcript_path?: string; build?: () => string }> = [
+    { name: 'no transcript path' },
+    { name: 'missing transcript file', transcript_path: path.join(TEMP_ROOT, '.temp', 'never-written.jsonl') },
+    {
+      name: 'unparseable line',
+      build: () => {
+        const file = fixtureTranscript('transcript-p11-fork');
+        fs.appendFileSync(file, '{not-json\n');
+        return file;
+      }
+    },
+    {
+      name: 'foreign-attributed signal',
+      build: () => {
+        const file = fixtureTranscript('transcript-p11-fork');
+        fs.appendFileSync(file, JSON.stringify({
+          type: 'user', isMeta: true, agentId: 'a-foreign', sessionId: 'sess-foreign',
+          message: { role: 'user', content: '<system-reminder>\nYour final report is delivered through SubagentHandback</system-reminder>' }
+        }) + '\n');
+        return file;
+      }
+    }
+  ];
+  for (const variant of variants) {
+    resetAll();
+    blueprintState('test-adv-basic', 'a1', 0);
+    const worker = { session_id: 'sess-replay', agent_id: 'agent-replay-u' } as { session_id: string; agent_id: string; transcript_path?: string };
+    const resolved = variant.build?.() ?? variant.transcript_path;
+    if (resolved !== undefined) worker.transcript_path = resolved;
+    const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic', worker,
+      {}, (entry) => {
+        // A delivered handback does not rescue unreadable offer evidence:
+        // criterion 6 keeps the suspended record unresolved.
+        entry.handback = { tool_use_id: 'toolu-seeded-handback', message: 'done', at: 0 };
+        entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+      });
+    setHookField((s: any) => {
+      const record = s.skill_dispatches[rec.key];
+      s.agent_lifecycle['sess-replay:agent-replay-u'].events[0].at = record.suspended_stop.at;
+    });
+    writeLogFor(rec.handoff);
+
+    const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+    const out = r.stdout + r.stderr;
+    expect(r.status, variant.name).toBe(1);
+    expect(out, variant.name).toContain('unresolved');
+    expect(out, variant.name).toContain('handback offer evidence unreadable');
+    expect(dispatches()[rec.key].completed_at, variant.name).toBeUndefined();
+  }
+}, 90000);
+
+test('replay: not-offered fork-completion and deferred records rebuild from the judged stop', () => {
+  const results: Array<{ leg: string; status: number; out: string; outcome?: string }> = [];
+  for (const kind of ['fork-completion', 'deferred'] as const) {
+    for (const message of ['FORK-DONE', 'HALT: MISSING_INPUT: [scope]\nstatus: failed', 'status: failed'] as const) {
+      resetAll();
+      blueprintState('test-adv-haiku', 'hp1', 0);
+      const agent = 'agent-off-' + kind + '-' + Math.random().toString(36).slice(2, 6);
+      const transcript = synthPinnedTranscript(agent, 'sess-offered', { ending: { kind: 'text', text: message } });
+      const worker = { session_id: 'sess-offered', agent_id: agent, transcript_path: transcript };
+      const rec = kind === 'deferred'
+        ? seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker)
+        : seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker);
+      if (kind === 'fork-completion') {
+        // A completion-kind record: claimed and finalized, no killed-run
+        // evidence on it. The retained suspended_stop stays, as it does on
+        // a real record when the last suspension preceded the completion.
+        setHookField((s: any) => {
+          delete s.skill_dispatches[rec.key].failure_evidence;
+        });
+      }
+      // The worker was never offered the handback: its judged stop is
+      // terminal with its final report carried on the event.
+      setHookField((s: any) => {
+        s.agent_lifecycle = s.agent_lifecycle || {};
+        s.agent_lifecycle['sess-offered:' + agent] = {
+          session_id: 'sess-offered', agent_id: agent,
+          launched_agents: [], launched_shells: [],
+          events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal', offer: { state: 'not-offered', detail: null }, message }],
+          updated_at: rec.opened + 10
+        };
+      });
+      writeLogFor(rec.handoff);
+      const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+      results.push({ leg: kind + ':' + message.slice(0, 12), status: r.status, out: r.stdout + r.stderr, outcome: dispatches()[rec.key].completion_outcome });
+    }
+  }
+  const ok = results.filter((r) => r.leg.endsWith('FORK-DONE'));
+  const halted = results.filter((r) => !r.leg.endsWith('FORK-DONE'));
+  for (const r of ok) {
+    expect(r.status, r.leg + ': ' + r.out).toBe(0);
+    expect(r.out, r.leg).toContain('completed');
+  }
+  for (const r of halted) {
+    expect(r.status, r.leg + ': ' + r.out).toBe(1);
+    expect(r.out, r.leg).toMatch(/HALT|status: failed/i);
+  }
 }, 90000);
 
 test('replay: suspended record on a running shell stays unresolved naming it', () => {

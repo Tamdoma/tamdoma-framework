@@ -21,7 +21,7 @@ import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { holdPendingStop, recordAgentStop, recordSuspendedStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
 import type { StopCondition, SuspendedStop } from '../infrastructure/hook-state';
-import { waitForForkComplete } from '../infrastructure/effort-evidence';
+import { waitForForkComplete, resolveHandbackOffer } from '../infrastructure/effort-evidence';
 import { completeDispatch } from './skill-completion';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
@@ -72,10 +72,27 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
   const permissionMode = firstNonEmptyString([raw.permission_mode, raw.permissionMode]);
   const backgroundTasks = backgroundTasksOf(raw);
 
+  // The handback obligation is transcript evidence, judged once per stop.
+  // A present-but-unknown first read gets the fork wait and one re-resolve:
+  // the transcript may still be mid-flush. An absent path is unknown with
+  // no re-read. The frozen resolution rides the judged ledger stop; a
+  // stopped worker's transcript only grows, so the drain and replay never
+  // re-read it.
+  let offer = resolveHandbackOffer(agentTranscriptPath, agentId, sessionId);
+  if (offer.state === 'unknown' && agentTranscriptPath !== null) {
+    try {
+      waitForForkComplete(agentTranscriptPath, agentId, sessionId, lastAssistantMessage, forkWaitMs);
+    } catch (error) {
+      console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
+    }
+    offer = resolveHandbackOffer(agentTranscriptPath, agentId, sessionId);
+  }
+
   // The rule is judged on the ledger first so a child's terminal stop lands
   // on its own entry whether or not it binds a dispatch.
   const recorded = recordAgentStop(sessionId, agentId, {
-    permission_mode: permissionMode ?? undefined,
+    offer,
+    last_assistant_message: lastAssistantMessage ?? undefined,
     background_tasks: backgroundTasks
   });
 

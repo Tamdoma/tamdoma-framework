@@ -116,6 +116,7 @@ export interface TranscriptEntry {
   message?: unknown;
   toolUseResult?: unknown;
   toolEndsTurn?: unknown;
+  attachment?: unknown;
 }
 
 export interface InlineInterval {
@@ -482,6 +483,102 @@ export function inspectWorkerTranscript(
     launches: launches.filter((launch) => launch.toolUseId === null || !closedIds.has(launch.toolUseId)).map((launch) => launch.label),
     handbackMessage,
   };
+}
+
+export interface HandbackOffer {
+  state: 'offered' | 'not-offered' | 'unknown';
+  detail: string | null;
+}
+
+// The transcript evidence the host writes when a worker is owed (or freed
+// from) a SubagentHandback: a `deferred_tools_delta` attachment listing it
+// in addedNames, the offer system-reminder, the enforcement reminder, a
+// worker SubagentHandback tool_use, and the countermand reminder.
+const HANDBACK_OFFER_REMINDER = 'Your final report is delivered through SubagentHandback';
+const HANDBACK_ENFORCE_PREFIX = '[handback-send-enforce]';
+const HANDBACK_COUNTERMAND = 'SubagentHandback is not available in this run';
+
+type OfferSignal = 'offered' | 'not-offered';
+
+// Whether an entry carries offer evidence and, when it does, the state it
+// sets. Only typed signals count: isMeta user text matching one of the
+// fixed strings, an own deferred_tools_delta adding SubagentHandback, or
+// the worker's own SubagentHandback tool_use.
+function offerSignal(entry: TranscriptEntry): OfferSignal | null {
+  if (entry.type === 'attachment') {
+    const attachment = entry.attachment;
+    if (attachment === null || typeof attachment !== 'object' || Array.isArray(attachment)) return null;
+    const record = attachment as Record<string, unknown>;
+    if (record.type !== 'deferred_tools_delta') return null;
+    const added = record.addedNames;
+    return Array.isArray(added) && added.includes('SubagentHandback') ? 'offered' : null;
+  }
+  if (entry.type === 'user' && entry.isMeta === true) {
+    const content = entryText(entry);
+    if (content === null) return null;
+    if (content.includes(HANDBACK_COUNTERMAND)) return 'not-offered';
+    if (content.includes(HANDBACK_ENFORCE_PREFIX) || content.includes(HANDBACK_OFFER_REMINDER)) return 'offered';
+    return null;
+  }
+  if (entry.type === 'assistant') {
+    return contentBlocks(entry).some(
+      (block) => block.type === 'tool_use' && block.name === 'SubagentHandback',
+    ) ? 'offered' : null;
+  }
+  return null;
+}
+
+function entryText(entry: TranscriptEntry): string | null {
+  const message = entry.message;
+  if (message === null || typeof message !== 'object' || Array.isArray(message)) return null;
+  const content = (message as Record<string, unknown>).content;
+  if (typeof content === 'string') return content;
+  const blocks = contentBlocks(entry);
+  const text = blocks.filter((block) => block.type === 'text').map((block) => block.text).join('');
+  return text === '' ? null : text;
+}
+
+// Resolve whether this worker was offered the SubagentHandback contract
+// from its own transcript. `offered` when the latest own signal is an
+// offer, `not-offered` when the latest own signal is the countermand or no
+// own signal exists, `unknown` whenever the evidence cannot be trusted: no
+// path, an unreadable file, an unparseable line, or a signal-shaped entry
+// whose sessionId/agentId does not name this worker. A signal that cannot
+// be attributed can never attest absence of the offer, so it resolves
+// unknown rather than not-offered.
+export function resolveHandbackOffer(transcriptPath: string | null, agentId: string, sessionId: string): HandbackOffer {
+  if (transcriptPath === null) {
+    return { state: 'unknown', detail: 'no worker transcript path on the stop event' };
+  }
+  let content: string;
+  try {
+    content = fs.readFileSync(transcriptPath, 'utf8');
+  } catch {
+    return { state: 'unknown', detail: `worker transcript unreadable: ${transcriptPath}` };
+  }
+  let offer: HandbackOffer = { state: 'not-offered', detail: null };
+  for (const line of content.split('\n')) {
+    if (line.trim() === '') continue;
+    let entry: TranscriptEntry;
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { state: 'unknown', detail: `worker transcript has a non-object line: ${transcriptPath}` };
+      }
+      entry = parsed as TranscriptEntry;
+    } catch {
+      return { state: 'unknown', detail: `worker transcript has an unparseable line: ${transcriptPath}` };
+    }
+    const signal = offerSignal(entry);
+    if (signal === null) continue;
+    if (entry.sessionId !== sessionId || entry.agentId !== agentId) {
+      return { state: 'unknown', detail: `offer-shaped transcript entry is not attributed to agent ${agentId} in session ${sessionId}` };
+    }
+    offer = signal === 'offered'
+      ? { state: 'offered', detail: 'SubagentHandback was offered to the worker' }
+      : { state: 'not-offered', detail: 'the SubagentHandback offer was withdrawn' };
+  }
+  return offer;
 }
 
 export function buildForkEvidence(
