@@ -1682,7 +1682,7 @@ test('replay: pre-ledger deferred record whose Bash launch has a completed host 
 
 test('replay: a Bash notice that fails correlation keeps the record unresolved', () => {
   const LAUNCH_NAME = 'Bash background task ' + P10_BASH_TOOL_USE;
-  interface Variant { name: string; apply: (lines: TranscriptLine[]) => TranscriptLine[]; namesLaunch: boolean }
+  interface Variant { name: string; apply: (lines: TranscriptLine[]) => TranscriptLine[]; namesLaunch: boolean; launchName?: string }
   const variants: Variant[] = [
     { name: 'notice missing', namesLaunch: true,
       apply: (lines) => lines.filter((l) => !isNoticeLine(l)) },
@@ -1726,7 +1726,7 @@ test('replay: a Bash notice that fails correlation keeps the record unresolved',
     { name: 'notice status blocked', namesLaunch: true,
       apply: (lines) => lines.map((l) => isNoticeLine(l)
         ? { ...l, message: { ...l.message, content: l.message.content.replace('<status>completed', '<status>blocked') } } : l) },
-    { name: 'a second background Bash with no notice', namesLaunch: true,
+    { name: 'a second background Bash with no notice', namesLaunch: true, launchName: 'Bash background task toolu_secondbash0000000000',
       apply: (lines) => {
         const insert = p10HandbackResultIndex(lines) - 1;
         const second = {
@@ -1747,7 +1747,7 @@ test('replay: a Bash notice that fails correlation keeps the record unresolved',
     expect(r.status, variant.name).toBe(1);
     expect(r.stdout + r.stderr, variant.name).toContain('unresolved');
     if (variant.namesLaunch) {
-      expect(r.stdout + r.stderr, variant.name).toContain(LAUNCH_NAME);
+      expect(r.stdout + r.stderr, variant.name).toContain(variant.launchName ?? LAUNCH_NAME);
     }
     expect(dispatches()[rec.key].completion_outcome, variant.name).toBe('blocked');
   }
