@@ -73,6 +73,7 @@ const EDIT_POLL_MS = 5_000;
 const EDIT_BOUND_MS = 120_000;
 const SCHEDULE_BOUND_MS = 210_000;
 const REDIRECT_BOUND_MS = 480_000;
+const REFILL_BOUND_MS = 60_000;
 const EXPIRY_MARGIN_MS = 30_000;
 
 type JsonRecord = Record<string, unknown>;
@@ -621,6 +622,8 @@ interface ProofCtx {
   data: (r: HttpResult) => JsonRecord | null;
   itemOf: (r: HttpResult) => JsonRecord | null;
   warmAt: Map<string, number>;
+  /** Every CMS-bearing page warmed this run; shared-dependency edits poll all of them. */
+  cmsPaths: Set<string>;
   measurements: Measurement[];
   p1: P1Row[];
   p2: P2Row[];
@@ -644,7 +647,7 @@ const readAnon = async (site: string, pagePath: string, phase: string): Promise<
   };
 };
 
-const warmPath = async (p: ProofCtx, pagePath: string, family: string): Promise<CacheRead[]> => {
+const warmPath = async (p: ProofCtx, pagePath: string, family: string, cms = false): Promise<CacheRead[]> => {
   const cold = await p.anon(pagePath);
   cold.phase = "cold";
   p.measurements.push({ family, phase: "cold", status: cold.status });
@@ -652,7 +655,29 @@ const warmPath = async (p: ProofCtx, pagePath: string, family: string): Promise<
   warm.phase = "warm";
   p.measurements.push({ family, phase: "warm", status: warm.status });
   p.warmAt.set(pagePath, Date.now());
+  if (cms) p.cmsPaths.add(pagePath);
   return [cold, warm];
+};
+
+/** Re-warm a page (post-edit refill after any purge) and return the fresh HIT read for checkUnaffected's `before`. */
+const rewarmFor = async (p: ProofCtx, pagePath: string): Promise<CacheRead> => {
+  await p.anon(pagePath);
+  const warm = await p.anon(pagePath);
+  warm.phase = "unaffected-warm";
+  p.warmAt.set(pagePath, Date.now());
+  return warm;
+};
+
+/** Poll a page until a cache HIT or the bound expires; returns the ordered statuses. */
+const observeRefill = async (p: ProofCtx, pagePath: string, boundMs: number): Promise<string[]> => {
+  const statuses: string[] = [];
+  const deadline = Date.now() + boundMs;
+  for (;;) {
+    const res = await p.anon(pagePath);
+    statuses.push(res.status ?? "ABSENT");
+    if (res.status === "HIT" || Date.now() >= deadline) return statuses;
+    await Bun.sleep(EDIT_POLL_MS);
+  }
 };
 
 /** Poll until the predicate holds or the bound expires; returns the observed reads. */
@@ -662,6 +687,7 @@ const pollUntil = async (
   predicate: (read: CacheRead, body: string) => boolean,
   boundMs: number,
   phase: string,
+  onTick?: (elapsedMs: number) => Promise<CacheRead[]>,
 ): Promise<{ reads: CacheRead[]; seen_at_ms: number | null }> => {
   const reads: CacheRead[] = [];
   const deadline: number = Date.now() + boundMs;
@@ -684,6 +710,7 @@ const pollUntil = async (
     read.body_has_edit = hit;
     reads.push(read);
     if (hit) return { reads, seen_at_ms: Date.now() - start };
+    if (onTick !== undefined) reads.push(...(await onTick(Date.now() - start)));
     if (Date.now() >= deadline) return { reads, seen_at_ms: null };
     await Bun.sleep(EDIT_POLL_MS);
   }
@@ -743,9 +770,9 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   // -- save (pages entry on /about), unaffected: /locations/north-town ------
   {
     const marker: string = mark("save");
-    const warmReads = await warmPath(p, "/about", "/about");
-    const unaffectedWarm = await warmPath(p, "/locations/north-town", "/locations/north-town");
-    warmReads.push(...(await warmPath(p, "/locations/south-town", "/locations/south-town")));
+    const warmReads = await warmPath(p, "/about", "/about", true);
+    const unaffectedWarm = await warmPath(p, "/locations/north-town", "/locations/north-town", true);
+    warmReads.push(...(await warmPath(p, "/locations/south-town", "/locations/south-town", true)));
     warmReads.push(...(await warmPath(p, "/sitemap.xml", "/sitemap.xml")));
     const got = await p.api("GET", "/content/pages/" + (await entryIdFor(p, "pages", "about")));
     const item = itemOf(got) ?? {};
@@ -756,7 +783,9 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     if (edited.status !== 200) throw new Error("save PUT /content/pages/about -> " + String(edited.status));
     const after = await pollUntil(p, "/about", (read, body) => body.includes(marker), EDIT_BOUND_MS, "after");
     const unaffected = await checkUnaffected(p, "/locations/north-town", unaffectedWarm[1] as CacheRead);
-    p.p2.push({ after: "purge", statuses: after.reads.map((read) => read.status ?? "ABSENT") });
+    const purgeStatuses = after.reads.map((read) => read.status ?? "ABSENT");
+    if (purgeStatuses.at(-1) !== "HIT") purgeStatuses.push(...(await observeRefill(p, "/about", REFILL_BOUND_MS)));
+    p.p2.push({ after: "purge", statuses: purgeStatuses });
     pushRow({
       edit: "save",
       affected: ["/about"],
@@ -774,7 +803,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     const variantPaths: string[] = ["/spring-sale", ...(await discoverVariantPaths(ctx)).map((name) => "/spring-sale/v/" + name)];
     p.variantPaths = variantPaths;
     const warmReads: CacheRead[] = [];
-    for (const pagePath of variantPaths) warmReads.push(...(await warmPath(p, pagePath, pagePath)));
+    for (const pagePath of variantPaths) warmReads.push(...(await warmPath(p, pagePath, pagePath, true)));
     const unaffectedWarm = await p.anon("/about");
     const entryIds = asRecord(parseJson(await readFile(path.join(ctx.projectDir, "src", "emdash", "entry-ids.json"), "utf8")));
     const offerId = asString(asRecord(entryIds?.["offers"])?.["spring_sale"]);
@@ -820,33 +849,37 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     const pagePath = "/blog/" + slug;
     const got = await p.api("GET", "/content/blog/" + entryId);
     const rev = asString(data(got)?.["_rev"]);
+    const unaffectedWarm = await rewarmFor(p, "/about");
     const published = await p.api("POST", "/content/blog/" + entryId + "/publish", rev === null ? {} : { _rev: rev });
     if (published.status !== 200) throw new Error("publish -> " + String(published.status));
-    const unaffectedWarm = await p.anon("/about");
     const coldRead = await p.anon(pagePath);
     const seen: CacheRead[] = [coldRead];
     const served = await pollUntil(p, pagePath, (read, body) => read.http_status === 200 && body.includes(marker), EDIT_BOUND_MS, "after");
     p.measurements.push({ family: pagePath, phase: "cold", status: coldRead.status });
+    p.measurements.push({ family: pagePath, phase: "warm", status: served.reads.at(-1)?.status ?? null });
+    p.warmAt.set(pagePath, Date.now());
+    p.cmsPaths.add(pagePath);
+    const unaffected = await checkUnaffected(p, "/about", unaffectedWarm);
     pushRow({
       edit: "create",
       affected: [pagePath],
       edit_visible_within_s: served.seen_at_ms === null ? null : served.seen_at_ms / 1000,
       unaffected_check: "/about",
-      unaffected_hit: unaffectedWarm.status !== null && SERVED_FROM_CACHE.has(unaffectedWarm.status),
-      unaffected_age_rising: true,
-      reads: [...seen, ...served.reads],
+      unaffected_hit: unaffected.hit,
+      unaffected_age_rising: unaffected.rising,
+      reads: [...seen, ...served.reads, unaffectedWarm, unaffected.read],
     });
     pushRow({
       edit: "publish",
       affected: [pagePath],
       edit_visible_within_s: served.seen_at_ms === null ? null : served.seen_at_ms / 1000,
       unaffected_check: "/about",
-      unaffected_hit: unaffectedWarm.status !== null && SERVED_FROM_CACHE.has(unaffectedWarm.status),
-      unaffected_age_rising: true,
-      reads: [...seen, ...served.reads],
+      unaffected_hit: unaffected.hit,
+      unaffected_age_rising: unaffected.rising,
+      reads: [...seen, ...served.reads, unaffectedWarm, unaffected.read],
     });
     // warm it, save, then delete
-    await warmPath(p, pagePath, pagePath);
+    await warmPath(p, pagePath, pagePath, true);
     const got2 = await p.api("GET", "/content/blog/" + entryId);
     const item2 = itemOf(got2) ?? {};
     const rev2 = asString(data(got2)?.["_rev"]);
@@ -856,7 +889,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       ...(rev2 === null ? {} : { _rev: rev2 }),
     });
     if (edited.status !== 200) throw new Error("blog save PUT -> " + String(edited.status));
-    const unaffectedWarm2 = await p.anon("/about");
+    const unaffectedWarm2 = await rewarmFor(p, "/about");
     const afterSave = await pollUntil(p, pagePath, (read, body) => body.includes(marker + "-saved"), EDIT_BOUND_MS, "after");
     const unaffected2 = await checkUnaffected(p, "/about", unaffectedWarm2);
     pushRow({
@@ -866,13 +899,14 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       unaffected_check: "/about",
       unaffected_hit: unaffected2.hit,
       unaffected_age_rising: unaffected2.rising,
-      reads: [...afterSave.reads, unaffected2.read],
+      reads: [unaffectedWarm2, ...afterSave.reads, unaffected2.read],
     });
     const deleted = await p.api("DELETE", "/content/blog/" + entryId);
     const perm = await p.api("DELETE", "/content/blog/" + entryId + "/permanent");
     if (deleted.status !== 200 || perm.status !== 200) throw new Error("blog delete -> " + String(deleted.status) + "/" + String(perm.status));
-    const unaffectedWarm3 = await p.anon("/locations/south-town");
+    const unaffectedWarm3 = await rewarmFor(p, "/locations/south-town");
     const afterDel = await pollUntil(p, pagePath, (read) => read.http_status === 404, EDIT_BOUND_MS, "after");
+    p.cmsPaths.delete(pagePath);
     const unaffected3 = await checkUnaffected(p, "/locations/south-town", unaffectedWarm3);
     pushRow({
       edit: "delete",
@@ -881,7 +915,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       unaffected_check: "/locations/south-town",
       unaffected_hit: unaffected3.hit,
       unaffected_age_rising: unaffected3.rising,
-      reads: [...afterDel.reads, unaffected3.read],
+      reads: [unaffectedWarm3, ...afterDel.reads, unaffected3.read],
     });
   }
 
@@ -889,7 +923,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   {
     const marker: string = mark("menu");
     const warmCms: CacheRead[] = [];
-    for (const pagePath of ["/", "/locations/north-town"]) warmCms.push(...(await warmPath(p, pagePath, pagePath)));
+    for (const pagePath of [...p.cmsPaths]) warmCms.push(...(await warmPath(p, pagePath, pagePath)));
     const controlWarm = await warmPath(p, CONTROL_PATH, CONTROL_PATH);
     const menuGet = await p.api("GET", "/menus/primary");
     const items = asArray(data(menuGet)?.["items"] ?? itemOf(menuGet)?.["items"]);
@@ -899,12 +933,15 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       asRecord(items[1]);
     const itemId = asString(itemRec?.["id"]);
     if (itemId === null) throw new Error("menu primary has no loc:north-town item id");
+    const menuPages: string[] = [...p.cmsPaths];
     const put = await p.api("PUT", "/menus/primary/items/" + itemId, { label: "North Town " + marker });
     if (put.status !== 200) throw new Error("menu item PUT -> " + String(put.status));
     const reads: CacheRead[] = [...warmCms];
+    const polls = await Promise.all(
+      menuPages.map((pagePath) => pollUntil(p, pagePath, (read, body) => body.includes("North Town " + marker), EDIT_BOUND_MS, "after")),
+    );
     let worst: number | null = 0;
-    for (const pagePath of ["/", "/locations/north-town"]) {
-      const after = await pollUntil(p, pagePath, (read, body) => body.includes("North Town " + marker), EDIT_BOUND_MS, "after");
+    for (const after of polls) {
       reads.push(...after.reads);
       if (after.seen_at_ms === null) worst = null;
       else if (worst !== null) worst = Math.max(worst, after.seen_at_ms);
@@ -912,7 +949,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     const unaffected = await checkUnaffected(p, CONTROL_PATH, controlWarm[1] as CacheRead);
     pushRow({
       edit: "menu",
-      affected: ["/", "/locations/north-town"],
+      affected: menuPages,
       edit_visible_within_s: worst === null ? null : (worst as number) / 1000,
       unaffected_check: CONTROL_PATH,
       unaffected_hit: unaffected.hit,
@@ -925,18 +962,21 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   {
     const marker: string = mark("settings");
     const warmCms: CacheRead[] = [];
-    for (const pagePath of ["/", "/about"]) {
+    const settingsPages: string[] = [...p.cmsPaths];
+    for (const pagePath of settingsPages) {
       const r = await p.anon(pagePath);
       r.phase = "warm";
       warmCms.push(r);
     }
-    const controlWarm = await p.anon(CONTROL_PATH);
+    const controlWarm = await rewarmFor(p, CONTROL_PATH);
     const put = await p.api("POST", "/settings", { title: "Fixture Site " + marker });
     if (put.status !== 200) throw new Error("settings POST -> " + String(put.status));
     const reads: CacheRead[] = [...warmCms];
+    const polls = await Promise.all(
+      settingsPages.map((pagePath) => pollUntil(p, pagePath, (read, body) => body.includes(marker), EDIT_BOUND_MS, "after")),
+    );
     let worst: number | null = 0;
-    for (const pagePath of ["/", "/about"]) {
-      const after = await pollUntil(p, pagePath, (read, body) => body.includes(marker), EDIT_BOUND_MS, "after");
+    for (const after of polls) {
       reads.push(...after.reads);
       if (after.seen_at_ms === null) worst = null;
       else if (worst !== null) worst = Math.max(worst, after.seen_at_ms);
@@ -944,7 +984,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     const unaffected = await checkUnaffected(p, CONTROL_PATH, controlWarm);
     pushRow({
       edit: "settings",
-      affected: ["/", "/about"],
+      affected: settingsPages,
       edit_visible_within_s: worst === null ? null : (worst as number) / 1000,
       unaffected_check: CONTROL_PATH,
       unaffected_hit: unaffected.hit,
@@ -958,7 +998,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     const warmCms: CacheRead[] = [];
     const warmed = await warmPath(p, "/locations/north-town", "/locations/north-town");
     warmCms.push(...warmed);
-    const unaffectedWarm = await p.anon("/about");
+    const unaffectedSlug = await rewarmFor(p, CONTROL_PATH);
     const locId = await entryIdFor(p, "locations", "north-town");
     const got = await p.api("GET", "/content/locations/" + locId);
     const item = itemOf(got) ?? {};
@@ -969,19 +1009,22 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       ...(rev === null ? {} : { _rev: rev }),
     });
     if (put.status !== 200) throw new Error("slug PUT -> " + String(put.status));
+    const slugCms: string[] = [...p.cmsPaths].filter((pagePath) => pagePath !== "/locations/north-town");
     const oldRoute = await pollUntil(p, "/locations/north-town", (read) => read.http_status === 404, EDIT_BOUND_MS, "after");
     const newRoute = await pollUntil(p, "/locations/" + newSlug, (read, body) => read.http_status === 200 && body.includes("North Town"), EDIT_BOUND_MS, "after");
-    const menuLink = await pollUntil(p, "/", (read, body) => body.includes("/locations/" + newSlug), EDIT_BOUND_MS, "after");
-    const unaffected = await checkUnaffected(p, "/about", unaffectedWarm);
-    const sees: Array<number | null> = [oldRoute.seen_at_ms, newRoute.seen_at_ms, menuLink.seen_at_ms];
+    const menuLinks = await Promise.all(
+      slugCms.map((pagePath) => pollUntil(p, pagePath, (read, body) => body.includes("/locations/" + newSlug), EDIT_BOUND_MS, "after")),
+    );
+    const unaffected = await checkUnaffected(p, CONTROL_PATH, unaffectedSlug);
+    const sees: Array<number | null> = [oldRoute.seen_at_ms, newRoute.seen_at_ms, ...menuLinks.map((poll) => poll.seen_at_ms)];
     pushRow({
       edit: "slug_change",
-      affected: ["/locations/north-town", "/"],
+      affected: ["/locations/north-town", ...slugCms],
       edit_visible_within_s: sees.includes(null) ? null : Math.max(...(sees as number[])) / 1000,
-      unaffected_check: "/about",
+      unaffected_check: CONTROL_PATH,
       unaffected_hit: unaffected.hit,
       unaffected_age_rising: unaffected.rising,
-      reads: [...warmCms, ...oldRoute.reads, ...newRoute.reads, ...menuLink.reads, unaffected.read],
+      reads: [...warmCms, ...oldRoute.reads, ...newRoute.reads, ...menuLinks.flatMap((poll) => poll.reads), unaffectedSlug, unaffected.read],
     });
   }
 
@@ -1005,9 +1048,23 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     });
     if (scheduled.status !== 200) throw new Error("schedule POST -> " + String(scheduled.status));
     const pagePath = "/blog/" + slug;
-    const unaffectedWarm = await p.anon("/locations/south-town");
-    const after = await pollUntil(p, pagePath, (read, body) => read.http_status === 200 && body.includes(marker), SCHEDULE_BOUND_MS, "after");
+    const unaffectedWarm = await rewarmFor(p, "/locations/south-town");
+    let midRead: CacheRead | null = null;
+    const after = await pollUntil(p, pagePath, (read, body) => read.http_status === 200 && body.includes(marker), SCHEDULE_BOUND_MS, "after", async (elapsed) => {
+      if (midRead !== null || elapsed < 60_000) return [];
+      midRead = await p.anon("/locations/south-town");
+      midRead.phase = "mid";
+      return [midRead];
+    });
     const unaffected = await checkUnaffected(p, "/locations/south-town", unaffectedWarm);
+    if (after.seen_at_ms !== null) {
+      const warm = await p.anon(pagePath);
+      warm.phase = "warm";
+      p.measurements.push({ family: pagePath, phase: "cold", status: after.reads.find((read) => read.http_status === 200)?.status ?? null });
+      p.measurements.push({ family: pagePath, phase: "warm", status: warm.status });
+      p.warmAt.set(pagePath, Date.now());
+      p.cmsPaths.add(pagePath);
+    }
     pushRow({
       edit: "scheduled",
       affected: [pagePath],
@@ -1015,7 +1072,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       unaffected_check: "/locations/south-town",
       unaffected_hit: unaffected.hit,
       unaffected_age_rising: unaffected.rising,
-      reads: [...after.reads, unaffected.read],
+      reads: [unaffectedWarm, ...(midRead === null ? [] : [midRead]), ...after.reads, unaffected.read],
     });
   }
 
@@ -1023,7 +1080,15 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   {
     const pagePath = "/cp-redirect";
     const warm = await warmPath(p, pagePath, pagePath);
-    const unaffectedWarm = await p.anon("/about");
+    const unaffectedWarm = await rewarmFor(p, "/about");
+    let midRead: CacheRead | null = null;
+    const midTick = async (elapsed: number): Promise<CacheRead[]> => {
+      if (midRead !== null || elapsed < 120_000) return [];
+      const read = await p.anon("/about");
+      read.phase = "mid";
+      midRead = read;
+      return [read];
+    };
     const created = await p.api("POST", "/redirects", { source: pagePath, destination: "/about", type: 301, groupName: "cache-proof" });
     const redirectId = asString(itemOf(created)?.["id"]);
     if (created.status !== 201 || redirectId === null) throw new Error("redirect POST -> " + String(created.status));
@@ -1033,6 +1098,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       (read) => read.http_status === 301 && read.location === "/about",
       REDIRECT_BOUND_MS,
       "after",
+      midTick,
     );
     const unaffected = await checkUnaffected(p, "/about", unaffectedWarm);
     pushRow({
@@ -1042,7 +1108,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       unaffected_check: "/about",
       unaffected_hit: unaffected.hit,
       unaffected_age_rising: unaffected.rising,
-      reads: [...warm, ...afterCreate.reads, unaffected.read],
+      reads: [...warm, unaffectedWarm, ...afterCreate.reads, unaffected.read],
     });
 
     const changed = await p.api("PUT", "/redirects/" + redirectId, { destination: "/spring-sale" });
@@ -1053,8 +1119,10 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       (read) => read.http_status === 301 && read.location === "/spring-sale",
       REDIRECT_BOUND_MS,
       "after",
+      midTick,
     );
-    const unaffected2 = await checkUnaffected(p, "/about", unaffected.read);
+    const unaffectedWarm2 = await rewarmFor(p, "/about");
+    const unaffected2 = await checkUnaffected(p, "/about", unaffectedWarm2);
     pushRow({
       edit: "redirect_change",
       affected: [pagePath],
@@ -1062,13 +1130,14 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       unaffected_check: "/about",
       unaffected_hit: unaffected2.hit,
       unaffected_age_rising: unaffected2.rising,
-      reads: [...afterChange.reads, unaffected2.read],
+      reads: [unaffectedWarm2, ...afterChange.reads, unaffected2.read],
     });
 
     const deleted = await p.api("DELETE", "/redirects/" + redirectId);
     if (deleted.status !== 200) throw new Error("redirect DELETE -> " + String(deleted.status));
-    const afterDelete = await pollUntil(p, pagePath, (read) => read.http_status === 404, REDIRECT_BOUND_MS, "after");
-    const unaffected3 = await checkUnaffected(p, "/about", unaffected2.read);
+    const afterDelete = await pollUntil(p, pagePath, (read) => read.http_status === 404, REDIRECT_BOUND_MS, "after", midTick);
+    const unaffectedWarm3 = await rewarmFor(p, "/about");
+    const unaffected3 = await checkUnaffected(p, "/about", unaffectedWarm3);
     pushRow({
       edit: "redirect_delete",
       affected: [pagePath],
@@ -1076,7 +1145,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       unaffected_check: "/about",
       unaffected_hit: unaffected3.hit,
       unaffected_age_rising: unaffected3.rising,
-      reads: [...afterDelete.reads, unaffected3.read],
+      reads: [unaffectedWarm3, ...afterDelete.reads, unaffected3.read],
     });
   }
 };
@@ -1098,16 +1167,15 @@ const runExpiryReads = async (p: ProofCtx): Promise<void> => {
     expired.phase = "expired";
     p.measurements.push({ family: pagePath, phase: "expired", status: expired.status });
     if (pagePath === "/about") {
-      const refill = await p.anon(pagePath);
-      refill.phase = "refill";
-      p.p2.push({ after: "expiry", statuses: [expired.status ?? "ABSENT", refill.status ?? "ABSENT"] });
+      const refillStatuses = await observeRefill(p, "/about", REFILL_BOUND_MS);
+      p.p2.push({ after: "expiry", statuses: [expired.status ?? "ABSENT", ...refillStatuses] });
     }
   }
 };
 
 const CORE_FAMILIES: string[] = ["/", "/about", "/locations/north-town", "/locations/south-town", "/spring-sale"];
 
-const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; measurements: Measurement[]; verdicts: Record<string, Verdict> }> => {
+const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; measurements: Measurement[]; verdicts: Record<string, Verdict>; expectedFamilies: string[] }> => {
   const site: string = "https://" + ctx.worker + "." + ctx.subdomain + ".workers.dev";
   const envText: string = await readFile(path.join(ctx.projectDir, ".env"), "utf8");
   const tokenLine = envText.split("\n").find((line) => line.startsWith("EMDASH_TOKEN="));
@@ -1135,6 +1203,7 @@ const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; 
       return asRecord(d?.["item"]) ?? d;
     },
     warmAt: new Map(),
+    cmsPaths: new Set<string>(),
     measurements: [],
     p1: [],
     p2: [],
@@ -1144,7 +1213,8 @@ const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; 
   await runExpiryReads(p);
   const affectedPaths = [...new Set(p.p1.flatMap((row) => row.affected))];
   const verdicts = computeVerdicts([...new Set([...CORE_FAMILIES, ...p.variantPaths, ...affectedPaths])], p.p1);
-  return { p1: p.p1, p2: p.p2, measurements: p.measurements, verdicts };
+  const expectedFamilies: string[] = [...new Set([...CORE_FAMILIES, ...p.variantPaths, ...affectedPaths, CONTROL_PATH, "/sitemap.xml"])];
+  return { p1: p.p1, p2: p.p2, measurements: p.measurements, verdicts, expectedFamilies };
 };
 
 // ---------------------------------------------------------------------------
@@ -1526,7 +1596,7 @@ const main = async (): Promise<number> => {
     report.p2 = proof.p2;
     report.measurements = proof.measurements;
     report.verdicts = proof.verdicts;
-    const criteria = proveCriteria({ p1: proof.p1, p2: proof.p2, measurements: proof.measurements, verdicts: proof.verdicts });
+    const criteria = proveCriteria({ p1: proof.p1, p2: proof.p2, measurements: proof.measurements, verdicts: proof.verdicts, expected_families: proof.expectedFamilies });
     report.criteria = criteria as unknown as JsonRecord;
     const failedCriteria = Object.entries(criteria).filter(([, result]) => result.status !== "pass");
     if (failedCriteria.length > 0) {
