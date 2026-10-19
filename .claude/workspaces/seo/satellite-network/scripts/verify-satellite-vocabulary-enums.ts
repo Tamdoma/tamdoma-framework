@@ -204,6 +204,7 @@ const OWNER_TABLE: Record<string, Owner> = {
     // readiness overall_status is Exclude<AuditStatus, 'skipped'>; pinned to the schema contract
   [SKILL('test-audit-satellite-network/data/audit-report.schema.json') + '::/properties/overall_status']: P('pass', 'fail', 'blocked'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/metric']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.metric'),
+  [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/threshold_source']: P('config', 'schema_default'),
   [SKILL('test-audit-satellite-network/data/per-site-comparison-payload.schema.json') + '::/properties/_schema_version']: L(AUDIT_CORE_TS, 'Payload._schema_version'),
   // Conditional subschema: {3.1.0, 3.2.0} payloads require tag_shingles; pinned
   // like the other conditional-enum entries (they map no single TS union).
