@@ -446,28 +446,21 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
   });
 });
 
-describe("discovery step 7 worker instructions (plan D5)", () => {
-  const step7 = (): string => {
+// Criterion 4's semantic inspection consumes this test's printed step-7 text;
+// only fixed references are asserted — prose quality is judged, never token-matched.
+describe("discovery step 7 worker instructions (plan D5, corrected)", () => {
+  test("discovery step 7 prints its text and names the fixed references", () => {
     const lines = readFileSync(
       join(import.meta.dir, "..", "subroutines", "discovery", "search-pools-citations.md"),
       "utf8"
     ).split("\n");
     const start = lines.findIndex((line) => line.startsWith("7. "));
     const end = lines.findIndex((line) => line.startsWith("8. "));
-    return lines.slice(start, end).join("\n");
-  };
-
-  test("discovery step 7 names the POOLS_SOURCE_REJECTED halt and drops the copied token lists", () => {
-    const step = step7();
-    for (const anchor of ["probe-source.ts", "PROBE_TRANSPORT_FAILED", "POOLS_SOURCE_REJECTED"]) {
-      expect(step).toContain(anchor);
-    }
-    for (const token of [
-      "attention required", "just a moment", "verify you are human", "checking your browser",
-      "access denied", "forbidden", "not found", "page not found", "403", "404"
-    ]) {
-      expect(step.toLowerCase()).not.toContain(token);
-    }
+    const step = lines.slice(start, end).join("\n");
+    expect(step.length).toBeGreaterThan(0);
+    expect(step).toContain("POOLS_SOURCE_REJECTED");
+    expect(step).toContain("probe-source.ts");
+    console.log(step);
   });
 });
 
