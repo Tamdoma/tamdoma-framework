@@ -789,28 +789,34 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
   });
 }, { timeout: 30000 });
 
-test('effort-d: missing fork transcript records unverified without deferred progression', async () => {
+test('effort-d: empty fork transcript resolves not-offered and completes unverified without deferred progression', async () => {
   await inTempRoot(async () => {
     ensureEffortSkill(EFFORT_SLOT);
     ensureEffortSkill(EFFORT_WORKER);
-    const run = await seedEffortDispatch('missing');
+    const run = await seedEffortDispatch('empty-offer');
     writeLiveSuccessLog(run.log, EFFORT_WORKER);
     const commitsBefore = stepCommits();
 
-    // The hook call omits agent_transcript_path: the fork-wait poll is
-    // skipped and the recorded evidence carries the same missing-transcript
-    // verdict the spawned case observed through an absent file.
+    // The worker transcript is readable but carries no offer evidence and
+    // no assistant entries at all: a not-offered worker ends on plain text,
+    // which records unverified without deferring progression, the same
+    // contract the missing-transcript variant pinned. (A missing path is
+    // unreadable offer evidence: the stop suspends instead; the
+    // suspended-on-unknown contract is pinned by the replay tests.)
+    fs.mkdirSync(path.dirname(run.forkTranscript), { recursive: true });
+    fs.writeFileSync(run.forkTranscript, '');
     const outcome = await handleSubagentStop({
       session_id: run.sessionId,
       agent_id: run.agentId,
       last_assistant_message: 'DONE\nLog: ' + run.log + '\nCoverage: complete',
+      agent_transcript_path: run.forkTranscript,
       effort: { level: 'medium' }
-    });
+    }, 100);
     expect(outcome, 'stop outcome').toBe('completed');
 
     const record = expectSingleEvidence(run);
     expect(record.status).toBe('unverified');
-    expect(record.reason).toBe('missing-transcript');
+    expect(record.reason).toBe('no-assistant-entries');
     expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
     expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
     expectSlotReleased(run);

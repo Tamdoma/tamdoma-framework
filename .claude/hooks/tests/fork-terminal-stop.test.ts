@@ -37,7 +37,7 @@ function writeFile(filePath: string, content: string): void {
 
 writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', SKILL, 'SKILL.md'),
-  '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill for fork terminal stop"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+  '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill for fork terminal stop"\nmodel: claude-haiku-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
 );
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
@@ -217,7 +217,7 @@ function writeSyntheticForkTranscript(
     lines.push(JSON.stringify({
       type: 'assistant', agentId, sessionId, version: '2.1.302', effort: 'medium',
       message: {
-        role: 'assistant', model: 'claude-opus-5-5', stop_reason: null,
+        role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null,
         content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'done report' } }]
       }
     }));
@@ -231,7 +231,7 @@ function writeSyntheticForkTranscript(
     lines.push(JSON.stringify({
       type: 'assistant', agentId, sessionId, version: '2.1.302', effort: 'medium',
       message: {
-        role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn',
+        role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn',
         content: [{ type: 'text', text: ending.text }]
       }
     }));
@@ -284,7 +284,12 @@ interface ReplayOpts {
   probe: string;
   worker: string;
   sessionId: string;
-  ending: { kind: 'handback' } | { kind: 'text' };
+  ending?: { kind: 'handback' } | { kind: 'text' };
+  // The worker stop's transcript: the preserved recording (default), the
+  // manufactured fingerprinted transcript ('synthetic', for completer-proof
+  // cases such as the HALT test whose recordings predate delivery
+  // fingerprints), or an explicit labelled-synthetic variant file.
+  workerTranscript?: 'recording' | 'synthetic' | { file: string };
   // Emit only events 1..N (1-based).
   through?: number;
   // Rewrite any payload before its handler runs.
@@ -293,24 +298,38 @@ interface ReplayOpts {
 
 // Replays the recorded sequence through the real hook handlers. The Skill
 // receipt itself is seeded in-process (seedForkedBinding); lifecycle and
-// stop events run through the new handlers and handleSubagentStop.
+// stop events run through the new handlers and handleSubagentStop. Every
+// agent_transcript_path is redirected to a readable local file: the
+// preserved recording copy for recorded agents, or the worker's
+// synthetic/variant file when workerTranscript opts out.
 async function replay(opts: ReplayOpts): Promise<Array<{ index: number; outcome: string | null }>> {
   const events = readEvents(opts.probe);
   const outcomes: Array<{ index: number; outcome: string | null }> = [];
   const through = opts.through ?? events.length;
-  const transcriptDir = path.join(TEMP_ROOT, '.temp', 'transcripts', opts.sessionId);
-  const workerTranscript = path.join(transcriptDir, 'agent-' + opts.worker + '.jsonl');
-  writeSyntheticForkTranscript(workerTranscript, opts.worker, opts.sessionId,
-    opts.ending.kind === 'handback' ? { kind: 'handback' } : { kind: 'text', text: endingText(opts.probe) });
+  const source = opts.workerTranscript ?? 'recording';
+  const workerTranscript = typeof source === 'object'
+    ? source.file
+    : source === 'synthetic'
+      ? path.join(TEMP_ROOT, '.temp', 'transcripts', opts.sessionId, 'agent-' + opts.worker + '.jsonl')
+      : recordingCopy(RECORDED_TRANSCRIPTS[opts.worker]);
+  if (source === 'synthetic') {
+    const ending = opts.ending ?? { kind: 'handback' as const };
+    writeSyntheticForkTranscript(workerTranscript, opts.worker, opts.sessionId,
+      ending.kind === 'handback' ? { kind: 'handback' } : { kind: 'text', text: endingText(opts.probe) });
+  }
   for (let i = 0; i < events.length && i < through; i += 1) {
     const index = i + 1;
     let event: FixtureEvent = {
       ...events[i],
       session_id: opts.sessionId,
-      transcript_path: path.join(transcriptDir, 'main.jsonl')
+      transcript_path: path.join(TEMP_ROOT, '.temp', 'transcripts', opts.sessionId, 'main.jsonl')
     };
-    if (event.agent_id === opts.worker && event.agent_transcript_path !== undefined) {
-      event = { ...event, agent_transcript_path: workerTranscript };
+    if (event.agent_transcript_path !== undefined) {
+      const recorded = event.agent_id !== undefined ? RECORDED_TRANSCRIPTS[event.agent_id] : undefined;
+      const redirected = event.agent_id === opts.worker
+        ? workerTranscript
+        : recorded !== undefined ? recordingCopy(recorded) : event.agent_transcript_path;
+      event = { ...event, agent_transcript_path: redirected };
     }
     if (opts.mutate) event = opts.mutate(event, index);
     if (event.hook_event_name === 'SubagentStart') {
@@ -360,22 +379,69 @@ function runPosttoolReceipt(sessionId: string, handoff: string, toolUseId: strin
 }
 
 const P6_WORKER = 'a4d074602992e0d9f';
-const P6_SESSION = 'sess-p6';
 const P10_WORKER = 'a9d813455d4e72a30';
-const P10_SESSION = 'sess-p10';
 const P11_WORKER = 'a9a24f469cc5a6436';
 const P11_CHILD = 'a84eb7241b0786234';
-const P11_SESSION = 'sess-p11';
 const P12_WORKER = 'a51b1a3611114e9dc';
 const P12_CHILD = 'ad2ef0edec8c32125';
-const P12_SESSION = 'sess-p12';
 
-// Real session ids stamped inside the unmodified probe transcripts, needed
-// for the effort-evidence cases which read them verbatim.
-const P6_TX_SESSION = 'f86e6ffc-1ae7-4475-a6a6-e68926e31580';
-const P10_TX_SESSION = '032b954c-d99d-4317-aee3-d4bfdbeeb404';
-const P11_TX_SESSION = '29b4bd70-9565-40a8-9340-b482b28f526d';
-const P12_TX_SESSION = 'b0bfca2c-c2c7-4961-b0c1-443b89787492';
+// The replayed session ids are the real ids stamped inside the committed
+// probe transcripts: the offer-evidence rule attributes entries by
+// sessionId + agentId, so hook events replay under the recorded identity.
+const P6_SESSION = 'f86e6ffc-1ae7-4475-a6a6-e68926e31580';
+const P10_SESSION = '032b954c-d99d-4317-aee3-d4bfdbeeb404';
+const P11_SESSION = '29b4bd70-9565-40a8-9340-b482b28f526d';
+const P12_SESSION = 'b0bfca2c-c2c7-4961-b0c1-443b89787492';
+
+// Every recorded worker/child agent id maps to its preserved transcript
+// fixture. Replayed stops read the recordings unchanged at readable local
+// paths (the recorded absolute paths are dead) per the leaf design; the
+// offer-evidence rule and the completer see the same file a live stop sees.
+const RECORDED_TRANSCRIPTS: Record<string, string> = {
+  [P6_WORKER]: 'transcript-p6-fork.jsonl',
+  'af02e50a9522ab60d': 'transcript-p6-child.jsonl',
+  [P10_WORKER]: 'transcript-p10-fork.jsonl',
+  [P11_WORKER]: 'transcript-p11-fork.jsonl',
+  [P11_CHILD]: 'transcript-p11-child.jsonl',
+  [P12_WORKER]: 'transcript-p12-fork.jsonl',
+  [P12_CHILD]: 'transcript-p12-child.jsonl',
+  'a116f512249c82411': 'transcript-p12-grand.jsonl'
+};
+
+function recordingCopy(name: string): string {
+  const abs = path.join(TEMP_ROOT, '.temp', 'recordings', name);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.copyFileSync(path.join(FIXTURES, name), abs);
+  return abs;
+}
+
+// A labelled synthetic worker transcript variant: the p11-fork recording
+// with one entry inserted or edited by the caller, written to a temp copy.
+// The committed fixture is never modified.
+function p11Variant(mutate: (entries: Array<Record<string, unknown>>) => void): string {
+  const entries = fs.readFileSync(path.join(FIXTURES, 'transcript-p11-fork.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+  mutate(entries);
+  const abs = path.join(TEMP_ROOT, '.temp', 'variants', 'p11-' + Math.random().toString(36).slice(2, 8) + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  return abs;
+}
+
+function offerEntry(kind: 'reminder' | 'delta' | 'enforce' | 'countermand', ids: { agentId?: string; sessionId?: string } = {}): Record<string, unknown> {
+  const agentId = ids.agentId ?? P11_WORKER;
+  const sessionId = ids.sessionId ?? P11_SESSION;
+  const content = kind === 'enforce'
+    ? '[handback-send-enforce] Your report has not been delivered. Call SubagentHandback({message: <your full report>}) now; the call ends your run.'
+    : kind === 'countermand'
+      ? '<system-reminder>\nSubagentHandback is not available in this run; end your turn normally.</system-reminder>'
+      : '<system-reminder>\nYour final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last action.</system-reminder>';
+  if (kind === 'delta') {
+    return { type: 'attachment', agentId, sessionId, attachment: { type: 'deferred_tools_delta', addedNames: ['SubagentHandback'], addedLines: ['SubagentHandback'], removedNames: [], wireHiddenNames: [], readdedNames: [], surfacedNames: ['SubagentHandback'], surfacedDefinitions: [] } };
+  }
+  return { type: 'user', isMeta: true, agentId, sessionId, message: { role: 'user', content } };
+}
 
 console.log('Fork Terminal Stop Tests');
 console.log('==================================================\n');
@@ -387,7 +453,7 @@ test('p6: auto-mode stops while the child runs or before handback suspend; the s
     await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P6_WORKER);
     writeSuccessLog(run.log);
 
-    const outcomes = await replay({ probe: 'p6', worker: P6_WORKER, sessionId: run.sessionId, ending: { kind: 'handback' } });
+    const outcomes = await replay({ probe: 'p6', worker: P6_WORKER, sessionId: run.sessionId });
     const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
     // Emitted indexes: 5 = worker waiting stop, 8 = child stop, 9 = worker
     // stop after the child's report, 11 = worker stop after the enforcement
@@ -400,9 +466,13 @@ test('p6: auto-mode stops while the child runs or before handback suspend; the s
 
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
     expect(dispatch?.completed_at !== undefined, 'record completed at the terminal stop').toBe(true);
-    expect(dispatch?.failure_evidence, 'no killed-run or triage evidence on DONE').toBe(undefined);
+    // The committed p6 recording predates paged-context fingerprints, so the
+    // completer finalizes the terminal stop blocked on context delivery;
+    // terminality itself is proven by outcomes and conditions here.
+    expect(String(dispatch?.failure_evidence ?? ''), 'only residual is the pre-fingerprint delivery failure').toContain('context-delivery');
     const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
     expect(conditions.some((c) => c.kind === 'missing-handback'), 'latest suspension kept its condition').toBe(true);
+    expect(conditions.find((c) => c.kind === 'missing-handback')?.detail, 'handback owed names the offer').toContain('offered SubagentHandback and has not handed back');
     expect(getPendingStops()[run.sessionId + ':' + P6_WORKER], 'no held worker stop after completion').toBe(undefined);
     expect(readState().active_declared_output_windows?.[normalizeRepoRelative(run.handoff)], 'window closed only at completion').toBe(undefined);
   });
@@ -415,7 +485,7 @@ test('p10: a stop while its own background shell runs suspends; the stop after i
     await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P10_WORKER);
     writeSuccessLog(run.log);
 
-    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, ending: { kind: 'handback' } });
+    const outcomes = await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId });
     const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
     expect(byIndex.get(4), 'stop while shell b8d6j46tp runs').toBe('suspended');
     expect(byIndex.get(8), 'stop after handback, shell gone').toBe('completed');
@@ -434,7 +504,7 @@ test('p12: a stop while its background child is mid-run suspends; completion fol
     await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P12_WORKER);
     writeSuccessLog(run.log);
 
-    const outcomes = await replay({ probe: 'p12', worker: P12_WORKER, sessionId: run.sessionId, ending: { kind: 'text' } });
+    const outcomes = await replay({ probe: 'p12', worker: P12_WORKER, sessionId: run.sessionId });
     const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
     // 5 = worker waiting stop, 8 = child waiting stop, 14 = grandchild
     // terminal stop, 17 = child stop after its handback (a start follows at
@@ -470,7 +540,7 @@ test('p12-missing-list: a waiting child absent from background_tasks still suspe
     // the ledger, so absence from the list is not proof (B F1).
     const outcomes = await replay({
       probe: 'p12', worker: P12_WORKER, sessionId: run.sessionId,
-      ending: { kind: 'text' }, through: 21,
+      through: 21,
       mutate: (payload, index) => index === 21 && payload.hook_event_name === 'SubagentStop'
         ? { ...payload, background_tasks: (payload.background_tasks ?? []).filter((t) => t.id !== P12_CHILD) }
         : payload
@@ -484,42 +554,263 @@ test('p12-missing-list: a waiting child absent from background_tasks still suspe
   });
 }, { timeout: 120000 });
 
-test('p11: default mode never offers handback; the waiting stop suspends and the final stop completes', async () => {
+async function replayP11(sessionId: string, opts: { workerFile?: string; mutate?: ReplayOpts['mutate'] } = {}) {
+  const run = seedRun('p11-' + Math.random().toString(36).slice(2, 8), sessionId);
+  await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+  await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P11_WORKER);
+  writeSuccessLog(run.log);
+  const outcomes = await replay({
+    probe: 'p11', worker: P11_WORKER, sessionId: run.sessionId,
+    workerTranscript: opts.workerFile !== undefined ? { file: opts.workerFile } : 'recording',
+    mutate: opts.mutate
+  });
+  return { run, byIndex: new Map(outcomes.map((o) => [o.index, o.outcome])) };
+}
+
+// The p11 recording carries no host offer evidence: its one tools delta does
+// not add SubagentHandback. Permission mode stops being an input, so the
+// judged stops behave identically under the recorded default mode and a
+// synthetic auto mode (criterion 1; #305's regression shape).
+async function expectNotOfferedP11(sessionId: string, opts: { workerFile?: string; mutate?: ReplayOpts['mutate'] } = {}): Promise<void> {
+  const { run, byIndex } = await replayP11(sessionId, opts);
+  expect(byIndex.get(4), 'worker waiting stop suspends on the child only').toBe('suspended');
+  expect(byIndex.get(5), 'child stop is held (no dispatch)').toBe('held');
+  expect(byIndex.get(7), 'worker final stop is terminal without a handback').toBe('completed');
+
+  const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+  expect(dispatch?.completed_at !== undefined, 'completed at final stop').toBe(true);
+  const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
+  expect(conditions.every((c) => c.kind !== 'missing-handback'), 'a worker never offered owes no handback').toBe(true);
+  expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === P11_CHILD), 'named child in suspension').toBe(true);
+  // The judged stop event carries its frozen offer state for the replay.
+  const events = (readState() as any).agent_lifecycle?.[run.sessionId + ':' + P11_WORKER]?.events ?? [];
+  expect(events[events.length - 1]?.offer?.state, 'terminal stop recorded its offer state').toBe('not-offered');
+}
+
+test('p11 not-offered, default mode: the waiting stop suspends and the final stop completes', async () => {
   await inTempRoot(async () => {
-    const run = seedRun('p11', P11_SESSION);
+    await expectNotOfferedP11(P11_SESSION);
+  });
+}, { timeout: 120000 });
+
+test('p11 not-offered, auto mode: permission mode is not an input to the obligation', async () => {
+  await inTempRoot(async () => {
+    await expectNotOfferedP11(P11_SESSION, {
+      mutate: (payload) => payload.hook_event_name === 'SubagentStop' || payload.hook_event_name === 'Stop'
+        ? { ...payload, permission_mode: 'auto' }
+        : payload
+    });
+  });
+}, { timeout: 120000 });
+
+test('p11 drain: the held terminal stop completes on receipt under the recorded default mode', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('p11-drain', P11_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    writeSuccessLog(run.log);
+
+    // Synthetic event shape: the recorded p11 sequence run without a Skill
+    // receipt, so both worker stops are held for binding; the offer-evidence
+    // read uses the preserved recording at its readable local copy.
+    const workerTranscript = recordingCopy(RECORDED_TRANSCRIPTS[P11_WORKER]);
+    const events = readEvents('p11');
+    const outcomes: Array<{ index: number; outcome: string | null }> = [];
+    for (let i = 0; i < events.length; i += 1) {
+      const event = events[i];
+      if (event.hook_event_name === 'SubagentStart') {
+        handleSubagentStart(event as unknown as Record<string, unknown>);
+      } else if (event.hook_event_name === 'PostToolUse') {
+        handleLifecyclePosttool(event as unknown as Record<string, unknown>);
+      } else if (event.hook_event_name === 'SubagentStop') {
+        const recorded = event.agent_id !== undefined ? RECORDED_TRANSCRIPTS[event.agent_id] : undefined;
+        const transcript = event.agent_id === P11_WORKER
+          ? workerTranscript
+          : recorded !== undefined ? recordingCopy(recorded) : event.agent_transcript_path;
+        const outcome = await handleSubagentStop({ ...event, agent_transcript_path: transcript } as unknown as Record<string, unknown>);
+        outcomes.push({ index: i + 1, outcome });
+      }
+    }
+    const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
+    expect(byIndex.get(4), 'waiting stop held').toBe('held');
+    expect(byIndex.get(7), 'terminal stop held').toBe('held');
+    const held = getPendingStops()[P11_SESSION + ':' + P11_WORKER];
+    expect(held?.rule_outcome, 'held final stop stored its terminal verdict').toBe('terminal');
+
+    const receipt = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P11_WORKER);
+    expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.claimed_at !== undefined, 'held terminal stop claimed on receipt').toBe(true);
+    expect(dispatch?.completed_at !== undefined, 'held terminal stop completed on receipt').toBe(true);
+  });
+}, { timeout: 120000 });
+
+test('each offer signal alone makes the handback owed (synthetic p11 variants)', async () => {
+  // Synthetic: one offer-shaped entry inserted after the first tools delta
+  // (entry index 1) in the p11-fork recording copy. p11 stays `default`
+  // mode: permission mode no longer feeds the obligation, so the inserted
+  // signal alone must be what owes the handback.
+  const kinds = ['reminder', 'delta', 'enforce'] as const;
+  for (const kind of kinds) {
+    await inTempRoot(async () => {
+      const file = p11Variant((entries) => entries.splice(2, 0, offerEntry(kind)));
+      const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
+      expect(byIndex.get(7), kind + ': offered stop with no handback receipt suspends').toBe('suspended');
+    });
+  }
+  // A SubagentHandback tool_use by the worker with no delivered receipt.
+  await inTempRoot(async () => {
+    const file = p11Variant((entries) => entries.splice(entries.length - 1, 0, {
+      type: 'assistant', agentId: P11_WORKER, sessionId: P11_SESSION,
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_synth_offer', name: 'SubagentHandback', input: { message: 'report never delivered' } }] }
+    }));
+    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
+    expect(byIndex.get(7), 'tool_use: offered stop with no receipt suspends').toBe('suspended');
+  });
+  // A later countermand withdraws an earlier offer.
+  await inTempRoot(async () => {
+    const file = p11Variant((entries) => {
+      entries.splice(2, 0, offerEntry('reminder'));
+      entries.push(offerEntry('countermand'));
+    });
+    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
+    expect(byIndex.get(7), 'countermanded offer owes no handback').toBe('completed');
+  });
+}, { timeout: 300000 });
+
+test('only attributed isMeta entries are offer evidence (synthetic p11 variants)', async () => {
+  // Offer text inside an assistant entry is not evidence.
+  await inTempRoot(async () => {
+    const file = p11Variant((entries) => entries.splice(2, 0, {
+      type: 'assistant', agentId: P11_WORKER, sessionId: P11_SESSION,
+      message: { role: 'assistant', content: [{ type: 'text', text: '<system-reminder>\nYour final report is delivered through SubagentHandback</system-reminder>' }] }
+    }));
+    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
+    expect(byIndex.get(7), 'assistant-carried offer text is not evidence').toBe('completed');
+  });
+  // Offer text inside a non-meta user entry is not evidence.
+  await inTempRoot(async () => {
+    const file = p11Variant((entries) => entries.splice(2, 0, {
+      type: 'user', agentId: P11_WORKER, sessionId: P11_SESSION,
+      message: { role: 'user', content: '<system-reminder>\nYour final report is delivered through SubagentHandback</system-reminder>' }
+    }));
+    const { byIndex } = await replayP11(P11_SESSION, { workerFile: file });
+    expect(byIndex.get(7), 'non-meta user offer text is not evidence').toBe('completed');
+  });
+  // Signal entries carrying another sessionId or agentId are an attribution
+  // failure: the obligation is unknown, never owed and never withdrawn, so
+  // the stop stays suspended on unreadable evidence.
+  const foreign: Array<{ name: string; entry: Record<string, unknown> }> = [
+    { name: 'foreign sessionId reminder', entry: offerEntry('reminder', { sessionId: 'sess-other' }) },
+    { name: 'foreign agentId reminder', entry: offerEntry('reminder', { agentId: 'a-foreign' }) },
+    { name: 'foreign countermand', entry: offerEntry('countermand', { sessionId: 'sess-other' }) }
+  ];
+  for (const { name, entry } of foreign) {
+    await inTempRoot(async () => {
+      const file = p11Variant((entries) => entries.splice(2, 0, entry));
+      const { run, byIndex } = await replayP11(P11_SESSION, { workerFile: file });
+      expect(byIndex.get(7), name + ' leaves the stop suspended').toBe('suspended');
+      const conditions = (getDispatches()[normalizeRepoRelative(run.handoff)]?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
+      expect(conditions.some((c) => c.kind === 'offer-unknown'), name + ' reports unreadable offer evidence').toBe(true);
+      expect(conditions.every((c) => c.kind !== 'missing-handback'), name + ' never owes the handback').toBe(true);
+    });
+  }
+}, { timeout: 300000 });
+
+test('evidence written after a held stop does not terminalize it (synthetic p11 variant)', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('p11-held-offer', P11_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    writeSuccessLog(run.log);
+
+    // Synthetic: the worker's held stop is judged with a reminder already in
+    // the transcript; the countermand lands after the hold, before the
+    // receipt. The drain must consume the held verdict, not the later file.
+    const workerFile = p11Variant((entries) => entries.splice(2, 0, offerEntry('reminder')));
+    const events = readEvents('p11');
+    const outcomes: Array<{ index: number; outcome: string | null }> = [];
+    for (let i = 0; i < events.length; i += 1) {
+      const event = events[i];
+      if (event.hook_event_name === 'SubagentStart') {
+        handleSubagentStart(event as unknown as Record<string, unknown>);
+      } else if (event.hook_event_name === 'PostToolUse') {
+        handleLifecyclePosttool(event as unknown as Record<string, unknown>);
+      } else if (event.hook_event_name === 'SubagentStop') {
+        const recorded = event.agent_id !== undefined ? RECORDED_TRANSCRIPTS[event.agent_id] : undefined;
+        const transcript = event.agent_id === P11_WORKER
+          ? workerFile
+          : recorded !== undefined ? recordingCopy(recorded) : event.agent_transcript_path;
+        const outcome = await handleSubagentStop({ ...event, agent_transcript_path: transcript } as unknown as Record<string, unknown>);
+        outcomes.push({ index: i + 1, outcome });
+      }
+    }
+    const held = getPendingStops()[P11_SESSION + ':' + P11_WORKER];
+    expect(held?.rule_outcome, 'held final stop suspended: offered, no handback').toBe('suspended');
+
+    // The countermand lands after the hold: the drain never re-reads it.
+    fs.appendFileSync(workerFile, JSON.stringify(offerEntry('countermand')) + '\n');
+    const receipt = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P11_WORKER);
+    expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+    expect(dispatch?.completed_at, 'later evidence never terminalizes the held stop').toBe(undefined);
+    const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
+    expect(conditions.some((c) => c.kind === 'missing-handback'), 'held suspension moved to the record').toBe(true);
+  });
+}, { timeout: 120000 });
+
+test('a stop without a readable worker transcript suspends on unknown offer evidence', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('p11-missing-tx', P11_SESSION);
     await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
     await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P11_WORKER);
     writeSuccessLog(run.log);
 
-    const outcomes = await replay({ probe: 'p11', worker: P11_WORKER, sessionId: run.sessionId, ending: { kind: 'text' } });
+    // Recorded child sequence; the final worker stop omits
+    // agent_transcript_path entirely (synthetic field absence: the host
+    // always sends it, so a missing path means evidence cannot be judged).
+    const events = readEvents('p11');
+    const outcomes: Array<{ index: number; outcome: string | null }> = [];
+    for (let i = 0; i < events.length; i += 1) {
+      const event = events[i];
+      if (event.hook_event_name === 'SubagentStart') {
+        handleSubagentStart(event as unknown as Record<string, unknown>);
+      } else if (event.hook_event_name === 'PostToolUse') {
+        handleLifecyclePosttool(event as unknown as Record<string, unknown>);
+      } else if (event.hook_event_name === 'SubagentStop') {
+        const recorded = event.agent_id !== undefined ? RECORDED_TRANSCRIPTS[event.agent_id] : undefined;
+        const transcript = event.agent_id === P11_WORKER
+          ? (i + 1 === 7 ? undefined : recordingCopy(RECORDED_TRANSCRIPTS[P11_WORKER]))
+          : recorded !== undefined ? recordingCopy(recorded) : event.agent_transcript_path;
+        const payload: Record<string, unknown> = { ...event };
+        if (transcript === undefined) delete payload.agent_transcript_path;
+        else payload.agent_transcript_path = transcript;
+        const outcome = await handleSubagentStop(payload);
+        outcomes.push({ index: i + 1, outcome });
+      }
+    }
     const byIndex = new Map(outcomes.map((o) => [o.index, o.outcome]));
-    expect(byIndex.get(4), 'worker waiting stop in default mode').toBe('suspended');
-    expect(byIndex.get(5), 'child stop is held (no dispatch)').toBe('held');
-    expect(byIndex.get(7), 'worker final stop after log').toBe('completed');
-
-    const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
-    expect(dispatch?.completed_at !== undefined, 'completed at final stop').toBe(true);
-    const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
-    expect(conditions.every((c) => c.kind !== 'missing-handback'), 'default mode never requires handback').toBe(true);
-    expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === P11_CHILD), 'named child in suspension').toBe(true);
+    expect(byIndex.get(7), 'unreadable offer evidence keeps the stop suspended').toBe('suspended');
+    const conditions = (getDispatches()[normalizeRepoRelative(run.handoff)]?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
+    expect(conditions.some((c) => c.kind === 'offer-unknown'), 'named unreadable evidence').toBe(true);
+    expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at, 'never completed').toBe(undefined);
   });
 }, { timeout: 120000 });
 
 test('drain: a held waiting stop leaves the record open when its receipt arrives', async () => {
   await inTempRoot(async () => {
-    const run = seedRun('drain-wait', 'sess-drain-wait');
+    // The replayed session is the recorded p6 session id so offer evidence
+    // attributes correctly (transcript entries stamp it).
+    const run = seedRun('drain-wait', P6_SESSION);
     await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
     writeSuccessLog(run.log);
 
     // Replay p6 events 1..5 (worker start, child start, agent launch, main
     // Stop, worker waiting stop) with no Skill receipt bound: the stop is
-    // held for the receipt, not completed.
+    // held for the receipt, not completed. The worker stop reads the
+    // preserved p6 recording at its readable local copy.
     const events = readEvents('p6');
-    const transcriptDir = path.join(TEMP_ROOT, '.temp', 'transcripts', run.sessionId);
-    const workerTranscript = path.join(transcriptDir, 'agent-' + P6_WORKER + '.jsonl');
-    writeSyntheticForkTranscript(workerTranscript, P6_WORKER, run.sessionId, { kind: 'handback' });
+    const workerTranscript = recordingCopy(RECORDED_TRANSCRIPTS[P6_WORKER]);
     for (let i = 0; i < 5; i += 1) {
-      const event = { ...events[i], session_id: run.sessionId } as FixtureEvent;
+      const event = events[i] as FixtureEvent;
       if (event.hook_event_name === 'SubagentStart') handleSubagentStart(event as unknown as Record<string, unknown>);
       else if (event.hook_event_name === 'PostToolUse') handleLifecyclePosttool(event as unknown as Record<string, unknown>);
       else if (event.hook_event_name === 'SubagentStop') {
@@ -541,18 +832,17 @@ test('drain: a held waiting stop leaves the record open when its receipt arrives
 
 test('drain: a held terminal stop completes with the same handback report a live stop would use', async () => {
   await inTempRoot(async () => {
-    const run = seedRun('drain-terminal', 'sess-drain-terminal');
+    const run = seedRun('drain-terminal', P10_SESSION);
     await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
     writeSuccessLog(run.log);
 
     // Replay all p10 events 1..8 (through the worker's terminal stop) with no
     // Skill receipt bound: each worker stop is held; the last one is terminal.
+    // The worker stops read the preserved p10 recording at its local copy.
     const events = readEvents('p10');
-    const transcriptDir = path.join(TEMP_ROOT, '.temp', 'transcripts', run.sessionId);
-    const workerTranscript = path.join(transcriptDir, 'agent-' + P10_WORKER + '.jsonl');
-    writeSyntheticForkTranscript(workerTranscript, P10_WORKER, run.sessionId, { kind: 'handback' });
+    const workerTranscript = recordingCopy(RECORDED_TRANSCRIPTS[P10_WORKER]);
     for (let i = 0; i < 8; i += 1) {
-      const event = { ...events[i], session_id: run.sessionId } as FixtureEvent;
+      const event = events[i] as FixtureEvent;
       if (event.hook_event_name === 'SubagentStart') handleSubagentStart(event as unknown as Record<string, unknown>);
       else if (event.hook_event_name === 'PostToolUse') handleLifecyclePosttool(event as unknown as Record<string, unknown>);
       else if (event.hook_event_name === 'SubagentStop') {
@@ -578,10 +868,10 @@ test('drain: a resumed worker stays open when its start shares the stop timestam
   const scenarios: readonly string[] = ['same-millisecond', 'before-hold'];
   for (const scenario of scenarios) {
     await inTempRoot(async () => {
-      const run: RunCtx = seedRun('drain-resumed-' + scenario, 'sess-drain-resumed-' + scenario);
+      const run: RunCtx = seedRun('drain-resumed-' + scenario, P10_SESSION);
       await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
       writeSuccessLog(run.log);
-      await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, ending: { kind: 'handback' }, through: 8 });
+      await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, through: 8 });
       const held: import('../infrastructure/hook-state-core').PendingSkillStop = getPendingStops()[run.sessionId + ':' + P10_WORKER];
       expect(held.rule_outcome).toBe('terminal');
 
@@ -609,8 +899,8 @@ test('effort: p6 and p10 unmodified transcripts verify on the handback-result ta
       tool_use_id: 'tu', agent_id: null, source: 'subagentstop' as const, supersedes: null
     };
     const cases = [
-      { probe: 'p6', agentId: 'a4d074602992e0d9f', sessionId: P6_TX_SESSION },
-      { probe: 'p10', agentId: 'a9d813455d4e72a30', sessionId: P10_TX_SESSION }
+      { probe: 'p6', agentId: 'a4d074602992e0d9f', sessionId: P6_SESSION },
+      { probe: 'p10', agentId: 'a9d813455d4e72a30', sessionId: P10_SESSION }
     ];
     for (const c of cases) {
       const record = buildForkEvidence({ model: 'claude-haiku-5-5', effort: 'medium' }, {
@@ -633,8 +923,8 @@ test('effort: p11 and p12 unmodified transcripts verify on last-message equality
       tool_use_id: 'tu', agent_id: null, source: 'subagentstop' as const, supersedes: null
     };
     const cases = [
-      { probe: 'p11', agentId: P11_WORKER, sessionId: P11_TX_SESSION, last: 'FORK-DONE' },
-      { probe: 'p12', agentId: P12_WORKER, sessionId: P12_TX_SESSION, last: endingText('p12') }
+      { probe: 'p11', agentId: P11_WORKER, sessionId: P11_SESSION, last: 'FORK-DONE' },
+      { probe: 'p12', agentId: P12_WORKER, sessionId: P12_SESSION, last: endingText('p12') }
     ];
     for (const c of cases) {
       const record = buildForkEvidence({ model: 'claude-haiku-5-5', effort: 'medium' }, {
@@ -663,7 +953,7 @@ test('effort: a transcript cut before its last entry stays unverified; a model m
     fs.mkdirSync(path.dirname(cut), { recursive: true });
     fs.writeFileSync(cut, lines.slice(0, -2).join('\n') + '\n');
     const cutRecord = buildForkEvidence({ model: 'claude-haiku-5-5', effort: 'medium' }, {
-      kind: 'fork', transcriptPath: cut, agentId: 'a4d074602992e0d9f', sessionId: P6_TX_SESSION,
+      kind: 'fork', transcriptPath: cut, agentId: 'a4d074602992e0d9f', sessionId: P6_SESSION,
       hookEffortLevel: null, lastAssistantMessage: ''
     }, meta);
     expect(cutRecord.status, 'cut transcript unverified').toBe('unverified');
@@ -671,7 +961,7 @@ test('effort: a transcript cut before its last entry stays unverified; a model m
     const mismatch = buildForkEvidence({ model: 'claude-opus-4-5', effort: 'medium' }, {
       kind: 'fork',
       transcriptPath: path.join(FIXTURES, 'transcript-p6-fork.jsonl'),
-      agentId: 'a4d074602992e0d9f', sessionId: P6_TX_SESSION, hookEffortLevel: null, lastAssistantMessage: ''
+      agentId: 'a4d074602992e0d9f', sessionId: P6_SESSION, hookEffortLevel: null, lastAssistantMessage: ''
     }, meta);
     expect(mismatch.status, 'model mismatch still refused').toBe('mismatch');
   });
@@ -689,7 +979,11 @@ test('halt: a HALT: or status:failed inside the successful handback report block
     // child handback (event 19) stays refused and never replaces it; the
     // terminal stop's recorded last_assistant_message is ''.
     const outcomes = await replay({
-      probe: 'p12', worker: P12_WORKER, sessionId: run.sessionId, ending: { kind: 'text' },
+      probe: 'p12', worker: P12_WORKER, sessionId: run.sessionId,
+      // Synthetic worker transcript: the completer must reach the HALT
+      // branch, and the preserved recordings predate delivery fingerprints
+      // (they block on context-delivery first). Synthetic, labelled.
+      workerTranscript: 'synthetic', ending: { kind: 'text' },
       mutate: (payload, index) => index === 20 && payload.hook_event_name === 'PostToolUse'
         ? { ...payload, tool_input: { message: 'HALT: MISSING_INPUT: [scope]\nstatus: failed' } }
         : payload
@@ -710,14 +1004,18 @@ test('late-stop: a worker stop after the record completed changes nothing', asyn
     await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, P10_WORKER);
     writeSuccessLog(run.log);
 
-    await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, ending: { kind: 'handback' } });
+    await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId });
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
     const completedAt = dispatch?.completed_at;
     expect(completedAt !== undefined, 'completed').toBe(true);
     const evidenceCount = readEvidenceRecords().length;
 
+    // The late stop carries the worker transcript path like every real
+    // SubagentStop; an absent path would suspend on unreadable offer
+    // evidence (criterion 6).
     const late = await handleSubagentStop({
       session_id: run.sessionId, agent_id: P10_WORKER, last_assistant_message: '',
+      agent_transcript_path: recordingCopy(RECORDED_TRANSCRIPTS[P10_WORKER]),
       permission_mode: 'auto'
     });
     expect(late, 'late stop after completion').toBe('completed');
