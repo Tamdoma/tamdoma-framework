@@ -402,6 +402,66 @@ describe("probe-gated citation rejection (plan D2/D3/D4)", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("2xx reCAPTCHA interstitial title halts POOLS_SOURCE_REJECTED naming the url with reason bot-check:checking your browser", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
+      doc.citations.push({
+        url: "https://walled.example.com/research",
+        title: "Plumbing research",
+        source_url: "https://walled.example.com/research",
+        observed_at: "2026-09-26",
+        probe: probeFor(200, "https://walled.example.com/research", "Checking Your Browser - reCAPTCHA")
+      });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: POOLS_SOURCE_REJECTED:");
+      expect(result.stderr).toMatch(/walled\.example\.com\/research -> bot-check:checking your browser/);
+      expect(walkFiles(outputDir(dir))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("reCAPTCHA article title builds and keeps the fetched title in citations.json", async () => {
+    const dir = tempDir();
+    try {
+      const doc = validObs();
+      doc.citations.push({
+        url: "https://google.example.com/recaptcha-browser-guide",
+        title: "reCAPTCHA docs",
+        source_url: "https://google.example.com/recaptcha-browser-guide",
+        observed_at: "2026-09-26",
+        probe: probeFor(200, "https://google.example.com/recaptcha-browser-guide", "Browser compatibility guide | reCAPTCHA")
+      });
+      const result = await runBuild(doc, validConfig(), dir);
+      expect(result.code).toBe(0);
+      const frozen = readJson<{ citations: Array<{ url: string; title: string }> }>(join(outputDir(dir), "citations.json"));
+      const entry = frozen.citations.find((citation) => citation.url === "https://google.example.com/recaptcha-browser-guide");
+      expect(entry?.title).toBe("Browser compatibility guide | reCAPTCHA");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// Criterion 4's semantic inspection consumes this test's printed step-7 text;
+// only fixed references are asserted — prose quality is judged, never token-matched.
+describe("discovery step 7 worker instructions (plan D5, corrected)", () => {
+  test("discovery step 7 prints its text and names the fixed references", () => {
+    const lines = readFileSync(
+      join(import.meta.dir, "..", "subroutines", "discovery", "search-pools-citations.md"),
+      "utf8"
+    ).split("\n");
+    const start = lines.findIndex((line) => line.startsWith("7. "));
+    const end = lines.findIndex((line) => line.startsWith("8. "));
+    const step = lines.slice(start, end).join("\n");
+    expect(step.length).toBeGreaterThan(0);
+    expect(step).toContain("POOLS_SOURCE_REJECTED");
+    expect(step).toContain("probe-source.ts");
+    console.log(step);
+  });
 });
 
 describe("--check preflight (plan C9)", () => {
