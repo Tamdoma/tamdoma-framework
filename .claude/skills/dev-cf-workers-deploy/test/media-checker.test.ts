@@ -72,7 +72,7 @@ const parseRequestRange = (header: string, length: number): { start: number; end
   const match = /^bytes=(\d*)-(\d*)$/.exec(header);
   if (match === null || (match[1] === "" && match[2] === "")) return null;
   const start = match[1] === "" ? Math.max(0, length - Number(match[2])) : Number(match[1]);
-  const end = match[2] === "" ? length - 1 : Math.min(Number(match[2]), length - 1);
+  const end = match[1] === "" || match[2] === "" ? length - 1 : Math.min(Number(match[2]), length - 1);
   return { start, end };
 };
 

@@ -226,6 +226,7 @@ test("serveMediaRange streams a late window and cancels the source before it end
   const file = Buffer.alloc(4 * 1024 * 1024, (index) => index % 251);
   const chunks = 64;
   const chunkSize = file.length / chunks;
+  const HOLD_AT = 48;
   const perFetch: { sent: number; cancelled: boolean }[] = [];
   const server = createServer((request, response) => {
     const state = { sent: 0, cancelled: false };
@@ -238,6 +239,21 @@ test("serveMediaRange streams a late window and cancels the source before it end
     });
     const write = async (): Promise<void> => {
       while (state.sent < chunks && !response.destroyed) {
+        // The window fetch (index 1; the count-length pass is index 0) holds
+        // once its remaining chunks fit inside the bridge's buffer: without
+        // the hold the whole 4MiB body can drain before reader.cancel()
+        // reaches the socket, and cancelled would measure buffer timing
+        // instead of cancellation. The 8s fallback keeps a non-cancelling
+        // implementation failing deterministically instead of stalling.
+        if (perFetch.length === 2 && state.sent === HOLD_AT && !state.cancelled && !response.destroyed) {
+          await new Promise((resolve) => {
+            const timer = setTimeout(resolve, 8000);
+            const done = (): void => { clearTimeout(timer); resolve(); };
+            request.once("aborted", done);
+            request.once("close", done);
+            response.once("close", done);
+          });
+        }
         const start = state.sent * chunkSize;
         if (!response.write(file.subarray(start, start + chunkSize))) {
           await new Promise((resolve) => response.once("drain", resolve));
@@ -286,8 +302,9 @@ test("serveMediaRange streams a late window and cancels the source before it end
     await new Promise((resolve) => setTimeout(resolve, 250));
     const windowFetch = perFetch.at(-1)!;
     expect(windowFetch.cancelled).toBe(true);
-    // A buffering implementation drains all 64 chunks before the body
-    // resolves; streaming stops shortly after the late window is emitted.
+    // The hold at chunk 48 means chunks 48-63 can only have left the socket
+    // after the cancel arrived: sent < 64 proves the source stopped before
+    // all chunks were sent, never buffer timing.
     expect(windowFetch.sent).toBeLessThan(chunks);
   } finally {
     await mf.dispose();
