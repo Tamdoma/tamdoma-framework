@@ -53,6 +53,7 @@ import {
   createReplayConsumer,
   seedFixtureNetwork,
   researchFinalizeObjective,
+  offlineLedgerInitSpawn,
   readPinnedTier,
   slotGroupMembers,
   readTrapHits,
@@ -1087,20 +1088,8 @@ async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
 }
 
 function runInit(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: string, fixedNow?: string): void {
-  // Fresh init assigns hosting through the shared D1 ledger; replay spawns the
-  // CLI under init-preload.ts, which substitutes an in-memory ledger seeded
-  // from HOSTING_LEDGER_SEED and a fixture origin. Seeds mirror the config's
-  // cf_hosting_pool so the labeled config the replay hashes later carries the
-  // recorded env names.
-  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as { infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> }; sites: unknown[] };
-  const pool = config.infrastructure?.cf_hosting_pool ?? [];
-  const seed = (pool.length >= config.sites.length ? pool : [...pool, ...Array.from({ length: config.sites.length - pool.length }, (_, i) => ({ cf_hosting_label: 'replay-' + (i + 1), account_id: (i + 100).toString(16).padStart(32, '0'), account_id_env: '', api_token_env: '' }))]).map((entry) => ({
-    account_id: entry.account_id,
-    label: entry.cf_hosting_label,
-    ...(entry.account_id_env === '' ? {} : { account_id_env: entry.account_id_env, api_token_env: entry.api_token_env })
-  }));
-  const preload = path.join(consumer.root, '.claude/skills/arch-plan-satellite-network/test/init-preload.ts');
-  runBun(['--preload', preload, INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init', { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'https://replay.local/replay/consumer' });
+  const spawn = offlineLedgerInitSpawn(consumer.root, paths.configPath);
+  runBun([...spawn.argv, INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init', spawn.env);
 }
 
 function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: string): void {

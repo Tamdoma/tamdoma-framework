@@ -27,6 +27,7 @@ import {
 } from './lib/session-trace';
 import {
   createReplayConsumer,
+  offlineLedgerInitSpawn,
   readTrapHits,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
@@ -339,8 +340,8 @@ function asReplayCtx(ctx: CaptureCtx): ReplayCtx {
   } as ReplayCtx;
 }
 
-function runScript(ctx: CaptureCtx, rel: string, args: string[], label: string): void {
-  runBun([rel, ...args], ctx.consumer.root, label);
+function runScript(ctx: CaptureCtx, rel: string, args: string[], label: string, extraArgv: string[] = [], extraEnv?: Record<string, string>): void {
+  runBun([...extraArgv, rel, ...args], ctx.consumer.root, label, extraEnv);
 }
 
 function runNpm(argv: string[], cwd: string): { code: number; stderr: string } {
@@ -905,7 +906,8 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     throw new Error('update-run resume at unexpected workspace phase ' + at.phase);
   }
   if (atIndex <= 0) {
-    runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init');
+    const spawn = offlineLedgerInitSpawn(ctx.consumer.root, paths.configPath);
+    runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init', spawn.argv, spawn.env);
     advanceOrdinary(ctx.consumer.root, 'foundation-init', 'network-research');
   }
   if (atIndex <= 1) {
