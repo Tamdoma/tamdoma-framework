@@ -107,22 +107,23 @@ export const classifyStatus = (status: string | null): CacheClass => {
 };
 
 /**
- * A family fails when any row that lists one of its routes as affected shows
- * the edit never landing (edit_visible_within_s null, or a post-edit read with
- * body_has_edit false at the bound). The control route and "measured" rows
- * produce no verdict.
+ * CMS routes share menu and settings dependencies. A redirect that serves
+ * an old cached response after a write fails even if expiry makes it visible.
  */
 export const computeVerdicts = (families: string[], rows: P1Row[]): Record<string, Verdict> => {
   const verdicts: Record<string, Verdict> = {};
+  const redirectPaths: Set<string> = new Set(rows.filter((row) => row.edit.startsWith("redirect_")).flatMap((row) => row.affected));
   for (const family of families) {
     if (family === CONTROL_PATH) continue;
-    const touching = rows.filter((row) => row.affected.includes(family));
-    const failing = touching
-      .filter((row) => row.edit_visible_within_s === null)
-      .map((row) => row.edit);
-    const stalePages = touching
-      .filter((row) => row.edit_visible_within_s === null)
-      .flatMap((row) => row.reads.filter((read) => read.phase === "after" && read.body_has_edit === false).map((read) => read.path));
+    const touching: P1Row[] = rows.filter((row) => row.affected.includes(family) ||
+      (!redirectPaths.has(family) && ["menu", "settings", "slug_change"].includes(row.edit)));
+    const failedRows: P1Row[] = touching.filter((row) => row.edit_visible_within_s === null ||
+      (row.edit.startsWith("redirect_") && row.reads.some((read) => read.phase === "after" &&
+        read.body_has_edit === false && ["HIT", "STALE", "UPDATING"].includes(read.status ?? ""))));
+    const failing: string[] = failedRows.map((row) => row.edit);
+    const stalePages: string[] = failedRows.flatMap((row) => row.reads
+      .filter((read) => read.path === family && read.phase === "after" && read.body_has_edit === false)
+      .map((read) => read.path));
     verdicts[family] = {
       verdict: failing.length === 0 ? "pass" : "fail",
       failing_edits: failing,
