@@ -43,7 +43,11 @@ try {
     setup() {
       const dir = mkdtempSync(join(tmpdir(), 'rv-timeout-case-'));
       writeFileSync(join(dir, 'variant-01.html'),
-        '<!doctype html><html><head><title>v1</title></head><body><p>slow variant</p></body></html>');
+        '<!doctype html><html><head><title>v1</title></head><body><p>slow variant</p>' +
+        // Block the renderer forever so the in-flight capture outlives the
+        // deadline regardless of transport speed — the timeout exercises a
+        // pending run, not a race the capture's own latency controls.
+        '<script>while (true) {}</script></body></html>');
       return dir;
     },
   };

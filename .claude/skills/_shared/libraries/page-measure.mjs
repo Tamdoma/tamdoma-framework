@@ -5,11 +5,14 @@
 // browser context on one shared launch (shared-test-browser). The probe
 // contract: callers serving HTML must pass probeTransform to serveStatic;
 // callers serving final bytes pass null and probe fields come back empty.
-// Page ops spawn `blepsis` from PATH (BLEPSIS_RUNTIME_DIR pins the daemon's
-// runtime dir). Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then
-// the Playwright-managed Chromium of the installed @playwright/test — never a
-// desktop browser found on PATH. Requires blepsis >= 8f3ec8e (full 32-hex
-// target ids).
+// Accepted page ops ride one `blepsis serve` NDJSON session per runtime dir
+// (session-transport); ops serve refuses (the launch pin, bare stop,
+// list_tabs) still spawn `blepsis` from PATH per call, always with
+// BLEPSIS_RUNTIME_DIR pinning the daemon's runtime dir. Binary resolution:
+// CDP_BROWSER_BINARY, then CHROME_PATH, then the Playwright-managed Chromium
+// of the installed @playwright/test — never a desktop browser found on PATH.
+// Requires blepsis >= 8f3ec8e (full 32-hex target ids) with `serve`
+// (op-session/serve-session).
 // No usable browser -> throws BrowserUnavailableError; uncaught it
 // prints "BROWSER_UNAVAILABLE" on stderr and the process exits non-zero.
 import { spawn, spawnSync } from 'node:child_process';
@@ -315,15 +318,24 @@ function bc(runtimeDir, args) {
     // browser was launched with. A dead link means the runtime is gone:
     // resolve non-zero naming the missing target instead of spawning blepsis,
     // which would recreate <runtime>/browser-profile outside the run root.
+    let realDir;
     let profileDir;
     try {
-      profileDir = join(realpathSync(runtimeDir), 'browser-profile');
+      realDir = realpathSync(runtimeDir);
+      profileDir = join(realDir, 'browser-profile');
     } catch (e) {
       // Name the missing target, not the link: realpathSync's error only
       // carries the path it was given.
       let missing = runtimeDir;
       try { missing = readlinkSync(runtimeDir); } catch { /* not a dangling link */ }
       resolvePromise({ status: 1, stdout: '', stderr: 'runtime dir missing: ' + missing + ' (' + String(e && e.message ? e.message : e) + ')' });
+      return;
+    }
+    // One routing rule covers every argument list: an accepted op (or `stop`
+    // with exactly one target) travels through the runtime's serve session;
+    // everything else keeps the per-call spawn below.
+    if (onSession(args)) {
+      bcSession(runtimeDir, realDir, profileDir, args, resolvePromise);
       return;
     }
     const child = spawn('blepsis', args, {
@@ -342,6 +354,226 @@ function bc(runtimeDir, args) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// blepsis serve sessions (session-transport): one long-lived child per real
+// runtime dir replaces one spawn per accepted op. Requests carry ids and
+// dispatch concurrently; each pending request keeps today's 30 s bound. A
+// request that times out, or any pending request when the session dies or
+// goes silent, fails once as ambiguous and is never replayed: a lost answer
+// cannot prove the op never ran (brief criteria 4, 5; design 1a).
+// ---------------------------------------------------------------------------
+
+// Ops blepsis serve accepts in-process (serve-session contract). Everything
+// else stays one-shot: the launch pin, bare/multi-target stop, list_tabs,
+// new_tab, install/migrate/render/meta commands.
+const SERVE_OPS = new Set(['open_tab', 'navigate', 'eval', 'press_key', 'click', 'scroll', 'screenshot', 'reload', 'set_viewport', 'emulate_media', 'set_script_enabled', 'click_xy']);
+
+// `stop` goes to the session only with exactly one non-empty target; serve
+// gates its arity so one-shot stop keeps every arity.
+function onSession(args) {
+  return SERVE_OPS.has(args[0]) || (args[0] === 'stop' && args.length === 2 && args[1] !== '');
+}
+
+// Sessions keyed by the canonical runtime dir so link aliases share one
+// child. Grace after stdin end lets a draining serve exit on its own before
+// teardown kills it.
+const sessions = new Map();
+const SERVE_CLOSE_GRACE_MS = 5000;
+
+// The silence window spans a session's unanswered stretch while work is
+// pending: anchored at the last answer or at the moment an idle session
+// gained pending work, never re-anchored by new submissions (a silent child
+// must die even under a steady stream of new requests).
+function sessionSilentFor(session) {
+  return Date.now() - Math.max(session.lastAnswer, session.pendingSince);
+}
+
+// Fail every pending request once and drop the session: on exit with no
+// answer ever received and an `unknown command` tail the failure names an
+// old blepsis (serve unsupported, never ambiguous — the op provably never
+// ran); a spawn error keeps today's install-message shape; every other
+// retirement is ambiguous and never replayed. Retired while a replacement
+// already took the key? The registry delete is identity-checked so an old
+// child's callbacks cannot evict a fresh session.
+function retireSession(session, reason) {
+  if (session.dead) return;
+  session.dead = true;
+  clearInterval(session.watchdog);
+  if (sessions.get(session.key) === session) sessions.delete(session.key);
+  try { session.child.kill('SIGKILL'); } catch {}
+  const tail = session.stderrTail.trim();
+  const unsupported = reason === 'exited' && !session.answeredAny && /unknown command/.test(tail);
+  for (const [, p] of session.pending) {
+    clearTimeout(p.timer);
+    if (session.spawnError !== null) {
+      p.resolve({ status: 1, stdout: '', stderr: String(session.spawnError) + '\n' + BLEPSIS_INSTALL, spawnError: true, viaSession: true });
+    } else if (unsupported) {
+      p.resolve({ status: 1, stdout: '', stderr: 'blepsis serve unsupported: ' + tail + ' ' + BLEPSIS_INSTALL, viaSession: true });
+    } else {
+      p.resolve({ status: 1, stdout: '', stderr: 'blepsis serve process ' + reason + ' with requests pending' + (tail !== '' ? ': ' + tail : ''), viaSession: true, ambiguous: true });
+    }
+  }
+  session.pending.clear();
+}
+
+// One stdout line: a response whose id is still pending settles it (and
+// counts as an answer); a valid response for a settled or unknown id is a
+// late or foreign reply — discarded. Anything unparseable or misshapen is
+// protocol drift: logged, never treated as an answer, and the affected
+// request's own deadline fails it.
+function handleServeLine(session, line) {
+  if (line === '') return;
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    process.stderr.write('page-measure: blepsis serve protocol violation: ' + line.slice(0, 200) + '\n');
+    return;
+  }
+  const valid = msg !== null && typeof msg === 'object'
+    && (typeof msg.id === 'string' || (typeof msg.id === 'number' && Number.isFinite(msg.id)))
+    && typeof msg.status === 'number'
+    && typeof msg.stdout === 'string'
+    && typeof msg.stderr === 'string';
+  if (!valid) {
+    process.stderr.write('page-measure: blepsis serve protocol violation: ' + line.slice(0, 200) + '\n');
+    return;
+  }
+  const p = session.pending.get(msg.id);
+  if (p === undefined) return;
+  session.pending.delete(msg.id);
+  clearTimeout(p.timer);
+  session.lastAnswer = Date.now();
+  session.answeredAny = true;
+  p.resolve({ status: msg.status, stdout: msg.stdout, stderr: msg.stderr, viaSession: true });
+}
+
+function bcSession(runtimeDir, realDir, profileDir, args, resolvePromise) {
+  let session = sessions.get(realDir);
+  if (session === undefined || session.dead) {
+    let child;
+    try {
+      child = spawn('blepsis', ['serve'], {
+        // Same per-op environment as the one-shot path, plus the browser
+        // ownership tags so a dead owner's reaper sweeps the session too.
+        env: { ...process.env, BLEPSIS_RUNTIME_DIR: runtimeDir, BLEPSIS_QUIET: '1', CDP_PROFILE_DIR: profileDir, ...browserEnvTags(realDir) },
+      });
+    } catch (e) {
+      resolvePromise({ status: 1, stdout: '', stderr: String(e) + '\n' + BLEPSIS_INSTALL, spawnError: true });
+      return;
+    }
+    session = {
+      key: realDir,
+      child,
+      pending: new Map(),
+      nextId: 1,
+      buf: '',
+      stderrTail: '',
+      lastAnswer: Date.now(),
+      pendingSince: Date.now(),
+      answeredAny: false,
+      spawnError: null,
+      exited: false,
+      closing: false,
+      dead: false,
+      watchdog: null,
+    };
+    sessions.set(realDir, session);
+    child.on('error', (e) => { session.spawnError = e; });
+    child.stderr.on('data', (d) => {
+      session.stderrTail = Buffer.concat([Buffer.from(session.stderrTail), d]).subarray(-STDERR_TAIL_BYTES).toString('utf8');
+    });
+    child.stdout.on('data', (chunk) => {
+      session.buf += chunk;
+      let i;
+      while ((i = session.buf.indexOf('\n')) !== -1) {
+        const line = session.buf.slice(0, i);
+        session.buf = session.buf.slice(i + 1);
+        handleServeLine(session, line);
+      }
+    });
+    child.on('close', () => {
+      session.exited = true;
+      if (!session.dead) retireSession(session, 'exited');
+    });
+    child.stdin.on('error', () => { if (!session.dead) retireSession(session, 'stdin'); });
+    session.watchdog = setInterval(() => {
+      if (session.pending.size > 0 && sessionSilentFor(session) >= OP_TIMEOUT_MS) retireSession(session, 'silent');
+    }, 1000);
+    // An open session never keeps its owning process alive; a pending
+    // request's own timer stays referenced so an awaited op holds the loop.
+    // Node's stdio pipes are Sockets with unref(); Bun's are streams without
+    // it, where child.unref() already covers the pipes — unref what exists.
+    session.watchdog.unref();
+    child.unref();
+    for (const stream of [child.stdin, child.stdout, child.stderr]) {
+      if (typeof stream?.unref === 'function') stream.unref();
+    }
+  }
+  if (session.closing || session.dead) {
+    resolvePromise({ status: 1, stdout: '', stderr: 'blepsis serve session closing', viaSession: true, ambiguous: true });
+    return;
+  }
+  if (session.pending.size === 0) session.pendingSince = Date.now();
+  const id = session.nextId;
+  session.nextId += 1;
+  session.pending.set(id, {
+    args,
+    resolve: resolvePromise,
+    timer: setTimeout(() => {
+      session.pending.delete(id);
+      // A request reaching its deadline while the session has answered
+      // nothing for the full bound retires the whole session in the same
+      // tick — a wholly silent child must not survive by dropping its last
+      // pending entry first.
+      if (!session.dead && sessionSilentFor(session) >= OP_TIMEOUT_MS) retireSession(session, 'silent');
+      resolvePromise({ status: 1, stdout: '', stderr: 'blepsis serve: no response within ' + OP_TIMEOUT_MS + ' ms for ' + args[0], viaSession: true, ambiguous: true });
+    }, OP_TIMEOUT_MS),
+  });
+  try {
+    session.child.stdin.write(JSON.stringify({ id, args }) + '\n');
+  } catch {
+    if (!session.dead) retireSession(session, 'stdin');
+  }
+}
+
+// Remove the registry entry first so no new request joins a closing session,
+// then end stdin: serve drains and answers in-flight requests, exits 0, and
+// leaves the browser and pages running. A serve still alive after the grace
+// bound (a hung op outliving its 30 s deadline) is killed; either way every
+// still-pending request settles once as ambiguous.
+async function closeSession(runtimeDir) {
+  let realDir;
+  try {
+    realDir = realpathSync(runtimeDir);
+  } catch {
+    return;
+  }
+  const session = sessions.get(realDir);
+  if (session === undefined) return;
+  sessions.delete(realDir);
+  session.closing = true;
+  clearInterval(session.watchdog);
+  try { session.child.stdin.end(); } catch {}
+  if (!session.exited) {
+    let timer;
+    try {
+      await Promise.race([
+        once(session.child, 'close').then(() => { session.exited = true; }),
+        new Promise((res) => { timer = setTimeout(res, OP_TIMEOUT_MS + SERVE_CLOSE_GRACE_MS); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!session.exited) {
+      try { session.child.kill('SIGKILL'); } catch {}
+      try { await once(session.child, 'close'); } catch {}
+      session.exited = true;
+    }
+  }
+  retireSession(session, 'closed');
+}
+
 // blepsis marks its transient class retryable in the error envelope:
 // launch/connect/daemon-start failures and mid-session transport drops
 // (port_unreachable, websocket_dropped, cdp_timeout, event_timeout,
@@ -349,10 +581,12 @@ function bc(runtimeDir, args) {
 // bounded retry applies the daemon's own classification.
 function bcRetryable(result) {
   if (result.status === 0 || result.spawnError === true) return false;
-  // A nonzero exit with no output at all is the engine dying silently
-  // under load (signal kill, OOM): nothing classifiable, the op never
-  // ran, retry once.
-  if (String(result.stderr).trim() === '' && String(result.stdout).trim() === '') return true;
+  // A nonzero one-shot exit with no output at all is the engine dying
+  // silently under load (signal kill, OOM): nothing classifiable, the op
+  // never ran, retry once. Session results never take this branch: a
+  // returned response proves the op was answered, so empty output is an
+  // answered failure, not a silent death.
+  if (result.viaSession !== true && String(result.stderr).trim() === '' && String(result.stdout).trim() === '') return true;
   for (const line of String(result.stderr).split('\n')) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{')) continue;
@@ -524,6 +758,7 @@ export async function launchIsolatedBrowser() {
     if (startup) await closePageTarget(attempted.launched.port, startup.id);
   } catch (error) {
     if (attempted !== null) await stopBrowser(attempted.launched.child);
+    await closeSession(runtime.link);
     removeBrowserRuntime(runtime);
     process.stderr.write('page-measure: runtime removed ' + runtime.link + '\n');
     throw error;
@@ -534,6 +769,9 @@ export async function launchIsolatedBrowser() {
 
 export async function closeBrowser(browser) {
   try {
+    // End the serve session first so no pending request outlives the
+    // runtime; the bare `stop` stays a one-shot (serve refuses it).
+    await closeSession(browser.runtimeDir);
     await bc(browser.runtimeDir, ['stop']);
     await stopBrowser(browser.child);
   } finally {

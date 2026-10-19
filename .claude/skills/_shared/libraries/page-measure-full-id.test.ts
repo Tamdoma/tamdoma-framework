@@ -68,9 +68,34 @@ test("openBlankTab refuses a short target id naming blepsis 8f3ec8e", () => {
   const runtimeDir = mkdtempSync(join(tmpdir(), "blepsis-shim-rt-"));
   try {
     const stubPath = join(shimDir, "blepsis");
+    // Two transports: serve answers open_tab with the canned short id; a
+    // one-shot argv call does the same so the scenario holds at either head.
     writeFileSync(
       stubPath,
-      "#!/bin/sh\ncase \"$1\" in open_tab) printf \"Opened new tab: ABCD1234  about:blank\\\\n\";; esac\nexit 0\n",
+      [
+        "#!/usr/bin/env bun",
+        "const SHORT = 'Opened new tab: ABCD1234  about:blank' + '\\n';",
+        "if (process.argv[2] === 'serve') {",
+        "  let buf = '';",
+        "  process.stdin.setEncoding('utf8');",
+        "  process.stdin.on('data', (chunk) => {",
+        "    buf += chunk;",
+        "    let i;",
+        "    while ((i = buf.indexOf('\\n')) !== -1) {",
+        "      const line = buf.slice(0, i);",
+        "      buf = buf.slice(i + 1);",
+        "      let req;",
+        "      try { req = JSON.parse(line); } catch { continue; }",
+        "      const out = req.args[0] === 'open_tab' ? SHORT : '';",
+        "      process.stdout.write(JSON.stringify({ id: req.id, status: 0, stdout: out, stderr: '' }) + '\\n');",
+        "    }",
+        "  });",
+        "  process.stdin.on('end', () => process.exit(0));",
+        "} else {",
+        "  if (process.argv[2] === 'open_tab') process.stdout.write(SHORT);",
+        "  process.exit(0);",
+        "}",
+      ].join("\n") + "\n",
     );
     chmodSync(stubPath, 0o755);
     const moduleUrl = join(LIB_DIR, "page-measure.mjs");

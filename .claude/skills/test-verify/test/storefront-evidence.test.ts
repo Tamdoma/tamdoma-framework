@@ -285,19 +285,54 @@ test("a throwing measurement records incomplete with its error", () => {
 
 // single-visit: the extras evals fold into the scroll-0 visit, so one real
 // capture opens exactly one tab per route x width and navigates each route
-// URL once. A PATH shim logs every blepsis argv; the capture's own op stream
-// is the counted surface (production-gain 3a).
+// URL once. session-transport criterion 1 adds the process surface: the same
+// capture's PATH shim logs every blepsis process spawn and every session
+// request, so accepted ops are proven to travel through `blepsis serve`
+// while only the launch pin and bare stop stay one-shot (production-gain 3a).
 test("one page visit per route and width, extras folded into scroll-0 evidence", () => {
   withRoot((root) => {
     const realBlepsis = spawnSync("which", ["blepsis"], { encoding: "utf8" }).stdout.trim();
     expect(realBlepsis.length, "blepsis not on PATH").toBeGreaterThan(0);
     const shimDir = join(root, "shim");
     const opLog = join(root, "ops.log");
+    const procLog = join(root, "procs.log");
     mkdirSync(shimDir, { recursive: true });
     const shimPath = join(shimDir, "blepsis");
+    // Dual-channel shim: procs.log records every spawn (process surface),
+    // ops.log records every op argv — argv for one-shots, request args for
+    // serve requests — while stdin streams through to real blepsis serve.
     writeFileSync(
       shimPath,
-      "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"" + opLog + "\"\nexec \"" + realBlepsis + "\" \"$@\"\n",
+      [
+        "#!/usr/bin/env bun",
+        "import { appendFileSync } from 'node:fs';",
+        "const OPLOG = " + JSON.stringify(opLog) + ";",
+        "const PROCLOG = " + JSON.stringify(procLog) + ";",
+        "const REAL = " + JSON.stringify(realBlepsis) + ";",
+        "const args = process.argv.slice(2);",
+        "appendFileSync(PROCLOG, args.join(' ') + '\\n');",
+        "if (args[0] !== 'serve') {",
+        "  appendFileSync(OPLOG, args.join(' ') + '\\n');",
+        "  const r = Bun.spawnSync([REAL, ...args], { stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' });",
+        "  process.exit(r.exitCode ?? 1);",
+        "}",
+        "const proc = Bun.spawn([REAL, ...args], { stdin: 'pipe', stdout: 'inherit', stderr: 'inherit' });",
+        "let buf = '';",
+        "process.stdin.setEncoding('utf8');",
+        "process.stdin.on('data', (chunk) => {",
+        "  proc.stdin.write(chunk);",
+        "  buf += chunk;",
+        "  let i;",
+        "  while ((i = buf.indexOf('\\n')) !== -1) {",
+        "    const line = buf.slice(0, i);",
+        "    buf = buf.slice(i + 1);",
+        "    try { appendFileSync(OPLOG, JSON.parse(line).args.join(' ') + '\\n'); } catch {}",
+        "  }",
+        "});",
+        "process.stdin.on('end', () => proc.stdin.end());",
+        "await proc.exited;",
+        "process.exit(proc.exitCode ?? 0);",
+      ].join("\n") + "\n",
       { mode: 0o755 },
     );
     const run = runCapture(root, [], false, {
@@ -321,6 +356,13 @@ test("one page visit per route and width, extras folded into scroll-0 evidence",
       const count = navigatedRoutes.filter((pathname) => pathname === route).length;
       expect(count, `${route} navigated ${count} times`).toBe(2);
     }
+
+    // Criterion 1's process surface: every accepted op traveled through one
+    // `blepsis serve` child; the only other blepsis spawns are the launch pin
+    // (--port <n> list_tabs) and the bare `stop`.
+    const procs = readFileSync(procLog, "utf8").trim().split("\n");
+    expect(procs.filter((line) => line === "serve").length).toBe(1);
+    expect(procs.filter((line) => !/^(--port \d+ list_tabs|stop|serve)$/.test(line))).toEqual([]);
 
     const product = measured(run.outDir, "product");
     expect(Array.isArray(product.action_inventory)).toBe(true);
