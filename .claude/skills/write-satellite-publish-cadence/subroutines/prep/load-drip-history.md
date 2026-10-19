@@ -12,5 +12,8 @@ inputs:
 
 # Load Drip History
 
-Read prior drip suggestions and downstream execution evidence to derive refresh recency, internal-link recency, and dilutor-swap recency maps. The maps prevent repeat suggestions inside configured windows.
+Consume the per-class recency keys from `prep/load-proposal-context`. They are the union of every committed `update_cycles` entry — refresh keyed to the page slug, internal link keyed to the `(source, target)` pair, dilutor keyed to the replaced URL — plus `drip_history` for handed-off sites.
 
+Discarded cycles still count: recency tracks last suggested, not last applied. The audit log is not a recency source.
+
+Do not emit an idea that repeats a key inside its configured window. The engine refuses `RECENCY_VIOLATION` when one slips through.

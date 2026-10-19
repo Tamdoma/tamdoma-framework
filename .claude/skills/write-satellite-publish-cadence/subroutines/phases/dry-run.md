@@ -12,5 +12,4 @@ inputs:
 
 # Dry Run
 
-Use the same orchestration path as `phases/per-network`, but stop at the finalize boundary. Print the proposed per-site JSON and run summary without writing `drip-suggestions.json`, appending `drip-cadence.log.jsonl`, or mutating the ledger.
-
+Use the same path as `phases/per-network` and stop at the finalize boundary. Print the proposal JSON and the summary line without writing `drip-proposal.json` and without touching the ledger. A dry run never advances recency.

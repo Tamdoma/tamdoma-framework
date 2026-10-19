@@ -1,5 +1,5 @@
 # Suggest Refresh Without Rewrite
 
-Generate lightweight refresh angles for existing pages while respecting per-page monthly caps and prior refresh recency. Suggestions describe the page, angle, rationale, and source evidence.
+Judge lightweight refresh angles for loaded pages. Each idea carries `idea_id`, `page_id`, `angle`, and `rationale`.
 
-Prompt template: `kit/prompt-templates/refresh-without-rewrite.md`.
+One idea per page: respect `refresh_cap_per_page_days` and leave a page inside its recency window out of scope.

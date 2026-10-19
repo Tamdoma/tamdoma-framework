@@ -50,6 +50,7 @@ import {
   type UpdateIdea
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { trap } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
+import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import { smellPoolValues, loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
 
@@ -377,14 +378,14 @@ function cycleIdeas(siteId: string, suggestions: NewArticleSuggestion[]): CycleI
   });
 }
 
-async function pushCycle(ledgerPath: string, cycleId: string, openedAt: string, sites: Array<{ site_id: string; ideas: CycleIdea[] }>): Promise<void> {
+async function pushCycle(ledgerPath: string, cycleId: string, openedAt: string, sites: Array<{ site_id: string; ideas: CycleIdea[] }>, siteSha256?: Record<string, string>): Promise<void> {
   await updateNetworkLedger(ledgerPath, (ledger) =>
     openUpdateCycle(ledger, {
       cycle_id: cycleId,
       opened_at: openedAt,
       sites: sites.map((site): CycleSite => ({
         site_id: site.site_id,
-        suggestions_sha256: 'a'.repeat(64),
+        suggestions_sha256: siteSha256?.[site.site_id] ?? 'a'.repeat(64),
         baseline_revision: 'b'.repeat(64),
         baseline_dist_tree_hash: 'c'.repeat(64),
         ideas: site.ideas,
@@ -628,6 +629,73 @@ describe('appended-page-records end-to-end (plan D12)', () => {
         sitemapAt(s.artifactRoot, PEER_SITE).pages.some((page) => page.slug === peerPage!.slug),
         'the peer sitemap keeps its page'
       ).toBe(true);
+    });
+  }, 240000);
+
+  // cadence-ideation D8: an appended page's dilutors come from the bound
+  // proposal's dilutor_fit, not the digest draw. The fit URLs are absent from
+  // citations.json, so the digest allocator could never emit them; an exact
+  // match proves recorded-fit consumption.
+  test('an appended page takes its dilutors from the bound proposal fit', async () => {
+    await withSandbox('appended-page-fit-dilutors-', async (s) => {
+      await buildNetwork(s);
+      const hub = sitemapAt(s.artifactRoot, ARTICLE_SITE).pages.find(
+        (page) => page.page_kind === 'topic_hub' && typeof page.group === 'string' && page.group.length > 0
+      );
+      expect(hub, ARTICLE_SITE + ' needs a grouped topic_hub').toBeDefined();
+
+      const ideaId = 'u5-idea-fit';
+      const fit = [
+        { url: 'https://fit.example.com/alpha', title: 'Fit Alpha', source_url: 'https://research.example.com/a', rationale: 'fit' },
+        { url: 'https://fit.example.com/beta', title: 'Fit Beta', source_url: 'https://research.example.com/b', rationale: 'fit' }
+      ];
+      const siteEntry = {
+        site_id: ARTICLE_SITE,
+        output_mode: 'full',
+        new_articles: [{
+          idea_id: ideaId,
+          subject: 'fit subject',
+          title: 'Fit Dilutor Article',
+          slug: 'u5-fit-dilutor-article',
+          page_kind: 'article',
+          group: hub!.group as string,
+          topic_tags: ['u5'],
+          rationale: 'r',
+          dilutor_fit: fit
+        }],
+        refresh_without_rewrite: [],
+        internal_links: [],
+        outbound_authority_links: [],
+        dilutor_refreshes: []
+      };
+      const proposal = {
+        _schema_version: '1.0.0',
+        network_id: NETWORK_ID,
+        generated_at: NOW_CYCLE,
+        producer: { skill: 'write-satellite-publish-cadence', skill_version: '1.0.0', model_used: 'u5-e2e-fixture' },
+        input_binding: { config_hash: '0'.repeat(64), ledger_updated_at: NOW_CYCLE },
+        sites: [siteEntry]
+      };
+      writeFileSync(join(s.controlRoot, 'drip-proposal.json'), JSON.stringify(proposal, null, 2) + '\n');
+
+      const articleIdeas = cycleIdeas(ARTICLE_SITE, [
+        newArticleSuggestion(ideaId, 'fit subject', 'Fit Dilutor Article', 'u5-fit-dilutor-article', 'article', hub!.group as string)
+      ]);
+      await pushCycle(s.ledgerPath, 'cycle-1', NOW_CYCLE, [
+        { site_id: ARTICLE_SITE, ideas: articleIdeas },
+        { site_id: 'site-2', ideas: [] },
+        { site_id: 'site-3', ideas: [] },
+        { site_id: PEER_SITE, ideas: [] },
+        { site_id: PARTNER_SITE, ideas: [] }
+      ], { [ARTICLE_SITE]: sha256(stableJsonForHash(siteEntry as never)) });
+      await runPlan({ config: s.configPath, controlRoot: s.controlRoot, artifactRoot: s.artifactRoot, now: NOW_CYCLE });
+
+      const dilutors = readJson<{ pages: Array<{ slug: string; dilutors: Array<{ url: string; title: string }> }> }>(
+        join(s.artifactRoot, ARTICLE_SITE, '04-content', 'dilutors.json')
+      );
+      const appended = dilutors.pages.find((page) => page.slug === 'u5-fit-dilutor-article');
+      expect(appended, 'the appended page needs a dilutors entry').toBeDefined();
+      expect(appended!.dilutors.map((entry) => entry.url)).toEqual(fit.map((entry) => entry.url));
     });
   }, 240000);
 });

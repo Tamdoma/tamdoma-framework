@@ -466,7 +466,7 @@ async function validateCoordinationRegistry(): Promise<Result> {
     if (row.row === 2) return !validateConfigFieldBehavior();
     if (row.row === 3) return !includesAll(auditCore, ['network_audit_completed_at', 'validateNetworkReadiness', 'frozen_time_iso']);
     if (row.row === 4) return !validateStatusHeaderBehavior();
-    if (row.row === 5) return !getSkillByName('satellite-publish-cadence') || !includesAll(dripSkill, ['phases/per-network', 'drip-suggestions.json']);
+    if (row.row === 5) return !getSkillByName('satellite-publish-cadence') || !includesAll(dripSkill, ['phases/per-network', 'drip-proposal.json']);
     if (row.row === 6) {
       return !['admin-satellite-decommission', 'admin-satellite-decommission-stage2', 'admin-satellite-decommission-abort'].every((name) => {
         const frontmatter = extractFrontmatter(readText(join('.claude', 'skills', name, 'SKILL.md')));

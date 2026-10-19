@@ -1,0 +1,33 @@
+{
+  "_schema_version": "1.0.0",
+  "citations": [
+    {
+      "url": "https://energy.gov/example",
+      "title": "Home energy guidance",
+      "source_url": "https://energy.gov/example",
+      "observed_at": "2026-05-01",
+      "publisher": "Energy"
+    },
+    {
+      "url": "https://weather.gov/example",
+      "title": "Weather guidance",
+      "source_url": "https://research.example/weather",
+      "observed_at": "2026-05-01",
+      "publisher": "Weather"
+    },
+    {
+      "url": "https://epa.gov/example",
+      "title": "Indoor air quality",
+      "source_url": "https://research.example/epa",
+      "observed_at": "2026-05-01",
+      "publisher": "EPA"
+    },
+    {
+      "url": "https://energy.gov/other",
+      "title": "Energy savings",
+      "source_url": "https://research.example/energy-savings",
+      "observed_at": "2026-05-01",
+      "publisher": "Energy"
+    }
+  ]
+}

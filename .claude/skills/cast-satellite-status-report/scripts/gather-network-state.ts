@@ -50,10 +50,8 @@ interface AuditArtifact {
   halt_code?: string;
 }
 
-interface DripArtifact {
-  next_topics?: string[];
-  next_article_due_at?: string;
-  suggestions?: Array<{ topic?: string }>;
+interface DripProposalArtifact {
+  sites?: Array<{ site_id?: string; new_articles?: Array<{ title?: string }>; refresh_without_rewrite?: unknown[] }>;
 }
 
 interface RiskDefaults {
@@ -91,19 +89,27 @@ const auditSchema = {
   }
 };
 
+// The cadence engine writes one network-level proposal; the site summary comes
+// from that site's entry, not a per-site suggestion file.
 const dripSchema = {
   type: 'object',
   additionalProperties: true,
   properties: {
-    next_topics: { type: 'array', items: { type: 'string' } },
-    next_article_due_at: { type: 'string' },
-    suggestions: {
+    sites: {
       type: 'array',
       items: {
         type: 'object',
         additionalProperties: true,
         properties: {
-          topic: { type: 'string' }
+          site_id: { type: 'string' },
+          new_articles: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: true,
+              properties: { title: { type: 'string' } }
+            }
+          }
         }
       }
     }
@@ -127,11 +133,12 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const ledger = readJson<Ledger>(paths.ledgerPath);
   const envelope = readReviewEnvelope(networkArtifactRoot(ledger.network_id));
   const partials: PartialRenderSite[] = [];
+  const proposal = readOptionalArtifact<DripProposalArtifact>(join(paths.networkRoot, 'drip-proposal.json'), dripSchema, ledger.network_id, partials);
   const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
   const sites = ledger.sites.map((site): SiteState => {
     const siteRoot = resolveSiteRoot(paths.networkRoot, ledger.network_id, site);
     try {
-      return gatherSite(site, ledger, siteRoot, envelope, partials);
+      return gatherSite(site, ledger, siteRoot, envelope, partials, proposal);
     } catch (error) {
       if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
         partials.push({
@@ -209,12 +216,11 @@ function gatherSiteReview(site: Ledger['sites'][number], siteRoot: string, envel
   };
 }
 
-function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[]): SiteState {
+function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[], proposal: DripProposalArtifact | null): SiteState {
   const personaPath = join(siteRoot, '01-persona', 'persona.json');
   const persona = readArtifact<PersonaArtifact>(personaPath, personaSchema);
-  const deploy = readOptionalArtifact<DeployArtifact>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site, partials);
-  const audit = readOptionalArtifact<AuditArtifact>(join(siteRoot, '08-audit', 'deploy-readiness.json'), auditSchema, site, partials);
-  const drip = readOptionalArtifact<DripArtifact>(join(siteRoot, '09-maintenance', 'drip-suggestions.json'), dripSchema, site, partials);
+  const deploy = readOptionalArtifact<DeployArtifact>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site.site_id, partials);
+  const audit = readOptionalArtifact<AuditArtifact>(join(siteRoot, '08-audit', 'deploy-readiness.json'), auditSchema, site.site_id, partials);
   const siteLog = ledger.phase_log.filter((entry) => entry.site_id === site.site_id);
   const latestByPhase = new Map<string, number>();
   siteLog.forEach((entry, index) => {
@@ -233,7 +239,7 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: str
     biography: persona.biography || 'not recorded',
     deploy_summary: deploy === null ? 'not yet deployed' : `${deploy.deployment_id || 'deployment'} on ${deploy.cf_account_label || 'account'}`,
     audit_status: audit?.overall_status || 'audit pending',
-    drip_summary: dripSummary(drip),
+    drip_summary: dripSummary(proposal, site.site_id),
     next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null, ledger.network_id, ledger.current_state, ledger.tear_down_state ?? null),
     halt_reason: halt,
     warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message),
@@ -274,14 +280,14 @@ function readArtifact<T>(path: string, schema: object): T {
   }
 }
 
-function readOptionalArtifact<T>(path: string, schema: object, site: Ledger['sites'][number], partials: PartialRenderSite[]): T | null {
+function readOptionalArtifact<T>(path: string, schema: object, siteId: string, partials: PartialRenderSite[]): T | null {
   if (!existsSync(path)) return null;
   try {
     return readArtifact<T>(path, schema);
   } catch (error) {
     if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
       partials.push({
-        site_id: site.site_id,
+        site_id: siteId,
         error_class: error.code,
         error_message: error.message,
         source_artifact: path,
@@ -298,10 +304,12 @@ function validateArtifact(path: string, artifact: object, schema: object): void 
   if (validate === undefined || !validate(artifact)) throw new ArtifactValidationError('ARTIFACT_VALIDATION_FAILED', `${path}:${ajv.errorsText(validate?.errors ?? null)}`);
 }
 
-function dripSummary(drip: DripArtifact | null): string {
-  if (drip === null) return 'drip pending';
-  const topics = drip.next_topics || drip.suggestions?.map((entry) => entry.topic || '').filter((topic) => topic.length > 0) || [];
-  return topics.slice(0, 3).join(', ') || 'drip scheduled';
+function dripSummary(proposal: DripProposalArtifact | null, siteId: string): string {
+  const entry = proposal?.sites?.find((site) => site.site_id === siteId);
+  if (entry === undefined) return 'drip pending';
+  const titles = (entry.new_articles ?? []).map((idea) => idea.title ?? '').filter((title) => title.length > 0);
+  const refreshes = (entry.refresh_without_rewrite ?? []).length;
+  return titles.slice(0, 3).join(', ') || (refreshes > 0 ? `${refreshes} refresh ideas` : 'drip scheduled');
 }
 
 // Teardown owns the site's next move while it is in flight, so lifecycle

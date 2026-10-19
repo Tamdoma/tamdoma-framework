@@ -1,5 +1,5 @@
 # Suggest Internal Linking
 
-Generate within-site page-to-page link suggestions only. Output is per-page: source page, target page on the same site, anchor options, and topical-authority rationale. Selection may use topic tags internally but must not create a cluster-plan artifact.
+Judge within-site page-to-page links only. Each idea carries `idea_id`, `source_page_id`, `target_page_id`, `anchor_text_options`, and `topical_authority_rationale`.
 
-Prompt template: `kit/prompt-templates/internal-linking.md`.
+Source and target are loaded page ids on the same site and must differ; the engine refuses `SELF_TARGET_INTERNAL_LINK`. Respect the `(source, target)` recency key and `internal_link_recency_window_days`. Selection may use topic tags internally but creates no cluster-plan artifact.

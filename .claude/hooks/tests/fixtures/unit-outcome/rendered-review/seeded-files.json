@@ -18,8 +18,8 @@
     },
     {
       "path": ".spec/workspaces/seo/satellite-network/u7-review-net/satellite-network-config.json",
-      "sha256": "4a3d9fc2cacea3c7087dc38debbf354e6ae18226f5fa182b3aed37b4ac168df7",
-      "bytes": 4223
+      "sha256": "310aed50e5a00d70a88e676a3c89775d0a9d6490ab2918adbd09882f37a299ff",
+      "bytes": 3965
     },
     {
       "path": "seo/satellite-network/u7-review-net/08-review/_batch-assignments.yaml",

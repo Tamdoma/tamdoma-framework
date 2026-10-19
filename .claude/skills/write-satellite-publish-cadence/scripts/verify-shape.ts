@@ -19,16 +19,14 @@ const requiredSubroutines = [
   "prep/load-persona-state",
   "prep/load-site-pages",
   "prep/load-drip-history",
-  "prep/load-approved-pools",
+  "prep/load-proposal-context",
   "mapping/suggest-new-article",
   "mapping/suggest-refresh-without-rewrite",
   "mapping/suggest-internal-linking",
   "mapping/suggest-outbound-authority-linking",
   "mapping/suggest-dilutor-refresh",
   "validation/preflight",
-  "validation/post-suggest",
-  "finalize/atomic-write-per-site",
-  "finalize/append-log",
+  "finalize/atomic-write-proposal",
   "analytics/summarize-run"
 ] as const;
 const forbiddenSubroutines = [

@@ -328,7 +328,7 @@
       "minLength": 1
     },
     "drip_cadence": {
-      "description": "Post-launch drip cadence caps, the approved authority and dilutor pool paths, and the inline banned-outbound-domain policy the drip engine reads.",
+      "description": "Post-launch drip cadence caps and the inline banned-outbound-domain policy the drip engine reads. The two approved-*_pool_path keys are retired and optional; the engine ignores them.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -339,8 +339,6 @@
         "internal_link_recency_window_days",
         "outbound_authority_count_per_quarter",
         "dilutor_refresh_quarter_days",
-        "approved_authority_pool_path",
-        "approved_dilutor_pool_path",
         "banned_outbound_domains"
       ],
       "properties": {
@@ -373,20 +371,22 @@
           "minimum": 1,
           "default": 90
         },
-        "approved_authority_pool_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "approved_dilutor_pool_path": {
-          "type": "string",
-          "minLength": 1
-        },
         "banned_outbound_domains": {
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
           }
+        },
+        "approved_authority_pool_path": {
+          "type": "string",
+          "deprecated": true,
+          "description": "Retired by cadence-ideation; ignored."
+        },
+        "approved_dilutor_pool_path": {
+          "type": "string",
+          "deprecated": true,
+          "description": "Retired by cadence-ideation; ignored."
         }
       }
     },
@@ -998,7 +998,10 @@
       "properties": {
         "address_mode": {
           "type": "string",
-          "enum": ["street", "service_area_only"],
+          "enum": [
+            "street",
+            "service_area_only"
+          ],
           "default": "street"
         },
         "streetAddress": {
@@ -1026,7 +1029,10 @@
         "geo": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["latitude", "longitude"],
+          "required": [
+            "latitude",
+            "longitude"
+          ],
           "properties": {
             "latitude": {
               "type": "number"

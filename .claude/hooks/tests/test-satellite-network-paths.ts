@@ -5,9 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
-import { networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
-import { writeApprovedPools } from '../../skills/write-satellite-publish-cadence/scripts/fixture-inputs';
+import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath, networkProposalPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { gatherNetworkState } from '../../skills/cast-satellite-status-report/scripts/gather-network-state';
+import { sha256, stableJsonForHash } from '../infrastructure/hash-canonical';
 
 const assert = (condition: boolean, message: string): void => {
   if (!condition) throw new Error(message);
@@ -100,14 +100,12 @@ const scenarioGatherDerivedRoot = (): void => {
   assert(!existsSync(bogusGatherRoot), 'bogus ledger artifact_root must stay untouched');
 };
 
-// D8 canonical layout: config, ledger and pool envelopes live in the control
-// root under the temp project's .spec; site artifacts and the ledger's
+// D8 canonical layout: config, ledger and the recorded proposal live in the
+// control root under the temp project's .spec; site artifacts and the ledger's
 // artifact_root field are ignored by the engine, which derives site roots.
 const scenarioDripDerivedRoot = (): void => {
   const bogusDripRoot = join(scenarioRoot, 'bogus-drip-site-root');
-  const controlRoot = networkControlRoot(networkId);
-  const poolPath = (name: string): string => `.spec/workspaces/seo/satellite-network/${networkId}/${name}`;
-  writeJson(networkConfigPath(networkId), {
+  const config = {
     network_id: networkId,
     drip_cadence: {
       quarter_length_days: 90,
@@ -117,11 +115,10 @@ const scenarioDripDerivedRoot = (): void => {
       internal_link_recency_window_days: 180,
       outbound_authority_count_per_quarter: [4, 10],
       dilutor_refresh_quarter_days: 90,
-      approved_authority_pool_path: poolPath('approved-authority-pool.json'),
-      approved_dilutor_pool_path: poolPath('approved-dilutor-pool.json'),
       banned_outbound_domains: ['banned.example']
     }
-  });
+  };
+  writeJson(networkConfigPath(networkId), config);
   writeJson(networkLedgerPath(networkId), {
     _schema_version: '0.3.0',
     network_id: networkId,
@@ -139,7 +136,16 @@ const scenarioDripDerivedRoot = (): void => {
     }],
     phase_log: []
   });
-  writeApprovedPools(controlRoot, networkId, ['site-1']);
+  writeJson(join(networkArtifactRoot(networkId), '00-network', 'citations.json'), {
+    _schema_version: '1.0.0',
+    citations: [{ url: 'https://energy.gov/example', title: 'Home energy guidance', source_url: 'https://energy.gov/example' }]
+  });
+  writeJson(join(siteArtifactRoot(networkId, 'site-1'), '01-persona', 'persona.json'), {
+    _schema_version: '1.0.0',
+    persona_id: 'site-1-persona',
+    business_name: 'Fixture site-1',
+    voice: 'fixture'
+  });
   writeJson(join(siteArtifactRoot(networkId, 'site-1'), '03-ia', 'sitemap.json'), {
     site_id: 'site-1',
     site_type: 'partner_business',
@@ -148,6 +154,28 @@ const scenarioDripDerivedRoot = (): void => {
       { url_path: '/about/', slug: 'about', page_kind: 'about', display_title: 'About Site One' }
     ]
   });
+  writeJson(networkProposalPath(networkId), {
+    _schema_version: '1.0.0',
+    network_id: networkId,
+    generated_at: '2026-05-20T00:00:00Z',
+    producer: { skill: 'write-satellite-publish-cadence', skill_version: '0.1.0', model_used: 'test' },
+    input_binding: {
+      config_hash: sha256(stableJsonForHash(config as never)),
+      ledger_updated_at: '2026-05-10T00:00:00Z'
+    },
+    sites: [{
+      site_id: 'site-1',
+      output_mode: 'typed_empty',
+      persona_id: 'site-1-persona',
+      persona_schema_version: '1.0.0',
+      halt_evidence: 'halted/active',
+      new_articles: [],
+      refresh_without_rewrite: [],
+      internal_links: [],
+      outbound_authority_links: [],
+      dilutor_refreshes: []
+    }]
+  });
 
   const dripResult = spawnSync(process.execPath, [
     '.claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts',
@@ -155,7 +183,8 @@ const scenarioDripDerivedRoot = (): void => {
     networkId
   ], { encoding: 'utf8', env: { ...process.env, DRIP_CADENCE_FIXTURE_NOW: '2026-05-20T00:00:00.000Z' } });
   assert(dripResult.status === 0, `drip engine failed: ${dripResult.stdout}${dripResult.stderr}`);
-  assert(existsSync(join(siteArtifactRoot(networkId, 'site-1'), '09-maintenance', 'drip-suggestions.json')), 'drip engine must write drip-suggestions.json under the derived site root');
+  assert(existsSync(join(networkControlRoot(networkId), 'drip-cadence.log.jsonl')), 'drip engine must append its audit log under the derived control root');
+  assert(!existsSync(join(siteArtifactRoot(networkId, 'site-1'), '09-maintenance')), 'drip engine must not write per-site maintenance artifacts');
   assert(!existsSync(bogusDripRoot), 'bogus drip ledger artifact_root must stay untouched');
 };
 

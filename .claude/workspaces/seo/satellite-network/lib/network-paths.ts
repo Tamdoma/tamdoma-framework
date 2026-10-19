@@ -17,6 +17,10 @@ export function networkConfigPath(networkId: string): string {
   return join(networkControlRoot(networkId), 'satellite-network-config.json');
 }
 
+export function networkProposalPath(networkId: string): string {
+  return join(networkControlRoot(networkId), 'drip-proposal.json');
+}
+
 export function networkDeployReadinessPath(networkId: string): string {
   return join(networkArtifactRoot(networkId), '09-network', 'network-deploy-readiness.json');
 }

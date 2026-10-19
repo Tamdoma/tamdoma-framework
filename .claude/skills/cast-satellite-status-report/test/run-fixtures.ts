@@ -117,6 +117,7 @@ function reset(siteCount = 10): void {
   writeConfig(siteCount);
   writeLedger(siteCount);
   for (let index = 1; index <= siteCount; index += 1) writeSite(`site-${index}`, index);
+  writeProposal(siteCount);
 }
 
 function writeConfig(siteCount: number): void {
@@ -144,8 +145,6 @@ function writeConfig(siteCount: number): void {
       internal_link_recency_window_days: 180,
       outbound_authority_count_per_quarter: [1, 2],
       dilutor_refresh_quarter_days: 90,
-      approved_authority_pool_path: 'approved-authority-pool.json',
-      approved_dilutor_pool_path: 'approved-dilutor-pool.json',
       banned_outbound_domains: ['banned.example']
     },
     weaver_voice_seed_shape_version: '1.0.0',
@@ -197,7 +196,20 @@ function writeSite(siteId: string, index: number): void {
   writeJson(join(root, '01-persona', 'persona.json'), { business_name: `Business ${siteId}`, tone: 'practical', biography: `Local operator for ${siteId}` });
   writeJson(join(root, '09-deploy', 'deploy_log.json'), { deployment_id: `deploy-${index}`, live_url: `https://${siteId}.example/`, cf_account_label: 'cf-a' });
   writeJson(join(root, '08-audit', 'deploy-readiness.json'), { overall_status: index % 3 === 0 ? 'fail' : 'pass' });
-  writeJson(join(root, '09-maintenance', 'drip-suggestions.json'), { next_topics: [`Topic ${index}`, `Refresh ${index}`], next_article_due_at: '2026-06-01T00:00:00.000Z' });
+}
+
+// The cadence engine writes one network-level proposal; each site's summary
+// reads its own entry.
+function writeProposal(siteCount: number): void {
+  writeJson(join(networkRoot, 'drip-proposal.json'), {
+    _schema_version: '1.0.0',
+    network_id: networkId,
+    sites: Array.from({ length: siteCount }, (_, index) => ({
+      site_id: `site-${index + 1}`,
+      new_articles: [{ title: `Topic ${index + 1}` }, { title: `Refresh ${index + 1}` }],
+      refresh_without_rewrite: [{ page_id: 'home' }]
+    }))
+  });
 }
 
 // Labelled synthetic frozen case: the 0.5.0 config shipped at 3a60ccc27^ plus
@@ -445,7 +457,7 @@ async function run(): Promise<CaseResult[]> {
   const mtime1 = statSync(outputPath).mtimeMs;
   const write2 = runPerNetwork(handoff());
   const mtime2 = statSync(outputPath).mtimeMs;
-  writeJson(join(artifactRoot, 'site-1', '09-maintenance', 'drip-suggestions.json'), { next_topics: ['Changed topic'] });
+  writeJson(join(networkRoot, 'drip-proposal.json'), { _schema_version: '1.0.0', network_id: networkId, sites: [{ site_id: 'site-1', new_articles: [{ title: 'Changed topic' }] }] });
   const write3 = runPerNetwork(handoff());
   results.push({ name: 'CONTENT_HASH_NO_OP', status: write1.written && !write2.written && mtime1 === mtime2 && write3.written ? 'pass' : 'fail' });
 

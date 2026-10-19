@@ -120,7 +120,7 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `08-domain/` | 12 | Domain purchase logs, dry-run availability logs, and operator-supplied domain candidates. |
 | `08-audit/` | 9 | Quality audit reports, remediation notes, approval evidence. |
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
-| `09-maintenance/` | 15, 16 | `drip-suggestions.json` and maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
+| `09-maintenance/` | 15, 16 | Maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
 
 `05-design-system/` is the sole satellite token home. A `design-scratch/` or layout folder is not a valid phase result and is not a downstream token source.
 
@@ -142,14 +142,14 @@ Downstream leaves reference these stable `intent_id` strings. They do not embed 
 
 ## Drip Cadence Contract
 
-Leaf 15 reads `drip_cadence` from `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json`. The block declares cadence caps, approved-pool paths, and the `banned_outbound_domains` policy. Sibling exclusion derives from the site domains recorded in `ledger.json`. Each site's page set derives from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, checked against the site's deployed snapshot, and page bodies hash from `04-content/pages/<slug>.md`.
+Leaf 15 reads `drip_cadence` from `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json`. The block declares cadence caps, recency windows, and the `banned_outbound_domains` policy. The cadence input is `<network_id>/drip-proposal.json` at that same control root, written by `write-satellite-publish-cadence` and bound to the run's `config_hash` and `ledger_updated_at`. Authority and dilutor candidates come from the network's `00-network/citations.json`. Sibling exclusion derives from the site domains recorded in `ledger.json`. Each site's page set derives from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, checked against the site's deployed snapshot, and page bodies hash from `04-content/pages/<slug>.md`.
 
 Every ledger site carries:
 
 - `drip_state`: `pending | active | paused | archived`
 - `drip_last_run_ts`: ISO timestamp or `null`
 
-The drip cadence engine writes to the ledger under `--apply`: on a 0.4.0 ledger it commits one update cycle plus the drip patch, and on a 0.3.0 ledger it applies the drip patch only. No other path sets `drip_state` or `drip_last_run_ts`, and writes happen only after explicit operator apply.
+The drip cadence engine writes to the ledger under `--apply`: on a 0.4.0 ledger it commits one update cycle plus the drip patch, and on a 0.3.0 ledger it applies the drip patch only. No other path sets `drip_state` or `drip_last_run_ts`, and writes happen only after explicit operator apply. A run refuses `MISSING_INPUT` when `drip-proposal.json` is absent, `PROPOSAL_BINDING_MISMATCH` when its `input_binding` disagrees with the ledger, and `UPDATE_CYCLE_OPEN` when a cycle is already open. A refusal leaves every file byte-unchanged.
 
 ## Blueprint Generation
 

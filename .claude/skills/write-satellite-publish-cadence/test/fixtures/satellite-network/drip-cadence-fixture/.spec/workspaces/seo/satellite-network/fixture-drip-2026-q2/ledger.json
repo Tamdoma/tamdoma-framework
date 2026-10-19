@@ -1,7 +1,7 @@
 {
   "_schema_version": "0.4.0",
   "network_id": "fixture-drip-2026-q2",
-  "config_hash": "3548e6ed81bb8618df4192596c7e7c1b1c5d072e404d0be5903d9362e4df47e0",
+  "config_hash": "e55880ec43a1ea138c0a1c38609fa635c2d3ef8f9b42ee390c5e26a0d4417ced",
   "current_state": "live",
   "created_at": "2026-05-01T00:00:00Z",
   "updated_at": "2026-05-10T00:00:00Z",

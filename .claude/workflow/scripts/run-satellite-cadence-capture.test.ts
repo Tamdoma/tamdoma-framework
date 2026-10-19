@@ -50,6 +50,17 @@ describe('assertNoReplaySeams', () => {
 		fs.writeFileSync(path.join(control, 'network-config.json'), '{}');
 		expect(() => assertNoReplaySeams(control)).toThrow(/network-config\.json/);
 	});
+
+	// cadence-ideation D11: approved-pool envelopes are retired seams too; a
+	// planted pool file in the consumer must fail by name.
+	test('names a planted approved-pool file', () => {
+		const control = tmpControl();
+		fs.mkdirSync(control, { recursive: true });
+		fs.writeFileSync(path.join(control, 'approved-authority-pool.json'), '{}');
+		fs.writeFileSync(path.join(control, 'approved-dilutor-pool.json'), '{}');
+		expect(() => assertNoReplaySeams(control)).toThrow(/approved-authority-pool\.json/);
+		expect(() => assertNoReplaySeams(control)).toThrow(/approved-dilutor-pool\.json/);
+	});
 });
 
 test('network file captures keep prior and resulting ledger and site bytes', () => {

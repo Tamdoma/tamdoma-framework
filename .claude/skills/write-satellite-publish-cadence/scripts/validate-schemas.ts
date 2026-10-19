@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { existsSync, readdirSync, readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import Ajv2020 from "ajv/dist/2020";
 import type { AnySchema } from "ajv";
@@ -10,11 +10,9 @@ type JsonValue = null | boolean | number | string | readonly JsonValue[] | { rea
 const readJson = (path: string): JsonValue => JSON.parse(readFileSync(path, "utf8")) as JsonValue;
 const readSchema = (path: string): AnySchema => JSON.parse(readFileSync(path, "utf8")) as AnySchema;
 const skillRoot = join(".claude", "skills", "write-satellite-publish-cadence");
-const schemaPaths = [
-  join(skillRoot, "data", "drip-suggestions.schema.json"),
-  join(skillRoot, "data", "approved-authority-pool.schema.json"),
-  join(skillRoot, "data", "approved-dilutor-pool.schema.json")
-] as const;
+const suggestionsSchemaPath = join(skillRoot, "data", "drip-suggestions.schema.json");
+const proposalSchemaPath = join(skillRoot, "data", "drip-proposal.schema.json");
+const schemaPaths = [suggestionsSchemaPath, proposalSchemaPath] as const;
 
 const ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
 const failures: string[] = [];
@@ -36,27 +34,15 @@ const validateData = (schemaPath: string, dataPath: string): void => {
   if (!validate(data)) failures.push(`invalid data: ${dataPath}: ${ajv.errorsText(validate.errors)}`);
 };
 
-validateData(join(skillRoot, "data", "drip-suggestions.schema.json"), join(skillRoot, "data", "drip-suggestions.example.json"));
+validateData(suggestionsSchemaPath, join(skillRoot, "data", "drip-suggestions.example.json"));
 
 const fixtureArgs = process.argv.slice(2);
 if (fixtureArgs.length !== 1) throw new Error(`usage: validate-schemas.ts <fixture-root>; got ${JSON.stringify(fixtureArgs)}`);
 const fixtureRoot = fixtureArgs[0];
-// D8: the pool envelopes sit in the network control root under the fixture's .spec.
 const fixtureNetwork = join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", "fixture-drip-2026-q2");
-if (existsSync(fixtureNetwork)) {
-  validateData(join(skillRoot, "data", "approved-authority-pool.schema.json"), join(fixtureNetwork, "approved-authority-pool.json"));
-  validateData(join(skillRoot, "data", "approved-dilutor-pool.schema.json"), join(fixtureNetwork, "approved-dilutor-pool.json"));
-}
-
-const fixtureSeoRoot = join(fixtureRoot, "seo", "satellite-network");
-const listDirs = (path: string): string[] => existsSync(path)
-  ? readdirSync(path, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(path, entry.name))
-  : [];
-const emittedBundles = listDirs(fixtureSeoRoot).flatMap((networkDir) =>
-  listDirs(networkDir).map((siteDir) => join(siteDir, "09-maintenance", "drip-suggestions.json")).filter(existsSync)
-);
-for (const bundlePath of emittedBundles) {
-  validateData(join(skillRoot, "data", "drip-suggestions.schema.json"), bundlePath);
+const fixtureProposalPath = join(fixtureNetwork, "drip-proposal.json");
+if (existsSync(fixtureProposalPath)) {
+  validateData(proposalSchemaPath, fixtureProposalPath);
 }
 
 if (failures.length > 0) {

@@ -4163,7 +4163,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'write-satellite-publish-cadence', entry: 'phases/dry-run', required: ['network_id'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/per-network', required: ['network_id'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/per-site', required: ['network_id'] },
-  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-approved-pools', required: ['network_id'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-proposal-context', required: ['network_id'] },
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-drip-history', required: ['network_id'] },
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-ledger', required: ['network_id'] },
   { skill: 'write-satellite-publish-cadence', entry: 'prep/load-network-config', required: ['network_id'] },

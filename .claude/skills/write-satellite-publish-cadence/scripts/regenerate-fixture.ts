@@ -10,32 +10,27 @@ import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/d
 import { buildRecordFileHash, writeBuildRecord } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
-import { writeApprovedPools } from "./fixture-inputs";
 
 type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
-// Both targets are removed and rebuilt: the committed paths regenerate the
+// The target is removed and rebuilt: the committed path regenerates the
 // checked-in fixture, an os.tmpdir() path builds a private copy for a test run.
-const usage = "usage: regenerate-fixture.ts <fixture-root> <replay-canned-dir>";
-const committedTargets = [
-  resolve(".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture"),
-  resolve(".claude/workflow/scripts/fixtures/satellite-update-replay/canned-llm-output")
-];
+// The retired replay-canned positional is still accepted and ignored.
+const usage = "usage: regenerate-fixture.ts <fixture-root> [<retired-replay-dir>]";
+const committedRoot = resolve(".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture");
 const targetArgs = process.argv.slice(2);
-if (targetArgs.length !== 2) throw new Error(`${usage}; got ${JSON.stringify(targetArgs)}`);
-const [fixtureRoot, replayCannedDir] = targetArgs;
-targetArgs.forEach((target, index) => {
-  if (resolve(target) !== committedTargets[index] && !resolve(target).startsWith(`${tmpdir()}/`)) {
-    throw new Error(`${usage}; target is neither the committed path nor under ${tmpdir()}: ${target}`);
-  }
-});
+if (targetArgs.length < 1 || targetArgs.length > 2) throw new Error(`${usage}; got ${JSON.stringify(targetArgs)}`);
+const [fixtureRoot] = targetArgs;
+if (resolve(fixtureRoot) !== committedRoot && !resolve(fixtureRoot).startsWith(`${tmpdir()}/`)) {
+  throw new Error(`${usage}; target is neither the committed path nor under ${tmpdir()}: ${fixtureRoot}`);
+}
 
 // D15: workspace anchors (snapshot root via rootSpecDir, site roots via
 // networkArtifactRoot) resolve under CLAUDE_PROJECT_DIR, so this script runs
 // under the fixture root. Re-exec as a fresh child process with the env set
 // when invoked without it; env is never switched in-process.
 if (resolve(process.env.CLAUDE_PROJECT_DIR ?? ".") !== resolve(fixtureRoot)) {
-  const child = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts", fixtureRoot, replayCannedDir], {
+  const child = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts", fixtureRoot], {
     cwd: process.cwd(),
     env: { ...process.env, CLAUDE_PROJECT_DIR: resolve(fixtureRoot) },
     stdout: "inherit",
@@ -58,7 +53,7 @@ rmSync(fixtureRoot, { recursive: true, force: true });
 
 const networkId = "fixture-drip-2026-q2";
 const controlRoot = `${fixtureRoot}/.spec/workspaces/seo/satellite-network/${networkId}`;
-const cannedDir = `${fixtureRoot}/.spec/workspaces/seo/satellite-network/canned-llm-output`;
+const artifactRoot = `${fixtureRoot}/seo/satellite-network/${networkId}`;
 const siteRootFor = (siteId: string): string => `${fixtureRoot}/seo/satellite-network/${networkId}/${siteId}`;
 const now = "2026-05-10T00:00:00Z";
 const oldRun = "2026-01-01T00:00:00Z";
@@ -81,12 +76,12 @@ const siteRows = [
   { site_id: "site-9", current_state: "handed_off", drip_state: "pending", drip_last_run_ts: null, handed_off: true }
 ] as const;
 
-// D8: canonical control root. Pool paths are repo-relative .spec strings so the
-// committed fixture carries no absolute paths and the engine's
-// resolveRepoPathField resolves them under whichever root it runs in.
+// Canonical control root: the ban policy is the inline list the engine reads and
+// the approved-pool envelopes are retired, so the config carries no pool keys.
 const config = {
   _schema_version: "0.4.0",
   network_id: networkId,
+  dilutor_count_range: { min: 1, max: 4 },
   drip_cadence: {
     quarter_length_days: 90,
     new_article_count_per_quarter: [4, 8],
@@ -95,13 +90,11 @@ const config = {
     internal_link_recency_window_days: 180,
     outbound_authority_count_per_quarter: [4, 10],
     dilutor_refresh_quarter_days: 90,
-    approved_authority_pool_path: `.spec/workspaces/seo/satellite-network/${networkId}/approved-authority-pool.json`,
-    approved_dilutor_pool_path: `.spec/workspaces/seo/satellite-network/${networkId}/approved-dilutor-pool.json`,
     banned_outbound_domains: ["banned.example"]
   }
 } as const;
 writeJson(`${controlRoot}/satellite-network-config.json`, config);
-writeApprovedPools(controlRoot, networkId, siteRows.map((site) => site.site_id), now);
+
 
 for (const site of siteRows) {
   const siteId = site.site_id;
@@ -167,204 +160,19 @@ for (const site of siteRows) {
       };
     })
   });
-  writeJson(`${siteRoot}/09-maintenance/drip-history.json`, {
-    _schema_version: "1.0.0",
-    refreshes: [
-      { page_id: "home", last_suggested_at: oldRun }
-    ],
-    internal_links: [
-      { source_page_id: "home", target_page_id: "maintenance", last_suggested_at: oldRun }
-    ],
-    dilutor_refreshes: [
-      { replace_url: "https://old-dilutor.example/resource", last_suggested_at: oldRun }
-    ]
-  });
 }
 
-const cannedSuggestions = {
-  "new-article": [
-    {
-      idea_id: "fixture-new-1",
-      subject: "Seasonal maintenance planning",
-      title: "Seasonal maintenance planning guide",
-      slug: "seasonal-maintenance-planning-guide",
-      page_kind: "article",
-      group: "hvac maintenance",
-      topic_tags: ["hvac", "maintenance"],
-      rationale: "Extends the site persona with a practical seasonal planning topic."
-    },
-    {
-      idea_id: "fixture-new-2",
-      subject: "Repair warning signs",
-      title: "Repair warning signs checklist",
-      slug: "repair-warning-signs-checklist",
-      page_kind: "article",
-      group: "hvac maintenance",
-      topic_tags: ["hvac", "repair"],
-      rationale: "Adds a diagnostic article idea for visitors comparing repair options."
-    },
-    {
-      idea_id: "fixture-new-3",
-      subject: "Home comfort preparation",
-      title: "Home comfort preparation guide",
-      slug: "home-comfort-preparation-guide",
-      page_kind: "article",
-      group: "hvac maintenance",
-      topic_tags: ["hvac", "home"],
-      rationale: "Builds topical depth around common homeowner preparation questions."
-    },
-    {
-      idea_id: "fixture-new-4",
-      subject: "Maintenance cost factors",
-      title: "Maintenance cost factors explainer",
-      slug: "maintenance-cost-factors-explainer",
-      page_kind: "article",
-      group: "hvac maintenance",
-      topic_tags: ["hvac", "cost"],
-      rationale: "Covers pricing intent without drafting the article itself."
-    }
-  ],
-  "refresh-without-rewrite": [
-    {
-      idea_id: "fixture-refresh-1",
-      page_id: "home",
-      angle: "Add a current seasonal maintenance note.",
-      rationale: "Keeps the page useful without changing its core structure."
-    },
-    {
-      idea_id: "fixture-refresh-2",
-      page_id: "maintenance",
-      angle: "Add a brief troubleshooting callout.",
-      rationale: "Improves freshness while preserving the existing page."
-    },
-    {
-      idea_id: "fixture-refresh-3",
-      page_id: "repair",
-      angle: "Add a quick comparison section.",
-      rationale: "Makes the page more useful without a rewrite."
-    }
-  ],
-  "internal-linking": [
-    {
-      idea_id: "fixture-internal-1",
-      source_page_id: "home",
-      target_page_id: "maintenance",
-      anchor_text_options: ["maintenance tips", "seasonal maintenance"],
-      topical_authority_rationale: "Connects related pages inside the same site."
-    }
-  ],
-  "outbound-authority-linking": [
-    {
-      idea_id: "fixture-authority-1",
-      source_page_id: "home",
-      target_url: "https://energy.gov/example",
-      target_domain: "energy.gov",
-      anchor_text_options: ["home energy guidance"],
-      authority_rationale: "Uses a curated external authority source."
-    }
-  ],
-  "dilutor-refresh": [
-    {
-      idea_id: "fixture-dilutor-1",
-      replace_url: "https://old-dilutor.example/resource",
-      candidates: [
-        { url: "https://weather.gov/example", title: "Weather guidance", verified: false },
-        { url: "https://epa.gov/example", title: "Indoor air quality", verified: false },
-        { url: "https://energy.gov/other", title: "Energy savings", verified: false }
-      ],
-      rationale: "Refreshes an older neutral citation with curated alternatives."
-    }
+// D5: the frozen citation set every proposal URL must resolve into. Recency is
+// the ledger's alone (D7), so the fixture carries no per-site drip-history.
+writeJson(`${artifactRoot}/00-network/citations.json`, {
+  _schema_version: "1.0.0",
+  citations: [
+    { url: "https://energy.gov/example", title: "Home energy guidance", source_url: "https://energy.gov/example", observed_at: "2026-05-01", publisher: "Energy" },
+    { url: "https://weather.gov/example", title: "Weather guidance", source_url: "https://research.example/weather", observed_at: "2026-05-01", publisher: "Weather" },
+    { url: "https://epa.gov/example", title: "Indoor air quality", source_url: "https://research.example/epa", observed_at: "2026-05-01", publisher: "EPA" },
+    { url: "https://energy.gov/other", title: "Energy savings", source_url: "https://research.example/energy-savings", observed_at: "2026-05-01", publisher: "Energy" }
   ]
-} as const;
-
-const replayCannedSuggestions = {
-  "new-article": [
-    {
-      idea_id: "site-1-new-1",
-      subject: "Monsoon season plumbing preparation",
-      title: "Monsoon Season Plumbing Prep for Tucson Homes",
-      slug: "monsoon-season-plumbing-prep",
-      page_kind: "blog_post",
-      group: null,
-      topic_tags: ["blog_post"],
-      rationale: "Extends the site persona with a practical seasonal topic."
-    }
-  ],
-  "refresh-without-rewrite": [
-    {
-      idea_id: "site-1-refresh-1",
-      page_id: "products-we-use",
-      angle: "Add a current-season maintenance note.",
-      rationale: "Keeps the page useful without rewriting the core content."
-    }
-  ],
-  "internal-linking": [
-    {
-      idea_id: "site-1-internal-1",
-      source_page_id: "home",
-      target_page_id: "products-we-use",
-      anchor_text_options: ["the products we use", "fixture recommendations"],
-      topical_authority_rationale: "Connects the home page to a closely related service page."
-    }
-  ],
-  "outbound-authority-linking": [
-    {
-      idea_id: "site-1-authority-1",
-      source_page_id: "home",
-      target_url: "https://www.epa.gov/watersense/about-watersense",
-      target_domain: "epa.gov",
-      anchor_text_options: ["EPA WaterSense program"],
-      authority_rationale: "Curated authority source on water-efficient fixtures."
-    }
-  ],
-  "dilutor-refresh": [
-    {
-      idea_id: "site-1-dilutor-1",
-      replace_url: "https://cottonwood-plumbing.example/",
-      candidates: [
-        { url: "https://www.epa.gov/watersense/showerheads", title: "Showerheads | US EPA", verified: false },
-        { url: "https://www.epa.gov/watersense/statistics-and-facts", title: "WaterSense Statistics and Facts", verified: false },
-        { url: "https://www.energy.gov/energysaver/articles/which-water-heater-right-you", title: "Which Water Heater Is Right for You?", verified: false }
-      ],
-      rationale: "Refreshes a stale neutral citation with curated replacements."
-    },
-    {
-      idea_id: "site-1-dilutor-2",
-      replace_url: "https://old-dilutor.example/resource",
-      candidates: [
-        { url: "https://www.energystar.gov/products/heat_pump_water_heaters", title: "Heat Pump Water Heaters | ENERGY STAR", verified: false },
-        { url: "https://www.pima.gov/1141/Online-Building-Permits", title: "Online Building Permits | Pima County", verified: false },
-        { url: "https://www.epa.gov/ground-water-and-drinking-water", title: "Ground Water and Drinking Water | US EPA", verified: false }
-      ],
-      rationale: "Refreshes an older neutral citation with curated alternatives."
-    }
-  ]
-} as const;
-
-for (const template of ["new-article", "refresh-without-rewrite", "internal-linking", "outbound-authority-linking", "dilutor-refresh"] as const) {
-  const templateText = readFileSync(`.claude/skills/write-satellite-publish-cadence/kit/prompt-templates/${template}.md`, "utf8");
-  const promptHash = createHash("sha256").update(templateText).digest("hex");
-  writeJson(`${cannedDir}/${promptHash}.json`, {
-    _schema_version: "1.0.0",
-    prompt_template: template,
-    prompt_hash: promptHash,
-    model_used: "fixture-replay",
-    suggestions: cannedSuggestions[template]
-  });
-}
-
-rmSync(replayCannedDir, { recursive: true, force: true });
-for (const template of ["new-article", "refresh-without-rewrite", "internal-linking", "outbound-authority-linking", "dilutor-refresh"] as const) {
-  const templateText = readFileSync(`.claude/skills/write-satellite-publish-cadence/kit/prompt-templates/${template}.md`, "utf8");
-  const promptHash = createHash("sha256").update(templateText).digest("hex");
-  writeJson(`${replayCannedDir}/${promptHash}.json`, {
-    _schema_version: "1.0.0",
-    prompt_template: template,
-    prompt_hash: promptHash,
-    model_used: "fixture-replay",
-    suggestions: replayCannedSuggestions[template]
-  });
-}
+});
 
 // D15/D9: only live full sites (site-1, site-2) get a deploy baseline: dist
 // files, build record, deployed snapshot, and a completed 09-deploy phase-log

@@ -1,6 +1,10 @@
 {
   "_schema_version": "0.4.0",
   "network_id": "fixture-drip-2026-q2",
+  "dilutor_count_range": {
+    "min": 1,
+    "max": 4
+  },
   "drip_cadence": {
     "quarter_length_days": 90,
     "new_article_count_per_quarter": [
@@ -18,8 +22,6 @@
       10
     ],
     "dilutor_refresh_quarter_days": 90,
-    "approved_authority_pool_path": ".spec/workspaces/seo/satellite-network/fixture-drip-2026-q2/approved-authority-pool.json",
-    "approved_dilutor_pool_path": ".spec/workspaces/seo/satellite-network/fixture-drip-2026-q2/approved-dilutor-pool.json",
     "banned_outbound_domains": [
       "banned.example"
     ]

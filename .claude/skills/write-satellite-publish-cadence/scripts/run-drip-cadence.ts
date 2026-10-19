@@ -1,84 +1,52 @@
 #!/usr/bin/env bun
 
+import { appendFileSync, existsSync, readFileSync } from "fs";
 import { randomUUID } from "crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
+import { resolve } from "path";
 import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { currentSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
-import { networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath, networkProposalPath, siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import type { CycleIdea, UpdateCycle, UpdateIdea } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
-import { resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
 import { applyCadenceCommit } from "./cycle-commit";
 import type { DripPatchEntry } from "./cycle-commit";
-
-type TriggerReason =
-  | "scheduled_quarterly"
-  | "persona_content_changed"
-  | "force_flag"
-  | "manual_invocation";
-type PageKind = "blog_post" | "article";
-type OutputMode = "full" | "typed_empty";
-type DripState = "pending" | "active" | "paused" | "archived";
-type PromptTemplateName =
-  | "new-article"
-  | "refresh-without-rewrite"
-  | "internal-linking"
-  | "outbound-authority-linking"
-  | "dilutor-refresh";
-type PromptTemplateVersions = Record<PromptTemplateName, string>;
+import {
+  DripCadenceError,
+  assert,
+  bannedOutboundDomains,
+  classifySite,
+  configHashOf,
+  domainOf,
+  internalLinkKey,
+  ledgerSiblingDomains,
+  loadProposal,
+  readCitations,
+  recencyForSite,
+  resolveRunTrigger,
+  runTimestamp,
+  triggerReasonFor,
+  withinWindow
+} from "./proposal-inputs";
+import type {
+  Citation,
+  DripCadenceConfig,
+  DripHistoryItem,
+  Ledger,
+  LedgerSite,
+  NetworkConfig,
+  OutputMode,
+  ProposalSite,
+  SiteRecency,
+  TriggerReason
+} from "./proposal-inputs";
 
 type Args = {
   readonly networkId: string;
   readonly dryRun: boolean;
   readonly apply: boolean;
   readonly force: boolean;
-};
-
-type Config = {
-  readonly network_id: string;
-  readonly drip_cadence: {
-    readonly quarter_length_days: number;
-    readonly new_article_count_per_quarter: readonly [number, number];
-    readonly refresh_cap_per_page_days: number;
-    readonly internal_link_count_per_quarter: readonly [number, number];
-    readonly internal_link_recency_window_days: number;
-    readonly outbound_authority_count_per_quarter: readonly [number, number];
-    readonly dilutor_refresh_quarter_days: number;
-    readonly approved_authority_pool_path: string;
-    readonly approved_dilutor_pool_path: string;
-    readonly banned_outbound_domains?: readonly string[];
-  };
-};
-
-type LedgerPhaseLogEntry = {
-  readonly phase: string;
-  readonly site_id: string | null;
-  readonly status: string;
-  readonly output_hash: string;
-};
-
-type Ledger = {
-  readonly _schema_version: string;
-  readonly config_hash?: string;
-  readonly network_id: string;
-  readonly current_state: string;
-  readonly updated_at: string;
-  readonly sites: readonly LedgerSite[];
-  readonly phase_log: readonly LedgerPhaseLogEntry[];
-  readonly update_cycles?: readonly UpdateCycle[] | null;
-};
-
-type LedgerSite = {
-  readonly site_id: string;
-  readonly site_type: string;
-  readonly current_state: string;
-  readonly domain: null | { readonly name: string };
-  readonly drip_state: DripState;
-  readonly drip_last_run_ts: string | null;
-  readonly last_updated_at: string;
 };
 
 type Persona = {
@@ -119,128 +87,21 @@ type SitePage = {
   readonly body_sha256: string;
 };
 
-type AuthorityPool = {
-  readonly _schema_version: string;
-  readonly network_id: string;
-  readonly last_curated_at: string;
-  readonly banned_domains: readonly string[];
-  readonly site_domains: readonly { readonly site_id: string; readonly domain: string }[];
-  readonly entries: readonly AuthorityEntry[];
+type PreparedSite = {
+  readonly site: LedgerSite;
+  readonly siteRoot: string;
+  readonly classification: OutputMode;
+  readonly persona: Persona;
+  readonly sitemap: Sitemap;
 };
 
-type AuthorityEntry = {
-  readonly url: string;
-  readonly domain: string;
-  readonly title: string;
-  readonly source_url: string;
-  readonly topic_category: string;
-  readonly authority_rationale: string;
-  readonly last_curated_at: string;
-};
+type SiteRun = PreparedSite & { readonly entry: ProposalSite };
 
-type DilutorPool = {
-  readonly _schema_version: string;
-  readonly network_id: string;
-  readonly last_curated_at: string;
-  readonly candidates: readonly DilutorCandidate[];
+type DomainPolicy = {
+  readonly banned: readonly string[];
+  readonly siblings: readonly string[];
+  readonly citations: ReadonlyMap<string, Citation>;
 };
-
-type DilutorCandidate = {
-  readonly url: string;
-  readonly title: string;
-  readonly topic_category: string;
-};
-
-type DripHistory = {
-  readonly refreshes: readonly { readonly page_id: string; readonly last_suggested_at: string }[];
-  readonly internal_links: readonly { readonly source_page_id: string; readonly target_page_id: string; readonly last_suggested_at: string }[];
-  readonly dilutor_refreshes: readonly { readonly replace_url: string; readonly last_suggested_at: string }[];
-};
-
-type Provenance = {
-  readonly model_used: string;
-  readonly prompt_template_version: string;
-  readonly persona_id: string;
-  readonly persona_schema_version: string;
-};
-
-type NewArticleDraft = {
-  readonly idea_id: string;
-  readonly subject: string;
-  readonly title: string;
-  readonly slug: string;
-  readonly page_kind: PageKind;
-  readonly group: string | null;
-  readonly topic_tags: readonly string[];
-  readonly rationale: string;
-};
-type RefreshDraft = {
-  readonly idea_id: string;
-  readonly page_id: string;
-  readonly angle: string;
-  readonly rationale: string;
-};
-type InternalLinkDraft = {
-  readonly idea_id: string;
-  readonly source_page_id: string;
-  readonly target_page_id: string;
-  readonly anchor_text_options: readonly string[];
-  readonly topical_authority_rationale: string;
-};
-type OutboundAuthorityDraft = {
-  readonly idea_id: string;
-  readonly source_page_id: string;
-  readonly target_url: string;
-  readonly target_domain: string;
-  readonly anchor_text_options: readonly string[];
-  readonly authority_rationale: string;
-};
-type DilutorRefreshDraft = {
-  readonly idea_id: string;
-  readonly replace_url: string;
-  readonly candidates: readonly { readonly url: string; readonly title: string; readonly verified: false }[];
-  readonly rationale: string;
-};
-
-type NewArticleSuggestion = NewArticleDraft & { readonly provenance: Provenance };
-type RefreshSuggestion = RefreshDraft & { readonly provenance: Provenance };
-type InternalLinkSuggestion = InternalLinkDraft & { readonly provenance: Provenance };
-type OutboundAuthoritySuggestion = OutboundAuthorityDraft & { readonly provenance: Provenance };
-type DilutorRefreshSuggestion = DilutorRefreshDraft & { readonly provenance: Provenance };
-
-type SuggestionBundle = {
-  readonly _schema_version: "1.1.0";
-  readonly network_id: string;
-  readonly site_id: string;
-  readonly run_id: string;
-  readonly generated_at: string;
-  readonly output_mode: OutputMode;
-  readonly model_used: string;
-  readonly prompt_template_version: string;
-  readonly persona_id: string;
-  readonly persona_schema_version: string;
-  readonly paused_reason?: string;
-  readonly halt_evidence?: string;
-  readonly new_articles: readonly NewArticleSuggestion[];
-  readonly refresh_without_rewrite: readonly RefreshSuggestion[];
-  readonly internal_links: readonly InternalLinkSuggestion[];
-  readonly outbound_authority_links: readonly OutboundAuthoritySuggestion[];
-  readonly dilutor_refreshes: readonly DilutorRefreshSuggestion[];
-};
-
-type CannedIdeationOutput<T extends object> = {
-  readonly _schema_version: "1.0.0";
-  readonly prompt_template: PromptTemplateName;
-  readonly prompt_hash: string;
-  readonly model_used: string;
-  readonly suggestions: readonly T[];
-};
-
-class DripCadenceError extends Error {
-  constructor(readonly code: string, message: string) {
-    super(`${code}: ${message}`);
-  }
-}
 
 const parseArgs = (argv: readonly string[]): Args => {
   const networkIdIndex = argv.indexOf("--network-id");
@@ -253,13 +114,6 @@ const parseArgs = (argv: readonly string[]): Args => {
     apply: argv.includes("--apply"),
     force: argv.includes("--force")
   };
-};
-
-const runTimestamp = (): string => {
-  const fixtureNow = process.env.DRIP_CADENCE_FIXTURE_NOW;
-  const value = fixtureNow === undefined ? new Date().toISOString() : fixtureNow;
-  if (Number.isNaN(Date.parse(value))) throw new DripCadenceError("INVALID_INPUT", `DRIP_CADENCE_FIXTURE_NOW ${value}`);
-  return value;
 };
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
@@ -279,105 +133,6 @@ const tryReadJson = <T>(path: string): T | undefined => {
 const waitMs = (milliseconds: number): void => {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 };
-const renameAtomic = (tmpPath: string, path: string): void => {
-  let lastError: NodeJS.ErrnoException | undefined;
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
-    try {
-      renameSync(tmpPath, path);
-      return;
-    } catch (error) {
-      const renameError = error as NodeJS.ErrnoException;
-      if (renameError.code !== "EPERM" && renameError.code !== "EACCES") throw error;
-      lastError = renameError;
-      console.warn(JSON.stringify({
-        level: "warn",
-        event: "atomic_rename_retry",
-        attempt,
-        path,
-        tmp_path: tmpPath,
-        code: renameError.code
-      }));
-      waitMs(25 * attempt);
-    }
-  }
-  throw new DripCadenceError("ATOMIC_WRITE_FAILED", JSON.stringify({
-    path,
-    tmp_path: tmpPath,
-    code: lastError?.code,
-    message: lastError?.message
-  }));
-};
-const writeTextAtomic = (path: string, content: string): void => {
-  mkdirSync(dirname(path), { recursive: true });
-  const tmpPath = `${path}.tmp.${process.pid}.${Date.now()}.${randomUUID()}`;
-  writeFileSync(tmpPath, content);
-  renameAtomic(tmpPath, path);
-};
-const promptTemplateText = (name: PromptTemplateName): string =>
-  readFileSync(resolve(".claude", "skills", "write-satellite-publish-cadence", "kit", "prompt-templates", `${name}.md`), "utf8");
-const promptMetadata = (name: PromptTemplateName): { readonly version: string; readonly promptHash: string } => {
-  const template = promptTemplateText(name);
-  const firstLine = template.split(/\r?\n/, 1)[0];
-  const match = firstLine.match(/^# version: (\d+\.\d+\.\d+)$/);
-  if (match === null) throw new DripCadenceError("PROMPT_TEMPLATE_INVALID", name);
-  return { version: match[1], promptHash: sha256(template) };
-};
-const promptVersion = (name: PromptTemplateName): string => promptMetadata(name).version;
-const promptTemplateVersions = (): PromptTemplateVersions => ({
-  "new-article": promptVersion("new-article"),
-  "refresh-without-rewrite": promptVersion("refresh-without-rewrite"),
-  "internal-linking": promptVersion("internal-linking"),
-  "outbound-authority-linking": promptVersion("outbound-authority-linking"),
-  "dilutor-refresh": promptVersion("dilutor-refresh")
-});
-const domainOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "").toLowerCase();
-const assert: (condition: boolean, code: string, message: string) => asserts condition = (condition, code, message) => {
-  if (!condition) throw new DripCadenceError(code, message);
-};
-
-const classifySite = (site: LedgerSite): "full" | "typed_empty" | "skipped" => {
-  if (site.current_state === "halted") return "typed_empty";
-  if ((site.current_state === "live" || site.current_state === "handed_off") && (site.drip_state === "pending" || site.drip_state === "active")) return "full";
-  if ((site.current_state === "live" || site.current_state === "handed_off") && site.drip_state === "paused") return "typed_empty";
-  return "skipped";
-};
-
-const daysSince = (timestamp: string, now: string): number =>
-  (Date.parse(now) - Date.parse(timestamp)) / (24 * 60 * 60 * 1000);
-const isWithinDays = (timestamp: string, now: string, days: number): boolean => daysSince(timestamp, now) < days;
-
-const resolveFullRunEligibility = (
-  site: LedgerSite,
-  personaContentHash: string,
-  latestPersonaHashes: ReadonlyMap<string, string>,
-  args: Args,
-  now: string,
-  quarterLengthDays: number
-): { readonly shouldRun: boolean; readonly triggerReason: TriggerReason; readonly skipReason: string } => {
-  if (args.force) return { shouldRun: true, triggerReason: "force_flag", skipReason: "" };
-  const latestPersonaHash = latestPersonaHashes.get(site.site_id);
-  if (latestPersonaHash !== undefined && latestPersonaHash !== personaContentHash) {
-    return { shouldRun: true, triggerReason: "persona_content_changed", skipReason: "" };
-  }
-  if (site.drip_state === "pending" || site.drip_last_run_ts === null) {
-    return { shouldRun: true, triggerReason: "scheduled_quarterly", skipReason: "" };
-  }
-  if (daysSince(site.drip_last_run_ts, now) >= quarterLengthDays) {
-    return { shouldRun: true, triggerReason: "scheduled_quarterly", skipReason: "" };
-  }
-  return {
-    shouldRun: false,
-    triggerReason: "manual_invocation",
-    skipReason: `cadence_current:${site.drip_last_run_ts}`
-  };
-};
-
-const resolveRunTrigger = (reasons: ReadonlySet<TriggerReason>): TriggerReason => {
-  if (reasons.has("force_flag")) return "force_flag";
-  if (reasons.has("persona_content_changed")) return "persona_content_changed";
-  if (reasons.has("scheduled_quarterly")) return "scheduled_quarterly";
-  return "manual_invocation";
-};
 
 const readLatestPersonaHashes = (logPath: string): Map<string, string> => {
   if (!existsSync(logPath)) return new Map();
@@ -390,12 +145,6 @@ const readLatestPersonaHashes = (logPath: string): Map<string, string> => {
     }
   }
   return latestPersonaHashes;
-};
-
-const loadDripHistory = (siteRoot: string): DripHistory => {
-  const historyPath = resolve(siteRoot, "09-maintenance", "drip-history.json");
-  if (!existsSync(historyPath)) return { refreshes: [], internal_links: [], dilutor_refreshes: [] };
-  return readJson<DripHistory>(historyPath);
 };
 
 const sitemapPathFor = (siteRoot: string): string => resolve(siteRoot, "03-ia", "sitemap.json");
@@ -462,334 +211,208 @@ const baselineFor = async (networkId: string, siteId: string, siteRoot: string, 
   return { revision: snapshot.meta.revision, distTreeHash: snapshot.meta.dist_tree_hash };
 };
 
-// D24: bundle suggestion to cycle UpdateIdea; internal_link and
-// outbound_authority rationales and the outbound target_domain drop out.
-const cycleIdeas = (bundle: SuggestionBundle, pages: readonly SitePage[]): CycleIdea[] => {
-  const hashByPageId = new Map(pages.map((page) => [page.page_id, page.body_sha256]));
-  const sourceHash = (pageId: string): string => {
-    const hash = hashByPageId.get(pageId);
-    assert(hash !== undefined, "MISSING_INPUT", `${bundle.site_id} page_id ${pageId}`);
-    return hash;
+const ideaCount = (entry: ProposalSite): number =>
+  entry.new_articles.length +
+  entry.refresh_without_rewrite.length +
+  entry.internal_links.length +
+  entry.outbound_authority_links.length +
+  entry.dilutor_refreshes.length;
+
+// Domain policy first, then citation membership: a banned or sibling target is
+// named as such even when it also sits outside the frozen citations.
+const requireCitation = (url: string, siteId: string, policy: DomainPolicy): Citation => {
+  const domain = domainOf(url);
+  assert(!policy.banned.includes(domain), "BANNED_DOMAIN_TARGET", `${siteId}: ${url}`);
+  assert(!policy.siblings.includes(domain), "SATELLITE_SIBLING_TARGET", `${siteId}: ${url}`);
+  const citation = policy.citations.get(url);
+  assert(citation !== undefined, "UNKNOWN_CANDIDATE", `${siteId}: ${url}`);
+  return citation;
+};
+
+// D5 refusal order for one processed full site: membership and domain rules,
+// recency windows, caps, title/slug uniqueness, then the appended dilutor_fit.
+// Every consumed citation lands in `consumed` for the audit log.
+const validateSiteEntry = (
+  entry: ProposalSite,
+  pagesById: ReadonlyMap<string, SitePage>,
+  recency: SiteRecency,
+  cadence: DripCadenceConfig,
+  dilutorRange: NetworkConfig["dilutor_count_range"],
+  policy: DomainPolicy,
+  now: string,
+  seenTitles: Set<string>,
+  seenSlugs: Set<string>,
+  consumed: Map<string, string>
+): void => {
+  const siteId = entry.site_id;
+  const knownPage = (pageId: string): SitePage => {
+    const page = pagesById.get(pageId);
+    assert(page !== undefined, "PROPOSAL_PAGE_UNKNOWN", `${siteId}: ${pageId}`);
+    return page;
   };
-  const ideas: UpdateIdea[] = [
-    ...bundle.new_articles.map((suggestion): UpdateIdea => {
-      if (suggestion.page_kind === "article") {
-        assert(typeof suggestion.group === "string" && suggestion.group.length > 0, "MISSING_INPUT", `${bundle.site_id}: ${suggestion.idea_id}: article group missing`);
-        return {
-          kind: "new_article",
-          idea_id: suggestion.idea_id,
-          subject: suggestion.subject,
-          title: suggestion.title,
-          slug: suggestion.slug,
-          page_kind: "article",
-          group: suggestion.group,
-          rationale: suggestion.rationale
-        };
-      }
-      assert(suggestion.group === null, "INVALID_INPUT", `${bundle.site_id}: ${suggestion.idea_id}: blog_post group must be null`);
-      return {
+  for (const idea of entry.refresh_without_rewrite) knownPage(idea.page_id);
+  for (const idea of entry.internal_links) {
+    knownPage(idea.source_page_id);
+    knownPage(idea.target_page_id);
+    assert(idea.source_page_id !== idea.target_page_id, "SELF_TARGET_INTERNAL_LINK", `${siteId}: ${idea.source_page_id}`);
+  }
+  for (const idea of entry.outbound_authority_links) {
+    knownPage(idea.source_page_id);
+    const citation = requireCitation(idea.target_url, siteId, policy);
+    consumed.set(citation.url, citation.source_url);
+  }
+  for (const idea of entry.dilutor_refreshes) {
+    for (const candidate of idea.candidates) {
+      const citation = requireCitation(candidate.url, siteId, policy);
+      assert(candidate.url !== idea.replace_url, "SELF_REPLACEMENT_DILUTOR", `${siteId}: ${candidate.url}`);
+      consumed.set(citation.url, citation.source_url);
+    }
+  }
+
+  const recentRefresh = withinWindow(recency.refresh, now, cadence.refresh_cap_per_page_days);
+  const recentInternalLink = withinWindow(recency.internal_link, now, cadence.internal_link_recency_window_days);
+  const recentDilutor = withinWindow(recency.dilutor_refresh, now, cadence.dilutor_refresh_quarter_days);
+  for (const idea of entry.refresh_without_rewrite) {
+    assert(!recentRefresh.has(idea.page_id), "RECENCY_VIOLATION", `${siteId}: refresh ${idea.page_id} suggested within ${cadence.refresh_cap_per_page_days} days`);
+  }
+  for (const idea of entry.internal_links) {
+    const key = internalLinkKey(idea.source_page_id, idea.target_page_id);
+    assert(!recentInternalLink.has(key), "RECENCY_VIOLATION", `${siteId}: internal_link ${key} suggested within ${cadence.internal_link_recency_window_days} days`);
+  }
+  for (const idea of entry.dilutor_refreshes) {
+    assert(!recentDilutor.has(idea.replace_url), "RECENCY_VIOLATION", `${siteId}: dilutor_refresh ${idea.replace_url} suggested within ${cadence.dilutor_refresh_quarter_days} days`);
+  }
+
+  assert(entry.new_articles.length <= cadence.new_article_count_per_quarter[1], "CAP_OVERFLOW", `${siteId}: new_articles`);
+  assert(entry.internal_links.length <= cadence.internal_link_count_per_quarter[1], "CAP_OVERFLOW", `${siteId}: internal_links`);
+  assert(entry.outbound_authority_links.length <= cadence.outbound_authority_count_per_quarter[1], "CAP_OVERFLOW", `${siteId}: outbound_authority_links`);
+
+  for (const idea of entry.new_articles) {
+    const foldedTitle = idea.title.trim().toLowerCase();
+    assert(!seenTitles.has(foldedTitle), "TITLE_COLLISION", `${siteId}: ${idea.idea_id}: title ${idea.title}`);
+    assert(!seenSlugs.has(idea.slug), "TITLE_COLLISION", `${siteId}: ${idea.idea_id}: slug ${idea.slug}`);
+    seenTitles.add(foldedTitle);
+    seenSlugs.add(idea.slug);
+  }
+
+  const fitUrls = new Set<string>();
+  for (const idea of entry.new_articles) {
+    assert(idea.dilutor_fit.length >= dilutorRange.min && idea.dilutor_fit.length <= dilutorRange.max, "CAP_OVERFLOW", `${siteId}: ${idea.idea_id}: dilutor_fit count ${idea.dilutor_fit.length} outside ${dilutorRange.min}..${dilutorRange.max}`);
+    for (const fit of idea.dilutor_fit) {
+      const citation = requireCitation(fit.url, siteId, policy);
+      assert(!fitUrls.has(fit.url), "PROPOSAL_INVALID", `${siteId}: ${idea.idea_id}: duplicate dilutor_fit ${fit.url}`);
+      fitUrls.add(fit.url);
+      consumed.set(citation.url, citation.source_url);
+    }
+  }
+  const candidateUrls = new Set<string>();
+  for (const idea of entry.dilutor_refreshes) {
+    for (const candidate of idea.candidates) {
+      assert(!candidateUrls.has(candidate.url), "PROPOSAL_INVALID", `${siteId}: ${idea.idea_id}: duplicate candidate ${candidate.url}`);
+      candidateUrls.add(candidate.url);
+    }
+  }
+};
+
+// D6: proposal entry to cycle UpdateIdea. The appended dilutor_fit stays in the
+// proposal file; the swap carries the recorded candidate URLs.
+const cycleIdeas = (entry: ProposalSite, pagesById: ReadonlyMap<string, SitePage>): CycleIdea[] => {
+  const bodyHash = (pageId: string): string => {
+    const page = pagesById.get(pageId);
+    assert(page !== undefined, "PROPOSAL_PAGE_UNKNOWN", `${entry.site_id}: ${pageId}`);
+    return page.body_sha256;
+  };
+  const ideas: UpdateIdea[] = [];
+  for (const idea of entry.new_articles) {
+    if (idea.page_kind === "blog_post") {
+      ideas.push({
         kind: "new_article",
-        idea_id: suggestion.idea_id,
-        subject: suggestion.subject,
-        title: suggestion.title,
-        slug: suggestion.slug,
+        idea_id: idea.idea_id,
+        subject: idea.subject,
+        title: idea.title,
+        slug: idea.slug,
         page_kind: "blog_post",
-        group: suggestion.group,
-        rationale: suggestion.rationale
-      };
-    }),
-    ...bundle.refresh_without_rewrite.map((suggestion): UpdateIdea => ({
+        group: null,
+        rationale: idea.rationale
+      });
+      continue;
+    }
+    const group = idea.group;
+    assert(group !== null && group.length > 0, "PROPOSAL_INVALID", `${entry.site_id}: ${idea.idea_id}: article group missing`);
+    ideas.push({
+      kind: "new_article",
+      idea_id: idea.idea_id,
+      subject: idea.subject,
+      title: idea.title,
+      slug: idea.slug,
+      page_kind: "article",
+      group,
+      rationale: idea.rationale
+    });
+  }
+  for (const idea of entry.refresh_without_rewrite) {
+    ideas.push({
       kind: "refresh",
-      idea_id: suggestion.idea_id,
-      slug: suggestion.page_id,
-      source_body_sha256: sourceHash(suggestion.page_id),
-      angle: suggestion.angle,
-      rationale: suggestion.rationale
-    })),
-    ...bundle.internal_links.map((suggestion): UpdateIdea => ({
+      idea_id: idea.idea_id,
+      slug: idea.page_id,
+      source_body_sha256: bodyHash(idea.page_id),
+      angle: idea.angle,
+      rationale: idea.rationale
+    });
+  }
+  for (const idea of entry.internal_links) {
+    ideas.push({
       kind: "internal_link",
-      idea_id: suggestion.idea_id,
-      slug: suggestion.source_page_id,
-      source_body_sha256: sourceHash(suggestion.source_page_id),
-      target_slug: suggestion.target_page_id,
-      anchor_text_options: [...suggestion.anchor_text_options]
-    })),
-    ...bundle.outbound_authority_links.map((suggestion): UpdateIdea => ({
+      idea_id: idea.idea_id,
+      slug: idea.source_page_id,
+      source_body_sha256: bodyHash(idea.source_page_id),
+      target_slug: idea.target_page_id,
+      anchor_text_options: [...idea.anchor_text_options]
+    });
+  }
+  for (const idea of entry.outbound_authority_links) {
+    ideas.push({
       kind: "outbound_authority",
-      idea_id: suggestion.idea_id,
-      slug: suggestion.source_page_id,
-      source_body_sha256: sourceHash(suggestion.source_page_id),
-      target_url: suggestion.target_url,
-      anchor_text_options: [...suggestion.anchor_text_options]
-    })),
-    ...bundle.dilutor_refreshes.map((suggestion): UpdateIdea => ({
+      idea_id: idea.idea_id,
+      slug: idea.source_page_id,
+      source_body_sha256: bodyHash(idea.source_page_id),
+      target_url: idea.target_url,
+      anchor_text_options: [...idea.anchor_text_options]
+    });
+  }
+  for (const idea of entry.dilutor_refreshes) {
+    ideas.push({
       kind: "dilutor_refresh",
-      idea_id: suggestion.idea_id,
-      replace_url: suggestion.replace_url,
-      candidate_urls: suggestion.candidates.map((candidate) => candidate.url)
-    }))
-  ];
+      idea_id: idea.idea_id,
+      replace_url: idea.replace_url,
+      candidate_urls: idea.candidates.map((candidate) => candidate.url)
+    });
+  }
   return ideas.map((idea): CycleIdea => ({ idea, outcome: { status: "pending" }, planned_slug: null }));
 };
 
-const assertPageKindEnum = (bundle: SuggestionBundle): void => {
-  for (const suggestion of bundle.new_articles) {
-    assert(suggestion.page_kind === "blog_post" || suggestion.page_kind === "article", "INVALID_PAGE_KIND", `${bundle.site_id}: ${suggestion.idea_id}`);
-  }
-};
-
-// The ban policy is the control config's inline list; siblings come from the
-// ledger's site domains.
-const bannedOutboundDomains = (domains: readonly string[] | undefined): readonly string[] => {
-  assert(Array.isArray(domains), "MISSING_INPUT", "drip_cadence.banned_outbound_domains");
-  return [...new Set(domains.map((domain) => domain.toLowerCase()))];
-};
-
-const ledgerSiblingDomains = (ledger: Ledger): readonly string[] =>
-  [...new Set(ledger.sites.flatMap((site) =>
-    site.domain === null || site.domain.name.length === 0 ? [] : [site.domain.name.toLowerCase()]
-  ))];
-
-const validatePreflight = (
-  config: Config,
-  ledger: Ledger,
-  authorityPool: AuthorityPool,
-  dilutorPool: DilutorPool,
-  effectiveBannedDomains: readonly string[],
-  siblingDomains: readonly string[]
-): void => {
-  assert(ledger.network_id === config.network_id, "NETWORK_ID_MISMATCH", `${ledger.network_id} != ${config.network_id}`);
-  assert(authorityPool.network_id === config.network_id, "NETWORK_ID_MISMATCH", "approved authority pool network mismatch");
-  assert(dilutorPool.network_id === config.network_id, "NETWORK_ID_MISMATCH", "approved dilutor pool network mismatch");
-  for (const entry of authorityPool.entries) {
-    const entryDomain = entry.domain.toLowerCase();
-    assert(typeof entry.source_url === "string" && entry.source_url.length > 0, "AUTHORITY_POOL_EVIDENCE_MISSING", entry.url);
-    assert(typeof entry.topic_category === "string" && entry.topic_category.length > 0, "AUTHORITY_POOL_EVIDENCE_MISSING", entry.url);
-    assert(typeof entry.authority_rationale === "string" && entry.authority_rationale.length > 0, "AUTHORITY_POOL_EVIDENCE_MISSING", entry.url);
-    assert(typeof entry.last_curated_at === "string" && entry.last_curated_at.length > 0, "AUTHORITY_POOL_EVIDENCE_MISSING", entry.url);
-    assert(!effectiveBannedDomains.includes(entryDomain), "BANNED_DOMAIN_TARGET", entry.url);
-    assert(!siblingDomains.includes(entryDomain), "SATELLITE_SIBLING_TARGET", entry.url);
-  }
-};
-
-const emptyBundle = (config: Config, site: LedgerSite, persona: Persona, now: string, reason: string, runId: string): SuggestionBundle => ({
-  _schema_version: "1.1.0",
-  network_id: config.network_id,
-  site_id: site.site_id,
-  run_id: runId,
-  generated_at: now,
-  output_mode: "typed_empty",
-  model_used: "not_applicable",
-  prompt_template_version: "not_applicable",
-  persona_id: persona.persona_id,
-  persona_schema_version: persona._schema_version,
-  paused_reason: site.drip_state === "paused" ? reason : undefined,
-  halt_evidence: site.current_state === "halted" ? reason : undefined,
-  new_articles: [],
-  refresh_without_rewrite: [],
-  internal_links: [],
-  outbound_authority_links: [],
-  dilutor_refreshes: []
+// Handed-off full sites never join a cycle; their suggestion identities advance
+// recency through the ledger's drip_history instead.
+const dripHistoryItem = (entry: ProposalSite, proposalPath: string, startedAt: string, runId: string): DripHistoryItem => ({
+  site_id: entry.site_id,
+  published_at: startedAt,
+  artifact_path: proposalPath,
+  suggested_at: startedAt,
+  suggestions: {
+    refresh_page_ids: entry.refresh_without_rewrite.map((idea) => idea.page_id),
+    internal_link_pairs: entry.internal_links.map((idea) => internalLinkKey(idea.source_page_id, idea.target_page_id)),
+    dilutor_replace_urls: entry.dilutor_refreshes.map((idea) => idea.replace_url)
+  },
+  notes: runId
 });
-
-const llmIdeate = <T extends object>(
-  cannedDir: string,
-  templateName: PromptTemplateName,
-  persona: Persona,
-  siteId: string,
-  liveDrafts: () => readonly T[]
-): { readonly modelUsed: string; readonly promptTemplateVersion: string; readonly suggestions: readonly (T & { readonly provenance: Provenance })[] } => {
-  const metadata = promptMetadata(templateName);
-  const siteCannedPath = resolve(cannedDir, `${metadata.promptHash}.${siteId}.json`);
-  const cannedPath = existsSync(siteCannedPath) ? siteCannedPath : resolve(cannedDir, `${metadata.promptHash}.json`);
-  const cannedOutput = existsSync(cannedPath)
-    ? readJson<CannedIdeationOutput<T>>(cannedPath)
-    : undefined;
-  if (cannedOutput !== undefined) {
-    assert(cannedOutput.prompt_template === templateName, "FIXTURE_PROMPT_MISMATCH", cannedPath);
-    assert(cannedOutput.prompt_hash === metadata.promptHash, "FIXTURE_PROMPT_MISMATCH", cannedPath);
-  }
-  const modelUsed = cannedOutput?.model_used ?? "local-deterministic";
-  const provenance: Provenance = {
-    model_used: modelUsed,
-    prompt_template_version: metadata.version,
-    persona_id: persona.persona_id,
-    persona_schema_version: persona._schema_version
-  };
-  const drafts = cannedOutput?.suggestions ?? liveDrafts();
-  return {
-    modelUsed,
-    promptTemplateVersion: metadata.version,
-    suggestions: drafts.map((draft) => ({ ...draft, provenance }))
-  };
-};
-
-const fullBundle = (
-  cannedDir: string,
-  config: Config,
-  site: LedgerSite,
-  persona: Persona,
-  pages: readonly SitePage[],
-  history: DripHistory,
-  authorityPool: AuthorityPool,
-  dilutorPool: DilutorPool,
-  bannedDomains: readonly string[],
-  siblingDomains: readonly string[],
-  now: string,
-  runId: string,
-  pageKind: PageKind,
-  draftGroup: string | null,
-  seenTitles: Set<string>,
-  seenSlugs: Set<string>
-): { readonly bundle: SuggestionBundle; readonly titlesDropped: number } => {
-  const firstPage = pages[0];
-  assert(firstPage !== undefined, "MISSING_INPUT", `${site.site_id} site pages empty`);
-  assert(pages.length >= 2, "MISSING_INPUT", `${site.site_id} needs at least two pages for internal linking`);
-  const refreshPages = pages.filter((page) =>
-    !history.refreshes.some((refresh) =>
-      refresh.page_id === page.page_id && isWithinDays(refresh.last_suggested_at, now, config.drip_cadence.refresh_cap_per_page_days)
-    )
-  );
-  const internalPair = pages.flatMap((source) =>
-    pages.filter((target) =>
-      target.page_id !== source.page_id &&
-      !history.internal_links.some((link) =>
-        link.source_page_id === source.page_id &&
-        link.target_page_id === target.page_id &&
-        isWithinDays(link.last_suggested_at, now, config.drip_cadence.internal_link_recency_window_days)
-      )
-    ).map((target) => ({ source, target }))
-  )[0];
-  const allowedAuthority = authorityPool.entries.filter((entry) =>
-    !bannedDomains.includes(entry.domain.toLowerCase()) && !siblingDomains.includes(entry.domain.toLowerCase())
-  );
-  assert(allowedAuthority.length > 0, "MISSING_INPUT", "approved authority pool has no usable external entries");
-  const dilutorCandidates = dilutorPool.candidates.slice(0, 3);
-  assert(dilutorCandidates.length === 3, "MISSING_INPUT", "approved dilutor pool needs at least three candidates");
-  const newArticlesRaw = llmIdeate<NewArticleDraft>(cannedDir, "new-article", persona, site.site_id, () =>
-    pages.slice(0, config.drip_cadence.new_article_count_per_quarter[0]).map((page, index) => {
-      if (pageKind === "article") {
-        assert(draftGroup !== null, "MISSING_INPUT", `${site.site_id}: no topic_hub group in sitemap`);
-      }
-      return {
-        idea_id: `${site.site_id}-new-${index + 1}`,
-        subject: page.subject,
-        title: `${page.title} seasonal guide`,
-        slug: `${page.slug}-seasonal-guide`,
-        page_kind: pageKind,
-        group: draftGroup,
-        topic_tags: page.topic_tags,
-        rationale: `Extends ${persona.business_name} coverage around ${page.title}.`
-      };
-    })
-  );
-  // D3-D4: drop new_article drafts whose folded title or exact slug is
-  // already taken (sibling sitemaps or an earlier draft this run; first
-  // wins).
-  let titlesDropped = 0;
-  const newArticleSuggestions = newArticlesRaw.suggestions.filter((suggestion) => {
-    const folded = suggestion.title.trim().toLowerCase();
-    if (seenTitles.has(folded) || seenSlugs.has(suggestion.slug)) {
-      titlesDropped += 1;
-      return false;
-    }
-    seenTitles.add(folded);
-    seenSlugs.add(suggestion.slug);
-    return true;
-  });
-  const refreshWithoutRewrite = llmIdeate<RefreshDraft>(cannedDir, "refresh-without-rewrite", persona, site.site_id, () =>
-    refreshPages.map((page, index) => ({
-      idea_id: `${site.site_id}-refresh-${index + 1}`,
-      page_id: page.page_id,
-      angle: `Add a current maintenance note to ${page.title}.`,
-      rationale: "Keeps the page useful without rewriting the core content."
-    }))
-  );
-  const internalLinks = llmIdeate<InternalLinkDraft>(cannedDir, "internal-linking", persona, site.site_id, () =>
-    internalPair === undefined ? [] : [
-      {
-        idea_id: `${site.site_id}-internal-1`,
-        source_page_id: internalPair.source.page_id,
-        target_page_id: internalPair.target.page_id,
-        anchor_text_options: [internalPair.target.title, `${internalPair.target.topic_tags[0]} tips`],
-        topical_authority_rationale: "Connects closely related pages within the same site."
-      }
-    ]
-  );
-  const outboundAuthorityLinks = llmIdeate<OutboundAuthorityDraft>(cannedDir, "outbound-authority-linking", persona, site.site_id, () => [
-    {
-      idea_id: `${site.site_id}-authority-1`,
-      source_page_id: firstPage.page_id,
-      target_url: allowedAuthority[0].url,
-      target_domain: allowedAuthority[0].domain,
-      anchor_text_options: [allowedAuthority[0].title],
-      authority_rationale: allowedAuthority[0].authority_rationale
-    }
-  ]);
-  const dilutorRefreshes = llmIdeate<DilutorRefreshDraft>(cannedDir, "dilutor-refresh", persona, site.site_id, () => [
-    {
-      idea_id: `${site.site_id}-dilutor-1`,
-      replace_url: history.dilutor_refreshes[0]?.replace_url ?? "https://old-dilutor.example/resource",
-      candidates: dilutorCandidates.map((candidate) => ({
-        url: candidate.url,
-        title: candidate.title,
-        verified: false
-      })),
-      rationale: "Refreshes an old neutral authority reference with curated replacements."
-    }
-  ]);
-  return {
-    bundle: {
-      _schema_version: "1.1.0",
-      network_id: config.network_id,
-      site_id: site.site_id,
-      run_id: runId,
-      generated_at: now,
-      output_mode: "full",
-      model_used: newArticlesRaw.modelUsed,
-      prompt_template_version: newArticlesRaw.promptTemplateVersion,
-      persona_id: persona.persona_id,
-      persona_schema_version: persona._schema_version,
-      new_articles: newArticleSuggestions,
-      refresh_without_rewrite: refreshWithoutRewrite.suggestions,
-      internal_links: internalLinks.suggestions,
-      outbound_authority_links: outboundAuthorityLinks.suggestions,
-      dilutor_refreshes: dilutorRefreshes.suggestions
-    },
-    titlesDropped
-  };
-};
-
-const validatePostSuggest = (bundle: SuggestionBundle, config: Config, bannedDomains: readonly string[], siblingDomains: readonly string[]): void => {
-  assertPageKindEnum(bundle);
-  assert(bundle.new_articles.length <= config.drip_cadence.new_article_count_per_quarter[1], "CAP_OVERFLOW", `${bundle.site_id}: new_articles`);
-  assert(bundle.internal_links.length <= config.drip_cadence.internal_link_count_per_quarter[1], "CAP_OVERFLOW", `${bundle.site_id}: internal_links`);
-  assert(bundle.outbound_authority_links.length <= config.drip_cadence.outbound_authority_count_per_quarter[1], "CAP_OVERFLOW", `${bundle.site_id}: outbound_authority_links`);
-  for (const suggestion of bundle.internal_links) {
-    assert(suggestion.source_page_id !== suggestion.target_page_id, "SELF_TARGET_INTERNAL_LINK", bundle.site_id);
-  }
-  for (const suggestion of bundle.outbound_authority_links) {
-    const domain = suggestion.target_domain.toLowerCase();
-    assert(!siblingDomains.includes(domain), "SATELLITE_SIBLING_TARGET", suggestion.target_url);
-    assert(!bannedDomains.includes(domain), "BANNED_DOMAIN_TARGET", suggestion.target_url);
-  }
-  for (const swap of bundle.dilutor_refreshes) {
-    const replaced = swap.replace_url;
-    for (const candidate of swap.candidates) {
-      assert(candidate.url !== replaced, "SELF_REPLACEMENT_DILUTOR", candidate.url);
-      assert(!bannedDomains.includes(domainOf(candidate.url)), "BANNED_DOMAIN_TARGET", candidate.url);
-    }
-  }
-};
 
 const main = async (): Promise<void> => {
   const args = parseArgs(process.argv.slice(2));
   const networkId = args.networkId;
   const controlRoot = networkControlRoot(networkId);
-  const cannedDir = resolve(controlRoot, "..", "canned-llm-output");
   const runId = randomUUID();
   const startedAt = runTimestamp();
-  const config = readRequiredJson<Config>(networkConfigPath(networkId), "network config");
+  const config = readRequiredJson<NetworkConfig>(networkConfigPath(networkId), "network config");
   assert(config.network_id === networkId, "NETWORK_ID_MISMATCH", `config network_id ${config.network_id} != --network-id ${networkId}`);
   const ledgerPath = networkLedgerPath(networkId);
   const ledger = readRequiredJson<Ledger>(ledgerPath, "ledger");
@@ -798,29 +421,37 @@ const main = async (): Promise<void> => {
   if (args.apply && !isCycleLedger) {
     throw new DripCadenceError("DRIP_APPLY_FROZEN_LEDGER", `ledger_version=${ledger._schema_version} --apply writes nothing on a frozen ledger`);
   }
+  const configHash = configHashOf(config);
   if (isCycleLedger) {
     const openCycle = openCycleId(ledger);
     if (openCycle !== null) {
       throw new DripCadenceError("UPDATE_CYCLE_OPEN", `cycle=${openCycle}`);
     }
-    const configHash = sha256(stableJsonForHash(config as never));
     assert(ledger.config_hash === configHash, "CONFIG_HASH_MISMATCH", `${ledgerPath}: recorded ${ledger.config_hash ?? "<missing>"} != config ${configHash}`);
   }
-  const authorityPool = readRequiredJson<AuthorityPool>(resolveRepoPathField(config.drip_cadence.approved_authority_pool_path), "approved authority pool");
-  const dilutorPool = readRequiredJson<DilutorPool>(resolveRepoPathField(config.drip_cadence.approved_dilutor_pool_path), "approved dilutor pool");
-  const bannedDomains = bannedOutboundDomains(config.drip_cadence.banned_outbound_domains);
-  const siblingDomains = ledgerSiblingDomains(ledger);
-  validatePreflight(config, ledger, authorityPool, dilutorPool, bannedDomains, siblingDomains);
+
+  // D2: the one recorded producer output, at the canonical network path.
+  const proposalPath = networkProposalPath(networkId);
+  const loaded = loadProposal(proposalPath);
+  const proposal = loaded.proposal;
+  assert(proposal.network_id === config.network_id, "NETWORK_ID_MISMATCH", `proposal network_id ${proposal.network_id} != config ${config.network_id}`);
+  assert(proposal.input_binding.config_hash === configHash, "PROPOSAL_BINDING_MISMATCH", `${proposalPath}: config_hash ${proposal.input_binding.config_hash} != ${configHash}`);
+  assert(proposal.input_binding.ledger_updated_at === ledger.updated_at, "PROPOSAL_BINDING_MISMATCH", `${proposalPath}: ledger_updated_at ${proposal.input_binding.ledger_updated_at} != ${ledger.updated_at}`);
+
+  const policy: DomainPolicy = {
+    banned: bannedOutboundDomains(config.drip_cadence.banned_outbound_domains),
+    siblings: ledgerSiblingDomains(ledger),
+    citations: new Map(readCitations(resolve(networkArtifactRoot(networkId), "00-network", "citations.json")).map((citation) => [citation.url, citation]))
+  };
   const logPath = resolve(controlRoot, "drip-cadence.log.jsonl");
   const latestPersonaHashes = readLatestPersonaHashes(logPath);
 
-  // D3 seeds folded titles and exact slugs from every readable sitemap in
-  // ledger order. Processed (non-skipped, eligible) sites require the
-  // sitemap (D2); skipped and ineligible sites contribute opportunistically,
-  // and a corrupt file contributes nothing.
+  // Titles and exact slugs seed from every readable sitemap in ledger order.
+  // Processed sites require their sitemap; skipped sites contribute
+  // opportunistically and a corrupt file contributes nothing.
   const seenTitles = new Set<string>();
   const seenSlugs = new Set<string>();
-  const prepared: { readonly site: LedgerSite; readonly siteRoot: string; readonly classification: "full" | "typed_empty"; readonly persona: Persona; readonly sitemap: Sitemap }[] = [];
+  const prepared: PreparedSite[] = [];
   const skipped: { readonly site_id: string; readonly reason: string }[] = [];
   const personaHashes: { readonly site_id: string; readonly persona_content_hash: string; readonly persona_schema_version: string }[] = [];
   const triggerReasons = new Set<TriggerReason>();
@@ -843,160 +474,146 @@ const main = async (): Promise<void> => {
     assert(existsSync(personaPath), "MISSING_INPUT", personaPath);
     const personaRaw = readFileSync(personaPath, "utf8");
     const persona = JSON.parse(personaRaw) as Persona;
-    const personaContentHash = sha256(personaRaw);
-    personaHashes.push({ site_id: site.site_id, persona_content_hash: personaContentHash, persona_schema_version: persona._schema_version });
-    const eligibility = classification === "full"
-      ? resolveFullRunEligibility(site, personaContentHash, latestPersonaHashes, args, startedAt, config.drip_cadence.quarter_length_days)
-      : { shouldRun: true, triggerReason: args.force ? "force_flag" as const : "manual_invocation" as const, skipReason: "" };
-    if (!eligibility.shouldRun) {
-      skipped.push({ site_id: site.site_id, reason: eligibility.skipReason });
-      continue;
-    }
+    personaHashes.push({ site_id: site.site_id, persona_content_hash: sha256(personaRaw), persona_schema_version: persona._schema_version });
     assert(existsSync(sitemapPath), "MISSING_INPUT", sitemapPath);
     const sitemap = opportunisticSitemap ?? readJson<Sitemap>(sitemapPath);
     if (classification === "full") {
       await assertPublishedPages(networkId, site.site_id, siteRoot, sitemap);
     }
-    triggerReasons.add(eligibility.triggerReason);
+    triggerReasons.add(
+      classification === "full"
+        ? triggerReasonFor(site, sha256(personaRaw), latestPersonaHashes, args.force, startedAt, config.drip_cadence.quarter_length_days)
+        : (args.force ? "force_flag" : "manual_invocation")
+    );
     prepared.push({ site, siteRoot, classification, persona, sitemap });
   }
 
-  const bundlePathFor = (siteRoot: string): string => resolve(siteRoot, "09-maintenance", "drip-suggestions.json");
-  const processed: {
-    readonly site: LedgerSite;
-    readonly siteRoot: string;
-    readonly bundle: SuggestionBundle;
-    readonly text: string;
-    readonly pages: readonly SitePage[];
-  }[] = [];
-  const deferBundleWrites = isCycleLedger && args.apply;
-  let titlesDroppedDuplicate = 0;
-  for (const { site, siteRoot, classification, persona, sitemap } of prepared) {
-    let bundle: SuggestionBundle;
-    let pages: readonly SitePage[] = [];
+  // D5 site set: the proposal covers exactly the engine-processed sites.
+  const proposalSites = new Map(proposal.sites.map((site) => [site.site_id, site]));
+  const runs: SiteRun[] = prepared.map((preparedSite) => {
+    const entry = proposalSites.get(preparedSite.site.site_id);
+    assert(entry !== undefined, "PROPOSAL_SITE_MISMATCH", `${preparedSite.site.site_id}: missing from proposal`);
+    return { ...preparedSite, entry };
+  });
+  const processedIds = new Set(runs.map((run) => run.site.site_id));
+  for (const siteId of proposalSites.keys()) {
+    assert(processedIds.has(siteId), "PROPOSAL_SITE_MISMATCH", `${siteId}: not an engine-processed site`);
+  }
+
+  const consumed = new Map<string, string>();
+  const cycleMembers: { readonly run: SiteRun; readonly pagesById: ReadonlyMap<string, SitePage> }[] = [];
+  const handedOffHistory: DripHistoryItem[] = [];
+  const cadence = config.drip_cadence;
+  for (const run of runs) {
+    const { site, entry, persona, classification } = run;
+    assert(entry.output_mode === classification, "PROPOSAL_SITE_MISMATCH", `${site.site_id}: output_mode ${entry.output_mode} != ${classification}`);
+    assert(entry.persona_id === persona.persona_id, "PROPOSAL_PERSONA_MISMATCH", `${site.site_id}: persona_id ${entry.persona_id} != ${persona.persona_id}`);
+    assert(entry.persona_schema_version === persona._schema_version, "PROPOSAL_PERSONA_MISMATCH", `${site.site_id}: persona_schema_version ${entry.persona_schema_version} != ${persona._schema_version}`);
     if (classification === "typed_empty") {
-      bundle = emptyBundle(config, site, persona, startedAt, `${site.current_state}/${site.drip_state}`, runId);
-    } else {
-      const domain = site.domain;
-      assert(domain !== null && typeof domain.name === "string" && domain.name.length > 0, "MISSING_INPUT", ledgerPath);
-      pages = sitePages(siteRoot, domain.name, sitemap);
-      const pageKind: PageKind = site.site_type === "partner_business" ? "blog_post" : "article";
-      // D2: article drafts take the first topic_hub group in sitemap order;
-      // blog_post drafts carry no group. Canned output supplies its own.
-      const draftGroup = pageKind === "article"
-        ? sitemap.pages.find((page) => page.page_kind === "topic_hub" && typeof page.group === "string" && page.group.length > 0)?.group ?? null
-        : null;
-      const drafted = fullBundle(cannedDir, config, site, persona, pages, loadDripHistory(siteRoot), authorityPool, dilutorPool, bannedDomains, siblingDomains, startedAt, runId, pageKind, draftGroup, seenTitles, seenSlugs);
-      titlesDroppedDuplicate += drafted.titlesDropped;
-      bundle = drafted.bundle;
+      assert(ideaCount(entry) === 0, "PROPOSAL_SITE_MISMATCH", `${site.site_id}: typed_empty carries ideas`);
+      continue;
     }
-    validatePostSuggest(bundle, config, bannedDomains, siblingDomains);
-    const text = `${JSON.stringify(bundle, null, 2)}
-`;
-    processed.push({ site, siteRoot, bundle, text, pages });
-    if (!args.dryRun && !deferBundleWrites) {
-      writeTextAtomic(bundlePathFor(siteRoot), text);
+    const domain = site.domain;
+    assert(domain !== null && domain.name.length > 0, "MISSING_INPUT", ledgerPath);
+    const pagesById = new Map(sitePages(run.siteRoot, domain.name, run.sitemap).map((page) => [page.page_id, page]));
+    validateSiteEntry(entry, pagesById, recencyForSite(ledger, site.site_id), cadence, config.dilutor_count_range, policy, startedAt, seenTitles, seenSlugs, consumed);
+    if (site.current_state === "live" && ideaCount(entry) > 0) {
+      cycleMembers.push({ run, pagesById });
+    }
+    if (site.current_state === "handed_off") {
+      handedOffHistory.push(dripHistoryItem(entry, proposalPath, startedAt, runId));
     }
   }
 
-  // D9: baseline agreement on --apply and --dry-run, cycle members only
-  // (live, full-output, at least one idea). Handed-off sites are excluded.
-  const liveFull = processed.filter((entry) => entry.bundle.output_mode === "full" && entry.site.current_state === "live");
-  const ideaCount = (bundle: SuggestionBundle): number =>
-    bundle.new_articles.length + bundle.refresh_without_rewrite.length + bundle.internal_links.length + bundle.outbound_authority_links.length + bundle.dilutor_refreshes.length;
-  const cycleMembers = liveFull.filter((entry) => ideaCount(entry.bundle) > 0);
+  // D9: baseline agreement on --apply and --dry-run, cycle members only.
   const baselines = new Map<string, { readonly revision: string; readonly distTreeHash: string }>();
   if (isCycleLedger && (args.apply || args.dryRun)) {
-    for (const entry of cycleMembers) {
-      baselines.set(entry.site.site_id, await baselineFor(config.network_id, entry.site.site_id, entry.siteRoot, ledger));
+    for (const { run } of cycleMembers) {
+      baselines.set(run.site.site_id, await baselineFor(config.network_id, run.site.site_id, run.siteRoot, ledger));
     }
   }
 
+  const liveFull = runs.filter((run) => run.classification === "full" && run.site.current_state === "live");
   const trigger = resolveRunTrigger(triggerReasons);
-  const proposedLedgerPatch = liveFull.map((entry) => ({
-    site_id: entry.bundle.site_id,
+  const proposedLedgerPatch = liveFull.map((run) => ({
+    site_id: run.site.site_id,
     drip_state: "active" as const,
     drip_last_run_ts: startedAt
   }));
-  const runModelUsed = processed.find((entry) => entry.bundle.output_mode === "full")?.bundle.model_used ?? "not_applicable";
   let finishedAt = new Date().toISOString();
   if (finishedAt === startedAt && proposedLedgerPatch.length > 0) {
     waitMs(1);
     finishedAt = new Date().toISOString();
   }
   // D10/D22: cycle_id equals run_id; null exactly when this run did not commit.
-  const cycleId = !args.dryRun && deferBundleWrites && cycleMembers.length > 0 ? runId : null;
+  const commits = isCycleLedger && args.apply && !args.dryRun && cycleMembers.length > 0;
+  const cycleId = commits ? runId : null;
   const logEntry = {
     _schema_version: "1.0.0",
     run_id: runId,
     cycle_id: cycleId,
-    titles_dropped_duplicate: titlesDroppedDuplicate,
+    titles_dropped_duplicate: 0,
     started_at: startedAt,
     finished_at: finishedAt,
     runtime_ms: Date.parse(finishedAt) - Date.parse(startedAt),
     network_id: config.network_id,
     trigger_reason: trigger,
-    model_used: runModelUsed,
-    prompt_template_version: promptTemplateVersions(),
+    proposal_sha256: loaded.sha256,
+    producer: proposal.producer,
+    citation_sources: Object.fromEntries([...consumed.entries()].sort(([left], [right]) => left.localeCompare(right))),
     persona_hashes: personaHashes,
-    last_curated_at: {
-      approved_authority_pool: authorityPool.last_curated_at,
-      approved_dilutor_pool: dilutorPool.last_curated_at
-    },
-    sites_processed: processed.map((entry) => entry.bundle.site_id),
+    sites_processed: runs.map((run) => run.site.site_id),
     sites_skipped: skipped,
     suggestions_emitted_per_class: {
-      new_articles: processed.reduce((total, entry) => total + entry.bundle.new_articles.length, 0),
-      refresh_without_rewrite: processed.reduce((total, entry) => total + entry.bundle.refresh_without_rewrite.length, 0),
-      internal_links: processed.reduce((total, entry) => total + entry.bundle.internal_links.length, 0),
-      outbound_authority_links: processed.reduce((total, entry) => total + entry.bundle.outbound_authority_links.length, 0),
-      dilutor_refreshes: processed.reduce((total, entry) => total + entry.bundle.dilutor_refreshes.length, 0)
+      new_articles: runs.reduce((total, run) => total + run.entry.new_articles.length, 0),
+      refresh_without_rewrite: runs.reduce((total, run) => total + run.entry.refresh_without_rewrite.length, 0),
+      internal_links: runs.reduce((total, run) => total + run.entry.internal_links.length, 0),
+      outbound_authority_links: runs.reduce((total, run) => total + run.entry.outbound_authority_links.length, 0),
+      dilutor_refreshes: runs.reduce((total, run) => total + run.entry.dilutor_refreshes.length, 0)
     },
     proposed_ledger_patch: proposedLedgerPatch
   };
 
   if (args.dryRun) {
-    console.log(JSON.stringify({ bundles: processed.map((entry) => entry.bundle), log_entry: logEntry }, null, 2));
+    console.log(JSON.stringify({ sites: runs.map((run) => run.entry), log_entry: logEntry }, null, 2));
     return;
   }
 
-  if (deferBundleWrites && cycleMembers.length > 0) {
-    // D10-D11: hash the exact bundle bytes, commit cycle plus drip patch under
-    // the ledger lock (in-lock UPDATE_CYCLE_OPEN recheck), then write bundles,
-    // then append the log. Any refusal leaves all bytes unchanged.
+  if (commits) {
+    // D6: one ledger update opens the cycle, stamps the live sites and appends
+    // the handed-off history; any refusal above leaves every byte unchanged.
     const cycle: UpdateCycle = {
       cycle_id: runId,
       opened_at: startedAt,
       gate_intent: null,
-      sites: cycleMembers.map((entry) => {
-        const baseline = baselines.get(entry.site.site_id);
-        assert(baseline !== undefined, "UPDATE_BASELINE_MISSING", entry.site.site_id);
+      sites: cycleMembers.map(({ run, pagesById }) => {
+        const baseline = baselines.get(run.site.site_id);
+        assert(baseline !== undefined, "UPDATE_BASELINE_MISSING", run.site.site_id);
         return {
-          site_id: entry.site.site_id,
-          suggestions_sha256: sha256(entry.text),
+          site_id: run.site.site_id,
+          suggestions_sha256: sha256(stableJsonForHash(run.entry as never)),
           baseline_revision: baseline.revision,
           baseline_dist_tree_hash: baseline.distTreeHash,
-          ideas: cycleIdeas(entry.bundle, entry.pages),
+          ideas: cycleIdeas(run.entry, pagesById),
           state: "open" as const
         };
       })
     };
-    const patch: DripPatchEntry[] = liveFull.map((entry) => ({ site_id: entry.site.site_id, drip_last_run_ts: startedAt }));
-    await updateNetworkLedger(ledgerPath, (current) => applyCadenceCommit(current, cycle, patch));
-    for (const entry of processed) {
-      writeTextAtomic(bundlePathFor(entry.siteRoot), entry.text);
-    }
-    appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
-  } else {
-    if (deferBundleWrites) {
-      for (const entry of processed) {
-        writeTextAtomic(bundlePathFor(entry.siteRoot), entry.text);
-      }
-    }
-    appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
+    const patch: DripPatchEntry[] = liveFull.map((run) => ({ site_id: run.site.site_id, drip_last_run_ts: startedAt }));
+    await updateNetworkLedger(ledgerPath, (current) => applyCadenceCommit(current, cycle, patch, handedOffHistory));
+  } else if (isCycleLedger && args.apply && handedOffHistory.length > 0) {
+    await updateNetworkLedger(ledgerPath, (current) => {
+      assert(current.updated_at === proposal.input_binding.ledger_updated_at, "PROPOSAL_BINDING_MISMATCH", `${proposalPath}: ledger changed before commit`);
+      return {
+        ...current,
+        updated_at: startedAt,
+        drip_history: [...((current.drip_history as readonly DripHistoryItem[] | null) ?? []), ...handedOffHistory]
+      };
+    });
   }
+  appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
 
-  console.log(`network_id=${config.network_id} trigger_reason=${trigger} sites_processed=${processed.length} sites_skipped=${skipped.length} ledger_patches=${proposedLedgerPatch.length} cycle_id=${cycleId ?? "null"}`);
+  console.log(`network_id=${config.network_id} trigger_reason=${trigger} sites_processed=${runs.length} sites_skipped=${skipped.length} ledger_patches=${proposedLedgerPatch.length} cycle_id=${cycleId ?? "null"}`);
 };
 
 await main();
