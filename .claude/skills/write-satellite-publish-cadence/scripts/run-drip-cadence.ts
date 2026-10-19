@@ -439,7 +439,7 @@ const main = async (): Promise<void> => {
   assert(proposal.input_binding.ledger_updated_at === ledger.updated_at, "PROPOSAL_BINDING_MISMATCH", `${proposalPath}: ledger_updated_at ${proposal.input_binding.ledger_updated_at} != ${ledger.updated_at}`);
 
   const policy: DomainPolicy = {
-    banned: bannedOutboundDomains(config.drip_cadence.banned_outbound_domains),
+    banned: bannedOutboundDomains(config.drip_cadence),
     siblings: ledgerSiblingDomains(ledger),
     citations: new Map(readCitations(resolve(networkArtifactRoot(networkId), "00-network", "citations.json")).map((citation) => [citation.url, citation]))
   };
