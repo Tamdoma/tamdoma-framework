@@ -6,6 +6,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
 import { networkConfigPath, networkDeployReadinessPath, networkLedgerPath } from '../lib/network-paths';
+import { normalizeOrigin } from '../lib/origin';
 import { canTransitionSiteState, type SiteState } from '../lib/site-state';
 
 export interface PhaseLogEntry {
@@ -123,6 +124,7 @@ export interface SatelliteNetworkConfig {
     target_city: string;
     region?: string;
     domain: SiteDomainConfig;
+    client_target_url?: string;
   }>;
   per_site_overrides: Array<{
     site_id: string;
@@ -274,6 +276,21 @@ export function satelliteConfigSchemaDefault(field: string): { value: unknown; s
 
 export type PlanConfig = SatelliteNetworkConfig;
 
+// sites[].client_target_url must share an origin with client.primary_site
+// (site-client-target D1/D2). The schema cannot express the cross-field rule,
+// so both shared readers run this check after ajv validation; readers never
+// materialize the field.
+function assertClientTargetOrigins(config: { client: { primary_site?: unknown }; sites?: unknown }, configPath: string): void {
+  const primary = config.client.primary_site as string;
+  const sites = (config.sites ?? []) as Array<{ site_id: string; client_target_url?: unknown }>;
+  for (const site of sites) {
+    if (typeof site.client_target_url !== 'string') continue;
+    if (normalizeOrigin(site.client_target_url) !== normalizeOrigin(primary)) {
+      throw new Error('HALT: SATELLITE_CONFIG_INVALID: ' + configPath + ': site ' + site.site_id + ': client_target_url "' + site.client_target_url + '" shares no origin with client.primary_site "' + primary + '"');
+    }
+  }
+}
+
 export function assertValidSatelliteConfig(config: unknown, configPath: string): asserts config is PlanConfig {
   const validate = satelliteConfigValidator();
   if (!validate(config)) {
@@ -282,6 +299,7 @@ export function assertValidSatelliteConfig(config: unknown, configPath: string):
     const message = firstError?.message ?? 'unknown schema violation';
     throw new Error('HALT: SATELLITE_CONFIG_INVALID: ' + configPath + ': ' + failingPath + ': ' + message);
   }
+  assertClientTargetOrigins(config as { client: { primary_site?: unknown }; sites?: unknown }, configPath);
 }
 
 export async function readSatelliteConfig(networkId: string): Promise<SatelliteNetworkConfig> {
@@ -297,6 +315,7 @@ export async function readSatelliteConfig(networkId: string): Promise<SatelliteN
       'HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: ' + configPath + ': _schema_version=' + stamped + ': first failing path ' + failingPath + ': ' + message
     );
   }
+  assertClientTargetOrigins(parsed as unknown as { client: { primary_site?: unknown }; sites?: unknown }, configPath);
   return parsed;
 }
 
