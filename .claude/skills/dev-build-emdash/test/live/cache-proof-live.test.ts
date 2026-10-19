@@ -3,6 +3,7 @@ import {
   assembleReport,
   classifyStatus,
   computeVerdicts,
+  P1_EDITS,
   proveCriteria,
   type Measurement,
   type P1Row,
@@ -86,6 +87,20 @@ describe("computeVerdicts", () => {
 });
 
 describe("proveCriteria", () => {
+  test("run-2 scheduled age reset and unmeasured create ages cannot pass the unaffected criterion", () => {
+    const rows: P1Row[] = P1_EDITS.map((edit) => row({
+      edit,
+      unaffected_age_rising: edit === "scheduled" ? false : edit === "create" || edit === "publish" ? null : true,
+    }));
+    const criteria: import("./cache-proof-report").Criteria = proveCriteria({
+      p1: rows, p2: [], measurements: [], verdicts: {},
+    });
+    expect(criteria.c1.status).toBe("fail");
+    expect(criteria.c1.unaffected_failures).toEqual([
+      "create:/cache-control", "publish:/cache-control", "scheduled:/cache-control",
+    ]);
+  });
+
   const goodMeasurements: Measurement[] = [
     { family: "about", phase: "cold", status: "MISS" },
     { family: "about", phase: "warm", status: "HIT" },
