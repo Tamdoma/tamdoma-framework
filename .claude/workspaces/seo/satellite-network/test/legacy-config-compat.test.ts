@@ -158,6 +158,11 @@ test('ban resolver reads the legacy path file, accepts empty policies and ignore
   expect(bannedOutboundDomains(inlineEmpty as never)).toEqual([]);
 });
 
+test('ban resolver resolves the frozen inline 0.6.0 config policy', () => {
+  const drip = (inlineConfig as { drip_cadence: Record<string, unknown> }).drip_cadence;
+  expect(bannedOutboundDomains(drip as never)).toEqual(['banned.example']);
+});
+
 test('ban resolver refuses a missing or malformed legacy file naming the path', () => {
   const missing = { ...legacyConfig.drip_cadence, banned_outbound_domains_path: 'no-such-domains.json' };
   const missingMessage = captureError(() => bannedOutboundDomains(missing as never));
