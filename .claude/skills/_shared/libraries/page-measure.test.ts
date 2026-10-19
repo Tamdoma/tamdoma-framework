@@ -531,21 +531,23 @@ test("open_tab retries only a returned retryable envelope over a session", async
     const envelope = JSON.stringify({ name: "BrowserCoreError", code: "cdp_timeout", retryable: true, message: "Timeout: Runtime.evaluate", context: { method: "Runtime.evaluate", timeoutMs: 15000 } });
     const t0 = Date.now();
     await withStubEnv(root, {
-      "eval blank": { status: 1, stdout: "", stderr: "" },
+      "navigate T9 http://x/": { status: 1, stdout: "", stderr: "" },
       "open_tab about:blank": { status: 1, stderr: "Error: Timeout: Runtime.evaluate\n" + envelope + "\n" },
     }, async () => {
       // A returned empty failure over a session is not retryable: the request
       // was answered, so the op ran and failed. The empty-output heuristic
       // (engine died silently, op never ran) only applies to one-shot spawns.
-      await expect(pageMeasure.bcOk(runtimeDir, ["eval", "blank"]))
-        .rejects.toThrow(/blepsis eval failed/);
+      // navigate sits in today's retry set, so a mistaken fallback to that
+      // heuristic would replay it.
+      await expect(pageMeasure.bcOk(runtimeDir, ["navigate", "T9", "http://x/"]))
+        .rejects.toThrow(/blepsis navigate failed/);
       // A returned retryable envelope still gets today's two retries and
       // two-second waits on a session op.
       await expect(pageMeasure.bcOk(runtimeDir, ["open_tab", "about:blank"]))
         .rejects.toThrow(/blepsis open_tab failed/);
     });
     const requests = requestLog(runtimeDir);
-    expect(requests.filter((l) => l.includes("eval blank")).length).toBe(1);
+    expect(requests.filter((l) => l.includes("navigate")).length).toBe(1);
     expect(requests.filter((l) => l.includes("open_tab")).length).toBe(3);
     expect(Date.now() - t0).toBeGreaterThanOrEqual(3000);
     expect(pidsIn(requests).size).toBe(1);
