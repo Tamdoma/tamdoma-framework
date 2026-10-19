@@ -1100,7 +1100,7 @@ function runInit(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: stri
     ...(entry.account_id_env === '' ? {} : { account_id_env: entry.account_id_env, api_token_env: entry.api_token_env })
   }));
   const preload = path.join(consumer.root, '.claude/skills/arch-plan-satellite-network/test/init-preload.ts');
-  runBun(['--preload', preload, INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init', { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'replay/consumer' });
+  runBun(['--preload', preload, INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init', { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'https://replay.local/replay/consumer' });
 }
 
 function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: string): void {
