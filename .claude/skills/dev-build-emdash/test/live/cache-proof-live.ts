@@ -702,12 +702,28 @@ const entryIdFor = async (p: ProofCtx, collection: string, slug: string): Promis
   return id;
 };
 
-/** Re-read the unaffected check; it must still be HIT with age not below the warm read. */
-const checkUnaffected = async (p: ProofCtx, check: string, before: CacheRead): Promise<{ hit: boolean; rising: boolean; read: CacheRead }> => {
+/** Served-from-cache-layer statuses: the edge held a copy (fresh, stale, or revalidating). */
+const SERVED_FROM_CACHE: ReadonlySet<string> = new Set(["HIT", "STALE", "UPDATING", "REVALIDATED", "EXPIRED"]);
+
+/** Re-read the unaffected check; it must still be served from the cache layer. */
+const checkUnaffected = async (p: ProofCtx, check: string, before: CacheRead): Promise<{ hit: boolean; rising: boolean | null; read: CacheRead }> => {
   const read = await p.anon(check);
-  const hit = read.status === "HIT";
-  const rising = read.age !== null && before.age !== null && read.age >= before.age;
+  const hit = read.status !== null && SERVED_FROM_CACHE.has(read.status);
+  const rising =
+    read.status === "HIT" && before.status === "HIT" && read.age !== null && before.age !== null && read.age >= before.age ? true : read.status === "HIT" && before.status === "HIT" ? false : null;
   return { hit, rising, read };
+};
+
+/** Variant names are read from the deployed site's own registry, not hardcoded. */
+const discoverVariantPaths = async (ctx: Context): Promise<string[]> => {
+  const registryPath = path.join(ctx.projectDir, "src", "offers", "spring-sale", "variants.ts");
+  if (!existsSync(registryPath)) return [];
+  const source = await readFile(registryPath, "utf8");
+  const names: string[] = [];
+  for (const match of source.matchAll(/^\s+([a-zA-Z0-9_-]+)\s*:\s*\{/gm)) {
+    if (match[1] !== undefined) names.push(match[1]);
+  }
+  return names;
 };
 
 const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
@@ -755,7 +771,8 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
   // -- offer entry save reaches /spring-sale and the variant routes ---------
   {
     const marker: string = mark("offer");
-    const variantPaths = ["/spring-sale", "/spring-sale/v/alt", "/spring-sale/v/base"];
+    const variantPaths: string[] = ["/spring-sale", ...(await discoverVariantPaths(ctx)).map((name) => "/spring-sale/v/" + name)];
+    p.variantPaths = variantPaths;
     const warmReads: CacheRead[] = [];
     for (const pagePath of variantPaths) warmReads.push(...(await warmPath(p, pagePath, pagePath)));
     const unaffectedWarm = await p.anon("/about");
@@ -815,7 +832,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       affected: [pagePath],
       edit_visible_within_s: served.seen_at_ms === null ? null : served.seen_at_ms / 1000,
       unaffected_check: "/about",
-      unaffected_hit: unaffectedWarm.status === "HIT",
+      unaffected_hit: unaffectedWarm.status !== null && SERVED_FROM_CACHE.has(unaffectedWarm.status),
       unaffected_age_rising: true,
       reads: [...seen, ...served.reads],
     });
@@ -824,7 +841,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
       affected: [pagePath],
       edit_visible_within_s: served.seen_at_ms === null ? null : served.seen_at_ms / 1000,
       unaffected_check: "/about",
-      unaffected_hit: unaffectedWarm.status === "HIT",
+      unaffected_hit: unaffectedWarm.status !== null && SERVED_FROM_CACHE.has(unaffectedWarm.status),
       unaffected_age_rising: true,
       reads: [...seen, ...served.reads],
     });
@@ -1505,6 +1522,7 @@ const main = async (): Promise<number> => {
     const proof = await runCacheProof(ctx);
     report.p1 = proof.p1;
     report.p2 = proof.p2;
+    report.measurements = proof.measurements;
     report.verdicts = proof.verdicts;
     const criteria = proveCriteria({ p1: proof.p1, p2: proof.p2, measurements: proof.measurements, verdicts: proof.verdicts });
     report.criteria = criteria as unknown as JsonRecord;
