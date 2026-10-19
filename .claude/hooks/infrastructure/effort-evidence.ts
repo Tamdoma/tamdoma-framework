@@ -295,11 +295,7 @@ function toolResultToolUseId(entry: TranscriptEntry): string | null {
 // correlated to a prior tool_use block named SubagentHandback. The result's
 // own message is only the host acknowledgement.
 function isHandbackResult(entry: TranscriptEntry, entries: TranscriptEntry[], index: number): boolean {
-  if (entry.type !== 'user') return false;
-  const result = entry.toolUseResult;
-  const succeeded = typeof result === 'object' && result !== null && !Array.isArray(result)
-    && (result as Record<string, unknown>).success === true;
-  if (!succeeded || entry.toolEndsTurn !== true) return false;
+  if (!isSuccessfulHandbackResult(entry)) return false;
   const toolUseId = toolResultToolUseId(entry);
   if (toolUseId === null) return false;
   for (let i = index - 1; i >= 0; i -= 1) {
@@ -312,6 +308,14 @@ function isHandbackResult(entry: TranscriptEntry, entries: TranscriptEntry[], in
     }
   }
   return false;
+}
+
+function isSuccessfulHandbackResult(entry: TranscriptEntry): boolean {
+  if (entry.type !== 'user') return false;
+  const result = entry.toolUseResult;
+  const succeeded = typeof result === 'object' && result !== null && !Array.isArray(result)
+    && (result as Record<string, unknown>).success === true;
+  return succeeded && entry.toolEndsTurn === true && toolResultToolUseId(entry) !== null;
 }
 
 // Arrival proof for a forked run: the last attributed entry (user or
@@ -336,50 +340,148 @@ function lastEntryClosesRun(
     && assistantText(last.entry) === lastAssistantMessage;
 }
 
+// The task id a background launch's tool result records, from the host's
+// `Command running in background with ID: <id>` line (p10 line 17 shape).
+function launchResultTaskId(entries: TranscriptEntry[], launchToolUseId: string): string | null {
+  for (const entry of entries) {
+    if (entry.type !== 'user') continue;
+    for (const block of contentBlocks(entry)) {
+      if (block.type !== 'tool_result' || block.tool_use_id !== launchToolUseId) continue;
+      const content = block.content;
+      const text = typeof content === 'string'
+        ? content
+        : Array.isArray(content)
+          ? content.map((part) => (typeof part === 'object' && part !== null && (part as { text?: unknown }).text !== undefined ? String((part as { text?: unknown }).text) : '')).join('')
+          : '';
+      const match = /Command running in background with ID:\s*([A-Za-z0-9_-]+)/.exec(text);
+      if (match !== null) return match[1];
+    }
+  }
+  return null;
+}
+
+// One tag inside a host <task-notification> text, or null when absent.
+function noticeTag(content: string, tag: string): string | null {
+  const match = new RegExp('<' + tag + '>([^<]+)</' + tag + '>').exec(content);
+  return match === null ? null : match[1].trim();
+}
+
+interface LegacyLaunch {
+  label: string;
+  index: number;
+  toolUseId: string | null;
+  taskId: string | null;
+}
+
+interface TaskNotice {
+  index: number;
+  toolUseId: string | null;
+  taskId: string | null;
+  status: string | null;
+}
+
 // One scan of a worker's attributed transcript entries for the legacy
 // terminal evidence a pre-ledger replay needs: every async Agent launch and
-// background Bash launch it recorded (reported by name), plus the first
+// every background Bash launch it recorded (reported by name), plus the first
 // successful SubagentHandback message. A transcript ending on the handback
-// result with no launches is terminal evidence for a pre-ledger record.
+// result with no launches is terminal evidence for a pre-ledger record. A
+// background Bash launch is closed only by its host notice (terminal-signals
+// Q1): an attributed user entry with isMeta, origin task-notification /
+// session-task, <tool-use-id> equal to the launch's tool_use id, <task-id>
+// equal to the id the launch result recorded when it recorded one,
+// <status>completed</status>, placed after the launch and before the final
+// SubagentHandback call. Agent launches never close.
 export function inspectWorkerTranscript(
   transcriptPath: string,
   agentId: string,
   sessionId: string,
 ): { launches: string[]; handbackMessage: string | null } {
   const entries = readTranscriptEntries(transcriptPath) ?? [];
-  const launches: string[] = [];
-  let handbackMessage: string | null = null;
-  for (const entry of entries) {
+  const launches: LegacyLaunch[] = [];
+  const notices: TaskNotice[] = [];
+  let finalCallIndex = -1;
+  let finalCallId: string | null = null;
+  let finalCallMessage: string | null = null;
+  const attributed: Array<{ entry: TranscriptEntry; index: number }> = [];
+
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
     if (entry.agentId !== agentId || entry.sessionId !== sessionId) continue;
+    attributed.push({ entry, index: i });
+    if (entry.type === 'user' && entry.isMeta === true
+      && (entry as { origin?: unknown }).origin !== null && typeof (entry as { origin?: unknown }).origin === 'object') {
+      const origin = (entry as { origin: { kind?: unknown; producer?: unknown } }).origin;
+      const content = entry.message !== null && typeof entry.message === 'object'
+        ? (entry.message as { content?: unknown }).content : undefined;
+      if (origin.kind === 'task-notification' && origin.producer === 'session-task' && typeof content === 'string'
+        && content.includes('<task-notification>')) {
+        notices.push({
+          index: i,
+          toolUseId: noticeTag(content, 'tool-use-id'),
+          taskId: noticeTag(content, 'task-id'),
+          status: noticeTag(content, 'status'),
+        });
+      }
+    }
     for (const block of contentBlocks(entry)) {
       if (block.type !== 'tool_use') continue;
       const input = block.input;
       const background = input !== null && typeof input === 'object' && !Array.isArray(input)
         && Boolean((input as Record<string, unknown>).run_in_background);
+      const id = typeof block.id === 'string' ? block.id : null;
       if (block.name === 'Agent' && background) {
-        launches.push(`Agent child ${typeof block.id === 'string' ? block.id : 'unknown'}`);
+        launches.push({ label: `Agent child ${id ?? 'unknown'}`, index: i, toolUseId: id, taskId: null });
       }
       if (block.name === 'Bash' && background) {
-        const taskId = typeof (input as Record<string, unknown>).taskId === 'string'
+        const name = typeof (input as Record<string, unknown>).taskId === 'string'
           ? (input as Record<string, unknown>).taskId
-          : typeof block.id === 'string' ? block.id : 'unknown';
-        launches.push(`Bash background task ${taskId}`);
+          : id ?? 'unknown';
+        launches.push({ label: `Bash background task ${name}`, index: i, toolUseId: id, taskId: null });
       }
       if (block.name === 'SubagentHandback' && typeof block.id === 'string') {
-        for (const result of entries) {
-          if (result.agentId !== agentId || result.sessionId !== sessionId) continue;
-          if (result.type !== 'user' || toolResultToolUseId(result) !== block.id) continue;
-          const succeeded = typeof result.toolUseResult === 'object' && result.toolUseResult !== null && !Array.isArray(result.toolUseResult)
-            && (result.toolUseResult as Record<string, unknown>).success === true;
-          if (succeeded && result.toolEndsTurn === true && handbackMessage === null) {
-            const message = (input as Record<string, unknown>)?.message;
-            handbackMessage = typeof message === 'string' ? message : '';
-          }
-        }
+        finalCallIndex = i;
+        finalCallId = block.id;
+        const message = (input as Record<string, unknown>)?.message;
+        finalCallMessage = typeof message === 'string' ? message : '';
       }
     }
   }
-  return { launches, handbackMessage };
+
+  // The task id each Bash launch's tool result recorded, read once per launch.
+  const attributedEntries = attributed.map(({ entry }) => entry);
+  for (const launch of launches) {
+    if (launch.toolUseId !== null && launch.label.startsWith('Bash background task')) {
+      launch.taskId = launchResultTaskId(attributedEntries, launch.toolUseId);
+    }
+  }
+
+  // A notice closes a Bash launch only when it arrives after the launch and
+  // before the final handback call, names the launch, and reports completed.
+  const closedIds = new Set<string>();
+  for (const launch of launches) {
+    if (!launch.label.startsWith('Bash background task') || launch.toolUseId === null || finalCallIndex < 0) continue;
+    const closed = notices.some((notice) =>
+      notice.index > launch.index
+      && notice.index < finalCallIndex
+      && notice.toolUseId === launch.toolUseId
+      && notice.status === 'completed'
+      && (launch.taskId === null || notice.taskId === launch.taskId));
+    if (closed) closedIds.add(launch.toolUseId);
+  }
+
+  // The handback message stands only when the last attributed entry is the
+  // final call's successful result.
+  const last = attributed[attributed.length - 1];
+  const handbackMessage = last !== undefined && finalCallId !== null
+    && isSuccessfulHandbackResult(last.entry)
+    && toolResultToolUseId(last.entry) === finalCallId
+    ? finalCallMessage
+    : null;
+
+  return {
+    launches: launches.filter((launch) => launch.toolUseId === null || !closedIds.has(launch.toolUseId)).map((launch) => launch.label),
+    handbackMessage,
+  };
 }
 
 export function buildForkEvidence(

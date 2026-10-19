@@ -1137,8 +1137,13 @@ test('replay: deferred record whose transcript records a launch reports unresolv
   writeFactsLog(rec10.handoff);
   const r10 = runRecheck(selectorArgs('hp1', dispatches()[rec10.key]));
   expect(r10.status).toBe(1);
-  expect(r10.stdout + r10.stderr).toContain('unresolved');
-  expect(r10.stdout + r10.stderr).toMatch(/Bash|shell/i);
+  const out10 = r10.stdout + r10.stderr;
+  expect(out10).toContain('unresolved');
+  // legacy-shell-notice: the noticed Bash launch clears the terminal gate, so
+  // the replay reaches the completer, where the pre-paging recorded prompt
+  // fails context delivery on a handoff seed. The launch is never named open.
+  expect(out10).toContain('CONTEXT_DELIVERY_FAILED');
+  expect(out10).not.toContain('Bash background task');
 }, 90000);
 
 test('replay: report separates verified-but-waiting from failed verification', () => {
@@ -1542,4 +1547,242 @@ test('repair F2 retry: every fork replay keeps its worker checks after refusal',
   }
   expect(observations).toEqual(['deferred', 'killed', 'suspended'].flatMap((kind) =>
     ['context', 'handback'].map((mode) => ({ kind, mode, statuses: [1, 1, 1], checked: [true, true, true], outcome: 'blocked' }))));
+}, 90000);
+
+// ============================================================================
+// legacy-shell-notice: pre-ledger replay of a worker transcript whose only
+// background launches are Bash commands closed by host task notices
+// (brief done-criteria 1-3). The p10 recording holds the real launch, notice
+// and handback; every variant is hand-written synthetic and labelled. The
+// seeded record is direct-mode: the completer's context-delivery gate fires
+// only for handoff skills and the recorded prompt predates paged context, so
+// a handoff seed could never replay the way the real #303 record did.
+// ============================================================================
+
+const P10_BASH_TOOL_USE = 'toolu_016YNXBXBy5wAKSSvyeTXic6';
+const P10_BASH_TASK = 'b8d6j46tp';
+const P12_FORK_AGENT = 'a51b1a3611114e9dc';
+const P12_SESSION = 'b0bfca2c-c2c7-4961-b0c1-443b89787492';
+const LEGACY_SKILL = 'legacy-shell-notice-worker';
+
+// A completed claimed record for a skill name no SKILL.md defines, carrying a
+// deferred progression and the effort line the replay rebuilds the transcript
+// path from. No agent_lifecycle entry: this is a pre-ledger record.
+function seedLegacyDeferredRecord(worker: { session_id: string; agent_id: string; transcript_path: string }, opts: { writeLog?: boolean } = {}) {
+  const key = '.spec/orchestrator/handoffs/' + nextId('legacy') + '.json';
+  const logPath = '/.spec/testing/logs/' + nextId('legacy-log') + '.md';
+  const opened = Date.now() - 60000;
+  const toolUseId = nextId('tu');
+  if (opts.writeLog !== false) {
+    const abs = specRel(logPath);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, '---\nskill: ' + LEGACY_SKILL + '\nresult: DONE\ncoverage: complete\n---\n\n# log\n');
+  }
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: worker.session_id, skill: LEGACY_SKILL,
+      agent_id: worker.agent_id,
+      tool_use_id: toolUseId,
+      handoff_path: '', log_path: logPath,
+      window_key: key, opened_at: opened,
+      claimed_at: opened + 1, completed_at: opened + 2,
+      completion_outcome: 'blocked',
+      expected_pin: HAIKU_PIN
+    };
+    s.deferred_progressions = s.deferred_progressions || {};
+    s.deferred_progressions[worker.session_id + ':' + toolUseId] = {
+      skillName: LEGACY_SKILL, logPath, handoff_path: null, opened_at: opened
+    };
+  });
+  const evidence = {
+    schema: 'effort-evidence/v1',
+    record_id: 'ev-' + toolUseId,
+    dispatch_id: worker.session_id + ':' + toolUseId,
+    session_id: worker.session_id,
+    dispatch_kind: 'fork',
+    skill: LEGACY_SKILL,
+    worker: null,
+    handoff_path: null,
+    tool_use_id: toolUseId,
+    agent_id: worker.agent_id,
+    transcript_path: worker.transcript_path,
+    interval: null,
+    expected: HAIKU_PIN,
+    observed: { models: [], efforts: [], hook_effort_level: null, host_versions: [], assistant_messages: 0 },
+    status: 'unverified',
+    reason: 'incomplete-transcript',
+    source: 'subagentstop',
+    supersedes: null,
+    recorded_at: new Date().toISOString()
+  };
+  const evPath = path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl');
+  fs.mkdirSync(path.dirname(evPath), { recursive: true });
+  fs.appendFileSync(evPath, JSON.stringify(evidence) + '\n');
+  return { key, opened, toolUseId, logPath };
+}
+
+interface TranscriptLine {
+  [key: string]: any;
+}
+
+// Parse a committed fixture into mutable line objects; a variant writer
+// mutates and rewrites under TEMP_ROOT. The committed file is never edited.
+function readFixtureLines(name: string): TranscriptLine[] {
+  return fs.readFileSync(path.join(FTS_FIXTURES, name + '.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line) as TranscriptLine);
+}
+
+function writeTranscriptVariant(lines: TranscriptLine[]): string {
+  const abs = path.join(TEMP_ROOT, '.temp', nextId('legacy-variant') + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, lines.map((line) => JSON.stringify(line)).join('\n') + '\n');
+  return abs;
+}
+
+const isNoticeLine = (entry: TranscriptLine): boolean =>
+  typeof entry.message?.content === 'string' && entry.message.content.includes('<task-notification>');
+
+const contentBlocksOf = (entry: TranscriptLine): any[] =>
+  Array.isArray(entry.message?.content) ? entry.message.content : [];
+
+// The p10 host notice line, carrying agentId, sessionId, isMeta and origin.
+function p10NoticeLine(lines: TranscriptLine[]): TranscriptLine {
+  const line = lines.find(isNoticeLine);
+  if (!line) throw new Error('p10 fixture has no task-notification line');
+  return line;
+}
+
+function p10HandbackCallIndex(lines: TranscriptLine[]): number {
+  let index = -1;
+  lines.forEach((entry, i) => {
+    for (const block of contentBlocksOf(entry)) {
+      if (typeof block === 'object' && block?.type === 'tool_use' && block?.name === 'SubagentHandback') index = i;
+    }
+  });
+  if (index < 0) throw new Error('p10 fixture has no SubagentHandback call');
+  return index;
+}
+
+function p10HandbackResultIndex(lines: TranscriptLine[]): number {
+  return lines.findIndex((entry) => entry.toolEndsTurn === true);
+}
+
+test('replay: pre-ledger deferred record whose Bash launch has a completed host notice completes', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  const transcript = fixtureTranscript('transcript-p10-fork');
+  const rec = seedLegacyDeferredRecord({ session_id: P10_SESSION, agent_id: P10_FORK_AGENT, transcript_path: transcript });
+
+  const r = runRecheck(selectorArgs(LEGACY_SKILL, dispatches()[rec.key]));
+  if (r.status !== 0) console.log('recheck output:', r.stdout + r.stderr);
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[rec.key].completion_outcome).toBe('passed');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+  const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
+  expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
+}, 90000);
+
+test('replay: a Bash notice that fails correlation keeps the record unresolved', () => {
+  const LAUNCH_NAME = 'Bash background task ' + P10_BASH_TOOL_USE;
+  interface Variant { name: string; apply: (lines: TranscriptLine[]) => TranscriptLine[]; namesLaunch: boolean; launchName?: string }
+  const variants: Variant[] = [
+    { name: 'notice missing', namesLaunch: true,
+      apply: (lines) => lines.filter((l) => !isNoticeLine(l)) },
+    { name: 'notice after the handback result', namesLaunch: true,
+      apply: (lines) => {
+        const notice = p10NoticeLine(lines);
+        const rest = lines.filter((l) => l !== notice);
+        return [...rest, notice];
+      } },
+    { name: 'notice tool-use-id names another launch', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, message: { ...l.message, content: l.message.content.replace(P10_BASH_TOOL_USE, 'toolu_otherlaunch00000000000') } } : l) },
+    { name: 'notice task-id differs from the launch result task id', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, message: { ...l.message, content: l.message.content.replace('<task-id>' + P10_BASH_TASK, '<task-id>other99task') } } : l) },
+    { name: 'final handback result not successful', namesLaunch: false,
+      apply: (lines) => lines.map((l, i) => i === p10HandbackResultIndex(lines)
+        ? { ...l, toolUseResult: { success: false, message: 'refused' } } : l) },
+    { name: 'attributed worker activity after the handback result', namesLaunch: false,
+      apply: (lines) => [...lines, {
+        type: 'assistant', agentId: P10_FORK_AGENT, sessionId: P10_SESSION, version: '2.1.302',
+        message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'extra' }] }
+      }] },
+    { name: 'notice carries another agentId', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l) ? { ...l, agentId: 'adifferentagent9999' } : l) },
+    { name: 'notice carries another sessionId', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l) ? { ...l, sessionId: 'sess-other-notice' } : l) },
+    { name: 'notice text inside an assistant entry', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, type: 'assistant', isMeta: undefined, origin: undefined,
+            message: { role: 'assistant', model: 'claude-haiku-5-5', content: [{ type: 'text', text: l.message.content }] } } : l) },
+    { name: 'notice text in a user entry without isMeta and origin', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, isMeta: undefined, origin: undefined } : l) },
+    { name: 'notice status failed', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, message: { ...l.message, content: l.message.content.replace('<status>completed', '<status>failed') } } : l) },
+    { name: 'notice status killed', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, message: { ...l.message, content: l.message.content.replace('<status>completed', '<status>killed') } } : l) },
+    { name: 'notice status blocked', namesLaunch: true,
+      apply: (lines) => lines.map((l) => isNoticeLine(l)
+        ? { ...l, message: { ...l.message, content: l.message.content.replace('<status>completed', '<status>blocked') } } : l) },
+    { name: 'a second background Bash with no notice', namesLaunch: true, launchName: 'Bash background task toolu_secondbash0000000000',
+      apply: (lines) => {
+        const insert = p10HandbackResultIndex(lines) - 1;
+        const second = {
+          type: 'assistant', agentId: P10_FORK_AGENT, sessionId: P10_SESSION, version: '2.1.302', effort: 'medium',
+          message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null,
+            content: [{ type: 'tool_use', id: 'toolu_secondbash0000000000', name: 'Bash', input: { command: 'sleep 1', run_in_background: true } }] }
+        };
+        return [...lines.slice(0, insert), second, ...lines.slice(insert)];
+      } },
+  ];
+  for (const variant of variants) {
+    resetAll();
+    writeState('mode: direct\nworkflow_state: ready\n');
+    // Synthetic variant of the committed p10 recording, hand-written.
+    const transcript = writeTranscriptVariant(variant.apply(readFixtureLines('transcript-p10-fork')));
+    const rec = seedLegacyDeferredRecord({ session_id: P10_SESSION, agent_id: P10_FORK_AGENT, transcript_path: transcript });
+    const r = runRecheck(selectorArgs(LEGACY_SKILL, dispatches()[rec.key]));
+    expect(r.status, variant.name).toBe(1);
+    expect(r.stdout + r.stderr, variant.name).toContain('unresolved');
+    if (variant.namesLaunch) {
+      expect(r.stdout + r.stderr, variant.name).toContain(variant.launchName ?? LAUNCH_NAME);
+    }
+    expect(dispatches()[rec.key].completion_outcome, variant.name).toBe('blocked');
+  }
+}, 90000);
+
+test('replay: an async Agent launch stays unresolved even with a completed notice', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  // Synthetic variant of the committed p12 recording: a completed host notice
+  // for the worker's async Agent launch inserted before the handback call.
+  const lines = readFixtureLines('transcript-p12-fork');
+  const launch = lines.findIndex((l) => contentBlocksOf(l).some(
+    (b: any) => b?.type === 'tool_use' && b?.name === 'Agent' && String(b?.input?.run_in_background) === 'true'));
+  const call = lines.findIndex((l) => contentBlocksOf(l).some(
+    (b: any) => b?.type === 'tool_use' && b?.name === 'SubagentHandback'));
+  if (launch < 0 || call < 0) throw new Error('p12 fixture missing its Agent launch or handback call');
+  const launchId = (lines[launch].message.content as any[]).find((b) => b?.name === 'Agent').id;
+  const notice: TranscriptLine = {
+    type: 'user', isMeta: true, agentId: P12_FORK_AGENT, sessionId: P12_SESSION,
+    origin: { kind: 'task-notification', producer: 'session-task' },
+    message: { role: 'user', content:
+      '<task-notification>\n<task-id>ad2ef0edec8c32125</task-id>\n<tool-use-id>' + launchId + '</tool-use-id>\n<status>completed</status>\n</task-notification>' }
+  };
+  const transcript = writeTranscriptVariant([...lines.slice(0, call), notice, ...lines.slice(call)]);
+  const rec = seedLegacyDeferredRecord({ session_id: P12_SESSION, agent_id: P12_FORK_AGENT, transcript_path: transcript });
+
+  const r = runRecheck(selectorArgs(LEGACY_SKILL, dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('unresolved');
+  expect(out).toContain('Agent child ' + launchId);
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
 }, 90000);
