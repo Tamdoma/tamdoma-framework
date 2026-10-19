@@ -388,7 +388,7 @@ const withStubEnv = async <T>(
   fn: () => Promise<T>,
 ): Promise<T> => {
   const bin = join(root, "bin");
-  mkdirSync(bin);
+  mkdirSync(bin, { recursive: true });
   writeFileSync(join(bin, "blepsis"), BLEPSIS_SERVE_STUB, { mode: 0o755 });
   const priorPath = process.env.PATH;
   const priorPlan = process.env.BLEPSIS_STUB_PLAN;
