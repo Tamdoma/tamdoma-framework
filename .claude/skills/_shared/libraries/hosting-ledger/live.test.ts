@@ -6,6 +6,7 @@
 // At most one disposable database is alive at a time (grant bound).
 
 import { afterAll, describe, expect, test } from 'bun:test';
+import { requestCf } from '../cf-transport';
 import {
   createDisposableLedgerDb,
   dropLedgerDb,
@@ -33,21 +34,40 @@ const FIXTURE_CSV = [
   `${K5},acct-five,site-g.example,,active`
 ].join('\n') + '\n';
 
-const disposables: DisposableDb[] = [];
+let activeDatabase: DisposableDb | null = null;
+let importedDatabase: Promise<{ db: DisposableDb; ledger: HostingLedger }> | null = null;
+
+const closeDisposable = async (): Promise<void> => {
+  if (activeDatabase === null) return;
+  const db: DisposableDb = activeDatabase;
+  await dropLedgerDb(db.uuid);
+  expect(await getLedgerDb(db.uuid)).toBeNull();
+  const listed = await requestCf<DisposableDb[]>({
+    auth: { apiToken: process.env.TAMDOMA_LEDGER_D1_TOKEN!, baseUrl: 'https://api.cloudflare.com/client/v4' },
+    path: `/accounts/${process.env.TAMDOMA_LEDGER_CF_ACCOUNT_ID!}/d1/database?name=${encodeURIComponent(db.name)}`,
+    init: { method: 'GET' },
+    operation: 'd1-test-absence-list',
+    dryRun: false,
+    dryRunResult: []
+  });
+  expect(listed.result.filter((row) => row.name === db.name)).toEqual([]);
+  activeDatabase = null;
+  console.log(JSON.stringify({ event: 'ledger-fixture-absent', uuid: db.uuid, name: db.name, get: '404/7404', listMatches: 0 }));
+};
+
 const openDisposable = async (): Promise<{ db: DisposableDb; ledger: HostingLedger }> => {
+  await closeDisposable();
   const db = await createDisposableLedgerDb();
-  disposables.push(db);
+  activeDatabase = db;
+  console.log(JSON.stringify({ event: 'ledger-fixture-created', uuid: db.uuid, name: db.name }));
   const ledger = await createHostingLedger({ databaseId: db.uuid });
   return { db, ledger };
 };
 
-afterAll(async () => {
-  for (const db of disposables) {
-    await dropLedgerDb(db.uuid);
-    const gone = await getLedgerDb(db.uuid);
-    expect(gone).toBeNull();
-  }
-});
+const openImportedDisposable = (): Promise<{ db: DisposableDb; ledger: HostingLedger }> =>
+  importedDatabase ??= openDisposable();
+
+afterAll(closeDisposable);
 
 const accountIds = (rows: Array<{ site_id: string; account_id: string }>): Set<string> =>
   new Set(rows.map((row) => row.account_id));
@@ -55,7 +75,7 @@ const accountFor = (rows: Array<{ site_id: string; account_id: string }>, siteId
   rows.find((row) => row.site_id === siteId)?.account_id;
 
 live('import fixture CSV upserts accounts, records legacy rows, disables the empty-label account (c1)', async () => {
-  const { ledger } = await openDisposable();
+  const { ledger } = await openImportedDisposable();
   const counts = await ledger.importSheet(FIXTURE_CSV);
   expect(counts.accounts).toBe(5);
   expect(counts.enabledAccounts).toBe(4);
@@ -88,7 +108,7 @@ live('import fixture CSV upserts accounts, records legacy rows, disables the emp
 });
 
 live('assign on the imported ledger: pin order, retry adopt, halts, race, exhaustion, index (c2)', async () => {
-  const { ledger } = await openDisposable();
+  const { ledger } = await openImportedDisposable();
   await ledger.importSheet(FIXTURE_CSV);
   const networkKey = 'fixture/repo/net-2026-q2';
   const sites = [
@@ -160,6 +180,36 @@ live('assign on the imported ledger: pin order, retry adopt, halts, race, exhaus
   expect(await ledger.assignmentsFor(freshKey)).toEqual([]);
 });
 
+live('release marks a row, frees it for assign, and enforces ref semantics (c6)', async () => {
+  const { ledger } = await openImportedDisposable();
+  await ledger.importSheet(FIXTURE_CSV);
+  const key = 'fixture/repo/net-release';
+  const sites = [
+    { site_id: 'r1', pinnedAccountId: null as string | null },
+    { site_id: 'r2', pinnedAccountId: null as string | null }
+  ];
+  const assigned = await ledger.assign(key, sites);
+  const releasedSite = assigned.rows[0].site_id;
+  const releasedAccount = assigned.rows[0].account_id;
+
+  await ledger.release(key, releasedSite, 'operator-release:cancelled');
+  const rows = await ledger.assignmentsFor(key);
+  const releasedRow = rows.find((row) => row.site_id === releasedSite);
+  expect(releasedRow?.released_at).not.toBeNull();
+  expect(releasedRow?.release_ref).toBe('operator-release:cancelled');
+
+  const reassigned = await ledger.assign('fixture/repo/net-after-release', [
+    { site_id: 'n1', pinnedAccountId: null as string | null },
+    { site_id: 'n2', pinnedAccountId: null as string | null }
+  ]);
+  expect(accountIds(reassigned.rows).has(releasedAccount)).toBe(true);
+
+  const again = await ledger.release(key, releasedSite, 'operator-release:cancelled');
+  expect(again).toBe('noop');
+  await expect(ledger.release(key, releasedSite, 'operator-release:different')).rejects.toThrow();
+  await expect(ledger.release(key, 'no-such-site', 'operator-release:x')).rejects.toThrow();
+});
+
 live('pin-last ordering: the pinned account wins even when it would be taken earlier (c2a)', async () => {
   const { ledger } = await openDisposable();
   const KA = idOf(10); const KB = idOf(11); const KC = idOf(12);
@@ -208,32 +258,3 @@ live('bound parameters: a 30-site batch exceeds 100 total while each statement s
   expect(accountIds(result.rows).size).toBe(30);
 }, 30000);
 
-live('release marks a row, frees it for assign, and enforces ref semantics (c6)', async () => {
-  const { ledger } = await openDisposable();
-  await ledger.importSheet(FIXTURE_CSV);
-  const key = 'fixture/repo/net-release';
-  const sites = [
-    { site_id: 'r1', pinnedAccountId: null as string | null },
-    { site_id: 'r2', pinnedAccountId: null as string | null }
-  ];
-  const assigned = await ledger.assign(key, sites);
-  const releasedSite = assigned.rows[0].site_id;
-  const releasedAccount = assigned.rows[0].account_id;
-
-  await ledger.release(key, releasedSite, 'operator-release:cancelled');
-  const rows = await ledger.assignmentsFor(key);
-  const releasedRow = rows.find((row) => row.site_id === releasedSite);
-  expect(releasedRow?.released_at).not.toBeNull();
-  expect(releasedRow?.release_ref).toBe('operator-release:cancelled');
-
-  const reassigned = await ledger.assign('fixture/repo/net-after-release', [
-    { site_id: 'n1', pinnedAccountId: null as string | null },
-    { site_id: 'n2', pinnedAccountId: null as string | null }
-  ]);
-  expect(accountIds(reassigned.rows).has(releasedAccount)).toBe(true);
-
-  const again = await ledger.release(key, releasedSite, 'operator-release:cancelled');
-  expect(again).toBe('noop');
-  await expect(ledger.release(key, releasedSite, 'operator-release:different')).rejects.toThrow();
-  await expect(ledger.release(key, 'no-such-site', 'operator-release:x')).rejects.toThrow();
-});
