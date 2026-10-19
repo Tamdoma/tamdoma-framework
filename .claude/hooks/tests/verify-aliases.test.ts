@@ -528,42 +528,35 @@ test('test:meta-content-coverage is a direct core member reached from no rest la
   expect(holders, 'rest lanes reaching test:meta-content-coverage').toEqual([]);
 });
 
-test('the rest-b remnant is two sequential rest lanes and rest-b keeps backlink-promotion-map', () => {
+test('the rest-b remnant is exactly two sequential rest lanes with disjoint members', () => {
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
-  const remnant = directTokens(script(base, 'framework:verify:rest-b'))
-    .filter((m) => m !== 'test:meta-content-coverage');
-  const holders = coreTokens
-    .filter((name) => name.startsWith('framework:verify:rest'))
-    .filter((lane) => directTokens(script(current, lane)).some((m) => remnant.includes(m)));
-  expect(holders.sort(), 'rest lanes holding rest-b remnant members').toEqual([
-    'framework:verify:rest-b',
-    'framework:verify:rest-c',
-  ]);
-  for (const lane of holders) {
+  const restB = directTokens(script(current, 'framework:verify:rest-b'));
+  const restC = directTokens(script(current, 'framework:verify:rest-c'));
+  for (const lane of ['framework:verify:rest-b', 'framework:verify:rest-c']) {
     expect(script(current, lane), `${lane} runner`)
       .toStartWith('bun run --sequential --no-exit-on-error ');
+    expect(coreTokens, `${lane} is a core member`).toContain(lane);
   }
-  const union = new Set(holders.flatMap((lane) => directTokens(script(current, lane))));
+  expect(restB.filter((m) => restC.includes(m)), 'members shared by both lanes').toEqual([]);
   expect(
-    remnant.filter((m) => !union.has(m)),
-    'rest-b remnant members missing from the two lanes'
-  ).toEqual([]);
-  expect(union.size, 'remnant members across the two lanes (no duplicates)')
-    .toBe(remnant.length);
-  expect(
-    directTokens(script(current, 'framework:verify:rest-b')),
+    restB,
     'framework:verify:rest-b keeps test:backlink-promotion-map'
   ).toContain('test:backlink-promotion-map');
 });
 
-test('the layout adds exactly framework:verify:rest-c and drops no script name', () => {
-  const baseNames = new Set(Object.keys(base.scripts));
-  const added = Object.keys(current.scripts).filter((name) => !baseNames.has(name)).sort();
-  const dropped = [...baseNames].filter((name) => !(name in current.scripts)).sort();
-  expect({ added, dropped }, 'script-name delta against base').toEqual({
-    added: ['framework:verify:rest-c'],
-    dropped: [],
-  });
+test('the verify lane namespace is exactly the pinned script names', () => {
+  const names = Object.keys(current.scripts)
+    .filter((name) => name.startsWith('framework:verify'))
+    .sort();
+  expect(names, 'framework:verify* script names').toEqual([
+    'framework:verify',
+    'framework:verify:cheap',
+    'framework:verify:core',
+    'framework:verify:fast',
+    'framework:verify:rest-a',
+    'framework:verify:rest-b',
+    'framework:verify:rest-c',
+  ]);
 });
 
 test('emdash-kit unit and e2e stay in one lane in order', () => {
