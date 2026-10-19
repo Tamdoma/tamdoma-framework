@@ -60,7 +60,7 @@ const ACCOUNT_LABEL: string = "tamdoma-primary";
 const COMPATIBILITY_DATE: string = "2026-09-01";
 const INERT_MAIN: string = "src/inert.ts";
 // One project per pass: bump this after a failed run, before the single rerun.
-const PROBE_INDEX: number = 3;
+const PROBE_INDEX: number = 4;
 const LOCAL_ID: string = "emdash-src";
 const LOCAL_POLL_MS: number = 180_000;
 const BUILD_POLL_INTERVAL_MS: number = 15_000;
@@ -809,7 +809,7 @@ const runP1 = async (ctx: Context, p: ProofCtx): Promise<void> => {
     p.variantPaths = variantPaths;
     const warmReads: CacheRead[] = [];
     for (const pagePath of variantPaths) warmReads.push(...(await warmPath(p, pagePath, pagePath, true)));
-    const unaffectedWarm = await p.anon("/about");
+    const unaffectedWarm = await rewarmFor(p, "/about");
     const entryIds = asRecord(parseJson(await readFile(path.join(ctx.projectDir, "src", "emdash", "entry-ids.json"), "utf8")));
     const offerId = asString(asRecord(entryIds?.["offers"])?.["spring_sale"]);
     if (offerId === null) throw new Error("entry-ids.json has no offers.spring_sale");
