@@ -516,6 +516,49 @@ test('parallel no-exit-on-error run names every failing lane script and exits no
   expect(output, 'lane-b should run b-ok-after').toContain('b-ok-after');
 });
 
+test('test:meta-content-coverage is a direct core member reached from no rest lane', () => {
+  const coreTokens = directTokens(script(current, 'framework:verify:core'));
+  expect(
+    coreTokens.filter((m) => m === 'test:meta-content-coverage').length,
+    'test:meta-content-coverage direct core membership'
+  ).toBe(1);
+  const restLanes = coreTokens.filter((name) => name.startsWith('framework:verify:rest'));
+  const holders = restLanes.filter((lane) =>
+    directTokens(script(current, lane)).includes('test:meta-content-coverage'));
+  expect(holders, 'rest lanes reaching test:meta-content-coverage').toEqual([]);
+});
+
+test('the rest-b remnant is exactly two sequential rest lanes with disjoint members', () => {
+  const coreTokens = directTokens(script(current, 'framework:verify:core'));
+  const restB = directTokens(script(current, 'framework:verify:rest-b'));
+  const restC = directTokens(script(current, 'framework:verify:rest-c'));
+  for (const lane of ['framework:verify:rest-b', 'framework:verify:rest-c']) {
+    expect(script(current, lane), `${lane} runner`)
+      .toStartWith('bun run --sequential --no-exit-on-error ');
+    expect(coreTokens, `${lane} is a core member`).toContain(lane);
+  }
+  expect(restB.filter((m) => restC.includes(m)), 'members shared by both lanes').toEqual([]);
+  expect(
+    restB,
+    'framework:verify:rest-b keeps test:backlink-promotion-map'
+  ).toContain('test:backlink-promotion-map');
+});
+
+test('the verify lane namespace is exactly the pinned script names', () => {
+  const names = Object.keys(current.scripts)
+    .filter((name) => name.startsWith('framework:verify'))
+    .sort();
+  expect(names, 'framework:verify* script names').toEqual([
+    'framework:verify',
+    'framework:verify:cheap',
+    'framework:verify:core',
+    'framework:verify:fast',
+    'framework:verify:rest-a',
+    'framework:verify:rest-b',
+    'framework:verify:rest-c',
+  ]);
+});
+
 test('emdash-kit unit and e2e stay in one lane in order', () => {
   const laneRoots = directTokens(script(current, 'framework:verify:core'));
   const restLanes = laneRoots.filter((name) => name.startsWith('framework:verify:rest'));
