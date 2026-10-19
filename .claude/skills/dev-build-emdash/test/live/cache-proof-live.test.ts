@@ -179,6 +179,29 @@ describe("proveCriteria", () => {
     expect(result.c4.recorded_gaps).toEqual(["/about: redirect_delete"]);
   });
 
+  test("criterion 3 fails when an expected family is missing, incomplete, or reconstructed", () => {
+    const complete: Measurement[] = [
+      { family: "/", phase: "cold", status: "MISS" },
+      { family: "/", phase: "warm", status: "HIT" },
+      { family: "/", phase: "expired", status: "UPDATING" },
+      { family: "/about", phase: "cold", status: "MISS" },
+      { family: "/about", phase: "warm", status: "HIT" },
+      { family: "/about", phase: "expired", status: "HIT" },
+    ];
+    const input = { p1: [], p2: [], verdicts: {} };
+    const full = proveCriteria({ ...input, measurements: complete, expected_families: ["/", "/about"] });
+    expect(full.c3.status).toBe("pass");
+    const missing = proveCriteria({ ...input, measurements: complete.slice(0, 3), expected_families: ["/", "/about"] });
+    expect(missing.c3.status).toBe("fail");
+    expect(missing.c3.missing_families).toEqual(["/about"]);
+    const incomplete = proveCriteria({ ...input, measurements: complete.slice(0, 3).concat(complete.slice(3, 5)), expected_families: ["/", "/about"] });
+    expect(incomplete.c3.status).toBe("fail");
+    expect(incomplete.c3.incomplete_families).toEqual(["/about"]);
+    const reconstructed = proveCriteria({ ...input, measurements: complete.slice(0, 5).concat([{ family: "/about", phase: "expired", status: null, reconstructed: true }]), expected_families: ["/", "/about"] });
+    expect(reconstructed.c3.status).toBe("fail");
+    expect(reconstructed.c3.reconstructed_families).toEqual(["/about"]);
+  });
+
   test("criterion 4 fails when no verdicts were recorded", () => {
     const result = proveCriteria({ p1: [], p2: [], measurements: [], verdicts: {} });
     expect(result.c4.status).toBe("fail");
