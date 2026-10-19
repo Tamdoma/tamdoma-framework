@@ -2698,12 +2698,12 @@ async function run(): Promise<CaseResult[]> {
     const near = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'marker-near')) as { overall_status: string; pairwise: Array<{ metric: string; threshold: number; status: string; threshold_source?: string; threshold_source_version?: string }> };
     const overlap = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
     const jaccard = near.pairwise.find((pair) => pair.metric === 'url_slug_jaccard');
-    const schemaId = readJsonFile<{ $id: string }>('.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json').$id;
+    const schemaVersion = readJsonFile<{ properties: { _schema_version: { const: string } } }>('.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json').properties._schema_version.const;
     if (!(near.overall_status === 'blocked'
         && overlap?.status === 'fail'
         && overlap.threshold === 0.3
         && overlap.threshold_source === 'schema_default'
-        && overlap.threshold_source_version === schemaId
+        && overlap.threshold_source_version === schemaVersion
         && jaccard?.threshold_source === 'config'
         && jaccard.threshold_source_version === undefined)) {
       fail('near-copy pair blocks at resolved 0.3 with default-policy provenance and config-sourced peers');
