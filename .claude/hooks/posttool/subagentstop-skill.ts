@@ -131,6 +131,14 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     return 'suspended';
   }
 
+  if (agentTranscriptPath !== null) {
+    try {
+      waitForForkComplete(agentTranscriptPath, agentId, sessionId, lastAssistantMessage, forkWaitMs);
+    } catch (error) {
+      console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
+    }
+  }
+
   const parsed = dispatch.handoff_path ? parseHandoffFile(dispatch.handoff_path) : null;
   try {
     completeDispatch(dispatch, {
