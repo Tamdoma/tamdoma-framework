@@ -257,7 +257,11 @@ const createLedger = (exec: Executor, seed?: readonly MemorySeed[]): HostingLedg
           sql: `INSERT INTO accounts (${ACCOUNT_COLUMNS}) VALUES (?, ?, ?, ?, 0, ?, 'sheet', ?)`,
           params: [accountId, label, `${envPrefix}_ACCOUNT_ID`, `${envPrefix}_API_TOKEN`, enabled, observedAt]
         });
-      } else {
+      } else if (
+        stored.account_id_env !== `${envPrefix}_ACCOUNT_ID` ||
+        stored.api_token_env !== `${envPrefix}_API_TOKEN` ||
+        stored.enabled !== enabled
+      ) {
         statements.push({
           sql: 'UPDATE accounts SET label = ?, account_id_env = ?, api_token_env = ?, enabled = ?, observed_at = ? WHERE account_id = ?',
           params: [label, `${envPrefix}_ACCOUNT_ID`, `${envPrefix}_API_TOKEN`, enabled, observedAt, accountId]
