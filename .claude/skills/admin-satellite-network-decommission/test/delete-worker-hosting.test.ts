@@ -60,10 +60,35 @@ const assignmentsEnv = (rows: Array<Record<string, unknown>>): Record<string, st
   LEDGER_ASSIGNMENTS: JSON.stringify(rows)
 });
 
+// Cross-process ledger state: the preload reads rows from the state file when
+// it exists, else LEDGER_ASSIGNMENTS, and rewrites the file after every
+// mutating /query so a spawned rerun sees committed releases.
+interface StoredAssignment {
+  network_key: string;
+  site_id: string;
+  account_id: string;
+  released_at: string | null;
+  release_ref: string | null;
+}
+
+const stateEnv = (dir: string, rows: Array<Record<string, unknown>>): { env: Record<string, string>; state: string; calls: string } => {
+  const state = join(dir, 'ledger-state.json');
+  const calls = join(dir, 'ledger-calls.jsonl');
+  writeFileSync(state, JSON.stringify(rows));
+  return { env: { LEDGER_STATE: state, LEDGER_CALLS: calls }, state, calls };
+};
+
+const readState = (state: string): StoredAssignment[] => JSON.parse(readFileSync(state, 'utf8')) as StoredAssignment[];
+const readCalls = (calls: string): Array<{ sql: string }> =>
+  existsSync(calls) ? readFileSync(calls, 'utf8').split('\n').filter((line) => line.length > 0).map((line) => JSON.parse(line) as { sql: string }) : [];
+const RELEASE_REF = `worker-delete:${ACCOUNT_ID}/net-2026-q2-site-1`;
+
 const row = (overrides?: Partial<Record<string, unknown>>): Record<string, unknown> => ({
   network_key: NETWORK_KEY,
   site_id: 'site-1',
   account_id: ACCOUNT_ID,
+  released_at: null,
+  release_ref: null,
   ...overrides
 });
 
@@ -92,15 +117,21 @@ test('a confirmed delete releases the row and a rerun with already_absent recove
     hosting_network_key: NETWORK_KEY,
     cf_account_id: ACCOUNT_ID
   });
-  const env = assignmentsEnv([row()]);
+  const { env, state, calls } = stateEnv(dir, [row()]);
 
   const first = runWorker(handoff, env);
   expect(first.status).toBe(0);
   expect(existsSync(log)).toBe(true);
+  const released = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(released?.released_at, 'a confirmed delete must mark the row released').not.toBeNull();
+  expect(released?.release_ref).toBe(RELEASE_REF);
+  expect(readCalls(calls).some((c) => c.sql.includes('UPDATE')), 'the worker must attempt the release UPDATE').toBe(true);
 
   // Rerun simulates the post-delete retry: Worker already gone (10007).
   const again = runWorker(handoff, { ...env, CF_DELETE_STATUS: '404', CF_DELETE_ERRORS: JSON.stringify([{ code: 10007, message: 'worker not found' }]) });
   expect(again.status).toBe(0);
+  const after = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(after?.release_ref).toBe(RELEASE_REF);
 });
 
 test('a committed release followed by a 500 recovers on rerun', async () => {
@@ -114,9 +145,14 @@ test('a committed release followed by a 500 recovers on rerun', async () => {
     hosting_network_key: NETWORK_KEY,
     cf_account_id: ACCOUNT_ID
   });
-  const env = assignmentsEnv([row()]);
+  const { env, state } = stateEnv(dir, [row()]);
 
   const crashed = runWorker(handoff, { ...env, NEXT_QUERY_500: '1' });
+  // The UPDATE commits but the worker sees a 500; the persisted row must show
+  // the release committed before the rerun.
+  const stored = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(stored?.released_at, 'the release must be committed even though the worker saw a 500').not.toBeNull();
+  expect(stored?.release_ref).toBe(RELEASE_REF);
   // The reconciling read inside release accepts the committed release, so the
   // worker still exits 0; the rerun then exercises the same-ref no-op path.
   const rerun = runWorker(handoff, { ...env, CF_DELETE_STATUS: '404', CF_DELETE_ERRORS: JSON.stringify([{ code: 10007, message: 'worker not found' }]) });
@@ -134,15 +170,20 @@ test('a crash before the delete log leaves the release un-attempted and a rerun 
     hosting_network_key: NETWORK_KEY,
     cf_account_id: ACCOUNT_ID
   });
-  const env = assignmentsEnv([row()]);
+  const { env, state, calls } = stateEnv(dir, [row()]);
 
   const crashed = runWorker(handoff, { ...env, CRASH_BEFORE_LOG: '1' });
   expect(crashed.status).not.toBe(0);
   expect(existsSync(log)).toBe(false);
+  const stored = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(stored?.released_at, 'a crash before the delete log must leave the release un-attempted').toBeNull();
+  expect(readCalls(calls).some((c) => c.sql.includes('UPDATE')), 'no release UPDATE may run before the log write').toBe(false);
 
   const rerun = runWorker(handoff, { ...env, CF_DELETE_STATUS: '404', CF_DELETE_ERRORS: JSON.stringify([{ code: 10007, message: 'worker not found' }]) });
   expect(rerun.status).toBe(0);
   expect(existsSync(log)).toBe(true);
+  const released = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(released?.release_ref).toBe(RELEASE_REF);
 });
 
 test('a failed delete releases nothing', async () => {
@@ -156,9 +197,13 @@ test('a failed delete releases nothing', async () => {
     hosting_network_key: NETWORK_KEY,
     cf_account_id: ACCOUNT_ID
   });
-  const env = assignmentsEnv([row()]);
+  const { env, state, calls } = stateEnv(dir, [row()]);
   const failed = runWorker(handoff, { ...env, CF_DELETE_STATUS: '500' });
   expect(failed.status).not.toBe(0);
+
+  const stored = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(stored?.released_at, 'a failed delete must not release the row').toBeNull();
+  expect(readCalls(calls).some((c) => c.sql.includes('UPDATE')), 'a failed delete must not attempt the release').toBe(false);
 });
 
 test('a network ledger without hosting_network_key releases nothing', async () => {
@@ -170,9 +215,12 @@ test('a network ledger without hosting_network_key releases nothing', async () =
     cf_account_id_env: 'LEDGER_ACCOUNT_ID',
     cf_api_token_env: 'LEDGER_API_TOKEN'
   });
-  const env = assignmentsEnv([row()]);
+  const { env, state, calls } = stateEnv(dir, [row()]);
   const result = runWorker(handoff, env);
   expect(result.status).toBe(0);
+  const stored = readState(state).find((r) => r.network_key === NETWORK_KEY && r.site_id === 'site-1');
+  expect(stored?.released_at, 'a handoff without hosting_network_key must not release').toBeNull();
+  expect(readCalls(calls).length, 'no ledger request may run without hosting_network_key').toBe(0);
 });
 
 test('buildCfWorkerDeleteHandoff copies hosting_network_key and cf_account_id from the ledger and deploy log', async () => {

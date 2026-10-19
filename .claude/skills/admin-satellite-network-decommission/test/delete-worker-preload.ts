@@ -3,6 +3,12 @@
 // scripted response for the Workers DELETE call, so run-delete-worker.ts
 // exercises its real release logic with zero real requests. Environment:
 //   LEDGER_ASSIGNMENTS  JSON array of {network_key,site_id,account_id}
+//   LEDGER_STATE        path to a JSON file the preload reads its assignment
+//                       rows from (instead of LEDGER_ASSIGNMENTS) and rewrites
+//                       after every mutating /query, so a rerun sees the last
+//                       process's committed rows
+//   LEDGER_CALLS        path to a JSONL file every /query SQL is appended to,
+//                       so tests can assert a release UPDATE was attempted
 //   CF_DELETE_STATUS    DELETE response status (default 200)
 //   CF_DELETE_ERRORS    JSON array of {code,message} for the DELETE payload
 //   NEXT_QUERY_500      when "1", the next /query responds 500 *after* the
@@ -22,9 +28,16 @@ interface SeedAssignment {
   release_ref?: string | null;
 }
 
+import { existsSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
+
+const statePath = process.env.LEDGER_STATE;
+const callsPath = process.env.LEDGER_CALLS;
+
 const ledger: HostingLedger = memoryHostingLedger();
 await ledger.ensureSchema();
-const assignments = JSON.parse(process.env.LEDGER_ASSIGNMENTS ?? '[]') as SeedAssignment[];
+const assignments = statePath !== undefined && existsSync(statePath)
+  ? JSON.parse(readFileSync(statePath, 'utf8')) as SeedAssignment[]
+  : JSON.parse(process.env.LEDGER_ASSIGNMENTS ?? '[]') as SeedAssignment[];
 for (const row of assignments) {
   await ledger.query(
     `INSERT OR IGNORE INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at)
@@ -52,6 +65,13 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promis
     const body = JSON.parse(String(init?.body ?? '{}')) as { sql?: string; params?: unknown[] };
     if (typeof body.sql !== 'string') return Response.json({ success: false, errors: [{ code: 7500, message: 'bad query body' }] }, { status: 400 });
     const rows = await ledger.query(body.sql, (body.params ?? []) as never[]);
+    if (callsPath !== undefined) appendFileSync(callsPath, JSON.stringify({ sql: body.sql }) + '\n');
+    if (statePath !== undefined && !body.sql.trimStart().toUpperCase().startsWith('SELECT')) {
+      const stored = await ledger.query(
+        'SELECT network_key, site_id, account_id, released_at, release_ref FROM assignments', []
+      );
+      writeFileSync(statePath, JSON.stringify(stored));
+    }
     if (nextQuery500.remaining > 0 && body.sql.includes('UPDATE')) {
       nextQuery500.remaining -= 1;
       return new Response('simulated post-commit 500', { status: 500 });
