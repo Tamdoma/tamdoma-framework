@@ -9,7 +9,7 @@ Output path, resolved through `networkProposalPath(network_id)`:
 Inputs:
 
 - `bun .claude/skills/write-satellite-publish-cadence/scripts/proposal-context.ts --network-id <network_id>` prints the run binding (`config_hash`, `ledger_updated_at`), each site's `full` or `typed_empty` classification, the per-class recency keys, the citation URLs from `00-network/citations.json`, and the banned and sibling domain sets. The producer uses that output verbatim.
-- `drip_cadence` in `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json` supplies per-class caps, recency windows, and the `banned_outbound_domains` policy; defaults are documented in `data/cadence-defaults.json`. The min side of a configured range is guidance, not a validation boundary; the engine enforces only the max side.
+- `drip_cadence` in `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json` supplies per-class caps, recency windows, and the ban policy. The proposal context resolves the inline or legacy-file policy into `banned_domains`; consume it unchanged, including `[]`. Defaults are documented in `data/cadence-defaults.json`. The min side of a configured range is guidance, not a validation boundary; the engine enforces only the max side.
 - Site pages come from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, ordered as the sitemap lists them; each page body hashes from `04-content/pages/<slug>.md`.
 
 Proposal shape:
@@ -36,7 +36,7 @@ Operator wrapper contract:
 
 Common failures:
 
-- `MISSING_INPUT`: the ledger, persona, sitemap, weave manifest, page file, `drip_cadence.banned_outbound_domains` array, `config_hash`, or `ledger_updated_at` is absent, or `drip-proposal.json` is missing when the engine runs.
+- `MISSING_INPUT`: the ledger, persona, sitemap, weave manifest, page file, `config_hash`, or `ledger_updated_at` is absent, neither ban source is configured, the legacy ban file is missing, or `drip-proposal.json` is missing when the engine runs. Stop with the proposal context's code on any ban-source refusal.
 - `UPDATE_CYCLE_OPEN`: the ledger already has an open update cycle; close it before rerunning.
 - `UPDATE_BASELINE_MISSING` / `UPDATE_BASELINE_MISMATCH`: a cycle-member site lacks a deployed snapshot, or that snapshot disagrees with the recorded build; redeploy or republish before rerunning.
 - `PROPOSAL_INVALID`: the proposal fails `data/drip-proposal.schema.json`.
