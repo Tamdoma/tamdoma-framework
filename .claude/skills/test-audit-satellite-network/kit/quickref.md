@@ -36,13 +36,13 @@ Read `deploy-readiness.json` for per-site halt codes. Read `network-comparison.j
 
 ## Calibration Halt Workflow
 
-If preflight halts with `THRESHOLDS_NOT_CALIBRATED`, update every pending threshold in `satellite-network-config.json` before rerunning. Keep the recommended starts below as calibration inputs, not hidden runtime fallbacks.
+If preflight halts with `THRESHOLDS_NOT_CALIBRATED`, update every pending threshold in `satellite-network-config.json` before rerunning. Keep the recommended starts below as calibration inputs, not hidden runtime fallbacks. `cross_site_content_overlap_threshold` is the exception: the shipped default policy is `0.3` (the schema `default`), and the legacy `RECOMMENDED_DEFAULT_PENDING_CALIBRATION` marker resolves to it at the comparison gate; every other pending field still halts.
 
 ## Threshold Reference
 
 | field | calibration start |
 |---|---|
-| `cross_site_content_overlap_threshold` | calibration required |
+| `cross_site_content_overlap_threshold` | `0.3` (shipped schema default; the legacy marker resolves to it) |
 | `url_slug_jaccard_threshold` | `0.6` |
 | `dom_structural_similarity_threshold` | `0.7` |
 | `sitemap_lastmod_band_days_min` | `30` |
@@ -62,8 +62,8 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `THRESHOLDS_NOT_CALIBRATED` | uncalibrated threshold fixture |
 | `PAYLOAD_SCHEMA_VERSION_MISMATCH` | old per-site payload fixture |
 | `MISSING_INPUTS` | missing image manifest fixture |
-| `LIGHTHOUSE_SAMPLE_TOO_SMALL` | page-kind count above sample size |
 | `LIGHTHOUSE_SAMPLE_DRIFT` | recorded Lighthouse page-count drift |
+| `LIGHTHOUSE_NOINDEX_META_MISSING` | sitemap-flagged noindex page without the rendered robots meta |
 | `LIGHTHOUSE_FLOOR_FAILED` | recorded Lighthouse score below floor |
 | `LIGHTHOUSE_RUN_FAILED` | Lighthouse run failed without parseable report JSON |
 | `CONTRAST_BELOW_AA` | recorded dark-desync and link-on-dark evidence below AA |

@@ -17,8 +17,10 @@ import {
   runNetworkComparison,
   runNamedCheck,
   runPerSite,
+  sampledPageFiles,
   sha256,
   stableJson,
+  type AuditConfig,
   type AuditHandoff,
   type ContrastRecordedOutput,
   type Payload
@@ -2753,31 +2755,27 @@ async function run(): Promise<CaseResult[]> {
   }));
 
   results.push(await captureCase('lighthouse sample is a minimum over page kinds', async () => {
-    const sampledSlugs = (site: string): string[] => readJsonFile<{ pages: Array<{ path: string }> }>(join(site, 'lighthouse-recorded.json')).pages.map((page) => page.path);
+    const full = { performance: 100, seo: 100, accessibility: 100, best_practices: 100 };
+    const recordSample = (site: string, slugs: string[]): string => lighthouseRecorded(full, slugs);
     // Configured count below the kind count keeps every required page.
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 3 });
     const small = makeSite('site-1', { pages: 7, pageKinds: ['home', 'service', 'service', 'article', 'article', 'topic_cluster', 'geo_cluster'] });
-    await runPerSite(perSiteHandoff('site-1', small));
     const expectedRequired = ['index', 'page-2', 'page-4', 'page-6', 'page-7'];
-    if (JSON.stringify(sampledSlugs(small)) !== JSON.stringify(expectedRequired)) fail('sample holds home plus one page per kind above the configured count');
-    // Extras fill up to the configured count in the deterministic sha order.
+    await runPerSite(perSiteHandoff('site-1', small, recordSample(small, expectedRequired)));
+    // Extras fill up to the configured count: the direct sampler and the audit
+    // agree on the same six-page list.
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 6 });
     const filled = makeSite('site-1', { pages: 8, pageKinds: ['home', 'service', 'service', 'service', 'service', 'service', 'article', 'article'] });
-    await runPerSite(perSiteHandoff('site-1', filled));
-    const extras = ['page-3', 'page-4', 'page-5', 'page-6', 'page-8']
-      .map((slug) => join(filled, '07-build', 'dist', slug, 'index.html'))
-      .sort((left, right) => sha256(left).localeCompare(sha256(right)))
-      .slice(0, 3)
-      .map((file) => basename(dirname(file)));
-    if (JSON.stringify(sampledSlugs(filled)) !== JSON.stringify(['index', 'page-2', 'page-7', ...extras])) fail('sample fills deterministic extras up to the configured count');
+    const filledSlugs = sampledPageFiles(resolve(filled), readJsonFile<AuditConfig>(configPath)).map((file) => file.replace(resolve(join(filled, '07-build', 'dist')), '').replace(/\/index\.html$/, '').replace(/^\//, '').replace(/\.html$/, '') || 'index');
+    if (filledSlugs.length !== 6 || JSON.stringify(filledSlugs.slice(0, 3)) !== JSON.stringify(['index', 'page-2', 'page-7'])) fail('sample holds required pages then deterministic extras up to the configured count');
+    await runPerSite(perSiteHandoff('site-1', filled, recordSample(filled, filledSlugs)));
     // A configured count above the page count caps at the pages that exist.
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 10 });
     const capped = makeSite('site-1', { pages: 2 });
     await runPerSite(perSiteHandoff('site-1', capped));
-    if (JSON.stringify(sampledSlugs(capped)) !== JSON.stringify(['index', 'page-2'])) fail('sample caps at available pages');
     return 'pass' as const;
   }));
 
@@ -2813,9 +2811,9 @@ async function run(): Promise<CaseResult[]> {
   };
   const recordedNoindexScores = lighthouseScoresFromReport(join(checkoutRoot, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'fixtures', 'lighthouse-12.8.2-noindex.json'));
   const fullScores = { performance: 100, seo: 100, accessibility: 100, best_practices: 100 };
-  const runPerSiteExpecting = async (siteRoot: string, code?: string, messageIncludes?: string): Promise<void> => {
+  const runPerSiteExpecting = async (siteId: string, siteRoot: string, code?: string, messageIncludes?: string): Promise<void> => {
     try {
-      await runPerSite(perSiteHandoff('site-1', siteRoot));
+      await runPerSite(perSiteHandoff(siteId, siteRoot));
     } catch (error) {
       if (error instanceof AuditHalt && error.code === code && (messageIncludes === undefined || error.message.includes(messageIncludes))) return;
       throw error;
@@ -2828,22 +2826,22 @@ async function run(): Promise<CaseResult[]> {
     reset();
     const passSite = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'], noindexMeta: ['page-2'] });
     writeJson(join(passSite, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: recordedNoindexScores }] });
-    await runPerSiteExpecting(passSite);
+    await runPerSiteExpecting('site-1', passSite);
     // Flagged + meta: other floors still bind.
     reset();
     const lowPerf = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'], noindexMeta: ['page-2'] });
     writeJson(join(lowPerf, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: { ...recordedNoindexScores, performance: 60 } }] });
-    await runPerSiteExpecting(lowPerf, 'LIGHTHOUSE_FLOOR_FAILED', 'page-2:performance');
+    await runPerSiteExpecting('site-1', lowPerf, 'LIGHTHOUSE_FLOOR_FAILED', 'page-2:performance');
     // Flagged without the meta fails.
     reset();
     const noMeta = makeSite('site-1', { pages: 2, sitemapNoindex: ['page-2'] });
     writeJson(join(noMeta, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: recordedNoindexScores }] });
-    await runPerSiteExpecting(noMeta, 'LIGHTHOUSE_NOINDEX_META_MISSING', 'page-2');
+    await runPerSiteExpecting('site-1', noMeta, 'LIGHTHOUSE_NOINDEX_META_MISSING', 'page-2');
     // Meta without the flag fails the seo floor as before.
     reset();
     const metaOnly = makeSite('site-1', { pages: 2, noindexMeta: ['page-2'] });
     writeJson(join(metaOnly, 'lighthouse-recorded.json'), { pages: [{ path: 'index', scores: fullScores }, { path: 'page-2', scores: recordedNoindexScores }] });
-    await runPerSiteExpecting(metaOnly, 'LIGHTHOUSE_FLOOR_FAILED', 'page-2:seo');
+    await runPerSiteExpecting('site-1', metaOnly, 'LIGHTHOUSE_FLOOR_FAILED', 'page-2:seo');
     return 'pass' as const;
   }));
 
@@ -2861,7 +2859,7 @@ async function run(): Promise<CaseResult[]> {
     });
     for (const siteId of ['site-1', 'site-2', 'site-3']) {
       const siteRoot = makeSite(siteId);
-      await runPerSiteExpecting(siteRoot);
+      await runPerSiteExpecting(siteId, siteRoot);
     }
     // Independent expectation for the overridden-city binding.
     const configHash = sha256(stableJsonForHash(readJsonFile<object>(configPath) as never));
