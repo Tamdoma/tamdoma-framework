@@ -34,6 +34,7 @@ interface SiteConfig {
 
 interface Ledger {
   readonly network_id: string;
+  readonly hosting_network_key?: string;
   readonly tear_down_state: LedgerState;
   readonly tear_down_initiated_at?: string;
   readonly tear_down_cooldown_days?: number;
@@ -227,8 +228,10 @@ interface CfWorkerDeleteHandoff {
     readonly mode: "delete-worker";
     readonly site_id: string;
     readonly worker_name: string;
+    readonly cf_account_id: string;
     readonly cf_account_id_env: string;
     readonly cf_api_token_env: string;
+    readonly hosting_network_key?: string;
     readonly simulate_stage2_failure: boolean;
     readonly simulate_archive_partial_failure: boolean;
   };
@@ -648,12 +651,13 @@ export const buildCfPagesArchiveHandoff = (context: RuntimeContext, site: SiteCo
 const workerNameForSite = (context: RuntimeContext, site: SiteConfig): string =>
   site.cf_worker_name ?? `${context.config.network_id}-${site.site_id}`;
 
-const workerDeployCredentialsForSite = async (context: RuntimeContext, site: SiteConfig): Promise<{ readonly cfAccountIdEnv: string; readonly cfApiTokenEnv: string }> => {
+const workerDeployCredentialsForSite = async (context: RuntimeContext, site: SiteConfig): Promise<{ readonly cfAccountId: string; readonly cfAccountIdEnv: string; readonly cfApiTokenEnv: string }> => {
   const deployLog = await readJson<JsonObject>(path.join(siteRoot(context, site), "09-deploy", "deploy_log.json"));
+  const cfAccountId = deployLog.cf_account_id;
   const cfAccountIdEnv = deployLog.cf_account_id_env;
   const cfApiTokenEnv = deployLog.cf_api_token_env;
-  if (isString(cfAccountIdEnv) && isString(cfApiTokenEnv)) {
-    return { cfAccountIdEnv, cfApiTokenEnv };
+  if (isString(cfAccountId) && isString(cfAccountIdEnv) && isString(cfApiTokenEnv)) {
+    return { cfAccountId, cfAccountIdEnv, cfApiTokenEnv };
   }
   halt("CONNECTOR_FAILED", "worker deploy log is missing Cloudflare credential env names", { site_id: site.site_id });
   throw new Error("unreachable");
@@ -667,8 +671,10 @@ export const buildCfWorkerDeleteHandoff = async (context: RuntimeContext, site: 
     mode: "delete-worker",
     site_id: site.site_id,
     worker_name: workerNameForSite(context, site),
+    cf_account_id: credentials.cfAccountId,
     cf_account_id_env: credentials.cfAccountIdEnv,
     cf_api_token_env: credentials.cfApiTokenEnv,
+    hosting_network_key: context.ledger.hosting_network_key,
     simulate_stage2_failure: context.handoff.inputs.simulate_stage2_failure === true,
     simulate_archive_partial_failure: context.handoff.inputs.simulate_archive_partial_failure === true,
   },

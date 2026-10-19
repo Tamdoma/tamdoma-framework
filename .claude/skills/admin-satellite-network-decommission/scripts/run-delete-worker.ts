@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { redact } from "../../_shared/libraries/secret-env";
 import { requestCloudflareWorkersApi, workerScriptDeleteOutcome } from "../../_shared/libraries/cf-workers-deploy";
+import { createHostingLedger } from "../../_shared/libraries/hosting-ledger/index";
 
 type DeleteWorkerHandoff = {
   $schema: "handoff-v1";
@@ -11,8 +12,10 @@ type DeleteWorkerHandoff = {
     mode: "delete-worker";
     site_id: string;
     worker_name: string;
+    cf_account_id: string;
     cf_account_id_env: string;
     cf_api_token_env: string;
+    hosting_network_key?: string;
   };
   outputs: {
     log_path: string;
@@ -47,7 +50,7 @@ const response = await requestCloudflareWorkersApi<CfResponse>({
   url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${handoff.inputs.worker_name}`,
   apiToken,
   method: "DELETE",
-  retries: 5,
+  retries: 1,
   initialBackoffSeconds: 2,
   maxBackoffSeconds: 60,
 });
@@ -71,3 +74,12 @@ await writeFile(handoff.outputs.log_path, `${JSON.stringify({
     },
   ],
 }, null, 2)}\n`);
+
+if (handoff.inputs.hosting_network_key !== undefined) {
+  const ledger = await createHostingLedger();
+  await ledger.release(
+    handoff.inputs.hosting_network_key,
+    handoff.inputs.site_id,
+    `worker-delete:${handoff.inputs.cf_account_id}/${handoff.inputs.worker_name}`,
+  );
+}
