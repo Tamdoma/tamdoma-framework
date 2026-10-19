@@ -10,7 +10,7 @@ const idOf = (n: number): string => n.toString(16).padStart(32, '0').slice(0, 32
 const CSV = [
   'account_id,account_name,website,network_label,status',
   `${idOf(1)},one,a.example,alpha,active`,
-  `${idOf(2)},two,b.example,beta,inactive`,
+  `${idOf(2)},two,b.example,beta,active`,
   `${idOf(3)},three,c.example,,active`
 ].join('\n') + '\n';
 
@@ -34,6 +34,17 @@ describe('memory ledger', () => {
     const alpha = await ledger.assignmentsFor('legacy/alpha');
     expect(alpha.length).toBe(1);
     expect(alpha[0].legacy).toBe(1);
+  });
+
+  test('an inactive status keeps the account disabled for assign', async () => {
+    const ledger = memoryHostingLedger();
+    const inactive = CSV.replace(',two,b.example,beta,active', ',two,b.example,beta,inactive');
+    const counts = await ledger.importSheet(inactive);
+    expect(counts.enabledAccounts).toBe(1);
+    await expect(ledger.assign('o/r/net', [
+      { site_id: 's1', pinnedAccountId: null },
+      { site_id: 's2', pinnedAccountId: null }
+    ])).rejects.toThrow();
   });
 
   test('a conflicting row halts naming the row', async () => {

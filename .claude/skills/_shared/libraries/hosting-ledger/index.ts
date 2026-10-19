@@ -171,7 +171,8 @@ const createLedger = (exec: Executor): HostingLedger => {
       accountId: (fields[column('account_id')] ?? '').trim(),
       label: (fields[column('account_name')] ?? '').trim(),
       website: (fields[column('website')] ?? '').trim(),
-      networkLabel: (fields[column('network_label')] ?? '').trim()
+      networkLabel: (fields[column('network_label')] ?? '').trim(),
+      status: (fields[column('status')] ?? '').trim()
     }));
 
     const storedAccounts = new Map(
@@ -218,9 +219,9 @@ const createLedger = (exec: Executor): HostingLedger => {
           `HALT: HOSTING_IMPORT_CONFLICT: row ${accountRows[0].website} names account ${accountId} as '${label}' but the stored label is '${stored.label}'`
         );
       }
-      // An account with any unlabelled row is disabled until the operator
-      // re-enables it; a reimport never raises a stored 0 back to 1.
-      const desired = accountRows.some((row) => row.networkLabel === '') ? 0 : 1;
+      // Brief: enabled 1 for `active` rows and 0 otherwise; an unlabelled row
+      // disables the account too. A reimport never raises a stored 0 back to 1.
+      const desired = accountRows.every((row) => row.status === 'active' && row.networkLabel !== '') ? 1 : 0;
       const enabled = stored !== undefined && stored.enabled === 0 ? 0 : desired;
       if (enabled === 1) enabledAccounts += 1;
       const envPrefix = `CF_${accountId.slice(0, 8).toUpperCase()}`;
