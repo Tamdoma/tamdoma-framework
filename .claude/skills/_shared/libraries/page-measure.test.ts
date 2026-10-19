@@ -298,18 +298,327 @@ const FIXTURE_HTML = [
 // ---------------------------------------------------------------------------
 
 const BLEPSIS_LOST_REPLY_STUB = `#!/usr/bin/env bun
-// Fake blepsis CLI: counts invocations per op under BLEPSIS_RUNTIME_DIR and
-// always answers the mutating op with a post-dispatch lost-reply envelope.
+// Fake blepsis CLI: counts dispatches under BLEPSIS_RUNTIME_DIR and always
+// answers the mutating op with a post-dispatch lost-reply envelope. Two
+// transports: a non-serve argv call keeps today's one-shot shape (log the op
+// name, envelope on stderr, exit 1); serve reads {id, args} lines, logs
+// args, and replies with the same envelope keyed to the request id.
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 const dir = process.env.BLEPSIS_RUNTIME_DIR;
-const op = process.argv[2];
-appendFileSync(join(dir, 'invocations.log'), op + '\\n');
-// Mutating op: effect applied, reply lost. Emit the real envelope class.
-console.error(JSON.stringify({ name: 'BrowserCoreError', code: 'cdp_timeout', retryable: true, message: 'Timeout: Runtime.evaluate', context: { method: 'Runtime.evaluate', timeoutMs: 15000 } }));
-console.error('Error: Timeout: Runtime.evaluate');
-process.exit(1);
+const ENVELOPE = JSON.stringify({ name: 'BrowserCoreError', code: 'cdp_timeout', retryable: true, message: 'Timeout: Runtime.evaluate', context: { method: 'Runtime.evaluate', timeoutMs: 15000 } });
+const ERR_TEXT = 'Error: Timeout: Runtime.evaluate';
+if (process.argv[2] === 'serve') {
+  let buf = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf('\\n')) !== -1) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      let req;
+      try { req = JSON.parse(line); } catch { continue; }
+      appendFileSync(join(dir, 'invocations.log'), req.args.join(' ') + '\\n');
+      process.stdout.write(JSON.stringify({ id: req.id, status: 1, stdout: '', stderr: ERR_TEXT + '\\n' + ENVELOPE + '\\n' }) + '\\n');
+    }
+  });
+  process.stdin.on('end', () => process.exit(0));
+} else {
+  const op = process.argv[2];
+  appendFileSync(join(dir, 'invocations.log'), op + '\\n');
+  console.error(ENVELOPE);
+  console.error(ERR_TEXT);
+  process.exit(1);
+}
 `;
+
+// Session-boundary fake blepsis: speaks both transports under one binary.
+// BLEPSIS_STUB_PLAN is a JSON object keyed by args.join(' ') with an args[0]
+// then '*' fallback. Each entry: { status?, stdout?, stderr?, delay?, drop?,
+// die? }. In serve mode one {id,args} line in gets one {id,status,stdout,
+// stderr} line out; 'drop' never answers, 'die' exits the child without
+// answering, 'delay' postpones the reply so a late answer outlives the
+// request deadline. Every request dispatch is logged 'pid=<pid> <args...>' to
+// requests.log inside the runtime dir; non-serve argv goes to spawn.log.
+const BLEPSIS_SERVE_STUB = `#!/usr/bin/env bun
+import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+const dir = process.env.BLEPSIS_RUNTIME_DIR;
+const plan = JSON.parse(process.env.BLEPSIS_STUB_PLAN || '{}');
+const pick = (args) => plan[args.join(' ')] ?? plan[args[0]] ?? plan['*'] ?? {};
+const log = (file, args) => appendFileSync(join(dir, file), 'pid=' + process.pid + ' ' + args.join(' ') + '\\n');
+if (process.argv[2] === 'serve') {
+  let buf = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf('\\n')) !== -1) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      let req;
+      try { req = JSON.parse(line); } catch { continue; }
+      const args = req.args;
+      log('requests.log', args);
+      const spec = pick(args);
+      if (spec.die) process.exit(1);
+      if (spec.drop) continue;
+      const write = () => process.stdout.write(JSON.stringify({ id: req.id, status: spec.status ?? 0, stdout: spec.stdout ?? '', stderr: spec.stderr ?? '' }) + '\\n');
+      if (spec.delay) setTimeout(write, spec.delay); else write();
+    }
+  });
+  process.stdin.on('end', () => process.exit(0));
+} else {
+  const args = process.argv.slice(2);
+  log('spawn.log', args);
+  const spec = pick(args);
+  if (spec.die) process.exit(1);
+  process.stdout.write(spec.stdout ?? '');
+  process.stderr.write(spec.stderr ?? '');
+  process.exit(spec.status ?? 0);
+}
+`;
+
+// Install the serve stub on PATH with its plan and run fn with the env
+// scoped, restoring both afterwards.
+const withStubEnv = async <T>(
+  root: string,
+  plan: Record<string, unknown>,
+  fn: () => Promise<T>,
+): Promise<T> => {
+  const bin = join(root, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "blepsis"), BLEPSIS_SERVE_STUB, { mode: 0o755 });
+  const priorPath = process.env.PATH;
+  const priorPlan = process.env.BLEPSIS_STUB_PLAN;
+  process.env.PATH = bin + ":" + priorPath;
+  process.env.BLEPSIS_STUB_PLAN = JSON.stringify(plan);
+  try {
+    return await fn();
+  } finally {
+    process.env.PATH = priorPath;
+    if (priorPlan === undefined) delete process.env.BLEPSIS_STUB_PLAN;
+    else process.env.BLEPSIS_STUB_PLAN = priorPlan;
+  }
+};
+
+const requestLog = (runtimeDir: string): string[] =>
+  readFileSync(join(runtimeDir, "requests.log"), "utf8").trim().split("\n");
+
+const pidsIn = (lines: string[]): Set<string> =>
+  new Set(lines.map((l) => l.split(" ")[0]));
+
+test("session requests on one runtime run concurrently and answer by id", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-session-concurrent-"));
+  try {
+    const runtimeDir = join(root, "runtime");
+    mkdirSync(runtimeDir);
+    const { navOut, evalOut, order } = await withStubEnv(root, {
+      "navigate T1 http://x/": { delay: 400, stdout: "NAV-OK" },
+      "eval T2 expr": { delay: 20, stdout: "EVAL-OK" },
+      "eval T3 boom": { status: 1, stderr: "BROKEN-T3" },
+    }, async () => {
+      const order: string[] = [];
+      const [navOut, evalOut] = await Promise.all([
+        pageMeasure
+          .bcOk(runtimeDir, ["navigate", "T1", "http://x/"])
+          .then((v) => { order.push("navigate"); return v; }),
+        pageMeasure
+          .bcOk(runtimeDir, ["eval", "T2", "expr"])
+          .then((v) => { order.push("eval"); return v; }),
+      ]);
+      // Per-request stderr reaches its own caller through bcOk's usual shape.
+      await expect(pageMeasure.bcOk(runtimeDir, ["eval", "T3", "boom"]))
+        .rejects.toThrow("blepsis eval failed: BROKEN-T3");
+      return { navOut, evalOut, order };
+    });
+    expect(evalOut).toBe("EVAL-OK");
+    expect(navOut).toBe("NAV-OK");
+    // Completion order, not dispatch order: the quick request answers first.
+    expect(order).toEqual(["eval", "navigate"]);
+    const requests = requestLog(runtimeDir);
+    expect(requests.filter((l) => l.includes("navigate T1")).length).toBe(1);
+    expect(requests.filter((l) => l.includes("eval T2")).length).toBe(1);
+    expect(pidsIn(requests).size).toBe(1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 60000);
+
+test("a request that times out fails ambiguous, is never replayed, and its late reply is discarded", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-session-timeout-"));
+  try {
+    const runtimeDir = join(root, "runtime");
+    mkdirSync(runtimeDir);
+    const t0 = Date.now();
+    await withStubEnv(root, {
+      "eval slow": { delay: 31000, stdout: "LATE" },
+      "eval ping": { delay: 30, stdout: "PONG" },
+      "eval after": { delay: 30, stdout: "AFTER-OK" },
+    }, async () => {
+      const slow = pageMeasure.bcOk(runtimeDir, ["eval", "slow"]).then(
+        () => "resolved",
+        (e: unknown) => String(e instanceof Error ? e.message : e),
+      );
+      // Productive traffic keeps the session alive while the slow request
+      // ages out: answers reset the silence window.
+      const pings: Promise<string>[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        await new Promise((r) => setTimeout(r, 7000));
+        pings.push(pageMeasure.bcOk(runtimeDir, ["eval", "ping"]));
+      }
+      const slowResult = await slow;
+      expect(slowResult).not.toBe("resolved");
+      expect(slowResult).toContain("blepsis eval failed");
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(25000);
+      // The session survived one timed-out request: the next op still answers
+      // on the same serve process, and the slow reply arriving at ~31 s is
+      // discarded rather than misdelivered.
+      const after = await pageMeasure.bcOk(runtimeDir, ["eval", "after"]);
+      expect(after).toBe("AFTER-OK");
+      const pong = await Promise.all(pings);
+      expect(pong.every((p) => p === "PONG")).toBe(true);
+    });
+    const requests = requestLog(runtimeDir);
+    expect(requests.filter((l) => l.includes("eval slow")).length).toBe(1);
+    expect(pidsIn(requests).size).toBe(1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 90000);
+
+test("a silent or dead serve fails its pending once and the next op starts fresh", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-session-dead-"));
+  try {
+    // Silent session: every request dropped except the revival op.
+    const silentDir = join(root, "rt-silent");
+    mkdirSync(silentDir);
+    await withStubEnv(root, { "*": { drop: true }, "eval revived": { stdout: "REVIVED" } }, async () => {
+      await expect(pageMeasure.bcOk(silentDir, ["open_tab", "about:blank"]))
+        .rejects.toThrow(/blepsis open_tab failed/);
+      // open_tab is in today's retry set, but an unanswered (ambiguous)
+      // failure must never replay — and a fresh serve answers the next op.
+      const revived = await pageMeasure.bcOk(silentDir, ["eval", "revived"]);
+      expect(revived).toBe("REVIVED");
+    });
+    const silentReqs = requestLog(silentDir);
+    expect(silentReqs.filter((l) => l.includes("open_tab")).length).toBe(1);
+    expect(pidsIn(silentReqs).size).toBe(2);
+
+    // Dead session: the stub exits on receipt of the request.
+    const deadDir = join(root, "rt-dead");
+    mkdirSync(deadDir);
+    await withStubEnv(root, { "open_tab about:blank": { die: true }, "eval ok": { stdout: "OK" } }, async () => {
+      await expect(pageMeasure.bcOk(deadDir, ["open_tab", "about:blank"]))
+        .rejects.toThrow(/blepsis open_tab failed/);
+      const ok = await pageMeasure.bcOk(deadDir, ["eval", "ok"]);
+      expect(ok).toBe("OK");
+    });
+    const deadReqs = requestLog(deadDir);
+    expect(deadReqs.filter((l) => l.includes("open_tab")).length).toBe(1);
+    expect(pidsIn(deadReqs).size).toBe(2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 120000);
+
+test("open_tab retries only a returned retryable envelope over a session", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-session-retry-"));
+  try {
+    const runtimeDir = join(root, "runtime");
+    mkdirSync(runtimeDir);
+    const envelope = JSON.stringify({ name: "BrowserCoreError", code: "cdp_timeout", retryable: true, message: "Timeout: Runtime.evaluate", context: { method: "Runtime.evaluate", timeoutMs: 15000 } });
+    const t0 = Date.now();
+    await withStubEnv(root, {
+      "eval blank": { status: 1, stdout: "", stderr: "" },
+      "open_tab about:blank": { status: 1, stderr: "Error: Timeout: Runtime.evaluate\n" + envelope + "\n" },
+    }, async () => {
+      // A returned empty failure over a session is not retryable: the request
+      // was answered, so the op ran and failed. The empty-output heuristic
+      // (engine died silently, op never ran) only applies to one-shot spawns.
+      await expect(pageMeasure.bcOk(runtimeDir, ["eval", "blank"]))
+        .rejects.toThrow(/blepsis eval failed/);
+      // A returned retryable envelope still gets today's two retries and
+      // two-second waits on a session op.
+      await expect(pageMeasure.bcOk(runtimeDir, ["open_tab", "about:blank"]))
+        .rejects.toThrow(/blepsis open_tab failed/);
+    });
+    const requests = requestLog(runtimeDir);
+    expect(requests.filter((l) => l.includes("eval blank")).length).toBe(1);
+    expect(requests.filter((l) => l.includes("open_tab")).length).toBe(3);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(3000);
+    expect(pidsIn(requests).size).toBe(1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 60000);
+
+test("a blepsis without serve fails the first op naming the install message", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-no-serve-"));
+  try {
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "blepsis"),
+      "#!/bin/sh\n" +
+      "echo \"$*\" >> \"" + join(root, "spawn.log") + "\"\n" +
+      "echo 'unknown command: ' \"$1\" >&2\n" +
+      "exit 2\n",
+      { mode: 0o755 });
+    const runtimeDir = join(root, "runtime");
+    mkdirSync(runtimeDir);
+    const priorPath = process.env.PATH;
+    process.env.PATH = bin + ":" + priorPath;
+    try {
+      await expect(pageMeasure.bcOk(runtimeDir, ["open_tab", "about:blank"]))
+        .rejects.toThrow(/Install blepsis:/);
+    } finally {
+      process.env.PATH = priorPath;
+    }
+    // Never a per-op fallback: the session's `serve` attempt is the only spawn.
+    const spawns = readFileSync(join(root, "spawn.log"), "utf8").trim().split("\n");
+    expect(spawns).toEqual(["serve"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 30000);
+
+test("an owning process exits naturally with an open session", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-owner-exit-"));
+  try {
+    const runtimeDir = join(root, "runtime");
+    mkdirSync(runtimeDir);
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "blepsis"), BLEPSIS_SERVE_STUB, { mode: 0o755 });
+    const moduleUrl = join(LIB_DIR, "page-measure.mjs");
+    const script =
+      "import(" + JSON.stringify(moduleUrl) + ").then(async (m) => {" +
+      " await m.bcOk(" + JSON.stringify(runtimeDir) + ", ['eval', 'T1', 'expr']);" +
+      " process.stdout.write('child-done');" +
+      "})";
+    const run = spawnSync(process.execPath, ["-e", script], {
+      encoding: "utf8",
+      timeout: 60000,
+      env: { ...process.env, BLEPSIS_STUB_PLAN: JSON.stringify({ "eval T1 expr": { stdout: "OK" } }), PATH: bin + ":" + String(process.env.PATH) },
+    });
+    // The child must exit on its own: an open session never keeps its owner
+    // alive (unref'd child, pipes and watchdog).
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain("child-done");
+    const requests = requestLog(runtimeDir);
+    const servePid = Number(requests[0].split(" ")[0].slice(4));
+    expect(servePid).toBeGreaterThan(0);
+    // Owner death closed the pipes; serve exits 0 on stdin end.
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline && existsSync("/proc/" + servePid)) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(existsSync("/proc/" + servePid)).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 90000);
 
 // browser-socket-runtime criterion 5: the browser-owner registry and the
 // TAMDOMA_BROWSER_DIR tag hold the real runtime dir, never the pm- link;
@@ -345,10 +654,14 @@ test("launch registers the real dir, pins the real profile and answers ops throu
     expect(registry).toContain(real);
     expect(registry).not.toContain(link);
 
-    // An op through the link reaches that same pinned browser: bcOk throws
-    // on incompatible_override, and no second browser runs a profile under
-    // the link (a missing CDP_PROFILE_DIR would make blepsis launch one).
-    await pageMeasure.bcOk(link, ["list_tabs"]);
+    // An op through the link reaches that same pinned browser: accepted ops
+    // run over the session, and blepsis re-checks the pin against
+    // CDP_PROFILE_DIR, so the wrong profile would launch a second browser or
+    // fail incompatible_override. open_tab plus a single-target stop exercise
+    // the session (list_tabs is refused by serve and stays one-shot).
+    const opened = await pageMeasure.bcOk(link, ["open_tab", "about:blank"]);
+    const targetId = opened.match(/Opened new tab: (\S+)/)![1];
+    await pageMeasure.bcOk(link, ["stop", targetId]);
     const procs = spawnSync("ps", ["-eo", "args"], { encoding: "utf8" }).stdout
       .split("\n").filter((line) => line.includes("--user-data-dir="));
     expect(procs.filter((line) => line.includes(basename(xdgRoot)))).toEqual([]);
@@ -412,7 +725,7 @@ test("bcOk does not replay a mutating op whose reply was lost post-dispatch", as
     }
     const invocations = readFileSync(join(runtimeDir, "invocations.log"), "utf8")
       .split("\n")
-      .filter((line) => line === "eval");
+      .filter((line) => line.split(" ")[0] === "eval");
     expect(invocations.length).toBe(1);
   } finally {
     rmSync(root, { recursive: true, force: true });

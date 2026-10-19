@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { capturePage, closeBrowser, launchIsolatedBrowser } from './page-measure.mjs';
+import { capturePage, closeBrowser, launchIsolatedBrowser, openPage } from './page-measure.mjs';
 import { serveStatic } from './static-http.mjs';
 
 const cases: readonly { label: string; width: number }[] = [
@@ -46,3 +46,55 @@ for (const fixture of cases) {
     }
   }, 120000);
 }
+
+// Pids of `blepsis serve` processes bound to a runtime dir: /proc environ
+// carries BLEPSIS_RUNTIME_DIR, and the cmdline must name `serve` as an exact
+// arg so one-shot `blepsis stop` spawns never count.
+function servePidsForRuntime(runtimeDir: string): number[] {
+  const pids: number[] = [];
+  for (const entry of readdirSync('/proc')) {
+    const pid = Number(entry);
+    if (!Number.isInteger(pid)) continue;
+    let environ: string;
+    let cmdline: string;
+    try {
+      environ = readFileSync('/proc/' + pid + '/environ', 'utf8');
+      cmdline = readFileSync('/proc/' + pid + '/cmdline', 'utf8');
+    } catch {
+      continue;
+    }
+    if (!environ.split('\0').includes('BLEPSIS_RUNTIME_DIR=' + runtimeDir)) continue;
+    if (!cmdline.split('\0').includes('serve')) continue;
+    pids.push(pid);
+  }
+  return pids;
+}
+
+// session-transport criterion 7: accepted ops run through one `blepsis serve`
+// child bound to the runtime, and closeBrowser ends it — no serve process
+// outlives its browser runtime.
+test('closeBrowser ends the blepsis serve session', async () => {
+  const root: string = mkdtempSync(join(tmpdir(), 'serve-lifecycle-fixture-'));
+  writeFileSync(join(root, 'index.html'), '<!doctype html><html><body><h1>Fixture</h1></body></html>');
+  const server: Awaited<ReturnType<typeof serveStatic>> = await serveStatic(root, null);
+  const browser: Awaited<ReturnType<typeof launchIsolatedBrowser>> = await launchIsolatedBrowser();
+  try {
+    // One page visit drives the accepted ops that lazily start the session.
+    const target = await openPage(browser, server.origin + '/');
+    const live = servePidsForRuntime(browser.runtimeDir);
+    expect(live.length).toBeGreaterThanOrEqual(1);
+    await closeBrowser(browser);
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline && servePidsForRuntime(browser.runtimeDir).length > 0) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(servePidsForRuntime(browser.runtimeDir)).toEqual([]);
+    // closePage's single-target stop also ran over the session before close.
+    expect(target).toMatch(/^[0-9A-F]{32}$/i);
+  } finally {
+    await server.close();
+    rmSync(browser.realDir, { recursive: true, force: true });
+    rmSync(browser.runtimeDir, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 120000);

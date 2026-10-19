@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import http from "node:http";
+import { readdirSync, readFileSync } from "node:fs";
 import * as pageMeasure from "../../_shared/libraries/page-measure.mjs";
 
 // shared-test-browser (criterion 3): one shared page-measure browser gives
@@ -55,6 +56,29 @@ interface CaseBrowserLike {
   browserContextId: string;
 }
 
+// Pids of `blepsis serve` children bound to a runtime dir: environ carries
+// BLEPSIS_RUNTIME_DIR; `serve` must be an exact cmdline arg so one-shot
+// `blepsis stop` spawns never count.
+const servePidsForRuntime = (runtimeDir: string): number[] => {
+  const pids: number[] = [];
+  for (const entry of readdirSync("/proc")) {
+    const pid = Number(entry);
+    if (!Number.isInteger(pid)) continue;
+    let environ: string;
+    let cmdline: string;
+    try {
+      environ = readFileSync("/proc/" + pid + "/environ", "utf8");
+      cmdline = readFileSync("/proc/" + pid + "/cmdline", "utf8");
+    } catch {
+      continue;
+    }
+    if (!environ.split("\0").includes("BLEPSIS_RUNTIME_DIR=" + runtimeDir)) continue;
+    if (!cmdline.split("\0").includes("serve")) continue;
+    pids.push(pid);
+  }
+  return pids;
+};
+
 const readState = async (browser: CaseBrowserLike, origin: string): Promise<ProbeState> => {
   const target = await pageMeasure.openBlankTab(browser);
   try {
@@ -97,6 +121,19 @@ test(
         expect(isolated.cookie).not.toContain("probe-cookie=set");
         expect(isolated.store).toBeNull();
         expect(isolated.workers).toBe(0);
+
+        // session-transport criterion 7: the ops above ran over one session
+        // child bound to the shared runtime dir; closing a case context
+        // leaves it running for the parent and the other case.
+        const pidsBefore = servePidsForRuntime(browser.runtimeDir);
+        expect(pidsBefore.length).toBe(1);
+        await pageMeasure.closeCaseBrowser(first);
+        const parentTab = await pageMeasure.openBlankTab(browser);
+        await pageMeasure.navigateTab(browser, parentTab, `${setter.origin}/read`);
+        expect(await pageMeasure.evalOnPage(browser, parentTab, "JSON.stringify(1+1)")).toBe(2);
+        await pageMeasure.closePage(browser, parentTab);
+        expect(servePidsForRuntime(browser.runtimeDir)).toEqual(pidsBefore);
+        await pageMeasure.closeCaseBrowser(second);
       } finally {
         await pageMeasure.closeCaseBrowser(first);
         await pageMeasure.closeCaseBrowser(second);
