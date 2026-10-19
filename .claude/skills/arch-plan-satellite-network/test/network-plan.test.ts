@@ -18,7 +18,8 @@ import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { generatePersona, type BlacklistCell, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
-import { runInit, siteSeed } from '../scripts/init';
+import { runInit, siteSeed, type InitDeps } from '../scripts/init';
+import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { hashOrder } from '../scripts/link-allocator';
 import { assignSiteAnchors, planSitePlacements, runPlan } from '../scripts/network-plan';
 import type { SitePlacementSpec } from '../scripts/network-plan';
@@ -316,11 +317,40 @@ function resetRoots(): void {
   rmSync(join(project.root, 'probe'), { recursive: true, force: true });
 }
 
+// Fresh-path runInit calls inject a memory ledger mirroring the config's
+// cf_hosting_pool: the pool's labels and env names survive the published
+// bytes unchanged so the seeded draws match production, and the seed keeps
+// one enabled account per site plus headroom. Tests never touch D1.
+async function hostingDeps(configPath: string): Promise<InitDeps> {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+    network_id: string;
+    sites: unknown[];
+    infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> };
+  };
+  const hosting = memoryHostingLedger();
+  await hosting.ensureSchema();
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  for (const entry of pool) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env]
+    );
+  }
+  for (let index = pool.length; index < config.sites.length + 2; index += 1) {
+    const env = 'CF_ACCT_' + String(index + 1);
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+  return { hosting, networkKey: 'test/repo/' + config.network_id };
+}
+
 async function setupNetwork(config: FullConfig): Promise<string> {
   resetRoots();
   const configPath = join(project.root, 'config.json');
   writeJson(configPath, config);
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   // init freezes cf_hosting_label overrides into the file and hashes the
   // labeled config, so every seed probe must read the post-init bytes.
   const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
@@ -1115,7 +1145,7 @@ test('a network larger than the identity pool halts before any write naming both
   writeJson(configPath, config);
   writeProviders(config);
   writeCitations();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   const error = await planError(configPath);
   expect(error.message.includes('identity_pool_exhausted'), 'an oversized network should halt on the pool fit check, got: ' + error.message).toBe(true);
   expect(error.message.includes('20') && error.message.includes('21'), 'the halt should name the pool size and the site count, got: ' + error.message).toBe(true);

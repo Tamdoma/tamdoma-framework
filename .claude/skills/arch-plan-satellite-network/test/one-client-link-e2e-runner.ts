@@ -224,6 +224,7 @@ async function main(): Promise<void> {
   const { sha256, stableJsonForHash } = await import(join(WORKTREE, '.claude/hooks/infrastructure/hash-canonical.ts'));
   const { networkPoolPaths } = await import(join(WORKTREE, '.claude/workspaces/seo/satellite-network/lib/pool-paths.ts'));
   const { siteSeed, runInit } = await import(join(WORKTREE, '.claude/skills/arch-plan-satellite-network/scripts/init.ts'));
+  const { memoryHostingLedger } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/hosting-ledger/index.ts'));
   const { runPlan } = await import(join(WORKTREE, '.claude/skills/arch-plan-satellite-network/scripts/network-plan.ts'));
   const { generatePersona } = await import(join(WORKTREE, '.claude/skills/arch-define-entity/scripts/generate-persona.ts'));
   const { requiredPoolCounts } = await import(join(WORKTREE, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts'));
@@ -236,7 +237,28 @@ async function main(): Promise<void> {
   // Stage 1: init freezes cf_hosting_label overrides into config.json, so the
   // hash and every site seed must come from the written labeled bytes; the
   // control-root copy stays byte-identical for runPlan's hash check.
-  await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+  // Init assigns one account per site through the hosting ledger; seed the
+  // memory double with the config's cf_hosting_pool entries — labels and env
+  // names preserved so the published pool bytes stay unchanged — so the run
+  // never needs the D1 ledger env.
+  const hosting = memoryHostingLedger();
+  await hosting.ensureSchema();
+  const cfgPool = ((cfg.infrastructure as Json | undefined)?.cf_hosting_pool ?? []) as Json[];
+  for (const entry of cfgPool) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      [entry.account_id as string, entry.cf_hosting_label as string, entry.account_id_env as string, entry.api_token_env as string]
+    );
+  }
+  for (let index = cfgPool.length; index < SITES.length + 2; index += 1) {
+    const env = 'CF_ACCT_' + String(index + 1);
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+  const initDeps = { hosting, networkKey: 'test/repo/' + NETWORK_ID };
+  await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW }, initDeps);
   const labeled = readJson<Json>(join(RUN_ROOT, 'config.json'));
   writeJson(join(CONTROL_ROOT, 'satellite-network-config.json'), labeled);
   const configHash = sha256(stableJsonForHash(labeled as never));

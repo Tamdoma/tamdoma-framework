@@ -10,7 +10,8 @@ import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runInit } from '../../arch-plan-satellite-network/scripts/init';
+import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
+import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
 import { ensureDilutorLivenessStub } from '../../test-audit-satellite-network/test/dilutor-liveness-stub';
 import * as vocabulary from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -122,8 +123,37 @@ function pairKey(pair: ContactPair | undefined): string {
   return pair!.field_profile + ':' + pair!.layout;
 }
 
+// Fresh-path runInit calls inject a memory ledger mirroring the config's
+// cf_hosting_pool: the pool's labels and env names survive the published
+// bytes unchanged so the seeded draws match production, and the seed keeps
+// one enabled account per site plus headroom. Tests never touch D1.
+async function hostingDeps(configPath: string): Promise<InitDeps> {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+    network_id: string;
+    sites: unknown[];
+    infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> };
+  };
+  const hosting = memoryHostingLedger();
+  await hosting.ensureSchema();
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  for (const entry of pool) {
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      [entry.account_id, entry.cf_hosting_label, entry.account_id_env, entry.api_token_env]
+    );
+  }
+  for (let index = pool.length; index < config.sites.length + 2; index += 1) {
+    const env = 'CF_ACCT_' + String(index + 1);
+    await hosting.query(
+      "INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at) VALUES (?, ?, ?, ?, 0, 1, 'seed', '2026-01-01T00:00:00Z')",
+      ['0'.repeat(30) + String(index + 1).padStart(2, '0'), 'acct-' + String(index + 1), env + '_ACCOUNT_ID', env + '_API_TOKEN']
+    );
+  }
+  return { hosting, networkKey: 'test/repo/' + config.network_id };
+}
+
 async function planAndPrep(net: RunNet): Promise<void> {
-  await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+  await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
   await seedEligible(net);
   await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
   const prep = runScript(net.root, PREP, [net.networkId]);
@@ -353,7 +383,7 @@ describe('contact page end-to-end', () => {
     const net = seedRoot(root, NETWORK_ID_MISS);
     await buildNetworkInputs(net);
     rmSync(join(net.artifactRoot, CONTACT_POOL_REL));
-    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
     let message = '';
     try {
       await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
@@ -373,7 +403,7 @@ describe('contact page end-to-end', () => {
     const pool = readJson<{ slugs: string[] }>(poolPath);
     pool.slugs = pool.slugs.slice(0, 4);
     writeJson(poolPath, pool);
-    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
     let message = '';
     try {
       await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
@@ -393,7 +423,7 @@ describe('contact page end-to-end', () => {
     // (providers, citations) are provisioned.
     const net = seedRoot(root, NETWORK_ID_PAIRS, 12);
     await buildPreHaltInputs(net);
-    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
     let message = '';
     try {
       await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
@@ -409,7 +439,7 @@ describe('contact page end-to-end', () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, 'contact-page-e2e-15-2026-q1', 10);
     await buildNetworkInputs(net);
-    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
     await seedEligible(net);
     const shortPool: vocabulary.ContactPair[] = vocabulary.contactPairs().slice(0, 14);
     const poolSpy = spyOn(vocabulary, 'contactPairs').mockReturnValue(shortPool);
