@@ -254,18 +254,19 @@ export interface SpawnResult { code: number; stdout: string; stderr: string }
 // session inheriting BUN_OPTIONS would trap its own subscription API calls.
 let bunPreloadFlag = '';
 
-export function spawnBun(argv: string[], cwd: string): SpawnResult {
+export function spawnBun(argv: string[], cwd: string, extraEnv?: Record<string, string>): SpawnResult {
+  const env = { ...process.env, ...extraEnv };
   const result = Bun.spawnSync([process.execPath, ...argv], {
     cwd,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: bunPreloadFlag === '' ? process.env : { ...process.env, BUN_OPTIONS: bunPreloadFlag },
+    env: bunPreloadFlag === '' ? env : { ...env, BUN_OPTIONS: bunPreloadFlag },
   });
   return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
-export function runBun(argv: string[], cwd: string, label: string): SpawnResult {
-  const result = spawnBun(argv, cwd);
+export function runBun(argv: string[], cwd: string, label: string, extraEnv?: Record<string, string>): SpawnResult {
+  const result = spawnBun(argv, cwd, extraEnv);
   if (result.code !== 0) {
     throw new Error(label + ' failed (exit ' + result.code + '): ' + result.stderr.slice(0, 2000));
   }
@@ -1086,7 +1087,20 @@ async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
 }
 
 function runInit(consumer: ReplayConsumer, paths: ConsumerPaths, networkId: string, fixedNow?: string): void {
-  runBun([INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init');
+  // Fresh init assigns hosting through the shared D1 ledger; replay spawns the
+  // CLI under init-preload.ts, which substitutes an in-memory ledger seeded
+  // from HOSTING_LEDGER_SEED and a fixture origin. Seeds mirror the config's
+  // cf_hosting_pool so the labeled config the replay hashes later carries the
+  // recorded env names.
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as { infrastructure?: { cf_hosting_pool?: Array<{ cf_hosting_label: string; account_id: string; account_id_env: string; api_token_env: string }> }; sites: unknown[] };
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  const seed = (pool.length >= config.sites.length ? pool : [...pool, ...Array.from({ length: config.sites.length - pool.length }, (_, i) => ({ cf_hosting_label: 'replay-' + (i + 1), account_id: (i + 100).toString(16).padStart(32, '0'), account_id_env: '', api_token_env: '' }))]).map((entry) => ({
+    account_id: entry.account_id,
+    label: entry.cf_hosting_label,
+    ...(entry.account_id_env === '' ? {} : { account_id_env: entry.account_id_env, api_token_env: entry.api_token_env })
+  }));
+  const preload = path.join(consumer.root, '.claude/skills/arch-plan-satellite-network/test/init-preload.ts');
+  runBun(['--preload', preload, INIT_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', networkId, ...(fixedNow ? ['--now', fixedNow] : [])], consumer.root, 'foundation-init', { HOSTING_LEDGER_SEED: JSON.stringify(seed), HOSTING_LEDGER_ORIGIN: 'replay/consumer' });
 }
 
 function runPlan(consumer: ReplayConsumer, paths: ConsumerPaths, fixedNow?: string): void {

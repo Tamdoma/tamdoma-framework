@@ -14,6 +14,8 @@ interface SeedAccount {
   label?: string;
   enabled?: number;
   other_sites?: number;
+  account_id_env?: string;
+  api_token_env?: string;
 }
 
 const seedAccounts = (): Array<SeedAccount> => {
@@ -33,8 +35,8 @@ const seed = async (): Promise<ledger.HostingLedger> => {
       [
         account.account_id,
         account.label ?? ('acct-' + account.account_id.slice(0, 6)),
-        env + '_ACCOUNT_ID',
-        env + '_API_TOKEN',
+        account.account_id_env ?? (env + '_ACCOUNT_ID'),
+        account.api_token_env ?? (env + '_API_TOKEN'),
         account.other_sites ?? 0,
         account.enabled ?? 1
       ]
