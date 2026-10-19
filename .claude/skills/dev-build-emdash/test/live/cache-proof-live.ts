@@ -1413,6 +1413,8 @@ const writeReportMd = (report: ReportShape & { p1: P1Row[]; p2: P2Row[]; verdict
   }
   lines.push(
     "",
+    "Keep maxAge 300 and swr 86400 for every route. No lifetime increase is authorized by this proof; failing shared dependencies block eligibility.",
+    "",
     "`/cache-control` carries no verdict (control route); `/sitemap.xml` is measured only.",
     "",
     "## Known gaps",
