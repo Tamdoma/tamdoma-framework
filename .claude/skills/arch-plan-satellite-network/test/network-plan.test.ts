@@ -522,6 +522,33 @@ function questionDetailAuthors(siteId: string): SchemaAuthor[] {
     });
 }
 
+function assertAuthorIdentity(siteId: string, primary: string): void {
+  const authors = questionDetailAuthors(siteId);
+  expect(authors.length > 0, siteId + ' should emit question_detail pages').toBe(true);
+  for (const author of authors) {
+    expect(author.url, siteId + ' author url stays on primary_site').toBe(primary);
+    expect(author.sameAs, siteId + ' author sameAs stays on primary_site').toBe(primary);
+  }
+}
+
+function schemaStrings(node: unknown, out: string[]): string[] {
+  if (typeof node === 'string') out.push(node);
+  else if (Array.isArray(node)) {
+    for (const item of node) schemaStrings(item, out);
+  } else if (node !== null && typeof node === 'object') {
+    for (const value of Object.values(node as Record<string, unknown>)) schemaStrings(value, out);
+  }
+  return out;
+}
+
+// Criterion 2: a site's emitted schema never resolves client identity to its
+// location target; target paths only appear in link plans and rendered links.
+function assertNoTargetInSchema(siteId: string): void {
+  const schema = JSON.parse(readFileSync(join(artifactRoot, siteId, '02-schema/schema.json'), 'utf8'));
+  const strings = schemaStrings(schema, []);
+  expect(strings.some((s) => s.includes('/locations/')), siteId + ' schema carries a location target string').toBe(false);
+}
+
 const localQaSites = [
   testSite('site-3', 'local_qa', 'Albuquerque'),
   testSite('site-2', 'info_or_blog', 'Evanston')
@@ -618,6 +645,14 @@ test('ten-site config with five client_target_url values routes every site to it
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const expected = new Map(sites.map((site, index) => [site.site_id, LOCATION_URLS[Math.floor(index / 2)]]));
   assertPlanTargets(sites.map((site) => site.site_id), expected);
+  // Criterion 2: emitted client identity stays on client.primary_site on
+  // every site even when the site carries a location target — no schema
+  // string may carry a location path, and the local_qa site's author nodes
+  // keep url and sameAs on primary_site.
+  for (const site of sites) {
+    assertNoTargetInSchema(site.site_id);
+  }
+  assertAuthorIdentity('site-10', config.client.primary_site);
 }, { timeout: 120000 });
 
 test('sites omitting client_target_url fall back to primary_site and identity stays on primary_site', async () => {
@@ -625,19 +660,20 @@ test('sites omitting client_target_url fall back to primary_site and identity st
   const target = LOCATION_URLS[0];
   const config = testConfig([
     siteWithTarget('site-1', 'info_or_blog', 'Chicago', target),
-    siteWithTarget('site-2', 'local_qa', 'Evanston', undefined),
-    siteWithTarget('site-3', 'info_or_blog', 'Naperville', LOCATION_URLS[1])
+    siteWithTarget('site-2', 'local_qa', 'Evanston', LOCATION_URLS[1]),
+    siteWithTarget('site-3', 'info_or_blog', 'Naperville', undefined)
   ]);
   (config.strategy.site_type_distribution as Record<string, number>).local_qa = 1;
   const configPath = await setupNetwork(config);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
-  assertPlanTargets(['site-1', 'site-2', 'site-3'], new Map([['site-1', target], ['site-2', primary], ['site-3', LOCATION_URLS[1]]]));
-  const authors = questionDetailAuthors('site-2');
-  expect(authors.length > 0, 'the local_qa site should emit question_detail pages').toBe(true);
-  for (const author of authors) {
-    expect(author.url, 'author url stays on primary_site').toBe(primary);
-    expect(author.sameAs, 'author sameAs stays on primary_site').toBe(primary);
-  }
+  assertPlanTargets(['site-1', 'site-2', 'site-3'], new Map([['site-1', target], ['site-2', LOCATION_URLS[1]], ['site-3', primary]]));
+  // Criterion 2 on the mixed network: the target-bearing local_qa site keeps
+  // its author identity on client.primary_site despite routing links to its
+  // location page, and no site's schema carries a location target string.
+  assertNoTargetInSchema('site-1');
+  assertNoTargetInSchema('site-2');
+  assertNoTargetInSchema('site-3');
+  assertAuthorIdentity('site-2', primary);
 }, { timeout: 120000 });
 
 test('adding client_target_url to a copy of a bound config refuses CONFIG_HASH_MISMATCH', async () => {
