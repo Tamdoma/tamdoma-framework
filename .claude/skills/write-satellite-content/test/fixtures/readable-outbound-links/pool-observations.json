@@ -3053,6 +3053,26 @@
       "observed_at": "2026-09-26"
     },
     {
+      "subject": "programming a thermostat schedule",
+      "title": "Programming a Thermostat Schedule",
+      "slug": "programming-a-thermostat-schedule",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "replacing a mercury thermostat",
+      "title": "Replacing a Mercury Thermostat",
+      "slug": "replacing-a-mercury-thermostat",
+      "group": "Thermostat Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
       "subject": "reading refrigerant gauges",
       "title": "Reading Refrigerant Gauges",
       "slug": "reading-refrigerant-gauges",
@@ -3076,6 +3096,26 @@
       "subject": "handling refrigerant safely",
       "title": "Handling Refrigerant Safely",
       "slug": "handling-refrigerant-safely",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "charging refrigerant",
+      "title": "Charging Refrigerant",
+      "slug": "charging-refrigerant",
+      "group": "Refrigerant Care",
+      "page_kind": "article",
+      "route_key": "editorial",
+      "source_url": "https://hvac-guides.example/topics",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "subject": "evacuating refrigerant lines",
+      "title": "Evacuating Refrigerant Lines",
+      "slug": "evacuating-refrigerant-lines",
       "group": "Refrigerant Care",
       "page_kind": "article",
       "route_key": "editorial",
