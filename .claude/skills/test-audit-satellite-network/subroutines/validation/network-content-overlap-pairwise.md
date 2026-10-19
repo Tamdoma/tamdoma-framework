@@ -32,7 +32,7 @@ Block a network when two sites exceed the configured content-overlap threshold.
 
 ## Outputs
 
-- Content-overlap pairwise decisions in `network-comparison.json`, each row recording `threshold`, `threshold_source` (`config` or `schema_default`) and, for the default policy, `threshold_source_version`.
+- Content-overlap pairwise decisions in `network-comparison.json`, each row recording `threshold`, `threshold_source` (`config` or `schema_default`) and, for the default policy, `threshold_source_version` carrying the config schema's `_schema_version`.
 
 ## Halt Conditions
 

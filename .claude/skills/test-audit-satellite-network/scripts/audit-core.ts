@@ -328,7 +328,7 @@ function resolveOverlapThreshold(config: AuditConfig): { value: number; source: 
   if (raw === OVERLAP_MARKER) {
     const policy = satelliteConfigSchemaDefault('cross_site_content_overlap_threshold');
     if (typeof policy.value === 'number' && Number.isFinite(policy.value)) {
-      return { value: policy.value, source: 'schema_default', sourceVersion: policy.schemaId };
+      return { value: policy.value, source: 'schema_default', sourceVersion: policy.schemaVersion };
     }
   }
   throw new AuditHalt('THRESHOLDS_NOT_CALIBRATED', 'cross_site_content_overlap_threshold');

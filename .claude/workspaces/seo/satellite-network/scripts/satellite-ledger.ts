@@ -264,10 +264,12 @@ function satelliteConfigValidator(): SatelliteConfigValidator {
 
 // One default definition (network-build-audit-repairs D1): the schema's own
 // `default` is the policy the audit resolves a legacy marker to; callers get
-// the value plus the schema $id for provenance, never a copy of the rule.
-export function satelliteConfigSchemaDefault(field: string): { value: unknown; schemaId: string } {
-  const schema = JSON.parse(readFileSync(satelliteConfigSchemaPath, 'utf8')) as { $id?: string; properties?: Record<string, { default?: unknown }> };
-  return { value: schema.properties?.[field]?.default, schemaId: schema.$id ?? '' };
+// the value plus the schema's _schema_version for policy provenance, never a
+// copy of the rule.
+export function satelliteConfigSchemaDefault(field: string): { value: unknown; schemaVersion: string } {
+  const schema = JSON.parse(readFileSync(satelliteConfigSchemaPath, 'utf8')) as { properties?: Record<string, { default?: unknown; const?: unknown }> };
+  const version = schema.properties?._schema_version?.const;
+  return { value: schema.properties?.[field]?.default, schemaVersion: typeof version === 'string' ? version : '' };
 }
 
 export type PlanConfig = SatelliteNetworkConfig;
