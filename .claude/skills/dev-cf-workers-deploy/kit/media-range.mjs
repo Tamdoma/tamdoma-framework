@@ -58,25 +58,28 @@ const windowStream = (source, start, end) => {
   };
   return new ReadableStream({
     async pull(controller) {
-      if (closed) return;
-      const { done, value } = await reader.read();
-      if (done) {
-        closed = true;
-        controller.close();
+      for (;;) {
+        if (closed) return;
+        const { done, value } = await reader.read();
+        if (done) {
+          closed = true;
+          controller.close();
+          return;
+        }
+        const chunkStart = offset;
+        const chunkEnd = offset + value.byteLength;
+        offset = chunkEnd;
+        if (chunkEnd <= start) continue;
+        if (chunkStart > end) {
+          await finish(controller);
+          return;
+        }
+        const sliceStart = Math.max(start - chunkStart, 0);
+        const sliceEnd = Math.min(end - chunkStart + 1, value.byteLength);
+        controller.enqueue(value.subarray(sliceStart, sliceEnd));
+        if (chunkEnd > end) await finish(controller);
         return;
       }
-      const chunkStart = offset;
-      const chunkEnd = offset + value.byteLength;
-      offset = chunkEnd;
-      if (chunkEnd <= start) return;
-      if (chunkStart > end) {
-        await finish(controller);
-        return;
-      }
-      const sliceStart = Math.max(start - chunkStart, 0);
-      const sliceEnd = Math.min(end - chunkStart + 1, value.byteLength);
-      controller.enqueue(value.subarray(sliceStart, sliceEnd));
-      if (chunkEnd > end) await finish(controller);
     },
     async cancel() {
       closed = true;
