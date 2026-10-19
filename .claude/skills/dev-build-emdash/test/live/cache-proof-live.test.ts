@@ -1,0 +1,136 @@
+import { describe, expect, test } from "bun:test";
+import {
+  assembleReport,
+  classifyStatus,
+  computeVerdicts,
+  proveCriteria,
+  type Measurement,
+  type P1Row,
+  type P2Row,
+} from "./cache-proof-report";
+
+const row = (patch: Partial<P1Row>): P1Row => ({
+  edit: "save",
+  affected: ["/about"],
+  edit_visible_within_s: 2,
+  unaffected_check: "/cache-control",
+  unaffected_hit: true,
+  unaffected_age_rising: true,
+  reads: [
+    { path: "/about", phase: "warm", status: "HIT", age: 4, body_has_edit: false },
+    { path: "/about", phase: "after", status: "MISS", age: null, body_has_edit: true },
+  ],
+  ...patch,
+});
+
+const freshRow = row({});
+
+describe("classifyStatus", () => {
+  test("maps the observed cf-cache-status values, tolerating case and unknown codes", () => {
+    expect(classifyStatus("HIT")).toBe("hit");
+    expect(classifyStatus("hit")).toBe("hit");
+    expect(classifyStatus("MISS")).toBe("miss");
+    expect(classifyStatus("STALE")).toBe("stale");
+    expect(classifyStatus("UPDATING")).toBe("updating");
+    expect(classifyStatus("REVALIDATED")).toBe("other");
+    expect(classifyStatus("DYNAMIC")).toBe("other");
+    expect(classifyStatus(null)).toBe("absent");
+  });
+});
+
+describe("computeVerdicts", () => {
+  test("a route family passes only when every row touching its dependency set shows the edit", () => {
+    const rows: P1Row[] = [
+      freshRow,
+      row({ edit: "settings", affected: ["/about", "/", "/cache-control-family"], edit_visible_within_s: 1 }),
+    ];
+    const verdicts = computeVerdicts(["/about", "/"], rows);
+    expect(verdicts["/about"].verdict).toBe("pass");
+    expect(verdicts["/about"].failing_edits).toEqual([]);
+    expect(verdicts["/"].verdict).toBe("pass");
+  });
+
+  test("one stale row fails the family and names the edit", () => {
+    const staleRow = row({ edit: "menu", edit_visible_within_s: null, reads: [{ path: "/about", phase: "after", status: "HIT", age: 40, body_has_edit: false }] });
+    const verdicts = computeVerdicts(["/about"], [freshRow, staleRow]);
+    expect(verdicts["/about"].verdict).toBe("fail");
+    expect(verdicts["/about"].failing_edits).toEqual(["menu"]);
+  });
+
+  test("the control route carries no verdict", () => {
+    const verdicts = computeVerdicts(["/cache-control"], [freshRow]);
+    expect(verdicts["/cache-control"]).toBeUndefined();
+  });
+});
+
+describe("proveCriteria", () => {
+  const goodMeasurements: Measurement[] = [
+    { family: "about", phase: "cold", status: "MISS" },
+    { family: "about", phase: "warm", status: "HIT" },
+    { family: "about", phase: "expired", status: "STALE" },
+  ];
+  const goodP2: P2Row[] = [
+    { after: "purge", statuses: ["MISS", "HIT"] },
+    { after: "expiry", statuses: ["STALE", "HIT"] },
+  ];
+
+  test("criterion 1 needs every P1 edit type with the edit visible and the unaffected check holding", () => {
+    const edits = ["save", "create", "publish", "delete", "slug_change", "menu", "settings", "offer_save", "scheduled", "redirect_create", "redirect_change", "redirect_delete"];
+    const rows: P1Row[] = edits.map((edit) => row({ edit }));
+    const result = proveCriteria({ p1: rows, p2: goodP2, measurements: goodMeasurements, verdicts: { "/about": { verdict: "pass", failing_edits: [] } } });
+    expect(result.c1.status).toBe("pass");
+    expect(result.c2.status).toBe("pass");
+    expect(result.c3.status).toBe("pass");
+    expect(result.c4.status).toBe("pass");
+  });
+
+  test("a missing edit type fails criterion 1", () => {
+    const result = proveCriteria({ p1: [freshRow], p2: goodP2, measurements: goodMeasurements, verdicts: {} });
+    expect(result.c1.status).toBe("fail");
+    expect(result.c1.missing_edits).toContain("delete");
+  });
+
+  test("an unaffected check that dropped HIT fails criterion 1", () => {
+    const result = proveCriteria({ p1: [row({ edit: "save", unaffected_hit: false })], p2: goodP2, measurements: goodMeasurements, verdicts: {} });
+    expect(result.c1.status).toBe("fail");
+    expect(result.c1.unaffected_failures).toEqual(["save"]);
+  });
+
+  test("criterion 2 records the observation even when no STALE or UPDATING appears", () => {
+    const absentP2: P2Row[] = [
+      { after: "purge", statuses: ["MISS", "HIT"] },
+      { after: "expiry", statuses: ["MISS", "HIT"] },
+    ];
+    const result = proveCriteria({ p1: [], p2: absentP2, measurements: [], verdicts: {} });
+    expect(result.c2.status).toBe("pass");
+    expect(result.c2.observed_stale_or_updating).toBe(false);
+  });
+
+  test("criterion 4 fails a route family whose verdict is fail", () => {
+    const result = proveCriteria({
+      p1: [],
+      p2: [],
+      measurements: [],
+      verdicts: { "/about": { verdict: "fail", failing_edits: ["redirect_delete"] } },
+    });
+    expect(result.c4.status).toBe("fail");
+    expect(result.c4.failing_families).toEqual({ "/about": ["redirect_delete"] });
+  });
+});
+
+describe("assembleReport", () => {
+  test("the report keeps every P1 row, the P2 rows and the status mix verbatim", () => {
+    const report = assembleReport({
+      worker_name: "probe-20260101-cache-proof-1",
+      p1: [freshRow],
+      p2: [{ after: "purge", statuses: ["MISS"] }],
+      measurements: [{ family: "home", phase: "warm", status: "HIT" }],
+      verdicts: {},
+      cleanup: [],
+      blockers: [],
+    });
+    expect(report.p1).toHaveLength(1);
+    expect(report.p2[0]?.statuses).toEqual(["MISS"]);
+    expect(report.status_mix).toEqual([{ family: "home", phase: "warm", status: "HIT" }]);
+  });
+});
