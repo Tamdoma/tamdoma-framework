@@ -709,11 +709,13 @@ patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbo
 const missingFileOutput = runExpectFailure(engineArgs(["--dry-run"]), "MISSING_INPUT");
 assert(missingFileOutput.includes("missing-domains.json"), "missing legacy file must be refused by path");
 regenerate();
+mkdirSync(join(fixtureRoot, "legacy"), { recursive: true });
 writeFileSync(join(fixtureRoot, "legacy", "malformed-domains.json"), JSON.stringify({ entries: ["banned.example"] }));
 patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: "legacy/malformed-domains.json" }) }));
 const malformedFileOutput = runExpectFailure(engineArgs(["--dry-run"]), "malformed-domains.json");
 assert(malformedFileOutput.includes("INVALID_INPUT"), "malformed legacy file must be refused INVALID_INPUT");
 regenerate();
+mkdirSync(join(fixtureRoot, "legacy"), { recursive: true });
 writeFileSync(join(fixtureRoot, "legacy", "empty-domains.json"), JSON.stringify({ domains: [] }));
 patchConfig((config) => ({ ...config, drip_cadence: legacyCadence({ banned_outbound_domains_path: "legacy/empty-domains.json" }) }));
 const emptyPolicyRun = runEngine(["--dry-run"]);
