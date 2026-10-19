@@ -328,7 +328,7 @@
       "minLength": 1
     },
     "drip_cadence": {
-      "description": "Post-launch drip cadence caps and the inline banned-outbound-domain policy the drip engine reads. The two approved-*_pool_path keys are retired and optional; the engine ignores them.",
+      "description": "Post-launch drip cadence caps and the banned-outbound-domain policy the drip engine reads. The ban list comes from either the inline banned_outbound_domains list or the deprecated banned_outbound_domains_path file; exactly one must be present. The approved-*_pool_path, site_domain_list_path, page_inventory_path_pattern and page_inventory_freshness_threshold_days keys are retired and optional; the engine ignores them.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -338,8 +338,11 @@
         "internal_link_count_per_quarter",
         "internal_link_recency_window_days",
         "outbound_authority_count_per_quarter",
-        "dilutor_refresh_quarter_days",
-        "banned_outbound_domains"
+        "dilutor_refresh_quarter_days"
+      ],
+      "allOf": [
+        { "anyOf": [ { "required": ["banned_outbound_domains"] }, { "required": ["banned_outbound_domains_path"] } ] },
+        { "not": { "required": ["banned_outbound_domains", "banned_outbound_domains_path"] } }
       ],
       "properties": {
         "quarter_length_days": {
@@ -387,6 +390,31 @@
           "type": "string",
           "deprecated": true,
           "description": "Retired by cadence-ideation; ignored."
+        },
+        "banned_outbound_domains_path": {
+          "type": "string",
+          "minLength": 1,
+          "deprecated": true,
+          "description": "Pre-dda95eaaa ban-list path; still read by the drip cadence ban resolver."
+        },
+        "site_domain_list_path": {
+          "type": "string",
+          "minLength": 1,
+          "deprecated": true,
+          "description": "Retired; ignored."
+        },
+        "page_inventory_path_pattern": {
+          "type": "string",
+          "minLength": 1,
+          "deprecated": true,
+          "description": "Retired; ignored."
+        },
+        "page_inventory_freshness_threshold_days": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30,
+          "deprecated": true,
+          "description": "Retired; ignored."
         }
       }
     },
