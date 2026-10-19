@@ -854,6 +854,38 @@ test('effort-d: empty fork transcript resolves not-offered and completes unverif
   });
 }, { timeout: 30000 });
 
+test('repair B-F2: a known not-offered stop waits for its closing transcript entry', async () => {
+  await inTempRoot(async () => {
+    ensureEffortSkill(EFFORT_SLOT);
+    ensureEffortSkill(EFFORT_WORKER);
+    const run = await seedEffortDispatch('arriving-tail');
+    writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ stop_reason: 'tool_use' }]);
+    writeLiveSuccessLog(run.log, EFFORT_WORKER);
+    const closingEntry: Record<string, unknown> = {
+      type: 'assistant', agentId: run.agentId, sessionId: run.sessionId,
+      version: '2.1.280', effort: 'medium',
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'DONE' }] }
+    };
+    const closer = Bun.spawn(['bun', '-e',
+      'setTimeout(() => require("fs").appendFileSync(' + JSON.stringify(run.forkTranscript) + ', ' + JSON.stringify(JSON.stringify(closingEntry) + '\n') + '), 300);'
+    ], { stdout: 'ignore', stderr: 'pipe' });
+
+    const outcome = await handleSubagentStop({
+      session_id: run.sessionId,
+      agent_id: run.agentId,
+      last_assistant_message: 'DONE',
+      agent_transcript_path: run.forkTranscript,
+      effort: { level: 'medium' }
+    }, 2000);
+    const record = expectSingleEvidence(run);
+    expect(await closer.exited, await new Response(closer.stderr).text()).toBe(0);
+    expect(outcome).toBe('completed');
+    expect(record.status).toBe('verified');
+    expect(getDeferredProgressions()[run.dispatchId]).toBeUndefined();
+    expectSlotReleased(run);
+  });
+}, { timeout: 30000 });
+
 test('effort-e: lagging fork transcript records unverified after the wait', async () => {
   await inTempRoot(async () => {
     ensureEffortSkill(EFFORT_SLOT);
