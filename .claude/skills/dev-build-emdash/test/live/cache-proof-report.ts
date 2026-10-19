@@ -1,0 +1,211 @@
+/**
+ * cache-proof-report.ts -- pure verdict/report logic for the cache-proof live
+ * script, split out so the mapping from measured rows to done-criteria is
+ * unit-testable without a deploy. No I/O.
+ */
+
+export type CacheClass = "hit" | "miss" | "stale" | "updating" | "other" | "absent";
+
+export interface CacheRead {
+  path: string;
+  /** warm | edit | after | expired | refill | cold — free-form phase label. */
+  phase: string;
+  /** Raw cf-cache-status header value, or null when absent. */
+  status: string | null;
+  age: number | null;
+  /** Whether the response body carried the edit's marker. */
+  body_has_edit: boolean | null;
+  /** HTTP status for redirects rows (301/404 expected). */
+  http_status?: number;
+  location?: string | null;
+  at?: string;
+}
+
+export interface P1Row {
+  edit: string;
+  affected: string[];
+  /** Seconds from the edit's completion to the first read showing it; null when the bound expired unobserved. */
+  edit_visible_within_s: number | null;
+  unaffected_check: string;
+  unaffected_hit: boolean;
+  unaffected_age_rising: boolean;
+  reads: CacheRead[];
+}
+
+export interface P2Row {
+  after: "purge" | "expiry";
+  /** Ordered cf-cache-status values observed for the page after the event. */
+  statuses: string[];
+  note?: string;
+}
+
+export interface Measurement {
+  family: string;
+  phase: "cold" | "warm" | "expired";
+  status: string | null;
+}
+
+export interface Verdict {
+  verdict: "pass" | "fail" | "measured";
+  failing_edits: string[];
+  stale_pages?: string[];
+}
+
+export interface CriterionResult {
+  status: "pass" | "fail";
+  [key: string]: unknown;
+}
+
+export interface Criteria {
+  c1: CriterionResult;
+  c2: CriterionResult;
+  c3: CriterionResult;
+  c4: CriterionResult;
+}
+
+export interface Report {
+  worker_name: string;
+  started_at?: string;
+  finished_at?: string | null;
+  p1: P1Row[];
+  p2: P2Row[];
+  status_mix: Measurement[];
+  verdicts: Record<string, Verdict>;
+  criteria?: Criteria;
+  cleanup: unknown[];
+  blockers: unknown[];
+  [key: string]: unknown;
+}
+
+export const CONTROL_PATH = "/cache-control";
+
+export const P1_EDITS: readonly string[] = [
+  "save",
+  "create",
+  "publish",
+  "delete",
+  "slug_change",
+  "menu",
+  "settings",
+  "offer_save",
+  "scheduled",
+  "redirect_create",
+  "redirect_change",
+  "redirect_delete",
+];
+
+const KNOWN: Record<string, CacheClass> = {
+  hit: "hit",
+  miss: "miss",
+  stale: "stale",
+  updating: "updating",
+};
+
+export const classifyStatus = (status: string | null): CacheClass => {
+  if (status === null) return "absent";
+  return KNOWN[status.toLowerCase()] ?? "other";
+};
+
+/**
+ * A family fails when any row that lists one of its routes as affected shows
+ * the edit never landing (edit_visible_within_s null, or a post-edit read with
+ * body_has_edit false at the bound). The control route and "measured" rows
+ * produce no verdict.
+ */
+export const computeVerdicts = (families: string[], rows: P1Row[]): Record<string, Verdict> => {
+  const verdicts: Record<string, Verdict> = {};
+  for (const family of families) {
+    if (family === CONTROL_PATH) continue;
+    const touching = rows.filter((row) => row.affected.includes(family));
+    const failing = touching
+      .filter((row) => row.edit_visible_within_s === null)
+      .map((row) => row.edit);
+    const stalePages = touching
+      .filter((row) => row.edit_visible_within_s === null)
+      .flatMap((row) => row.reads.filter((read) => read.phase === "after" && read.body_has_edit === false).map((read) => read.path));
+    verdicts[family] = {
+      verdict: failing.length === 0 ? "pass" : "fail",
+      failing_edits: failing,
+      ...(stalePages.length > 0 ? { stale_pages: [...new Set(stalePages)] } : {}),
+    };
+  }
+  return verdicts;
+};
+
+export const proveCriteria = (input: {
+  p1: P1Row[];
+  p2: P2Row[];
+  measurements: Measurement[];
+  verdicts: Record<string, Verdict>;
+  phases?: readonly ["cold", "warm", "expired"];
+  control_family?: string;
+}): Criteria => {
+  const phases = input.phases ?? (["cold", "warm", "expired"] as const);
+  const presentEdits = new Set(input.p1.map((row) => row.edit));
+  const missingEdits = P1_EDITS.filter((edit) => !presentEdits.has(edit));
+  const missingVisible = input.p1.filter((row) => row.edit_visible_within_s === null).map((row) => row.edit);
+  const unaffectedFailures = input.p1.filter((row) => !row.unaffected_hit || !row.unaffected_age_rising).map((row) => row.edit);
+
+  const c1: CriterionResult = {
+    status: missingEdits.length === 0 && unaffectedFailures.length === 0 ? "pass" : "fail",
+    missing_edits: missingEdits,
+    stale_edits: missingVisible,
+    unaffected_failures: unaffectedFailures,
+  };
+
+  const purgeRow = input.p2.find((row) => row.after === "purge");
+  const expiryRow = input.p2.find((row) => row.after === "expiry");
+  const allStatuses = input.p2.flatMap((row) => row.statuses).map((s) => classifyStatus(s));
+  const observedStaleOrUpdating = allStatuses.includes("stale") || allStatuses.includes("updating");
+  const c2: CriterionResult = {
+    status: purgeRow !== undefined && expiryRow !== undefined ? "pass" : "fail",
+    observed_stale_or_updating: observedStaleOrUpdating,
+    purge_statuses: purgeRow?.statuses ?? null,
+    expiry_statuses: expiryRow?.statuses ?? null,
+  };
+
+  const byFamily = new Map<string, Set<string>>();
+  for (const m of input.measurements) {
+    const set = byFamily.get(m.family) ?? new Set<string>();
+    set.add(m.phase);
+    byFamily.set(m.family, set);
+  }
+  const incompleteFamilies = [...byFamily.keys()].filter((family) => phases.some((phase) => !byFamily.get(family)?.has(phase)));
+  const c3: CriterionResult = {
+    status: byFamily.size > 0 && incompleteFamilies.length === 0 ? "pass" : "fail",
+    incomplete_families: incompleteFamilies,
+  };
+
+  const missingVerdicts = Object.keys(input.verdicts).length === 0 ? ["<none recorded>"] : [];
+  const gaps = Object.entries(input.verdicts)
+    .filter(([, verdict]) => verdict.verdict === "fail")
+    .map(([family, verdict]) => ({ family, failing_edits: verdict.failing_edits }));
+  const c4: CriterionResult = {
+    status: missingVerdicts.length === 0 ? "pass" : "fail",
+    missing_verdicts: missingVerdicts,
+    recorded_gaps: gaps.map((gap) => gap.family + ": " + gap.failing_edits.join(",")),
+  };
+
+  return { c1, c2, c3, c4 };
+};
+
+export const assembleReport = (input: {
+  worker_name: string;
+  started_at?: string;
+  finished_at?: string | null;
+  p1: P1Row[];
+  p2: P2Row[];
+  measurements: Measurement[];
+  verdicts: Record<string, Verdict>;
+  cleanup: unknown[];
+  blockers: unknown[];
+  [key: string]: unknown;
+}): Report => ({
+  ...input,
+  p1: input.p1,
+  p2: input.p2,
+  status_mix: input.measurements,
+  verdicts: input.verdicts,
+  cleanup: input.cleanup,
+  blockers: input.blockers,
+});

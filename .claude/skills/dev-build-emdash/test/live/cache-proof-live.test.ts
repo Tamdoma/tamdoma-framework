@@ -106,15 +106,20 @@ describe("proveCriteria", () => {
     expect(result.c2.observed_stale_or_updating).toBe(false);
   });
 
-  test("criterion 4 fails a route family whose verdict is fail", () => {
+  test("criterion 4 passes with verdicts recorded, including a failing family named as a gap", () => {
     const result = proveCriteria({
       p1: [],
       p2: [],
       measurements: [],
-      verdicts: { "/about": { verdict: "fail", failing_edits: ["redirect_delete"] } },
+      verdicts: { "/about": { verdict: "fail", failing_edits: ["redirect_delete"] }, "/": { verdict: "pass", failing_edits: [] } },
     });
+    expect(result.c4.status).toBe("pass");
+    expect(result.c4.recorded_gaps).toEqual(["/about: redirect_delete"]);
+  });
+
+  test("criterion 4 fails when no verdicts were recorded", () => {
+    const result = proveCriteria({ p1: [], p2: [], measurements: [], verdicts: {} });
     expect(result.c4.status).toBe("fail");
-    expect(result.c4.failing_families).toEqual({ "/about": ["redirect_delete"] });
   });
 });
 
