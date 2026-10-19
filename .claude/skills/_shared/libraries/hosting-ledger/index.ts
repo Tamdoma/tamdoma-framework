@@ -40,6 +40,16 @@ export type ImportCounts = {
   reportedRows: number;
 };
 
+// A single account row seeded into memoryHostingLedger() before its first
+// call; used by tests that inject the ledger instead of reaching D1.
+export type MemorySeed = {
+  account_id: string;
+  label?: string;
+  enabled?: number;
+  other_sites?: number;
+  observed_at?: string;
+};
+
 export type DisposableDb = {
   uuid: string;
   name: string;
@@ -120,7 +130,7 @@ export const resolveConsumerOrigin = (): string => {
   return origin;
 };
 
-const createLedger = (exec: Executor): HostingLedger => {
+const createLedger = (exec: Executor, seed?: readonly MemorySeed[]): HostingLedger => {
   let schemaReady: Promise<void> | null = null;
   const ensure = (): Promise<void> => {
     schemaReady ??= (async () => {
@@ -148,6 +158,22 @@ const createLedger = (exec: Executor): HostingLedger => {
         'CREATE UNIQUE INDEX IF NOT EXISTS assignments_fresh_unique ON assignments(network_key, account_id) WHERE legacy = 0',
         []
       );
+      for (const row of seed ?? []) {
+        const env = 'CF_' + row.account_id.slice(0, 8).toUpperCase();
+        await exec.query(
+          `INSERT INTO accounts (account_id, label, account_id_env, api_token_env, other_sites, enabled, source, observed_at)
+           VALUES (?, ?, ?, ?, ?, ?, 'seed', ?)`,
+          [
+            row.account_id,
+            row.label ?? 'acct-' + row.account_id.slice(0, 6),
+            env + '_ACCOUNT_ID',
+            env + '_API_TOKEN',
+            row.other_sites ?? 0,
+            row.enabled ?? 1,
+            row.observed_at ?? '2026-01-01T00:00:00Z'
+          ]
+        );
+      }
     })();
     return schemaReady;
   };
@@ -467,7 +493,7 @@ export const createHostingLedger = async (opts?: {
   return createLedger(d1Executor(auth, databaseId));
 };
 
-export const memoryHostingLedger = (): HostingLedger => {
+export const memoryHostingLedger = (seed?: readonly MemorySeed[]): HostingLedger => {
   const db = new Database(':memory:', { strict: true });
   return createLedger({
     query: async (sql, params) => db.query(sql).all(...(params as SQLQueryBindings[])) as unknown[],
@@ -479,7 +505,7 @@ export const memoryHostingLedger = (): HostingLedger => {
       });
       run();
     }
-  });
+  }, seed);
 };
 
 export const createDisposableLedgerDb = async (): Promise<DisposableDb> => {

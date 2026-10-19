@@ -172,7 +172,6 @@ function readLedger(): FixtureLedger {
 
 async function haltMessage(configPath: string, extra?: { handoffNetworkId?: string }, deps?: InitDeps): Promise<string> {
   try {
-    const deps = await freshDeps();
     await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW, handoffNetworkId: extra?.handoffNetworkId }, deps);
   } catch (error) {
     return (error as Error).message;
@@ -714,8 +713,7 @@ test('missing ledger env halts by name with nothing written (c4)', async () => {
   delete process.env.TAMDOMA_LEDGER_D1_TOKEN;
   let message = '';
   try {
-    const deps = await freshDeps();
-    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, deps);
+    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   } catch (error) {
     message = (error as Error).message;
   } finally {
