@@ -659,10 +659,15 @@ const warmPath = async (p: ProofCtx, pagePath: string, family: string, cms = fal
   return [cold, warm];
 };
 
-/** Re-warm a page (post-edit refill after any purge) and return the fresh HIT read for checkUnaffected's `before`. */
+/** Re-warm a page and return the fresh HIT read for checkUnaffected's `before`. UPDATING means the edge is revalidating an old copy; keep reading until a real HIT or the bound. */
 const rewarmFor = async (p: ProofCtx, pagePath: string): Promise<CacheRead> => {
-  await p.anon(pagePath);
-  const warm = await p.anon(pagePath);
+  const deadline = Date.now() + REFILL_BOUND_MS;
+  let warm = await p.anon(pagePath);
+  while (warm.status !== "HIT") {
+    if (Date.now() >= deadline) break;
+    await Bun.sleep(1000);
+    warm = await p.anon(pagePath);
+  }
   warm.phase = "unaffected-warm";
   p.warmAt.set(pagePath, Date.now());
   return warm;
@@ -1203,7 +1208,7 @@ const runCacheProof = async (ctx: Context): Promise<{ p1: P1Row[]; p2: P2Row[]; 
       return asRecord(d?.["item"]) ?? d;
     },
     warmAt: new Map(),
-    cmsPaths: new Set<string>(),
+    cmsPaths: new Set<string>(["/"]),
     measurements: [],
     p1: [],
     p2: [],
