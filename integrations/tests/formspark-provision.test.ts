@@ -672,3 +672,191 @@ describe('result contract (criteria 9, 10, 12)', () => {
     expect(printed).not.toContain('custom_spam_words_sha256');
   });
 });
+
+describe('key sync', () => {
+  test('ready entry with old key records env key with no POST/PATCH', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ protection: 'ready', botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    const forms = new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: 'BOTPOISON' })]]);
+    const calls = stubApi({ forms });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(true);
+    expect(result.status).toBe('ready');
+    expect(result.entries).toEqual([
+      { key: 'site/contact', name: FORM_NAME, form_id: 'form-1', protection: 'ready' }
+    ]);
+    expect(result.problems).toEqual([]);
+    expect(result.actions).toEqual([]);
+    expect(postCalls(calls)).toHaveLength(0);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(loadReceipt(repo).entries[0]?.botpoison_public_key).toBe('pk-new');
+
+    // a further rerun stays ready with the same key
+    const rerun = await provision(makeCtx(repo, {}, envValues));
+    expect(rerun.ok).toBe(true);
+    expect(rerun.status).toBe('ready');
+    expect(loadReceipt(repo).entries[0]?.botpoison_public_key).toBe('pk-new');
+    expect(postCalls(calls)).toHaveLength(0);
+    expect(patchCalls(calls)).toHaveLength(0);
+  });
+
+  test('pending entry refreshed before PATCH 400 paste action', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    const calls = stubApi({
+      forms: new Map([['form-1', formBack('form-1', WS_ID)]]),
+      patch: () => jsonResponse(400, {
+        status: 400,
+        code: 'validation_error',
+        detail: 'spamProtection: BOTPOISON requires its secret key, which is set in the dashboard'
+      })
+    });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe('action-needed');
+    expect(result.actions).toEqual([{
+      type: 'botpoison-paste',
+      key: 'site/contact',
+      name: FORM_NAME,
+      form_id: 'form-1',
+      instruction: "paste the client's Botpoison secret in this form's spam protection settings"
+    }]);
+    const entry = loadReceipt(repo).entries[0]!;
+    expect(entry.protection).toBe('pending');
+    expect(entry.botpoison_public_key).toBe('pk-new');
+    expect(patchCalls(calls)).toHaveLength(1);
+  });
+
+  test('pending entry becomes ready with env key', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID)]]) });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(true);
+    const entry = loadReceipt(repo).entries[0]!;
+    expect(entry.protection).toBe('ready');
+    expect(entry.botpoison_public_key).toBe('pk-new');
+  });
+
+  test('ready non-BOTPOISON demotion keeps env key', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ protection: 'ready', botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', WS_ID, { spamProtection: null })]]) });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls)).toHaveLength(1);
+    expect(patchCalls(calls)[0]?.body).toEqual({ spamProtection: 'BOTPOISON' });
+    const entry = loadReceipt(repo).entries[0]!;
+    expect(entry.protection).toBe('ready');
+    expect(entry.botpoison_public_key).toBe('pk-new');
+  });
+
+  test('problem gate blocks key refresh on input problems', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm({ key: 'Bad Key' })]);
+    writeReceipt(repo, [receiptEntry({ key: 'site/other', form_id: 'form-9', protection: 'ready', botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    const calls = stubApi({ forms: new Map([['form-9', formBack('form-9', WS_ID)]]) });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toEqual(['invalid-key']);
+    expect(postCalls(calls)).toHaveLength(0);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(loadReceipt(repo).entries[0]?.botpoison_public_key).toBe('pk-old');
+  });
+
+  test('problem gate blocks key refresh on recorded-entry drift', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    writeReceipt(repo, [receiptEntry({ protection: 'pending', botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    const calls = stubApi({ forms: new Map([['form-1', formBack('form-1', 'ws-other')]]) });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toEqual(['settings-drift']);
+    expect(postCalls(calls)).toHaveLength(0);
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(loadReceipt(repo).entries[0]?.botpoison_public_key).toBe('pk-old');
+  });
+
+  test('unnamed entries keep key; named entry fields preserved', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm()]);
+    const named = receiptEntry({
+      protection: 'ready',
+      owner: 'site-owner-x',
+      name: 'Acme - Website - Contact Form',
+      form_id: 'form-1',
+      intent_at: '2026-10-11T04:05:06.000Z',
+      botpoison_public_key: 'pk-old'
+    });
+    const unnamed = receiptEntry({ key: 'site/other', form_id: 'form-9', protection: 'ready', botpoison_public_key: 'pk-keep' });
+    writeReceipt(repo, [named, unnamed]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    const calls = stubApi({
+      forms: new Map([
+        ['form-1', formBack('form-1', WS_ID, { spamProtection: 'BOTPOISON' })],
+        ['form-9', formBack('form-9', WS_ID)]
+      ])
+    });
+    const result = await provision(makeCtx(repo, {}, envValues));
+
+    expect(result.ok).toBe(true);
+    const entries = loadReceipt(repo).entries;
+    const refreshed = entries.find((entry) => entry.key === 'site/contact')!;
+    const untouched = entries.find((entry) => entry.key === 'site/other')!;
+    expect(untouched.botpoison_public_key).toBe('pk-keep');
+    expect(calls.filter((call) => call.pathname === '/forms/form-9')).toHaveLength(0);
+    expect(refreshed.botpoison_public_key).toBe('pk-new');
+    expect(refreshed).toMatchObject({
+      key: 'site/contact',
+      owner: 'site-owner-x',
+      name: FORM_NAME,
+      form_id: 'form-1',
+      workspace_id: WS_ID,
+      protection: 'ready',
+      intent_at: '2026-10-11T04:05:06.000Z',
+      recipients_confirmation: 'unknown',
+      applied: {
+        notification_emails: RECIPIENTS,
+        custom_spam_words_sha256: sha256Hex(SPAM_WORDS),
+        automatic_spam_filter: true,
+        custom_honeypot: null,
+        email_threading: true
+      }
+    });
+  });
+
+  test('result carries neither old nor env key', async () => {
+    const repo = makeRepo();
+    writeInput(repo, [validForm(), validForm({ key: 'site/lead', what: 'Lead' })]);
+    writeReceipt(repo, [receiptEntry({ botpoison_public_key: 'pk-old' })]);
+    const envValues = { FORMSPARK_TOKEN: 'token-secret-xyz', FORMSPARK_WORKSPACE_ID: WS_ID, BOTPOISON_PUBLIC_KEY: 'pk-new' };
+    stubApi({
+      forms: new Map([['form-1', formBack('form-1', WS_ID)]]),
+      patch: () => jsonResponse(400, {
+        status: 400,
+        code: 'validation_error',
+        detail: 'spamProtection: BOTPOISON requires its secret key, which is set in the dashboard'
+      })
+    });
+    const result = await provision(makeCtx(repo, {}, envValues));
+    const printed = JSON.stringify(result);
+    expect(printed).not.toContain('pk-old');
+    expect(printed).not.toContain('pk-new');
+  });
+});

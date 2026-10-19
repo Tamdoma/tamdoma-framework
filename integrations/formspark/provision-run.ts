@@ -330,6 +330,20 @@ export async function runProvision(repoRoot: string, ctx: IntegrationContext): P
         }
       }
 
+      // Key refresh (receipt-key-sync): the receipt key is a copy of the env key.
+      // Sync every entry named in this run's input once, before the protection
+      // loop's early continues, so ready-BOTPOISON and PATCH-400 pending entries
+      // persist the new key; created entries already carry it.
+      let keyRefreshed = false;
+      for (const form of parsed.input.forms) {
+        const entry = recorded.get(form.key);
+        if (entry && entry.botpoison_public_key !== botpoisonKey) {
+          entry.botpoison_public_key = botpoisonKey;
+          keyRefreshed = true;
+        }
+      }
+      if (keyRefreshed) saveReceipt(repoRoot, receipt);
+
       // Protection loop (step 7): every pending entry gets PATCH + GET; a 400 is the
       // missing dashboard paste and becomes an action (P6/P9/P16). A recorded ready
       // entry whose drift read-back showed non-BOTPOISON re-enters the same flow and
