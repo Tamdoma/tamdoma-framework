@@ -281,6 +281,19 @@ function assertImplementationGuideOfferGate(): void {
   expect(afterLine.length > 0, 'guide gate must keep the after-export line').toBe(true);
   expect(afterLine.includes(slug), 'after-export gate line must carry the offer slug').toBe(true);
   expect(afterLine.toLowerCase().includes('publish'), 'after-export gate line must require publish').toBe(true);
+
+  const targetLine = lineWith('Target container:');
+  expect(targetLine.length > 0, 'guide section must keep the Target container line').toBe(true);
+  expect(targetLine.includes('{analytics_public_id_value}'), 'Target container line must name {analytics_public_id_value} so the check uses the saved public ID').toBe(true);
+  expect(!targetLine.includes('{container_id}'), 'Target container line must not name {container_id} (the numeric API ID)').toBe(true);
+
+  const numberedSteps = lines.filter((line) => /^\s*\d+\./.test(line));
+  expect(numberedSteps.length > 1, 'guide section must keep numbered import steps').toBe(true);
+  const finalStep = numberedSteps[numberedSteps.length - 1];
+  expect(!finalStep.includes(slug), 'final numbered step must be a general publish step outside the offer-specific bullets').toBe(true);
+  expect(finalStep.includes('{analytics_public_id_value}'), 'final numbered step must check the container public ID shown in GTM against {analytics_public_id_value}').toBe(true);
+  expect(finalStep.toLowerCase().includes('publish'), 'final numbered step must publish the imported workspace changes').toBe(true);
+  expect(/stop|do not publish|mismatch/i.test(finalStep), 'final numbered step must stop without publishing on an ID mismatch').toBe(true);
 }
 
 function assertClarityConsentContract(): void {
