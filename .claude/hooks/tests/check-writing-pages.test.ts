@@ -140,6 +140,15 @@ describe('structure and section coverage', () => {
     expect(checksOf(checkWritingPages(fx.input))).toContain('structure/violations');
   });
 
+  test('inputs.sections: null (custom-page contract) is readable and skips only spec-order checks', () => {
+    const fx: Fixture = fixture('lbw');
+    editFile(fx.specFile, (spec) => spec.replace(/^  sections:\n(?:    - .*\n)+/m, '  sections: null\n'));
+    expect(() => checkWritingPages(fx.input)).not.toThrow();
+    // The clean fixture page carries its four markers; with no spec list the
+    // checker runs structural checks only (frontmatter, METADATA, blank bodies).
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
   test('a frontmatter route that differs from the manifest is a structure violation', () => {
     const fx: Fixture = fixture('lbw');
     editFile(fx.pageFile, (page) => page.replace('route: "/services/teeth-cleaning/"', 'route: "/services/cleaning/"'));
@@ -165,6 +174,15 @@ describe('proper-noun-source', () => {
     expect(findings.length).toBeGreaterThan(0);
     expect(findings.every((finding) => finding.check === 'proper-noun-source' && finding.kind === 'violations' && finding.page === fx.unit.path)).toBe(true);
     fs.writeFileSync(teamFile, team);
+    expect(checkWritingPages(fx.input)).toEqual([]);
+  });
+
+  test('a first-person possessive own-business affiliation is not an unsourced candidate', () => {
+    const fx: Fixture = fixture('lbw');
+    // '## Book at Our Summit Clinic' headings are self-reference; the affiliation
+    // pattern's trigger word must not turn the writer's own premises into an
+    // unsourced third-party affiliation (observed on the website-happy recapture).
+    editFile(fx.pageFile, (page) => page.replace(/^## /m, '## Book at Our Summit Clinic\n\nCall us at Our Summit Clinic.\n\n## '));
     expect(checkWritingPages(fx.input)).toEqual([]);
   });
 });
