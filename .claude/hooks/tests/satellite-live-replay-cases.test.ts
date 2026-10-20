@@ -124,7 +124,10 @@ test('print-plan builds the recorded research inputs before planning', () => {
     env: { ...process.env, TMPDIR: scratch },
   });
   expect(proc.exitCode, proc.stderr.toString()).toBe(0);
-}, 60_000);
+  // selftest-in-core: --print-plan runs git-archive + bun install in a scratch
+  // consumer; 60 s held only while selftest ran alone before core. Under
+  // core's parallel set the install shares CPU and I/O with every member.
+}, 300_000);
 
 test('the research skill declares a finalize route the replay can read', async () => {
   const route = await routeEntries(repoRoot);

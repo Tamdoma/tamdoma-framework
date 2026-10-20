@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runCoverage } from './lib/coverage-core';
@@ -42,8 +43,14 @@ function fixtureDirectories(root: string): string[] {
   }).sort();
 }
 
-function runFixture(path: string): FixtureResult {
+// selftest-in-core: fixtures run on a temp copy. runFixtureBody creates and
+// deletes .tmp inside the fixture dir; against a committed dir that write
+// races parallel members snapshotting or copying the tree.
+function runFixture(sourcePath: string): FixtureResult {
+  const scratch = mkdtempSync(join(tmpdir(), 'render-coverage-'));
+  const path = join(scratch, 'fixture');
   try {
+    cpSync(sourcePath, path, { recursive: true });
     const expected = readExpected(path);
     try {
       return runFixtureBody(path, expected);
@@ -52,14 +59,14 @@ function runFixture(path: string): FixtureResult {
         const tmpDir = join(path, '.tmp');
         const logPath = join(tmpDir, 'coverage-report.json');
         const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
-        return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
+        return { name: sourcePath, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
       }
       throw error;
     }
   } catch (error) {
-    return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
+    return { name: sourcePath, status: 'fail', message: error instanceof Error ? error.message : String(error) };
   } finally {
-    rmSync(join(path, '.tmp'), { force: true, recursive: true });
+    rmSync(scratch, { force: true, recursive: true });
   }
 }
 
