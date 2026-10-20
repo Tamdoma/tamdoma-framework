@@ -42,7 +42,7 @@ type WriteHandoff = {
   outputs?: { deliverable_dir?: string };
 };
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
-type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] | null } };
+type UnitSpecYaml = { content_origin?: string; unit_type?: string; inputs?: { sections?: string[] | null } };
 type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[] | null };
 type PageFrontmatter = { page_type?: string; slug?: string; route?: string };
 type PageIssue = { check: WritingPageCheck; kind: 'missing_sections' | 'violations'; detail: string };
@@ -317,8 +317,11 @@ function readManifestUnits(manifestPath: string): ManifestUnit[] {
 function readSpec(specPath: string): WritingSpec {
   const spec = readParsed<UnitSpecYaml | null>('units[].spec_path', specPath, load);
   const sections = spec?.inputs?.sections;
-  // sections: null is the writer-owned-outline contract (custom-page); absent or
-  // non-list values other than null remain an input error.
+  // sections: null is the writer-owned-outline contract (custom-page and core-homepage);
+  // absent or non-list values other than null remain an input error.
+  if (sections === null && spec?.unit_type !== 'custom-page' && spec?.unit_type !== 'core-homepage') {
+    throw new WritingPagesInputError('inputs.sections', specPath, 'MISSING_INPUT: inputs.sections');
+  }
   if (sections !== null && (!Array.isArray(sections) || !sections.every((id) => typeof id === 'string'))) {
     throw new WritingPagesInputError('inputs.sections', specPath, 'unit spec has no string sections list');
   }
