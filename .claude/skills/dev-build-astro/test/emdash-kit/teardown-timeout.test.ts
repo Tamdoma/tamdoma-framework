@@ -8,15 +8,24 @@ import { join } from "node:path";
 // disposes in afterAll must declare its own hook timeout.
 
 const DIR = __dirname;
-const HOOK_TIMEOUT = /afterAll\(\s*\(?[^)]*\)?\s*[^,]*=>[^,]*,[\s\d_]+\)/;
+
+function afterAllCalls(src: string): boolean[] {
+  // For each afterAll(, find the first `});` or `}, <digits>);` that ends it.
+  return [...src.matchAll(/afterAll\(/g)].map((m) => {
+    const window = src.slice(m.index, (m.index ?? 0) + 1000);
+    const bare = window.search(/\}\s*\)\s*;/);
+    const withTimeout = window.search(/\}\s*,\s*\d[\d_]*\s*\)\s*;/);
+    return withTimeout !== -1 && (bare === -1 || withTimeout < bare);
+  });
+}
 
 for (const file of ["cache-response.test.ts", "worker-response.test.ts"]) {
   test(`${file} afterAll dispose hooks carry an explicit timeout`, () => {
     const src = readFileSync(join(DIR, file), "utf8");
-    const hooks = src.match(/afterAll\([\s\S]*?(?=\n\S|$)/g) ?? [];
-    expect(hooks.length, `${file}: expected at least one afterAll`).toBeGreaterThan(0);
-    for (const hook of hooks) {
-      expect(hook, `${file}: afterAll without an explicit timeout`).toMatch(HOOK_TIMEOUT);
+    const calls = afterAllCalls(src);
+    expect(calls.length, `${file}: expected at least one afterAll`).toBeGreaterThan(0);
+    for (const hasTimeout of calls) {
+      expect(hasTimeout, `${file}: afterAll without an explicit timeout`).toBe(true);
     }
   });
 }
