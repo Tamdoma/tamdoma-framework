@@ -44,7 +44,7 @@ test('the playback proof is its own framework:verify:core member, once', (): voi
   const core: string[] = scriptMembers('framework:verify:core', pkg.scripts);
   expect(core.filter((m) => m === 'test:playback-probe').length).toBe(1);
   const lanes: string[] = [
-    'framework:verify:fast',
+    'framework:verify:cheap',
     ...core.filter((m) => m.startsWith('framework:verify:')),
   ];
   for (const lane of lanes) {
