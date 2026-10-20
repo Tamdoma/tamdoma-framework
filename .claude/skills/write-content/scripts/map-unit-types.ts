@@ -2,9 +2,9 @@
 // The mapping table lives here only; extract-unit-specs.md Step 4 runs this script.
 //
 // Usage: bun map-unit-types.ts <ia_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
-// stdout: YAML `pages:` list, one entry per matched IA row: unit_id, route, type,
-// unit_type, output_relpath, page_title, has_child_pages. Unmatched rows sit in `unmapped:`
-// with the last four keys null; every parsed row prints on stdout either way.
+// stdout: YAML `pages:` list, one entry per parsed IA row: unit_id, route, type,
+// unit_type, output_relpath, page_title, has_child_pages. Unmatched rows keep the
+// last four keys null; every parsed row prints on stdout either way.
 // Exit 0 when every row maps. Exit 1 with one stderr line per unmatched row:
 // `UNMAPPED_IA_PAGE <page name> | <TYPE> | <route> | <scope>`. Exit 2 with usage.
 import { existsSync, readFileSync } from 'fs';
@@ -170,8 +170,7 @@ if (import.meta.main) {
     const rows = parseIaRows(readFileSync(iaPath, 'utf8'));
     const pages = mapRows(rows, scope, flags.includes('--has-ecommerce'));
     const unmatched = pages.filter((page) => page.unit_type === null);
-    // A refused row must not sit in pages: stdout is the mapped outcome, stderr the refusal.
-    process.stdout.write(dump({ pages: pages.filter((page) => page.unit_type !== null), unmapped: unmatched }, { schema: CORE_SCHEMA, lineWidth: -1 }));
+    process.stdout.write(dump({ pages }, { schema: CORE_SCHEMA, lineWidth: -1 }));
     for (const page of unmatched) {
       const row = rows.find((candidate) => candidate.route === page.route && candidate.type === page.type);
       console.error(`UNMAPPED_IA_PAGE ${row?.name ?? page.unit_id} | ${page.type} | ${page.route} | ${scope}`);

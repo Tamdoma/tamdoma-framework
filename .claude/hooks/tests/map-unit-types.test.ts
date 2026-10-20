@@ -114,11 +114,13 @@ describe('every page row of the real architecture templates gets exactly one out
           expect(mapped!.page_title, `${row.route} page_title`).toBe(row.name);
           expect(typeof mapped!.has_child_pages).toBe('boolean');
         } else {
-          // Exactly one outcome: either a mapped stdout row or an UNMAPPED_IA_PAGE stderr line.
+          // Exactly one outcome: a resolved unit_type on the stdout row, or an
+          // UNMAPPED_IA_PAGE stderr line (the row still appears with null fields).
           const refused = r.stderr.split('\n').some((line) =>
             line.includes('UNMAPPED_IA_PAGE') && line.includes(row.route) && line.includes(row.type));
-          expect(mapped !== undefined || refused, `${row.route} (${row.type}) got no outcome`).toBe(true);
-          expect(!(mapped !== undefined && refused), `${row.route} got two outcomes`).toBe(true);
+          const resolved = mapped !== undefined && mapped.unit_type !== null;
+          expect(resolved || refused, `${row.route} (${row.type}) got no outcome`).toBe(true);
+          expect(!(resolved && refused), `${row.route} got two outcomes`).toBe(true);
         }
       }
       expect(r.code === 0 || r.stderr.includes('UNMAPPED_IA_PAGE'),
