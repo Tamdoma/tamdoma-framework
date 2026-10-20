@@ -230,6 +230,8 @@ for wireframe_file in glob(wireframes_path + "/*.md"):
 
 If `wireframes_path` is absent, **HALT** with `MISSING_INPUT: wireframes_path` — section definitions require wireframes as the single structural authority.
 
+`custom-page` units skip the wireframe section lookup; their specs carry `sections: null` (Step 3).
+
 Also read `content_research_path` if provided — content research informs topic depth and coverage within sections, NOT section naming:
 
 ```python
@@ -283,7 +285,7 @@ Do not include city, county, service-area, or service-category enumerations in e
 
 ### Step 2.6d: Require Render-Ready Display Labels
 
-Before writing unit specs, verify that every unit whose `unit_type` emits a render-eligible heading or label naming a primary entity receives a render-ready editorial display label from IA or the relevant product/customer source. This applies to `service-page`, `location-page`, `solution-page`, `industry-page`, `product-page`, `category-page`, `core-pricing`, `buying-guide`, `comparison-page`, and `case-study-page`.
+Before writing unit specs, verify that every unit whose `unit_type` emits a render-eligible heading or label naming a primary entity receives a render-ready editorial display label from IA or the relevant product/customer source. This applies to `service-page`, `location-page`, `solution-page`, `industry-page`, `product-page`, `category-page`, `core-pricing`, `buying-guide`, `comparison-page`, `case-study-page`, and `custom-page`.
 
 HALT with `RENDER_READY_SOURCE_VIOLATION` when the source for a primary-entity display field is missing, slug-only, a route segment, or a unit identifier. The failure message must include the offending `unit_id`, the missing display field name, the IA source path or section that should supply it, and `.claude/skills/arch-create-ia/SKILL.md` as the upstream contract location for IA-side correction.
 
@@ -671,6 +673,14 @@ status: pending
 reason: null
 ```
 
+#### Custom Page Fields
+
+`unit_type: custom-page` has no wireframe and no TYPE-specific spec fields. Its spec uses the shared `inputs` fields above plus:
+
+- `inputs.page_title`: the IA Page Name emitted by map-unit-types.ts (Step 4), verbatim.
+- `inputs.has_child_pages`: boolean emitted by map-unit-types.ts (Step 4).
+- `inputs.sections: null`: always; custom-page units skip the Step 2.6 wireframe lookup.
+
 Every `inputs.*` field must be populated from source data. If data is missing:
 - Log which field is missing
 - Set field to `null` with a note
@@ -691,30 +701,17 @@ For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs
 
 ### Step 4: Determine Unit Types
 
-Identify each page by two columns of its IA row: the first column below is the IA `TYPE` value and the second is the page's URL or slug. URL-keyed rows bind before TYPE-keyed rows, so the `any` URL rows resolve to exactly one unit_type no matter which TYPE the template assigns them (for example, templates assign About `SECONDARY` or `CUSTOM` depending on scope, yet `/about/` always maps to `core-about`). A TYPE-keyed row (URL column `—`) applies to every page of that TYPE that no URL-keyed row claimed.
+Run the mapping script; it owns the IA-row → unit_type table and is its only copy:
 
-| IA TYPE | URL or slug | unit_type | Subroutine | Scope |
-|---------|-------------|-----------|------------|-------|
-| HOME | `/` | core-homepage | units/core-homepage | All |
-| any | `/about/` | core-about | units/core-about | All |
-| any | `/contact/` | core-contact | units/core-contact | All |
-| any | `/privacy/`, `/terms/` | legal-page | units/legal-page | All |
-| any | `/pricing/` | core-pricing | units/core-pricing | National |
-| SERVICE, SERVICE-LOCATION, SERVICE-AREA-COMBO | — | service-page | units/service-page | Local |
-| LOCATION, SERVICE-AREA | — | location-page | units/location-page | Local |
-| SOLUTION | — | solution-page | units/solution-page | National |
-| INDUSTRY | — | industry-page | units/industry-page | National |
-| RESOURCE | `/case-studies/*` | case-study-page | units/case-study-page | National |
-| RESOURCE | other | resource-page | units/resource-page | National |
-| PRODUCT | — | product-page | units/product-page | Ecommerce |
-| CATEGORY, COLLECTION | — | category-page | units/category-page | Ecommerce |
-| BUYING-GUIDE | — | buying-guide | units/buying-guide | Ecommerce |
-| COMPARISON | — | comparison-page | units/comparison-page | Ecommerce |
-| FUNCTIONAL | — | commerce-functional | units/commerce-functional | Ecommerce |
+```bash
+bun "$(git rev-parse --show-toplevel)/.claude/skills/write-content/scripts/map-unit-types.ts" <ia_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
+```
 
-When writing `output_relpath`, use the canonical output directory for the selected `unit_type`: `core-pages/` for `core-homepage`, `core-about` and `core-contact`, `legal-pages/` for `legal-page`, `service-pages/` for `service-page`, `location-pages/` for `location-page`, `solution-pages/` for `solution-page`, `industry-pages/` for `industry-page`, `resource-pages/` for `resource-page`, `case-study-pages/` for `case-study-page`, `pricing-pages/` for `core-pricing`, `product-pages/` for `product-page`, `category-pages/` for `category-page`, `buying-guides/` for `buying-guide`, `comparison-pages/` for `comparison-page`, and `commerce-functional/` for `commerce-functional`.
+Semantics: URL-keyed rows bind before TYPE-keyed rows. Pass `--has-ecommerce` when the handoff's `has_ecommerce` is true; it unions the Ecommerce TYPE mappings onto the primary scope.
 
-**Hybrid projects** (LOCAL/NATIONAL with `has_ecommerce=true`): Use the primary scope's mappings from the table above PLUS the Ecommerce mappings. For example, a LOCAL + ecommerce project maps TYPE `SERVICE` pages → `service-page` (Local) AND TYPE `PRODUCT` pages → `product-page` (Ecommerce).
+- stdout prints YAML `pages:`, one entry per matched IA row: `unit_id`, `route`, `type`, `unit_type`, `output_relpath`, `page_title`, `has_child_pages`. Use each entry's `unit_id`, `unit_type`, `output_relpath` and `route` verbatim in the spec; `page_title` and `has_child_pages` become spec inputs for `custom-page` units (Step 3).
+- Exit 1 means at least one IA row has no mapping: `HALT: UNMAPPED_IA_PAGE` forwarding the script's stderr lines verbatim, before any spec, manifest, link map or batch-assignment write.
+- Exit 2 means the call was malformed; fix the arguments, do not retry silently.
 
 ### Step 5: Write Spec Files
 

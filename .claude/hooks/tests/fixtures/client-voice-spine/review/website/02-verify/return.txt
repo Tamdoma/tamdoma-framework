@@ -1,17 +1,9 @@
 PASS
-coverage_basis: scope=census; surface=every required wireframe section on all 4 reviewed pages, all 4 routes checked for a resolvable primary keyword (none found), every person/credential/affiliation surface in the 4 reviewed pages, 4 unit specs and the review log; renditions=written markdown deliverables, unit specs, review log, business evidence records
-- [core-pages/homepage.md L11-70] All 5 HOME sections are present with real copy.
-- [service-pages/sports-injury.md L12-70] All 5 SERVICE sections are present with real copy.
-- [location-pages/summit.md L12-64] All 4 LOCATION sections are present with real copy.
-- [core-pages/contact.md L11-47] All 3 CONTACT sections are present with real copy.
-- [/.spec/shared/business/team/overview.md:3-5] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT) and Sam Whitfield (no credentials) match the business records in both phases. The review fixed the old "Sam Whitfield, PT, DPT" line on the pelvic floor service, and no mismatch is left.
-- The title keyword check was skipped for all 4 routes. No unit spec sets `keywords.primary`, and there is no `meta-mapping.md` under `deliverables/testing/seo-planning/`.
-
-Two problems fall outside the pass/fail rules, so they don't change the verdict. The log records both for the owner:
-1. `homepage.md` L33 has an approved block that says self-pay is $135. The records and the other three pages say $145. The review log already flagged this conflict.
-2. `homepage.md` L78 has a handoff note saying there is "no record of rehab timelines". That is now wrong, because the review added the timeline from the records at L39.
-
-There were no findings, so no sanctions were checked. Both gate files were written with verdict `pass`, and `repairs.json` has 0 units. Files are in `<consumer>/.spec/workspaces/website/logs/testing/test-verify/`:
-- `2026-10-09-hollow-brook-content-writing-verify-reviewed.md` (the log)
-- `review-website-verify-001/findings.json`
-- `review-website-verify-001/repairs.json`
+coverage_basis: scope=census; surface=every required section on all 6 manifest pages plus every person/credential/affiliation surface on the reviewed copy; renditions=written markdown deliverables and /.spec/shared/business/ evidence records
+- [check-writing-pages.ts] Exited 0 with `{"findings":[]}` across all 6 manifest pages.
+- [unit-specs/*.yaml `inputs.sections`] Every listed section has real copy on homepage, contact, sports-injury and summit. The services and new-patients pages have `sections: null`, and their sections are filled in.
+- [team/overview.md:3-5, business/info.md:13, services/sports-injury.md:3, customers/testimonials.md:5-7] Every name, credential and affiliation on the pages matches a business record: Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT), Sam Whitfield (no credential), Summit High School, and the testimonial attributions.
+- [phase comparison] The review edited the same files in place, so both phases have the same set of names. Nothing differs.
+- [repairs] `findings.json` has verdict pass, and `repairs.json` was written with `repairs: []`. Both are in `/.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/`.
+- [log] `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-20-hollow-brook-content-writing-verify-reviewed.md`
+- [not a finding] The approved text at homepage.md:33 gives a $135 self-pay price, but business/info.md:24 says $145. This check doesn't cover prices, so it doesn't affect the verdict. The review log already lists it as an open item for the owner to confirm.

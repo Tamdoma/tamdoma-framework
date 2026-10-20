@@ -3,7 +3,7 @@
 FIXTURE data for the website-writing-brief replay tests. Hollow Brook Physical Therapy is an invented business. Never publish it.
 
 - `business/` is a byte copy of the chart fixture `issues/chart/client-voice-writing/fixtures/website/business/`.
-- `inputs/` holds the FIXTURE IA, wireframes, meta mapping and batch objective for four pages (home, sports injury service, Summit location, contact), plus the refine inputs.
+- `inputs/` holds the FIXTURE IA, wireframes, meta mapping and batch objective for six pages (home, services hub, new patients, sports injury service, Summit location, contact), plus the refine inputs.
 - `inputs/rewrite/` holds the rewrite case's FIXTURE inputs: a six-page IA and meta mapping, the rewrite and extraction objectives, the extraction seed (composition maps, component map with `.astro` stubs, extraction assignments), the site seed (extraction manifest, meta lookup, a render scaffold that prints every string of `src/data/_approved/<family>/<slug>.json`), and the saved-source edits that add the `sports-injury` and `summit` tokens.
 - `<case>/` holds one real capture per case: `meta.json`, one numbered folder per session (handoff, session record, child transcript, hook captures, return text), `scripts.json` (real script runs and their output) and `artifacts/workspaces/website/` (the consumer's deliverables, unit specs, logs and handoffs). The consumer root is written as `<consumer>`.
 

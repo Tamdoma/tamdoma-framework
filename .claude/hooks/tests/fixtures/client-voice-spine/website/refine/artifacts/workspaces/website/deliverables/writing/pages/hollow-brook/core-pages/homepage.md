@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-10-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -11,37 +11,45 @@ route: "/"
 <!-- section: hero -->
 # Hollow Brook Physical Therapy
 
-Your therapist stays with you for the whole hour.
+The same therapist, the whole hour, one-on-one.
 
 <!-- approved: client, hb-a1, 2026-10-09 -->
 One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.
 <!-- /approved -->
 
-[Contact the clinic](/contact/)
+[Book your first visit](/contact/)
 
 <!-- section: what-makes-us-different -->
-## What Makes Us Different
+## What Makes Hollow Brook Different
 
-### One-on-one for the full hour
-Every visit is with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking.
+### One therapist from evaluation to discharge
+You see the same therapist every visit. You do not start over with someone new, and you do not get handed off to an aide.
 
-### The same therapist every visit
-You see the same therapist from your evaluation to your discharge. Dana Kessler, PT, DPT, OCS, owns the clinic and focuses on orthopaedics and sports. Maya Ortiz, PT, DPT, focuses on pelvic floor and vestibular (inner ear and balance) care.
+### A full hour, one-on-one
+Your hour is your hour. A licensed physical therapist works with you for all of it. No aides run your exercises, and no one else is booked into your time.
 
-### Clear on cost and insurance
-We accept most commercial plans. <!-- approved: client, hb-a2, 2026-10-09 -->Self-pay is $145 per visit, including your first evaluation<!-- /approved -->. Sam Whitfield at the front desk handles insurance questions.
+### Plain talk about what it will take
+Your therapist tells you what is going on and what recovery will take. The clinic has been open since 2014 and is owned by Dana Kessler, PT, DPT, a board-certified orthopaedic clinical specialist (OCS).
 
-### In Summit since 2014
-Hollow Brook Physical Therapy is an outpatient clinic in Summit, NJ. [Our Summit clinic](/locations/summit/) is where every visit happens.
+### Insurance and cost
+Most commercial plans are accepted. <!-- approved: client, hb-a2, 2026-10-09 -->Self-pay is $145 per visit, including your first evaluation<!-- /approved -->. Sam Whitfield runs the front desk and handles insurance.
 
 <!-- section: services-overview -->
-## Our Services
+## Physical Therapy Services in Summit, NJ
+
+### Post-surgical rehabilitation
+Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
 
 ### Sports injury rehabilitation
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. We test you for return to sport before discharge. [Sports Injury Rehabilitation](/services/sports-injury/)
+Running injuries, tennis and golf elbow, ankle sprains and hamstring strains. You do return-to-sport testing before discharge. We work with Summit High School athletes and adult recreational runners. [Sports injury rehabilitation](/services/sports-injury/)
 
-### Pelvic floor and vestibular care
-Maya Ortiz sees patients for pelvic floor concerns and for vestibular (inner ear and balance) problems.
+### Pelvic floor therapy
+For postpartum recovery, incontinence, pelvic pain and recovery after prostate surgery. You are seen by Maya Ortiz, PT, DPT, in a private treatment room.
+
+### Vestibular and balance therapy
+For dizziness, vertigo (including BPPV) and fall risk in older adults. Vestibular means the inner ear and balance system. Your first visit includes a balance assessment.
+
+See all of our [Physical therapy services](/services/).
 
 <!-- section: testimonials -->
 ## What Patients Say
@@ -59,16 +67,16 @@ J.T., Chatham
 P.L., Berkeley Heights
 
 <!-- section: cta -->
-## Tell Us What's Going On
+## Ready to Get Started?
 
-Tell us what hurts and what you want to get back to. We'll tell you what's going on and what it will take.
+Call (908) 555-0142 or [Contact the clinic](/contact/) to book. We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00.
 
-[Contact the clinic](/contact/) or call [(908) 555-0142](tel:+19085550142).
+Find us at [Our Summit clinic](/locations/summit/). New to physical therapy? Read our [Patient resources](/new-patients/) first.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, what-makes-us-different, services-overview, testimonials, cta.
-- Decisions: H1 is the business name, the canonical source for the homepage, not the work item title. Testimonials are verbatim from the spec. Credentials appear as recorded; OCS is not expanded because the records do not spell it out. The records list one service page, so the services section links only to it. Pelvic floor and vestibular care come from the team roles.
-- Open: no service pages exist yet for pelvic floor or vestibular care, post-surgical rehabilitation or balance. Add links when those pages exist.
+- Decisions: Used the spec's section list instead of the subroutine's default outline, so no separate service-area section. Testimonials are the three quotes in the spec, verbatim with attributions. The VOC file records no client reviews, so no VOC quote was used and its wording only shaped the aide and same-therapist emphasis. "Vestibular" is explained in plain words per the voice file. No area claims beyond the testimonial attributions.
+- Open: only the sports injury page has its own service page link. The other three services link nowhere until pages exist.

@@ -79,7 +79,7 @@ inputs:
   voc:                       # Required: resolved by prep Step 0b (extract-unit-specs)
     research_path: string | null  # voc/research.md; null only with an approval
     no_customer_words_approval: string | null  # Operator approval to write without customer words, copied from the handoff
-  sections: [string] | null   # Required: from wireframes (null for core-homepage)
+  sections: [string] | null   # Required: from wireframes (null for core-homepage and custom-page)
   internal_links:            # Required: from IA
     - to_route: string
       anchor_text: string
@@ -230,6 +230,19 @@ inputs:
 
 Prep failure: a whitespace-only legal source writes the spec with `status: failed` + `LEGAL_SOURCE_EMPTY` and both legal fields omitted.
 
+#### For `unit_type: custom-page` (All scopes)
+
+Required inputs: `seo.title`, `seo.description`, `seo.keywords`, `business.name`, `page_title`, `has_child_pages`, `internal_links`. `sections` is null — the unit uses a fixed editorial outline, never wireframe sections.
+
+```yaml
+inputs:
+  page_title: string         # Required: render-ready display label, canonical source for the hero H1
+  has_child_pages: boolean   # Required: true when the IA places other pages under this route
+  sections: null             # Required: custom pages use a fixed outline
+```
+
+The writer never enumerates child pages (`CANONICAL_SOURCE_VIOLATION` applies at spec level); `has_child_pages` controls overview framing copy only.
+
 ### Tool-Use Budget (Diagnostic)
 
 Targets are diagnostic guardrails, not hard caps:
@@ -256,7 +269,7 @@ Disclaimer placement: legal, privacy, or compliance copy (privacy-policy referen
 
 Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
-Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`.
+Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`; `custom-page` -> `inputs.page_title`.
 
 H1 hygiene: the hero H1 is the bare canonical entity or title string from its canonical source, never prefixed by category, service-family, eyebrow, breadcrumb, route-family, or section-label text. Labels live in their own fields (`eyebrow`, `category`, `serviceCategory`); duplicating a label into the H1 (`Commercial Cleaning — Office Cleaning`) is a defect even when the label is accurate. H1 purity checks the bound H1 value itself: the gate resolves the H1 through the section binding and HALTs with `HERO_H1_EYEBROW_DUPLICATION` only when that value starts with a same-entry label value followed by a separator and more text. An H1 exactly equal to its label is allowed, and a prop named `eyebrow` is accepted and never fails purity by name.
 
@@ -277,7 +290,7 @@ created: YYYY-MM-DD          # Required
 skill: write-content  # Required, exact value
 status: draft                # Required: draft | review | approved
 business: "[Business Name]"  # Required
-page_type: "[type]"          # Required: service | location | core | legal | solution | industry | resource | product | category | buying-guide | comparison
+page_type: "[type]"          # Required: service | location | core | legal | solution | industry | resource | product | category | buying-guide | comparison | custom
 slug: "[page-slug]"          # Required: path-safe identifier
 route: "/[path]/"            # Required: final route with trailing slash
 target_location: "[Location]" # Required for service/location pages
@@ -367,7 +380,7 @@ batching:
 
 units:                       # Required: array of unit entries
   - unit_id: string          # Required: slug
-    unit_type: string        # Required: service-page | location-page | core-homepage | core-about | core-contact | legal-page | solution-page | industry-page | resource-page | case-study-page | core-pricing | product-page | category-page | buying-guide | comparison-page | commerce-functional
+    unit_type: string        # Required: service-page | location-page | core-homepage | core-about | core-contact | legal-page | custom-page | solution-page | industry-page | resource-page | case-study-page | core-pricing | product-page | category-page | buying-guide | comparison-page | commerce-functional
     path: string             # Required: relative path
     route: string            # Required: route path
     status: pending | in_progress | complete | failed
@@ -485,6 +498,7 @@ Voice, customer words and approved text follow `libraries/writer-brief.md`.
 [output_path]/
 ├── core-pages/[slug].md           # All scopes
 ├── legal-pages/[slug].md          # All scopes
+├── custom-pages/[slug].md         # All scopes
 ├── service-pages/[slug].md        # Local
 ├── location-pages/[slug].md       # Local
 ├── solution-pages/[slug].md       # National

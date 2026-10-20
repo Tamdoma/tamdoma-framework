@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-10-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -12,73 +12,63 @@ target_location: "Summit, NJ"
 <!-- section: hero -->
 # Sports Injury Rehabilitation
 
-Get back to the run, the court or the field.
+Get back to the run, the court or the course.
 
-Rehab with one licensed physical therapist, one-on-one, for the full hour in Summit, NJ.
+One licensed physical therapist works with you for the whole hour in Summit, NJ, and you do return-to-sport testing before you are discharged.
 
-[Contact the clinic](/contact/)
+[Book a visit](/contact/)
 
 <!-- section: service-intro -->
 ## What Is Sports Injury Rehabilitation?
 
-Sports injury rehabilitation is physical therapy for injuries from running, racquet sports, golf and other activity. At Hollow Brook Physical Therapy it covers:
+Sports injury rehabilitation is physical therapy for injuries from running and other sports. At Hollow Brook, that means running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 
-- Running injuries
-- Tennis and golf elbow
-- Ankle sprains
-- Hamstring strains
+Your care includes return-to-sport testing before discharge. The decision to go back is based on a test, not a guess.
 
-We work with Summit High School athletes and adult recreational runners.
-
-Before you are discharged, we test you for return to sport.
+We work with Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, the clinic's owner, is a board-certified orthopaedic clinical specialist. Her focus is orthopaedics and sports.
 
 <!-- section: what-to-expect -->
-## What to Expect
+## What to Expect From Sports Injury Rehabilitation
 
-### An evaluation first
-Your care starts with an evaluation. We'll tell you what's going on and what it will take.
+**1. Evaluation**
+Your licensed physical therapist evaluates your injury. They tell you what is going on and what it will take to get you back.
 
-### One therapist, the whole hour
-Every visit is one-on-one with a licensed physical therapist for the full hour. No aides run your exercises. No double-booking. You see the same therapist from evaluation to discharge.
+**2. One-on-one treatment**
+Each visit is the full hour with the same therapist. No aides run your exercises, and no one else is booked into your time.
 
-### Return-to-sport testing
-Before discharge, we test you for return to sport.
-
-### Cost and insurance
-We accept most commercial plans. Self-pay is $145 per visit.
+**3. Return-to-sport testing**
+Before discharge, you do return-to-sport testing. You leave knowing where you stand.
 
 <!-- section: faq -->
 ## Common Questions About Sports Injury Rehabilitation
 
-### What injuries do you treat?
-Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
-
-### Will I see the same therapist each visit?
+**Will I see the same therapist at every visit?**
 Yes. You see the same therapist from evaluation to discharge.
 
-### Do you work with high school athletes?
-Yes. We work with Summit High School athletes, and with adult recreational runners.
+**Will an aide run my exercises?**
+No. You spend the full hour one-on-one with a licensed physical therapist, with no aides and no double-booking.
 
-### How do I know I'm ready to go back to my sport?
-Return-to-sport testing is part of care before discharge.
+**How will I know I am ready to go back to my sport?**
+You do return-to-sport testing before discharge.
 
-### Do you take my insurance?
-We accept most commercial plans. Self-pay is $145 per visit. [Contact the clinic](/contact/) and we'll help with your plan.
+**Which injuries do you treat?**
+Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 
-### Where is the clinic?
-[Visit our Summit clinic](/locations/summit/) to see the address and how to get there.
+**Do you take my insurance?**
+We accept most commercial plans. Self-pay is $145 per visit. Call (908) 555-0142 and Sam Whitfield, who runs our front desk and insurance, can help.
+
+**When can I come in?**
+We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00 at [Our Summit clinic](/locations/summit/).
 
 <!-- section: cta -->
-## Ready to Get Back to It?
+## Book Your Sports Injury Visit
 
-Tell us what hurts and what you want to get back to.
-
-[Contact the clinic](/contact/) or [visit our Summit clinic](/locations/summit/).
+Call (908) 555-0142 or [Contact the clinic](/contact/). Not sure what to expect at a first visit? Read our [Patient resources](/new-patients/), or see all of our [Physical therapy services](/services/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, service-intro, what-to-expect, faq, cta.
-- Decisions: the page uses only what the records state about this service: what it covers, who it serves, return-to-sport testing, one-on-one visits, same therapist, plans and self-pay. No timelines or step-by-step methods are described because the records give none.
-- Open: records have no typical visit count, recovery timelines or referral requirements for sports injuries. Add them if the owner supplies them.
+- Decisions: Process steps use only what the records state: evaluation, full-hour one-on-one care, return-to-sport testing before discharge. No visit count or timeline is given for sports injuries because the records give a typical plan only for post-surgical care. No address on this page because the spec does not carry it, so the page links to the Summit clinic page. The VOC file has no Hollow Brook quotes, so none were used. Its aide-handoff objection shaped the "no aides" answers.
+- Open: no typical length of care for sports injuries in the records.

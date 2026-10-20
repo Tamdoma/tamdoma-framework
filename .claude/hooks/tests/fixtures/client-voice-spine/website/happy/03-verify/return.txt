@@ -1,19 +1,20 @@
-PASS
-coverage_basis: scope=census; surface=every required wireframe section on all 4 written pages, all 4 routes checked for a resolvable primary keyword (none resolvable), every person/credential/affiliation surface in the 4 pages and 4 unit specs; renditions=written markdown deliverables, unit specs, business evidence records
-- [core-pages/homepage.md L11-70] All 5 HOME sections are present with real copy.
-- [service-pages/sports-injury.md L12-72] All 5 SERVICE sections are present with real copy.
-- [location-pages/summit.md L12-64] All 4 LOCATION sections are present with real copy.
-- [core-pages/contact.md L11-47] All 3 CONTACT sections are present with real copy.
-- [/.spec/shared/business/team/overview.md] Dana Kessler (PT, DPT, OCS), Maya Ortiz (PT, DPT) and Sam Whitfield appear in both the writing pages and the prep unit specs. Their credentials match the records. No affiliations are listed.
+The run stopped (HALT) without a PASS or FAIL. The section checker exited 2 on a bad input, so neither the wireframe-section check nor the proper-noun check ran on any page.
 
-The route had no subroutine list, so I picked the two checks from the objective: `verify/content-writing-coverage` and `verify/proper-noun-consistency`. There were no findings, so the sanctions check did not run. Repair emit exited 0 and wrote an empty `repairs.json`.
+```text
+HALT: MISSING_INPUT: inputs.sections
+coverage_basis: scope=census; surface=none executed (checker halted on unit-spec input before any page was read); renditions=none
+- check-writing-pages.ts exit 2: "unit spec has no string sections list: .../unit-specs/services.yaml"
+- /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/services.yaml:66 has sections: null
+- /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/new-patients.yaml:66 has sections: null
+- .claude/skills/test-verify/scripts/check-writing-pages.ts:314-319 (readSpec) throws when sections is not a string list
+```
 
-These are outside the PASS threshold, so they don't fail the gate. They are in the log for the owner:
-1. **F1:** The homepage H1 is "Hollow Brook Physical Therapy" and the Summit H1 is "Summit". The wireframe says the H1 should be the unit spec title, and neither H1 has the primary keyword from the meta mapping.
-2. **F2:** I skipped the title keyword check for every route. The unit specs list keywords without a `primary` field, and `deliverables/testing/seo-planning/*/meta-mapping.md` does not exist. The prep handoff points to `/.temp/website-inputs/meta-mapping.md`, which the subroutine does not look in. If it did, F1 would fail the gate.
-3. **F3:** The contact page's contact-methods section has no line on what happens next, which the wireframe asks for.
+**Cause:** The two failing pages are the custom pages, services and new-patients. The IA marks both CUSTOM (`/.temp/website-inputs/ia/ia.md:20-21`). There is no wireframe for either one: the wireframes folder holds only contact, home, location and service. So the prep phase wrote `sections: null` for them, and the checker only accepts a list of sections. The checker also runs the proper-noun check, so that check did not run either.
 
-Files (under `consumer/.spec/workspaces/website/logs/testing/test-verify/`):
-- `2026-10-09-hollow-brook-content-writing-verify.md`
-- `website-happy-verify-001/findings.json`
-- `website-happy-verify-001/repairs.json`
+**Fix:** One of two changes is needed, and it is a judgment call for the owner of this lane:
+1. The prep phase writes a real `sections` list for custom pages.
+2. `check-writing-pages.ts` accepts custom-page units with no sections list.
+
+**Files written:**
+- Log: `<consumer>/.spec/workspaces/website/logs/testing/test-verify/2026-10-20-hollow-brook-content-writing-verify.md`. It records `result: PARTIAL`, with both checks listed as not run.
+- No `findings.json` or `repairs.json`, as the contract requires on a HALT. The sanctions check did not run because there were no findings.

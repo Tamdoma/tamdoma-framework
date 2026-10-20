@@ -1,14 +1,19 @@
 DONE
-Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-09-hollow-brook-happy-prep.md
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-20-hollow-brook-happy-prep.md
 
-- **Voice and customer words:** Voice comes from `voice.md` alone, because `approved-copy.md` doesn't exist. `check-voc-research.ts` returned `usable`, so every spec carries the VOC research path.
-- **Specs:** Four unit specs are in `.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`: `homepage.yaml`, `sports-injury.yaml`, `summit.yaml` and `contact.yaml`. `internal-links.yaml` is there too.
-- **Manifest:** `.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml` has 4 units, all pending, in one batch. The output directories are created.
-- **Batch fit:** `batch-lane.ts fit` passed with exit 0 (`batch=1 pages=3 size=70514`). The candidate is renamed to `_batch-assignments.yaml`.
-- **Sections:** All sections come from the wireframes, including the homepage. `kit/contracts.md` says the homepage sections should be null. I followed the prep step, which names the wireframes as the single source.
-- **Extra spec fields:** Homepage testimonials, sports-injury service details, and hours, parking and contact details are in the specs. Writers can't read business files outside their `source_paths`.
-- **Not applicable:**
-  - The IA has no legal pages, so no legal sources or privacy context were read.
-  - No content-research file was handed off, so `content_research` is null.
-  - Local-business framing was skipped because the industry isn't plumbing, hvac, electrical or roofing.
-- **Fixture warning:** The testimonials in `customers/testimonials.md` are marked "Never publish". They are now in the homepage spec.
+Prep is finished. I wrote six unit specs and the manifest. The batch candidate passed `batch-lane.ts fit` and I published it as `_batch-assignments.yaml`.
+
+- **Output:** all six specs, `internal-links.yaml` and `_batch-assignments.yaml` are in `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/`. The manifest is `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml`.
+- **Units:** homepage, sports-injury, summit, services, new-patients and contact. Services and new-patients are `custom-page` units.
+- **Batching:** one batch holds all six units. `fit` printed `batch=1 pages=3 size=82956` (exit 0), and `sync` reports 6 pending.
+- **Customer words:** `check-voc-research.ts` returned `usable`. Every quote in the research file comes from competitors or the market. None describes Hollow Brook itself.
+
+Three things need your attention:
+
+- **F1. Custom pages will fail the writing verify route.** The prep contract requires `sections: null` for `custom-page`. But `check-writing-pages.ts` (`readSpec`, line 316) throws if `inputs.sections` is not a string array. So services and new-patients will fail that gate. This needs a framework decision.
+- **D1. Homepage `sections` uses the HOME wireframe list, not null.** The extract prep step makes the wireframe the single section authority. The verify gate also needs a list. The core-homepage unit file says null with its own hardcoded outline, which differs from the wireframe (no testimonials section). I followed the wireframe.
+- **F2. No area facts.** `facts/local.md` is missing, so step 5b was skipped with a warning. I put the five nearby towns from `geo-areas.md` into `location_details.areas_served` on the summit spec as plain strings. The location page's areas-served section depends on them.
+
+I also added a few spec fields beyond the documented lists, all copied from the business records: `testimonials`, `service_description`, `service_summary`, `audience`, and parking and transit. Writers can't read the business folder, so those sections would have had no source otherwise. The log lists them.
+
+I used a throwaway Bun script to generate the YAML and deleted it afterward.

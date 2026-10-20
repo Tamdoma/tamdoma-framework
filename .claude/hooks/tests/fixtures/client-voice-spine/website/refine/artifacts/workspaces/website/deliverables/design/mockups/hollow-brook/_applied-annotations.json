@@ -9,21 +9,21 @@
       "entries": [
         {
           "id": "hb-a1",
-          "fingerprint": "bb8c00ec6e74106ba1423370f835be5815bc80f3de8f56c67cd24ce7b4c83b0c",
+          "fingerprint": "c505bd179cce1b5bc2ec86ed3a513dc61e4d0f58cbe064936e8036d81ce576db",
           "disposition": "applied_content",
           "approved": true,
           "applied_text": "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
-          "replaced_text": "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge.",
+          "replaced_text": "You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge. No aides running your exercises. No double-booking.",
           "section_ids": ["hero"],
           "edit_evidence": {
             "paths": ["final.html", "core-pages/homepage.md"],
             "present": ["One-on-one physical therapy in Summit, with the same therapist from your first visit to your last."],
-            "absent": ["One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge."]
+            "absent": ["You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge. No aides running your exercises. No double-booking."]
           }
         },
         {
           "id": "hb-a2",
-          "fingerprint": "9e40a1e1008e43efa6f6cceef87ae435fe38ab86676a6a88faa925db06ef87ba",
+          "fingerprint": "f69d03cf35ebd379c95506aa6ec342da16a94b69bbefb42f2e2cc63af55ac2d4",
           "disposition": "applied_content",
           "approved": true,
           "applied_text": "Self-pay is $145 per visit, including your first evaluation",
@@ -32,7 +32,7 @@
           "edit_evidence": {
             "paths": ["final.html", "core-pages/homepage.md"],
             "present": ["Self-pay is $145 per visit, including your first evaluation"],
-            "absent": ["Self-pay is $145 per visit. Sam Whitfield"]
+            "absent": ["Self-pay is $145 per visit."]
           }
         }
       ],

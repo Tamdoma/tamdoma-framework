@@ -1,9 +1,9 @@
 {
   "case": "happy",
-  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy+stop+neutral+no-voc+no-voc-approved",
-  "source_revision": "cc0b0119e0083af5305291b58c8658bfaa2afc9f",
-  "recorded_at": "2026-10-09T08:05:23.794Z",
-  "claude_version": "2.1.294 (Claude Code)",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy",
+  "source_revision": "0c6544aa8a0da80dfa2fe1f34d7c52145231a7cd",
+  "recorded_at": "2026-10-20T12:26:51.476Z",
+  "claude_version": "2.1.303 (Claude Code)",
   "parent": {
     "model": "claude-sonnet-5-5",
     "effort": "high"
@@ -11,15 +11,35 @@
   "workspace": "website",
   "project": "hollow-brook",
   "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
-  "case_wall_ms": 272853,
+  "case_wall_ms": 418938,
   "sessions": [
     {
       "label": "prep",
       "skill": "write-content",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-happy-prep-001.json",
-      "session_id": "34133cb7-4ff4-4376-898a-799da20184f9",
-      "wall_ms": 110655,
-      "total_cost_usd": 0.6435331999999999,
+      "session_id": "1f56be9c-8986-41aa-8c55-3c4d9a231801",
+      "wall_ms": 219225,
+      "total_cost_usd": 1.0010866,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 54,
+          "outputTokens": 28112,
+          "cacheReadInputTokens": 2731746,
+          "cacheCreationInputTokens": 165806,
+          "webSearchRequests": 0,
+          "costUSD": 1.0010866,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 13265,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"
@@ -29,9 +49,29 @@
       "label": "write-1",
       "skill": "meta-batch-slot-6",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json",
-      "session_id": "2fd1f844-64e3-43ec-a396-baaea729bee7",
-      "wall_ms": 73883,
-      "total_cost_usd": 0.40574489999999996,
+      "session_id": "9d1f7ffe-c98d-479b-89d1-c57fac3f7b20",
+      "wall_ms": 152151,
+      "total_cost_usd": 0.5413949,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 20750,
+          "cacheReadInputTokens": 188014,
+          "cacheCreationInputTokens": 113610,
+          "webSearchRequests": 0,
+          "costUSD": 0.5413949,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 11136,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"
@@ -41,9 +81,43 @@
       "label": "verify",
       "skill": "test-verify",
       "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/website-happy-verify-001.json",
-      "session_id": "fe77edf8-885c-4249-b99b-9d267f21ebfc",
-      "wall_ms": 87845,
-      "total_cost_usd": 0.7096990000000001,
+      "session_id": "9c7ee5df-691d-4b42-9d7a-e2cb420d3fb0",
+      "wall_ms": 47048,
+      "total_cost_usd": 0.49893099999999996,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 438,
+          "cacheReadInputTokens": 45044,
+          "cacheCreationInputTokens": 21277,
+          "webSearchRequests": 0,
+          "costUSD": 0.0940004,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 14,
+          "outputTokens": 4397,
+          "cacheReadInputTokens": 270848,
+          "cacheCreationInputTokens": 52553,
+          "webSearchRequests": 0,
+          "costUSD": 0.4049306,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 881,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
       "expected_child": {
         "model": "claude-opus-5-5",
         "effort": "medium"

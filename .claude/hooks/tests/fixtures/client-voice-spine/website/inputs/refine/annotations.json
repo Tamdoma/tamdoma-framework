@@ -24,9 +24,9 @@
       "targetType": "text",
       "target": {
         "kind": "text",
-        "exact": "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge.",
-        "prefix": "Your therapist stays with you for the whole hour.",
-        "suffix": "Contact the clinic"
+        "exact": "You work with one licensed physical therapist in Summit, NJ, from your evaluation to your discharge. No aides running your exercises. No double-booking.",
+        "prefix": "The same therapist, the whole hour, one-on-one.",
+        "suffix": "Book your first visit"
       },
       "comment": "Replace this line with exactly: One-on-one physical therapy in Summit, with the same therapist from your first visit to your last.",
       "status": "open",
@@ -42,8 +42,8 @@
       "target": {
         "kind": "text",
         "exact": "Self-pay is $145 per visit",
-        "prefix": "We accept most commercial plans. ",
-        "suffix": ". Sam Whitfield at the front desk"
+        "prefix": "Most commercial plans are accepted. ",
+        "suffix": ". Sam Whitfield runs the front desk"
       },
       "comment": "Extend this line to exactly: Self-pay is $145 per visit, including your first evaluation",
       "status": "open",

@@ -343,7 +343,11 @@ function normalizeCandidateSurface(surface: string): string {
 
 function affiliationMatches(text: string): string[] {
   AFFILIATION_PATTERN.lastIndex = 0;
-  return Array.from(text.matchAll(AFFILIATION_PATTERN)).map((match) => match[1].trim());
+  return Array.from(text.matchAll(AFFILIATION_PATTERN))
+    .map((match) => match[1].trim())
+    // A first-person possessive names the writer's own premises ('our Summit
+    // clinic'), not a third-party affiliation; headings title-case 'Our'.
+    .filter((surface) => !/^(our|my|your)\b/i.test(surface));
 }
 
 function canonicalSurface(value: string): string {

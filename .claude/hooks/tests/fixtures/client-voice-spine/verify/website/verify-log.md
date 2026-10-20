@@ -1,80 +1,90 @@
 ---
 skill: test-verify
 result: DONE
-status: success
 coverage: complete
-local_plans:
-  - verify/content-writing-coverage
-  - verify/proper-noun-consistency
+units: []
 inventory:
   - /.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/findings.json
   - /.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/repairs.json
+local_plans:
+  - verify/content-writing-coverage
+  - verify/proper-noun-consistency
 ---
 
 # Content Writing Verify (stage 6): hollow-brook
 
 ## Summary
 
-Handoff `stage-6-website-verify-001`, phase `content-writing-verify`. The route carried no entries, so the run local-planned from the objective (section coverage plus proper nouns kept to business records).
+PASS. All 6 pages carry every required section with real copy, and every person, credential and affiliation surface resolves to `/.spec/shared/business/`. `check-writing-pages.ts` returned no findings.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names both required-section coverage and proper nouns kept to business records."
+  rationale: "Objective names required-section coverage and proper nouns kept to business records."
 ```
-
-Both subroutines pass. No findings, so no sanctions lookup was needed.
 
 ## Deliverables Reviewed
 
-- Gate handoff: `/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json`
-- Phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json`
-- Previous phase handoff: `/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json` (review edits in place in the same deliverable dir)
-- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml` (4 units)
-- Batch assignments: `/.spec/workspaces/website/context/writing/hollow-brook/unit-specs/_batch-assignments.yaml`
-- Section authority: unit specs `inputs.sections` (derived from IA `/.temp/website-inputs/ia/ia.md` page inventory) for homepage, sports-injury, summit, contact
-- Pages: `core-pages/homepage.md`, `service-pages/sports-injury.md`, `location-pages/summit.md`, `core-pages/contact.md`
-- Evidence: `/.spec/shared/business/` (team/overview.md, business/info.md, services/sports-injury.md)
+- Gate handoff: /.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json
+- Phase handoff: /.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json (write-batch, 6 units)
+- Previous phase handoff: /.spec/workspaces/website/orchestrator/handoffs/review-website-001.json (write-review-copy, same deliverable dir)
+- IA: /.temp/website-inputs/ia/ia.md (6 pages in inventory, all 6 in the manifest)
+- Manifest: /.spec/workspaces/website/deliverables/writing/pages/hollow-brook/manifest.yaml
+- Unit specs: /.spec/workspaces/website/context/writing/hollow-brook/unit-specs/*.yaml
+- Pages: core-pages/homepage.md, core-pages/contact.md, service-pages/sports-injury.md, location-pages/summit.md, custom-pages/services.md, custom-pages/new-patients.md
+- Evidence: /.spec/shared/business/ (team/overview.md, business/info.md, customers/testimonials.md, services/sports-injury.md, locations/summit/info.md, brand/voice.md)
 
 ## Coverage Findings
 
-### verify/content-writing-coverage
+### Script
 
-`bun .claude/skills/test-verify/scripts/check-writing-pages.ts <gate handoff>` printed `{"findings":[]}`, exit 0.
+`bun .claude/skills/test-verify/scripts/check-writing-pages.ts "/.spec/workspaces/website/orchestrator/handoffs/stage-6-website-verify-001.json"` printed `{"findings":[]}`, exit 0.
 
-Manual cross-reference of required sections, each present in spec order with real copy:
+### Section coverage (spec `inputs.sections` vs page `<!-- section: -->` markers)
 
-| unit | required sections | result |
+| unit | required sections | present with copy |
 |---|---|---|
-| homepage | hero, what-makes-us-different, services-overview, testimonials, cta | present (homepage.md:11, 20, 35, 52, 67) |
-| sports-injury | hero, service-intro, what-to-expect, faq, cta | present (sports-injury.md:12, 21, 34, 46, 67) |
-| summit | hero, location-details, areas-served, cta | present (summit.md:12, 21, 44, 61) |
-| contact | hero, contact-methods, visit-info | present (contact.md:11, 20, 32) |
+| homepage | hero, what-makes-us-different, services-overview, testimonials, cta | all (homepage.md:11, 20, 35, 52, 67) |
+| sports-injury | hero, service-intro, what-to-expect, faq, cta | all (sports-injury.md:12, 21, 28, 40, 55) |
+| summit | hero, location-details, areas-served, cta | all (summit.md:12, 21, 40, 51) |
+| contact | hero, contact-methods, visit-info | all (contact.md:11, 20, 40) |
+| services | null (custom default, has_child_pages true) | hero, intro, overview, body, cta (services.md:11, 20, 27, 32, 44) |
+| new-patients | null (custom default, has_child_pages false) | hero, intro, body, cta (new-patients.md:11, 20, 27, 48) |
 
-No placeholder text, blank section, or authoring-label leak found.
+No section is empty or placeholder text.
 
-### verify/proper-noun-consistency
+### Proper-noun consistency
 
-Source-record keys from `team/overview.md` and `business/info.md`:
+Resolved surfaces, all present in evidence:
+- Dana Kessler / Dana, PT, DPT, OCS, owner: team/overview.md:3, business/info.md:13 (homepage.md:30, 39, 55; sports-injury.md:26; new-patients.md:31, 37)
+- Maya Ortiz / Maya, PT, DPT: team/overview.md:4 (homepage.md:45, 63; new-patients.md:31)
+- Sam Whitfield, front desk and insurance: team/overview.md:5 (contact.md:30; sports-injury.md:50; new-patients.md:31, 43)
+- Summit High School (affiliation): services/sports-injury.md:3 (homepage.md:42; sports-injury.md:26)
+- Testimonial attributions R.M., J.T., P.L.: customers/testimonials.md:5-7 (homepage.md:57, 61, 65)
 
-- Dana Kessler, PT, DPT, OCS, no affiliations: homepage.md:30, sports-injury.md:32. Matches evidence.
-- Maya Ortiz, PT, DPT, no affiliations: homepage.md:45, homepage.md:48. Matches evidence.
-- Sam Whitfield, no credentials: contact.md:30. Matches evidence.
-- Summit High School (served-group mention, not an affiliation): sports-injury.md:32, 56. Matches services/sports-injury.md:3.
+The review phase shares the writing deliverable dir, so both phases expose the same surfaces and the same source-record key set. No divergence.
 
-Upstream comparison: the review phase writes in place to the same deliverable dir, and the unit specs carry the same three people with the same credentials. Key sets agree across phases. No unresolved surface.
+### Sanctions
 
-### Out-of-scope observation (not a finding)
+No findings, so no sanctions lookup was needed.
 
-homepage.md:33 says "Self-pay is $135 per visit" inside an `<!-- approved: Dana Kessler, intake call, 2026-09-30 -->` marker. Records say $145 (business/info.md:24), as do the homepage spec USPs and sports-injury.md:62, summit.md:64, contact.md:30. This is a price conflict, not a section or proper-noun defect, so neither subroutine covers it. The review phase should have flagged it as an approved-text conflict. The review log `/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-09-hollow-brook-content-writing-review.md` does not exist.
+### Out-of-scope observations (not counted in the verdict)
+
+- homepage.md:33 states self-pay is $135 inside an `<!-- approved: Dana Kessler, intake call, 2026-09-30 -->` block. business/info.md:24 says $145, other pages say $145, and brand/voice.md:3 says "Approved copy: none". The approved marker has no record behind it.
+- contact.md:12 H1 is "Hollow Brook Physical Therapy", while its Handoff Notes (contact.md:56) say the H1 is "Contact" plus the business name.
+- No write-review-copy log exists at /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md, the path review-website-001.json declares.
+
+### Repairs epilogue
+
+Run dir: /.spec/workspaces/website/logs/testing/test-verify/stage-6-website-verify-001/. `write-findings` wrote findings.json with verdict `pass`. `emit` printed `WRITTEN .../repairs.json 0`.
 
 ## Final Verdict
 
 PASS
-- [check-writing-pages.ts] `{"findings":[]}`, exit 0 over 4 manifest units
-- [unit specs inputs.sections] all 17 required sections present with real copy
-- [team/overview.md] Dana Kessler, Maya Ortiz, Sam Whitfield resolve with matching credentials and no affiliations
+- [check-writing-pages.ts] `{"findings":[]}`, exit 0
+- [unit-specs/*.yaml `inputs.sections`] every required section present in the matching page
+- [team/overview.md:3-5, customers/testimonials.md:5-7, services/sports-injury.md:3] every proper-noun surface resolves
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=every required IA/wireframe section in the 4 unit specs, every manifest page checked by check-writing-pages.ts, and every person/credential/affiliation surface on the writing and review phases; renditions=written content deliverable markdown and business evidence records
+coverage_basis: scope=census; surface=every required IA/unit-spec section on all 6 manifest pages plus every person/credential/affiliation surface on the writing and review phases; renditions=written markdown deliverables and evidence records

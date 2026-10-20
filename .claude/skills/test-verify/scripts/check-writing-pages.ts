@@ -42,8 +42,8 @@ type WriteHandoff = {
   outputs?: { deliverable_dir?: string };
 };
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
-type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] } };
-type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[] };
+type UnitSpecYaml = { content_origin?: string; unit_type?: string; inputs?: { sections?: string[] | null } };
+type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[] | null };
 type PageFrontmatter = { page_type?: string; slug?: string; route?: string };
 type PageIssue = { check: WritingPageCheck; kind: 'missing_sections' | 'violations'; detail: string };
 type LandingSection = { name: string; line: number; body: string };
@@ -259,18 +259,21 @@ function readText(path: string): string | null {
   }
 }
 
-function structureIssues(source: string, route: string, sections: string[]): PageIssue[] {
+function structureIssues(source: string, route: string, sections: string[] | null): PageIssue[] {
   const page = source.replace(/\r\n/g, '\n');
   const markers = [...page.matchAll(/^<!-- section: ([\w-]+) -->$/gm)].map((match) => match[1]);
-  const specOrder = sections.filter((id) => markers.includes(id));
-  const pageOrder = markers.filter((id) => sections.includes(id));
+  // sections null: the unit's outline is writer-owned (custom-page), so spec
+  // order, membership and marker completeness have no reference list; frontmatter,
+  // METADATA and blank-body checks still run.
+  const specOrder = sections === null ? [] : sections.filter((id) => markers.includes(id));
+  const pageOrder = sections === null ? markers : markers.filter((id) => sections.includes(id));
   const metadataAt = page.indexOf('<!-- METADATA -->');
   return [
     ...frontmatterIssues(page, route).map(structure),
-    ...sections.filter((id) => !markers.includes(id)).map((id) => missingSection(`${id}: no section marker`)),
+    ...(sections === null ? [] : sections.filter((id) => !markers.includes(id)).map((id) => missingSection(`${id}: no section marker`))),
     ...[...new Set(pageOrder)].filter((id) => sectionBody(page, id).trim() === '').map((id) => missingSection(`${id}: section is blank`)),
-    ...markers.filter((id) => !sections.includes(id)).map((id) => structure(`unexpected section marker ${id}`)),
-    ...(pageOrder.join(',') === specOrder.join(',') ? [] : [structure(`section markers ${pageOrder.join(', ')} are not in spec order ${specOrder.join(', ')}`)]),
+    ...(sections === null ? [] : markers.filter((id) => !sections.includes(id)).map((id) => structure(`unexpected section marker ${id}`))),
+    ...(sections === null || pageOrder.join(',') === specOrder.join(',') ? [] : [structure(`section markers ${pageOrder.join(', ')} are not in spec order ${specOrder.join(', ')}`)]),
     ...(metadataAt === -1 ? [structure('missing <!-- METADATA -->')] : []),
     ...(metadataAt !== -1 && metadataAt < page.lastIndexOf('<!-- section: ') ? [structure('<!-- METADATA --> comes before the last section marker')] : []),
     ...(markers.includes('hero') && !/^# \S/m.test(sectionBody(page, 'hero')) ? [structure('hero section has no # H1')] : [])
@@ -314,7 +317,12 @@ function readManifestUnits(manifestPath: string): ManifestUnit[] {
 function readSpec(specPath: string): WritingSpec {
   const spec = readParsed<UnitSpecYaml | null>('units[].spec_path', specPath, load);
   const sections = spec?.inputs?.sections;
-  if (!Array.isArray(sections) || !sections.every((id) => typeof id === 'string')) {
+  // sections: null is the writer-owned-outline contract (custom-page and core-homepage);
+  // absent or non-list values other than null remain an input error.
+  if (sections === null && spec?.unit_type !== 'custom-page' && spec?.unit_type !== 'core-homepage') {
+    throw new WritingPagesInputError('inputs.sections', specPath, 'MISSING_INPUT: inputs.sections');
+  }
+  if (sections !== null && (!Array.isArray(sections) || !sections.every((id) => typeof id === 'string'))) {
     throw new WritingPagesInputError('inputs.sections', specPath, 'unit spec has no string sections list');
   }
   const origin = spec?.content_origin;

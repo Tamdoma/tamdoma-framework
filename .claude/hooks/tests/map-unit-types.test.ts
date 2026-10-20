@@ -1,0 +1,260 @@
+/**
+ * map-unit-types.test.ts
+ *
+ * Proves the Step-4 unit-type mapping, which lives in
+ * .claude/skills/write-content/scripts/map-unit-types.ts (custom-page-unit
+ * leaf, design hub-unit 3a). The tests drive the real CLI over the real
+ * arch-create-ia architecture templates and over a scratch IA written to a
+ * temp dir.
+ *
+ * Contract under test:
+ *   bun .claude/skills/write-content/scripts/map-unit-types.ts <ia_path> <LOCAL|NATIONAL|ECOMMERCE> [--has-ecommerce]
+ * - stdout: YAML `pages:` with one entry per IA page row
+ *   {unit_id, route, type, unit_type, output_relpath, page_title, has_child_pages};
+ *   unmapped rows carry null unit_type/output_relpath/page_title/has_child_pages.
+ * - exit 0 when every row maps; exit 1 with one stderr line per unmatched row:
+ *   `UNMAPPED_IA_PAGE <page name> | <TYPE> | <route> | <scope>`
+ * - URL-keyed rows bind before TYPE-keyed rows; --has-ecommerce unions the
+ *   Ecommerce TYPE rows onto a LOCAL or NATIONAL scope.
+ */
+
+import { describe, expect, test } from 'bun:test';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import * as yaml from 'js-yaml';
+
+const repoRoot = path.resolve(import.meta.dir, '../../..');
+const SCRIPT = path.join(repoRoot, '.claude/skills/write-content/scripts/map-unit-types.ts');
+const TEMPLATE_DIR = path.join(repoRoot, '.claude/skills/arch-create-ia/kit');
+
+interface CliResult { code: number; stdout: string; stderr: string }
+function run(iaPath: string, scope: string, extra: string[] = []): CliResult {
+  const proc = Bun.spawnSync(['bun', SCRIPT, iaPath, scope, ...extra], {
+    cwd: repoRoot,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+interface MappedPage {
+  unit_id: string;
+  route: string;
+  type: string;
+  unit_type: string | null;
+  output_relpath: string | null;
+  page_title: string | null;
+  has_child_pages: boolean | null;
+}
+const pages = (r: CliResult): MappedPage[] =>
+  ((yaml.load(r.stdout) as { pages?: MappedPage[] } | null)?.pages ?? []);
+
+interface IaRow { name: string; route: string; type: string; pageType: string }
+
+// Rows inside the `## Page Hierarchy` code block: `[tree][emoji] Name | /url/ | TYPE | pageType | "kw"`.
+function templateRows(file: string): IaRow[] {
+  const text = fs.readFileSync(file, 'utf8');
+  const section = text.split(/^## Page Hierarchy\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+  const rows: IaRow[] = [];
+  for (const line of section.split('\n')) {
+    if (!line.includes('|')) continue;
+    const body = line.replace(/^[\s│├└─-]+/, '');
+    const fields = body.split('|').map((f) => f.trim());
+    if (fields.length < 4 || !fields[1].startsWith('/')) continue;
+    const name = fields[0].replace(/^\p{Extended_Pictographic}\s*/u, '').trim();
+    rows.push({ name, route: fields[1], type: fields[2], pageType: fields[3] });
+  }
+  return rows;
+}
+
+const CORE: Readonly<Record<string, string>> = {
+  '/': 'core-homepage',
+  '/about/': 'core-about',
+  '/contact/': 'core-contact',
+  '/privacy/': 'legal-page',
+  '/terms/': 'legal-page',
+  '/pricing/': 'core-pricing',
+};
+const CORE_DIRS: Readonly<Record<string, string>> = {
+  'core-homepage': 'core-pages',
+  'core-about': 'core-pages',
+  'core-contact': 'core-pages',
+  'legal-page': 'legal-pages',
+  'core-pricing': 'pricing-pages',
+};
+
+const TEMPLATES: ReadonlyArray<{ file: string; scope: string }> = [
+  { file: 'architecture-template-service-area-business.md', scope: 'LOCAL' },
+  { file: 'architecture-template-physical-location-business.md', scope: 'LOCAL' },
+  { file: 'architecture-template-b2b.md', scope: 'NATIONAL' },
+  { file: 'architecture-template-b2c.md', scope: 'NATIONAL' },
+  { file: 'architecture-template-ecommerce.md', scope: 'ECOMMERCE' },
+];
+
+describe('every page row of the real architecture templates gets exactly one outcome', () => {
+  for (const { file, scope } of TEMPLATES) {
+    test(`${file} (${scope})`, () => {
+      const rows = templateRows(path.join(TEMPLATE_DIR, file));
+      expect(rows.length).toBeGreaterThan(0);
+      const r = run(path.join(TEMPLATE_DIR, file), scope);
+      const out = pages(r);
+      const byRoute = new Map(out.map((p) => [p.route, p]));
+      for (const row of rows) {
+        const mapped = byRoute.get(row.route);
+        if (row.route in CORE) {
+          // URL-keyed core routes keep their unit_type whatever TYPE the template gives them.
+          expect(mapped, `${row.route} missing from stdout`).toBeDefined();
+          expect(mapped!.unit_type, `${row.route} TYPE ${row.type}`).toBe(CORE[row.route]);
+          expect(mapped!.output_relpath).toBe(`${CORE_DIRS[CORE[row.route]]}/${mapped!.unit_id}.md`);
+        } else if (row.type === 'CUSTOM') {
+          expect(mapped, `${row.route} missing from stdout`).toBeDefined();
+          expect(mapped!.unit_type, `${row.route} CUSTOM row`).toBe('custom-page');
+          expect(mapped!.output_relpath).toBe(`custom-pages/${mapped!.unit_id}.md`);
+          expect(mapped!.page_title, `${row.route} page_title`).toBe(row.name);
+          expect(typeof mapped!.has_child_pages).toBe('boolean');
+        } else {
+          // Exactly one outcome: a resolved unit_type on the stdout row, or an
+          // UNMAPPED_IA_PAGE stderr line (the row still appears with null fields).
+          const refused = r.stderr.split('\n').some((line) =>
+            line.includes('UNMAPPED_IA_PAGE') && line.includes(row.route) && line.includes(row.type));
+          const resolved = mapped !== undefined && mapped.unit_type !== null;
+          expect(resolved || refused, `${row.route} (${row.type}) got no outcome`).toBe(true);
+          expect(!(resolved && refused), `${row.route} got two outcomes`).toBe(true);
+        }
+      }
+      expect(r.code === 0 || r.stderr.includes('UNMAPPED_IA_PAGE'),
+        `${file} exit ${r.code} with no refusal text`).toBe(true);
+      if (r.code !== 0) {
+        for (const line of r.stderr.split('\n').filter((l) => l.includes('UNMAPPED_IA_PAGE'))) {
+          expect(line, 'refusal names name | TYPE | route | scope').toMatch(/\S.*\|.*\|.*\|.*\S/);
+        }
+      }
+    });
+  }
+});
+
+test('LOCAL templates exit 0: every template row resolves', () => {
+  for (const file of ['architecture-template-service-area-business.md', 'architecture-template-physical-location-business.md']) {
+    const r = run(path.join(TEMPLATE_DIR, file), 'LOCAL');
+    expect(r.code, `${file} stderr: ${r.stderr}`).toBe(0);
+  }
+});
+
+test('an IA row no mapping claims exits non-zero naming each unmatched row; the reported hub resolves at head', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-'));
+  const ia = path.join(dir, 'ia.md');
+  fs.writeFileSync(ia, [
+    '# Information Architecture',
+    '',
+    '## Page Inventory',
+    '',
+    '- Home | / | HOME | HOME | "kw"',
+    '- Injectable Services | /services/injectables/ | CUSTOM | CUSTOM | "kw"',
+    '- Botox | /services/injectables/botox/ | SERVICE | SERVICE | "kw"',
+    '- New Patients | /new-patients/ | CUSTOM | CUSTOM | "kw"',
+    '- Careers | /careers/ | SECONDARY | SECONDARY | "kw"',
+    '- Help Center | /help/ | SECONDARY | SECONDARY | "kw"',
+    '',
+  ].join('\n'));
+  const r = run(ia, 'LOCAL');
+  expect(r.code).toBe(1);
+  const refusal = r.stderr;
+  expect(refusal).toContain('UNMAPPED_IA_PAGE');
+  expect(refusal).toContain('Careers');
+  expect(refusal).toContain('/careers/');
+  expect(refusal).toContain('SECONDARY');
+  expect(refusal).toContain('Help Center');
+  expect(refusal).toContain('/help/');
+  // The reported hub row (#301) resolves to custom-page at the leaf head and is not refused.
+  expect(refusal).not.toContain('/services/injectables/');
+  const out = pages(r);
+  const hub = out.find((p) => p.route === '/services/injectables/');
+  expect(hub).toBeDefined();
+  expect(hub!.unit_type).toBe('custom-page');
+  expect(hub!.output_relpath).toBe('custom-pages/injectables.md');
+  expect(hub!.page_title).toBe('Injectable Services');
+  expect(hub!.has_child_pages).toBe(true);
+  const childless = out.find((p) => p.route === '/new-patients/');
+  expect(childless).toBeDefined();
+  expect(childless!.unit_type).toBe('custom-page');
+  expect(childless!.has_child_pages).toBe(false);
+  const home = out.find((p) => p.route === '/');
+  expect(home!.unit_id).toBe('homepage');
+  expect(home!.unit_type).toBe('core-homepage');
+});
+
+test('has_ecommerce unions ecommerce TYPE rows onto the primary scope', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-hybrid-'));
+  const ia = path.join(dir, 'ia.md');
+  fs.writeFileSync(ia, [
+    '- Home | / | HOME | HOME | "kw"',
+    '- Botox | /services/botox/ | SERVICE | SERVICE | "kw"',
+    '- A Product | /products/widget/ | PRODUCT | PRODUCT | "kw"',
+    '',
+  ].join('\n'));
+  const localOnly = run(ia, 'LOCAL');
+  expect(localOnly.code).toBe(1);
+  expect(localOnly.stderr).toContain('/products/widget/');
+  const hybrid = run(ia, 'LOCAL', ['--has-ecommerce']);
+  const product = pages(hybrid).find((p) => p.route === '/products/widget/');
+  expect(product).toBeDefined();
+  expect(product!.unit_type).toBe('product-page');
+  expect(hybrid.code, `hybrid stderr: ${hybrid.stderr}`).toBe(0);
+  const service = pages(hybrid).find((p) => p.route === '/services/botox/');
+  expect(service!.unit_type).toBe('service-page');
+});
+
+test('missing arguments exit 2 with usage', () => {
+  const proc = Bun.spawnSync(['bun', SCRIPT], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
+  expect(proc.exitCode).toBe(2);
+  expect(proc.stderr.toString()).toContain('map-unit-types');
+});
+
+
+test('editorial Page Names containing format or legend remain mapped', () => {
+  const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-names-'));
+  const ia: string = path.join(dir, 'ia.md');
+  const source: string = fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8');
+  try {
+    for (const title of ['Patient Information', 'Legend']) {
+      fs.writeFileSync(ia, source.replace('Patient Resources | /new-patients/', `${title} | /new-patients/`));
+      const result: CliResult = run(ia, 'LOCAL');
+      expect(result.code, result.stderr).toBe(0);
+      expect(pages(result).find((page) => page.route === '/new-patients/')).toEqual(expect.objectContaining({
+        unit_type: 'custom-page', page_title: title, output_relpath: 'custom-pages/new-patients.md',
+      }));
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+test('documented location and combo routes keep distinct spec and output paths', () => {
+  const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-combos-'));
+  const ia: string = path.join(dir, 'ia.md');
+  try {
+    for (const mapping of ['plb-locations.md', 'sab-service-areas.md']) {
+      const source: string = fs.readFileSync(path.join(repoRoot, '.claude/skills/arch-create-ia/subroutines/mapping', mapping), 'utf8');
+      const rows: string[] = source.split('\n')
+        .filter((line) => /^\| (LOCATION|SERVICE-LOCATION|SERVICE-AREA|SERVICE-AREA-COMBO) \|/.test(line))
+        .map((line) => {
+          const fields: string[] = line.split('|').map((field) => field.trim());
+          return `- ${fields[2]} | ${fields[3]} | ${fields[4]} | ${fields[4]} | "kw"`;
+        });
+      expect(rows.length).toBe(2);
+      fs.writeFileSync(ia, rows.join('\n'));
+      const result: CliResult = run(ia, 'LOCAL');
+      expect(result.code, result.stderr).toBe(0);
+      const mapped: MappedPage[] = pages(result);
+      expect(mapped.length).toBe(rows.length);
+      expect(new Set(mapped.map((page) => `unit-specs/${page.unit_id}.yaml`)).size).toBe(rows.length);
+      expect(new Set(mapped.map((page) => page.output_relpath)).size).toBe(rows.length);
+      fs.writeFileSync(ia, rows.toReversed().join('\n'));
+      expect(pages(run(ia, 'LOCAL')).toReversed()).toEqual(mapped);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

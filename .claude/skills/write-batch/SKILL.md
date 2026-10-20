@@ -22,6 +22,7 @@ batch:
     core-contact: units/core-contact
     core-homepage: units/core-homepage
     core-pricing: units/core-pricing
+    custom-page: units/custom-page
     industry-page: units/industry-page
     legal-page: units/legal-page
     location-page: units/location-page
