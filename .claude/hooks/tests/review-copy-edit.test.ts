@@ -62,8 +62,8 @@ const cases: LaneCase[] = [
     },
     prose: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
-      from: 'Your therapist stays with you for the whole hour.',
-      to: 'The same therapist works with you for the full hour.',
+      from: 'Your hour is your hour. A licensed physical therapist works with you for all of it.',
+      to: 'Your hour belongs to you. A licensed physical therapist works with you for all of it.',
     }),
     brk: (target) => ({
       file: path.join(target, 'core-pages/homepage.md'),
