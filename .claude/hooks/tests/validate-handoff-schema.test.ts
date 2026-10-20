@@ -4148,6 +4148,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'write-content', entry: 'units/category-page', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-content', entry: 'units/commerce-functional', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-content', entry: 'units/comparison-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/custom-page', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-content', entry: 'units/core-about', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-content', entry: 'units/core-contact', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-content', entry: 'units/core-homepage', required: ['unit_spec_path', 'manifest_path'] },

@@ -439,6 +439,22 @@ test('batch mode emits repair subroutine for repair.kind present', () => {
   expect(subs.includes('## Subroutine: units/core-about'), `missing unit subroutine: ${subs.join(', ')}`).toBeTruthy();
 });
 
+test('batch mode emits the custom-page subroutine for a custom-page work item', () => {
+  const handoff = writeHandoff({
+    blueprint: 'nonexistent-blueprint',
+    phase: 'nonexistent-phase',
+    work: {
+      items: [
+        { unit_id: 'services', unit_type: 'custom-page', path: '/o/custom-pages/services.md', spec_path: '/s1.yaml', source_paths: [], output_path: '/o/custom-pages/services.md' },
+      ],
+    },
+  });
+  const r = run(['write-batch', handoff]);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
+  expect(subs.includes('## Subroutine: units/custom-page'), `missing custom-page subroutine: ${subs.join(', ')}`).toBeTruthy();
+});
+
 test('batch handoff without work.items halts naming the code', () => {
   const handoff = writeHandoff({ objective: 'test' });
   const r = run(['write-batch', handoff]);
