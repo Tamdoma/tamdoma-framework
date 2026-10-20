@@ -1,5 +1,5 @@
 ---
-created: 2026-10-09
+created: 2026-10-20
 skill: write-content
 status: draft
 business: "Hollow Brook Physical Therapy"
@@ -11,14 +11,14 @@ route: "/contact/"
 <!-- section: hero -->
 # Hollow Brook Physical Therapy
 
-Call or email to book your visit.
+Your hour with one therapist starts with one call.
 
-Tell us what hurts and what you want to get back to.
+Book a one-on-one visit in Summit, NJ. You see the same licensed physical therapist for the full hour.
 
 [Call (908) 555-0142](tel:+19085550142)
 
 <!-- section: contact-methods -->
-## How to Reach Us
+## Ways to Reach Us
 
 ### Phone
 [(908) 555-0142](tel:+19085550142)
@@ -26,30 +26,32 @@ Tell us what hurts and what you want to get back to.
 ### Email
 [hello@hollowbrookpt.example](mailto:hello@hollowbrookpt.example)
 
-### Insurance and payment
-We accept most commercial plans. Self-pay is $145 per visit. Sam Whitfield at our front desk handles insurance questions.
-
-<!-- section: visit-info -->
-## Visit Us in Summit
-
-### Address
-41 Maple Street, Suite 2, Summit, NJ 07901. See [Our Summit clinic](/locations/summit/) for more.
+### Insurance questions
+Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.
 
 ### Hours
-- Monday to Thursday: 7:00 am to 7:00 pm
-- Friday: 7:00 am to 3:00 pm
-- Saturday: 8:00 am to 12:00 pm
 
-### Parking
-Free lot behind the building, with the entrance on Maple Street.
+| Day | Hours |
+|-----|-------|
+| Mon-Thu | 7:00-19:00 |
+| Fri | 7:00-15:00 |
+| Sat | 8:00-12:00 |
 
-### Who we serve
-Summit, NJ and nearby towns: New Providence, Chatham, Berkeley Heights and Madison.
+<!-- section: visit-info -->
+## Getting to the Clinic
+
+**Address:** 41 Maple Street, Suite 2, Summit, NJ 07901
+
+**Parking:** Free lot behind the building, entrance on Maple Street.
+
+**Transit:** Two blocks from Summit train station.
+
+More about the clinic is at [Our Summit clinic](/locations/summit/). See our [Physical therapy services](/services/) or read our [Patient resources](/new-patients/) before your first visit.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, contact-methods, visit-info.
-- Decisions: H1 is "Contact" plus the business name, the conventional contact title that matches the SEO title. Hero button is the phone call because the spec gives no booking form.
-- Open: No online form or emergency availability is recorded, so neither is mentioned.
+- Decisions: H1 follows the core-contact subroutine ("Contact" plus the business name), which matches the SEO title. Phone and email link with `tel:` and `mailto:` from the records. Hours sit under contact-methods because the spec has no separate hours section.
+- Open: none.

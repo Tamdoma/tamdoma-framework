@@ -1,0 +1,17 @@
+{
+  "session_id": "b0a9733b-c345-49b7-8da1-2c60ef20e44a",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-custom-page-unit-u6--temp-evidence-record-opus55-medium-consumer/b0a9733b-c345-49b7-8da1-2c60ef20e44a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "07b6b066-2f3a-4f29-aea8-e5d2e72cd323",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_use_id": "toolu_01FQkH4VjExDX4Y5wYdCpqpc"
+}

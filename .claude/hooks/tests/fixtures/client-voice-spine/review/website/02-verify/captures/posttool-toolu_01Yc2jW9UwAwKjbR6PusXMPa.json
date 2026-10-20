@@ -1,0 +1,25 @@
+{
+  "session_id": "741bc5e2-d05e-40c7-89bb-5291e9033817",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-custom-page-unit-u6--temp-evidence-record-opus55-medium-consumer/741bc5e2-d05e-40c7-89bb-5291e9033817.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "e5842e88-76bf-4a93-86d9-b0ffeaf5d500",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-verify",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-verify-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-verify",
+    "status": "forked",
+    "agentId": "aefb040aa2d5c2b2a",
+    "result": "PASS\ncoverage_basis: scope=census; surface=every required unit-spec section on 6 manifest pages plus every person/credential/affiliation surface on the writing and review phases; renditions=written content deliverable and evidence records\n- [check-writing-pages.ts] Exit 0 with `{\"findings\":[]}` across all 6 manifest units.\n- [sections] Every page has all its required sections, with real copy and no placeholders: homepage 5/5, sports-injury 5/5, summit 4/4 and contact 3/3. services.yaml and new-patients.yaml have `sections: null`, so the writer sets those outlines. Both pages have a full hero, intro, body and cta.\n- [proper nouns] Every person, credential and affiliation on the pages matches a business record:\n  - Dana Kessler, PT, DPT, OCS: team/overview.md:3 and business/info.md:13\n  - Maya Ortiz, PT, DPT: team/overview.md:4\n  - Sam Whitfield, front desk with no credentials: team/overview.md:5\n  - Summit High School athletes: services/sports-injury.md:3\n  - Testimonial names and towns: customers/testimonials.md:5-7\n- [phase comparison] The review edited the writing files in place, so the two phases compare the same set of records. The review fixed the earlier wrong \"Sam Whitfield, PT, DPT\" on the homepage.\n- [log] /.spec/workspaces/website/logs/testing/test-verify/2026-10-20-hollow-brook-content-writing-verify-reviewed.md is written with `result: DONE` and `coverage: complete`.\n- [repairs] findings.json is written with verdict pass, and emit wrote repairs.json with 0 units. Both are in /.spec/workspaces/website/logs/testing/test-verify/review-website-verify-001/.\n- [not scored] The homepage has an approved passage saying self-pay is $135. business/info.md:24 and every other page say $145. Neither check covers prices, so this is not a finding. The review log already marks it for the owner to confirm."
+  },
+  "tool_use_id": "toolu_01Yc2jW9UwAwKjbR6PusXMPa",
+  "duration_ms": 63522
+}

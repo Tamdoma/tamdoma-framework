@@ -1,0 +1,25 @@
+{
+  "session_id": "b0a9733b-c345-49b7-8da1-2c60ef20e44a",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan--akrogon-worktrees-framework-custom-page-unit-u6--temp-evidence-record-opus55-medium-consumer/b0a9733b-c345-49b7-8da1-2c60ef20e44a.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "07b6b066-2f3a-4f29-aea8-e5d2e72cd323",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/review-website-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-review-copy",
+    "status": "forked",
+    "agentId": "a2cee2688699a8fac",
+    "result": "I reviewed all six hollow-brook pages and made 13 fixes across five of them. The structure check passed (exit 0). One approved price conflicts with the business records. I left it untouched, as the rules require, and it needs the owner to decide.\n\n**F1. Approved-text conflict (homepage).** The approved line says \"Self-pay is $135 per visit.\" The business record (`business/info.md:24`) and every other page say $145. Also, `brand/voice.md:3` says \"Approved copy: none\", so the approval marker itself needs the owner, Dana Kessler, to confirm it.\n\n**F2. Claims the records don't support or contradict:**\n- Homepage: removed \"Our patients recover twice as fast as the national average.\" No record backs it.\n- Homepage: pelvic floor said patients see \"Sam Whitfield, PT, DPT\". Changed to Maya Ortiz. Sam runs the front desk and has no credentials.\n- Sports injury: removed \"shared with two other patients\", which contradicts one-on-one care.\n- Services: removed \"Each kind of care we offer has its own page\". Only sports injury has a page.\n\n**F3. Writing and voice.** On the sports injury page, the evaluation step was jargon (\"comprehensive biomechanical evaluation leveraging evidence-based modalities…\") with a \"They\" that referred to nobody. I rewrote it in plain words.\n\n**F4. Wrong heading.** The contact page's main heading was \"Contact Hollow Brook Physical Therapy\". The heading rules require the business name, so it is now \"Hollow Brook Physical Therapy\". The writer's notes at the bottom of that page still say the old heading matches the SEO title. I couldn't change that part, because everything after the metadata line must stay as written.\n\n**F5. Repeated passages removed:**\n- Sports injury: return-to-sport testing appeared four times, and two FAQ answers repeated the body. Removed the extra copies and the two FAQ questions.\n- Homepage hero: dropped the \"no aides\" lines, which repeat a section further down the page.\n- Contact: dropped the duplicate parking line.\n- Services and New Patients: each sentence that appeared word for word on both pages now appears on only one.\n\n**F6. Open items:**\n- The customer research file (`voc/research.md`) doesn't exist, though every spec points to it. The only customer quotes in the records are the three testimonials.\n- Only sports injury has its own service page.\n- The Summit page needed no edits.\n\nReply:\n```\nDONE\nLog: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md\nAPPROVED_TEXT_CONFLICT core-pages/homepage.md\n```\n\nFiles are in `<consumer>/.spec/workspaces/website/`:\n- Edited pages: `deliverables/writing/pages/hollow-brook/`\n- Review log: `logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md`"
+  },
+  "tool_use_id": "toolu_01FQkH4VjExDX4Y5wYdCpqpc",
+  "duration_ms": 120943
+}
