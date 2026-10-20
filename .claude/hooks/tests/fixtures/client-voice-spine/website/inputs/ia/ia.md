@@ -17,6 +17,8 @@ Line format: Page Name | /url/ | TYPE | pageType | "keyword"
 - Home | / | HOME | HOME | "physical therapy summit nj"
 - Sports Injury Rehabilitation | /services/sports-injury/ | SERVICE | SERVICE | "sports injury physical therapy summit"
 - Summit | /locations/summit/ | LOCATION | LOCATION | "physical therapist summit nj"
+- Services | /services/ | CUSTOM | CUSTOM | "physical therapy services summit"
+- Patient Resources | /new-patients/ | CUSTOM | CUSTOM | "new patient information summit"
 - Contact | /contact/ | CONTACT | CONTACT | "contact hollow brook physical therapy"
 
 ## Template Summary
@@ -26,4 +28,5 @@ Line format: Page Name | /url/ | TYPE | pageType | "keyword"
 | HOME | 1 | home |
 | SERVICE | 1 | sports-injury |
 | LOCATION | 1 | summit |
+| CUSTOM | 2 | services, new-patients |
 | CONTACT | 1 | contact |
