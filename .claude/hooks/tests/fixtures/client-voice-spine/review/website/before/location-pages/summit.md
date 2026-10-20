@@ -30,7 +30,6 @@ Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury
 | Transit | Two blocks from Summit train station |
 
 ### Services at this clinic
-- Post-surgical rehabilitation
 - [Sports injury rehabilitation](/services/sports-injury/)
 - Pelvic floor therapy
 - Vestibular and balance therapy

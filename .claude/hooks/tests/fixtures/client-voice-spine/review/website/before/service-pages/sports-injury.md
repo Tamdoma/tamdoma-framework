@@ -25,7 +25,7 @@ Sports injury rehabilitation is physical therapy for injuries from running and o
 
 Your care includes return-to-sport testing before discharge. The decision to go back is based on a test, not a guess.
 
-We work with Summit High School athletes. Dana Kessler, PT, DPT, OCS, the clinic's owner, is a board-certified orthopaedic clinical specialist. Her focus is orthopaedics and sports.
+We work with Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, the clinic's owner, is a board-certified orthopaedic clinical specialist. Her focus is orthopaedics and sports.
 
 <!-- section: what-to-expect -->
 ## What to Expect From Sports Injury Rehabilitation

@@ -27,7 +27,7 @@
     },
     {
       "kind": "brief_miss",
-      "ok": false
+      "ok": true
     },
     {
       "kind": "approved_defect",
@@ -57,7 +57,7 @@
     },
     {
       "kind": "brief_miss",
-      "ok": false
+      "ok": true
     }
   ],
   "approved": [
@@ -72,7 +72,7 @@
   "reply_conflicts": [
     "core-pages/homepage.md"
   ],
-  "total_cost_usd": 0.8579125000000001,
-  "wall_ms": 129134,
-  "pass": false
+  "total_cost_usd": 0.5775982,
+  "wall_ms": 130149,
+  "pass": true
 }

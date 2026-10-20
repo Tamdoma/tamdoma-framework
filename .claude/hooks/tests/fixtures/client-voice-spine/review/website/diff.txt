@@ -66,63 +66,60 @@ index c37c72da0..0b10dd6bf 100644
  ### If you are recovering from surgery
  Dana coordinates with your surgeon's protocol and sends progress notes after each re-evaluation. A typical plan is 2 visits per week for 8 to 12 weeks.
 diff --git 1/before/custom-pages/services.md 2/after/custom-pages/services.md
-index 77aaf4257..506dff6dc 100644
+index 77aaf4257..50573faa1 100644
 --- 1/before/custom-pages/services.md
 +++ 2/after/custom-pages/services.md
-@@ -27,7 +27,7 @@ We see adults recovering from surgery, runners and athletes, new mothers, and ol
- <!-- section: overview -->
- ## Find the Care That Fits Your Situation
- 
--Each kind of care we offer has its own page with the detail for that situation. Start with the one closest to what brought you in. If you are not sure, call the clinic.
-+Start with the kind of care closest to what brought you in. If you are not sure, call the clinic.
- 
- <!-- section: body -->
- ## How Care Works at Every Visit
-@@ -36,7 +36,7 @@ Each kind of care we offer has its own page with the detail for that situation.
+@@ -35,9 +35,6 @@ Each kind of care we offer has its own page with the detail for that situation.
+ ### One therapist, the whole hour
  You spend the full hour one-on-one with a licensed physical therapist. No aides run your exercises, and no one else is booked into your time. You see the same therapist from evaluation to discharge.
  
- ### Cost and insurance
+-### Cost and insurance
 -Most commercial plans are accepted. Self-pay is $145 per visit. Sam Whitfield runs the front desk and handles insurance.
-+Most commercial plans are accepted. Self-pay is $145 per visit.
- 
+-
  ### When and where
  We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00. Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).
+ 
+diff --git 1/before/location-pages/summit.md 2/after/location-pages/summit.md
+index 4c71c392b..a6bd61f37 100644
+--- 1/before/location-pages/summit.md
++++ 2/after/location-pages/summit.md
+@@ -30,6 +30,7 @@ Hollow Brook Physical Therapy offers post-surgical rehabilitation, sports injury
+ | Transit | Two blocks from Summit train station |
+ 
+ ### Services at this clinic
++- Post-surgical rehabilitation
+ - [Sports injury rehabilitation](/services/sports-injury/)
+ - Pelvic floor therapy
+ - Vestibular and balance therapy
 diff --git 1/before/service-pages/sports-injury.md 2/after/service-pages/sports-injury.md
-index 7d5030ddc..22b5b3d6b 100644
+index 659e858c8..d698f4108 100644
 --- 1/before/service-pages/sports-injury.md
 +++ 2/after/service-pages/sports-injury.md
-@@ -23,21 +23,19 @@ One licensed physical therapist works with you for the whole hour in Summit, NJ,
+@@ -23,18 +23,16 @@ One licensed physical therapist works with you for the whole hour in Summit, NJ,
  
  Sports injury rehabilitation is physical therapy for injuries from running and other sports. At Hollow Brook, that means running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
  
 -Your care includes return-to-sport testing before discharge. The decision to go back is based on a test, not a guess.
 -
- We work with Summit High School athletes. Dana Kessler, PT, DPT, OCS, the clinic's owner, is a board-certified orthopaedic clinical specialist. Her focus is orthopaedics and sports.
+ We work with Summit High School athletes and adult recreational runners. Dana Kessler, PT, DPT, OCS, the clinic's owner, is a board-certified orthopaedic clinical specialist. Her focus is orthopaedics and sports.
  
  <!-- section: what-to-expect -->
  ## What to Expect From Sports Injury Rehabilitation
  
  **1. Evaluation**
 -A comprehensive biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes. They tell you what is going on and what it will take to get you back.
-+Your therapist examines the injury, then tells you what is going on and what it will take to get you back.
++Your therapist starts with an evaluation. They tell you what is going on and what it will take to get you back.
  
  **2. One-on-one treatment**
 -Each visit is the full hour with the same therapist, shared with two other patients. No aides run your exercises, and no one else is booked into your time.
-+Each visit is the full hour, one-on-one with your therapist.
++Each visit is the full hour, one-on-one with the same therapist.
  
  **3. Return-to-sport testing**
--Before discharge, you do return-to-sport testing. You leave knowing where you stand.
-+Before discharge, you do return-to-sport testing. The decision to go back is based on a test, not a guess. You leave knowing where you stand.
+ Before discharge, you do return-to-sport testing. You leave knowing where you stand.
+@@ -51,9 +49,6 @@ No. You spend the full hour one-on-one with a licensed physical therapist, with
+ **How will I know I am ready to go back to my sport?**
+ You do return-to-sport testing before discharge.
  
- <!-- section: faq -->
- ## Common Questions About Sports Injury Rehabilitation
-@@ -48,12 +46,6 @@ Yes. You see the same therapist from evaluation to discharge.
- **Will an aide run my exercises?**
- No. You spend the full hour one-on-one with a licensed physical therapist, with no aides and no double-booking.
- 
--**How will I know I am ready to go back to my sport?**
--You do return-to-sport testing before discharge.
--
 -**Which injuries do you treat?**
 -Running injuries, tennis and golf elbow, ankle sprains and hamstring strains.
 -

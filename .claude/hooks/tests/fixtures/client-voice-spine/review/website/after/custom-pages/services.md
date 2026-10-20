@@ -27,16 +27,13 @@ We see adults recovering from surgery, runners and athletes, new mothers, and ol
 <!-- section: overview -->
 ## Find the Care That Fits Your Situation
 
-Start with the kind of care closest to what brought you in. If you are not sure, call the clinic.
+Each kind of care we offer has its own page with the detail for that situation. Start with the one closest to what brought you in. If you are not sure, call the clinic.
 
 <!-- section: body -->
 ## How Care Works at Every Visit
 
 ### One therapist, the whole hour
 You spend the full hour one-on-one with a licensed physical therapist. No aides run your exercises, and no one else is booked into your time. You see the same therapist from evaluation to discharge.
-
-### Cost and insurance
-Most commercial plans are accepted. Self-pay is $145 per visit.
 
 ### When and where
 We are open Mon-Thu 7:00-19:00, Fri 7:00-15:00 and Sat 8:00-12:00. Find directions and parking at [Our Summit clinic](/locations/summit/). First time here? Read our [Patient resources](/new-patients/).

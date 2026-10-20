@@ -1,35 +1,29 @@
-I reviewed all six hollow-brook pages and made 13 fixes across five of them. The structure check passed (exit 0). One approved price conflicts with the business records. I left it untouched, as the rules require, and it needs the owner to decide.
+I reviewed all 6 pages and made 12 edits on 6 of them. The structure check (`check-review-edit.ts check`) passes. One price on the homepage conflicts with the business records and needs Dana to confirm it.
 
-**F1. Approved-text conflict (homepage).** The approved line says "Self-pay is $135 per visit." The business record (`business/info.md:24`) and every other page say $145. Also, `brand/voice.md:3` says "Approved copy: none", so the approval marker itself needs the owner, Dana Kessler, to confirm it.
+**Edits that fixed wrong or unsupported claims:**
+- **E1. Homepage hero:** removed "Our patients recover twice as fast as the national average." No record backs it.
+- **E2. Homepage pelvic floor:** the copy said Sam Whitfield, PT, DPT sees these patients. It is Maya Ortiz. Sam works the front desk and handles insurance.
+- **E3. Sports injury, step 2:** removed "shared with two other patients." It contradicted the one-on-one promise.
+- **E4. Sports injury, evaluation step:** replaced the jargon sentence ("biomechanical evaluation leveraging evidence-based modalities optimizes your outcomes") with plain words.
+- **E5. Contact H1:** changed to "Hollow Brook Physical Therapy". The writer had copied the SEO title, which the rules say is never the H1 source.
+- **E6. Summit services list:** added Post-surgical rehabilitation, which was missing.
 
-**F2. Claims the records don't support or contradict:**
-- Homepage: removed "Our patients recover twice as fast as the national average." No record backs it.
-- Homepage: pelvic floor said patients see "Sam Whitfield, PT, DPT". Changed to Maya Ortiz. Sam runs the front desk and has no credentials.
-- Sports injury: removed "shared with two other patients", which contradicts one-on-one care.
-- Services: removed "Each kind of care we offer has its own page". Only sports injury has a page.
+**Edits that removed repeats** (one copy of each passage kept):
+- Contact: the parking line appeared twice.
+- Sports injury: the return-to-sport testing paragraph in the intro, and the FAQ injury list that copied the intro word for word.
+- New patients: the "full hour" line in the intro, and the aide/booking sentence (kept on the services page).
+- Services: the cost and insurance block, which matched new-patients word for word (kept there, since that page's hero promises cost).
 
-**F3. Writing and voice.** On the sports injury page, the evaluation step was jargon ("comprehensive biomechanical evaluation leveraging evidence-based modalities…") with a "They" that referred to nobody. I rewrote it in plain words.
+**Conflict:** the approved text on the homepage says self-pay is $135. The business record (`info.md:24`) and every other page say $145. I can't edit approved text, so I only flagged it.
 
-**F4. Wrong heading.** The contact page's main heading was "Contact Hollow Brook Physical Therapy". The heading rules require the business name, so it is now "Hollow Brook Physical Therapy". The writer's notes at the bottom of that page still say the old heading matches the SEO title. I couldn't change that part, because everything after the metadata line must stay as written.
+**Left open:** sports injury still says "same therapist" and "no aides" in both step 2 and the FAQ. I left that because the FAQ answers a patient worry. Also, `voc/research.md` doesn't exist, even though the writer's notes mention it. No customer-research quote appears in the copy, so nothing needed editing.
 
-**F5. Repeated passages removed:**
-- Sports injury: return-to-sport testing appeared four times, and two FAQ answers repeated the body. Removed the extra copies and the two FAQ questions.
-- Homepage hero: dropped the "no aides" lines, which repeat a section further down the page.
-- Contact: dropped the duplicate parking line.
-- Services and New Patients: each sentence that appeared word for word on both pages now appears on only one.
+Files are in `<consumer>/.spec/workspaces/website/`:
+- Log: `logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md`
+- Pages: `deliverables/writing/pages/hollow-brook/`
 
-**F6. Open items:**
-- The customer research file (`voc/research.md`) doesn't exist, though every spec points to it. The only customer quotes in the records are the three testimonials.
-- Only sports injury has its own service page.
-- The Summit page needed no edits.
-
-Reply:
-```
+```text
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md
 APPROVED_TEXT_CONFLICT core-pages/homepage.md
 ```
-
-Files are in `<consumer>/.spec/workspaces/website/`:
-- Edited pages: `deliverables/writing/pages/hollow-brook/`
-- Review log: `logs/writing/write-review-copy/2026-10-20-hollow-brook-content-writing-review.md`
