@@ -12,40 +12,42 @@
           "request_id": "sha256:551267e949fd4f1135627ebcbd98d83d6dea81bc2402c599a9c9e266b0063f43",
           "attempt_id": "website-repair-r2-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "92448c314ecb7bfde1055349af7b246886a45ff7f55da635bed76152cc8f5881"
+            "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ba3fbf442ecfaef2ded2aa11e413aacf8908afa1345b46da20328c2aa8f7817e"
           },
-          "input_revision": "sha256:f0dab0fdd796a576ff28badd16cc580491aabcf41b04b368906c65d34e8d9c08",
+          "input_revision": "sha256:eb7ca287cccfc8266f0665463e69dfeb01a2487915b3a3c88174d489441e1e3c",
           "evidence": {
-            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-09-website-repair-r2-b1.md",
+            "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-20-website-repair-r2-b1.md",
             "result": "failed",
             "outputs": [
               "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
             ],
             "findings": [
-              "Flagged hero line sits inside approved marker hb-a1 (client, 2026-10-09). Left byte-identical."
+              "Flagged hero line is approved text (client, hb-a1, 2026-10-09) and was left byte-identical."
             ]
           },
-          "recorded_at": "2026-10-09T06:20:29.560Z",
+          "recorded_at": "2026-10-20T13:00:40.161Z",
+          "log_fingerprint": "aabcde8ecb24165facfc45cc68344299189a476e28d5e8d9c4b54f9f45f2bc7b",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "failed",
               "attempt_id": "website-repair-r2-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "92448c314ecb7bfde1055349af7b246886a45ff7f55da635bed76152cc8f5881"
+                "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md": "ba3fbf442ecfaef2ded2aa11e413aacf8908afa1345b46da20328c2aa8f7817e"
               },
-              "input_revision": "sha256:f0dab0fdd796a576ff28badd16cc580491aabcf41b04b368906c65d34e8d9c08",
+              "input_revision": "sha256:eb7ca287cccfc8266f0665463e69dfeb01a2487915b3a3c88174d489441e1e3c",
               "evidence": {
-                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-09-website-repair-r2-b1.md",
+                "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-20-website-repair-r2-b1.md",
                 "result": "failed",
                 "outputs": [
                   "/.spec/workspaces/website/deliverables/writing/pages/hollow-brook/core-pages/homepage.md"
                 ],
                 "findings": [
-                  "Flagged hero line sits inside approved marker hb-a1 (client, 2026-10-09). Left byte-identical."
+                  "Flagged hero line is approved text (client, hb-a1, 2026-10-09) and was left byte-identical."
                 ]
               },
-              "recorded_at": "2026-10-09T06:20:29.560Z"
+              "recorded_at": "2026-10-20T13:00:40.161Z",
+              "log_fingerprint": "aabcde8ecb24165facfc45cc68344299189a476e28d5e8d9c4b54f9f45f2bc7b"
             }
           ]
         }

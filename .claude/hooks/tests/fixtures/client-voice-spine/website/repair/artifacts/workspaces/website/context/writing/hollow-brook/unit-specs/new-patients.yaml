@@ -1,0 +1,84 @@
+unit_id: new-patients
+unit_type: custom-page
+content_origin: authored
+prep_run: website-happy-prep-001
+output_relpath: custom-pages/new-patients.md
+route: /new-patients/
+inputs:
+  seo:
+    title: New Patient Information
+    description: What new patients can expect from a first visit at Hollow Brook Physical Therapy in Summit, NJ.
+    keywords:
+      - new patient information summit
+      - first physical therapy visit
+      - new patient physical therapy
+  business:
+    name: Hollow Brook Physical Therapy
+    type: PLB
+    founded: 2014
+    usps:
+      - You spend the full hour one-on-one with a licensed physical therapist, with no aides running your exercises and no double-booking.
+      - You see the same therapist from evaluation to discharge.
+      - Most commercial plans are accepted, and self-pay is $145 per visit.
+    phone: (908) 555-0142
+    email: hello@hollowbrookpt.example
+    hours: Mon-Thu 7:00-19:00, Fri 7:00-15:00, Sat 8:00-12:00
+    service_summary: |
+      Post-surgical rehabilitation: Rehab after joint replacement, ACL reconstruction, rotator cuff repair and spinal surgery. Dana coordinates with the surgeon's protocol and sends progress notes after each re-evaluation. Typical plan: 2 visits per week for 8 to 12 weeks.
+      Sports injury rehabilitation: Running injuries, tennis and golf elbow, ankle sprains, hamstring strains. Includes return-to-sport testing before discharge. The clinic works with Summit High School athletes and adult recreational runners.
+      Pelvic floor therapy: For postpartum recovery, incontinence, pelvic pain and post-prostatectomy recovery. Seen by Maya Ortiz, PT, DPT, in a private treatment room.
+      Vestibular and balance therapy: For dizziness, vertigo (including BPPV), and fall risk in older adults. Includes a balance assessment at the first visit.
+  team:
+    people:
+      - display_name: Dana Kessler
+        aliases:
+          - Dana
+        credentials:
+          - PT
+          - DPT
+          - OCS, board-certified orthopaedic clinical specialist
+        affiliations: []
+        role: Owner
+        notes: Orthopaedics and sports
+      - display_name: Maya Ortiz
+        aliases:
+          - Maya
+        credentials:
+          - PT
+          - DPT
+        affiliations: []
+        role: Physical therapist
+        notes: Pelvic floor and vestibular
+      - display_name: Sam Whitfield
+        aliases: []
+        credentials: []
+        affiliations: []
+        role: Front desk and insurance
+        notes: null
+  voice:
+    sources:
+      - /.spec/shared/business/brand/voice.md
+    neutral_draft_approval: null
+  voc:
+    research_path: /.spec/shared/business/voc/research.md
+    no_customer_words_approval: null
+  audience: 'Adults 35-75 in Summit and nearby towns: people recovering from surgery, recreational runners and athletes, new mothers, older adults with balance worries. Most are referred by an orthopaedic surgeon or primary care doctor, then compare two or three clinics online before calling.'
+  sections: null
+  internal_links:
+    - to_route: /services/
+      anchor_text: Physical therapy services
+    - to_route: /locations/summit/
+      anchor_text: Our Summit clinic
+    - to_route: /contact/
+      anchor_text: Contact the clinic
+  page_title: Patient Resources
+  has_child_pages: false
+source:
+  path: /.temp/website-inputs/ia/ia.md
+  section: 'Page Inventory: Patient Resources | /new-patients/ | CUSTOM'
+  notes: null
+status: pending
+reason: null
+batch:
+  batch_id: 1
+  sequence: 4
