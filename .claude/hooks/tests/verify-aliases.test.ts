@@ -528,20 +528,32 @@ test('test:meta-content-coverage is a direct core member reached from no rest la
   expect(holders, 'rest lanes reaching test:meta-content-coverage').toEqual([]);
 });
 
-test('the rest-b remnant is exactly two sequential rest lanes with disjoint members', () => {
+test('the rest lanes are four sequential core members with disjoint members', () => {
+  // rest-lanes: rest-a's sequential items split into rest-a + rest-d and
+  // test:variant-parity leaves rest-b; the lane holding
+  // test:backlink-promotion-map keeps the rest-b name.
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
-  const restB = directTokens(script(current, 'framework:verify:rest-b'));
-  const restC = directTokens(script(current, 'framework:verify:rest-c'));
-  for (const lane of ['framework:verify:rest-b', 'framework:verify:rest-c']) {
+  const restLanes = coreTokens.filter((name) => name.startsWith('framework:verify:rest'));
+  expect(restLanes, 'four rest lanes in core').toEqual([
+    'framework:verify:rest-a',
+    'framework:verify:rest-b',
+    'framework:verify:rest-c',
+    'framework:verify:rest-d',
+  ]);
+  const memberSets = restLanes.map((lane) => directTokens(script(current, lane)));
+  restLanes.forEach((lane, index) => {
     expect(script(current, lane), `${lane} runner`)
       .toStartWith('bun run --sequential --no-exit-on-error ');
-    expect(coreTokens, `${lane} is a core member`).toContain(lane);
-  }
-  expect(restB.filter((m) => restC.includes(m)), 'members shared by both lanes').toEqual([]);
-  expect(
-    restB,
-    'framework:verify:rest-b keeps test:backlink-promotion-map'
-  ).toContain('test:backlink-promotion-map');
+    for (const member of memberSets[index]) {
+      const holders = restLanes.filter((_, other) => memberSets[other].includes(member));
+      expect(holders, `${member} reached from more than one rest lane`).toEqual([lane]);
+    }
+  });
+  const restB = memberSets[restLanes.indexOf('framework:verify:rest-b')];
+  expect(restB, 'framework:verify:rest-b keeps test:backlink-promotion-map')
+    .toContain('test:backlink-promotion-map');
+  expect(restB, 'framework:verify:rest-b no longer holds test:variant-parity')
+    .not.toContain('test:variant-parity');
 });
 
 test('the verify lane namespace is exactly the pinned script names', () => {
@@ -556,6 +568,7 @@ test('the verify lane namespace is exactly the pinned script names', () => {
     'framework:verify:rest-a',
     'framework:verify:rest-b',
     'framework:verify:rest-c',
+    'framework:verify:rest-d',
   ]);
 });
 

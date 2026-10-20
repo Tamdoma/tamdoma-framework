@@ -101,6 +101,10 @@ test("mid-submit 402 halts without partial submit context", async () => {
 });
 
 test("429 retries before accepting", async () => {
+  const sleepCalls: number[] = [];
+  Bun.sleep = (async (milliseconds: number): Promise<void> => {
+    sleepCalls.push(milliseconds);
+  }) as typeof Bun.sleep;
   let submitAttempts = 0;
   installMiFetchMock(requests, (request) => {
     if (!request.url.includes("/submit")) return undefined;
@@ -111,10 +115,15 @@ test("429 retries before accepting", async () => {
   });
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
   expect(result.status).toBe("accepted");
+  expect(sleepCalls).toEqual([1000]);
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(2);
 });
 
 test("500 retries malformed bodies before raising SERVER_ERROR", async () => {
+  const sleepCalls: number[] = [];
+  Bun.sleep = (async (milliseconds: number): Promise<void> => {
+    sleepCalls.push(milliseconds);
+  }) as typeof Bun.sleep;
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? new Response("{", { status: 500 })
     : undefined);
@@ -122,25 +131,36 @@ test("500 retries malformed bodies before raising SERVER_ERROR", async () => {
   expect(result.status).toBe("halted");
   expect(result.halt?.code).toBe("SERVER_ERROR");
   expect(result.halt?.status).toBe(500);
+  expect(sleepCalls).toEqual([1000, 2000]);
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(3);
 });
 
 test("503 indexing_paused maps to INDEXING_PAUSED after retries", async () => {
+  const sleepCalls: number[] = [];
+  Bun.sleep = (async (milliseconds: number): Promise<void> => {
+    sleepCalls.push(milliseconds);
+  }) as typeof Bun.sleep;
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? jsonResponse({ error_code: "indexing_paused" }, { status: 503 })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
   expect(result.status).toBe("halted");
   expect(result.halt?.code).toBe("INDEXING_PAUSED");
+  expect(sleepCalls).toEqual([1000, 2000]);
 });
 
 test("503 without indexing_paused maps to SERVER_ERROR after retries", async () => {
+  const sleepCalls: number[] = [];
+  Bun.sleep = (async (milliseconds: number): Promise<void> => {
+    sleepCalls.push(milliseconds);
+  }) as typeof Bun.sleep;
   installMiFetchMock(requests, (request) => request.url.includes("/submit")
     ? jsonResponse({ error_code: "maintenance" }, { status: 503 })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
   expect(result.status).toBe("halted");
   expect(result.halt?.code).toBe("SERVER_ERROR");
+  expect(sleepCalls).toEqual([1000, 2000]);
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(3);
 });
 
@@ -179,12 +199,17 @@ test("non-enveloped error bodies use the strict SERVER_ERROR parse behavior", as
 });
 
 test("health failure halts before credit spend or submit", async () => {
+  const sleepCalls: number[] = [];
+  Bun.sleep = (async (milliseconds: number): Promise<void> => {
+    sleepCalls.push(milliseconds);
+  }) as typeof Bun.sleep;
   installMiFetchMock(requests, (request) => new URL(request.url).pathname === "/api/v1/"
     ? jsonResponse({ error: "down" }, { status: 500 })
     : undefined);
   const result = await runIndexUrls({ mode: "direct", urls: ["https://fixture.test/a"] });
   expect(result.status).toBe("halted");
   expect(result.halt?.code).toBe("HEALTH_PREFLIGHT_FAILED");
+  expect(sleepCalls).toEqual([1000, 2000]);
   expect(requests.filter((request) => request.url.includes("/submit"))).toHaveLength(0);
 });
 
