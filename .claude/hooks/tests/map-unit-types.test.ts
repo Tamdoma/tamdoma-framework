@@ -210,3 +210,22 @@ test('missing arguments exit 2 with usage', () => {
   expect(proc.exitCode).toBe(2);
   expect(proc.stderr.toString()).toContain('map-unit-types');
 });
+
+
+test('editorial Page Names containing format or legend remain mapped', () => {
+  const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'map-unit-types-names-'));
+  const ia: string = path.join(dir, 'ia.md');
+  const source: string = fs.readFileSync(path.join(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/website/inputs/ia/ia.md'), 'utf8');
+  try {
+    for (const title of ['Patient Information', 'Legend']) {
+      fs.writeFileSync(ia, source.replace('Patient Resources | /new-patients/', `${title} | /new-patients/`));
+      const result: CliResult = run(ia, 'LOCAL');
+      expect(result.code, result.stderr).toBe(0);
+      expect(pages(result).find((page) => page.route === '/new-patients/')).toEqual(expect.objectContaining({
+        unit_type: 'custom-page', page_title: title, output_relpath: 'custom-pages/new-patients.md',
+      }));
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
