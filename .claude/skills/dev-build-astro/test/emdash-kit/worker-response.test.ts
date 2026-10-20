@@ -158,7 +158,7 @@ try {
 afterAll(async (): Promise<void> => {
   await mf.dispose();
   siteFx.dispose();
-});
+}, 60_000);
 
 // The compiled header the worker stamps on every response it serves; the
 // fixture policy is the write-policy.ts baseline (no integrations).

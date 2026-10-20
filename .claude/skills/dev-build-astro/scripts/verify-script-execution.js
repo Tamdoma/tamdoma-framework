@@ -509,6 +509,13 @@ async function runFixture(name, options) {
 }
 
 async function selfTest() {
+  // selftest-in-core: run fixtures against a temp copy. The self-test writes
+  // .script-execution-report.json into each fixture root; under core's
+  // parallel set that write lands inside the checkout while selftest's
+  // checkout guard and member tests snapshot git state.
+  const fixtureTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'script-execution-gate-'));
+  fs.cpSync(path.join(__dirname, 'fixtures', 'script-execution-gate'), fixtureTmp, { recursive: true });
+  process.env.SCRIPT_EXECUTION_GATE_FIXTURE_ROOT = fixtureTmp;
   const stubPath = path.join(scriptExecutionGateFixtureRoot(), 'bin', 'blepsis');
   if (!fs.existsSync(stubPath)) {
     console.error(`self-test stub adapter missing: ${stubPath}`);
@@ -562,6 +569,7 @@ async function selfTest() {
     console.log('[PASS] script-execution fixtures verified');
     return 0;
   } finally {
+    fs.rmSync(fixtureTmp, { recursive: true, force: true });
     const statePath = process.env.SCRIPT_EXECUTION_STUB_STATE;
     if (statePath && fs.existsSync(statePath)) fs.unlinkSync(statePath);
     delete process.env.SCRIPT_EXECUTION_STUB_STATE;

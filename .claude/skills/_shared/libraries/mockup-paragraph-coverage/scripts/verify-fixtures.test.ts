@@ -1,7 +1,8 @@
 import { test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { runCoverage } from './lib/coverage-core';
 import { extractMockupCorpus } from './lib/mockup-extractor';
@@ -116,12 +117,19 @@ function writeHandoffs(path: string, expected: ExpectedFixture): { producerHando
   return { producerHandoffPath, testVerifyHandoffPath, producerLogPath, logPath, seededAssignments };
 }
 
-function assertFixture(path: string): void {
-  const expected = readExpected(path);
-  const { testVerifyHandoffPath, producerLogPath, logPath, seededAssignments } = writeHandoffs(path, expected);
-  const reportPath = join(path, 'mockups', '_coverage-report.json');
+// selftest-in-core: fixtures run on a temp copy. writeHandoffs creates and
+// deletes .tmp inside the fixture dir; against a committed dir that write
+// races parallel members snapshotting or copying the tree.
+function assertFixture(sourcePath: string): void {
+  const scratch = mkdtempSync(join(tmpdir(), 'mockup-coverage-'));
+  const path = join(scratch, 'fixture');
   try {
-    const report = runCoverage(testVerifyHandoffPath);
+    cpSync(sourcePath, path, { recursive: true });
+    const expected = readExpected(path);
+    const { testVerifyHandoffPath, producerLogPath, logPath, seededAssignments } = writeHandoffs(path, expected);
+    const reportPath = join(path, 'mockups', '_coverage-report.json');
+    try {
+      const report = runCoverage(testVerifyHandoffPath);
     const actualFailedFiles = report.failed_files.map((file) => file.replace(/\\/g, '/').split('/').pop()).sort();
     const expectedFailedFiles = (expected.failed_files ?? []).sort();
     const actualSkipped = Array.from(new Set(report.skipped.map((sentence) => sentence.status))).sort();
@@ -137,7 +145,7 @@ function assertFixture(path: string): void {
       failures.push(`skipped [${actualSkipped.join(', ')}] != expected [${expectedSkipped.join(', ')}]`);
     }
     failures.push(...expectedSentencesMismatches(report, expected.expected_sentences));
-    failures.push(...expectedCorpusOccurrencesMismatches(path, expected.expected_corpus_occurrences));
+      failures.push(...expectedCorpusOccurrencesMismatches(path, expected.expected_corpus_occurrences));
     if (expected.invented_count !== undefined && actualInvented !== expected.invented_count) {
       failures.push(`invented count ${actualInvented} != expected ${expected.invented_count}`);
     }
@@ -164,10 +172,13 @@ function assertFixture(path: string): void {
       return;
     }
     throw error;
+    } finally {
+      rmSync(join(path, '.tmp'), { force: true, recursive: true });
+      rmSync(reportPath, { force: true });
+      if (seededAssignments) rmSync(join(path, 'mockups', '_variant-assignments.yaml'), { force: true });
+    }
   } finally {
-    rmSync(join(path, '.tmp'), { force: true, recursive: true });
-    rmSync(reportPath, { force: true });
-    if (seededAssignments) rmSync(join(path, 'mockups', '_variant-assignments.yaml'), { force: true });
+    rmSync(scratch, { force: true, recursive: true });
   }
 }
 
@@ -213,10 +224,12 @@ for (const path of fixtureDirectories(fixtureRoot)) {
 }
 
 test('cli prints one-line coverage summary and writes report under deliverable dir', () => {
-  const path = join(fixtureRoot, 'known-pass', 'basic');
-  const { testVerifyHandoffPath, seededAssignments } = writeHandoffs(path, readExpected(path));
-  const reportPath = join(path, 'mockups', '_coverage-report.json');
+  const scratch = mkdtempSync(join(tmpdir(), 'mockup-coverage-cli-'));
+  const path = join(scratch, 'basic');
   try {
+    cpSync(join(fixtureRoot, 'known-pass', 'basic'), path, { recursive: true });
+    const { testVerifyHandoffPath } = writeHandoffs(path, readExpected(path));
+    const reportPath = join(path, 'mockups', '_coverage-report.json');
     const result = spawnSync('bun', [runnerPath, '--handoff', testVerifyHandoffPath], { encoding: 'utf8' });
     if (result.status !== 0) {
       throw new Error(`exit ${result.status}: ${result.stderr}`);
@@ -226,8 +239,6 @@ test('cli prints one-line coverage summary and writes report under deliverable d
     }
     if (!existsSync(reportPath)) throw new Error(`missing report file ${reportPath}`);
   } finally {
-    rmSync(join(path, '.tmp'), { force: true, recursive: true });
-    rmSync(reportPath, { force: true });
-    if (seededAssignments) rmSync(join(path, 'mockups', '_variant-assignments.yaml'), { force: true });
+    rmSync(scratch, { force: true, recursive: true });
   }
 });

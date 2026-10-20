@@ -40,7 +40,7 @@ function invokesPublicFrameworkVerify(value: string): boolean {
 }
 
 test('public and core verification script names all exist', () => {
-  for (const name of ['hooks:verify', 'hooks:verify:core', 'framework:verify', 'framework:verify:fast', 'framework:verify:core']) {
+  for (const name of ['hooks:verify', 'hooks:verify:core', 'framework:verify', 'framework:verify:cheap', 'framework:verify:core']) {
     expect(typeof manifest.scripts[name] === 'string', `${name} should exist`).toBe(true);
   }
 });
@@ -55,7 +55,7 @@ test('hooks public wrapper invokes one guard over only hooks core', () => {
 test('framework public wrapper invokes one guard over the staged fast/core runner', () => {
   const value = script('framework:verify');
   expect(occurrences(value, guardCommand), 'framework public guard count').toBe(1);
-  expect(value, 'framework public script').toBe(`${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core`);
+  expect(value, 'framework public script').toBe(`${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core`);
   expect(value.includes('hooks:verify'), 'framework public wrapper should not invoke hooks verification directly').toBe(false);
 });
 
@@ -64,7 +64,7 @@ test('framework core runs the parallel lanes without chained wrappers', () => {
   expect(value.startsWith('bun run --parallel --no-exit-on-error '), 'framework core parallel runner').toBe(true);
   expect(value.includes('bun run hooks:verify:core'), 'framework core should not invoke hooks core wrapper').toBe(false);
   expect(hasMember(value, 'framework:verify'), 'framework core should not invoke framework verification').toBe(false);
-  expect(hasMember(value, 'framework:verify:fast'), 'framework core should not invoke framework fast').toBe(false);
+  expect(hasMember(value, 'framework:verify:cheap'), 'framework core should not invoke framework cheap').toBe(false);
   expect(value.includes('&&'), 'framework core should not chain commands').toBe(false);
   expect(invokesPublicHooksVerify(value), 'framework core should not call public hooks wrapper').toBe(false);
   expect(value.includes(guardCommand), 'framework core should not invoke the guard').toBe(false);
@@ -83,9 +83,9 @@ test('hooks core includes the focused strict fixture-helper check', () => {
   expect(hasMember(script('hooks:verify:core'), 'hooks:typecheck:state-fixtures'), 'hooks core strict helper check').toBe(true);
 });
 
-test('framework fast runs the cheap group then the hooks selftest', () => {
-  const value = script('framework:verify:fast');
-  expect(value, 'framework fast script').toBe('bun run --sequential --no-exit-on-error framework:verify:cheap hooks:selftest');
+test('framework cheap is the lone stage before core and runs its members in order', () => {
+  const value = script('framework:verify:cheap');
+  expect(value, 'framework cheap script').toStartWith('bun run --sequential --no-exit-on-error ');
 });
 
 test('hooks core keeps standalone hooks typecheck', () => {
@@ -425,8 +425,8 @@ test('destructive child fails both guarded public package entry points', () => {
         scripts: {
           'hooks:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core',
           'hooks:verify:core': 'bun destructive.ts',
-          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core',
-          'framework:verify:fast': 'bun destructive.ts && exit 3',
+          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core',
+          'framework:verify:cheap': 'bun destructive.ts && exit 3',
           'framework:verify:core': 'bun destructive.ts'
         }
       }),
@@ -448,7 +448,7 @@ test('destructive child fails both guarded public package entry points', () => {
       expect(result.stderr, `${publicScript} guard diagnostic`).toContain('was absent and was materialized');
       if (publicScript === 'framework:verify') {
         expect(result.stderr, `${publicScript} should report the red stage child`).toContain('child exited with code 3');
-        expect(result.stdout, `${publicScript} should not run core after red fast`).toContain('verify-stage framework:verify:core not_run');
+        expect(result.stdout, `${publicScript} should not run core after red cheap`).toContain('verify-stage framework:verify:core not_run');
       }
       expect(fs.existsSync(sentinelPath), `${publicScript} guard should remain detection-only`).toBe(true);
     }

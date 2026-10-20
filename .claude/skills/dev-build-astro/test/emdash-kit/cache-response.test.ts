@@ -14,7 +14,7 @@ const siteFx: { fixtureDir: string; dispose(): void } = createFixtureRoot(path.j
 const siteDir: string = siteFx.fixtureDir;
 afterAll((): void => {
   siteFx.dispose();
-});
+}, 60_000);
 const astroRoot: string = path.dirname(require.resolve("astro/package.json"));
 let AstroCache: new (provider: ReturnType<typeof memoryCache>) => APIContext["cache"];
 let applyCacheHeaders: (cache: APIContext["cache"], response: Response, request: Request) => void;

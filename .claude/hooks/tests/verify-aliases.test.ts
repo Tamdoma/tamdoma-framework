@@ -9,7 +9,7 @@ const sourceRoot = path.resolve(__dirname, '../../..');
 const akrogonBase = process.env.AKROGON_BASE ?? 'HEAD';
 const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- --';
 const stageRunner = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts');
-const stagedVerifyBody = `${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core`;
+const stagedVerifyBody = `${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core`;
 
 interface PackageManifest {
   scripts: Record<string, string>;
@@ -231,19 +231,31 @@ describe('verify-aliases', () => {
 const current = manifestAt('worktree');
 const base = manifestAt(akrogonBase);
 
-test('framework:verify:fast is cheap plus hooks:selftest, and cheap runs every member in order', () => {
+test('hooks:selftest is a direct framework:verify:core member reached exactly once', () => {
+  // selftest-in-core: selftest moved out of the retired framework:verify:fast
+  // stage into core's parallel set; cheap alone stays the stage before core.
+  const coreTokens = directTokens(script(current, 'framework:verify:core'));
   expect(
-    script(current, 'framework:verify:fast'),
-    'framework:verify:fast body'
-  ).toBe('bun run --sequential --no-exit-on-error framework:verify:cheap hooks:selftest');
+    coreTokens.filter((member) => member === 'hooks:selftest').length,
+    'hooks:selftest direct core membership'
+  ).toBe(1);
+  expect(
+    [...reachableScriptNames(current.scripts, 'framework:verify')]
+      .filter((name) => name === 'hooks:selftest').length,
+    'hooks:selftest occurrences in the framework:verify closure'
+  ).toBe(1);
   expect(
     script(current, 'framework:verify:cheap'),
     'framework:verify:cheap runner'
   ).toStartWith('bun run --sequential --no-exit-on-error ');
+  expect(
+    script(current, 'framework:verify').includes('framework:verify:fast'),
+    'no framework:verify:fast stage remains'
+  ).toBe(false);
 });
 
 test('test:schema-version-bumps is reached exactly once in the framework:verify closure', () => {
-  const laneClosures = ['framework:verify:fast', 'framework:verify:core']
+  const laneClosures = ['framework:verify:cheap', 'framework:verify:core']
     .map((lane) => reachableScriptNames(current.scripts, lane));
   const hits = laneClosures.filter((closure) => closure.has('test:schema-version-bumps')).length;
   expect(hits, 'lane closures containing test:schema-version-bumps').toBe(1);
@@ -252,7 +264,7 @@ test('test:schema-version-bumps is reached exactly once in the framework:verify 
 test('framework:verify closure preserves fast steps, base verify files and base verify names', () => {
   const reached = effectiveSteps(current, 'framework:verify');
 
-  const missingFast = setDiff(effectiveSteps(current, 'framework:verify:fast'), reached);
+  const missingCheap = setDiff(effectiveSteps(current, 'framework:verify:cheap'), reached);
 
   // A test file is preserved when any framework:verify step still runs it,
   // so moving a file's only run between fast and core is not an orphan.
@@ -284,9 +296,9 @@ test('framework:verify closure preserves fast steps, base verify files and base 
   }
 
   expect(
-    { missingFast, orphaned, missingNames },
+    { missingCheap, orphaned, missingNames },
     'fast steps, base verify test files and base verify script names missing from framework:verify'
-  ).toEqual({ missingFast: [], orphaned: [], missingNames: [] });
+  ).toEqual({ missingCheap: [], orphaned: [], missingNames: [] });
 });
 
 test('no test file sits under two core scripts', () => {
@@ -404,35 +416,35 @@ test('framework:verify stays wrapped by the root-state guard over the staged run
   ).toBe(stagedVerifyBody);
 });
 
-test('a red fast stage stops the staged verify run before core starts', () => {
-  const root = fixtureRoot('verify-stages-fast-red-', {
-    'verify': `bun ${stageRunner} -- bun run fast -- bun run core`,
-    'fast': 'bun run --sequential --no-exit-on-error fast-ok fast-bad-a fast-bad-b',
+test('a red cheap stage stops the staged verify run before core starts', () => {
+  const root = fixtureRoot('verify-stages-cheap-red-', {
+    'verify': `bun ${stageRunner} -- bun run cheap -- bun run core`,
+    'cheap': 'bun run --sequential --no-exit-on-error cheap-ok cheap-bad-a cheap-bad-b',
     'core': 'bun run --sequential --no-exit-on-error core-ran',
-    'fast-ok': 'exit 0',
-    'fast-bad-a': 'exit 1',
-    'fast-bad-b': 'exit 1',
+    'cheap-ok': 'exit 0',
+    'cheap-bad-a': 'exit 1',
+    'cheap-bad-b': 'exit 1',
     'core-ran': 'bun -e "require(\'fs\').writeFileSync(\'core-ran.txt\',\'x\')"'
   });
 
   const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
   const output = result.stdout + result.stderr;
 
-  expect(result.status, 'verify with a red fast stage should exit non-zero').not.toBe(0);
-  expect(output, 'run output should name fast-bad-a').toContain('fast-bad-a');
-  expect(output, 'run output should name fast-bad-b').toContain('fast-bad-b');
-  expect(output, 'fast stage line should report exit code').toMatch(/verify-stage fast wall_time=\S+s exit_code=1/);
+  expect(result.status, 'verify with a red cheap stage should exit non-zero').not.toBe(0);
+  expect(output, 'run output should name cheap-bad-a').toContain('cheap-bad-a');
+  expect(output, 'run output should name cheap-bad-b').toContain('cheap-bad-b');
+  expect(output, 'cheap stage line should report exit code').toMatch(/verify-stage cheap wall_time=\S+s exit_code=1/);
   expect(output, 'core stage line should report not_run').toContain('verify-stage core not_run');
-  expect(output, 'output should state core did not run').toContain('core did not run: fast failed');
+  expect(output, 'output should state core did not run').toContain('core did not run: cheap failed');
   expect(fs.existsSync(path.join(root, 'core-ran.txt')), 'core script should not have run').toBe(false);
 });
 
-test('a green fast stage plus one red core lane runs every core lane and exits non-zero', () => {
+test('a green cheap stage plus one red core lane runs every core lane and exits non-zero', () => {
   const root = fixtureRoot('verify-stages-core-red-', {
-    'verify': `bun ${stageRunner} -- bun run fast -- bun run core`,
-    'fast': 'bun run --sequential --no-exit-on-error fast-ok',
+    'verify': `bun ${stageRunner} -- bun run cheap -- bun run core`,
+    'cheap': 'bun run --sequential --no-exit-on-error cheap-ok',
     'core': 'bun run --sequential --no-exit-on-error core-a core-bad core-b',
-    'fast-ok': 'exit 0',
+    'cheap-ok': 'exit 0',
     'core-a': 'bun -e "require(\'fs\').writeFileSync(\'core-a.txt\',\'x\')"',
     'core-bad': 'exit 7',
     'core-b': 'bun -e "require(\'fs\').writeFileSync(\'core-b.txt\',\'x\')"'
@@ -443,7 +455,7 @@ test('a green fast stage plus one red core lane runs every core lane and exits n
 
   expect(result.status, 'verify with a red core lane should exit non-zero').toBe(7);
   expect(output, 'run output should name core-bad').toContain('core-bad');
-  expect(output, 'fast stage line should report success').toMatch(/verify-stage fast wall_time=\S+s exit_code=0/);
+  expect(output, 'cheap stage line should report success').toMatch(/verify-stage cheap wall_time=\S+s exit_code=0/);
   expect(output, 'core stage line should report exit code').toMatch(/verify-stage core wall_time=\S+s exit_code=7/);
   expect(fs.existsSync(path.join(root, 'core-a.txt')), 'core lane before the failure should have run').toBe(true);
   expect(fs.existsSync(path.join(root, 'core-b.txt')), 'core lane after the failure should have run').toBe(true);
@@ -451,10 +463,10 @@ test('a green fast stage plus one red core lane runs every core lane and exits n
 
 test('a green staged verify run prints a wall time and exit code line per stage', () => {
   const root = fixtureRoot('verify-stages-green-', {
-    'verify': `bun ${stageRunner} -- bun run fast -- bun run core`,
-    'fast': 'bun run --sequential --no-exit-on-error fast-ok',
+    'verify': `bun ${stageRunner} -- bun run cheap -- bun run core`,
+    'cheap': 'bun run --sequential --no-exit-on-error cheap-ok',
     'core': 'bun run --sequential --no-exit-on-error core-ok',
-    'fast-ok': 'exit 0',
+    'cheap-ok': 'exit 0',
     'core-ok': 'exit 0'
   });
 
@@ -462,7 +474,7 @@ test('a green staged verify run prints a wall time and exit code line per stage'
   const output = result.stdout + result.stderr;
 
   expect(result.status, 'green staged verify run status').toBe(0);
-  expect(output, 'fast stage line should report wall time and exit code').toMatch(/verify-stage fast wall_time=\S+s exit_code=0/);
+  expect(output, 'cheap stage line should report wall time and exit code').toMatch(/verify-stage cheap wall_time=\S+s exit_code=0/);
   expect(output, 'core stage line should report wall time and exit code').toMatch(/verify-stage core wall_time=\S+s exit_code=0/);
   expect(output, 'green run should print no not_run lines').not.toContain('not_run');
 });
@@ -564,7 +576,6 @@ test('the verify lane namespace is exactly the pinned script names', () => {
     'framework:verify',
     'framework:verify:cheap',
     'framework:verify:core',
-    'framework:verify:fast',
     'framework:verify:rest-a',
     'framework:verify:rest-b',
     'framework:verify:rest-c',
