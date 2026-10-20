@@ -139,6 +139,7 @@ Create directories based on scope (only create directories for unit types presen
 **Always (all scopes):**
 - `[output_path]/core-pages/`
 - `[output_path]/legal-pages/`
+- `[output_path]/custom-pages/`
 
 **Local scope:**
 - `[output_path]/service-pages/`
@@ -211,6 +212,7 @@ By type (only list types with count > 0):
 - buying-guide: [n] pending           # Ecommerce
 - comparison-page: [n] pending        # Ecommerce
 - commerce-functional: [n] pending    # Ecommerce
+- custom-page: [n] pending            # All scopes
 
 Directories created:
 - [output_path]/core-pages/
