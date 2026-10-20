@@ -109,6 +109,8 @@ export function parseIaRows(text: string): IaRow[] {
     const body = line.replace(/^[\s│├└─-]+/, '');
     const fields = body.split('|').map((field) => field.trim());
     if (fields.length < 4 || !fields[1].startsWith('/')) continue;
+    // Legend/format rows repeat the column syntax (e.g. 'Line format: Page Name | /url/ | TYPE | ...').
+    if (/format|legend/i.test(fields[0]) || fields[1] === '/url/') continue;
     const name = fields[0].replace(/^\p{Extended_Pictographic}\s*/u, '').trim();
     const key = `${fields[1]} ${fields[2]}`;
     if (seen.has(key)) continue;
