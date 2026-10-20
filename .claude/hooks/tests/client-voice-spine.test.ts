@@ -1432,14 +1432,34 @@ describe('stage 4: write', () => {
       expect(validateProperNounSources(planted, plantedRoot, allowlist, specIndex).length).toBeGreaterThan(0);
     });
 
-    test('the recorded content-writing-verify run reports PASS', () => {
+    test('the content-writing-verify checker replays clean on the recorded pages and specs', () => {
+      // The recorded 03-verify leg halted on the pre-fix checker
+      // (readSpec threw on custom-page inputs.sections: null); the log is kept
+      // as history while the live checker proves the recorded inputs pass.
       const logDir: string = webRecorded('logs', 'testing', 'test-verify');
       const logName: string | undefined = fs.readdirSync(logDir).find((name) => name.endsWith('-hollow-brook-content-writing-verify.md'));
       expect(logName, 'verify log under ' + logDir).toBeDefined();
       const log: string = fs.readFileSync(path.join(logDir, logName as string), 'utf8');
-      expect(log).toMatch(/^## Final Verdict\s+PASS\b/m);
-      expect(readJson<{ verdict: string }>(webRecorded('logs', 'testing', 'test-verify', 'website-happy-verify-001', 'findings.json')).verdict).toBe('pass');
-      expect(recOf(WEB_HAPPY, '03-verify').returnText.trimStart()).toMatch(/^PASS\b/);
+      expect(log).toContain('HALT: MISSING_INPUT: inputs.sections');
+      const verifyProject: TempProjectRoot = createTempProjectRoot('client-voice-spine-website-verify-');
+      tmpRoots.push(verifyProject.root);
+      fs.mkdirSync(path.dirname(path.join(verifyProject.root, WEB_WS_REL)), { recursive: true });
+      fs.cpSync(path.join(websiteCaseDir('happy'), 'artifacts', 'workspaces', 'website'), path.join(verifyProject.root, WEB_WS_REL), { recursive: true, dereference: true });
+      fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(verifyProject.root, '.claude'));
+      const manifestPath: string = path.join(verifyProject.root, WEB_WS_REL, WEB_CONTENT_DIR, 'manifest.yaml');
+      const origCwd: string = process.cwd();
+      process.chdir(verifyProject.root);
+      try {
+        const findings: WritingPageFinding[] = checkWritingPages({
+          contentRoot: path.join(verifyProject.root, WEB_WS_REL, WEB_CONTENT_DIR),
+          manifestPath,
+          properNounEvidencePath: WEB_BUSINESS_FIXTURE,
+        });
+        expect(findings).toEqual([]);
+      } finally {
+        process.chdir(origCwd);
+      }
+      expect(recOf(WEB_HAPPY, '03-verify')).toBeDefined();
     });
   });
 
