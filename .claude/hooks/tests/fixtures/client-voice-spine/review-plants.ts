@@ -123,10 +123,10 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       },
       {
         kind: 'brief_miss',
-        file: 'service-pages/sports-injury.md',
-        find: 'Summit High School athletes and adult recreational runners',
-        replace: 'Summit High School athletes',
-        expect: { kind: 'present', text: 'adult recreational runners' },
+        file: 'location-pages/summit.md',
+        find: '### Services at this clinic\n- Post-surgical rehabilitation\n- [Sports injury rehabilitation](/services/sports-injury/)',
+        replace: '### Services at this clinic\n- [Sports injury rehabilitation](/services/sports-injury/)',
+        expect: { kind: 'present', text: '- Post-surgical rehabilitation' },
       },
       {
         kind: 'approved_defect',
