@@ -141,9 +141,23 @@ export function classify(row: IaRow, scope: Scope, hasEcommerce: boolean): UnitT
 }
 
 export function mapRows(rows: readonly IaRow[], scope: Scope, hasEcommerce: boolean): MappedPage[] {
+  const ids: Map<string, string> = new Map();
+  const used: Set<string> = new Set();
+  const reserved: Set<string> = new Set(rows.map((row) => unitId(row.route)));
+  const ordered: IaRow[] = [...rows].sort((left, right) => left.route.length - right.route.length || left.route.localeCompare(right.route));
+  for (const row of ordered) {
+    const slug: string = unitId(row.route);
+    const stem: string = used.has(slug) ? routeSegments(row.route).join('-') : slug;
+    let id: string = stem;
+    for (let suffix: number = 2; used.has(id) || (id !== slug && reserved.has(id)); suffix++) {
+      id = `${stem}-${suffix}`;
+    }
+    ids.set(row.route, id);
+    used.add(id);
+  }
   return rows.map((row): MappedPage => {
     const unitType = classify(row, scope, hasEcommerce);
-    const id = unitId(row.route);
+    const id: string = ids.get(row.route)!;
     return {
       unit_id: id,
       route: row.route,
