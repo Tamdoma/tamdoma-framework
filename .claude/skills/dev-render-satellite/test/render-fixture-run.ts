@@ -1083,34 +1083,6 @@ async function runPhotoLane(
 		// No-gate baseline over all four sites, then the gated build on the
 		// three affected ones; the test compares dist bytes per affected site.
 		for (const siteId of allIds) await writeEvidence(siteId);
-		// pinned-favicon-record: held-out sites are archived for the comparison
-		// but still render in the baseline; pin them to a pre-favicon renderer
-		// so their recordless dist keeps the SVG logo link that resolves in
-		// dist under the per-site icon-link check.
-		for (const siteId of baselineIds.filter((id) => !affected.includes(id))) {
-			writeJson(join(siteRootOf(ctx, siteId), "07-build", "build-record.json"), {
-				_schema_version: "1.0.0",
-				site_id: siteId,
-				renderer_version: "1.6.3",
-				site_url: `https://${siteId}.fixture.test`,
-				dist_tree_hash: sha256(`${siteId}|prior-dist`),
-				input_hashes: Object.fromEntries(
-					[
-						"persona",
-						"sitemap",
-						"page_schema",
-						"link_plan",
-						"dilutors",
-						"content",
-						"weave_manifest",
-						"tokens",
-						"images",
-						"variant_assignment",
-					].map((k) => [k, sha256(`${siteId}|${k}`)]),
-				),
-				built_at: FROZEN,
-			});
-		}
 		result.first = await runRender();
 		if (!(result.first as { ok: boolean }).ok) return result;
 		result.distBefore = Object.fromEntries(
