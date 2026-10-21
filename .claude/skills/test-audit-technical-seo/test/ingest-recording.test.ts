@@ -182,3 +182,130 @@ describe("recorded ingest session on the full-tier G2b bundle (replay)", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// triage-rule-table criterion 4: one real claude -p analysis-stage session on
+// the hand-written triage-rule-edges bundle (one sitemap-only orphan indexable
+// URL and descriptions of 155/156/160/161/170/69/70 chars), replayed from the
+// committed recording. Asserts the merged rule table's behavior: the orphan is
+// one sitemap-membership warning item, in-range lengths emit no length
+// finding, and out-of-range lengths are warning + review-needed.
+const EDGES_RECORDING = join(import.meta.dir, "..", "kit", "fixtures", "recordings", "triage-rule-edges");
+
+interface PlanBlock {
+  section: string;
+  text: string;
+}
+
+// Split remediation-plan.md into its headed item blocks, each tagged with the
+// enclosing ## section so severity can be read from the plan's own structure.
+const planBlocks = (plan: string): PlanBlock[] => {
+  const blocks: PlanBlock[] = [];
+  let section = "";
+  let current: PlanBlock | null = null;
+  for (const line of plan.split(/\r?\n/)) {
+    const h2 = line.match(/^## (.+)/);
+    if (h2) {
+      section = h2[1];
+      if (current) { blocks.push(current); current = null; }
+      continue;
+    }
+    if (line.startsWith("###")) {
+      if (current) blocks.push(current);
+      current = { section, text: line };
+      continue;
+    }
+    if (current) current.text += "\n" + line;
+  }
+  if (current) blocks.push(current);
+  return blocks;
+};
+
+describe("recorded ingest+triage session on the triage-rule-edges bundle (replay)", () => {
+  const metaPath = join(EDGES_RECORDING, "meta.json");
+  const sessionPath = join(EDGES_RECORDING, "01-ingest", "session.json");
+  const findingsPath = join(EDGES_RECORDING, "01-ingest", "output", "findings.json");
+  const planPath = join(EDGES_RECORDING, "01-ingest", "output", "remediation-plan.md");
+
+  test("the recording is committed and names its provenance", () => {
+    expect(
+      existsSync(metaPath),
+      "MISSING_PREREQ(triage-rule-edges recording): run bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/manifest.json --dest .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges",
+    ).toBe(true);
+    const meta = readJson(metaPath) as { capture_command?: string; case?: string; source_revision?: string; recorded_at?: string };
+    expect(meta.case).toBe("triage-rule-edges");
+    expect(meta.capture_command).toContain("triage-rule-edges");
+    expect(typeof meta.source_revision).toBe("string");
+    expect(typeof meta.recorded_at).toBe("string");
+    const session = readJson(sessionPath) as { dispatches: { skill: string }[] };
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe("test-audit-technical-seo");
+  });
+
+  test("the sitemap-only orphan indexable URL is one sitemap-membership warning item", () => {
+    const plan = readFileSync(planPath, "utf8");
+    const blocks = planBlocks(plan);
+    const orphan = blocks.filter((b) => b.text.includes("triage-edges.ref.test/orphan/"));
+    expect(orphan.length, "the orphan URL appears in exactly one plan item").toBe(1);
+    expect(orphan[0].text).toContain("sitemap-membership");
+    expect(orphan[0].text).not.toContain("`inlinks`");
+    expect(
+      /warning/i.test(orphan[0].section) || /warning/i.test(orphan[0].text),
+      "the orphan item is warning severity",
+    ).toBe(true);
+    expect(
+      blocks.filter((b) => b.text.includes("unclassified-finding")).length,
+      "no unclassified-finding plan items",
+    ).toBe(0);
+
+    const findings = readJson(findingsPath) as {
+      findings: { category?: string; source_file?: string; evidence?: unknown }[];
+    };
+    const sitemapFindings = (findings.findings ?? []).filter(
+      (f) => f.category === "sitemap-membership" && JSON.stringify(f).includes("triage-edges.ref.test/orphan/"),
+    );
+    expect(sitemapFindings.length, "findings.json carries the sitemap orphan fact").toBe(1);
+    expect(sitemapFindings[0].source_file).toContain("sitemaps_all.csv");
+  });
+
+  test("description lengths classify at the 70 to 160 bounds", () => {
+    const plan = readFileSync(planPath, "utf8");
+    const blocks = planBlocks(plan);
+    const findings = readJson(findingsPath) as {
+      findings: { category?: string; evidence?: unknown }[];
+    };
+    const all = findings.findings ?? [];
+    const metaFindingsFor = (slug: string) =>
+      all.filter((f) => f.category === "meta-description" && JSON.stringify(f).includes(slug));
+
+    for (const slug of ["desc155", "desc156", "desc160", "desc70"]) {
+      const hits = blocks.filter(
+        (b) => b.text.includes(`triage-edges.ref.test/${slug}/`) && /too long|too short/i.test(b.text),
+      );
+      expect(hits, `${slug} must not appear in a too-long or too-short plan item`).toEqual([]);
+    }
+
+    for (const [slug, descriptor] of [["desc161", "too long"], ["desc170", "too long"], ["desc69", "too short"]] as const) {
+      const hits = blocks.filter((b) => b.text.includes(`triage-edges.ref.test/${slug}/`));
+      expect(hits.length, `${slug} gets one ${descriptor} plan item`).toBe(1);
+      expect(hits[0].text.toLowerCase()).toContain(descriptor);
+      expect(hits[0].text).toContain("meta-description");
+      expect(hits[0].text).toContain("review-needed");
+      expect(
+        /warning/i.test(hits[0].section) || /warning/i.test(hits[0].text),
+        `${slug} is warning severity`,
+      ).toBe(true);
+      const facts = metaFindingsFor(slug);
+      expect(facts.length, `findings.json carries a meta-description fact for ${slug}`).toBe(1);
+      expect(JSON.stringify(facts[0].evidence)).toMatch(new RegExp(`\\b${slug.slice(4)}\\b`));
+    }
+
+    for (const slug of ["desc155", "desc156", "desc160", "desc70"]) {
+      for (const fact of metaFindingsFor(slug)) {
+        expect(
+          JSON.stringify(fact.evidence),
+          `${slug} ingest emits raw length facts, never a verdict label`,
+        ).not.toMatch(/too long|too short/i);
+      }
+    }
+  });
+});
