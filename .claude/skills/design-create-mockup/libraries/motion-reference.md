@@ -88,7 +88,7 @@ vel += ((y - lastY) - vel) * 0.12;
 
 ### Masked line reveal
 
-Lines slide up from behind their own `overflow: hidden` wrappers.
+For below-fold content only, lines slide up from behind their own `overflow: hidden` wrappers.
 
 ```html
 <span class="line-mask"><span>The headline line</span></span>
@@ -104,7 +104,7 @@ Lines slide up from behind their own `overflow: hidden` wrappers.
 .lines-in .line-mask > span { transform: none; }
 ```
 
-Hero and first-viewport content uses transform-only motion with opacity 1; the mask hides the line, not a fade.
+Hero and first-viewport content uses transform-only motion with opacity 1 outside clipping wrappers; keep every line visible from the start.
 
 ### Staggered reveals
 
