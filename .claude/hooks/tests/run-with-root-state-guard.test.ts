@@ -651,22 +651,114 @@ test('node_modules and .pi-command-logs leftovers are excluded from the sensor',
   });
 });
 
-test('non-git cwd yields an empty snapshot and cannot fail the sensor', () => {
-  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'check-scratch-nogit-'));
+function gitCommit(root: string, message: string): void {
+  spawnSync(
+    'git',
+    ['-c', 'user.email=fixture@example.com', '-c', 'user.name=fixture', 'commit', '-qm', message],
+    { cwd: root }
+  );
+}
+
+function withSpacedScratchRepo(run: (root: string) => void): void {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'check-scratch spaced-'));
+  const root = path.join(parent, 'repo root');
   try {
-    writeScratchGitignore(plain, ['.temp/']);
+    fs.mkdirSync(root);
+    spawnSync('git', ['init', '-q', '.'], { cwd: root });
+    writeScratchGitignore(root, ['*.tmp', '.temp/']);
+    fs.writeFileSync(path.join(root, 'a b.tmp'), 'x');
+    fs.writeFileSync(path.join(root, 'c\td.tmp'), 'x');
+    fs.writeFileSync(path.join(root, 'é.tmp'), 'x');
+    fs.writeFileSync(path.join(root, 'tracked.txt'), 'original');
+    spawnSync('git', ['add', '.gitignore', 'tracked.txt'], { cwd: root });
+    gitCommit(root, 'init');
+    run(root);
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+test('a spaced repo with spaced ignored entries passes a clean child', () => {
+  withSpacedScratchRepo((root) => {
+    const result = runScratchGuard(root, 'process.exit(0)');
+
+    expect(result.status, 'clean spaced-repo guard status').toBe(0);
+    expect(result.stderr.includes('new ignored entries'), 'clean spaced run should not report ignored drift').toBe(false);
+  });
+});
+
+test('a new ignored file named with a space fails and names its path', () => {
+  withSpacedScratchRepo((root) => {
+    const result = runScratchGuard(
+      root,
+      `require('fs').writeFileSync('notes a.tmp','x')`
+    );
+
+    expect(result.status, 'spaced ignored write guard status').toBe(1);
+    expect(result.stderr, 'spaced ignored file diagnostic').toContain('new ignored entries');
+    expect(result.stderr, 'spaced ignored file should be named').toContain('notes a.tmp');
+  });
+});
+
+test('a staged rename whose source begins "!! " passes a clean child', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['.temp/']);
+    fs.writeFileSync(path.join(root, '!! source.txt'), 'x');
+    spawnSync('git', ['add', '--', '!! source.txt'], { cwd: root });
+    gitCommit(root, 'bang file');
+    spawnSync('git', ['mv', '--', '!! source.txt', 'renamed.txt'], { cwd: root });
+
+    const result = runScratchGuard(root, 'process.exit(0)');
+
+    expect(result.status, 'staged rename guard status').toBe(0);
+    expect(result.stderr.includes('new ignored entries'), 'staged rename should not report ignored drift').toBe(false);
+  });
+});
+
+test('a non-git cwd fails before the child runs naming the git status command', () => {
+  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'check-scratch-nogit-'));
+  const marker = path.join(plain, 'child-ran.txt');
+  try {
     const result = spawnSync(
       'bun',
       [scratchGuardScript, '--', '--', '--check-scratch', 'bun', '-e',
-        `const fs=require('fs');fs.mkdirSync('.temp',{recursive:true});fs.writeFileSync('.temp/planted','x')`],
+        `require('fs').writeFileSync('child-ran.txt','x');process.exit(0)`],
       { cwd: plain, env: { ...process.env, CLAUDE_PROJECT_DIR: plain }, encoding: 'utf8' }
     );
 
-    expect(result.status, 'non-git cwd guard status').toBe(0);
-    expect(result.stderr.includes('new ignored entries'), 'non-git cwd should not report ignored drift').toBe(false);
+    expect(result.status, 'non-git cwd guard status').toBe(1);
+    expect(result.stderr, 'non-git diagnostic names the git command').toContain('git status --porcelain=v1 -z --ignored');
+    expect(result.stderr, 'non-git diagnostic names the git error').toContain('not a git repository');
+    expect(fs.existsSync(marker), 'the child must not run after a failed snapshot').toBe(false);
   } finally {
     fs.rmSync(plain, { recursive: true, force: true });
   }
+});
+
+test('a failed toplevel lookup fails before the child runs naming git rev-parse', () => {
+  withScratchRepo((root) => {
+    writeScratchGitignore(root, ['.temp/']);
+    const bin = path.join(root, 'shim-bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(
+      path.join(bin, 'git'),
+      '#!/bin/sh\nif [ "$1" = rev-parse ]; then echo broken toplevel >&2; exit 3; fi\nexec /usr/bin/git "$@"\n'
+    );
+    fs.chmodSync(path.join(bin, 'git'), 0o755);
+    const marker = path.join(root, 'child-ran.txt');
+
+    const result = spawnSync(
+      'bun',
+      [scratchGuardScript, '--', '--', '--check-scratch', 'bun', '-e',
+        `require('fs').writeFileSync('child-ran.txt','x');process.exit(0)`],
+      { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8' }
+    );
+
+    expect(result.status, 'rev-parse failure guard status').toBe(1);
+    expect(result.stderr, 'toplevel failure diagnostic names the git command').toContain('git rev-parse --show-toplevel');
+    expect(result.stderr, 'toplevel failure diagnostic names the error').toContain('broken toplevel');
+    expect(fs.existsSync(marker), 'the child must not run after a failed snapshot').toBe(false);
+  });
 });
 
 test('the sensor reports together with the sentinel violation in one diagnostic', () => {
