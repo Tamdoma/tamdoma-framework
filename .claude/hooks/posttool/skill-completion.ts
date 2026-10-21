@@ -31,14 +31,13 @@ import type { EffectivePhasesResult } from '../infrastructure/phase-actor';
 import {
   buildSignalOrigin,
   claimDispatch,
-  clearEffortFailure,
+  clearMatchingEffortFailures,
   closeDeclaredOutputWindow,
   finalizeDispatch,
   mutateHookStateStrict,
   recordDeclaredRoots,
   recordGateRun,
   isSlotSkillName,
-  listEffortFailures,
   listPendingVerificationGates,
   putDeferredProgression,
   readHookState,
@@ -52,7 +51,7 @@ import {
   signalOriginRetired,
   takeDeferredProgressionsForRerun
 } from '../infrastructure/hook-state';
-import type { EffortFailure, SignalOrigin, SkillDispatch } from '../infrastructure/hook-state';
+import type { SignalOrigin, SkillDispatch } from '../infrastructure/hook-state';
 import {
   appendEvidence,
   buildForkEvidence,
@@ -823,23 +822,6 @@ export function recordSkippedUnknowns(
   saveTriageProblems(problems);
 }
 
-// A verified record clears the failure for its own dispatch_id plus any
-// failure whose skill, phase and handoff path this completion re-ran.
-function clearMatchingEffortFailures(dispatchId: string, skill: string, phase: string, handoffPath: string | null): void {
-  for (const [id, failure] of Object.entries(listEffortFailures())) {
-    if (id === dispatchId || effortFailureRerunMatch(failure, skill, phase, handoffPath)) {
-      clearEffortFailure(id);
-    }
-  }
-}
-
-function effortFailureRerunMatch(failure: EffortFailure, skill: string, phase: string, handoffPath: string | null): boolean {
-  if (failure.skill.toLowerCase() !== skill.toLowerCase()) return false;
-  if (failure.phase !== phase) return false;
-  if (failure.handoff_path !== null && failure.handoff_path !== handoffPath) return false;
-  return true;
-}
-
 function buildUnclassifiableRecord(
   dispatch: SkillDispatch,
   ctx: CompleteDispatchContext,
@@ -915,6 +897,8 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
       record_id: record.record_id
     }, originCtx);
   } else if (guarded && record.status === 'verified') {
+    // A verified record clears this dispatch's failure plus any stored
+    // failure the shared rerun-identity match says this completion re-ran.
     clearMatchingEffortFailures(dispatchId, dispatch.skill || skillName, phase, handoffPath);
     takeDeferredProgressionsForRerun(skillName, phase, handoffPath, dispatchId);
   }
