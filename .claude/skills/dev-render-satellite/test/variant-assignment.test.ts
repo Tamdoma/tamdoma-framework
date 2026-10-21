@@ -539,7 +539,7 @@ function writeBuildRecord(root: string, siteId: string, version: string): void {
 }
 
 describe("ensureNetworkAssignments pre-pass", () => {
-	const CURRENT = "1.8.4";
+	const CURRENT = CURRENT_VERSION;
 	const OLD = "1.7.0";
 
 	function seedTargetAt(siteId: string, resolvedVersion = CURRENT): { siteId: string; siteRoot: string; rendererVersion: string } {
