@@ -727,7 +727,7 @@ export function verifyIconLinks(siteRoot: string, siteId: string): void {
     const iconLinks = parse(readFileSync(filePath, 'utf8')).querySelectorAll('link[rel="icon"]');
     for (const iconLink of iconLinks) {
       const href = iconLink.getAttribute('href');
-      if (href === undefined || href === '' || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href)) continue;
+      if (href === undefined || href === '' || href.startsWith('//') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href)) continue;
       const raw = href.replace(/[?#].*$/, '');
       if (raw === '') continue;
       let decoded: string;
