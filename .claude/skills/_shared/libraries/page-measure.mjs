@@ -905,6 +905,46 @@ async function closePageTarget(port, targetId) {
   await cdpBrowser(port, 'Target.closeTarget', { targetId });
 }
 
+// One session-scoped CDP call: attach flat, send, detach. Used for emulation
+// state that is set per target and persists after the session detaches.
+async function cdpBrowserSession(port, targetId, method, params = {}) {
+  const res = await fetch('http://127.0.0.1:' + port + '/json/version');
+  if (!res.ok) throw new Error('CDP /json/version failed: HTTP ' + res.status);
+  const { webSocketDebuggerUrl } = await res.json();
+  const ws = new WebSocket(webSocketDebuggerUrl);
+  try {
+    await once(ws, 'open');
+    const call = (id, methodName, methodParams, sessionId) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('CDP ' + methodName + ' timed out')), OP_TIMEOUT_MS);
+      const onMessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.id !== id) return;
+        ws.removeEventListener('message', onMessage);
+        clearTimeout(timer);
+        if (msg.error) reject(new Error('CDP ' + methodName + ': ' + msg.error.message));
+        else resolve(msg.result);
+      };
+      ws.addEventListener('message', onMessage);
+      const packet = { id, method: methodName, params: methodParams };
+      if (sessionId) packet.sessionId = sessionId;
+      ws.send(JSON.stringify(packet));
+    });
+    const { sessionId } = await call(1, 'Target.attachToTarget', { targetId, flatten: true });
+    try {
+      return await call(2, method, params, sessionId);
+    } finally {
+      await call(3, 'Target.detachFromTarget', { sessionId }).catch(() => undefined);
+    }
+  } finally {
+    ws.close();
+  }
+}
+
+/** Treat the hidden tab as a focused window: headless targets are never OS-focused, so without this synthesized input never moves document.activeElement (Playwright sets the same flag on attach). Set once per target; persists after detach. */
+async function enableFocusEmulation(port, targetId) {
+  await cdpBrowserSession(port, targetId, 'Emulation.setFocusEmulationEnabled', { enabled: true });
+}
+
 /**
  * One isolated CDP browser context per case on a shared launchIsolatedBrowser:
  * cookies, storage and service workers are invisible across cases even on the
@@ -951,6 +991,7 @@ export async function openBlankTab(browser) {
   if (browser.browserContextId) {
     const { targetId } = await cdpBrowser(browser.port, 'Target.createTarget', { url: 'about:blank', browserContextId: browser.browserContextId, background: false });
     await activateTab(browser.port, targetId);
+    await enableFocusEmulation(browser.port, targetId);
     return targetId;
   }
   const opened = await bcOk(browser.runtimeDir, ['open_tab', 'about:blank']);
@@ -959,6 +1000,7 @@ export async function openBlankTab(browser) {
     throw new Error('blepsis open_tab returned a short target id "' + target + '"; page-measure requires blepsis >= 8f3ec8e (full target ids). ' + BLEPSIS_INSTALL);
   }
   await activateTab(browser.port, target);
+  await enableFocusEmulation(browser.port, target);
   return target;
 }
 

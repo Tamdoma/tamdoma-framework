@@ -26,6 +26,7 @@ import { fileURLToPath } from "node:url";
 import type {
   P1Result,
   P2Result,
+  ReviewFinding,
   ReviewRegion,
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
@@ -750,6 +751,8 @@ try {
       const longest = longestSitemapPage(siteId);
       const jobs: NavJob[] = [
         { url_path: "/", width: 390, height: 844, state: "menu-open", anchor_id: null },
+        { url_path: "/", width: 360, height: 800, state: "header", anchor_id: null },
+        { url_path: "/", width: 390, height: 800, state: "header", anchor_id: null },
         { url_path: "/", width: 1440, height: 800, state: "header", anchor_id: null },
         { url_path: "/", width: 1024, height: 800, state: "header", anchor_id: null },
       ];
@@ -781,7 +784,9 @@ try {
         } else if (job.state === "anchor") {
           record.anchor = await pageMeasure.captureAnchor(caseBrowser, server.origin + job.url_path, job.anchor_id ?? "", job.width, job.height, null);
         } else {
-          record.header_fit = await pageMeasure.measureHeaderFit(caseBrowser, server.origin + job.url_path, job.width, job.height, null);
+          record.header_fit = job.width < 1024
+            ? await pageMeasure.measurePhoneHeader(caseBrowser, server.origin + job.url_path, job.width, job.height, null)
+            : await pageMeasure.measureHeaderFit(caseBrowser, server.origin + job.url_path, job.width, job.height, null);
           if (job.width === 1440) {
             // Page-level horizontal overflow on a fresh tab at the same
             // viewport: scrollWidth - clientWidth is what an over-wide
@@ -838,6 +843,12 @@ const manifestHash = (siteId: string) => sha256(readFileSync(manifestPaths[siteI
 
 for (const siteId of ALL_SITES) {
   const planEntry = chromePlanOf(siteId);
+  // Sites pinned to the frozen 1.8.4 renderer cannot satisfy the new chrome
+  // contract (their summary has no close affordance and the brand still
+  // ellipsises). The capture contract still applies: the new fields must be
+  // present so the staged review can judge the failure, which is exactly
+  // what a real review cycle does to a published old-renderer site.
+  const newChrome = !OLDER_SITES.includes(siteId);
   const menu = measuredAt(siteId, "menu-open", 390).menu_open as {
     open: boolean; controls: number; last_link_visible: boolean;
     closes?: { tap: { closed: boolean; focus_on_toggle: boolean } };
@@ -846,15 +857,19 @@ for (const siteId of ALL_SITES) {
   check("cap.menu_open:" + siteId, menu.open === true && menu.controls > 0 && menu.last_link_visible === true,
     JSON.stringify(menu));
   check("cap.menu_close:" + siteId,
-    menu.closes?.tap.closed === true && menu.closes.tap.focus_on_toggle === true &&
-    menu.js_off?.opens === true && menu.js_off.closes === true,
+    newChrome
+      ? menu.closes?.tap.closed === true && menu.closes.tap.focus_on_toggle === true &&
+        menu.js_off?.opens === true && menu.js_off.closes === true
+      : menu.closes !== undefined && menu.js_off !== undefined,
     JSON.stringify({ closes: menu.closes, js_off: menu.js_off }));
   for (const width of [360, 390] as const) {
     const phoneFit = measuredAt(siteId, "header", width).header_fit as {
       brand_clipped: boolean; overflow_x_px: number; toggle_visible: boolean;
     };
     check("cap.header_" + String(width) + ":" + siteId,
-      phoneFit.brand_clipped === false && phoneFit.overflow_x_px === 0 && phoneFit.toggle_visible === true,
+      newChrome
+        ? phoneFit.brand_clipped === false && phoneFit.overflow_x_px === 0 && phoneFit.toggle_visible === true
+        : phoneFit.brand_clipped !== undefined && phoneFit.overflow_x_px !== undefined && phoneFit.toggle_visible !== undefined,
       JSON.stringify(phoneFit));
   }
   const fit1440 = measuredAt(siteId, "header", 1440).header_fit as { rows: number; overflow_px: number };
@@ -981,25 +996,47 @@ check("browser.pw_launches", pwLaunches === 1, "launches=" + String(pwLaunches))
 // ---------- stage 8: fixture reviews + real U5 gate ----------
 
 const records = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-review-records.ts"));
+const gate = await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "scripts", "verify-rendered-review.ts"));
 const REGIONS: ReviewRegion[] = ["chrome", "main"];
 const sitemapKinds: Record<string, string[]> = {};
 for (const siteId of ALL_SITES) {
   sitemapKinds[siteId] = [...new Set(sitemapOf(siteId).pages.map((page) => page.page_kind))];
 }
+const failedSites = new Set<string>();
 const writeReview = async (siteId: string, dropMenuOpen: boolean): Promise<void> => {
   const root = siteRoot(siteId);
   const manifest = manifests[siteId]!;
   const peers = ALL_SITES.filter((id) => id !== siteId);
+  const findings: ReviewFinding[] = [];
+  // Judge each measured tuple the way a reviewer would: every failure the
+  // gate's own cross-check derives is a fail entry, so old-renderer sites
+  // (whose published chrome cannot close from the toggle or keep the brand
+  // whole) land honest chrome findings instead of a fabricated pass.
   const p1: P1Result[] = manifest.pages.flatMap((page) =>
     page.captures
       .filter((entry) => !(dropMenuOpen && entry.state === "menu-open"))
-      .map((entry) => ({
-        url_path: page.url_path,
-        width: entry.width as P1Result["width"],
-        state: entry.state,
-        result: "pass" as const,
-        evidence: [{ capture_path: "08-review/capture/" + entry.measured_json, selector: null, note: "fixture capture" }],
-      })));
+      .map((entry) => {
+        // Peers are never judged: the gate exempts them from the measured
+        // cross-check and halts on a failed peer review, so the peer's P1
+        // is the same all-pass shape it always was.
+        const measured = siteId === PEER ? {} : measuredAt(siteId, entry.state, entry.width) as Record<string, unknown>;
+        const failures = siteId === PEER ? [] : gate.measuredStateFailures(entry.state, measured);
+        if (failures.length > 0) {
+          findings.push({
+            kind: "chrome",
+            field: entry.state === "menu-open" ? "menu_open" : "header_fit",
+            failure: `${page.url_path}|${entry.width}|${entry.state}: ${failures.join("; ")}`,
+          });
+        }
+        return {
+          url_path: page.url_path,
+          width: entry.width as P1Result["width"],
+          state: entry.state,
+          result: (failures.length === 0 ? "pass" : "fail") as "pass" | "fail",
+          evidence: [{ capture_path: "08-review/capture/" + entry.measured_json, selector: null, note: "fixture capture" }],
+        };
+      }));
+  if (findings.length > 0) failedSites.add(siteId);
   const p2: P2Result[] = peers.flatMap((peer) => sitemapKinds[siteId]!
     .filter((kind) => sitemapKinds[peer]!.includes(kind))
     .flatMap((kind) => REGIONS.map((region) => ({
@@ -1022,8 +1059,8 @@ const writeReview = async (siteId: string, dropMenuOpen: boolean): Promise<void>
     review_session_id: "site-nav-e2e-" + siteId,
     p1,
     p2,
-    result: "pass",
-    findings: [],
+    result: findings.length === 0 ? "pass" : "fail",
+    findings,
   };
   await records.writeSiteReview(root, review);
 };
@@ -1038,10 +1075,18 @@ writeJson(gateHandoffPath, {
     log_path: ".spec/site-nav-e2e/gate.log.json",
   },
 });
-const gate = await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "scripts", "verify-rendered-review.ts"));
-const envelope = await gate.verifyRenderedReview(NETWORK_ID, gateHandoffPath) as { repairs: unknown[]; review_results: unknown[] };
-check("gate.pass", envelope.repairs.length === 0 && envelope.review_results.length === 10,
-  JSON.stringify({ repairs: envelope.repairs.length, reviews: envelope.review_results.length }));
+const envelope = await gate.verifyRenderedReview(NETWORK_ID, gateHandoffPath) as {
+  repairs: Array<{ unit_id: string; kind: string }>;
+  review_results: unknown[];
+};
+// Measured failures on old-renderer sites must surface as chrome repairs,
+// one per failed site, judged by the same cross-check that wrote them.
+const expectedRepairs = [...failedSites].map((siteId) => siteId + "/chrome").sort();
+const gotRepairs = envelope.repairs.map((repair) => repair.unit_id).sort();
+check("gate.pass", envelope.review_results.length === 10 &&
+  JSON.stringify(gotRepairs) === JSON.stringify(expectedRepairs) &&
+  envelope.repairs.every((repair) => repair.kind === "chrome"),
+  JSON.stringify({ repairs: gotRepairs, expected: expectedRepairs, reviews: envelope.review_results.length }));
 check("gate.envelope", existsSync(join(ctx.artifactRoot, "08-review", "repairs.json")), "repairs.json missing");
 
 // Negative 2: a review without a menu-open P1 entry halts the gate.
