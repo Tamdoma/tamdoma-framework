@@ -416,6 +416,17 @@ const servedCspFetch = (header: string | null = PUBLISHED_CSP_HEADER): ((url: st
     headers: header === null ? {} : { "content-security-policy": header },
   });
 
+const seedGoLiveSmoke = async (fixture: Fixture): Promise<void> => {
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.go_live.config_sync_smoke = {
+    durability_model: config.go_live.durability_model,
+    workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+    smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+    observed_at: "2026-06-11T00:00:00.000Z",
+  };
+  await writeYaml(fixture.projectConfigPath, config);
+};
+
 const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
@@ -851,7 +862,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
   await materializeArtifactAuthorityProject(fixture.projectRoot);
   const wranglerShimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
   await mkdir(path.dirname(wranglerShimPath), { recursive: true });
-  await writeFile(wranglerShimPath, "#!/bin/sh\nexit 0\n");
+  await writeFile(wranglerShimPath, `#!/bin/sh\nif [ "$1" = "--version" ]; then cat "${path.join(checkoutRoot, WRANGLER_STD_PIN)}"; else exit 0; fi\n`);
   await chmod(wranglerShimPath, 0o755);
   await writeFixtureRegistry(fixture.registryPath);
   await writePrepFixtureHandoff(fixture);
@@ -3674,9 +3685,11 @@ test("prep bring_up and greenfield go_live complete without hand-authored config
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
-test("go_live dry run previews domain actions without requiring config-sync completion", async () => {
+test("go_live dry run previews domain actions", async () => {
   const fixture = await createFixture("go-live-dry-run");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
   const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
   expect(evidence.deploy_action).toBe("go_live");
@@ -3692,6 +3705,8 @@ test("go_live dry run previews domain actions without requiring config-sync comp
 test("go_live dry run emits occupied plan without mutation or durable snapshot", async () => {
   const fixture = await createFixture("go-live-dry-run-occupied");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
   const occupiedRecord: DnsRecord = {
     id: "old-a",
     name: "www.example.test",
@@ -3722,9 +3737,11 @@ test("go_live dry run emits occupied plan without mutation or durable snapshot",
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
-test("go_live unconfirmed live preview emits occupied plan without config-sync smoke or mutation", async () => {
+test("go_live unconfirmed live preview emits occupied plan without mutation", async () => {
   const fixture = await createFixture("go-live-unconfirmed-preview");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
   handoff.inputs.confirm_cutover = false;
   delete handoff.inputs.dry_run;
@@ -4095,6 +4112,8 @@ test("go_live cutover preserves placeholders while deleting mixed conflicts", as
     dry_run: false,
   });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
   handoff.inputs.confirm_cutover = false;
   delete handoff.inputs.dry_run;
@@ -4631,6 +4650,8 @@ test("go_live halts when the published build identity is missing", async () => {
 test("go_live dry run records the served-CSP check as skipped without fetching", async () => {
   const fixture = await createFixture("go-live-csp-dry-run-skip");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
   let fetches = 0;
   const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), undefined, {
@@ -4962,6 +4983,8 @@ test("go_live dry run supports api-preserved domain attach", async () => {
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { go_live: { durability_model: string } };
   config.go_live.durability_model = "api_preserved";
   await writeYaml(fixture.projectConfigPath, config);
+  await seedGoLiveSmoke(fixture);
+  await writePublishedBuildIdentity(fixture);
   installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
   const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
   expect(evidence.deploy_action).toBe("go_live");
@@ -6919,59 +6942,74 @@ describe("fresh bring-up wiring and sensors", () => {
   });
 });
 
-describe("emdash go-live", () => {
-  const prepareEmdashGoLiveFixture = async (fixture: Fixture, workersDevPostGoLive: ProjectDeployConfig["worker"]["workers_dev_post_go_live"]): Promise<void> => {
-    await writeEmdashPrepHandoff(fixture);
-    await writeEmdashWorkerEntry(fixture.projectRoot);
-    await runPrep(repoRelativePath(fixture.prepHandoffPath));
-    await writeEmdashRegistry(fixture);
-    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-    const emdash = config.worker.emdash ?? (() => { throw new Error("emdash prep wrote no worker.emdash"); })();
-    config.worker.emdash = {
-      ...emdash,
-      resources: {
-        d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
-        session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
-        worker_tag: EMDASH_FIXTURE_IDS.worker_tag,
-      },
-    };
-    config.builds = { repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1" };
-    config.worker.workers_dev_post_go_live = workersDevPostGoLive;
-    config.go_live = {
-      durability_model: "config_declared",
-      config_sync_smoke: {
-        durability_model: "config_declared",
-        workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
-        smoke_target: "https://fixture-site.tamdoma.workers.dev/",
-        observed_at: "2026-06-11T00:00:00.000Z",
-      },
-    };
-    await writeYaml(fixture.projectConfigPath, config);
-    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
-    delete handoff.inputs.dry_run;
-    await writeJson(fixture.goLiveHandoffPath, handoff);
-    await writePublishedBuildIdentity(fixture);
+const prepareEmdashGoLiveFixture = async (fixture: Fixture, workersDevPostGoLive: ProjectDeployConfig["worker"]["workers_dev_post_go_live"]): Promise<void> => {
+  await writeEmdashPrepHandoff(fixture);
+  await writeEmdashWorkerEntry(fixture.projectRoot);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await writeEmdashRegistry(fixture);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const emdash = config.worker.emdash ?? (() => { throw new Error("emdash prep wrote no worker.emdash"); })();
+  config.worker.emdash = {
+    ...emdash,
+    resources: {
+      d1_database_id: EMDASH_FIXTURE_IDS.d1_database_id,
+      session_kv_id: EMDASH_FIXTURE_IDS.session_kv_id,
+      worker_tag: EMDASH_FIXTURE_IDS.worker_tag,
+    },
   };
-
-  const emdashGoLiveClient = (events: string[] = []): CfRestClient => ({
-    ...createRollbackClient([], [], [], "active"),
-    workerSettings: async () => ({
-      vars: { EMDASH_SITE_URL: "https://www.example.test" },
-      bindings: [{ type: "send_email", name: "EMAIL" }],
-    }),
-    setTriggerBuildVariables: async (uuid, vars) => {
-      events.push("set-vars:" + uuid + ":" + JSON.stringify(vars));
-      return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
+  config.builds = { repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1" };
+  config.worker.workers_dev_post_go_live = workersDevPostGoLive;
+  config.go_live = {
+    durability_model: "config_declared",
+    config_sync_smoke: {
+      durability_model: "config_declared",
+      workers_dev_post_go_live: config.worker.workers_dev_post_go_live,
+      smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+      observed_at: "2026-06-11T00:00:00.000Z",
     },
-    triggerBuild: async () => {
-      events.push("trigger-build");
-      return "build-9";
-    },
-    buildStatus: async () => "success",
-    buildCommit: async () => "commit-sha-9",
-    createCanonicalRedirect: async () => "redirect-1",
+  };
+  await writeYaml(fixture.projectConfigPath, config);
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+  // EmDash go-live reads its expected CSP from the committed worker policy,
+  // never from .build-published.json, so the project root is a git repo
+  // carrying the policy at HEAD.
+  await writeJson(path.join(fixture.projectRoot, "src", "emdash", "csp-policy.json"), {
+    contributions: [],
+    contributions_sha256: null,
+    header: PUBLISHED_CSP_HEADER,
   });
+  await commitFixtureProject(fixture, "site");
+};
 
+const emdashGoLiveClient = (events: string[] = []): CfRestClient => ({
+  ...createRollbackClient([], [], [], "active"),
+  workerSettings: async () => ({
+    vars: { EMDASH_SITE_URL: "https://www.example.test" },
+    bindings: [{ type: "send_email", name: "EMAIL" }],
+  }),
+  setTriggerBuildVariables: async (uuid, vars) => {
+    events.push("set-vars:" + uuid + ":" + JSON.stringify(vars));
+    return Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }]));
+  },
+  triggerBuild: async () => {
+    events.push("trigger-build");
+    return "build-9";
+  },
+  buildStatus: async () => "success",
+  buildCommit: async () => "commit-sha-9",
+  createCanonicalRedirect: async () => "redirect-1",
+});
+
+const emdashGoLiveGitFakes = (): NonNullable<Parameters<typeof runGoLive>[2]> => ({
+  resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+  commitExactFiles: async () => "commit-sha-9",
+  pushProductionBranch: async () => true,
+  verifyRemoteProductionCommit: async () => true,
+});
+
+describe("emdash go-live", () => {
   for (const workersDevPostGoLive of ["disable_after_config_sync", "keep_enabled"] as const) {
     test("injected deps render canonical config and record emdash_site_url with workers_dev " + workersDevPostGoLive, async () => {
       const fixture = await createFixture("emdash-go-live-" + workersDevPostGoLive);
@@ -7031,13 +7069,6 @@ describe("emdash go-live", () => {
       expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
     });
   }
-
-  const emdashGoLiveGitFakes = (): NonNullable<Parameters<typeof runGoLive>[2]> => ({
-    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
-    commitExactFiles: async () => "commit-sha-9",
-    pushProductionBranch: async () => true,
-    verifyRemoteProductionCommit: async () => true,
-  });
 
   const emdashGoLiveOccupiedClient = (
     occupiedRecord: DnsRecord,
@@ -7144,6 +7175,279 @@ describe("emdash go-live", () => {
         expect(outcome.error?.context).toMatchObject({ build_uuid: "build-9", expected: "commit-sha-9", recorded });
       }
     }
+  });
+});
+
+describe("go-live preflight gates", () => {
+  type GoLiveMode = "dry" | "unconfirmed" | "confirmed";
+
+  const goLiveHandoffMode = async (fixture: Fixture, mode: GoLiveMode): Promise<void> => {
+    const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as {
+      inputs: { dry_run?: boolean; confirm_cutover?: boolean };
+    };
+    if (mode === "dry") {
+      handoff.inputs.dry_run = true;
+    } else {
+      delete handoff.inputs.dry_run;
+      handoff.inputs.confirm_cutover = mode === "confirmed";
+    }
+    await writeJson(fixture.goLiveHandoffPath, handoff);
+  };
+
+  const clientCalls = { count: 0 };
+  const neverCalledClient = () => ({
+    createCfRestClient: (): CfRestClient => {
+      clientCalls.count += 1;
+      return emdashGoLiveClient();
+    },
+  });
+
+  const readDeployError = async (fixture: Fixture): Promise<{
+    error_code: string;
+    phase: string;
+    build_uuid?: string;
+    context?: Record<string, string | number | boolean | null>;
+  }> =>
+    JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+
+  test.each(["dry", "unconfirmed", "confirmed"] as const)(
+    "go_live halts CONFIG_SYNC_SMOKE_REQUIRED at preflight in %s mode for every smoke defect",
+    async (mode) => {
+      for (const defect of ["missing", "durability", "workers_dev"] as const) {
+        const fixture = await createFixture(`preflight-smoke-${mode}-${defect}`);
+        await runPrep(repoRelativePath(fixture.prepHandoffPath));
+        if (defect !== "missing") {
+          const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+          config.go_live.config_sync_smoke = {
+            durability_model: defect === "durability" ? "api_preserved" : "config_declared",
+            workers_dev_post_go_live: defect === "workers_dev" ? "keep_enabled" : config.worker.workers_dev_post_go_live,
+            smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+            observed_at: "2026-06-11T00:00:00.000Z",
+          };
+          await writeYaml(fixture.projectConfigPath, config);
+        }
+        await goLiveHandoffMode(fixture, mode);
+        clientCalls.count = 0;
+
+        await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), neverCalledClient()))
+          .rejects.toMatchObject({ code: "CONFIG_SYNC_SMOKE_REQUIRED", phase: "validation/preflight" });
+        expect(clientCalls.count).toBe(0);
+      }
+    },
+  );
+
+  test.each(["clean", "dirty"] as const)(
+    "emdash go_live binds the committed worker CSP policy and records the live commit identity (%s policy tree)",
+    async (tree) => {
+      const fixture = await createFixture(`preflight-emdash-success-${tree}`);
+      await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+      if (tree === "dirty") {
+        await writeJson(path.join(fixture.projectRoot, "src", "emdash", "csp-policy.json"), {
+          contributions: [],
+          contributions_sha256: null,
+          header: "default-src 'none'",
+        });
+      }
+
+      const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => emdashGoLiveClient(),
+        fetchServedCsp: servedCspFetch(),
+        ...emdashGoLiveGitFakes(),
+      });
+
+      expect(evidence.csp_served_policy).toEqual({
+        skipped: false,
+        expected_policy: PUBLISHED_CSP_HEADER,
+        routes: [{ path: "/", url: "https://www.example.test/", status_code: 200, served_policy: PUBLISHED_CSP_HEADER, matches: true }],
+      });
+      const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      expect(persisted.live_commit_sha).toBe("commit-sha-9");
+      expect(persisted.live_commit_at).toBeDefined();
+      expect(persisted.go_live.completed_at).toBeDefined();
+    },
+  );
+
+  test.each([
+    ["dry", "emdash-absent"], ["unconfirmed", "emdash-absent"], ["confirmed", "emdash-absent"],
+    ["dry", "emdash-no-header"], ["unconfirmed", "emdash-no-header"], ["confirmed", "emdash-no-header"],
+    ["dry", "static-absent"], ["unconfirmed", "static-absent"], ["confirmed", "static-absent"],
+  ] as Array<[GoLiveMode, string]>)(
+    "go_live halts GO_LIVE_CSP_IDENTITY_MISSING at preflight (%s mode, %s)",
+    async (mode, defect) => {
+      const fixture = await createFixture(`preflight-csp-${mode}-${defect}`);
+      if (defect === "static-absent") {
+        await runPrep(repoRelativePath(fixture.prepHandoffPath));
+        await seedGoLiveSmoke(fixture);
+      } else {
+        await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+        if (defect === "emdash-absent") {
+          await gitInProject(fixture.projectRoot, ["rm", "-q", "src/emdash/csp-policy.json"]);
+          await gitInProject(fixture.projectRoot, ["commit", "-qm", "drop csp policy"]);
+        } else {
+          await writeJson(path.join(fixture.projectRoot, "src", "emdash", "csp-policy.json"), {
+            contributions: [],
+            contributions_sha256: null,
+          });
+          await gitInProject(fixture.projectRoot, ["add", "-A"]);
+          await gitInProject(fixture.projectRoot, ["commit", "-qm", "policy without header"]);
+        }
+      }
+      await goLiveHandoffMode(fixture, mode);
+      clientCalls.count = 0;
+
+      const outcome = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        ...neverCalledClient(),
+        ...emdashGoLiveGitFakes(),
+      }).then(
+        () => null,
+        (reason) => reason as DeployHalt,
+      );
+
+      expect(outcome?.code).toBe("GO_LIVE_CSP_IDENTITY_MISSING");
+      expect(outcome?.phase).toBe("validation/preflight");
+      expect(clientCalls.count).toBe(0);
+      if (defect !== "static-absent") {
+        expect(outcome?.context?.path).toBe("src/emdash/csp-policy.json");
+        expect(String(outcome?.context?.remedy)).toContain("write-policy.ts");
+      }
+    },
+  );
+
+  test.each(["dry", "unconfirmed", "confirmed"] as const)(
+    "go_live raises declared-id halts before any external call in %s mode",
+    async (mode) => {
+      for (const missing of ["d1_database_id", "session_kv_id", "production_trigger_uuid"] as const) {
+        const fixture = await createFixture(`preflight-ids-${mode}-${missing}`);
+        await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+        const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+        if (missing === "production_trigger_uuid") {
+          delete config.builds.production_trigger_uuid;
+        } else if (config.worker.emdash?.resources !== undefined) {
+          delete config.worker.emdash.resources[missing];
+        }
+        await writeYaml(fixture.projectConfigPath, config);
+        await goLiveHandoffMode(fixture, mode);
+        clientCalls.count = 0;
+
+        const outcome = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+          ...neverCalledClient(),
+          ...emdashGoLiveGitFakes(),
+        }).then(
+          () => null,
+          (reason) => reason as DeployHalt,
+        );
+
+        expect(outcome?.code).toBe(missing === "production_trigger_uuid" ? "BUILDS_TRIGGER_FAILED" : "INVALID_CONFIG");
+        expect(outcome?.phase).toBe("validation/preflight");
+        expect(clientCalls.count).toBe(0);
+      }
+    },
+  );
+
+  test.each(["dry", "unconfirmed", "confirmed"] as const)(
+    "static config_declared go_live raises the wrangler version halt before any external call in %s mode",
+    async (mode) => {
+      const fixture = await createFixture(`preflight-wrangler-${mode}`);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      await seedGoLiveSmoke(fixture);
+      await writePublishedBuildIdentity(fixture);
+      const shimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
+      await writeFile(shimPath, "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 0.0.0-mismatch; else exit 0; fi\n");
+      await chmod(shimPath, 0o755);
+      await goLiveHandoffMode(fixture, mode);
+      clientCalls.count = 0;
+
+      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), neverCalledClient()))
+        .rejects.toMatchObject({ code: "WRANGLER_VERSION_MISMATCH", phase: "validation/preflight" });
+      expect(clientCalls.count).toBe(0);
+    },
+  );
+
+  test.each(["prior", "first"] as const)(
+    "emdash go_live persists the attach commit after domain readiness and keeps completed_at on late halts (%s go-live)",
+    async (kind) => {
+      const fixture = await createFixture(`preflight-late-halt-${kind}`);
+      await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+      if (kind === "prior") {
+        const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+        config.live_commit_sha = "prior-sha";
+        config.go_live.completed_at = "2026-09-30T00:00:00.000Z";
+        await writeYaml(fixture.projectConfigPath, config);
+      }
+      const reportOnlyFetch = async (): Promise<Response> => new Response("", {
+        status: 200,
+        headers: { "content-security-policy-report-only": PUBLISHED_CSP_HEADER },
+      });
+
+      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => emdashGoLiveClient(),
+        fetchServedCsp: reportOnlyFetch,
+        ...emdashGoLiveGitFakes(),
+      })).rejects.toMatchObject({ code: "GO_LIVE_CSP_MISMATCH" });
+
+      const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      expect(persisted.live_commit_sha).toBe("commit-sha-9");
+      expect(persisted.live_commit_at).toBeDefined();
+      if (kind === "prior") {
+        expect(persisted.go_live.completed_at).toBe("2026-09-30T00:00:00.000Z");
+      } else {
+        expect(persisted.go_live.completed_at).toBeUndefined();
+      }
+      const deployError = await readDeployError(fixture);
+      expect(deployError.context?.commit_sha).toBe("commit-sha-9");
+      expect(deployError.build_uuid).toBe("build-9");
+    },
+  );
+
+  test("emdash go_live failure inside attach names the deployed commit and build", async () => {
+    const fixture = await createFixture("preflight-site-url-mismatch");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    const client = {
+      ...emdashGoLiveClient(),
+      workerSettings: async () => ({
+        vars: { EMDASH_SITE_URL: "https://stale.example.test" },
+        bindings: [{ type: "send_email", name: "EMAIL" }],
+      }),
+    } as CfRestClient;
+    const realNow = Date.now;
+    Bun.sleep = (async (): Promise<void> => {
+      Date.now = () => realNow() + 300000;
+    }) as typeof Bun.sleep;
+    try {
+      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => client,
+        fetchServedCsp: servedCspFetch(),
+        ...emdashGoLiveGitFakes(),
+      })).rejects.toMatchObject({ code: "EMDASH_SITE_URL_MISMATCH" });
+    } finally {
+      Date.now = realNow;
+    }
+
+    const deployError = await readDeployError(fixture);
+    expect(deployError.error_code).toBe("EMDASH_SITE_URL_MISMATCH");
+    expect(deployError.context?.commit_sha).toBe("commit-sha-9");
+    expect(deployError.build_uuid).toBe("build-9");
+    const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(persisted.live_commit_sha).toBeUndefined();
+    expect(persisted.go_live.completed_at).toBeUndefined();
+  });
+
+  test("static config_declared go_live failure after attach names the going-live commit and no build", async () => {
+    const fixture = await createFixture("preflight-static-late-halt");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.live_commit_sha = "prior-sha";
+    await writeYaml(fixture.projectConfigPath, config);
+    const client = createRollbackClient([], [], [], "active");
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      fetchServedCsp: servedCspFetch("default-src 'none'"),
+    })).rejects.toMatchObject({ code: "GO_LIVE_CSP_MISMATCH" });
+
+    const deployError = await readDeployError(fixture);
+    expect(deployError.context?.commit_sha).toBe("prior-sha");
+    expect(deployError.build_uuid).toBeUndefined();
   });
 });
 // ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
@@ -11473,6 +11777,8 @@ describe("media delivery", () => {
   test("go_live dry run records media not-checked", async () => {
     const fixture = await createFixture("media-go-live-dry");
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await seedGoLiveSmoke(fixture);
+    await writePublishedBuildIdentity(fixture);
     installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
     const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath));
     expect(evidence.media).toEqual({ status: "not-checked", reason: "dry_run" });
