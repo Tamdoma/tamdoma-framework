@@ -37,6 +37,31 @@ const FIXTURES = [
     },
   },
   {
+    name: 'first-paint',
+    // dev-build-astro only: its observer reveals in-viewport elements at init
+    // instead of arming them. The dev-create-pitch copy keeps the old
+    // arm-everything behavior and has no first-paint fixture.
+    skills: ['dev-build-astro'],
+    async check(page) {
+      const hero = await page.$('h1[data-animate]');
+      assert.strictEqual(await hero.evaluate((el) => el.hasAttribute('data-motion-armed')), false,
+        'in-viewport element must never be armed');
+      assert.strictEqual(await hero.evaluate((el) => el.classList.contains('motion-visible')), true,
+        'in-viewport element must be revealed at init');
+      assert.strictEqual(await hero.evaluate((el) => getComputedStyle(el).opacity), '1',
+        'in-viewport element must be visible at init');
+      assert.strictEqual(await hero.evaluate((el) => getComputedStyle(el).transform), 'none',
+        'in-viewport element must carry no reveal offset at init');
+      const low = await page.$('#low');
+      assert.strictEqual(await low.evaluate((el) => el.hasAttribute('data-motion-armed')), true,
+        'below-fold element must still arm');
+      assert.strictEqual(await low.evaluate((el) => getComputedStyle(el).opacity), '0',
+        'below-fold element stays hidden until scrolled');
+      await low.scrollIntoViewIfNeeded();
+      await page.waitForFunction((el) => getComputedStyle(el).opacity === '1', low);
+    },
+  },
+  {
     name: 'js-disabled',
     contextOptions: { javaScriptEnabled: false },
     async check(page) {
@@ -97,11 +122,17 @@ async function runMotionRuntimeFixtures(kitDir) {
   const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
   let failures = 0;
   try {
+    const skillName = path.basename(path.dirname(kitDir));
     for (const fixture of FIXTURES) {
+      if (fixture.skills && !fixture.skills.includes(skillName)) continue;
       const context = await browser.newContext(fixture.contextOptions || {});
       await context.tracing.start({ screenshots: true, snapshots: true });
       const page = await context.newPage();
+      const fixtureFile = path.join(kitDir, 'fixtures', 'motion-runtime', fixture.name + '.html');
       try {
+        if (!fs.existsSync(fixtureFile)) {
+          throw new Error('fixture file missing: ' + fixtureFile);
+        }
         await page.goto(baseUrl + '/fixtures/motion-runtime/' + fixture.name + '.html', { waitUntil: 'load' });
         await fixture.check(page);
         console.log('[PASS] motion-runtime/' + fixture.name);

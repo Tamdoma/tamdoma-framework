@@ -64,6 +64,30 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
   });
 });
 
+test('hero-first-paint gate is allowlisted and reported as a sanctioned exception', () => {
+  const result = scanDefaultBrowserPolicy(process.cwd(), { identity: 'source' });
+  const gatePath = '.claude/skills/dev-build-astro/scripts/verify-first-paint.js';
+  expect(fs.existsSync(path.join(process.cwd(), gatePath)), 'gate script missing').toBe(true);
+  expect(!result.violations.some(v => v.filePath === gatePath),
+    'allowlisted gate script produced a violation').toBe(true);
+  expect(result.sanctioned.some(hit => hit.filePath === gatePath && hit.doc === '.claude/docs/browser-default.md#documented-exceptions'),
+    `sanctioned output should name the gate and its doc entry; got ${JSON.stringify(result.sanctioned)}`).toBe(true);
+  expect(result.summary.includes(gatePath),
+    `summary should name the sanctioned gate; got ${result.summary}`).toBe(true);
+});
+
+test('playwright control code outside the documented exception still violates', () => {
+  withScannerFixture('scanner-positive', rootDir => {
+    const target = path.join(rootDir, '.claude', 'skills', 'dev-build-astro', 'scripts', 'verify-copycat.js');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(__dirname, 'fixtures', 'browser-policy', 'copycat-playwright.js'), target);
+    const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
+    const hit = result.violations.find(v => v.filePath === '.claude/skills/dev-build-astro/scripts/verify-copycat.js');
+    expect(hit !== undefined,
+      `expected copycat playwright file flagged; got ${JSON.stringify(result.violations)}`).toBe(true);
+  });
+});
+
 test('literal WebFetch declarations and prescriptions are allowed', () => {
   withScannerFixture('scanner-positive', rootDir => {
     const result = scanDefaultBrowserPolicy(rootDir, { identity: 'source' });
