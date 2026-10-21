@@ -3697,7 +3697,7 @@ const readExpectedGoLiveCspHeader = async (config: ProjectDeployConfig, projectR
   const identityMissing = (message: string): never =>
     halt("GO_LIVE_CSP_IDENTITY_MISSING", message, "validation/preflight", {
       path: policyPath,
-      remedy: `regenerate and commit ${policyPath}: bun .claude/skills/_shared/libraries/csp/scripts/write-policy.ts --project <project> --out-policy ${policyPath}`,
+      remedy: `regenerate and commit ${policyPath}: bun .claude/skills/_shared/libraries/csp/scripts/write-policy.ts --project <project> --out-headers public/_headers --out-policy ${policyPath}`,
     });
   const result = spawnSync("git", ["show", `HEAD:./${policyPath}`], { cwd: projectRoot, maxBuffer: 64 * 1024 * 1024 });
   if (result.status !== 0) {
