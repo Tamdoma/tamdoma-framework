@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -303,7 +303,8 @@ function validateBlueprintV2(): Result {
     && frontmatter.type === 'blueprint'
     && frontmatter.version === '2.0.0'
     && JSON.stringify(frontmatter.bindings) === JSON.stringify(['network_id'])
-    && JSON.stringify(frontmatter.entry_phases) === JSON.stringify(['review-prep'])
+    && Array.isArray(frontmatter.entry_phases)
+    && (frontmatter.entry_phases as unknown[]).every((entry) => typeof entry === 'string' && phases.some((phase) => phase.name === entry))
     && JSON.stringify(actual) === JSON.stringify(expectedPhasesV2)
     && workflowCovers
     && absent.length === 0
@@ -315,6 +316,91 @@ function validateBlueprintV2(): Result {
 // comparison target comes from AKROGON_BASE (default HEAD for local runs).
 const AKROGON_BASE = process.env.AKROGON_BASE ?? 'HEAD';
 const REPO_ROOT = join(__dirname, '..', '..', '..');
+
+const ENTRY_NETWORK_ID = 'fixture-entry-net';
+const ENTRY_STATE_PATH = join('.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
+
+function writeEntryWorkspaceState(phase: string, phaseIndex: number): void {
+  mkdirSync(dirname(ENTRY_STATE_PATH), { recursive: true });
+  writeFileSync(
+    ENTRY_STATE_PATH,
+    '---\nmode: blueprint\nblueprint: satellite-network-v2\nblueprint_version: "2.0.0"\n' +
+    'workflow_state: phase_active\nphase: ' + phase + '\ncurrent_phase_index: ' + phaseIndex + '\n' +
+    'phase_entered_at: 1\nblueprint_bindings: {"network_id":"' + ENTRY_NETWORK_ID + '"}\nselected_extension_ids: []\n---\n\n# state\n',
+    'utf8'
+  );
+}
+
+// Entry is the rework path: whatever entry_phases declares must resolve
+// through the real enter-blueprint.ts CLI, and anything else must refuse
+// ENTRY_PHASE_NOT_DECLARED. The list itself is a blueprint frontmatter
+// choice; this test never names it.
+function validateEntryPhases(): Result {
+  const name = 'blueprint-v2-entry-phases';
+  const frontmatter = extractFrontmatter(readText(v2ManifestPath));
+  if (frontmatter === null || isFrontmatterError(frontmatter)) {
+    return assertResult(name, false, 'invalid frontmatter');
+  }
+  const phases = (Array.isArray(frontmatter.phases) ? frontmatter.phases : []) as BlueprintPhase[];
+  const phaseNames = phases.map((phase) => phase.name);
+  const entries = Array.isArray(frontmatter.entry_phases) ? frontmatter.entry_phases as string[] : [];
+  if (entries.length === 0 || !entries.every((entry) => phaseNames.includes(entry))) {
+    return assertResult(name, false, 'entry_phases=' + JSON.stringify(entries));
+  }
+  writeJson(networkConfigPath(ENTRY_NETWORK_ID), satelliteConfigFixture({ network_id: ENTRY_NETWORK_ID }));
+  writeJson(networkLedgerPath(ENTRY_NETWORK_ID), {
+    _schema_version: '0.4.0',
+    network_id: ENTRY_NETWORK_ID,
+    config_hash: 'hash',
+    current_state: 'awaiting_approval',
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      site_type: 'info_or_blog',
+      current_state: 'built',
+      artifact_root: 'seo/satellite-network/' + ENTRY_NETWORK_ID + '/site-1',
+      domain: null,
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-10T00:00:00.000Z'
+    }],
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: null
+  });
+  mkdirSync(networkArtifactRoot(ENTRY_NETWORK_ID), { recursive: true });
+  mkdirSync(dirname(join('.spec', 'orchestrator', 'state.md')), { recursive: true });
+  writeFileSync(join('.spec', 'orchestrator', 'state.md'), '---\nworkspace: seo\n---\n', 'utf8');
+  writeEntryWorkspaceState('network-human-gate', phaseNames.indexOf('network-human-gate'));
+
+  const cli = join(REPO_ROOT, '.claude', 'workflow', 'scripts', 'enter-blueprint.ts');
+  const enter = (at: string) => spawnSync(
+    process.execPath,
+    [cli, 'satellite-network-v2', '--bind', 'network_id=' + ENTRY_NETWORK_ID, '--at', at],
+    { encoding: 'utf8', timeout: 30000 }
+  );
+  const failures: string[] = [];
+  for (const entry of entries) {
+    const result = enter(entry);
+    if (result.status !== 0) {
+      failures.push(entry + '=exit' + result.status + ':' + String(result.stderr).slice(0, 120));
+      continue;
+    }
+    const state = readText(ENTRY_STATE_PATH);
+    if (!state.includes('phase: ' + entry)) failures.push(entry + '=state-not-entered');
+  }
+  const refuse = enter('content-verify');
+  if (refuse.status !== 1 || !String(refuse.stderr).includes('ENTRY_PHASE_NOT_DECLARED')) {
+    failures.push('undeclared=' + refuse.status + ':' + String(refuse.stderr).slice(0, 120));
+  }
+  rmSync(networkControlRoot(ENTRY_NETWORK_ID), { recursive: true, force: true });
+  rmSync(networkArtifactRoot(ENTRY_NETWORK_ID), { recursive: true, force: true });
+  return assertResult(name, failures.length === 0, 'entries=' + entries.join(',') + ' failures=' + failures.join(';'));
+}
 
 function gitOutput(args: string[]): string {
   return execFileSync('git', ['-C', REPO_ROOT, ...args], { encoding: 'utf8' });
@@ -654,6 +740,7 @@ async function validateCanonicalHash(): Promise<Result> {
 async function run(): Promise<void> {
   const results = [
     validateBlueprintV2(),
+    validateEntryPhases(),
     validateV2SkillPins(),
     validateSkills(),
     validateImageBootstrapContracts(),
