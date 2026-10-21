@@ -311,8 +311,16 @@ describe('criterion 3: wide markdown tables scroll inside a wrapper', () => {
 
 describe('criterion 4: logo height unchanged and no overflow backstop', () => {
   const HEADERS = ['brand-left', 'brand-center', 'nav-minimal'] as const;
+  // Loaded-logo heights measured on the base (152ea7a23) stylesheet in headless
+  // Chromium with this file's own render pattern: 2rem except nav-minimal's
+  // 1.25rem, identical at 360x800 and 1440x900 for every variant.
+  const BASE_LOGO_HEIGHT_PX: Record<(typeof HEADERS)[number], number> = {
+    'brand-left': 32,
+    'brand-center': 32,
+    'nav-minimal': 20
+  };
 
-  test('site-logo renders the same height at 360x800 and 1440x900 per header variant', async () => {
+  test('site-logo renders its base height at 360x800 and 1440x900 per header variant', async () => {
     for (const header of HEADERS) {
       const variantHtml = htmlFor(fixtureCtx({ header_nav: header }), source('/fit-logo', 'Logo page', FILLER_PARAGRAPH + '\n'));
       const heights: number[] = [];
@@ -326,7 +334,9 @@ describe('criterion 4: logo height unchanged and no overflow backstop', () => {
           heights.push(m.height);
         });
       }
-      expect(heights[0], header + ' logo height ' + heights[0] + 'px at 360 must equal ' + heights[1] + 'px at 1440').toBe(heights[1]);
+      const baseHeight = BASE_LOGO_HEIGHT_PX[header];
+      expect(heights[0], header + ' logo height ' + heights[0] + 'px at 360 must equal base ' + baseHeight + 'px and viewport ' + heights[1] + 'px').toBe(heights[1]);
+      expect(heights[0], header + ' logo height ' + heights[0] + 'px must equal the base ' + baseHeight + 'px').toBe(baseHeight);
     }
   }, TEST_TIMEOUT_MS);
 
