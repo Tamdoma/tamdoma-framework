@@ -5,8 +5,8 @@
  * Reads a project's collected CSP inputs, prepends the build-owner baseline,
  * compiles the policy and writes both materializations. It is the single author
  * of the whole _headers file: the "/*" block carries the compiled CSP line plus
- * the three baseline security headers (X-Content-Type-Options, Referrer-Policy,
- * X-Frame-Options), a separate workers.dev version rule carries
+ * the four baseline security headers (X-Content-Type-Options, Referrer-Policy,
+ * X-Frame-Options, Strict-Transport-Security), a separate workers.dev version rule carries
  * "X-Robots-Tag: noindex", and analytics security.headers values override the
  * baseline names case-insensitively (reserved names are refused).
  *
@@ -51,11 +51,13 @@ const BASELINE: readonly CspContribution[] = [
   { producer: 'build-owner-baseline', origin: 'baseline', directive: 'base-uri', source: 'self', request_kind: 'none', applicability: 'production' },
 ];
 
-// The three non-CSP headers written in the "/*" block, in file order.
+// The four non-CSP headers written in the "/*" block, in file order.
 const BASELINE_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['X-Content-Type-Options', 'nosniff'],
   ['Referrer-Policy', 'strict-origin-when-cross-origin'],
   ['X-Frame-Options', 'DENY'],
+  // no preload, no includeSubDomains: the framework does not own client subdomains.
+  ['Strict-Transport-Security', 'max-age=31536000'],
 ];
 
 // Written by the compiler or the workers.dev rule; security.headers may not set them.
