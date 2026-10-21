@@ -30,7 +30,7 @@ Run the complete per-site render plus audit pipeline for the affected sites and 
 
 1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `renderer_upgrade_path`, `audit_evidence_dir`.
    - Photo inputs come from the preceding `photo-gate` route: each site may carry `06-images/photos.json` plus photo files under `06-images/pages/<page>/`. The build validates entries and copies photo bytes into `dist/assets`; a site with no `photos.json` renders exactly as before.
-   - Gate prep already ran the frozen bundle's prepare step, so the build honors the gate's `07-build/variant-assignment.json` verbatim and regenerates byte-identical `05-design-system/tokens.yaml` from the same persona.
+   - Gate prep already ran the shared network variant-assignment pre-pass and the frozen bundle's prepare step, so `07-build/variant-assignment.json` exists for every affected site; `run-sites` reruns the same pre-pass (migrating upgrade-listed files, releasing unprotected duplicate pairs, spreading missing files) and the build honors the resulting assignment verbatim while regenerating byte-identical `05-design-system/tokens.yaml` from the same persona.
 2. Shell the CLI:
    `bun .claude/skills/dev-render-satellite/scripts/run-sites.ts --network <network_id> [--sites a,b] [--upgrade <file>] [--audit-evidence-dir <dir>] [--dev-source]`
    - `--dev-source` renders from the source tree for development; it writes no build record, ledger entry or audit.

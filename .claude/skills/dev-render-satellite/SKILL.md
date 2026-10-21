@@ -76,7 +76,7 @@ Header behaviour and menu come from each site's `03-ia/chrome-plan.json` (`heade
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `phases/run` | Render all affected sites and audit them end to end. | A network build runs and dist output is needed per site. | no | network_id, optional site_ids, renderer_upgrade_path | dist trees, build records, audit receipts, network-build ledger entry |
-| `phases/photo-gate` | Collect operator photos, prepare previews, and write validated photos.json. | The photo gate phase runs before a network build. | no | network_id, optional site_ids, reply, placements | drop folders, photo-request.md, previews, per-site photos.json |
+| `phases/photo-gate` | Collect operator photos, prepare previews, and write validated photos.json. | The photo gate phase runs before a network build. | no | network_id, optional site_ids, reply, placements, renderer_upgrade | drop folders, photo-request.md, previews, per-site photos.json |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
