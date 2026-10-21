@@ -6,9 +6,9 @@ Write in the voice and from the facts the quickref's writing brief names. Write 
 
 Inputs to splice:
 
-- `required_sections`: `provider-name`, `verdict`, `pros-cons`, `comparison-summary`, `cta`
-- `optional_sections`: `pricing-note`
-- `body_link_host`: `comparison-summary`
+- `required_sections`: `the opening`, `the verdict`, `the pros and cons`, `the alternatives comparison`, `the call to action`
+- `optional_sections`: `the pricing note`
+- `body_link_host`: `the alternatives comparison`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `proper_noun_allowlist[]`: geography provider names, names in provider fact claims and the ranking label, persona credentials and affiliations, dossier city names, and `Google`
 - `provider_record`: the geography record named by the sitemap `provider_name`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
@@ -21,20 +21,22 @@ Citation rule, literal: every number, date, or named credential printed about a 
 
 Never print a raw URL. A link whose anchor names a provider targets that provider's `google_business_profile` URL or the link does not exist. A null value is described as unavailable, never printed as a number.
 
+Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
+
 Output structure:
 
-1. `provider-name`: H1 using the supplied provider name from `proper_noun_allowlist[]`.
-2. `verdict`: careful, evidence-light summary. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for first place.
-3. `pros-cons`: balanced bullets without fake firsthand claims.
-4. Optional `pricing-note`: include only supplied pricing context.
-5. `comparison-summary`: compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
-6. `cta`: next-step language.
+1. `the opening` (prose only): a line or two opening the review, naming the provider from `proper_noun_allowlist[]`; it carries no heading because the hero prints the planned title.
+2. `the verdict` (heading plus prose): careful, evidence-light summary. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for first place.
+3. `the pros and cons` (heading plus prose): balanced bullets without fake firsthand claims.
+4. Optional `the pricing note` (heading plus prose): include only supplied pricing context.
+5. `the alternatives comparison` (heading plus prose): compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
+6. `the call to action` (heading plus prose): next-step language.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside footer-like copy.
 
 ## Validation
 
-- Provider name appears in heading.
-- Pros and cons sections exist.
+- The opening names the provider.
+- The verdict and the pros-and-cons parts exist.
 - Sentinel count is 0 or 1.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.
