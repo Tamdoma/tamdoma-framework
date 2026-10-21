@@ -1,27 +1,27 @@
 {
   "_schema_version": "1.0.0",
   "slug": "home",
-  "meta_description": "Summit Movement Notes: walking routes, injury recovery and clinician questions for adults in Summit and nearby towns, by Mara Ellison.",
+  "meta_description": "Summit Movement Notes: walking routes, injury recovery and questions to ask a clinician for adults in Summit and nearby towns in Union and Morris counties.",
   "applied_ideas": [],
-  "session_id": "content-summit-notes-2026-q4-r1-b1",
-  "tool_use_id": "write-satellite-batch:home",
+  "session_id": "write-review-copy-review-satellite-001",
+  "tool_use_id": "home-review",
   "claim_bindings": [],
   "anchor_judgments": [
     {
       "anchor_text": "Hollow Brook Physical Therapy",
       "target_url": "https://hollowbrookpt.example/",
       "verdict": "YES",
-      "rationale": "Branded anchor naming the practice, placed in the author paragraph where the sentence points readers to a physical therapy practice's own site.",
-      "session_id": "content-summit-notes-2026-q4-r1-b1",
-      "tool_use_id": "write-satellite-batch:home"
+      "rationale": "The sentence sends readers with recovery questions to a named physical therapy practice and claims nothing about it.",
+      "session_id": "write-satellite-batch-b1",
+      "tool_use_id": "home-create"
     }
   ],
-  "anchor_judgments_body_sha256": "6189c428296d284681afae2efd5a297ef27d139917581b09e24daaaff5f91d17",
+  "anchor_judgments_body_sha256": "b80a44f3716e5a377b636c8ac61cb977035f2eb32eb6106d7e129f72021fffc2",
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "content-summit-notes-2026-q4-r1-b1",
-    "tool_use_id": "write-satellite-batch:home",
-    "body_sha256": "6189c428296d284681afae2efd5a297ef27d139917581b09e24daaaff5f91d17"
+    "session_id": "write-review-copy-review-satellite-001",
+    "tool_use_id": "home-review",
+    "body_sha256": "b80a44f3716e5a377b636c8ac61cb977035f2eb32eb6106d7e129f72021fffc2"
   }
 }

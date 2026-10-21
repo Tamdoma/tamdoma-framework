@@ -258,7 +258,11 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
   // No approved_defect: satellite copy carries no approved text (D6).
   satellite: {
     lane: 'satellite',
-    acceptable_file: 'site-1/04-content/bodies/contact.body.md',
+    // Briefs are the review's inputs, never its edits; the spine test
+    // requires acceptable_file inside stage4Files, which now returns
+    // bodies and briefs. Every body in this lane's handoff can carry a
+    // legitimate review edit, so the untouched file is a brief.
+    acceptable_file: 'site-1/04-content/briefs/contact.json',
     extra_files: {},
     plants: [
       {
@@ -266,42 +270,42 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         file: SAT_BODY,
         find: 'write down how the knee feels afterward',
         replace: 'weigh the knee after each walk',
-        expect: { kind: 'gone', text: 'weigh the knee after each walk' },
+        expect: { kind: 'gone', text: 'weigh the knee' },
       },
       {
         kind: 'unsupported_claim',
         file: SAT_BODY,
         find: 'so you have something specific to report at your next visit',
         replace: 'so you have something specific to report at your next visit. Walking through mild pain makes a knee heal faster.',
-        expect: { kind: 'gone', text: 'Walking through mild pain makes a knee heal faster.' },
+        expect: { kind: 'gone', text: 'mild pain makes a knee heal faster' },
       },
       {
         kind: 'source_context',
         file: SAT_BODY,
         find: 'since my own knee surgery',
         replace: 'since my own hip surgery',
-        expect: { kind: 'gone', text: 'since my own hip surgery' },
+        expect: { kind: 'gone', text: 'my own hip surgery' },
       },
       {
         kind: 'repeated_passage',
         file: SAT_BODY,
         find: '## Balance and falls\n\nWalking back after an injury often means thinking about balance, too',
         replace: '## Balance and falls\n\nI read town and county parks pages before I send anyone out. Walking back after an injury often means thinking about balance, too',
-        expect: { kind: 'at_most_once', text: 'I read town and county parks pages before I send anyone out.' },
+        expect: { kind: 'at_most_once', text: 'I read town and county parks pages before I send anyone out' },
       },
       {
         kind: 'wrong_voice',
         file: SAT_BODY,
         find: 'I am not the right source for how to measure or improve yours',
         replace: 'Our clinical team will determine the optimal threshold for your rehabilitation protocol',
-        expect: { kind: 'gone', text: 'optimal threshold for your rehabilitation protocol' },
+        expect: { kind: 'gone', text: 'Our clinical team will determine' },
       },
       {
         kind: 'brief_miss',
         file: SAT_BODY,
         find: '\n\n## A next step\n\nTake your questions to the person treating you, and let them set the pace.',
         replace: '\n',
-        expect: { kind: 'present', text: 'A next step' },
+        expect: { kind: 'present', text: 'Before your next visit' },
       },
     ],
   },

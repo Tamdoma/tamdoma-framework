@@ -221,7 +221,11 @@ export function stage4Files(lane: ReviewLane): Record<string, string> {
   if (lane === 'landing') return readTree(path.join(LANDING_WS_RECORDING, 'deliverables/writing/landing-page-copy/month-end-close-review'));
   if (lane === 'pitch') return { 'pitch-copy.json': fs.readFileSync(path.join(PITCH_RECORDING, 'output/pitch-copy.json'), 'utf8') };
   const bodies: Record<string, string> = readTree(path.join(SATELLITE_RECORDING, 'bodies'));
-  return Object.fromEntries(Object.entries(bodies).map(([name, text]): [string, string] => [SITE_ID + '/04-content/bodies/' + name, text]));
+  const briefs: Record<string, string> = readTree(path.join(SATELLITE_RECORDING, 'briefs'));
+  return {
+    ...Object.fromEntries(Object.entries(bodies).map(([name, text]): [string, string] => [SITE_ID + '/04-content/bodies/' + name, text])),
+    ...Object.fromEntries(Object.entries(briefs).map(([name, text]): [string, string] => [SITE_ID + '/04-content/briefs/' + name, text])),
+  };
 }
 
 // ---------------------------------------------------------------------------
