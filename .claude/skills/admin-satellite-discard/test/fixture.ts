@@ -119,6 +119,24 @@ const hexFile = (path: string, content: string): void => {
   writeFileSync(path, content, 'utf8');
 };
 
+// One fixture client link, emitted on the home page exactly the way assembly
+// writes it into the manifest entry.
+const FIXTURE_CLIENT_LINK = {
+  url: 'https://client.example/',
+  anchor_type: 'branded',
+  anchor_text: 'Client Home'
+};
+const BODY_LINK_SENTINEL = '[[BODY_LINK_HOST]]';
+
+// The bound body_sha256 exactly as assembly computes it: sha256 of
+// '\n' + injected.trimStart(), where injected is the session body with its
+// sentinel replaced by the emitted client link (or the body untouched).
+const boundBodyHash = (sessionBody: string, clientLink: typeof FIXTURE_CLIENT_LINK | null): string => {
+  const emitted = `[${FIXTURE_CLIENT_LINK.anchor_text}](${FIXTURE_CLIENT_LINK.url})`;
+  const injected = clientLink === null ? sessionBody : sessionBody.replace(BODY_LINK_SENTINEL, emitted);
+  return createHash('sha256').update('\n' + injected.trimStart()).digest('hex');
+};
+
 function siteFiles(siteRoot: string, siteId: string): void {
   hexFile(join(siteRoot, '01-persona', 'persona.json'), JSON.stringify({ site_id: siteId, persona: 'Fixture Publisher' }));
   hexFile(join(siteRoot, '02-schema', 'schema.json'), JSON.stringify({ site_id: siteId, schema: 'fixture' }));
@@ -128,7 +146,44 @@ function siteFiles(siteRoot: string, siteId: string): void {
   }));
   hexFile(join(siteRoot, '04-content', 'link-plan.json'), JSON.stringify({ site_id: siteId }));
   hexFile(join(siteRoot, '04-content', 'dilutors.json'), JSON.stringify({ site_id: siteId, dilutors: [] }));
-  hexFile(join(siteRoot, '04-content', 'weave-manifest.json'), JSON.stringify({ site_id: siteId }));
+  // Body-binding rows: the weave manifest's bindable pages, their session
+  // bodies (home carries the client-link sentinel) and evidence generation
+  // hashes, all recomputed through the assembly formula.
+  const homeSessionBody = '# ' + siteId + ' home prose. ' + BODY_LINK_SENTINEL + '\n';
+  const aboutSessionBody = '# ' + siteId + ' about prose.\n';
+  const bodyRows: { slug: string; kind: string; sessionBody: string; clientLink: typeof FIXTURE_CLIENT_LINK | null }[] = [
+    { slug: 'home', kind: 'home', sessionBody: homeSessionBody, clientLink: FIXTURE_CLIENT_LINK },
+    { slug: 'about', kind: 'about', sessionBody: aboutSessionBody, clientLink: null }
+  ];
+  const manifestPages = bodyRows.map((row) => {
+    const hash = boundBodyHash(row.sessionBody, row.clientLink);
+    hexFile(join(siteRoot, '04-content', 'bodies', row.slug + '.body.md'), row.sessionBody);
+    hexFile(join(siteRoot, '04-content', 'evidence', row.slug + '.json'), JSON.stringify({
+      _schema_version: '1.0.0',
+      slug: row.slug,
+      generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: hash }
+    }));
+    return {
+      slug: row.slug,
+      kind: row.kind,
+      generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: hash },
+      links: row.clientLink === null ? [] : [{
+        kind: 'client',
+        anchor_text: row.clientLink.anchor_text,
+        anchor_type: row.clientLink.anchor_type,
+        target_url: row.clientLink.url,
+        position: 'body'
+      }],
+      anchor_judgments_body_sha256: hash,
+      anchor_judgments: []
+    };
+  });
+  hexFile(join(siteRoot, '04-content', 'weave-manifest.json'), JSON.stringify({
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    placed_dilutor_urls: [],
+    pages: manifestPages
+  }));
   hexFile(join(siteRoot, '04-content', 'pages', 'index.md'), '# ' + siteId + ' home\n');
   hexFile(join(siteRoot, '04-content', 'pages', 'about.md'), '# ' + siteId + ' about\n');
   hexFile(join(siteRoot, '05-design-system', 'tokens.yaml'), 'color: navy\n');
