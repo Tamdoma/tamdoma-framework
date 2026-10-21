@@ -58,6 +58,7 @@ import {
 import MarkdownIt from 'markdown-it';
 import { parse } from 'node-html-parser';
 import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
+import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
@@ -327,6 +328,11 @@ function assemble(briefPath: string, bodyPath: string): number {
         }
       }
     }
+  }
+  if (findings.length > 0) return emitFindings();
+
+  for (const h1 of findBodyH1s(sessionBody)) {
+    addFinding('paragraphs', 0, 'body_h1: body line ' + h1.line + ' ' + h1.text);
   }
   if (findings.length > 0) return emitFindings();
 
