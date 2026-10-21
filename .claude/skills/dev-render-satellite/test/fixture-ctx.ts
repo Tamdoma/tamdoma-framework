@@ -362,7 +362,11 @@ const synthesizePageBody = (
  * stripped, and the plan's body-position client link is re-embedded on its
  * planned route so check-link-payload finds exactly one anchor there.
  */
-function reconcileSiteContent(ctx: RunRoot, siteIds: string[]): void {
+function reconcileSiteContent(
+	ctx: RunRoot,
+	siteIds: string[],
+	repairBodyH1s = true,
+): void {
 	for (const siteId of siteIds) {
 		const siteRoot = siteRootOf(ctx, siteId);
 		const pagesDir = join(siteRoot, "04-content", "pages");
@@ -407,8 +411,9 @@ function reconcileSiteContent(ctx: RunRoot, siteIds: string[]): void {
 				continue;
 			}
 			kept.set(urlPath, name);
-			const stripped = stripBodyH1s(stripAuthoredMarkup(raw, clientHost));
-			if (stripped !== raw) writeFileSync(file, stripped);
+			const stripped = stripAuthoredMarkup(raw, clientHost);
+			const repaired = repairBodyH1s ? stripBodyH1s(stripped) : stripped;
+			if (repaired !== raw) writeFileSync(file, repaired);
 		}
 		for (const page of sitemap.pages) {
 			const link = plannedBody.get(page.slug);
@@ -455,6 +460,7 @@ export async function buildFixtureSites(
 	ctx: RunRoot,
 	realRepo: string,
 	siteIds: string[],
+	repairBodyH1s = true,
 ): Promise<void> {
 	mkdirSync(ctx.controlRoot, { recursive: true });
 	mkdirSync(ctx.artifactRoot, { recursive: true });
@@ -504,7 +510,7 @@ export async function buildFixtureSites(
 		.sort();
 	// Fresh sitemaps re-seed with the frozen hosting labels, so reconcile the
 	// copied weave bodies against every built sitemap, not just affected sites.
-	reconcileSiteContent(ctx, builtSites);
+	reconcileSiteContent(ctx, builtSites, repairBodyH1s);
 	synthesizeBodyBindings(ctx, builtSites);
 	canChrome(ctx, builtSites);
 	canChromePlan(ctx, builtSites);
