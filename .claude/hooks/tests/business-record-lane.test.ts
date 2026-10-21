@@ -136,7 +136,7 @@ test('admin-add-business-records resolves through the registry', () => {
   const skill = getSkillByName(LANE_SKILL);
   expect(skill, 'registry must resolve ' + LANE_SKILL).not.toBeNull();
   expect(skill!.name).toBe(LANE_SKILL);
-  expect(skill!.category).toBe('admin');
+  expect(skill!.category).toBe('administration');
   expect(isInlineSkill(LANE_SKILL), 'the lane dispatches as a fork subagent').toBe(false);
   expect(getSkillEffortPin(LANE_SKILL), 'fork skills carry a model/effort pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
   expect(skill!.argumentKind).toBe('handoff');
