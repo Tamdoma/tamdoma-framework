@@ -56,7 +56,7 @@ const validSlots = {
 
 describe("variant assignment", () => {
 	test("modules.json loads all five slots and VARIANT_MODULES is that table", () => {
-		const table = loadVariantModuleTable("1.2.0");
+		const table = loadVariantModuleTable(CURRENT_VERSION);
 		for (const slot of VARIANT_SLOTS) {
 			expect(table[slot].length).toBeGreaterThan(0);
 		}

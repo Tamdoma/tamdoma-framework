@@ -69,7 +69,7 @@ import {
 	variantAssignmentPath,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.8.7";
+export const RENDERER_VERSION = "1.9.0";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
