@@ -143,6 +143,10 @@ test('criterion 2: preview draws equal the draws written by network-plan for the
       brand_archetype: persona.brand_archetype,
       temperament: persona.temperament
     });
+    expect(
+      entry.business_name,
+      siteId + ' preview business_name should equal the written persona business_name'
+    ).toBe((persona as { business_name: string }).business_name);
     const sitemap = written<WrittenSitemap>(siteId, '03-ia/sitemap.json');
     // planSites retitles the drawn sitemap after the preview (snapshot carry
     // plus home business_name); apply the same rule to the preview sitemap,
