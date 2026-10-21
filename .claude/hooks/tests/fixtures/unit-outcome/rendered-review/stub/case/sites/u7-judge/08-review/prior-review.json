@@ -29,6 +29,20 @@
     },
     {
       "url_path": "/",
+      "width": 360,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
       "width": 1024,
       "state": "header",
       "result": "pass",
