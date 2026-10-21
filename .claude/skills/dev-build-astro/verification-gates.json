@@ -145,6 +145,23 @@
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
       "description": "Runtime gate: serves dist/ on an ephemeral localhost port and drives it through the blepsis CLI to prove the declared analytics container actually executes - the container global holds and the loader request (gtm.js or gtag/js with the resolved public id) completed. Noops when no analytics config is declared; fails closed on unsupported container types. Prevents a site whose HTML carries a valid analytics ID but whose container never runs in a browser, for example because the loader request fails, so no data is recorded. Accepts a project with no analytics config or no declared container, which the gate reports as noop.",
       "timeout_ms": 60000
+    },
+    {
+      "id": "first-paint",
+      "routes": [
+        "default",
+        "build-verify",
+        "page-assembly-finalize"
+      ],
+      "blocking": true,
+      "script": "scripts/verify-first-paint.js",
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
+      "description": "Two-pass rendered check that first-viewport content is visible at first paint on every built HTML route, at 412x823 (mobile, dpr 1.75) and 1440x900. Pass A freezes animation playback (CDP playbackRate 0) and stubs IntersectionObserver before navigation to model the first painted frame; pass B loads untouched, settles on running animations, reads, scrolls a quarter viewport, and reads again. A first-viewport candidate (direct text, img/video/picture/svg, url() background-image, or data-lcp) hidden in pass A and shown in either pass B read fails with FIRST_PAINT_HIDDEN:<route>:<viewport>:<selector>:<hiding>, one line per finding. Fails closed when the pass A sentinel is missing (FIRST_PAINT_PASS_A_SENTINEL_MISSING), the pass B sentinel is present (FIRST_PAINT_PASS_B_SENTINEL_PRESENT), no routes are found (FIRST_PAINT_NO_ROUTES), Playwright is unresolvable (FIRST_PAINT_PLAYWRIGHT_MISSING), or Chromium cannot launch (FIRST_PAINT_CHROMIUM_MISSING); every request to a host other than the local static server is aborted and counted. Coverage: CSS start states (rules, keyframes, transitions, ancestors) and IntersectionObserver-driven arming; timer-driven script hides and clip, mask, or off-screen-transform hides are out of scope.",
+      "timeout_ms": 110000
     }
   ]
 }
