@@ -580,23 +580,9 @@ export async function ensureNetworkAssignments(input: {
         }
       }
       if (uncovered.length === 0) continue;
-      // A stale non-target version with no frozen dir never entered a group
-      // before, so capacity stays tolerated there; a target that must draw
-      // on the version still needs the table and halts without it.
       const targetNeedsDraw = uncovered.some((siteId) => targetBySiteId.has(siteId));
-      let table: VariantModuleTable;
-      try {
-        table = loadVariantModuleTable(version);
-      } catch (error) {
-        if (
-          error instanceof VariantAssignmentHalt &&
-          error.code === 'RENDERER_VERSION_UNAVAILABLE' &&
-          !targetNeedsDraw
-        ) {
-          continue;
-        }
-        throw error;
-      }
+      if (!targetNeedsDraw) continue;
+      const table = loadVariantModuleTable(version);
       const pool = dimension === 'main' ? table.hero.length * table.columns.length : table.header_nav.length * table.footer.length;
       const poolLabel = dimension === 'main' ? 'hero x columns' : 'header_nav x footer';
       if (uncovered.length > pool - occupied.size) {
