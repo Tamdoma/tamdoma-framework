@@ -79,6 +79,9 @@ writeFile(
 
 const hookCore = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
 const hookFacade = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { completeDispatchResult } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+const { validateLogRoute } = require('../validation/validate-log-route') as typeof import('../validation/validate-log-route');
+const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
 const invalidateCache = hookCore.invalidateCache;
 const readHookState = hookCore.readHookState;
 const writeHookState = hookCore.writeHookState;
@@ -86,9 +89,9 @@ const mutateHookStateStrict = hookCore.mutateHookStateStrict;
 const DECLARED_OUTPUT_WINDOW_TTL_MS = hookFacade.DECLARED_OUTPUT_WINDOW_TTL_MS;
 const SLOT_SKILL_PATTERN = (hookFacade as unknown as Record<string, unknown>).SLOT_SKILL_PATTERN;
 const isSlotSkillName = (hookFacade as unknown as Record<string, (name: string) => boolean>).isSlotSkillName;
-const claimSlotDispatch = (hookFacade as unknown as Record<string, (input: { session_id: string; slot: string; worker: string; handoff_path: string; tool_use_id?: string }) => void>).claimSlotDispatch;
+const claimSlotDispatch = (hookFacade as unknown as Record<string, (input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string }) => void>).claimSlotDispatch;
 const releaseSlotDispatch = (hookFacade as unknown as Record<string, (sessionId: string, slot: string) => void>).releaseSlotDispatch;
-const resolveDispatchIdentity = (hookFacade as unknown as Record<string, (sessionId: string | null, invokedSkill: string) => string>).resolveDispatchIdentity;
+const resolveDispatchIdentity = (hookFacade as unknown as Record<string, (invokedSkill: string, source: import('../types').ParsedHandoff | string | null) => string>).resolveDispatchIdentity;
 
 function clearStateArtifacts(): void {
   const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
@@ -111,7 +114,7 @@ function getSlotDispatches(): Record<string, any> {
 function pathsFor(label: string): { handoff: string; log: string; deliverable: string } {
   return {
     handoff: '/.spec/orchestrator/handoffs/slot-' + label + '.json',
-    log: '/.spec/orchestrator/logs/slot-' + label + '.md',
+    log: '/.spec/orchestrator/logs/' + WORKER + '/slot-' + label + '.md',
     deliverable: '/.spec/orchestrator/deliverables/slot-' + label
   };
 }
@@ -192,21 +195,23 @@ function runPretool(skillName: string, args: string, opts: { session_id?: string
 console.log('Slot Dispatch Tests');
 console.log('==================================================\n');
 
-test('claim then resolve returns worker', () => {
+test('claim then resolve via handoff returns worker', () => {
   clearStateArtifacts();
   expect(typeof SLOT_SKILL_PATTERN, 'pattern exported').toBe('object');
   expect(isSlotSkillName(SLOT), 'slot matches').toBe(true);
   expect(isSlotSkillName(WORKER), 'worker does not match').toBe(false);
-  claimSlotDispatch({ session_id: 'sess-unit-1', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
-  expect(resolveDispatchIdentity('sess-unit-1', SLOT), 'resolve returns worker').toBe(WORKER);
+  const p = pathsFor('unit-1');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'unit-1');
+  claimSlotDispatch({ session_id: 'sess-unit-1', slot: SLOT, handoff_path: p.handoff });
+  expect(resolveDispatchIdentity(SLOT, parseHandoffFile(p.handoff)!.handoff), 'resolve returns the handoff worker').toBe(WORKER);
 }, { timeout: 30000 });
 
 test('second claim same slot session throws naming slot', () => {
   clearStateArtifacts();
-  claimSlotDispatch({ session_id: 'sess-unit-2', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
+  claimSlotDispatch({ session_id: 'sess-unit-2', slot: SLOT, handoff_path: '/.spec/h.json' });
   let message = '';
   try {
-    claimSlotDispatch({ session_id: 'sess-unit-2', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h2.json' });
+    claimSlotDispatch({ session_id: 'sess-unit-2', slot: SLOT, handoff_path: '/.spec/h2.json' });
   } catch (e) {
     message = (e as Error).message;
   }
@@ -214,20 +219,29 @@ test('second claim same slot session throws naming slot', () => {
   expect(message.includes(SLOT), 'throw names slot: ' + message).toBe(true);
 }, { timeout: 30000 });
 
-test('release frees slot', () => {
+test('identity survives claim release and reclaim', () => {
   clearStateArtifacts();
-  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
+  const p = pathsFor('unit-3');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'unit-3');
+  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff });
   releaseSlotDispatch('sess-unit-3', SLOT);
-  expect(resolveDispatchIdentity('sess-unit-3', SLOT), 'released resolves to itself').toBe(SLOT);
-  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
-  expect(resolveDispatchIdentity('sess-unit-3', SLOT), 'reclaim returns worker').toBe(WORKER);
+  // The claim record is gone; identity still resolves from the handoff.
+  expect(resolveDispatchIdentity(SLOT, p.handoff), 'released still resolves the worker').toBe(WORKER);
+  claimSlotDispatch({ session_id: 'sess-unit-3', slot: SLOT, handoff_path: p.handoff });
+  expect(resolveDispatchIdentity(SLOT, p.handoff), 'reclaim returns worker').toBe(WORKER);
 }, { timeout: 30000 });
 
-test('unmapped slot resolves to itself', () => {
+test('slot without a resolvable handoff resolves to itself', () => {
   clearStateArtifacts();
-  expect(resolveDispatchIdentity('sess-unit-4', SLOT), 'no mapping returns slot').toBe(SLOT);
-  expect(resolveDispatchIdentity(null, SLOT), 'null session returns slot').toBe(SLOT);
-  expect(resolveDispatchIdentity('sess-unit-4', WORKER), 'non-slot returns itself').toBe(WORKER);
+  expect(resolveDispatchIdentity(SLOT, null), 'null source returns slot').toBe(SLOT);
+  expect(resolveDispatchIdentity(SLOT, '/.spec/no-such-handoff.json'), 'missing file returns slot').toBe(SLOT);
+  writeFile(
+    path.join(TEMP_ROOT, '.spec', 'orchestrator', 'handoffs', 'skill-less.json'),
+    JSON.stringify({ id: 'skill-less', mode: 'direct', inputs: {}, outputs: {} }) + '\n'
+  );
+  expect(resolveDispatchIdentity(SLOT, '/.spec/orchestrator/handoffs/skill-less.json'), 'no skill field returns slot').toBe(SLOT);
+  expect(resolveDispatchIdentity(WORKER, null), 'non-slot returns itself').toBe(WORKER);
+  expect(resolveDispatchIdentity(WORKER, '/.spec/no-such-handoff.json'), 'non-slot with dead path returns itself').toBe(WORKER);
 }, { timeout: 30000 });
 
 test('ttl prune expires old records', () => {
@@ -238,13 +252,12 @@ test('ttl prune expires old records', () => {
       'sess-old:meta-batch-slot-2': {
         session_id: 'sess-old',
         slot: 'meta-batch-slot-2',
-        worker: WORKER,
         handoff_path: '/.spec/old.json',
         claimed_at: now - DECLARED_OUTPUT_WINDOW_TTL_MS - 1000
       }
     };
   });
-  claimSlotDispatch({ session_id: 'sess-new', slot: SLOT, worker: WORKER, handoff_path: '/.spec/new.json' });
+  claimSlotDispatch({ session_id: 'sess-new', slot: SLOT, handoff_path: '/.spec/new.json' });
   const dispatches = getSlotDispatches();
   expect(dispatches['sess-old:meta-batch-slot-2'], 'expired pruned').toBe(undefined);
   expect(dispatches['sess-new:' + SLOT] !== undefined, 'fresh kept').toBe(true);
@@ -252,11 +265,10 @@ test('ttl prune expires old records', () => {
 
 test('preserveStrictOwnedState keeps key across legacy write', () => {
   clearStateArtifacts();
-  claimSlotDispatch({ session_id: 'sess-unit-6', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
+  claimSlotDispatch({ session_id: 'sess-unit-6', slot: SLOT, handoff_path: '/.spec/h.json' });
   writeHookState({});
   const dispatches = getSlotDispatches();
   expect(dispatches['sess-unit-6:' + SLOT] !== undefined, 'slot preserved').toBe(true);
-  expect(dispatches['sess-unit-6:' + SLOT].worker, 'worker preserved').toBe(WORKER);
 }, { timeout: 30000 });
 
 test('spawn slot dispatch allowed writes record', () => {
@@ -270,7 +282,7 @@ test('spawn slot dispatch allowed writes record', () => {
   const dispatches = getSlotDispatches();
   const record = dispatches['sess-spawn-allowed:' + SLOT];
   expect(record !== undefined, 'record written').toBe(true);
-  expect(record.worker, 'worker recorded').toBe(WORKER);
+  expect(record.handoff_path, 'handoff path recorded').toBe(p.handoff);
 }, { timeout: 60000 });
 
 test('spawn second dispatch same slot session blocked naming slot', () => {
@@ -327,25 +339,25 @@ test('release after completion and after failure restores session capacity', () 
   clearStateArtifacts();
   const sessionId = 'sess-release';
   for (let i = 1; i <= 5; i++) {
-    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, worker: WORKER, handoff_path: '/.spec/r' + i + '.json' });
+    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, handoff_path: '/.spec/r' + i + '.json' });
   }
   // Completion path: skill-completion releases the slot key.
   releaseSlotDispatch(sessionId, 'meta-batch-slot-1');
-  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-6', worker: SONNET_WORKER, handoff_path: '/.spec/r6.json' });
+  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-6', handoff_path: '/.spec/r6.json' });
   expect(getSlotDispatches()[sessionId + ':meta-batch-slot-6'], 'claim after completion release admitted').not.toBe(undefined);
   // Failure path: pretool-skill catch releases the same key shape.
   releaseSlotDispatch(sessionId, 'meta-batch-slot-6');
-  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-7', worker: SONNET_WORKER, handoff_path: '/.spec/r7.json' });
+  claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-7', handoff_path: '/.spec/r7.json' });
   expect(getSlotDispatches()[sessionId + ':meta-batch-slot-7'], 'claim after failure release admitted').not.toBe(undefined);
 }, { timeout: 30000 });
 
 test('occupied slot stays refused inside the claim mutation while the session is under cap', () => {
   clearStateArtifacts();
-  claimSlotDispatch({ session_id: 'sess-b', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h.json' });
-  claimSlotDispatch({ session_id: 'sess-b', slot: 'meta-batch-slot-2', worker: WORKER, handoff_path: '/.spec/h2.json' });
+  claimSlotDispatch({ session_id: 'sess-b', slot: SLOT, handoff_path: '/.spec/h.json' });
+  claimSlotDispatch({ session_id: 'sess-b', slot: 'meta-batch-slot-2', handoff_path: '/.spec/h2.json' });
   let message = '';
   try {
-    claimSlotDispatch({ session_id: 'sess-b', slot: SLOT, worker: WORKER, handoff_path: '/.spec/h3.json' });
+    claimSlotDispatch({ session_id: 'sess-b', slot: SLOT, handoff_path: '/.spec/h3.json' });
   } catch (e) {
     message = (e as Error).message;
   }
@@ -568,6 +580,108 @@ test('an execution error without a denial stamp keeps the record', () => {
   expect(second.status, 'unstamped error keeps today\'s refusal').toBe(2);
   expect(readDispatchState()['.spec/orchestrator/handoffs/slot-denied-unstamped.json']?.tool_use_id, 'original attempt still holds').toBe('tu-unstamped-1');
 }, { timeout: 60000 });
+
+// ============================================================================
+// Resumed-agent completion (slot-worker-identity leaf): identity comes from
+// the handoff, so a dispatch whose slot claim was released or expired before
+// its completion still completes against the worker's log-facts, the recheck
+// script replays the same identity, and the log-route gate names the same
+// skill the completer does.
+// ============================================================================
+
+function factsLog(skill: string): string {
+  return '---\nskill: ' + skill + '\nresult: DONE\ncoverage: complete\nunits:\n  - { unit_id: u1, result: done }\ninventory: []\nlocal_plans: []\nstatus: success\n---\n\n# Log\n';
+}
+
+interface ResumedFixture {
+  handoffRel: string;
+  logRel: string;
+  windowKey: string;
+}
+
+// A claimed slot dispatch whose slot record is gone: the resume shape from
+// #314 — release or TTL prune ran before the worker's completion arrived.
+function seedResumedDispatch(label: string, staleClaim: boolean): ResumedFixture {
+  const p = pathsFor('resumed-' + label);
+  writeHandoff(p.handoff, p.log, p.deliverable, 'resumed-' + label);
+  const handoffRel = p.handoff.replace(/^\/+/, '');
+  const logRel = p.log.replace(/^\/+/, '');
+  const record = {
+    session_id: 'sess-resumed-' + label,
+    tool_use_id: 'tu-resumed-' + label,
+    skill: SLOT,
+    handoff_path: handoffRel,
+    log_path: logRel,
+    window_key: handoffRel,
+    opened_at: Date.now() - 1000,
+    claimed_at: staleClaim ? 1_500 : Date.now() - 500,
+    completed_at: Date.now() - 100,
+    completion_outcome: 'blocked',
+    failure_evidence: 'log-facts unresolved: skill'
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = { [handoffRel]: record };
+  });
+  return { handoffRel, logRel, windowKey: handoffRel };
+}
+
+test('a resumed slot dispatch completes against its handoff worker, not the released slot record', () => {
+  clearStateArtifacts();
+  const fixture = seedResumedDispatch('completion', true);
+  writeFile(path.join(TEMP_ROOT, fixture.logRel), factsLog(WORKER));
+  invalidateCache();
+  const dispatch = (readState().skill_dispatches as Record<string, import('../infrastructure/hook-state-core').SkillDispatch>)[fixture.windowKey];
+  const handoff = parseHandoffFile(fixture.handoffRel)!.handoff;
+  const result = completeDispatchResult(dispatch, {
+    skillName: SLOT,
+    argsPath: fixture.handoffRel,
+    handoff,
+    recheck: true
+  });
+  expect(result, 'completion returned a result').not.toBe(null);
+  expect(result!.outcome, 'log with skill: ' + WORKER + ' passes log-facts: ' + JSON.stringify(result)).toBe('passed');
+  expect(result!.outcome === 'passed' ? result!.skill : null, 'completion names the worker').toBe(WORKER);
+}, { timeout: 30000 });
+
+test('recheck-completion replays a released slot dispatch to the worker identity', () => {
+  clearStateArtifacts();
+  const fixture = seedResumedDispatch('recheck', true);
+  writeFile(path.join(TEMP_ROOT, fixture.logRel), factsLog(WORKER));
+  writeFile(
+    path.join(STATE_DIR, 'session-lease.json'),
+    JSON.stringify({ session_id: 'sess-resumed-recheck', last_seen: Date.now() }) + '\n'
+  );
+  invalidateCache();
+  const result = spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'recheck-completion.ts'), '--step', SLOT], {
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 20000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+  const output = (result.stdout || '') + (result.stderr || '');
+  expect(output, 'recheck reports verified or completed: ' + output).toMatch(/verified|completed/);
+  expect(output, 'recheck never reports unresolved: ' + output).not.toContain('unresolved');
+  const record = (readState().skill_dispatches as Record<string, { notice_line?: string }>)[fixture.windowKey];
+  expect(record?.notice_line ?? '', 'notice names the worker: ' + JSON.stringify(record)).toContain(WORKER);
+}, { timeout: 60000 });
+
+test('the log-route gate and the completion check name the same skill for one slot log', () => {
+  clearStateArtifacts();
+  const fixture = seedResumedDispatch('route', false);
+  const { openDeclaredOutputWindow } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  openDeclaredOutputWindow(fixture.handoffRel, {
+    handoff_path: fixture.handoffRel,
+    exact_paths: [fixture.logRel],
+    directory_roots: []
+  }, Date.now(), { session_id: 'sess-resumed-route', skill: WORKER, log_path: fixture.logRel });
+  const result = validateLogRoute(path.join(TEMP_ROOT, fixture.logRel), factsLog(WORKER));
+  expect(result.allowed, 'the edit hook accepts the skill the completer names: ' + (result.message ?? '')).toBe(true);
+}, { timeout: 30000 });
 
 test('resolveDispatchByToolUse resolves only the calling session\'s record', () => {
   clearStateArtifacts();
