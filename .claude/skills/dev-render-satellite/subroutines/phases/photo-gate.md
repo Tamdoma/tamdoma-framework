@@ -14,10 +14,10 @@ inputs:
       description: Explicit site list; defaults to affectedSites(ledger, config).
     - key: reply
       type: string
-      description: Operator reply, "done" or "skip". Absent means the ask is outstanding.
+      description: Operator reply, "done", "skip" or "keep". Absent means the ask is outstanding.
     - key: placements
       type: array
-      description: Canned placement array [{site_id, entries[]}] for a done reply (agent-authored or recorded).
+      description: Canned placement array [{site_id, entries[]}] for a done reply (agent-authored or recorded); refused with keep.
     - key: renderer_upgrade_path
       type: path
       description: Optional path to a JSON {to_version, site_ids[]} upgrade pin file; the CLI takes it as `--upgrade <json-path>` exactly like run-sites. Listed sites resolve to to_version and their assignment files migrate in the pre-pass.
@@ -33,14 +33,15 @@ Collect operator-supplied photos for every affected site before the network buil
 
 1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `reply`, `placements`, `renderer_upgrade_path`.
 2. Shell the CLI:
-   `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <network_id> [--sites a,b] [--reply done|skip] [--placements <json-path>] [--upgrade <json-path>]`
+   `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <network_id> [--sites a,b] [--reply done|skip|keep] [--placements <json-path>] [--upgrade <json-path>]`
    - The gate resolves each affected site's renderer (recorded build version, else current; `--upgrade` listed sites resolve to `to_version`) and halts `PHOTO_RENDERER_UNSUPPORTED` naming the site and the required upgrade version when it predates photo support. It never writes a renderer pin.
    - Before any folder or prepare write it runs the shared network variant-assignment pre-pass (same inputs as `run-sites`): unbuilt files migrate to the resolved version, built files keep the record pin unless upgrade-listed, protected pair duplicates halt `VARIANT_ASSIGNMENT_INVALID`, unprotected duplicates release to free pairs, and missing files draw from the spread occupancy. `07-build/variant-assignment.json` therefore already exists for every affected site before the bundle's prepare mode runs.
    - It creates `06-images/pages/<slug>/` for every sitemap slug except `thank_you`, `not_found` and `/404`, writes `<networkRoot>/photo-request.md` listing every folder plus the layouts-look-better-and-more-varied warning, prints the same message, and runs the frozen bundle's prepare mode so `05-design-system/tokens.yaml` and `06-images/preview/<slug>.html` exist beside the pre-pass's `07-build/variant-assignment.json`.
    - Read-only peers (sites outside the affected set) get no folders and no `photos.json`.
-3. Without `--reply` the run ends `awaiting_reply`. Relay the printed message to the operator and wait for the reply inside this same dispatch: the phase auto-advances when the dispatch ends, so a later dispatch cannot carry the reply. When the operator answers `done` or `skip`, continue at step 4 or 5 before ending.
+3. Without `--reply` the run ends `awaiting_reply`. Relay the printed message to the operator and wait for the reply inside this same dispatch: the phase auto-advances when the dispatch ends, so a later dispatch cannot carry the reply. When the operator answers `done`, `skip` or `keep`, continue at step 4, 5 or 6 before ending.
 4. With `--reply skip`, or `--reply done` on empty folders, the gate writes an empty `photos.json` per affected site and exits ok. The build proceeds with no placeholder imagery.
 5. With `--reply done` and dropped files, run the placement lane below, write the resulting placements array to a JSON file, and rerun with `--placements <file>`. The gate validates entries (schema plus entry/target checks) and writes per-site `photos.json` with `_content_hashes`. An unresolved target, missing file or bad entry halts naming site, page and file. A done reply whose placements omit an affected site that already holds a non-empty `photos.json` halts `PHOTO_PLACEMENT_INVALID` naming the site and writes nothing; `skip` is exempt because it intentionally clears.
+6. With `--reply keep` the gate re-reads each site's existing `photos.json` entries, re-validates them through the same checks a done reply applies, and rewrites `_content_hashes` from the current page bodies: the confirmation path after a content-review rerun edited bodies under already-placed photos. A missing or unparseable `photos.json` counts as the empty set and writes the same empty doc as skip, and `--placements` is refused with keep. A deleted photo file halts `PHOTO_ENTRY_INVALID` and a target that no longer resolves halts `PHOTO_TARGET_UNRESOLVED`.
 
 ## Placement agent instructions
 

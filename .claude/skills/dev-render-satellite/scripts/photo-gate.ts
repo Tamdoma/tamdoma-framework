@@ -14,14 +14,17 @@
  * Reply input: "skip" or "done" with empty folders writes an empty photos.json
  * per site; "done" with placements validates the canned entries (ajv schema
  * plus the U1 entry/target validators) and writes per-site photos.json with
- * _content_hashes of each placed page body. The gate never writes a renderer
- * pin or a build record.
+ * _content_hashes of each placed page body; "keep" runs the same validation
+ * and hash recording on the existing photos.json entries (used after a
+ * content-review rerun changed page bodies under placed photos). The gate
+ * never writes a renderer pin or a build record.
  *
  * Usage:
- *   bun photo-gate.ts --network <id> [--sites a,b] [--reply done|skip]
+ *   bun photo-gate.ts --network <id> [--sites a,b] [--reply done|skip|keep]
  *                     [--placements <json-path>] [--upgrade <json-path>]
  *
- * --placements reads a JSON array of {site_id, entries: PhotoEntry[]}.
+ * --placements reads a JSON array of {site_id, entries: PhotoEntry[]}; it is
+ * refused alongside --reply keep because keep reads the existing photos.json.
  * --upgrade reads {to_version, site_ids[]} exactly like run-sites.ts: the
  * listed sites resolve to to_version and their assignments migrate in the
  * shared pre-pass before prepare runs.
@@ -98,7 +101,7 @@ export interface PhotoGatePlacements {
 
 export interface PhotoGateInput {
 	network_id: string;
-	reply?: "done" | "skip";
+	reply?: "done" | "skip" | "keep";
 	placements?: PhotoGatePlacements[];
 	site_ids?: string[];
 	renderer_upgrade?: { to_version: string; site_ids: string[] };
@@ -260,7 +263,7 @@ function requestMessage(plans: SitePlan[]): { text: string; folders: string[] } 
 			...folders.map((folder) => `- ${folder}`),
 			"",
 			"Supplying photos is optional, but layouts look better and more varied with real photos.",
-			'Reply "done" when photos are in place, or "skip" to build without photos.',
+			'Reply "done" when photos are in place, "skip" to build without photos, or "keep" to confirm existing placements after edited page bodies.',
 			"",
 		].join("\n");
 	return { text, folders };
@@ -346,6 +349,31 @@ function buildPhotosDoc(
 		doc._content_hashes[slug] = sha256Hex(bodies.get(slug) ?? "");
 	}
 	return doc;
+}
+
+/** Entries a reply feeds buildPhotosDoc: done takes the canned group, keep
+ * re-reads the site's existing photos.json (missing or unparseable is the
+ * empty set), and every other reply clears. */
+function replyEntries(
+	reply: PhotoGateInput["reply"],
+	plan: SitePlan,
+	group: PhotoGatePlacements | undefined,
+): PhotoEntry[] {
+	if (reply === "done") return group?.entries ?? [];
+	if (reply !== "keep") return [];
+	const photosPath = path.join(plan.siteRoot, "06-images", "photos.json");
+	if (!existsSync(photosPath)) return [];
+	let existing: { entries?: unknown };
+	try {
+		existing = JSON.parse(readFileSync(photosPath, "utf8")) as {
+			entries?: unknown;
+		};
+	} catch {
+		return [];
+	}
+	return Array.isArray(existing.entries)
+		? (existing.entries as PhotoEntry[])
+		: [];
 }
 
 export async function runPhotoGate(
@@ -495,8 +523,14 @@ export async function runPhotoGate(
 	const docs: Array<{ plan: SitePlan; doc: PhotosDoc }> = [];
 	for (const plan of plans) {
 		const group = placements.find((entry) => entry.site_id === plan.siteId);
-		const entries = input.reply === "done" ? (group?.entries ?? []) : [];
-		docs.push({ plan, doc: buildPhotosDoc(plan, entries, validate) });
+		docs.push({
+			plan,
+			doc: buildPhotosDoc(
+				plan,
+				replyEntries(input.reply, plan, group),
+				validate,
+			),
+		});
 	}
 	for (const { plan, doc } of docs) {
 		const photosPath = path.join(plan.siteRoot, "06-images", "photos.json");
@@ -511,14 +545,14 @@ export async function runPhotoGate(
 interface CliArgs {
 	networkId: string;
 	siteIds?: string[];
-	reply?: "done" | "skip";
+	reply?: "done" | "skip" | "keep";
 	placementsPath?: string;
 	upgrade?: { to_version: string; site_ids: string[] };
 }
 
 function usage(): never {
 	console.error(
-		"usage: photo-gate.ts --network <id> [--sites a,b] [--reply done|skip] " +
+		"usage: photo-gate.ts --network <id> [--sites a,b] [--reply done|skip|keep] " +
 			"[--placements placements.json] [--upgrade file.json]",
 	);
 	process.exit(2);
@@ -541,7 +575,7 @@ function parseArgs(argv: string[]): CliArgs {
 				.filter((id) => id.length > 0);
 		else if (arg === "--reply") {
 			const value = next();
-			if (value !== "done" && value !== "skip") usage();
+			if (value !== "done" && value !== "skip" && value !== "keep") usage();
 			out.reply = value;
 		} else if (arg === "--placements") out.placementsPath = next();
 		else if (arg === "--upgrade") {
@@ -557,6 +591,7 @@ function parseArgs(argv: string[]): CliArgs {
 		} else usage();
 	}
 	if (out.networkId.length === 0) usage();
+	if (out.reply === "keep" && out.placementsPath !== undefined) usage();
 	return out;
 }
 

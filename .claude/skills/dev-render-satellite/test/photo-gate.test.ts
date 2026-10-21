@@ -364,18 +364,19 @@ describe("photo gate replies", () => {
 	});
 });
 
-describe("photo gate placements", () => {
-	// Seeded sitemap draws shift with config changes, so the target slug is
-	// picked from site-2's built sitemap instead of a recorded slug.
-	const pickTargetSlug = (): string => {
-		for (const page of sitemapOf("site-2")) {
-			if (page.url_path === "/" || ["thank_you", "not_found"].includes(page.page_kind)) continue;
-			if (listPhotoTargets(siteRoot("site-2"), page.slug).blocks.length > 0) {
-				return page.slug;
-			}
+// Seeded sitemap draws shift with config changes, so the target slug is
+// picked from site-2's built sitemap instead of a recorded slug.
+const pickTargetSlug = (): string => {
+	for (const page of sitemapOf("site-2")) {
+		if (page.url_path === "/" || ["thank_you", "not_found"].includes(page.page_kind)) continue;
+		if (listPhotoTargets(siteRoot("site-2"), page.slug).blocks.length > 0) {
+			return page.slug;
 		}
-		throw new Error("no site-2 page exposes a photo block");
-	};
+	}
+	throw new Error("no site-2 page exposes a photo block");
+};
+
+describe("photo gate placements", () => {
 
 	test("valid canned placements write photos.json entries with _content_hashes after prepare", async () => {
 		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
@@ -886,4 +887,120 @@ describe("network pre-pass through the photo gate", () => {
 			: null;
 		expect(s2After).toBe(s2Before);
 	}, 300_000);
+});
+
+// ---------- rework: keep reply (satellite-gate-rework/rework-entry-phases) ----------
+
+// keep re-validates a site's existing photos.json entries through the same
+// checks a done reply applies and re-records _content_hashes from the current
+// page bodies: the rework path a network takes when a content-review rerun
+// changed bodies under already-placed photos.
+describe("photo gate keep reply", () => {
+	const placementsFor = (slug: string) => [
+		{
+			site_id: "site-2",
+			entries: [
+				{
+					file: "team.webp",
+					page: slug,
+					placement: "hero-image",
+					target: "hero",
+					decorative: false,
+					alt: "The founding crew in front of the first shop.",
+				},
+				{
+					file: "crew.jpg",
+					page: slug,
+					placement: "inline",
+					target: "0:after",
+					decorative: true,
+				},
+			],
+		},
+	];
+
+	// Runs done with canned placements on site-2, then edits that page's body
+	// so the recorded _content_hashes are stale. Returns the placed slug.
+	async function placeThenEditBody(): Promise<{ slug: string; entries: unknown[] }> {
+		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
+		restrictAffected(["site-2"]);
+		const slug = pickTargetSlug();
+		const dropDir = join(imagesDir("site-2"), "pages", slug);
+		mkdirSync(dropDir, { recursive: true });
+		writeFileSync(join(dropDir, "team.webp"), webpVp8Bytes(800, 600));
+		writeFileSync(join(dropDir, "crew.jpg"), jpegBytes(1024, 768));
+		const done = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "done",
+			placements: placementsFor(slug),
+		});
+		expect(done.status).toBe("completed");
+		const doc = photosDoc("site-2");
+		expect(doc._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+		const pagesDir = join(siteRoot("site-2"), "04-content", "pages");
+		for (const file of readdirSync(pagesDir)) {
+			const raw = readFileSync(join(pagesDir, file), "utf8");
+			if (raw.includes(`slug: ${slug}`)) {
+				writeFileSync(join(pagesDir, file), raw + "\nRework appended sentence.\n");
+			}
+		}
+		expect(bodyHash("site-2", slug)).not.toBe(doc._content_hashes[slug]);
+		return { slug, entries: doc.entries };
+	}
+
+	test("keep re-validates existing entries and re-records _content_hashes from edited bodies", async () => {
+		const { slug, entries } = await placeThenEditBody();
+		const keep = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "keep" as "done" | "skip" | "keep",
+		});
+		expect(keep.status).toBe("completed");
+		const doc = photosDoc("site-2");
+		expect(doc.entries).toEqual(entries);
+		expect(doc._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+	});
+
+	test("the build halts PHOTO_PLACEMENT_STALE after the body edit and renders after keep", async () => {
+		const { slug } = await placeThenEditBody();
+		// renderSites wraps the per-site halt into RenderNetworkHalt
+		// (NETWORK_BUILD_FAILED); the stale-placement text rides its message.
+		const failure = await renderSites(NETWORK_ID, ["site-2"], { dev_source: true })
+			.then(() => null, (error: unknown) => error as Error);
+		expect(failure).not.toBeNull();
+		expect((failure as Error).message).toContain("content changed since placement");
+		const keep = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "keep" as "done" | "skip" | "keep",
+		});
+		expect(keep.status).toBe("completed");
+		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+		const summary = await renderSites(NETWORK_ID, ["site-2"], { dev_source: true });
+		expect(summary.sites.length).toBe(1);
+	}, 300_000);
+
+	test("keep halts PHOTO_ENTRY_INVALID when a placed photo file is gone", async () => {
+		const { slug } = await placeThenEditBody();
+		rmSync(join(imagesDir("site-2"), "pages", slug, "team.webp"));
+		const halt = await haltOf(
+			runPhotoGate({
+				network_id: NETWORK_ID,
+				reply: "keep" as "done" | "skip" | "keep",
+			}),
+		);
+		expect(halt.code).toBe("PHOTO_ENTRY_INVALID");
+		expect(halt.message).toContain("team.webp");
+	});
+
+	test("keep on a site with no photos.json writes the same empty doc as skip", async () => {
+		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
+		restrictAffected(["site-2"]);
+		const keep = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "keep" as "done" | "skip" | "keep",
+		});
+		expect(keep.status).toBe("completed");
+		const doc = photosDoc("site-2");
+		expect(doc.entries).toEqual([]);
+		expect(doc._content_hashes).toEqual({});
+	});
 });
