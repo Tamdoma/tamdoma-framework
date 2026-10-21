@@ -9,17 +9,17 @@
       "manifest_sha256": ""
     },
     "site-2": {
-      "dist_tree_hash": "a764ccdb28f71972536f6c7501f49252df68cf6e5860cf6da170880c4359135d",
+      "dist_tree_hash": "e8274dc1bceaa2f37ef894ea152cf5bbdc5d3d5c6a001162b38692d2859695b1",
       "tokens_sha256": "6bbfa31f4c937870b3b853615159eed894e0f12d122d4eed21c58acaa3dd4fce",
       "manifest_sha256": ""
     },
     "site-3": {
-      "dist_tree_hash": "74a2b11089709381c9bad96d27360bb7ae74148ecc30fbb6d48fcb299f4c90e4",
+      "dist_tree_hash": "e0d9ba698738ccb7ee708a446780cf36da5ba0e0a5d01366d26d5e1bffbbcc40",
       "tokens_sha256": "24eff2a60bad1e49a3ed7b09a285dc900a52f759c78e6d7ee32a06e450fb5a3a",
       "manifest_sha256": ""
     },
     "site-4": {
-      "dist_tree_hash": "3f42c3919e4a68e9ad7160988f97af04df55b930ee515c606c804655f3e6d789",
+      "dist_tree_hash": "331b300514057b66822cdd716505be37eab9962dd5173aff66bef7c54c763d92",
       "tokens_sha256": "835bb37016cdf560fa9217c234cac911839184fe252ccbeb52b456ff74315e2f",
       "manifest_sha256": ""
     }
