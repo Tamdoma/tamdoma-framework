@@ -126,7 +126,7 @@ seedWorkspaceState({
   mode: 'blueprint',
   blueprint: 'ecommerce-website',
   phase: 'content-writing-prep',
-  currentPhaseIndex: blueprintPhaseIndex('ecommerce-website', 'content-writing-prep'),
+  currentPhaseIndex: blueprintPhaseIndex('website/ecommerce-website', 'content-writing-prep'),
   selectedExtensionIds: []
 });
 
