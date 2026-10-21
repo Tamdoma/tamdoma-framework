@@ -3150,9 +3150,10 @@ test("sitemap root alias resolves to the other root", async () => {
   }
   for (const fixture of cases) {
     const requests: string[] = [];
-    globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
       const url = String(input);
       requests.push(url);
+      expect(init?.redirect).toBe("manual");
       if (url.endsWith("/sitemap-0.xml")) return new Response(chunkBody, { status: 200 });
       if (url.endsWith("/sitemap-index.xml")) {
         return fixture.direction === "index_to_flat"
@@ -3211,9 +3212,10 @@ test("sitemap root alias rejects non-target redirects", async () => {
   ];
   for (const fixture of cases) {
     const requests: string[] = [];
-    globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
       const url = String(input);
       requests.push(url);
+      expect(init?.redirect).toBe("manual");
       const side = url.endsWith("/sitemap.xml") ? fixture.flat : fixture.index;
       return new Response(side.status === 200 ? flatBody : "", {
         status: side.status,
@@ -3242,8 +3244,9 @@ test("sitemap root alias rejects non-target redirects", async () => {
 test("sitemap chunk redirect halts and two 200 roots stay multiple", async () => {
   const flatBody = "<urlset><url><loc>https://www.example.test/</loc></url></urlset>";
   const indexBody = "<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>";
-  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
     const url = String(input);
+    expect(init?.redirect).toBe("manual");
     if (url.endsWith("/sitemap.xml")) return new Response("", { status: 404 });
     if (url.endsWith("/sitemap-index.xml")) return new Response(indexBody, { status: 200 });
     return new Response("", { status: 301, headers: { location: "/sitemap-1.xml" } });
@@ -3261,8 +3264,9 @@ test("sitemap chunk redirect halts and two 200 roots stay multiple", async () =>
     location: "/sitemap-1.xml",
   });
 
-  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+  globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
     const url = String(input);
+    expect(init?.redirect).toBe("manual");
     if (url.endsWith("/sitemap.xml")) return new Response(flatBody, { status: 200 });
     if (url.endsWith("/sitemap-index.xml")) return new Response(indexBody, { status: 200 });
     return new Response("", { status: 404 });
