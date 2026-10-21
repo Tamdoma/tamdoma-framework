@@ -1,6 +1,6 @@
 ## overview
 
-{{TITLE}} lists local plumbing providers. Methodology note: providers are ordered by google_review_count.
+{{TITLE}} lists local plumbing providers. Methodology note: providers are ordered by number of Google reviews.
 
 ## ranked-list
 

@@ -158,7 +158,7 @@ function pageBody(siteId: string, page: SitemapPage, withBodyCta: boolean, child
   const w1 = bodyWord(page.slug, 1);
   const kindNote =
     page.page_kind === "topn_list" || page.page_kind === "comparison"
-      ? "our methodology here scores entries on google_rating " + w0 + " fit for " + sent + " readers."
+      ? "our methodology here scores entries on Google rating " + w0 + " fit for " + sent + " readers."
       : page.page_kind === "question_detail"
         ? "the " + sent + " crew answers this " + w0 + " question the same way on every call."
         : "this " + w0 + " page keeps " + sent + " guidance short and practical.";

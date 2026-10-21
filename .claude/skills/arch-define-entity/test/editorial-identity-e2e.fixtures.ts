@@ -31,7 +31,7 @@ export const AUTHOR = 'Dana Whitfield';
 // Review-kind pages (topn_list, comparison) must name the ranking criterion in
 // a methodology note; provider_review is exempt. Keep it digit-free: review
 // pages reject unsourced numbers.
-export const METHODOLOGY = 'our methodology weighs google_rating first.';
+export const METHODOLOGY = 'our methodology weighs Google rating first.';
 export const REVIEW_KINDS = new Set(['topn_list', 'provider_review', 'comparison']);
 
 export const AFFECTED = ['site-1', 'site-2', 'site-3'] as const;
