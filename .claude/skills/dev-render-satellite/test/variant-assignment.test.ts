@@ -459,53 +459,57 @@ describe("ensureNetworkAssignments", () => {
 
 	test("chrome pool exhausted by recorded pairs halts VARIANT_SPREAD_EXHAUSTED naming header_nav x footer", async () => {
 		const table = loadVariantModuleTable("1.0.1");
-		// All six chrome pairs recorded and every main pair distinct: two
-		// review holders sharing a pair would halt VARIANT_ASSIGNMENT_INVALID
-		// under the duplicate-release rule before any exhaustion check.
+		// Protected review files on non-target sites hold five chrome pairs
+		// and five distinct mains; an unprotected seed non-target holds the
+		// sixth of each. Distinct mains are required: two protected holders
+		// sharing a pair halt VARIANT_ASSIGNMENT_INVALID before any
+		// exhaustion check.
 		const chromePairs = table.header_nav.flatMap((headerNav) => table.footer.map((footer) => headerNav + "|" + footer));
 		const mainPairs = table.hero.flatMap((hero) => table.columns.map((columns) => hero + "|" + columns));
 		const holderIds = chromePairs.map((_, index) => "c-" + index);
-		const targets = [
-			...chromePairs.map((pair, index) => {
-				const [headerNav, footer] = pair.split("|") as [string, string];
-				const [hero, columns] = (mainPairs[index] as string).split("|") as [string, string];
-				const target = seedTarget(holderIds[index] as string);
-				writeAssignment(target.siteRoot, {
-					_schema_version: "1.0.0",
-					site_id: holderIds[index],
-					renderer_version: "1.0.1",
-					source: "review",
-					slots: { hero, columns, hierarchy: validSlots.hierarchy, header_nav: headerNav, footer },
-				});
-				return target;
-			}),
-		];
-		// m-sites hold recorded main pairs but no chrome slots as non-targets
-		// (tolerantly read), so only the chrome pool can exhaust.
-		const m1Root = siteRoot("m-1");
-		const m2Root = siteRoot("m-2");
-		writeAssignment(m1Root, {
+		const holderRoots = new Map<string, string>();
+		for (const [index, siteId] of holderIds.entries()) {
+			const [headerNav, footer] = (chromePairs[index] as string).split("|") as [string, string];
+			const [hero, columns] = (mainPairs[index] as string).split("|") as [string, string];
+			const root = siteRoot(siteId);
+			holderRoots.set(siteId, root);
+			writeAssignment(root, {
+				_schema_version: "1.0.0",
+				site_id: siteId,
+				renderer_version: "1.0.1",
+				source: index === chromePairs.length - 1 ? "seed" : "review",
+				slots: { hero, columns, hierarchy: validSlots.hierarchy, header_nav: headerNav, footer },
+			});
+		}
+		// a-1 is the drawing target: an unprotected seed whose chrome pair
+		// duplicates protected c-0's, so it releases chrome and finds the
+		// pool full. Its main pair duplicates unprotected c-5's and wins by
+		// site-id order, so a-1 keeps a main and the main dimension has no
+		// uncovered target to draw for; non-targets are never marked
+		// released, so c-5 stays main-covered too.
+		const a1 = seedTarget("a-1");
+		const [nav0, footer0] = (chromePairs[0] as string).split("|") as [string, string];
+		const [hero5, columns5] = (mainPairs[mainPairs.length - 1] as string).split("|") as [string, string];
+		writeAssignment(a1.siteRoot, {
 			_schema_version: "1.0.0",
-			site_id: "m-1",
+			site_id: "a-1",
 			renderer_version: "1.0.1",
 			source: "seed",
-			slots: { hero: "hero-lede", columns: "single" },
+			slots: {
+				hero: hero5,
+				columns: columns5,
+				hierarchy: validSlots.hierarchy,
+				header_nav: nav0,
+				footer: footer0,
+			},
 		});
-		writeAssignment(m2Root, {
-			_schema_version: "1.0.0",
-			site_id: "m-2",
-			renderer_version: "1.0.1",
-			source: "seed",
-			slots: { hero: "hero-lede", columns: "two-col" },
-		});
-		const rootFor = new Map(targets.map((target) => [target.siteId, target.siteRoot]));
-		rootFor.set("m-1", m1Root);
-		rootFor.set("m-2", m2Root);
+		const rootFor = new Map([[a1.siteId, a1.siteRoot]]);
+		for (const siteId of holderIds) rootFor.set(siteId, holderRoots.get(siteId) as string);
 		try {
 			await ensureNetworkAssignments({
 				networkId: "net-u2-g",
-				configSiteIds: [...holderIds, "m-1", "m-2"],
-				targets,
+				configSiteIds: [...holderIds, "a-1"],
+				targets: [a1],
 				siteRootFor: (siteId: string): string => rootFor.get(siteId) ?? join(tmpdir(), "vg-no-such-site"),
 			});
 			expect.unreachable();
