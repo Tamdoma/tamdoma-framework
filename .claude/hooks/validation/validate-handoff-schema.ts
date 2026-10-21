@@ -1186,7 +1186,7 @@ function validateBusinessPaths(h: HandoffObject, errors: string[]): void {
   const produces = getSkillByName(skill)?.produces ?? null;
   businessPaths.forEach((entry: unknown, index: number): void => {
     const label = `outputs.business_paths[${index}] ${String(entry)}`;
-    const classification = typeof entry === 'string' ? classifyDeclaredBusinessPath(entry, produces) : 'invalid';
+    const classification = typeof entry === 'string' ? classifyDeclaredBusinessPath(entry, produces, skill) : 'invalid';
     if (classification === 'invalid') {
       errors.push(`handoff-business-path-invalid: ${label} is not a file inside /.spec/shared/business/ (from-client, root, directory and symlink paths are refused)`);
     } else if (classification === 'undeclared') {

@@ -118,6 +118,8 @@ export interface FindingGate {
 
 export const DEFAULT_FINDING_ID = 'default';
 
+export const BUSINESS_RECORD_LANE_SKILL = 'admin-add-business-records';
+
 export function verificationGateKey(gateId: string, findingId: string): string {
   return `${gateId}::${findingId}`;
 }
@@ -297,6 +299,8 @@ export interface DeclaredOutputWindow {
   exact_paths: string[];
   directory_roots: string[];
   business_paths?: string[];
+  create_only_business_paths?: string[];
+  claimed_business_paths?: string[];
   read_business_paths?: string[];
   opened_at: number;
   expires_at: number;
