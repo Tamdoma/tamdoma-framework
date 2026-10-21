@@ -11,9 +11,11 @@ const sourceDir = __dirname;
 const skillDir = path.resolve(sourceDir, '..', '..');
 const GATE = path.join(skillDir, 'scripts', 'verify-first-paint.js');
 // Trace artifacts for the browser acceptance proof (standing design: tracing
-// on, video off). The dir is per-run under os.tmpdir() and its path is
-// printed so the report can name it; it is not deleted.
+// on, video off). Defaults to a per-run dir under os.tmpdir(); callers keep
+// artifacts by passing FIRST_PAINT_TRACE_DIR, whose value is printed for the
+// report.
 const TRACE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'first-paint-traces-'));
+const EFFECTIVE_TRACE_DIR = process.env.FIRST_PAINT_TRACE_DIR || TRACE_DIR;
 const GATES_JSON = path.join(skillDir, 'verification-gates.json');
 const KIT_DIR = path.join(skillDir, 'kit');
 
@@ -72,7 +74,7 @@ function makeDist(siteDir, caseName, keepRoutes) {
 }
 
 async function runGate(siteDir, distRoot, extraEnv = {}, extraArgs = []) {
-  const env = { FIRST_PAINT_TRACE_DIR: TRACE_DIR, ...process.env, ...extraEnv };
+  const env = { FIRST_PAINT_TRACE_DIR: EFFECTIVE_TRACE_DIR, ...process.env, ...extraEnv };
   delete env.NODE_PATH;
   return run(process.execPath, [GATE, siteDir, '--dist-root', distRoot, ...extraArgs], { env });
 }
@@ -239,7 +241,7 @@ async function main() {
       ok ? '' : JSON.stringify(gate || null).slice(0, 800));
   }
 
-  console.log('first-paint traces: ' + TRACE_DIR);
+  console.log('first-paint traces: ' + EFFECTIVE_TRACE_DIR);
   return failures === 0 ? 0 : 1;
 }
 
