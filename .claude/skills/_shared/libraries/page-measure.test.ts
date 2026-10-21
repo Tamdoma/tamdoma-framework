@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -738,3 +738,174 @@ test("bcOk does not replay a mutating op whose reply was lost post-dispatch", as
     rmSync(root, { recursive: true, force: true });
   }
 }, 30000);
+
+// ---------------------------------------------------------------------------
+// focus-walk-identity: the Tab-walk must compare element identity, not the
+// {tag, id, text} label. All five done-criteria measure real served pages in
+// the managed headless Chromium through one shared launchIsolatedBrowser, the
+// boundary measurePage exercises in production.
+// ---------------------------------------------------------------------------
+
+type FocusEntry = { tag: string; id: string | null; text: string };
+
+const focusEntries = (measured: { focus_order: unknown[] }): FocusEntry[] =>
+  measured.focus_order as FocusEntry[];
+
+describe("focus-order walk on served pages", () => {
+  let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
+  const servers: Awaited<ReturnType<typeof serveStatic>>[] = [];
+  const roots: string[] = [];
+
+  const sharedBrowser = async (): Promise<
+    Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>>
+  > => {
+    if (browser === null) browser = await pageMeasure.launchIsolatedBrowser();
+    return browser;
+  };
+
+  const serveFiles = async (
+    files: Record<string, string>,
+  ): Promise<Awaited<ReturnType<typeof serveStatic>>> => {
+    const root = mkdtempSync(join(tmpdir(), "focus-walk-"));
+    roots.push(root);
+    for (const [name, html] of Object.entries(files)) {
+      writeFileSync(join(root, name), html);
+    }
+    const server = await serveStatic(root, null);
+    servers.push(server);
+    return server;
+  };
+
+  const page = (body: string): string =>
+    "<!doctype html><html><body>" + body + "</body></html>";
+
+  const readMorePage = page(
+    '<a href="/home">Home</a>' +
+      '<a href="/a">Read more</a>' +
+      '<a href="/b">Read more</a>' +
+      '<button>Apply</button>' +
+      '<input type="text" name="q">' +
+      '<a href="/c">Read more</a>',
+  );
+
+  afterAll(async () => {
+    for (const server of servers) await server.close();
+    if (browser !== null) await pageMeasure.closeBrowser(browser);
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
+  });
+
+  // Criterion 1 (reproduces #355): two controls sharing tag, id and text are
+  // different elements; the walk records all six controls once each, then the
+  // body entry, and stops only when focus returns to the first link.
+  test("focus walk records same-label controls once each in Tab order", async () => {
+    const b = await sharedBrowser();
+    const server = await serveFiles({ "index.html": readMorePage });
+    const measured = await pageMeasure.measurePage(b, server.origin + "/", 1440);
+    const entries = focusEntries(measured);
+    expect(entries.slice(0, 6)).toEqual([
+      { tag: "a", id: null, text: "Home" },
+      { tag: "a", id: null, text: "Read more" },
+      { tag: "a", id: null, text: "Read more" },
+      { tag: "button", id: null, text: "Apply" },
+      { tag: "input", id: null, text: "" },
+      { tag: "a", id: null, text: "Read more" },
+    ]);
+    expect(entries).toHaveLength(7);
+    expect(entries[6].tag).toBe("body");
+    for (const entry of entries) {
+      expect(Object.keys(entry).sort()).toEqual(["id", "tag", "text"]);
+    }
+  }, 120000);
+
+  // Criterion 2 (reproduces #355 at host level): consecutive presses inside a
+  // cross-origin iframe or an open shadow root report the host element again;
+  // the walk must continue past the repeats, recording each host once.
+  test("focus walk continues through iframe and shadow hosts", async () => {
+    const b = await sharedBrowser();
+    const inner = await serveFiles({
+      "index.html": page("<button>Inside one</button><button>Inside two</button>"),
+    });
+    const outer = await serveFiles({
+      "index.html": page(
+        '<a href="/before">Before iframe</a>' +
+          '<iframe src="' + inner.origin + '/" width="200" height="100"></iframe>' +
+          '<a href="/after">After iframe</a>' +
+          "<x-host></x-host>" +
+          '<a href="/end">End</a>' +
+          "<script>" +
+          "const h = document.querySelector('x-host').attachShadow({mode:'open'});" +
+          "h.innerHTML='<button>Shadow one</button><button>Shadow two</button>';" +
+          "</script>",
+      ),
+    });
+    const measured = await pageMeasure.measurePage(b, outer.origin + "/", 1440);
+    const entries = focusEntries(measured);
+    const byText = (text: string): number =>
+      entries.findIndex((e) => e.tag === "a" && e.text === text);
+    const iframes = entries.filter((e) => e.tag === "iframe");
+    const hosts = entries.filter((e) => e.tag === "x-host");
+    expect(iframes).toHaveLength(1);
+    expect(hosts).toHaveLength(1);
+    expect(byText("Before iframe")).toBe(0);
+    expect(byText("After iframe")).toBeGreaterThan(entries.indexOf(iframes[0]));
+    expect(byText("End")).toBeGreaterThan(entries.indexOf(hosts[0]));
+  }, 120000);
+
+  // Criterion 3: the 20-Tab-press bound is unchanged.
+  test("focus walk stops at the 20-press bound", async () => {
+    const b = await sharedBrowser();
+    const links = Array.from(
+      { length: 25 },
+      (_, i) => '<a href="/l' + i + '">Link ' + (i + 1) + "</a>",
+    ).join("");
+    const server = await serveFiles({ "index.html": page(links) });
+    const measured = await pageMeasure.measurePage(b, server.origin + "/", 1440);
+    const entries = focusEntries(measured);
+    expect(entries).toHaveLength(20);
+    expect(entries.map((e) => e.text)).toEqual(
+      Array.from({ length: 20 }, (_, i) => "Link " + (i + 1)),
+    );
+  }, 120000);
+
+  // Criterion 4: the walk leaves nothing on the page. afterScreenshot reads
+  // the body before the walk; beforeScriptOff observes after it.
+  test("focus walk leaves no window state and no DOM change", async () => {
+    const b = await sharedBrowser();
+    const server = await serveFiles({ "index.html": readMorePage });
+    const measured = await pageMeasure.measurePage(b, server.origin + "/", 1440, {
+      afterScreenshot: async (browserArg, target) => ({
+        page_before_walk: await pageMeasure.evalOnPage(
+          browserArg,
+          target,
+          "JSON.stringify(document.body.innerHTML)",
+        ),
+      }),
+      beforeScriptOff: async (browserArg, target) => ({
+        page_after_walk: await pageMeasure.evalOnPage(
+          browserArg,
+          target,
+          "JSON.stringify({ key: Symbol.for('tamdoma.pageMeasure.focusWalk') in window, html: document.body.innerHTML })",
+        ),
+      }),
+    });
+    const after = measured.page_after_walk as { key: boolean; html: string };
+    expect(after.key).toBe(false);
+    expect(after.html).toBe(measured.page_before_walk);
+  }, 120000);
+
+  // Criterion 5: focus returning to an element recorded earlier ends the walk
+  // before that press is recorded. Criterion 1's wrap to the first link shows
+  // it; the single-control page repeats it for an element that shares its
+  // label with no other control.
+  test("focus walk stops when focus returns to a visited element", async () => {
+    const b = await sharedBrowser();
+    const server = await serveFiles({
+      "index.html": page('<a href="/only">Only</a>'),
+    });
+    const measured = await pageMeasure.measurePage(b, server.origin + "/", 1440);
+    const entries = focusEntries(measured);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toEqual({ tag: "a", id: null, text: "Only" });
+    expect(entries[1].tag).toBe("body");
+  }, 120000);
+});
