@@ -220,10 +220,10 @@ Components -> Compositions -> Development -> QA
 Deployment Prep ◆ -> Bring-Up -> Analytics -> Go-Live
     |
     v
-SEO Audit Offer ◆ -> optional SEO Fix -> SEO Fix Return ◆
+SEO Audit Offer ◆ -> optional SEO Audit
     |
     v
-URL Indexing ◆ -> Complete
+URL Indexing ◆ -> Complete (then SEO Fix runs as its own walk)
 
 ◆ = Checkpoint: you review or perform the named operator action before moving on
 ```

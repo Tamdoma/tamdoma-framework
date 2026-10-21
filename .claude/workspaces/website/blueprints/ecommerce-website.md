@@ -250,11 +250,6 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
-  - name: seo-fix-call
-    skill: manual
-    checkpoint: true
-    actor: system
-    invokes_blueprint: website/technical-seo-fix
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
@@ -554,8 +549,7 @@ content-writing (no checkpoint)
 | 6-go-live | deployment-go-live | dev-cf-workers-deploy (go_live) | single dispatch | deliverable | No |
 | 6c | seo-audit-offer | manual | user | checkpoint | Yes |
 | 6d | seo-audit-call | manual | system | blueprint call | Yes |
-| 6e | seo-fix-call | manual | system | blueprint call + checkpoint | Yes |
-| 6f | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
+| 6e | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -1204,7 +1198,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
 | 6a | arch-create-analytics-config (apply)  | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
 | 6-go-live | dev-cf-workers-deploy (go_live) | log | Custom-domain cutover evidence |
-| 6f | dev-index-urls | log | indexing acceptance report + execution log |
+| 6e | dev-index-urls | log | indexing acceptance report + execution log |
 
 ## Handoffs
 
@@ -1494,8 +1488,7 @@ Before dispatching `analytics-apply-preflight`, the orchestrator asks the operat
 | `ecommerce-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-ECOM-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `ecommerce-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-034 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-035 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-ECOM-036 | .claude/workflow/orchestrator/verification.md |
-| `ecommerce-fix-indexing-handoff` | seo-fix-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-037 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-seo-audit-indexing-handoff` | seo-audit-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-037 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-038 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-029 | .claude/workflow/orchestrator/verification.md |
@@ -1539,8 +1532,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 4. **After Phase 4e-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
 6. **After Phase 6c (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-7. **After Phase 6e (SEO Fix Return):** Review applied/deferred fixes and consumer record
-8. **After Phase 6f (URL Indexing):** Confirm canonical URLs were accepted for indexing, or waive at the checkpoint
+7. **After Phase 6e (URL Indexing):** Confirm canonical URLs were accepted for indexing, or waive at the checkpoint; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 

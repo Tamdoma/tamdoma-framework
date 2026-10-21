@@ -252,11 +252,6 @@ phases:
     checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
-  - name: seo-fix-call
-    skill: manual
-    checkpoint: true
-    actor: system
-    invokes_blueprint: website/technical-seo-fix
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
@@ -557,7 +552,6 @@ content-writing (no checkpoint)
 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
 | `seo-audit-offer` | manual | user | Yes |
 | `seo-audit-call` | manual | system | Yes |
-| `seo-fix-call` | manual | system | Yes |
 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering-research`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering-research` and `information-architecture`, making phase 1r→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
@@ -1533,13 +1527,13 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 **Context to pass:**
 - `canonical_domain` resolved from the production domain confirmed during `deployment-go-live`
 - `sitemap_url` when the deployed site uses a non-default sitemap location
-- Accept path evidence from `seo-fix-call` when the Technical SEO Audit excursion runs and fixes are applied or deferred
+- Accept path evidence from `seo-audit-call` when the Technical SEO Audit excursion runs
 - Decline path evidence from `seo-audit-offer` when the operator skips the audit; this path still carries `canonical_domain` directly to `url-indexing`
 
 **Validation criteria:**
 - The production canonical host is known before indexing
 - `canonical_domain` is present for `phases/index-from-sitemap`
-- Both terminal handoff paths reach `url-indexing`: `seo-fix-call` through `PCC-NBW-037` and `seo-audit-offer` through `PCC-NBW-038`
+- Both terminal handoff paths reach `url-indexing`: `seo-audit-call` through `PCC-NBW-037` and `seo-audit-offer` through `PCC-NBW-038`
 
 **Failure action:** block
 
@@ -1587,8 +1581,7 @@ Before dispatch, the orchestrator asks the operator "Apply analytics changes to 
 | `national-brand-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-NBW-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `national-brand-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-034 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-035 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-NBW-036 | .claude/workflow/orchestrator/verification.md |
-| `national-brand-seo-fix-indexing-handoff` | seo-fix-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-037 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-seo-audit-indexing-handoff` | seo-audit-call | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-037 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-seo-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-038 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-028 | .claude/workflow/orchestrator/verification.md |
 | `national-brand-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-NBW-029 | .claude/workflow/orchestrator/verification.md |
@@ -1632,8 +1625,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
 6. **After `seo-audit-offer` (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-7. **After `seo-fix-call` (SEO Fix Return):** Review applied/deferred fixes and consumer record
-8. **After `url-indexing` (URL Indexing):** Review URL indexing submission result
+7. **After `url-indexing` (URL Indexing):** Review URL indexing submission result; when the Technical SEO Audit ran, start `website/technical-seo-fix` next as its own walk, and after its fixes are live resubmit changed URLs through `dev-index-urls` Direct Mode
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
