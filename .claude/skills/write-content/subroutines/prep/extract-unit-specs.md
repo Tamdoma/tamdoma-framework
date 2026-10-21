@@ -41,9 +41,6 @@ inputs:
     - key: rewrite_unit_ids
       type: array
       description: "Unit ids to re-spec in rewrite mode; every other spec, the link map and the batch candidate stay untouched"
-outputs_written:
-  - path: "[spec_output_path]/_batch-assignments.candidate.yaml"
-    description: "Staged batch candidate, published as _batch-assignments.yaml by prep/init-manifest after fit"
 outputs:
   - key: unit_spec_files
     type: path

@@ -24,6 +24,7 @@ let restoreSpecRoot: (() => void) | undefined;
 
 const FILE_SKILL = 'design-create-design-system';
 const DIR_SKILL = 'design-bootstrap-image-slots';
+const PREP_SKILL = 'write-content';
 
 function writeTempFile(relativePath: string, content: string): string {
   const fullPath = path.join(TEMP_ROOT, relativePath);
@@ -52,8 +53,12 @@ function writeFactsLog(
   return repoStylePath(fullPath);
 }
 
-function routeHandoff(skill: string, route: string, inputs: Record<string, string>, logPath: string): Record<string, unknown> {
+function routeHandoff(skill: string, route: string, inputs: Record<string, unknown>, logPath: string): Record<string, unknown> {
   return { skill, mode: 'direct', route, inputs, outputs: { log_path: logPath } };
+}
+
+function prepHandoff(logPath: string, specDir: string, inputs: Record<string, unknown>): Record<string, unknown> {
+  return routeHandoff(PREP_SKILL, 'prep', { spec_output_path: specDir, spec_path: specDir, ...inputs }, logPath);
 }
 
 console.log('Deliverable Verification Lifecycle Tests');
@@ -300,6 +305,48 @@ test('resolveRepoRelativePath routes .spec through test spec root', () => {
   for (const input of baseInputs) {
     expect(resolveRepoRelativePath(input)).toBe(resolveInRepo(input.replace(/^[/\\]+/, '')));
   }
+});
+
+test('prep rewrite handoff passes over the published batch assignments without a candidate', () => {
+  const specRoot = path.join(TEMP_ROOT, 'spec-root');
+  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  const specDir = '.spec/writing/context/prep-obligation-rewrite/unit-specs';
+  writeTempFile(`spec-root/${specDir.slice('.spec/'.length)}/_batch-assignments.yaml`, 'batches: []\n');
+  const logPath = writeFactsLog('prep-rewrite', { skill: PREP_SKILL });
+
+  const result = runDeliverableVerification(
+    logPath,
+    prepHandoff(logPath, specDir, { rewrite_unit_ids: ['services-drain-cleaning'] }),
+    PREP_SKILL
+  );
+
+  expect(result.failed.map((item) => item.path)).not.toContainEqual(expect.stringContaining('_batch-assignments.candidate.yaml'));
+  expect(result.passed).toBe(true);
+});
+
+test('prep full handoff passes over the published batch assignments without a candidate', () => {
+  const specRoot = path.join(TEMP_ROOT, 'spec-root');
+  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  const specDir = '.spec/writing/context/prep-obligation-full/unit-specs';
+  writeTempFile(`spec-root/${specDir.slice('.spec/'.length)}/_batch-assignments.yaml`, 'batches: []\n');
+  const logPath = writeFactsLog('prep-full', { skill: PREP_SKILL });
+
+  const result = runDeliverableVerification(logPath, prepHandoff(logPath, specDir, {}), PREP_SKILL);
+
+  expect(result.passed).toBe(true);
+});
+
+test('a staged candidate alone does not satisfy the published assignments obligation', () => {
+  const specRoot = path.join(TEMP_ROOT, 'spec-root');
+  restoreSpecRoot ??= setTestSpecRoot(specRoot);
+  const specDir = '.spec/writing/context/prep-obligation-candidate/unit-specs';
+  writeTempFile(`spec-root/${specDir.slice('.spec/'.length)}/_batch-assignments.candidate.yaml`, 'batches: []\n');
+  const logPath = writeFactsLog('prep-candidate-only', { skill: PREP_SKILL });
+
+  const result = runDeliverableVerification(logPath, prepHandoff(logPath, specDir, {}), PREP_SKILL);
+
+  expect(result.passed).toBe(false);
+  expect(result.failed.map((item) => item.path)).toContain(`${specDir}/_batch-assignments.yaml`);
 });
 
 test('evaluateVerificationDisposition blocks shared outputs when handoff path is missing', () => {
