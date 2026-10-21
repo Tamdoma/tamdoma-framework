@@ -22,7 +22,7 @@ const ctxA: PageContext = {
   contactUrlPath: '/contact',
   chromePlan: { headerBehaviour: 'pinned', mobileMenu: 'drawer' },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
-  assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg', favicon: '/favicon.png' },
+  assets: { stylesheet: '/assets/site.x.css', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg', favicon: '/favicon.png' },
   rendererVersion: '1.0.1'
 };
 
@@ -135,6 +135,31 @@ describe('chrome copy', () => {
     const ctx = { ...ctxA, chrome: { ...ctxA.chrome, menuLabel: 'OpenThePanel' } };
     const { page } = renderPage(ctx, sourceFor({}), new Map());
     expect(page.html).toContain('<summary class="text-role-link">OpenThePanel</summary>');
+  });
+});
+
+describe('header brand', () => {
+  const ctxFor = (headerBehaviour: PageContext['chromePlan']['headerBehaviour']): PageContext => ({
+    ...ctxA,
+    chromePlan: { headerBehaviour, mobileMenu: 'drawer' }
+  });
+
+  test('the header shows the recorded favicon mark plus the business name once, no logo image', () => {
+    for (const headerBehaviour of ['static', 'pinned'] as const) {
+      const html = renderPage(ctxFor(headerBehaviour), sourceFor({}), new Map()).page.html;
+      expect(html).toContain(
+        '<a class="text-role-heading" href="/"><img class="site-mark" src="/favicon.png" alt="">Alpha Plumbing</a>'
+      );
+      expect(html).not.toContain('site-logo');
+    }
+  });
+
+  test('pinned-bar carries the same mark brand line in the topbar', () => {
+    const html = renderPage(ctxFor('pinned-bar'), sourceFor({}), new Map()).page.html;
+    expect(html).toContain(
+      '<a class="text-role-heading" href="/"><img class="site-mark" src="/favicon.png" alt="">Alpha Plumbing</a>'
+    );
+    expect(html).not.toContain('site-logo');
   });
 });
 

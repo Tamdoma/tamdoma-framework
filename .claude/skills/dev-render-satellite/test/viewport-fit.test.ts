@@ -31,9 +31,9 @@ const STYLESHEET = tokensToStylesheet(
 const PHOTO_1600 =
   'data:image/svg+xml,' +
   encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'></svg>");
-const LOGO_120 =
+const MARK_96 =
   'data:image/svg+xml,' +
-  encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='120' height='32'></svg>");
+  encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'></svg>");
 
 const LONG_TITLE =
   'Comprehensive Residential Plumbing, Heating and Emergency Leak Repair Services Across the Greater Metro Area';
@@ -86,7 +86,7 @@ function fixtureCtx(overrides: Partial<PageContext['assignment']>, photos?: Plac
       footer: 'single-line',
       ...overrides
     },
-    assets: { stylesheet: '/assets/site.css', logo: LOGO_120, background: '/assets/bg.svg', ogCard: '/assets/og.svg', favicon: null },
+    assets: { stylesheet: '/assets/site.css', background: '/assets/bg.svg', ogCard: '/assets/og.svg', favicon: MARK_96 },
     rendererVersion: '1.8.4',
     ...(photos === undefined ? {} : { photos })
   };
@@ -309,34 +309,33 @@ describe('criterion 3: wide markdown tables scroll inside a wrapper', () => {
   }, TEST_TIMEOUT_MS);
 });
 
-describe('criterion 4: logo height unchanged and no overflow backstop', () => {
+describe('criterion 4: mark height unchanged and no overflow backstop', () => {
   const HEADERS = ['brand-left', 'brand-center', 'nav-minimal'] as const;
-  // Loaded-logo heights measured on the base (152ea7a23) stylesheet in headless
-  // Chromium with this file's own render pattern: 2rem except nav-minimal's
-  // 1.25rem, identical at 360x800 and 1440x900 for every variant.
-  const BASE_LOGO_HEIGHT_PX: Record<(typeof HEADERS)[number], number> = {
+  // Loaded-mark heights at the recorded favicon's rendered size: 2rem except
+  // nav-minimal's 1.25rem, identical at 360x800 and 1440x900 for every variant.
+  const BASE_MARK_HEIGHT_PX: Record<(typeof HEADERS)[number], number> = {
     'brand-left': 32,
     'brand-center': 32,
     'nav-minimal': 20
   };
 
-  test('site-logo renders its base height at 360x800 and 1440x900 per header variant', async () => {
+  test('site-mark renders its base height at 360x800 and 1440x900 per header variant', async () => {
     for (const header of HEADERS) {
-      const variantHtml = htmlFor(fixtureCtx({ header_nav: header }), source('/fit-logo', 'Logo page', FILLER_PARAGRAPH + '\n'));
+      const variantHtml = htmlFor(fixtureCtx({ header_nav: header }), source('/fit-mark', 'Mark page', FILLER_PARAGRAPH + '\n'));
       const heights: number[] = [];
       for (const viewport of [{ width: 360, height: 800 }, { width: 1440, height: 900 }]) {
         await withPage(viewport.width, viewport.height, variantHtml, async (page) => {
           const m = await page.evaluate(() => {
-            const img = document.querySelector('img.site-logo') as HTMLImageElement;
+            const img = document.querySelector('img.site-mark') as HTMLImageElement;
             return { height: img.getBoundingClientRect().height, natural: img.naturalWidth };
           });
-          expect(m.natural, header + ' logo must decode a real image').toBe(120);
+          expect(m.natural, header + ' mark must decode a real image').toBe(96);
           heights.push(m.height);
         });
       }
-      const baseHeight = BASE_LOGO_HEIGHT_PX[header];
-      expect(heights[0], header + ' logo height ' + heights[0] + 'px at 360 must equal base ' + baseHeight + 'px and viewport ' + heights[1] + 'px').toBe(heights[1]);
-      expect(heights[0], header + ' logo height ' + heights[0] + 'px must equal the base ' + baseHeight + 'px').toBe(baseHeight);
+      const baseHeight = BASE_MARK_HEIGHT_PX[header];
+      expect(heights[0], header + ' mark height ' + heights[0] + 'px at 360 must equal base ' + baseHeight + 'px and viewport ' + heights[1] + 'px').toBe(heights[1]);
+      expect(heights[0], header + ' mark height ' + heights[0] + 'px must equal the base ' + baseHeight + 'px').toBe(baseHeight);
     }
   }, TEST_TIMEOUT_MS);
 

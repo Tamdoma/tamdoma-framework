@@ -328,12 +328,20 @@ function expectPrepared(id: string): void {
 		join(siteRoot(id), "07-build", "variant-assignment.json"),
 	);
 	expect(assignment.renderer_version).toBe(RENDERER_VERSION);
+	// header-mark: a fresh prepare produces the site's first favicon record
+	// through the existing allocator, writes the PNG beside the preview
+	// pages, and they reference it relatively.
+	const faviconRecord = readJson<{ png_sha256: string }>(
+		join(siteRoot(id), "07-build", "favicon-assignment.json"),
+	);
+	const previewPng = readFileSync(join(imagesDir(id), "favicon.png"));
+	expect(sha256(previewPng)).toBe(faviconRecord.png_sha256);
 	const previewDir = join(imagesDir(id), "preview");
 	for (const page of sitemapOf(id)) {
 		const html = readFileSync(join(previewDir, `${page.slug}.html`), "utf8");
 		expect(html).toContain("<!doctype html>");
-		// Photo-gate preview pages carry no favicon link (favicon-render criterion 1).
-		expect(html).not.toContain('rel="icon"');
+		expect(html).toContain('rel="icon"');
+		expect(html).toContain('src="../favicon.png"');
 	}
 }
 
