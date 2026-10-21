@@ -17534,6 +17534,8 @@ function bodyWithPhotos(bodyMarkdown, photos, urlPath, wrapBlock = (html) => htm
   }
   const figure = (photo) => '<figure class="photo-inline">' + photoImg(photo, "") + "</figure>";
   const out = [];
+  let run = [];
+  let runSectionId = null;
   let openSectionId = null;
   const closeSection = () => {
     if (openSectionId !== null) {
@@ -17544,6 +17546,11 @@ function bodyWithPhotos(bodyMarkdown, photos, urlPath, wrapBlock = (html) => htm
   for (const block of blocks) {
     const sectionId = block.sectionId;
     const sectionPhoto = sectionId === null ? undefined : sectionPhotos.get(sectionId);
+    if (run.length > 0 && sectionId !== runSectionId) {
+      out.push(wrapBlock(run.join(""), runSectionId));
+      run = [];
+    }
+    runSectionId = sectionId;
     if (sectionId === null || sectionPhoto === undefined) {
       closeSection();
     } else {
@@ -17553,18 +17560,18 @@ function bodyWithPhotos(bodyMarkdown, photos, urlPath, wrapBlock = (html) => htm
         openSectionId = sectionId;
       }
     }
-    const inner = [];
     for (const inline of inlinePhotos) {
       if (inline.index === block.index && inline.position === "before")
-        inner.push(figure(inline.photo));
+        run.push(figure(inline.photo));
     }
-    inner.push(block.html);
+    run.push(block.html);
     for (const inline of inlinePhotos) {
       if (inline.index === block.index && inline.position === "after")
-        inner.push(figure(inline.photo));
+        run.push(figure(inline.photo));
     }
-    out.push(wrapBlock(inner.join(""), sectionId));
   }
+  if (run.length > 0)
+    out.push(wrapBlock(run.join(""), runSectionId));
   closeSection();
   return out.join("");
 }

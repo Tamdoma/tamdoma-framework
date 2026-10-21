@@ -347,6 +347,8 @@ function bodyWithPhotos(
   bodyMarkdown: string,
   photos: PlacedPhoto[],
   urlPath: string,
+  // Called once per contiguous run of blocks sharing one sectionId; cards
+  // groups each run so a section's heading and list stay in one card.
   wrapBlock: (html: string, sectionId: string | null) => string = (html) => html
 ): string {
   const blocks = parseBodyBlocks(bodyMarkdown);
@@ -367,6 +369,8 @@ function bodyWithPhotos(
   const figure = (photo: PlacedPhoto): string =>
     '<figure class="photo-inline">' + photoImg(photo, '') + '</figure>';
   const out: string[] = [];
+  let run: string[] = [];
+  let runSectionId: string | null = null;
   let openSectionId: string | null = null;
   const closeSection = (): void => {
     if (openSectionId !== null) {
@@ -377,6 +381,11 @@ function bodyWithPhotos(
   for (const block of blocks) {
     const sectionId = block.sectionId;
     const sectionPhoto = sectionId === null ? undefined : sectionPhotos.get(sectionId);
+    if (run.length > 0 && sectionId !== runSectionId) {
+      out.push(wrapBlock(run.join(''), runSectionId));
+      run = [];
+    }
+    runSectionId = sectionId;
     if (sectionId === null || sectionPhoto === undefined) {
       closeSection();
     } else {
@@ -392,25 +401,24 @@ function bodyWithPhotos(
         openSectionId = sectionId;
       }
     }
-    const inner: string[] = [];
     for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'before') inner.push(figure(inline.photo));
+      if (inline.index === block.index && inline.position === 'before') run.push(figure(inline.photo));
     }
-    inner.push(block.html);
+    run.push(block.html);
     for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'after') inner.push(figure(inline.photo));
+      if (inline.index === block.index && inline.position === 'after') run.push(figure(inline.photo));
     }
-    out.push(wrapBlock(inner.join(''), sectionId));
   }
+  if (run.length > 0) out.push(wrapBlock(run.join(''), runSectionId));
   closeSection();
   return out.join('');
 }
 
 /**
- * The 'cards' columns module: every top-level block becomes a card so the
- * body reads as a stack of bounded panels instead of one column. Reuses the
- * same block split as bodyWithPhotos, then adds inline figures inside their
- * block's card.
+ * The 'cards' columns module: every contiguous run of blocks under one h2-led
+ * section becomes one card so the body reads as a stack of bounded panels
+ * instead of one column. Reuses the same block split as bodyWithPhotos, then
+ * adds inline figures inside their block's card.
  */
 function bodyAsCards(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
   return bodyWithPhotos(bodyMarkdown, photos, urlPath, (html, sectionId) => {

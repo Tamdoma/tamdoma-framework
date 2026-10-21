@@ -255,6 +255,22 @@ describe('contact page without a form', () => {
   });
 });
 
+describe('cards columns module', () => {
+  const cardsCtx = { ...ctxA, assignment: { ...ctxA.assignment, columns: 'cards' } };
+
+  // The audit's firstRankedListItem walks h2 -> nextElementSibling to the first
+  // <ol>: the ranked-list heading and its list must sit inside one card.
+  test('each h2-led section renders one card holding its whole block run', () => {
+    const body = 'Intro.\n\n## Ranked list\n\n1. One\n2. Two\n\n## Second\n\nTail.\n';
+    const { page } = renderPage(cardsCtx, sourceFor({ bodyMarkdown: body }), new Map());
+    const cards = page.html.split('<section class="body-card bg-surface-card"').slice(1);
+    expect(cards.length).toBe(3);
+    const rankedCard = cards.find((card) => card.includes('id="ranked-list"'));
+    expect(rankedCard).toBeDefined();
+    expect(rankedCard).toContain('<ol>');
+  });
+});
+
 describe('two-col stacking', () => {
   // theme_mode 'both' for this persona id, so the stylesheet carries light and dark token blocks.
   const tokens = parseTokensYaml(
