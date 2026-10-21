@@ -151,7 +151,7 @@ function reconcileOneInline(
     const meta: EvidenceMeta = {
       session_id: taken.session_id,
       skill: taken.skill,
-      worker: isSlotSkillName(taken.skill) ? resolveDispatchIdentity(taken.session_id, taken.skill) : null,
+      worker: isSlotSkillName(taken.skill) ? resolveDispatchIdentity(taken.skill, taken.ctx.argsPath) : null,
       handoff_path: taken.ctx.argsPath !== '' ? taken.ctx.argsPath : null,
       tool_use_id: taken.start_tool_use_id,
       agent_id: null,
@@ -413,13 +413,26 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   let claimedSlot = false;
   let windowKey: string | null = null;
   try {
+    // A slot dispatch with no session is refused outright: identity resolves
+    // from the handoff now, so the schema mismatch that used to catch this
+    // shape is gone, and admitting it would bypass the claim and the session
+    // cap. Real dispatches always carry session_id.
+    if (isSlotSkillName(skillName) && sessionId === null) {
+      return {
+        decision: 'block',
+        message: `[tamdoma][BLOCK][slot-unattributable] Skill dispatch blocked: slot dispatch ${skillName} carries no session_id`,
+        rule: 'slot-unattributable',
+        code: 'slot-unattributable',
+        file: invocation.handoffPath,
+        diagnostic: `pretool-skill.ts runAdmission slot-unattributable: slot dispatch ${skillName} carries no session_id`
+      };
+    }
     const rawToolUseId = raw.tool_use_id;
     const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
     if (isSlotSkillName(skillName) && invocation.handoff && invocation.handoffPath && sessionId !== null) {
       claimSlotDispatch({
         session_id: sessionId,
         slot: skillName,
-        worker: invocation.handoff.skill ?? '',
         handoff_path: invocation.handoffPath,
         tool_use_id: toolUseId
       });

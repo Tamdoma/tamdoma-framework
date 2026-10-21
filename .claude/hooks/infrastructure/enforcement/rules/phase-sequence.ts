@@ -71,7 +71,7 @@ const rule = {
     if (!isTamdomaSkill(invocation)) {
       return result;
     }
-    const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(ctx.sessionId, invocation.skillName) : invocation.skillName;
+    const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(invocation.skillName, invocation.handoff ?? invocation.handoffPath) : invocation.skillName;
     const resolvedInvocation = resolvedSkillName === invocation.skillName ? invocation : { ...invocation, skillName: resolvedSkillName };
     const declarationError = skillPhaseDeclarationError(resolvedInvocation);
     if (declarationError) {

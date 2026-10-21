@@ -300,7 +300,7 @@ test('spawn second dispatch same slot session blocked naming slot', () => {
   expect(combined.includes(SLOT), 'block names slot: ' + combined).toBe(true);
 }, { timeout: 60000 });
 
-test('spawn slot without session blocked on skill mismatch', () => {
+test('spawn slot without session refused as unattributable', () => {
   clearStateArtifacts();
   const p = pathsFor('unmapped');
   writeHandoff(p.handoff, p.log, p.deliverable, 'slot-unmapped');
@@ -308,7 +308,7 @@ test('spawn slot without session blocked on skill mismatch', () => {
   const pre = runPretool(SLOT, p.handoff);
   expect(pre.status, 'unmapped blocked').toBe(2);
   const combined = (pre.stderr || '') + (pre.stdout || '');
-  expect(combined.includes('Handoff skill mismatch'), 'mismatch error: ' + combined).toBe(true);
+  expect(combined.includes('slot-unattributable'), 'unattributable refusal: ' + combined).toBe(true);
 }, { timeout: 60000 });
 
 test('mixed-group claims admit to the session cap and refuse the next with no record', () => {
@@ -601,11 +601,14 @@ interface ResumedFixture {
 
 // A claimed slot dispatch whose slot record is gone: the resume shape from
 // #314 — release or TTL prune ran before the worker's completion arrived.
+// The declared deliverable_dir holds one file so deliverable verification
+// passes; identity is the only moved surface under test.
 function seedResumedDispatch(label: string, staleClaim: boolean): ResumedFixture {
   const p = pathsFor('resumed-' + label);
   writeHandoff(p.handoff, p.log, p.deliverable, 'resumed-' + label);
   const handoffRel = p.handoff.replace(/^\/+/, '');
   const logRel = p.log.replace(/^\/+/, '');
+  writeFile(path.join(TEMP_ROOT, p.deliverable.replace(/^\/+/, ''), 'unit-u1.md'), '# unit\n');
   const record = {
     session_id: 'sess-resumed-' + label,
     tool_use_id: 'tu-resumed-' + label,

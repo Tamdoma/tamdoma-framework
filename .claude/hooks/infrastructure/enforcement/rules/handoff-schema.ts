@@ -47,7 +47,7 @@ const rule = {
       handoffPath: invocation.handoffPath ?? undefined,
       deliverySkill: invocation.skillName ?? undefined
     });
-    const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(ctx.sessionId, invocation.skillName) : invocation.skillName;
+    const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(invocation.skillName, invocation.handoff ?? invocation.handoffPath) : invocation.skillName;
 
     // Only validate tamdoma skills
     if (!isTamdomaSkill(invocation)) {

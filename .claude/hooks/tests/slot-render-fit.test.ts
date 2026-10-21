@@ -87,9 +87,9 @@ test('claimed slot refuses a render over ten pages even when worker context fits
     expect(renderCut.bodies.length).toBeGreaterThan(PAGE_COUNT);
     expect(contextCut.bodies.length).toBeLessThanOrEqual(PAGE_COUNT);
     console.log('slot render crossed the page limit at item', n);
-    claimSlotDispatch({ session_id: session, slot, worker, handoff_path: handoffPath });
+    claimSlotDispatch({ session_id: session, slot, handoff_path: handoffPath });
     try {
-      expect(resolveDispatchIdentity(session, slot)).toBe(worker);
+      expect(resolveDispatchIdentity(slot, handoff as unknown as import('../types').ParsedHandoff)).toBe(worker);
       const invocation = normalizeInvocation('Skill', { skill: slot, args: '/.spec/handoff.json' });
       const result = rule.run(invocation, { phase: 'pre', sessionId: session });
       expect(result.blocks.some((block) => block.message.includes('reason=context-over-limit'))).toBe(true);

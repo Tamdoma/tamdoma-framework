@@ -368,7 +368,6 @@ async function seedEffortDispatch(label: string, worker: string = EFFORT_WORKER)
   claimSlotDispatch({
     session_id: sessionId,
     slot: EFFORT_SLOT,
-    worker,
     handoff_path: handoff,
     tool_use_id: toolUseId
   });
