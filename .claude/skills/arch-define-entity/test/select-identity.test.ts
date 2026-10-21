@@ -70,9 +70,9 @@ const validPersona: Persona = {
   },
   editorial_identity: {
     identity_id: 'ed-03',
-    site_reason: 'This site exists to compare options on total cost and lifespan instead of sticker price.',
-    topic_focus: 'Side-by-side comparisons of materials, service plans, and warranty terms.',
-    research_method: 'Reads warranty fine print, spec sheets, and consumer complaint databases, then tallies trade-offs.',
+    site_reason: 'This site exists to compare options on total cost and staying power instead of headline price.',
+    topic_focus: 'Side-by-side comparisons of options, fee structures, and what each choice commits you to over time.',
+    research_method: 'Reads published fee schedules, agreement terms, and consumer complaint records, then tallies the trade-offs.',
     voice: 'A skeptical comparer that names trade-offs plainly.'
   }
 };
@@ -157,6 +157,24 @@ describe('editorial identity pool', () => {
     expect(fitError.message).toContain('20');
     expect(fitError.message).toContain('25');
     expect(() => assertIdentityPoolFits(20, 20)).not.toThrow();
+  });
+
+  // identity-topic-rewrite criterion 2: pinned draws must survive a pure text
+  // rewrite of the pool records. Expected ids were computed on the base-commit
+  // pool (identity-seed/[] -> ed-16, identity-seed + ed-01..03 -> ed-14,
+  // baseHandoff + medical spa/medspa-seed -> ed-13).
+  test('selection_ids_pinned_across_rewrite', () => {
+    const records = loadPool().records;
+    expect(records).toHaveLength(20);
+    expect(records.map((record) => record.identity_id)).toEqual(
+      Array.from({ length: 20 }, (_unused, index) => 'ed-' + String(index + 1).padStart(2, '0'))
+    );
+    expect(selectEditorialIdentity(records, [], 'identity-seed').identity_id).toBe('ed-16');
+    expect(selectEditorialIdentity(records, ['ed-01', 'ed-02', 'ed-03'], 'identity-seed').identity_id).toBe('ed-14');
+    const medSpa = baseHandoff('identity-medspa', { niche: 'medical spa', seed: 'medspa-seed' });
+    generatePersona(medSpa);
+    const medSpaPersona = JSON.parse(readFileSync(medSpa.outputs.persona_path, 'utf8')) as Persona;
+    expect(medSpaPersona.editorial_identity.identity_id).toBe('ed-13');
   });
 
   test('generate_persona_writes_identity_and_rejects_bad_blacklist_uc4', () => {
