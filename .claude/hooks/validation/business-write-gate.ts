@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { formatInvalidSelection, getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { PhaseActorResult, PhaseActorResolution } from '../infrastructure/phase-actor';
-import { matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
+import { BUSINESS_RECORD_LANE_SKILL, claimCreateOnlyBusinessOutput, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
 import { businessDir, normalizeRepoRelative, repoRoot, rootSpecDir } from '../infrastructure/paths';
 import type { ProducesEntry } from '../types/contracts';
 export type BusinessRealPathStatus = 'outside-root' | 'inside-root' | 'inside-from-client' | 'rejected';
@@ -230,11 +230,14 @@ export function resolveBusinessRealPath(filePath: string): BusinessRealPathResul
   }
   return { status: 'inside-root', normalized: normalized, absolutePath: abs, realPath: real, reason: null };
 }
-export function classifyDeclaredBusinessPath(rawPath: string, produces: ProducesEntry[] | null): DeclaredBusinessPathClass {
+export function classifyDeclaredBusinessPath(rawPath: string, produces: ProducesEntry[] | null, skillName?: string): DeclaredBusinessPathClass {
   const pr: BusinessRealPathResult = resolveBusinessRealPath(rawPath);
   const businessRoot: string = path.posix.normalize(normalizeRepoRelative(businessDir()));
   if (rawPath.endsWith('/') || pr.status !== 'inside-root' || pr.normalized === businessRoot) {
     return 'invalid';
+  }
+  if (skillName === BUSINESS_RECORD_LANE_SKILL) {
+    return 'declared';
   }
   const declared: boolean = (produces ?? []).some(function (entry: ProducesEntry): boolean {
     return entry.output_path_pattern !== undefined && path.posix.normalize(normalizeRepoRelative(entry.output_path_pattern)) === pr.normalized;
@@ -296,6 +299,24 @@ function isVideoIntakeOutputPath(normalized: string): boolean {
 function isVideoIntakeWriteContext(): boolean {
   return matchDeclaredBusinessOutput(VIDEO_INTAKE_MAP_PATH) || matchDeclaredBusinessOutput(VIDEO_INTAKE_TREE_ROOT) || matchDeclaredBusinessOutput(VIDEO_INTAKE_USES_PATH);
 }
+// The business record lane admits a declared path once: a Write to a missing
+// file is allowed and the create is claimed on the window, so a repeat Write
+// or any Edit denies as a non-create.
+function decideRecordLaneWrite(input: DecideBusinessWriteInput, pr: BusinessRealPathResult, phase: BusinessPhasePermission): DecideBusinessWriteResult {
+  const exists: boolean = pr.absolutePath !== null && fs.existsSync(pr.absolutePath);
+  if (input.operation === 'Write' && !exists && claimCreateOnlyBusinessOutput(pr.normalized)) {
+    return { allowed: true, reason: 'declared-business-output' };
+  }
+  const detail: string = input.operation === 'Write'
+    ? 'the record file already exists or this lane already admitted its create'
+    : 'only a Write to a missing record file is a create';
+  return {
+    allowed: false,
+    type: 'user-phase-write',
+    message: '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ': business record lane records are create-only (' + detail + '). ' + suffix() + ' path=' + pr.normalized,
+    phase: phase
+  };
+}
 export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusinessWriteResult {
   const filePath: string = input.filePath;
   const operation: string = input.operation;
@@ -316,6 +337,9 @@ export function decideBusinessWrite(input: DecideBusinessWriteInput): DecideBusi
   if (pr.status === 'inside-from-client') {
     const msg2: string = '[tamdoma][BLOCK][user-phase-write] ' + describePhase(phase) + ' does not allow writes to from-client. ' + suffix() + ' path=' + filePath;
     return { allowed: false, type: 'user-phase-write', message: msg2, phase: phase };
+  }
+  if (input.agentId !== null && input.agentId !== '' && matchCreateOnlyBusinessOutput(pr.normalized)) {
+    return decideRecordLaneWrite(input, pr, phase);
   }
   if (input.agentId !== null && input.agentId !== '' && matchDeclaredBusinessOutput(pr.normalized)) {
     return { allowed: true, reason: 'declared-business-output' };
