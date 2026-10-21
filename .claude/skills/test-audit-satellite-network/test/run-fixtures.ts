@@ -1821,10 +1821,20 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
       dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
       capture_manifest_hash: reviewSha256File(join(roots[siteId], '08-review', 'capture', 'manifest.json')),
       review_session_id: 'gap-' + siteId,
-      p1: [
-        { url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] },
-        { url_path: '/', width: 390, state: 'menu-open', result: 'pass', evidence: [] }
-      ],
+      // One pass P1 per captured (url_path, width, state): the manifest
+      // enumerates them so the staged review always matches the capture set
+      // the phone-chrome cross-check reads.
+      p1: (readJsonFile<{ pages: Array<{ url_path: string; captures: Array<{ width: number; state: string }> }> }>(
+        join(roots[siteId], '08-review', 'capture', 'manifest.json')
+      )).pages.flatMap((page) =>
+        page.captures.map((capture) => ({
+          url_path: page.url_path,
+          width: capture.width,
+          state: capture.state,
+          result: 'pass' as const,
+          evidence: []
+        }))
+      ),
       p2,
       result: (findingsBySite[siteId]?.length ?? 0) > 0 ? 'fail' : 'pass',
       findings: (findingsBySite[siteId] ?? []) as never[]
