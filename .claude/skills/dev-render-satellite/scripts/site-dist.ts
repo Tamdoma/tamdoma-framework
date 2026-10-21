@@ -783,14 +783,12 @@ async function runPipeline(input: {
 		assets: input.prepare
 			? {
 					stylesheet: "preview.css",
-					logo: "../logo.svg",
 					background: "../background.svg",
 					ogCard: "../og-card-template.svg",
-					favicon: null,
+					favicon: "../favicon.png",
 				}
 			: {
 					stylesheet: "",
-					logo: "",
 					background: "",
 					ogCard: "",
 					favicon: "/favicon.png",
@@ -827,12 +825,6 @@ async function runPipeline(input: {
 	writeFileSync(path.join(assetsDir, cssName), stylesheet);
 	ctx.assets = {
 		stylesheet: `/assets/${cssName}`,
-		logo: copyHashedAsset(
-			path.join(imagesDir, "logo.svg"),
-			assetsDir,
-			"logo",
-			siteId,
-		),
 		background: copyHashedAsset(
 			path.join(imagesDir, "background.svg"),
 			assetsDir,

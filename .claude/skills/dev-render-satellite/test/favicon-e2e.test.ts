@@ -198,6 +198,12 @@ describe("favicon e2e", () => {
 					expect([...html.matchAll(/rel="icon"/g)].length).toBe(1);
 					expect(html).toContain(ICON_LINK);
 					expect(html).not.toContain('type="image/svg+xml"');
+					// header-mark: the header brand is the recorded mark plus the
+					// business name once; no separate logo image ships.
+					expect(html).toContain(
+						'<img class="site-mark" src="/favicon.png" alt="">',
+					);
+					expect(html).not.toContain("site-logo");
 				}
 			}
 			expect(markIds.size).toBe(4);
@@ -206,7 +212,7 @@ describe("favicon e2e", () => {
 	);
 
 	test(
-		"photo-gate preview pages carry no icon link (criterion 1)",
+		"photo-gate preview pages carry the icon link and the mark written beside them (criterion 1)",
 		() => {
 			const { root, result } = runChild("fav-photo", [
 			"--pin-version",
@@ -216,11 +222,29 @@ describe("favicon e2e", () => {
 		]);
 			expect((result.first as { ok: boolean }).ok).toBe(true);
 			for (const siteId of ["site-1", "site-2", "site-3"]) {
-				const previewDir = join(siteDir(root, siteId), "06-images", "preview");
+				const siteRoot = siteDir(root, siteId);
+				const previewDir = join(siteRoot, "06-images", "preview");
 				expect(existsSync(previewDir)).toBe(true);
+				const record = JSON.parse(
+					readFileSync(
+						join(siteRoot, "07-build", "favicon-assignment.json"),
+						"utf8",
+					),
+				) as { png_sha256: string };
+				// The PNG the preview references by relative path sits one level up
+				// in 06-images and its bytes equal the recorded mark.
+				const previewPng = join(siteRoot, "06-images", "favicon.png");
+				expect(existsSync(previewPng)).toBe(true);
+				expect(
+					createHash("sha256")
+						.update(readFileSync(previewPng))
+						.digest("hex"),
+				).toBe(record.png_sha256);
 				for (const rel of htmlFiles(previewDir)) {
 					const html = readFileSync(join(previewDir, rel), "utf8");
-					expect(html).not.toContain('rel="icon"');
+					expect(html).toContain('rel="icon"');
+					expect(html).toContain('src="../favicon.png"');
+					expect(html).not.toContain("site-logo");
 				}
 			}
 		},
@@ -357,7 +381,7 @@ describe("favicon e2e", () => {
 			const upgradePath: string = join(RUNS, "exhausted-upgrade.json");
 			writeFileSync(
 				upgradePath,
-				JSON.stringify({ to_version: "1.9.1", site_ids: ["site-1"] }),
+				JSON.stringify({ to_version: "1.9.2", site_ids: ["site-1"] }),
 			);
 			const { result } = runChild("fav-exhausted-upgrade", [
 				"--sites",

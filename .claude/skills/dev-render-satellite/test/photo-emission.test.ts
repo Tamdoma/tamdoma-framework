@@ -40,7 +40,7 @@ const ctx: PageContext = {
   contactUrlPath: '/contact',
   chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
   assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
-  assets: { stylesheet: '/assets/site.x.css', logo: '/assets/logo.x.svg', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg', favicon: '/favicon.png' },
+  assets: { stylesheet: '/assets/site.x.css', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg', favicon: '/favicon.png' },
   rendererVersion: '1.0.0'
 };
 

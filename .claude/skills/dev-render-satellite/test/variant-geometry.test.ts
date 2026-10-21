@@ -99,7 +99,7 @@ function fixtureCtx(overrides: Partial<PageContext['assignment']>): PageContext 
       footer: 'single-line',
       ...overrides
     },
-    assets: { stylesheet: '/assets/site.css', logo: '/assets/logo.svg', background: '/assets/bg.svg', ogCard: '/assets/og.svg', favicon: '/favicon.png' },
+    assets: { stylesheet: '/assets/site.css', background: '/assets/bg.svg', ogCard: '/assets/og.svg', favicon: '/favicon.png' },
     rendererVersion: '1.0.1'
   };
 }

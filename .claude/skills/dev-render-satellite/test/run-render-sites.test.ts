@@ -12,6 +12,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -227,6 +228,23 @@ describe("dev-render-satellite e2e", () => {
 			const html = readFileSync(join(dist, "index.html"), "utf8");
 			expect(html).toContain("bg-surface-");
 			expect(html).toContain("text-role-");
+			// header-mark: the brand line is the recorded favicon mark plus the
+			// business name once; the separate logo image no longer ships.
+			const persona = JSON.parse(
+				readFileSync(
+					join(siteDir(root, siteId), "01-persona", "persona.json"),
+					"utf8",
+				),
+			) as { business_name: string };
+			expect(html).toContain(
+				`<img class="site-mark" src="/favicon.png" alt="">${persona.business_name}`,
+			);
+			expect(html).not.toContain("site-logo");
+			expect(
+				readdirSync(join(dist, "assets")).some((name) =>
+					/^logo\..*\.svg$/.test(name),
+				),
+			).toBe(false);
 			// The single sanctioned inline script is the menu Escape handler; every other script is JSON-LD.
 			const inlineScripts = [
 				...html.matchAll(

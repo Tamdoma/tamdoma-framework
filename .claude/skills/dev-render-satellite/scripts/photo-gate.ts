@@ -72,6 +72,13 @@ import {
 	ensureNetworkAssignments,
 	VariantAssignmentHalt,
 } from "./variant-assignment";
+import {
+	commitFavicon,
+	faviconRecordPath,
+	planFavicons,
+	verifyFaviconRecord,
+	type FaviconVerification,
+} from "./favicon-assign";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -462,6 +469,29 @@ export async function runPhotoGate(
 		throw error;
 	}
 
+	// Favicon plan before any folder or preview write (header-mark): mark
+	// assignments live on the network, so a fresh site's mark is allocated
+	// once here and the per-site commit below writes its record and PNG
+	// beside the preview pages.
+	let faviconPlan: ReturnType<typeof planFavicons>;
+	try {
+		faviconPlan = planFavicons({
+			networkId: input.network_id,
+			config,
+			ledger,
+			targets: new Map(
+				plans.map((plan) => [plan.siteId, plan.rendererVersion]),
+			),
+			currentVersion: RENDERER_VERSION,
+			favicon_reassign: [],
+		});
+	} catch (error) {
+		if (error instanceof RenderNetworkHalt) {
+			throw new PhotoGateHalt(error.code, error.siteId, error.message);
+		}
+		throw error;
+	}
+
 	const folders: string[] = [];
 	for (const plan of plans) {
 		for (const slug of plan.slugs) {
@@ -477,9 +507,53 @@ export async function runPhotoGate(
 
 	// Bundle prepare per site before any placement input is consumed
 	// (criterion 5): tokens, variant assignment and 06-images/preview exist.
+	// Only a site resolving to the current renderer gets its favicon verified
+	// and its PNG committed: older pinned bundles emit no favicon reference.
 	const written: string[] = ["photo-request.md"];
 	for (const plan of plans) {
-		written.push(...prepareSite(plan).map((rel) => `${plan.siteId}/${rel}`));
+		if (plan.rendererVersion !== RENDERER_VERSION) {
+			written.push(
+				...prepareSite(plan).map((rel) => `${plan.siteId}/${rel}`),
+			);
+			continue;
+		}
+		const favicon = faviconPlan.get(plan.siteId);
+		let verified: FaviconVerification | null;
+		try {
+			verified = await verifyFaviconRecord({
+				siteId: plan.siteId,
+				siteRoot: plan.siteRoot,
+				favicon,
+			});
+		} catch (error) {
+			if (error instanceof RenderNetworkHalt) {
+				throw new PhotoGateHalt(error.code, plan.siteId, error.message);
+			}
+			throw error;
+		}
+		written.push(
+			...prepareSite(plan).map((rel) => `${plan.siteId}/${rel}`),
+		);
+		const hadRecord = existsSync(faviconRecordPath(plan.siteRoot));
+		try {
+			const committed = await commitFavicon({
+				siteId: plan.siteId,
+				siteRoot: plan.siteRoot,
+				distDir: path.join(plan.siteRoot, "06-images"),
+				favicon,
+				verified,
+			});
+			if (committed !== null) {
+				written.push(`${plan.siteId}/06-images/favicon.png`);
+				if (!hadRecord)
+					written.push(`${plan.siteId}/07-build/favicon-assignment.json`);
+			}
+		} catch (error) {
+			if (error instanceof RenderNetworkHalt) {
+				throw new PhotoGateHalt(error.code, plan.siteId, error.message);
+			}
+			throw error;
+		}
 	}
 
 	if (input.reply === undefined) {

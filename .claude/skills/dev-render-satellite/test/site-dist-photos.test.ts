@@ -438,7 +438,7 @@ describe("render.js prepare mode", () => {
 			}
 			const indexPreview = readFileSync(join(previewDir, `${sitemapPages(siteRoot)[0]!.slug}.html`), "utf8");
 			expect(indexPreview).not.toContain("photo-inline");
-			expect(indexPreview).toContain('src="../logo.svg"');
+			expect(indexPreview).toContain('src="../favicon.png"');
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}

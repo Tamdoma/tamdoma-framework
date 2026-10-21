@@ -23,10 +23,9 @@ export interface ChromePlan {
 
 export interface SiteAssets {
   stylesheet: string; // dist-relative href, e.g. /assets/site.<hash>.css
-  logo: string;
   background: string;
   ogCard: string;
-  favicon: string | null; // '/favicon.png' on dist pages, null on photo-gate previews
+  favicon: string; // '/favicon.png' on dist pages, '../favicon.png' on photo-gate previews
 }
 
 export interface PlacedPhoto {

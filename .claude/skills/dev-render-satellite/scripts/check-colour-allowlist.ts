@@ -784,7 +784,6 @@ function sampleHtml(): string {
 		},
 		assets: {
 			stylesheet: "/assets/site.x.css",
-			logo: "/assets/logo.x.svg",
 			background: "/assets/bg.x.svg",
 			ogCard: "/assets/og.x.svg",
 			favicon: "/favicon.png",
