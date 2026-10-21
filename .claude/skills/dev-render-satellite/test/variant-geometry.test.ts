@@ -145,6 +145,7 @@ interface Metrics {
 const comboKey = (header: string, hero: string, extra: string): string => header + '|' + hero + '|' + extra;
 
 const desktopMetrics = new Map<string, Metrics>();
+const desktopOverflow = new Map<string, { scrollWidth: number; clientWidth: number }>();
 const mobileOverflow = new Map<string, { scrollWidth: number; clientWidth: number }>();
 
 let browser: Browser | null = null;
@@ -180,34 +181,41 @@ async function runMatrix(): Promise<void> {
     };
   };
 
+  const overflowOf = async (): Promise<{ scrollWidth: number; clientWidth: number }> =>
+    page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+
   for (const header of HEADERS) {
     for (const hero of HEROS) {
       await page.setContent(htmlFor({ header_nav: header, hero }));
       desktopMetrics.set(comboKey(header, hero, 'base'), await measure());
+      desktopOverflow.set(comboKey(header, hero, 'base'), await overflowOf());
     }
   }
   for (const columns of COLUMNS) {
     await page.setContent(htmlFor({ columns }));
     desktopMetrics.set(comboKey('columns', columns, 'base'), await measure());
+    desktopOverflow.set(comboKey('columns', columns, 'base'), await overflowOf());
   }
   for (const footer of FOOTERS) {
     await page.setContent(htmlFor({ footer }));
     desktopMetrics.set(comboKey('footer', footer, 'base'), await measure());
+    desktopOverflow.set(comboKey('footer', footer, 'base'), await overflowOf());
   }
   for (const hierarchy of HIERARCHIES) {
     await page.setContent(htmlFor({ hierarchy }));
     desktopMetrics.set(comboKey('hierarchy', hierarchy, 'base'), await measure());
+    desktopOverflow.set(comboKey('hierarchy', hierarchy, 'base'), await overflowOf());
     await page.setContent(htmlFor({ hierarchy }, DEPTH_ZERO));
     desktopMetrics.set(comboKey('hierarchy', hierarchy, 'depth0'), await measure());
+    desktopOverflow.set(comboKey('hierarchy', hierarchy, 'depth0'), await overflowOf());
   }
   for (const hero of HEROS) {
     await page.setContent(htmlFor({ hero }, EMPTY_META));
     desktopMetrics.set(comboKey('hero', hero, 'empty-meta'), await measure());
+    desktopOverflow.set(comboKey('hero', hero, 'empty-meta'), await overflowOf());
   }
 
   await page.setViewportSize({ width: 360, height: 800 });
-  const overflowOf = async (): Promise<{ scrollWidth: number; clientWidth: number }> =>
-    page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
   for (const header of HEADERS) {
     for (const hero of HEROS) {
       await page.setContent(htmlFor({ header_nav: header, hero }));
@@ -384,11 +392,18 @@ describe('hierarchy structural difference', () => {
   }, TEST_TIMEOUT_MS);
 });
 
-describe('mobile 360x800 smoke', () => {
-  test('no module render overflows horizontally', async () => {
+describe('no horizontal overflow at either viewport', () => {
+  test('no module render overflows horizontally at 1440x900', async () => {
+    await ready;
+    for (const [key, box] of desktopOverflow) {
+      expect(box.scrollWidth <= box.clientWidth + 1, '1440 ' + key + ' scrollWidth ' + box.scrollWidth + ' > clientWidth ' + box.clientWidth).toBe(true);
+    }
+  }, TEST_TIMEOUT_MS);
+
+  test('no module render overflows horizontally at 360x800', async () => {
     await ready;
     for (const [key, box] of mobileOverflow) {
-      expect(box.scrollWidth <= box.clientWidth + 1, key + ' scrollWidth ' + box.scrollWidth + ' > clientWidth ' + box.clientWidth).toBe(true);
+      expect(box.scrollWidth <= box.clientWidth + 1, '360 ' + key + ' scrollWidth ' + box.scrollWidth + ' > clientWidth ' + box.clientWidth).toBe(true);
     }
   }, TEST_TIMEOUT_MS);
 });
@@ -466,7 +481,7 @@ test('retains trace and closes browser', async () => {
     await context.close();
     writeFileSync(
       resolve(traceDir, 'boxes.json'),
-      JSON.stringify({ desktop: [...desktopMetrics], mobile: [...mobileOverflow] }, null, 1)
+      JSON.stringify({ desktop: [...desktopMetrics], desktopOverflow: [...desktopOverflow], mobile: [...mobileOverflow] }, null, 1)
     );
   }
   if (browser) await browser.close();
