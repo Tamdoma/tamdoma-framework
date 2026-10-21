@@ -19,19 +19,35 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
+import { serveStatic } from '../../_shared/libraries/static-http.mjs';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { renderPage, type PageSource } from '../scripts/render-page';
 import { parseTokensYaml } from '../scripts/tokens-css';
+import { fontFacesFor, loadProfilePool, type DesignProfile } from '../scripts/profiles';
 import type { PageContext } from '../templates/context';
 import { tokensToStylesheet } from '../templates/styles';
 
 const TEST_TIMEOUT_MS = 120000;
 
-const STYLESHEET = tokensToStylesheet(
-  parseTokensYaml(
-    generateSatelliteTokens({ persona_id: 'phone-chrome', business_name: 'Phone Chrome' } as never)
-  )
+const TOKENS = parseTokensYaml(
+  generateSatelliteTokens({ persona_id: 'phone-chrome', business_name: 'Phone Chrome' } as never)
 );
+
+// Every pool profile is exercised: the stylesheet carries that profile's
+// font faces, spacing, radius and measured pinned offsets, and @font-face
+// srcs resolve against a loopback server over the frozen fonts dir.
+let fontServer: { origin: string; close: () => Promise<void> } | null = null;
+const stylesheetCache = new Map<string, string>();
+const stylesheetFor = (profile: DesignProfile): string => {
+  const cached = stylesheetCache.get(profile.id);
+  if (cached !== undefined) return cached;
+  const faces = fontFacesFor(profile).map((face) => ({ ...face, href: (fontServer as { origin: string }).origin + '/' + face.file }));
+  const css = tokensToStylesheet(TOKENS, profile, faces);
+  stylesheetCache.set(profile.id, css);
+  return css;
+};
+const PROFILE_POOL = loadProfilePool();
+const DEFAULT_PROFILE = PROFILE_POOL[0] as DesignProfile;
 
 const MARK_96 =
   'data:image/svg+xml,' +
@@ -57,6 +73,7 @@ function fixtureCtx(overrides: {
   businessName?: string;
   menuLabel?: string;
   strapline?: string | null;
+  profile?: DesignProfile;
 }): PageContext {
   return {
     siteId: 'phone-site',
@@ -112,10 +129,11 @@ const SOURCE: PageSource = {
 };
 
 function htmlFor(overrides: Parameters<typeof fixtureCtx>[0]): string {
+  const profile = overrides.profile ?? DEFAULT_PROFILE;
   const { page } = renderPage(fixtureCtx(overrides), SOURCE, new Map());
   return page.html.replace(
     '<link rel="stylesheet" href="/assets/site.css">',
-    '<style>' + STYLESHEET + '</style>'
+    '<style>' + stylesheetFor(profile) + '</style>'
   );
 }
 
@@ -168,6 +186,7 @@ let browser: Browser | null = null;
 let context: BrowserContext | null = null;
 let noJsContext: BrowserContext | null = null;
 const ready = (async () => {
+  fontServer = await serveStatic(resolve(__dirname, '..', 'fonts'), null);
   browser = await launchTestBrowser(chromium);
   context = await browser.newContext({ viewport: { width: 360, height: 800 } });
   await context.tracing.start({ screenshots: true, snapshots: true });
@@ -176,9 +195,10 @@ const ready = (async () => {
 
 describe('criterion 1: the open menu closes from its own toggle in every menu kind', () => {
   for (const kind of MENU_KINDS) {
-    test('tap on the open ' + kind + " menu's toggle closes it with focus on the toggle at 360", async () => {
+    for (const profile of PROFILE_POOL) {
+    test('tap on the open ' + kind + " menu's toggle closes it with focus on the toggle at 360 (" + profile.id + ')', async () => {
       await ready;
-      const html = htmlFor({ mobileMenu: kind });
+      const html = htmlFor({ mobileMenu: kind, profile });
       await withPage(context as BrowserContext, html, async (page) => {
         await openMenu(page);
         const hit = await toggleHitTest(page);
@@ -190,9 +210,9 @@ describe('criterion 1: the open menu closes from its own toggle in every menu ki
       });
     }, TEST_TIMEOUT_MS);
 
-    test('Escape closes the open ' + kind + ' menu and refocuses the toggle at 360', async () => {
+    test('Escape closes the open ' + kind + ' menu and refocuses the toggle at 360 (' + profile.id + ')', async () => {
       await ready;
-      const html = htmlFor({ mobileMenu: kind });
+      const html = htmlFor({ mobileMenu: kind, profile });
       await withPage(context as BrowserContext, html, async (page) => {
         await openMenu(page);
         await page.evaluate(() => (document.querySelector('details.site-menu > summary') as HTMLElement).focus());
@@ -203,9 +223,9 @@ describe('criterion 1: the open menu closes from its own toggle in every menu ki
       });
     }, TEST_TIMEOUT_MS);
 
-    test('focus leaving the open ' + kind + ' menu closes it without moving focus at 360', async () => {
+    test('focus leaving the open ' + kind + ' menu closes it without moving focus at 360 (' + profile.id + ')', async () => {
       await ready;
-      const html = htmlFor({ mobileMenu: kind });
+      const html = htmlFor({ mobileMenu: kind, profile });
       await withPage(context as BrowserContext, html, async (page) => {
         await openMenu(page);
         await page.evaluate(() => (document.querySelector('details.site-menu nav a') as HTMLElement).focus());
@@ -225,9 +245,9 @@ describe('criterion 1: the open menu closes from its own toggle in every menu ki
       });
     }, TEST_TIMEOUT_MS);
 
-    test('with JS off the ' + kind + ' toggle opens and closes the menu at 360', async () => {
+    test('with JS off the ' + kind + ' toggle opens and closes the menu at 360 (' + profile.id + ')', async () => {
       await ready;
-      const html = htmlFor({ mobileMenu: kind });
+      const html = htmlFor({ mobileMenu: kind, profile });
       await withPage(noJsContext as BrowserContext, html, async (page) => {
         const hit = await toggleHitTest(page);
         expect(hit.hitIsToggle, kind + ' JS-off: toggle must be the topmost element at its centre').toBe(true);
@@ -239,6 +259,7 @@ describe('criterion 1: the open menu closes from its own toggle in every menu ki
         expect((await menuState(page)).open, kind + ' JS-off: second tap must close').toBe(false);
       });
     }, TEST_TIMEOUT_MS);
+    }
   }
 
   test('pinned-bar topbar: tap close works on the open overlay menu at 360', async () => {
@@ -257,10 +278,11 @@ describe('criterion 1: the open menu closes from its own toggle in every menu ki
 });
 
 describe('criterion 2: the toggle is a 44px icon+label control painted above the panel', () => {
-  test('summary is at least 44x44 CSS px, shows icon and label, and is topmost while open', async () => {
+  for (const profile of PROFILE_POOL) {
+  test('summary is at least 44x44 CSS px, shows icon and label, and is topmost while open (' + profile.id + ')', async () => {
     await ready;
     for (const kind of MENU_KINDS) {
-      const html = htmlFor({ mobileMenu: kind });
+      const html = htmlFor({ mobileMenu: kind, profile });
       await withPage(context as BrowserContext, html, async (page) => {
         const geometry = await page.evaluate(() => {
           const summary = document.querySelector('details.site-menu > summary') as HTMLElement;
@@ -283,6 +305,7 @@ describe('criterion 2: the toggle is a 44px icon+label control painted above the
       });
     }
   }, TEST_TIMEOUT_MS);
+  }
 });
 
 describe('criterion 3: the phone header never clips the brand and keeps the toggle on screen', () => {
@@ -333,10 +356,11 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
     };
   })()`;
 
+  for (const profile of PROFILE_POOL) {
   for (const variant of HEADER_VARIANTS) {
     for (const behaviour of BEHAVIOURS) {
       for (const width of [320, 360, 390]) {
-        test('longest brand fits ' + variant + ' ' + behaviour + ' at ' + width, async () => {
+        test('longest brand fits ' + variant + ' ' + behaviour + ' at ' + width + ' (' + profile.id + ')', async () => {
           await ready;
           const html = htmlFor({
             header_nav: variant,
@@ -344,7 +368,8 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
             mobileMenu: 'overlay',
             businessName: LONG_NAME,
             menuLabel: LONG_LABEL,
-            strapline: width === 320 ? 'Serving the whole metro with same-day dispatch since 1998' : null
+            strapline: width === 320 ? 'Serving the whole metro with same-day dispatch since 1998' : null,
+            profile
           });
           await withPage(context as BrowserContext, html, async (page) => {
             await page.setViewportSize({ width, height: 800 });
@@ -359,8 +384,10 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
       }
     }
   }
+  }
 
-  test('pinned offsets clear measured sticky chrome + 16px at phone widths with the longest brand', async () => {
+  for (const profile of PROFILE_POOL) {
+  test('pinned offsets clear measured sticky chrome + 16px at phone widths with the longest brand (' + profile.id + ')', async () => {
     await ready;
     for (const behaviour of ['pinned', 'pinned-bar'] as const) {
       for (const variant of HEADER_VARIANTS) {
@@ -369,7 +396,8 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
             header_nav: variant,
             headerBehaviour: behaviour,
             businessName: LONG_NAME,
-            strapline: 'Serving the whole metro since 1998'
+            strapline: 'Serving the whole metro since 1998',
+            profile
           });
           await withPage(context as BrowserContext, html, async (page) => {
             await page.setViewportSize({ width, height: 800 });
@@ -391,6 +419,7 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
       }
     }
   }, TEST_TIMEOUT_MS);
+  }
 });
 
 test('criterion 7: the change ships as a new frozen renderer version over 1.9.2', async () => {
@@ -412,6 +441,7 @@ test('criterion 7: the change ships as a new frozen renderer version over 1.9.2'
 
 test('retains trace and closes browser', async () => {
   await ready.catch(() => {});
+  if (fontServer) await fontServer.close();
   const captureRoute = process.env.TAMDOMA_CAPTURE_DIR;
   if (captureRoute !== undefined) mkdirSync(captureRoute, { recursive: true });
   if (context) {
