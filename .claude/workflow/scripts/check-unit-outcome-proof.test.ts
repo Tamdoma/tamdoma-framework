@@ -497,7 +497,10 @@ describe('rendered-review case machinery', () => {
       const seeded = walkRel(root, '', []).filter(
         (rel) => rel !== 'seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json',
       );
-      expect(seeded).toEqual(expected);
+      // Compare as sets: walk order follows directory enumeration, which
+      // differs between the seeded tree and the recorded mirror's snapshot
+      // order (phone-chrome-fit: the new capture files shifted it).
+      expect([...seeded].sort()).toEqual([...expected].sort());
       for (const rel of expected) {
         expect(fs.readFileSync(path.join(root, rel))).toEqual(fs.readFileSync(path.join(mirror, rel)));
       }
