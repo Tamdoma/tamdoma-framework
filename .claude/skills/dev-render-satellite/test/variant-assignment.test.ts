@@ -276,6 +276,32 @@ describe("assignNetworkPairs", () => {
 	});
 });
 
+describe("new-version table spreads 15 sites", () => {
+	// The table the proofs iterate is the skill-root modules.json file (the new
+	// version's), never loadVariantModuleTable — while renderer_version still
+	// names a shipped version, that API resolves the old frozen copy.
+	const table = loadVariantModuleFile(join(SKILL_DIR, "modules.json")).moduleTable;
+	const siteIds = Array.from({ length: 15 }, (_, i) => `site-${i + 1}`);
+
+	test("hero x columns and header_nav x footer pools each hold at least 16 pairs", () => {
+		const mainPool = table.hero.length * table.columns.length;
+		const chromePool = table.header_nav.length * table.footer.length;
+		expect(mainPool, `hero(${table.hero.length}) x columns(${table.columns.length})`).toBeGreaterThanOrEqual(16);
+		expect(chromePool, `header_nav(${table.header_nav.length}) x footer(${table.footer.length})`).toBeGreaterThanOrEqual(16);
+	});
+
+	test("assignNetworkPairs gives 15 sites distinct pairs on both axes without halting", () => {
+		const main = assignNetworkPairs(siteIds, "net-pool|main", table.hero, table.columns, new Set(), "hero x columns");
+		const chrome = assignNetworkPairs(siteIds, "net-pool|chrome", table.header_nav, table.footer, new Set(), "header_nav x footer");
+		expect(main.size).toBe(15);
+		expect(chrome.size).toBe(15);
+		expect(new Set([...main.values()].map(pairKey)).size).toBe(15);
+		expect(new Set([...chrome.values()].map(pairKey)).size).toBe(15);
+		expect([...main.keys()].sort()).toEqual([...siteIds].sort());
+		expect([...chrome.keys()].sort()).toEqual([...siteIds].sort());
+	});
+});
+
 describe("ensureNetworkAssignments", () => {
 	const ids4 = ["s-1", "s-2", "s-3", "s-4"];
 
