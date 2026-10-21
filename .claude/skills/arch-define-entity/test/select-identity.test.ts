@@ -159,6 +159,24 @@ describe('editorial identity pool', () => {
     expect(() => assertIdentityPoolFits(20, 20)).not.toThrow();
   });
 
+  // identity-topic-rewrite criterion 2: pinned draws must survive a pure text
+  // rewrite of the pool records. Expected ids were computed on the base-commit
+  // pool (identity-seed/[] -> ed-16, identity-seed + ed-01..03 -> ed-14,
+  // baseHandoff + medical spa/medspa-seed -> ed-13).
+  test('selection_ids_pinned_across_rewrite', () => {
+    const records = loadPool().records;
+    expect(records).toHaveLength(20);
+    expect(records.map((record) => record.identity_id)).toEqual(
+      Array.from({ length: 20 }, (_unused, index) => 'ed-' + String(index + 1).padStart(2, '0'))
+    );
+    expect(selectEditorialIdentity(records, [], 'identity-seed').identity_id).toBe('ed-16');
+    expect(selectEditorialIdentity(records, ['ed-01', 'ed-02', 'ed-03'], 'identity-seed').identity_id).toBe('ed-14');
+    const medSpa = baseHandoff('identity-medspa', { niche: 'medical spa', seed: 'medspa-seed' });
+    generatePersona(medSpa);
+    const medSpaPersona = JSON.parse(readFileSync(medSpa.outputs.persona_path, 'utf8')) as Persona;
+    expect(medSpaPersona.editorial_identity.identity_id).toBe('ed-13');
+  });
+
   test('generate_persona_writes_identity_and_rejects_bad_blacklist_uc4', () => {
     const handoff = baseHandoff('identity-write');
     generatePersona(handoff);
