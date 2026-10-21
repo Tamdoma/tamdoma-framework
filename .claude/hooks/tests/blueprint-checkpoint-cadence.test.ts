@@ -82,7 +82,6 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'deployment-prep',
     'seo-audit-offer',
     'seo-audit-call',
-    'seo-fix-call',
     'url-indexing'
   ],
   'website/local-business-website': [
@@ -96,7 +95,6 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'site-client-review',
     'seo-audit-offer',
     'seo-audit-call',
-    'seo-fix-call',
     'url-indexing'
   ],
   'website/national-brand-website': [
@@ -108,7 +106,6 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'deployment-prep',
     'seo-audit-offer',
     'seo-audit-call',
-    'seo-fix-call',
     'url-indexing'
   ],
   'website/technical-seo-fix': ['deliverable-discovery', 'review-and-plan', 'consumption-finalize']
