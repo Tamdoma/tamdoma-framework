@@ -21,11 +21,13 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import MarkdownIt from "markdown-it";
 import { resetRepoRootCache } from "../../_shared/libraries/repo-paths";
 import {
 	MAX_LABEL_LENGTH,
 	sectionRoots,
 } from "../../_shared/libraries/chrome-copy";
+import { SATELLITE_MARKDOWN_OPTIONS } from "../../../shared/satellite-markdown/body-h1";
 import type { SiteType } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 
 export const NETWORK_ID = "fixture-network-2026-q1";
@@ -295,6 +297,38 @@ const stripAuthoredMarkup = (raw: string, clientHost: string): string => {
 	return out.endsWith("\n") ? out : `${out}\n`;
 };
 
+const bodyH1Markdown = new MarkdownIt(SATELLITE_MARKDOWN_OPTIONS);
+
+/**
+ * Delete every h1 token's mapped line range from a page file's
+ * post-frontmatter body (frontmatter bytes kept verbatim): ATX and setext
+ * blocks go whole so findBodyH1s stays empty on the renderer's input. The
+ * loop is a fixpoint because dropping an ATX line can merge the lines
+ * around it into a fresh setext h1. Non-h1 bytes are unchanged.
+ */
+const stripBodyH1s = (raw: string): string => {
+	const match = raw.match(/^(---\r?\n[\s\S]*?\r?\n---\r?\n)?([\s\S]*)$/);
+	const head = match?.[1] ?? "";
+	let body = match?.[2] ?? raw;
+	for (;;) {
+		const lines = body.split("\n");
+		const drop = new Set<number>();
+		for (const token of bodyH1Markdown.parse(body, {})) {
+			if (
+				token.type !== "heading_open" ||
+				token.tag !== "h1" ||
+				token.map === null
+			)
+				continue;
+			for (let line = token.map[0]; line < token.map[1]; line++)
+				drop.add(line);
+		}
+		if (drop.size === 0) break;
+		body = lines.filter((_, index) => !drop.has(index)).join("\n");
+	}
+	return head + body;
+};
+
 /** Minimal deterministic covering body: valid weave frontmatter + link-free prose. */
 const synthesizePageBody = (
 	siteId: string,
@@ -373,7 +407,7 @@ function reconcileSiteContent(ctx: RunRoot, siteIds: string[]): void {
 				continue;
 			}
 			kept.set(urlPath, name);
-			const stripped = stripAuthoredMarkup(raw, clientHost);
+			const stripped = stripBodyH1s(stripAuthoredMarkup(raw, clientHost));
 			if (stripped !== raw) writeFileSync(file, stripped);
 		}
 		for (const page of sitemap.pages) {
