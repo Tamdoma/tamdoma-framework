@@ -208,7 +208,12 @@ describe("favicon e2e", () => {
 	test(
 		"photo-gate preview pages carry no icon link (criterion 1)",
 		() => {
-			const { root, result } = runChild("fav-photo", ["--photo", "skip"]);
+			const { root, result } = runChild("fav-photo", [
+			"--pin-version",
+			"1.6.3:site-4",
+			"--photo",
+			"skip",
+		]);
 			expect((result.first as { ok: boolean }).ok).toBe(true);
 			for (const siteId of ["site-1", "site-2", "site-3"]) {
 				const previewDir = join(siteDir(root, siteId), "06-images", "preview");
