@@ -68,6 +68,9 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('img { max-width: 100%; height: auto; }');
   lines.push('.container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }');
   lines.push('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
+  lines.push('.layout-two-col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem; }');
+  lines.push('.layout-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }');
+  lines.push('.body-card { padding: 1rem 1.25rem; border-radius: 0.5rem; }');
   lines.push('.site-header { padding: 1rem 0; }');
   lines.push('.site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }');
   // Row headers wrap: brand + menu fill line 1 and the strapline drops to
@@ -77,6 +80,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   // row, and wrap-mode would start-align an overwide nav instead of the
   // centered overflow sites were tuned to (site-nav e2e site-4).
   lines.push('.site-header:not(.brand-center) > .container { flex-wrap: wrap; row-gap: 0.25rem; }');
+  lines.push('.site-header.brand-right > .container, .site-topbar.brand-right > .container { flex-direction: row-reverse; }');
   lines.push('.site-header.brand-center { padding: 1.75rem 0; }');
   lines.push('.site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }');
   lines.push('.site-header.nav-minimal { padding: 0.375rem 0; }');
@@ -110,6 +114,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 6rem; }');
   lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 5.5rem; }');
   lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 7rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 7rem; }');
   lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 13.5rem; }');
   lines.push('h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }');
   // Below 70rem the menu presentation shows: the summary is the button and the
@@ -133,8 +138,12 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }');
   lines.push('.hero { padding: 2rem 0; }');
   lines.push('.hero-split { border-radius: 0.5rem; padding: 3rem 0; }');
+  // hero-band: full-bleed band with a left-aligned card so the h1 starts at
+  // card padding, not the centred column edge (variant-pool D1).
+  lines.push('.hero-band { padding: 3rem 0; }');
+  lines.push('.hero-band-card { padding: 1.5rem 2rem; border-radius: 0.5rem; }');
   lines.push('.hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }');
-  lines.push('@media (max-width: 48rem) { .hero-split .hero-split-grid, .layout-two-col { grid-template-columns: minmax(0, 1fr); } }');
+  lines.push('@media (max-width: 48rem) { .hero-split .hero-split-grid, .layout-two-col, .layout-two-col-left { grid-template-columns: minmax(0, 1fr); } }');
   lines.push('.hero-side { padding: 1rem; border-radius: 0.5rem; }');
   lines.push('.hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }');
   lines.push('.hero-plain { padding: 3.5rem 0 3rem; }');
@@ -148,6 +157,8 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }');
   lines.push('.site-footer { margin-top: 3rem; padding: 1.5rem 0; }');
   lines.push('.site-footer.grid .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }');
+  lines.push('.site-footer.centered > .container { text-align: center; }');
+  lines.push('.footer-cta { padding: 1rem 1.5rem; margin-bottom: 1.25rem; border: 1px solid var(--border-' + primary + '-default); border-radius: 0.5rem; }');
   // A table wider than the container scrolls inside this wrapper instead of
   // widening the page (D4); the table keeps native display and semantics.
   lines.push('.table-scroll { max-width: 100%; overflow-x: auto; }');

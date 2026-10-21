@@ -19,11 +19,11 @@ import { FAVICON_SIZE } from '../../../shared/favicon-marks/catalog';
  * be a subset of this table; assignment tests enforce it.
  */
 export const RENDERED_MODULES: Record<VariantSlot, readonly string[]> = {
-  header_nav: ['brand-left', 'brand-center', 'nav-minimal'],
-  hero: ['hero-lede', 'hero-split', 'hero-plain'],
+  header_nav: ['brand-left', 'brand-center', 'nav-minimal', 'brand-right'],
+  hero: ['hero-lede', 'hero-split', 'hero-plain', 'hero-band'],
   hierarchy: ['standard', 'deep-nav'],
-  columns: ['single', 'two-col'],
-  footer: ['single-line', 'grid'],
+  columns: ['single', 'two-col', 'two-col-left', 'cards'],
+  footer: ['single-line', 'grid', 'centered', 'cta'],
 };
 
 export class RenderPageHalt extends Error {
@@ -226,7 +226,7 @@ function headerModule(ctx: PageContext): string {
   const variant = ctx.assignment.header_nav;
   const headerClass =
     'site-header' +
-    (variant === 'brand-center' || variant === 'nav-minimal' ? ' ' + variant : '') +
+    (variant === 'brand-left' ? '' : ' ' + variant) +
     ' bg-surface-card';
   // pinned-bar: the sticky element must sit under <body> (a sticky child in a
   // short static header cannot stay pinned), so brand, strapline and the menu
@@ -235,7 +235,7 @@ function headerModule(ctx: PageContext): string {
   if (ctx.chromePlan.headerBehaviour === 'pinned-bar') {
     return (
       '<div class="site-topbar' +
-      (variant === 'brand-center' || variant === 'nav-minimal' ? ' ' + variant : '') +
+      (variant === 'brand-left' ? '' : ' ' + variant) +
       ' bg-surface-card"><div class="container">' + brand + strapline + siteMenu(ctx) + '</div></div>' +
       '<header class="' + headerClass + '"><div class="container">' + navList(ctx) + '</div></header>'
     );
@@ -297,6 +297,16 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
   }
   if (variant === 'hero-plain') {
     return '<section class="hero hero-plain"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + '</div></section>';
+  }
+  if (variant === 'hero-band') {
+    // Full-bleed elevated band: the h1 starts at the card's left padding (not
+    // the container's centred column), which separates it from every sibling
+    // even when the lede is empty.
+    return (
+      '<section class="hero hero-band bg-surface-elevated"' + backgroundAttr + '><div class="container">' +
+      '<div class="hero-band-card bg-surface-card">' + title + lede + '</div>' + imageHtml +
+      '</div></section>'
+    );
   }
   if (variant === 'hero-lede') {
     return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + '</div></section>';
@@ -389,13 +399,52 @@ function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: st
   return out.join('');
 }
 
+/**
+ * The 'cards' columns module: every top-level block becomes a card so the
+ * body reads as a stack of bounded panels instead of one column. Reuses the
+ * same block split as bodyWithPhotos, then adds inline figures inside their
+ * block's card.
+ */
+function bodyAsCards(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
+  const blocks = parseBodyBlocks(bodyMarkdown);
+  const inlinePhotos: InlinePhoto[] = [];
+  for (const photo of photos) {
+    const match = photo.target.match(INLINE_TARGET_RE);
+    if (photo.placement === 'inline' && match !== null) {
+      inlinePhotos.push({ index: Number.parseInt(match[1] as string, 10), position: match[2] as 'before' | 'after', photo });
+    } else if (photo.placement === 'inline') {
+      halt('PHOTO_TARGET_UNRESOLVED', 'page ' + urlPath + ': photo target "' + photo.target + '" does not resolve');
+    }
+  }
+  const figure = (photo: PlacedPhoto): string =>
+    '<figure class="photo-inline">' + photoImg(photo, '') + '</figure>';
+  return blocks.map((block) => {
+    const inner: string[] = [];
+    for (const inline of inlinePhotos) {
+      if (inline.index === block.index && inline.position === 'before') inner.push(figure(inline.photo));
+    }
+    inner.push(block.html);
+    for (const inline of inlinePhotos) {
+      if (inline.index === block.index && inline.position === 'after') inner.push(figure(inline.photo));
+    }
+    const sectionAttr = block.sectionId === null ? '' : ' data-section="' + escAttr(block.sectionId) + '"';
+    return '<section class="body-card bg-surface-card"' + sectionAttr + '>' + inner.join('') + '</section>';
+  }).join('');
+}
+
 function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string): string {
-  if (ctx.assignment.columns === 'two-col') {
+  if (ctx.assignment.columns === 'two-col' || ctx.assignment.columns === 'two-col-left') {
     const aside =
       '<aside class="bg-surface-card"><nav aria-label="Section"><ul>' +
       ctx.nav.map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>').join('') +
       '</ul></nav></aside>';
+    if (ctx.assignment.columns === 'two-col-left') {
+      return '<div class="layout-two-col-left">' + aside + '<div>' + bodyHtml + '</div></div>';
+    }
     return '<div class="layout-two-col"><div>' + bodyHtml + '</div>' + aside + '</div>';
+  }
+  if (ctx.assignment.columns === 'cards') {
+    return '<div class="layout-cards">' + bodyHtml + '</div>';
   }
   return '<div class="layout-single">' + bodyHtml + '</div>';
 }
@@ -419,6 +468,21 @@ function footerModule(ctx: PageContext): string {
       '</div></div></div></footer>'
     );
   }
+  if (ctx.assignment.footer === 'centered') {
+    return (
+      '<footer class="site-footer centered bg-surface-card"><div class="container">' +
+      copyright + footerLine + contactLink + linkHtml +
+      '</div></footer>'
+    );
+  }
+  if (ctx.assignment.footer === 'cta') {
+    return (
+      '<footer class="site-footer cta bg-surface-card"><div class="container">' +
+      '<div class="footer-cta">' + contactLink + linkHtml + '</div>' +
+      copyright + footerLine +
+      '</div></footer>'
+    );
+  }
   return '<footer class="site-footer bg-surface-card"><div class="container">' + copyright + footerLine + contactLink + linkHtml + '</div></footer>';
 }
 
@@ -440,9 +504,11 @@ export function renderPage(
   assertNoRawHtml(source.bodyMarkdown, source.urlPath);
   const photos = (ctx.photos ?? []).filter((photo) => photo.page === source.urlPath);
   const bodyHtml =
-    photos.length === 0
-      ? markdownBodyToHtml(source.bodyMarkdown)
-      : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
+    ctx.assignment.columns === 'cards'
+      ? bodyAsCards(source.bodyMarkdown, photos, source.urlPath)
+      : photos.length === 0
+        ? markdownBodyToHtml(source.bodyMarkdown)
+        : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
   const isNotFound = source.pageKind === 'not_found';
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +

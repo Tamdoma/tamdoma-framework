@@ -264,7 +264,7 @@ describe('two-col stacking', () => {
 
   test('.layout-two-col stacks to one column under the 48rem breakpoint', () => {
     expect(stylesheet).toContain('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
-    const media = stylesheet.match(/@media \(max-width: 48rem\) \{[^}]*\.layout-two-col \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
+    const media = stylesheet.match(/@media \(max-width: 48rem\) \{[^}]*\.layout-two-col[^{]*\{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
     expect(media, 'layout-two-col stacking rule inside the 48rem media block').not.toBeNull();
   });
 });
