@@ -368,6 +368,46 @@ const seededInputs = (): string[] =>
   );
 
 describe('rendered-review case machinery', () => {
+  test('spine refuses a second case whose expected result contradicts its recording', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-spine-cases-'));
+    const hooks = path.resolve(__dirname, '../../hooks');
+    const tests = path.join(parent, '.claude/hooks/tests');
+    try {
+      fs.mkdirSync(tests, { recursive: true });
+      for (const entry of fs.readdirSync(hooks)) {
+        if (entry !== 'tests') fs.symlinkSync(path.join(hooks, entry), path.join(parent, '.claude/hooks', entry));
+      }
+      for (const entry of ['skills', 'workflow']) {
+        fs.symlinkSync(path.resolve(__dirname, '../..', entry), path.join(parent, '.claude', entry));
+      }
+      fs.symlinkSync(path.resolve(__dirname, '../../../node_modules'), path.join(parent, 'node_modules'));
+      const spine = path.join(tests, 'unit-outcome-spine.test.ts');
+      fs.copyFileSync(path.join(hooks, 'tests/unit-outcome-spine.test.ts'), spine);
+      const fixtures = path.join(tests, 'fixtures/unit-outcome');
+      copyTree(FIXTURE_ROOT, fixtures);
+      const second = path.join(fixtures, 'rendered-review/zz-second');
+      copyTree(path.join(fixtures, 'rendered-review/stub'), second);
+      const runSpine = (): ReturnType<typeof Bun.spawnSync> =>
+        Bun.spawnSync(['bun', 'test', spine, '-t', 'recorded kind:'], { stdout: 'pipe', stderr: 'pipe' });
+      expect(runSpine().exitCode).toBe(0);
+      fs.writeFileSync(path.join(second, 'case/case.yaml'), [
+        'name: zz-second',
+        'network_id: u7-review-net',
+        'reviewed: u7-judge',
+        'expected:',
+        '  result: fail',
+        '  p2_fail: {peer: u7-peer, page_kind: home, region: main}',
+        '',
+      ].join('\n'));
+      const failed = runSpine();
+      expect(failed.exitCode).toBe(1);
+      expect(String(failed.stderr)).toContain('case zz-second: expected fail');
+      expect(String(failed.stderr)).toContain('recorded result=pass');
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   test('missing case directories and review manifest are refused with named errors before launch', () => {
     const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-missing-input-'));
     try {
