@@ -43,6 +43,7 @@ import {
   assignPersonaCell,
   assertIdentityPoolFits,
   businessNameCandidates,
+  businessNameDrawn,
   businessNamesClash,
   hashIndex,
   personaDrawSeed,
@@ -723,7 +724,12 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     } else if (keptName !== undefined) {
       businessName = keptName;
     } else {
-      const candidates = businessNameCandidates(personaInputs, cell, deterministicSeed);
+      // Check the drawn name before paying for the full candidate space; a
+      // clash is the exception, so enumeration stays lazy.
+      const drawn = businessNameDrawn(personaInputs, cell, deterministicSeed);
+      const candidates = clashingReserved(drawn) === undefined
+        ? [drawn]
+        : businessNameCandidates(personaInputs, cell, deterministicSeed);
       const clearing = candidates.find((candidate) => clashingReserved(candidate) === undefined);
       if (clearing === undefined) {
         const blockers = [...new Map(reservedForSite

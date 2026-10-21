@@ -618,6 +618,13 @@ function renderNameCandidate(pool: NamePool, topics: string[], inputs: HandoffIn
   return compactBusinessName(template.replace(/\{([a-z_]+)\}/g, (_match, key: string) => replacements[key]));
 }
 
+// The drawn name — index 0 of businessNameCandidates without enumerating.
+// The preview checks it first and enumerates only when it clashes.
+export function businessNameDrawn(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>, deterministicSeed: string): string {
+  const { pool, topics } = namePoolAndTopics(inputs, cell);
+  return drawnBusinessName(inputs, cell, pool, topics, deterministicSeed);
+}
+
 // Every renderable name for this site's templates, first the drawn candidate,
 // then the rest consumed in pick-order (hashIndex over the remaining list with
 // swap-remove under 'name-candidates|n'). Index 0 is exactly today's rendered
