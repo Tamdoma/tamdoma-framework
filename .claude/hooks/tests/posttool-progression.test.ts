@@ -319,7 +319,43 @@ describe('processProgression blueprint check-first', () => {
       verificationDisposition: 'skip'
     });
 
+    expect(fs.readFileSync(statePath, 'utf8'), 'gate-phase completion under the repair skill rewrites no state').toBe(content);
     expect(stateField('current_phase_index'), 'gate-phase advance stays operator-owned even for the repairs_with skill').toBe('1');
+    expect(readHookState(true).checkpoint_gate, 'no gate is armed under the repair skill').toBeUndefined();
+    expect(readHookState(true).cohort_tracker, 'no cohort mark under the repair skill').toBeUndefined();
+    expect(stepCommits()).toEqual([]);
+  });
+
+  // Criterion 8: site-client-review is a checkpoint+repairs_with phase and
+  // posttool-core arms checkpoint before the repairs_with return, so a repair
+  // completion must leave checkpoint state and saved bytes untouched.
+  test('checkpoint+repairs_with gate completing under the batch skill arms no gate and changes no state (repair-skill-admission)', () => {
+    const gatePhases = [
+      makePhase('phase-a'),
+      makePhase('phase-b', { skill: 'dev-lens-connector', checkpoint: true, repairs_with: 'dev-assemble-batch' }),
+      makePhase('phase-c')
+    ];
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({
+      skillName: 'dev-assemble-batch',
+      logPath: '.spec/testing/logs/dev-assemble-batch/x.md',
+      mode: 'blueprint',
+      blueprintName: BLUEPRINT,
+      phaseName: 'phase-b',
+      phaseIndex: 1,
+      phaseResolution: phaseResolution(gatePhases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: Date.now(),
+      verificationDisposition: 'skip'
+    });
+
+    expect(fs.readFileSync(statePath, 'utf8'), 'checkpoint gate completion under the repair skill rewrites no state').toBe(content);
+    expect(stateField('current_phase_index'), 'checkpoint gate phase index is unchanged').toBe('1');
+    expect(readHookState(true).checkpoint_gate, 'repair completion arms no checkpoint gate').toBeUndefined();
+    expect(readHookState(true).cohort_tracker, 'repair completion writes no cohort mark').toBeUndefined();
     expect(stepCommits()).toEqual([]);
   });
 });
