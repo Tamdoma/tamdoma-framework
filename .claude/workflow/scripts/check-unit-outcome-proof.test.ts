@@ -37,6 +37,7 @@ import { contextFromHandoff, parseLogFacts, type LogFacts } from '../../hooks/in
 import type { ParsedHandoff } from '../../hooks/types';
 import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
 import { evaluateAttempt, type UnitOutcome } from '../../skills/_shared/scripts/unit-outcomes';
+import { renderedReviewCaseDirs } from './lib/rendered-review-case';
 
 const FIXTURE_ROOT = process.env.UNIT_OUTCOME_PROOF_DIR
   ?? path.resolve(__dirname, '../../hooks/tests/fixtures/unit-outcome');
@@ -73,16 +74,17 @@ const replayTargets = (): ReplayTarget[] =>
     if (fs.existsSync(path.join(kindDir, 'evidence.json'))) {
       return [{ kind, label: kind, dir: kindDir, caseDir: null }];
     }
-    if (!fs.existsSync(kindDir)) return [{ kind, label: kind, dir: kindDir, caseDir: null }];
-    return fs.readdirSync(kindDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(kindDir, entry.name, 'recording')))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((entry) => ({
-        kind,
-        label: kind + '/' + entry.name,
-        dir: path.join(kindDir, entry.name, 'recording'),
-        caseDir: path.join(kindDir, entry.name, 'case'),
-      }));
+    // rendered-review: one recording per committed case, enumerated through
+    // the same helper the spine uses; an absent kind dir still yields a
+    // target so the evidence tests fail while no case is committed.
+    const cases = renderedReviewCaseDirs(kindDir);
+    if (cases.length === 0) return [{ kind, label: kind, dir: kindDir, caseDir: null }];
+    return cases.map((kase) => ({
+      kind,
+      label: kind + '/' + kase.name,
+      dir: kase.recordingDir,
+      caseDir: kase.caseDir,
+    }));
   });
 
 interface SeededFile { path: string; sha256: string; bytes: number }
@@ -368,29 +370,19 @@ const seededInputs = (): string[] =>
   );
 
 describe('rendered-review case machinery', () => {
-  test('spine refuses a second case whose expected result contradicts its recording', () => {
+  // The stage-1 replay readers enumerate cases through the shared
+  // renderedReviewCaseDirs, so a copied fixture tree proves a second case is
+  // checked and its contradictory expectation refused — without respawning
+  // the spine test (the no-test-respawn guard forbids it).
+  test('a second case whose expected result contradicts its recording is refused', async () => {
+    const caseLib = await import('./lib/rendered-review-case');
+    const records = await import('../../skills/_shared/libraries/satellite-review-records');
     const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-spine-cases-'));
-    const hooks = path.resolve(__dirname, '../../hooks');
-    const tests = path.join(parent, '.claude/hooks/tests');
     try {
-      fs.mkdirSync(tests, { recursive: true });
-      for (const entry of fs.readdirSync(hooks)) {
-        if (entry !== 'tests') fs.symlinkSync(path.join(hooks, entry), path.join(parent, '.claude/hooks', entry));
-      }
-      for (const entry of ['skills', 'workflow']) {
-        fs.symlinkSync(path.resolve(__dirname, '../..', entry), path.join(parent, '.claude', entry));
-      }
-      fs.symlinkSync(path.resolve(__dirname, '../../../node_modules'), path.join(parent, 'node_modules'));
-      const spine = path.join(tests, 'unit-outcome-spine.test.ts');
-      fs.copyFileSync(path.join(hooks, 'tests/unit-outcome-spine.test.ts'), spine);
-      const fixtures = path.join(tests, 'fixtures/unit-outcome');
-      copyTree(FIXTURE_ROOT, fixtures);
-      const second = path.join(fixtures, 'rendered-review/zz-second');
-      copyTree(path.join(fixtures, 'rendered-review/stub'), second);
-      const runSpine = (): ReturnType<typeof Bun.spawnSync> =>
-        Bun.spawnSync(['bun', 'test', spine, '-t', 'recorded kind:'], { stdout: 'pipe', stderr: 'pipe' });
-      expect(runSpine().exitCode).toBe(0);
-      fs.writeFileSync(path.join(second, 'case/case.yaml'), [
+      const kindRoot = path.join(parent, 'rendered-review');
+      copyTree(path.join(FIXTURE_ROOT, 'rendered-review'), kindRoot);
+      copyTree(path.join(kindRoot, 'stub'), path.join(kindRoot, 'zz-second'));
+      fs.writeFileSync(path.join(kindRoot, 'zz-second/case/case.yaml'), [
         'name: zz-second',
         'network_id: u7-review-net',
         'reviewed: u7-judge',
@@ -399,10 +391,26 @@ describe('rendered-review case machinery', () => {
         '  p2_fail: {peer: u7-peer, page_kind: home, region: main}',
         '',
       ].join('\n'));
-      const failed = runSpine();
-      expect(failed.exitCode).toBe(1);
-      expect(String(failed.stderr)).toContain('case zz-second: expected fail');
-      expect(String(failed.stderr)).toContain('recorded result=pass');
+      const dirs = caseLib.renderedReviewCaseDirs(kindRoot);
+      expect(dirs.map((entry) => entry.name)).toEqual(['stub', 'zz-second']);
+      const second = dirs.find((entry) => entry.name === 'zz-second');
+      expect(second).toBeDefined();
+      const kase = caseLib.loadRenderedReviewCase((second as { caseDir: string }).caseDir);
+      const review = records.parseSiteReviewValue(JSON.parse(fs.readFileSync(
+        path.join(
+          (second as { recordingDir: string }).recordingDir,
+          'files/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json',
+        ),
+        'utf8',
+      )));
+      let message = '';
+      try {
+        caseLib.assertCaseResult(kase, review);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toContain('expected fail p2[u7-peer,home,main]');
+      expect(message).toContain('recorded result=pass');
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
     }

@@ -67,6 +67,34 @@ export class RenderedReviewCaseError extends Error {
   }
 }
 
+// One committed rendered-review case on disk: the recording replay readers
+// enumerate these so every case's recording is checked, not only the first.
+export interface RenderedCaseDir {
+  name: string;
+  caseDir: string;
+  recordingDir: string;
+}
+
+// Every <kindRoot>/<name>/ that carries a recording/, sorted by name. The
+// caseDir may be absent (an orphan recording); readers call
+// loadRenderedReviewCase on it, which refuses with the named missing path so
+// an orphan can never slip past the expected-result check. Readers pass their
+// own fixture root so a copied tree enumerates identically (the replay
+// proof's boundary).
+export function renderedReviewCaseDirs(kindRoot: string): RenderedCaseDir[] {
+  if (!fs.existsSync(kindRoot)) return [];
+  return fs.readdirSync(kindRoot, { withFileTypes: true })
+    .filter((entry) =>
+      entry.isDirectory()
+      && fs.existsSync(path.join(kindRoot, entry.name, 'recording')))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((entry) => ({
+      name: entry.name,
+      caseDir: path.join(kindRoot, entry.name, 'case'),
+      recordingDir: path.join(kindRoot, entry.name, 'recording'),
+    }));
+}
+
 const sha256Hex = (bytes: Buffer | string): string =>
   crypto.createHash('sha256').update(bytes).digest('hex');
 

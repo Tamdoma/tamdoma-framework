@@ -48,16 +48,15 @@ import type { ParsedHandoff } from '../types';
 import { resetRepoRootCache, resolveRepoPathField } from '../../skills/_shared/libraries/repo-paths';
 import { resetWorkspaceCache, setTestSpecRoot } from '../infrastructure/paths';
 import { evaluateAttempt, readOutcomes, unfinishedUnits, unitStatus, type UnitOutcome } from '../../skills/_shared/scripts/unit-outcomes';
+import { renderedReviewCaseDirs } from '../../workflow/scripts/lib/rendered-review-case';
 
 const FIXTURE_ROOT = path.resolve(import.meta.dir, 'fixtures', 'unit-outcome');
 
 const RECORDED_RUNS: string[] = [
   'extraction-review',
   'satellite-update',
-  ...fs.readdirSync(path.join(FIXTURE_ROOT, 'rendered-review'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(FIXTURE_ROOT, 'rendered-review', entry.name, 'recording')))
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((entry) => 'rendered-review/' + entry.name),
+  ...renderedReviewCaseDirs(path.join(FIXTURE_ROOT, 'rendered-review'))
+    .map((kase) => 'rendered-review/' + kase.name),
 ];
 
 // rendered-review keeps one recording per committed case at
