@@ -62,6 +62,10 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('hr { border: 0; border-top: 1px solid var(--border-' + primary + '-default); }');
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');
   lines.push('body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }');
+  // Global cap: a placed photo wider than its container would widen the whole
+  // page (satellite-viewport-fit D1). Class rules like .site-logo still win on
+  // specificity, so logo height is unchanged.
+  lines.push('img { max-width: 100%; height: auto; }');
   lines.push('.container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }');
   lines.push('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
   lines.push('.site-header { padding: 1rem 0; }');
@@ -134,11 +138,19 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.hero-side { padding: 1rem; border-radius: 0.5rem; }');
   lines.push('.hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }');
   lines.push('.hero-plain { padding: 3.5rem 0 3rem; }');
-  lines.push('.hero-plain > .container { display: flex; justify-content: center; }');
+  // Title plus photo share one row while two flex-basis widths fit the
+  // container; below that the photo wraps under the title (D3). min-width: 0
+  // lets each item shrink below its content, flex-basis 30rem keeps the h1's
+  // max-content from claiming the whole first line at 68rem.
+  lines.push('.hero-plain > .container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 1rem; row-gap: 1rem; }');
+  lines.push('.hero-plain > .container > * { min-width: 0; flex: 1 1 30rem; }');
   lines.push('.breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }');
   lines.push('.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }');
   lines.push('.site-footer { margin-top: 3rem; padding: 1.5rem 0; }');
   lines.push('.site-footer.grid .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }');
+  // A table wider than the container scrolls inside this wrapper instead of
+  // widening the page (D4); the table keeps native display and semantics.
+  lines.push('.table-scroll { max-width: 100%; overflow-x: auto; }');
   lines.push('.skip-link { position: absolute; left: -9999px; }');
   lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
   return lines.join('\n') + '\n';

@@ -91,7 +91,10 @@ function createMarkdown(): MarkdownItInstance {
   };
   md.renderer.rules.list_item_open = () => '<li class="text-role-body">';
   md.renderer.rules.blockquote_open = () => '<blockquote class="accent-block text-role-body">';
-  md.renderer.rules.table_open = () => '<table class="text-role-body">';
+  // Tables emit inside a .table-scroll wrapper so the stylesheet can scroll a
+  // wide table horizontally instead of letting it widen the page (D4).
+  md.renderer.rules.table_open = () => '<div class="table-scroll"><table class="text-role-body">';
+  md.renderer.rules.table_close = () => '</table></div>';
   md.renderer.rules.th_open = (tokens, idx) => '<' + tagAt(tokens, idx) + ' class="text-role-heading">';
   md.renderer.rules.td_open = (tokens, idx) => '<' + tagAt(tokens, idx) + ' class="text-role-body">';
   const defaultFence = md.renderer.rules.fence;
