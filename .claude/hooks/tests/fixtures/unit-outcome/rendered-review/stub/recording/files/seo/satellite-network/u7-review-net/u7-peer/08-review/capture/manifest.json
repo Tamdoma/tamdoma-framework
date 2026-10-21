@@ -33,6 +33,22 @@
           "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
         },
         {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "91fcc207e6b1f1c3f4356a9841a23f00d85055085bf20ebb8e8ce97b8f57d44e"
+        },
+        {
           "width": 1024,
           "height": 800,
           "state": "header",

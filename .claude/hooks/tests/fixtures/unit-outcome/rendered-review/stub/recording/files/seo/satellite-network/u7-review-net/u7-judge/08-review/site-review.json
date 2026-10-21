@@ -3,7 +3,7 @@
   "site_id": "u7-judge",
   "build_record_hash": "e827b4df5d6c0602b2e3b4b960372fa376d6c5aa60071f2a11799513103bd172",
   "dist_tree_hash": "6df96849d491901b9ffc0ab14e5ecfad5889f287c349b3d02e35d910ce4be110",
-  "capture_manifest_hash": "3fe8665e00919b112445474ffa36429b72f88033d4361987845d105b5c7c205c",
+  "capture_manifest_hash": "2e15ecbbfc1d3c12ea418d5fee9acb4568745bd6d68aca17abf1decb2e2369d2",
   "review_session_id": "unit-outcome-rendered-review-r1-b1/u7-judge",
   "p1": [
     {
@@ -24,6 +24,20 @@
       "url_path": "/",
       "width": 390,
       "state": "menu-open",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "header",
       "result": "pass",
       "evidence": []
     },
@@ -85,7 +99,7 @@
       "compared_with": [
         {
           "site_id": "u7-peer",
-          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
         }
       ],
       "evidence": []
@@ -97,7 +111,7 @@
       "compared_with": [
         {
           "site_id": "u7-peer",
-          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
         }
       ],
       "evidence": []
@@ -109,7 +123,7 @@
       "compared_with": [
         {
           "site_id": "u7-peer",
-          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
         }
       ],
       "evidence": []
@@ -121,7 +135,7 @@
       "compared_with": [
         {
           "site_id": "u7-peer",
-          "capture_manifest_hash": "9a71b706892aae5e55daab79146a9dcb3b461817947124cf700cf980e6a3387d"
+          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
         }
       ],
       "evidence": []
