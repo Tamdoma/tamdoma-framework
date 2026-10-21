@@ -648,7 +648,13 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         slug: rawSlug,
         page_kind: entry.page_kind,
         parent_url_path: parentUrlPath,
-        display_title: pickedRecord?.title ?? questionRecord?.question ?? topicName ?? titleize(rawSlug),
+        display_title: entry.page_kind === 'provider_review'
+          ? providerNames[index]
+          : entry.page_kind === 'service_city'
+            ? serviceCities[index]
+            : entry.page_kind === 'geo_cluster'
+              ? geoScopes[index]
+              : pickedRecord?.title ?? questionRecord?.question ?? topicName ?? titleize(rawSlug),
         depth: urlPath === '/' ? 0 : urlPath.split('/').length - 1,
         ...(entry.page_kind === 'provider_review' ? { provider_name: providerNames[index] } : {}),
         ...(entry.page_kind === 'topn_list' ? { providers: providerOrder } : {}),

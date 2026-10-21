@@ -285,6 +285,23 @@ describe('two-col stacking', () => {
   });
 });
 
+describe('title suffix', () => {
+  const extractTitle = (html: string): string => html.match(/<title>([^<]*)<\/title>/)![1];
+
+  test('a page whose title equals business_name renders it once, without a pipe suffix', () => {
+    const { page } = renderPage(ctxA, sourceFor({ urlPath: '/', title: 'Alpha Plumbing', pageKind: 'home' }), new Map());
+    expect(extractTitle(page.html)).toBe('Alpha Plumbing');
+    expect(page.html).toContain('<h1 class="text-role-heading">Alpha Plumbing</h1>');
+  });
+
+  test('a punctuated sourced title keeps its bytes and still gets the business suffix', () => {
+    const title = 'Ar\u014de Health & Wellness Co.';
+    const { page } = renderPage(ctxA, sourceFor({ title, pageKind: 'provider_review' }), new Map());
+    expect(extractTitle(page.html)).toBe('Ar\u014de Health &amp; Wellness Co. | Alpha Plumbing');
+    expect(page.html).toContain('<h1 class="text-role-heading">Ar\u014de Health &amp; Wellness Co.</h1>');
+  });
+});
+
 describe('404 page', () => {
   test('404 differs across personas', () => {
     const a = render404(ctxA).html;

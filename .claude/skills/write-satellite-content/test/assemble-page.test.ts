@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import {
   assertClaimBindings,
+  BODY_LINK_SENTINEL,
   bodyLinks,
   injectClientLink,
   parseMarkdownDocument,
@@ -16,6 +17,7 @@ import {
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
 import { EMPTY_GEOGRAPHY, main as assembleMain } from '../scripts/assemble-page';
+import { livePrepRun, readJson } from './live-plan-run';
 import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -1300,4 +1302,97 @@ describe('sourced-name-allowlist assembly', () => {
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
   });
+});
+
+// Criterion 4a (sourced-page-titles): against real live-plan artifacts the
+// assembled page's frontmatter title equals the sitemap page's display_title
+// byte for byte — the persona business_name on home, the provider name on a
+// provider_review page. The same live harness prepare-briefs-live-plan.test.ts
+// drives produces the briefs this test assembles.
+describe('criterion 4a: assembled titles carry the sourced display_title', () => {
+  test('home frontmatter is the business_name; provider_review frontmatter is the provider_name', async () => {
+    const { ctx } = await livePrepRun();
+    const siteRoot = (siteId: string) => path.join(ctx.artifactRoot, siteId);
+
+    interface LiveSitemapPage {
+      slug: string;
+      url_path: string;
+      page_kind: string;
+      display_title: string;
+      provider_name?: string;
+    }
+    const sitemapOf = (siteId: string): LiveSitemapPage[] =>
+      readJson<{ pages: LiveSitemapPage[] }>(path.join(siteRoot(siteId), '03-ia', 'sitemap.json')).pages;
+    const briefOf = (siteId: string, slug: string): ReturnType<typeof baseBrief> =>
+      readJson<ReturnType<typeof baseBrief>>(path.join(siteRoot(siteId), '04-content', 'briefs', slug + '.json'));
+    const dilutorsOf = (siteId: string, slug: string): Dilutor[] => {
+      const doc = readJson<{ pages: { slug: string; dilutors: { url: string }[] }[] }>(path.join(siteRoot(siteId), '04-content', 'dilutors.json'));
+      const entry = doc.pages.find((page) => page.slug === slug);
+      return (entry?.dilutors ?? []).map((dilutor, index) => ({ url: dilutor.url, title: 'reference ' + index }));
+    };
+    const contentDirOf = (siteId: string) => path.join(siteRoot(siteId), '04-content');
+    const writeLive = (siteId: string, slug: string, brief: ReturnType<typeof baseBrief>, sessionBody: string): string => {
+      const contentDir = contentDirOf(siteId);
+      writeJson(path.join(contentDir, 'briefs', slug + '.json'), brief);
+      const bodyPath = path.join(contentDir, 'bodies', slug + '.body.md');
+      write(bodyPath, sessionBody);
+      const finalBody = expectedFinalBody(sessionBody, brief);
+      writeJson(path.join(contentDir, 'evidence', slug + '.json'), {
+        _schema_version: '1.0.0',
+        slug,
+        meta_description: 'Sourced title check for ' + slug + '.',
+        anchor_judgments_body_sha256: sha256(finalBody),
+        anchor_judgments: judgmentsFor(finalBody),
+        claim_bindings: [],
+        applied_ideas: [],
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1',
+      });
+      return bodyPath;
+    };
+    const frontmatterTitle = (siteId: string, slug: string): string => {
+      const raw = fs.readFileSync(path.join(contentDirOf(siteId), 'pages', slug + '.md'), 'utf8');
+      const title = parseMarkdownDocument(raw).frontmatter.title;
+      expect(typeof title).toBe('string');
+      return title as string;
+    };
+
+    const reviewPage = sitemapOf('site-2').find((page) => page.page_kind === 'provider_review')!;
+    const reviewBrief = {
+      ...briefOf('site-2', reviewPage.slug),
+      dilutors: dilutorsOf('site-2', reviewPage.slug),
+    };
+    const reviewBody = [
+      'the comparison notes observed patterns without endorsement.',
+      '',
+      ...reviewBrief.dilutors.map((dilutor, index) => 'see [the source ' + index + '](' + dilutor.url + ') for context.'),
+      '',
+      (reviewBrief.client_link?.position === 'body' ? BODY_LINK_SENTINEL + '\n' : ''),
+    ].join('\n');
+    const reviewBodyPath = writeLive('site-2', reviewPage.slug, reviewBrief, reviewBody);
+    const reviewRes = await assemble(ctx.runRoot, path.join(contentDirOf('site-2'), 'briefs', reviewPage.slug + '.json'), reviewBodyPath);
+    expect(reviewRes.exit, reviewRes.stdout + reviewRes.stderr).toBe(0);
+    expect(frontmatterTitle('site-2', reviewPage.slug)).toBe(reviewPage.display_title);
+    expect(reviewPage.provider_name).toBeDefined();
+    expect(reviewPage.display_title).toBe(reviewPage.provider_name);
+
+    const homePage = sitemapOf('site-1').find((page) => page.page_kind === 'home')!;
+    const homeBrief = {
+      ...briefOf('site-1', homePage.slug),
+      dilutors: dilutorsOf('site-1', homePage.slug),
+    };
+    const homeBody = [
+      'the directory notes local service patterns without endorsement.',
+      '',
+      ...homeBrief.dilutors.map((dilutor, index) => 'see [the source ' + index + '](' + dilutor.url + ') for context.'),
+      '',
+      (homeBrief.client_link?.position === 'body' ? BODY_LINK_SENTINEL + '\n' : ''),
+    ].join('\n');
+    const homeBodyPath = writeLive('site-1', homePage.slug, homeBrief, homeBody);
+    const homeRes = await assemble(ctx.runRoot, path.join(contentDirOf('site-1'), 'briefs', homePage.slug + '.json'), homeBodyPath);
+    expect(homeRes.exit, homeRes.stdout + homeRes.stderr).toBe(0);
+    expect(frontmatterTitle('site-1', homePage.slug)).toBe(homePage.display_title);
+    const homePersona = readJson<{ business_name: string }>(path.join(siteRoot('site-1'), '01-persona', 'persona.json'));
+    expect(homePage.display_title).toBe(homePersona.business_name);
+  }, 240000);
 });

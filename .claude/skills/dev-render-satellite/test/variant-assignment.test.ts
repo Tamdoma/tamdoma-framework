@@ -699,15 +699,31 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		// Plant s-3's pair as exactly what s-4 would draw on the CURRENT group;
 		// post-migration occupancy must push s-4 to a different pair.
 		const table = loadVariantModuleTable(CURRENT);
-		const predicted = assignNetworkPairs(
-			["s-1", "s-2", "s-3", "s-4"],
-			"net-pp-e|" + CURRENT,
-			table.hero,
-			table.columns,
-			new Set(),
-			"hero x columns",
-		);
-		const draw = predicted.get("s-4") as { first: string; second: string };
+		const oldTable = loadVariantModuleTable(OLD);
+		// The planted file@OLD must parse on its own renderer, so the seeded
+		// network id steers until s-4's predicted draw lands on modules both
+		// tables share; CURRENT tables gain modules across versions, making a
+		// fixed seed fragile.
+		let netId = "net-pp-e";
+		let draw: { first: string; second: string } | undefined;
+		for (let candidate = 0; candidate < 16; candidate += 1) {
+			const id = "net-pp-e" + (candidate === 0 ? "" : "|alt-" + candidate);
+			const predicted = assignNetworkPairs(
+				["s-1", "s-2", "s-3", "s-4"],
+				id + "|" + CURRENT,
+				table.hero,
+				table.columns,
+				new Set(),
+				"hero x columns",
+			);
+			const candidateDraw = predicted.get("s-4") as { first: string; second: string };
+			if ((oldTable.hero as readonly string[]).includes(candidateDraw.first) && (oldTable.columns as readonly string[]).includes(candidateDraw.second)) {
+				netId = id;
+				draw = candidateDraw;
+				break;
+			}
+		}
+		if (draw === undefined) throw new Error("no seeded net id gives s-4 a pair both tables share");
 		const targets = [seedTargetAt("s-1"), seedTargetAt("s-2"), seedTargetAt("s-3"), seedTargetAt("s-4")];
 		writeBuildRecord(targets[2]!.siteRoot, "s-3", OLD);
 		writeAssignment(targets[2]!.siteRoot, {
@@ -718,7 +734,7 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			slots: { ...validSlots, hero: draw.first, columns: draw.second },
 		});
 		const upgrade = { to_version: CURRENT, site_ids: ["s-3"] };
-		const written = await runPrepass("net-pp-e", targets, { upgrade });
+		const written = await runPrepass(netId, targets, { upgrade });
 		expect(written.sort()).toEqual(["s-1", "s-2", "s-3", "s-4"]);
 		const s4 = JSON.parse(readFileSync(variantAssignmentPath(targets[3]!.siteRoot), "utf8")) as { slots: Record<string, string> };
 		expect(s4.slots.hero + "|" + s4.slots.columns).not.toBe(draw.first + "|" + draw.second);

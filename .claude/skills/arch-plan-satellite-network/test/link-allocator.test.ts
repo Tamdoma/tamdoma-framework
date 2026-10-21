@@ -218,6 +218,22 @@ describe('placement emission (0.2.0)', () => {
     expect(naked.pages.find((entry) => entry.client_link !== undefined)!.client_link?.anchor_text).toBe('cottonwood-plumbing.example');
   });
 
+  test('exact_match anchor text is the sourced home display_title, not a titleized slug', () => {
+    const named = 'Rio Grande Pipe Notes';
+    const sitemap: Sitemap = {
+      ...sitemaps.info_or_blog,
+      pages: sitemaps.info_or_blog.pages.map((entry) =>
+        entry.page_kind === 'home' ? { ...entry, display_title: named } : entry
+      )
+    };
+    const { linkPlan } = allocateSiteLinks(argsFor('info_or_blog', { sitemap, anchorType: 'exact_match' }));
+    const homeEntry = linkPlan.pages.find((entry) => entry.client_link !== undefined)!;
+    expect(homeEntry.slug).toBe('home');
+    expect(homeEntry.client_link?.anchor_type).toBe('exact_match');
+    expect(homeEntry.client_link?.anchor_text).toBe(named);
+    expect(homeEntry.client_link?.anchor_text).not.toBe('Home');
+  });
+
   test('a branded link without client_name halts MISSING_REQUIRED_INPUT', () => {
     const error = errorOf(() => allocateSiteLinks(argsFor('info_or_blog', { anchorType: 'branded', clientName: undefined })));
     expect(error.code).toBe('MISSING_REQUIRED_INPUT');

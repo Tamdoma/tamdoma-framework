@@ -298,7 +298,6 @@ function validateProviderPipeline(): void {
   const phoenix = providersFile.geographies.find((entry) => entry.target_city === 'Phoenix')!;
   const order = phoenix.ranking.order;
   const clientName = providersFile.client.name;
-  const slugifyProvider = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
   assert(new Set(order.map(slugifyProvider)).size === order.length, 'fixture provider names do not slugify uniquely');
   const reviewInput = {
     site_type: 'review_or_comparison' as const,
@@ -361,10 +360,115 @@ function validateProviderPipeline(): void {
   assert(colliding.code === 'PROVIDER_SLUG_COLLISION', `unexpected colliding-slugs code ${colliding.code}`);
 }
 
+function slugifyProvider(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+}
+
+function titleized(slug: string): string {
+  return slug.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
+}
+
+function localQaInput(overrides: Partial<Parameters<typeof generateSitemap>[0]> = {}) {
+  const localQaDir = path.join(skillRoot, 'test', 'fixtures', 'local-qa');
+  return {
+    site_type: 'local_qa' as const,
+    niche: 'hvac',
+    geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+    seed: '0x08',
+    persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'persona-01.json'),
+    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json'),
+    pool_paths: {
+      name_pool_dir: path.join(skillRoot, '..', 'arch-define-entity', 'data', 'name-pools'),
+      slug_pool_dir: path.join(localQaDir, 'slug-pools'),
+      name_topics: { kind: 'archetype_pool' as const },
+      qa_questions_path: path.join(localQaDir, 'qa-questions.json'),
+      qa_topics_path: path.join(localQaDir, 'qa-topics.json'),
+      neighborhoods_path: path.join(localQaDir, 'neighborhoods.json'),
+      qa_geo_scopes_path: path.join(localQaDir, 'qa-geo-scopes.json'),
+      page_records_path: path.join(localQaDir, 'page-records.json')
+    },
+    ...overrides
+  };
+}
+
+// Criterion 2: provider_review, service_city and geo_cluster display_titles
+// come byte-for-byte from provider_name, city and geo_scope; other kinds keep
+// titleize(slug) and slugs/url paths are unchanged.
+function validateSourcedTitles(): void {
+  const fixtureDir = path.join(skillRoot, 'test', 'fixtures');
+  const providersPath = path.join(fixtureDir, 'providers.json');
+  const mixed = 'Ar\u014de Health & Wellness Co.';
+  const mutantDir = path.join(scratchRoot, 'sourced-title-mutants');
+  fs.rmSync(mutantDir, { recursive: true, force: true });
+  fs.mkdirSync(mutantDir, { recursive: true });
+  const file = readJson<ProvidersFileLike>(providersPath);
+  const phoenixGeo = file.geographies.find((entry) => entry.target_city === 'Phoenix')!;
+  const renamed = phoenixGeo.providers[1].name;
+  phoenixGeo.providers[1].name = mixed;
+  phoenixGeo.ranking.order = phoenixGeo.ranking.order.map((name) => name === renamed ? mixed : name);
+  phoenixGeo.ranking.evidence = phoenixGeo.ranking.evidence.map((entry) => ({ ...entry, provider: entry.provider === renamed ? mixed : entry.provider }));
+  const mutantPath = path.join(mutantDir, 'providers.json');
+  fs.writeFileSync(mutantPath, `${JSON.stringify(file, null, 2)}\n`, 'utf8');
+
+  const review = generateSitemap({
+    site_type: 'review_or_comparison',
+    niche: 'hvac',
+    geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+    seed: '0x01',
+    persona_path: path.join(fixtureDir, 'personas', 'persona-01.json'),
+    providers_path: mutantPath,
+    pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
+  });
+  const reviews = review.pages.filter((page) => page.page_kind === 'provider_review');
+  assert(reviews.length >= 5, `sourced-title review sitemap below provider_review floor: ${reviews.length}`);
+  for (const page of reviews) {
+    assert(page.display_title === page.provider_name, `provider_review display_title ${JSON.stringify(page.display_title)} is not its provider_name ${JSON.stringify(page.provider_name)}`);
+    assert(page.slug === slugifyProvider(page.provider_name!), `provider_review slug ${page.slug} is not slugify(provider_name)`);
+    assert(page.url_path.endsWith('/' + page.slug), `provider_review url_path ${page.url_path} does not end at its slug`);
+  }
+  const mixedPage = reviews.find((page) => page.provider_name === mixed);
+  assert(mixedPage !== undefined, 'the mixed-case provider has no provider_review page');
+  assert(mixedPage.display_title === mixed, 'casing, &, . and non-ASCII letters must survive byte for byte');
+  assert(mixedPage.display_title !== titleized(mixedPage.slug), 'the mixed-name title must not collapse to titleize(slug)');
+
+  const partner = generateSitemap({
+    site_type: 'partner_business',
+    niche: 'hvac',
+    geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+    seed: '0x01',
+    persona_path: path.join(fixtureDir, 'personas', 'persona-01.json'),
+    providers_path: providersPath,
+    pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
+  });
+  const serviceCities = partner.pages.filter((page) => page.page_kind === 'service_city');
+  assert(serviceCities.length > 0, 'partner_business fixture draws no service_city pages');
+  for (const page of serviceCities) {
+    assert(page.display_title === page.city, `service_city display_title ${JSON.stringify(page.display_title)} is not its city ${JSON.stringify(page.city)}`);
+    assert(page.slug === slugifyProvider(page.city!), `service_city slug ${page.slug} is not slugify(city)`);
+    assert(page.url_path.endsWith('/' + page.slug), `service_city url_path ${page.url_path} does not end at its slug`);
+  }
+
+  const localQa = generateSitemap(localQaInput());
+  const geoClusters = localQa.pages.filter((page) => page.page_kind === 'geo_cluster');
+  assert(geoClusters.length > 0, 'local_qa fixture draws no geo_cluster pages');
+  for (const page of geoClusters) {
+    assert(page.display_title === page.geo_scope, `geo_cluster display_title ${JSON.stringify(page.display_title)} is not its geo_scope ${JSON.stringify(page.geo_scope)}`);
+    assert(page.slug === slugifyProvider(page.geo_scope!), `geo_cluster slug ${page.slug} is not slugify(geo_scope)`);
+    assert(page.url_path.endsWith('/' + page.slug), `geo_cluster url_path ${page.url_path} does not end at its slug`);
+  }
+
+  for (const [label, doc] of [['partner_business', partner], ['review_or_comparison', review], ['local_qa', localQa]] as const) {
+    for (const page of doc.pages.filter((entry) => ['service', 'about', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
+      assert(page.display_title === titleized(page.slug), `${label} ${page.page_kind} title ${JSON.stringify(page.display_title)} left the titleize path`);
+    }
+  }
+}
+
 validateExamples();
 validatePoolFloors();
 validatePoolSmells();
 validateRuntimeContracts();
 validateProviderPipeline();
+validateSourcedTitles();
 
 console.log('arch-differentiate-satellite-anatomy acceptance passed with v1 archetype pools, provider file pipeline, and production Jaccard threshold contract.');

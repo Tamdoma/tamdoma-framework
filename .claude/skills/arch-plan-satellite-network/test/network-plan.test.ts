@@ -12,7 +12,7 @@ import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/p
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
-import { deployedSnapshotRoot, publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { currentSnapshot, deployedSnapshotRoot, publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
@@ -23,7 +23,9 @@ import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/inde
 import { hashOrder } from '../scripts/link-allocator';
 import { assignSiteAnchors, planSitePlacements, runPlan } from '../scripts/network-plan';
 import type { SitePlacementSpec } from '../scripts/network-plan';
-import type { Sitemap } from '../scripts/schema-mapper';
+import { renderSiteSchema, type Sitemap } from '../scripts/schema-mapper';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 
 const project = createTempProjectRoot('network-plan-');
 const networkId = 'network-plan-2026-q3';
@@ -84,6 +86,11 @@ interface FullConfig extends SatelliteNetworkConfig {
 function testConfig(sites: TestSite[]): FullConfig {
   const config = satelliteConfigFixture({ network_id: networkId, sites: sites as SatelliteNetworkConfig['sites'] }) as FullConfig;
   config.per_site_overrides = [];
+  // The schema's allOf ties site_type_distribution counts to the declared
+  // sites; a local_qa test site needs local_qa >= 1 or validation refuses.
+  const distribution = { partner_business: 0, info_or_blog: 0, review_or_comparison: 0, local_qa: 0 };
+  for (const site of sites) distribution[site.site_type as keyof typeof distribution] += 1;
+  config.strategy.site_type_distribution = distribution;
   return config;
 }
 
@@ -1179,6 +1186,174 @@ test('a deployed cycle re-emits a recorded planned_slug at its position without 
   const cycle2Outcome = cycle2Idea?.outcome as { status: string; reason?: string };
   expect(cycle2Idea?.planned_slug === plannedSlug && cycle2Outcome.status === 'pending', 'the replay should reuse the deployed planned_slug without rejecting, got ' + JSON.stringify(cycle2Idea)).toBe(true);
   expect(lastPlanEntry().status === 'completed', 'the re-emission run should complete without drift').toBe(true);
+});
+
+test('fresh plan titles home pages with the persona business_name and schema/anchors read it', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const names = (twoCityConfig.sites as TestSite[]).map((site) => {
+    const persona = JSON.parse(readFileSync(join(artifactRoot, site.site_id, '01-persona', 'persona.json'), 'utf8')) as Persona;
+    const sitemap = JSON.parse(readFileSync(join(artifactRoot, site.site_id, '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; display_title: string }> };
+    const home = sitemap.pages.find((page) => page.page_kind === 'home')!;
+    return { site_id: site.site_id, business_name: persona.business_name, title: home.display_title };
+  });
+  for (const entry of names) {
+    expect(entry.title === entry.business_name, entry.site_id + ' home display_title should be the business_name, got ' + JSON.stringify(entry)).toBe(true);
+  }
+  expect(new Set(names.map((entry) => entry.business_name)).size === names.length, 'fixture personas should carry distinct business names').toBe(true);
+  expect(new Set(names.map((entry) => entry.title)).size === names.length, 'two sites with different business names should get different home titles').toBe(true);
+  const schema = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '02-schema', 'schema.json'), 'utf8')) as { pages: Record<string, { payload: Array<Record<string, unknown>> }> };
+  const site1Name = names.find((entry) => entry.site_id === 'site-1')!.business_name;
+  const homePayload = JSON.stringify(schema.pages.home.payload);
+  const bound = homePayload.split(JSON.stringify(site1Name)).length - 1;
+  expect(bound >= 2, 'info-home binds both persona.business_name and page.display_title; sourced titles make both ' + site1Name + ', got ' + bound).toBe(true);
+});
+
+test('fresh plan titles provider_review, service_city and geo_cluster pages from their source fields', async () => {
+  const config = testConfig([
+    testSite('site-1', 'partner_business', 'Chicago'),
+    testSite('site-2', 'review_or_comparison', 'Evanston'),
+    testSite('site-4', 'local_qa', 'Naperville')
+  ]);
+  const configPath = await setupNetwork(config);
+  const mixed = 'Ar\u014de Health & Wellness Co.';
+  const providersPath = join(artifactRoot, '00-network', 'providers.json');
+  const providers = JSON.parse(readFileSync(providersPath, 'utf8')) as {
+    geographies: Array<{
+      target_city: string;
+      providers: Array<{ name: string }>;
+      ranking: { order: string[]; evidence: Array<{ provider: string }> };
+    }>
+  };
+  const evanston = providers.geographies.find((entry) => entry.target_city === 'Evanston')!;
+  const renamed = evanston.providers[1].name;
+  evanston.providers[1].name = mixed;
+  evanston.ranking.order = evanston.ranking.order.map((name) => name === renamed ? mixed : name);
+  evanston.ranking.evidence = evanston.ranking.evidence.map((entry) => ({ ...entry, provider: entry.provider === renamed ? mixed : entry.provider }));
+  writeJson(providersPath, providers);
+  // The rename changes provider_review slugs, so the pages_sha256 binding
+  // setupNetwork seeded is stale; reseed eligibility against the new bytes.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const slugFor = (value: string): string => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+  const titleized = (slug: string): string => slug.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
+  const sitemapOf = (siteId: string) => JSON.parse(readFileSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json'), 'utf8')) as {
+    pages: Array<{ slug: string; url_path: string; page_kind: string; display_title: string; provider_name?: string; city?: string; geo_scope?: string }>
+  };
+  const review = sitemapOf('site-2');
+  const reviewPages = review.pages.filter((page) => page.page_kind === 'provider_review');
+  expect(reviewPages.length, 'a review site should draw provider_review pages').toBeGreaterThan(0);
+  for (const page of reviewPages) {
+    expect(page.display_title === page.provider_name, 'provider_review title should equal provider_name byte for byte, got ' + JSON.stringify(page)).toBe(true);
+    expect(page.slug === slugFor(page.provider_name as string), 'provider_review slug is unchanged slugify(provider_name)').toBe(true);
+    expect(page.url_path.endsWith('/' + page.slug), 'provider_review url_path is unchanged').toBe(true);
+  }
+  const mixedPage = reviewPages.find((page) => page.provider_name === mixed)!;
+  expect(mixedPage.display_title === mixed, 'casing, &, . and non-ASCII letters survive byte for byte').toBe(true);
+  expect(mixedPage.display_title !== titleized(mixedPage.slug), 'the sourced title is not the old titleize output').toBe(true);
+  const partner = sitemapOf('site-1');
+  const serviceCities = partner.pages.filter((page) => page.page_kind === 'service_city');
+  expect(serviceCities.length, 'a partner site should draw service_city pages').toBeGreaterThan(0);
+  for (const page of serviceCities) {
+    expect(page.display_title === page.city, 'service_city title should equal city byte for byte, got ' + JSON.stringify(page)).toBe(true);
+    expect(page.slug === slugFor(page.city as string), 'service_city slug is unchanged slugify(city)').toBe(true);
+    expect(page.url_path.endsWith('/' + page.slug), 'service_city url_path is unchanged').toBe(true);
+  }
+  const localQa = sitemapOf('site-4');
+  const geoClusters = localQa.pages.filter((page) => page.page_kind === 'geo_cluster');
+  expect(geoClusters.length, 'a local_qa site should draw geo_cluster pages').toBeGreaterThan(0);
+  for (const page of geoClusters) {
+    expect(page.display_title === page.geo_scope, 'geo_cluster title should equal geo_scope byte for byte, got ' + JSON.stringify(page)).toBe(true);
+    expect(page.slug === slugFor(page.geo_scope as string), 'geo_cluster slug is unchanged slugify(geo_scope)').toBe(true);
+    expect(page.url_path.endsWith('/' + page.slug), 'geo_cluster url_path is unchanged').toBe(true);
+  }
+  for (const [label, doc] of [['partner_business', partner], ['review_or_comparison', review], ['local_qa', localQa]] as const) {
+    for (const page of doc.pages.filter((entry) => ['service', 'about', 'contact', 'blog_post', 'thank_you'].includes(entry.page_kind))) {
+      expect(page.display_title === titleized(page.slug), label + ' ' + page.page_kind + ' title should stay on titleize(slug), got ' + page.display_title).toBe(true);
+    }
+  }
+});
+
+function titleizeSlug(slug: string): string {
+  return slug.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' ');
+}
+
+test('an update replan against a snapshot with old titles completes without PLAN_DRIFT and keeps recorded titles', async () => {
+  // site-1/site-3 give the footer quota and the partial_match anchor mix
+  // non-review candidates; every site rides the cycle open, so each replans
+  // against its own old-titles snapshot.
+  const reviewSite = testConfig([
+    testSite('site-1', 'partner_business', 'Chicago'),
+    testSite('site-2', 'review_or_comparison', 'Evanston'),
+    testSite('site-3', 'info_or_blog', 'Naperville')
+  ]);
+  const configPath = await setupNetwork(reviewSite);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // Simulate a site planned before sourced titles: the snapshot holds the old
+  // generator output (home "Home", titleized provider titles) with the schema
+  // the old title values produced.
+  const sitemapPath = join(artifactRoot, 'site-2', '03-ia', 'sitemap.json');
+  const sitemap = loadSitemap(sitemapPath);
+  sitemap.pages = sitemap.pages.map((page) => ({
+    ...page,
+    display_title: page.page_kind === 'home' ? 'Home' : page.page_kind === 'provider_review' ? titleizeSlug(page.slug) : page.display_title
+  }));
+  writeJson(sitemapPath, sitemap);
+  // Old-generator artifacts for site-1 and site-3 too: titleized titles on
+  // their service_city draws, keeping home 'Home' (the old home was 'Home').
+  for (const sid of ['site-1', 'site-3']) {
+    const peerMapPath = join(artifactRoot, sid, '03-ia', 'sitemap.json');
+    const peerMap = loadSitemap(peerMapPath);
+    peerMap.pages = peerMap.pages.map((page) => ({
+      ...page,
+      display_title: page.page_kind === 'home' ? 'Home' : ['service_city', 'geo_cluster', 'provider_review'].includes(page.page_kind) ? titleizeSlug(page.slug) : page.display_title
+    }));
+    writeJson(peerMapPath, peerMap);
+  }
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const providersDoc = JSON.parse(readFileSync(join(artifactRoot, '00-network', 'providers.json'), 'utf8')) as {
+    geographies: Array<{ target_city: string; providers: Array<{ name: string; website: { value: string } }> }>
+  };
+  // Schema binds page.display_title, so every site's old snapshot needs the
+  // schema re-rendered from its old-title sitemap, not only site-2's.
+  for (const cfgSite of reviewSite.sites) {
+    const sid = cfgSite.site_id;
+    const siteSitemap = loadSitemap(join(artifactRoot, sid, '03-ia', 'sitemap.json'));
+    const oldSchema = renderSiteSchema({
+      siteType: cfgSite.site_type,
+      sitemap: siteSitemap,
+      persona: loadPersona(join(artifactRoot, sid, '01-persona', 'persona.json')),
+      intake: (cfgSite.entity_intake ?? null) as never,
+      geography: { city: cfgSite.target_city, region: labeled.geography.region, country: labeled.geography.country },
+      seedHex: siteSeed(sha256(stableJsonForHash(labeled as never)), sid),
+      siteBaseUrl: 'https://' + sid + '.example',
+      client: { name: labeled.client.name, primary_site: labeled.client.primary_site },
+      providers: providersDoc.geographies.find((entry) => entry.target_city === cfgSite.target_city)!.providers
+    });
+    writeJson(join(artifactRoot, sid, '02-schema', 'schema.json'), oldSchema);
+  }
+  await publishAll(reviewSite, 'rev-1');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] },
+    { site_id: 'site-3', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the replan should complete without PLAN_DRIFT, got ' + JSON.stringify(lastPlanEntry())).toBe(true);
+  for (const sid of ['site-1', 'site-2', 'site-3']) {
+    const snap = (await currentSnapshot(networkId, sid))!;
+    const snapSitemap = loadSitemap(join(snap.tree_root, '03-ia', 'sitemap.json'));
+    const written = JSON.parse(readFileSync(join(artifactRoot, sid, '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; display_title: string }> };
+    expect(written.pages.map((page) => page.display_title), sid + ' keeps its recorded titles').toEqual(snapSitemap.pages.map((page) => page.display_title));
+  }
+  const writtenSitemap = JSON.parse(readFileSync(sitemapPath, 'utf8')) as { pages: Array<{ slug: string; display_title: string }> };
+  const home = writtenSitemap.pages.find((page) => page.slug === 'home')!;
+  expect(home.display_title === 'Home', 'the snapshot-covered home keeps its recorded title, got ' + home.display_title).toBe(true);
+  const site2Snap = (await currentSnapshot(networkId, 'site-2'))!;
+  const snapSchema = JSON.parse(readFileSync(join(site2Snap.tree_root, '02-schema', 'schema.json'), 'utf8')) as unknown;
+  const writtenSchema = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '02-schema', 'schema.json'), 'utf8')) as unknown;
+  expect(stableJsonForHash(writtenSchema as never) === stableJsonForHash(snapSchema as never), 'the schema derived from recorded titles stays unchanged').toBe(true);
 });
 
 test('a handed-off affected site halts UPDATE_SITE_HANDED_OFF', async () => {
