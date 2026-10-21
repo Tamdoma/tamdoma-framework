@@ -1542,8 +1542,11 @@ describe('stage 4: write', () => {
       expect(meta.grant).toBe('2026-10-21 operator grant, satellite-page-structure writer-page-headings');
       expect(meta.total_cost_usd).toBeGreaterThan(0);
       expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
-      const ancestor = Bun.spawnSync({ cmd: ['git', 'merge-base', '--is-ancestor', meta.source_revision, 'HEAD'], cwd: repoRoot });
-      expect(ancestor.exitCode, 'source_revision is an ancestor of HEAD: ' + meta.source_revision).toBe(0);
+      // Existence, not ancestry: a check.fix refresh rebases the leaf branch,
+      // which rewrites every post-base commit and invalidates the ancestor
+      // check for a recording made on the pre-rebase head.
+      const exists = Bun.spawnSync({ cmd: ['git', 'cat-file', '-e', meta.source_revision + '^{commit}'], cwd: repoRoot });
+      expect(exists.exitCode, 'source_revision is a real commit: ' + meta.source_revision).toBe(0);
       expect(meta.session_ids.length).toBeGreaterThan(0);
     });
 
