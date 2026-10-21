@@ -245,8 +245,8 @@ describe("body h1 halt", () => {
 			expect(halt?.code).toBe("BODY_H1_PRESENT");
 			const message = halt?.message ?? "";
 			expect(message).toContain(SITE_ID);
-			expect(message).toContain("/ body line 1: A Second Title In The Body");
-			expect(message).toContain("/contact body line 1: A Setext Second Title");
+			expect(message).toContain("/ body line 2: A Second Title In The Body");
+			expect(message).toContain("/contact body line 2: A Setext Second Title");
 			expect(message).toContain("write-satellite-content");
 			expect(message).toContain("assemble-page.ts");
 			expect(existsSync(join(siteRoot, "07-build", "dist"))).toBe(false);
