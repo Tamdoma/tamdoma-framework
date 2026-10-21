@@ -3713,10 +3713,7 @@ const readExpectedGoLiveCspHeader = async (config: ProjectDeployConfig, projectR
     ? (parsed as { header?: unknown }).header
     : undefined;
   const normalized = typeof header === "string" ? normalizeServedCspText(header) : null;
-  if (normalized === null || normalized === "") {
-    identityMissing("committed worker policy carries no usable header");
-  }
-  return normalized;
+  return normalized === null || normalized === "" ? identityMissing("committed worker policy carries no usable header") : normalized;
 };
 
 const verifyServedCsp = async (
