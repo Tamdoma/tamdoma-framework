@@ -42,8 +42,7 @@ import { loadPoolSmellBans } from './pool-smell';
 import {
   assignPersonaCell,
   assertIdentityPoolFits,
-  businessNameCandidates,
-  businessNameDrawn,
+  allocateBusinessName,
   businessNamesClash,
   hashIndex,
   loadNamePoolData,
@@ -725,30 +724,19 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     } else if (keptName !== undefined) {
       businessName = keptName;
     } else {
-      // Check the drawn name before paying for the full candidate space; a
-      // clash is the exception, so enumeration stays lazy.
-      const nameData = loadNamePoolData(personaInputs, cell);
-      const drawn = businessNameDrawn(personaInputs, nameData, deterministicSeed);
-      const candidates = clashingReserved(drawn) === undefined
-        ? [drawn]
-        : businessNameCandidates(personaInputs, nameData, deterministicSeed);
-      const clearing = candidates.find((candidate) => clashingReserved(candidate) === undefined);
-      if (clearing === undefined) {
-        const blockers = [...new Map(reservedForSite
-          .filter((entry) => candidates.some((candidate) => businessNamesClash(entry.name, candidate)))
-          .map((entry) => [entry.name + ' (' + entry.site_id + ')', entry] as const)
-        ).keys()].sort().slice(0, 10);
+      const allocation = allocateBusinessName(siteId, personaInputs, loadNamePoolData(personaInputs, cell), deterministicSeed, reservedNames);
+      if ('code' in allocation) {
         sites[index] = {
           site_id: siteId,
           status: 'failed',
           persona_cell: cell,
           independent_failures: independentFailures,
           failure: previewFailure(
-            new Error('BUSINESS_NAME_EXHAUSTED: ' + siteId + ': 0 clearing of ' + candidates.length + ' candidates; clashing reserved: ' + blockers.join(', ')),
-            'BUSINESS_NAME_EXHAUSTED',
-            siteId + ': 0 clearing of ' + candidates.length + ' candidates; clashing reserved: ' + blockers.join(', '),
+            new Error('BUSINESS_NAME_EXHAUSTED: ' + allocation.detail),
+            allocation.code,
+            allocation.detail,
             true,
-            { need: 1, have: 0 }
+            allocation.details
           ),
           seed,
           geography: geo
@@ -756,8 +744,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         blocked = true;
         continue;
       }
-      businessName = clearing;
-      reservedNames.push({ name: clearing, site_id: siteId });
+      businessName = allocation.name;
+      reservedNames.push({ name: allocation.name, site_id: siteId });
     }
     const contactSlug = drawContactSlug(contactPoolSlugs, reservedContactSlugs, contactSlugBlacklist, seed);
     contactSlugBlacklist.add(contactSlug);

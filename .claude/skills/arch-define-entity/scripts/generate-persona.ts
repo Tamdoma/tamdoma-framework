@@ -668,6 +668,45 @@ export function businessNameCandidates(inputs: NameInputs, data: NamePoolData, d
   return ordered;
 }
 
+export interface NameAllocationSuccess {
+  name: string;
+}
+
+export interface NameAllocationExhausted {
+  code: 'BUSINESS_NAME_EXHAUSTED';
+  detail: string;
+  details: { need: number; have: number };
+}
+
+// The preview's one-name allocation step, exported so a too-small parsed pool
+// exercises the production branch, not a copied loop: check the drawn name,
+// enumerate only when it clashes, take the first candidate that clears every
+// reserved name held by another site. `siteId` excludes the caller's own
+// reserved entry and names the failure.
+export function allocateBusinessName(
+  siteId: string,
+  inputs: NameInputs,
+  data: NamePoolData,
+  deterministicSeed: string,
+  reserved: Array<{ name: string; site_id: string }>
+): NameAllocationSuccess | NameAllocationExhausted {
+  const reservedForSite = reserved.filter((entry) => entry.site_id !== siteId);
+  const clears = (candidate: string): boolean => reservedForSite.every((entry) => !businessNamesClash(entry.name, candidate));
+  const drawn = businessNameDrawn(inputs, data, deterministicSeed);
+  const candidates = clears(drawn) ? [drawn] : businessNameCandidates(inputs, data, deterministicSeed);
+  const clearing = candidates.find(clears);
+  if (clearing !== undefined) return { name: clearing };
+  const blockers = [...new Map(reservedForSite
+    .filter((entry) => candidates.some((candidate) => businessNamesClash(entry.name, candidate)))
+    .map((entry) => [entry.name + ' (' + entry.site_id + ')', entry] as const)
+  ).keys()].sort().slice(0, 10);
+  return {
+    code: 'BUSINESS_NAME_EXHAUSTED',
+    detail: siteId + ': 0 clearing of ' + candidates.length + ' candidates; clashing reserved: ' + blockers.join(', '),
+    details: { need: 1, have: 0 }
+  };
+}
+
 function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
   if (inputs.business_name !== undefined) return inputs.business_name;
   if (inputs.business_name_override) return inputs.business_name_override;
