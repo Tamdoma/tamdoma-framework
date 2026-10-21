@@ -16,9 +16,14 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, describe, expect, test } from 'bun:test';
 
+import {
+  resetRepoRootCache,
+  setRepoRootOverride
+} from '../../skills/_shared/libraries/repo-paths';
 import { resetWorkspaceCache, rootSpecDir } from '../infrastructure/paths';
+import { invalidateCache as invalidateSkillCache } from '../infrastructure/skill-registry';
 import {
   resolveHandoffPhaseDetailed,
   resolveHandoffPhase,
@@ -39,6 +44,31 @@ scope: global
 default_artifact_root: null
 default_planning_root: .spec/workspaces/global/
 `);
+// Skill manifests planted under the temp root so repo-root-bound route
+// resolution (resolveHandoffRouteEntries reads skills through the bound root)
+// sees the same skills the blueprint names.
+writeFile(path.join(DUP_OPTS.repoRoot, '.claude', 'skills', 'test-verify', 'SKILL.md'), `---
+name: test-verify
+description: test verify fixture
+output-type: log
+argument-kind: handoff
+routes:
+  writing:
+    - verify/content-writing-coverage
+    - verify/proper-noun-consistency
+---
+
+# Test Verify
+`);
+writeFile(path.join(DUP_OPTS.repoRoot, '.claude', 'skills', 'test-repair-batch', 'SKILL.md'), `---
+name: test-repair-batch
+description: test repair batch fixture
+output-type: log
+argument-kind: handoff
+---
+
+# Test Repair Batch
+`);
 writeFile(path.join(DUP_OPTS.repoRoot, '.claude', 'workspaces', 'global', 'blueprints', `${BLUEPRINT}.md`), `---
 name: ${BLUEPRINT}
 version: "1.0.0"
@@ -57,6 +87,10 @@ phases:
     skill: test-verify
   - name: dup2
     skill: dev-build-astro
+  - name: gate
+    skill: test-verify
+    route: writing
+    repairs_with: test-repair-batch
 ---
 
 # Handoff Route Duplicate Proof
@@ -209,6 +243,63 @@ describe('wrapper behavior', () => {
       'verify/content-writing-coverage',
       'verify/proper-noun-consistency'
     ]);
+  });
+});
+
+// repair-skill-admission criterion 7: an admitted repairs_with repair carrier
+// resolves the gate phase but inherits no route from it.
+describe('repair-skill-admission route ownership', () => {
+  // resolveHandoffRouteEntries resolves the carrier under the bound repo
+  // root; bind the temp root (and invalidate the cached skill registry, which
+  // is not keyed by root) so the carrier actually resolves the gate phase
+  // instead of passing no-route assertions by staying unresolved.
+  afterEach(() => {
+    resetRepoRootCache();
+    invalidateSkillCache();
+  });
+
+  function entriesFor(fields: Parameters<typeof carrier>[0], skill: string) {
+    resetRepoRootCache();
+    setRepoRootOverride(DUP_OPTS.repoRoot);
+    invalidateSkillCache();
+    return resolveHandoffRouteEntries(carrier(fields), skill);
+  }
+
+  test('the gate phase itself resolves for the repairs_with skill', () => {
+    writeDupProofState();
+    const resolution = resolveHandoffPhaseDetailed(
+      carrier({ phase: 'gate', skill: 'test-repair-batch' }),
+      'test-repair-batch',
+      DUP_OPTS
+    );
+    expect(resolution.status, 'a repairs_with repair carrier resolves the named gate phase').toBe('resolved');
+    if (resolution.status !== 'resolved') return;
+    expect(resolution.phase.name).toBe('gate');
+    expect(resolution.phase.route).toBe('writing');
+  });
+
+  test('the repair skill resolves no route or subroutine entries from the gate phase', () => {
+    writeDupProofState();
+    const resolved = entriesFor({ phase: 'gate', skill: 'test-repair-batch' }, 'test-repair-batch');
+    expect(resolved.route, 'phase route stays the phase skill own').toBeNull();
+    expect(resolved.entries).toEqual([]);
+  });
+
+  test('the phase own skill still resolves the gate phase route and entries', () => {
+    writeDupProofState();
+    const resolved = entriesFor({ phase: 'gate', skill: 'test-verify' }, 'test-verify');
+    expect(resolved.route).toBe('writing');
+    expect(resolved.entries).toEqual([
+      'verify/content-writing-coverage',
+      'verify/proper-noun-consistency'
+    ]);
+  });
+
+  test('an explicit repair handoff route wins over the absent phase route', () => {
+    writeDupProofState();
+    const resolved = entriesFor({ phase: 'gate', skill: 'test-repair-batch', route: 'writing' }, 'test-repair-batch');
+    expect(resolved.route).toBe('writing');
+    expect(resolved.entries, 'the batch skill declares no such route so no entries resolve').toEqual([]);
   });
 });
 
