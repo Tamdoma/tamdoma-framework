@@ -11,7 +11,7 @@ Inputs to splice:
 - `body_link_host`: `verdict`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
-- `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)
+- `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
 - `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
 - `subject`
 
@@ -28,7 +28,7 @@ Never print a raw URL. A link whose anchor names a provider targets that provide
 Output structure:
 
 1. `intro`: frame what is being compared.
-2. `methodology-note`: required; name `ranking.criterion`, the client's evidence value, and its source.
+2. `methodology-note`: required; name `ranking.label`, the client's evidence value, and its source.
 3. `comparison-table`: Markdown table with plain criteria.
 4. `row-commentary`: prose explanation for each row.
 5. Optional `faq`: two concise questions if source context supports them.

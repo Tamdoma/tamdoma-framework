@@ -12,7 +12,7 @@ Inputs to splice:
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
 - `provider_record`: the geography record named by the sitemap `provider_name`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
-- `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)
+- `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
 
 Citation rule, literal: every number, date, or named credential printed about a provider has a matching `claim_bindings[]` entry in the evidence draft and is cited in one of two forms:
 
@@ -24,7 +24,7 @@ Never print a raw URL. A link whose anchor names a provider targets that provide
 Output structure:
 
 1. `provider-name`: H1 using the supplied provider name from `proper_noun_allowlist[]`.
-2. `verdict`: careful, evidence-light summary. For the client page, state `ranking.criterion`, its direction, and the client's evidence value as the reason for first place.
+2. `verdict`: careful, evidence-light summary. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for first place.
 3. `pros-cons`: balanced bullets without fake firsthand claims.
 4. Optional `pricing-note`: include only supplied pricing context.
 5. `comparison-summary`: compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
