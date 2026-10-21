@@ -119,7 +119,7 @@ export interface RenderedReviewEnvelope {
   p2_coverage: PairCoverage[]; // top-level, one entry per covered pair, kind and region
 }
 
-export type ReviewFreshness = "fresh" | "missing" | "stale" | "failed";
+export type ReviewFreshness = "fresh" | "missing" | "stale";
 
 export type ReviewRecordHaltCode =
   | "SITE_REVIEW_INVALID"
@@ -786,7 +786,6 @@ export async function reviewFreshness(
   if (result === null) return "missing";
   const reviewFile = siteReviewPath(siteRoot);
   if (!existsSync(reviewFile)) return "missing";
-  if (result.result === "fail") return "failed";
   const [buildRecordHash, distTreeHash, captureManifestHash, reviewText] =
     await Promise.all([
       hashFileBytes(buildRecordPath(siteRoot)),
@@ -844,7 +843,6 @@ export function reviewFreshnessSync(
   if (result === null) return "missing";
   const reviewFile = siteReviewPath(siteRoot);
   if (!existsSync(reviewFile)) return "missing";
-  if (result.result === "fail") return "failed";
   const own = freshnessFromHashes(result, {
     buildRecordHash: hashFileBytesSync(buildRecordPath(siteRoot)),
     distTreeHash: treeHashOrEmptySync(path.join(siteRoot, "07-build", "dist")),

@@ -510,10 +510,17 @@ async function run(): Promise<CaseResult[]> {
     status: failHtml.includes('<dd>fail</dd>') && failHtml.includes('horizontal overflow at 360') ? 'pass' : 'fail'
   });
 
+  // hash-only-freshness: a failed review whose dist drifted renders Result
+  // fail and Freshness stale, and gather returns without a schema violation
+  // (validateState runs inside gatherNetworkState).
   reset();
-  writeReviewEvidence('site-1', { result: 'pass', stale: true });
+  writeReviewEvidence('site-1', { result: 'fail', stale: true });
   const staleHtml = runDryRun(handoff({ mode: 'dry-run' }));
-  results.push({ name: 'REVIEW_STALE_MARKING', status: staleHtml.includes('<dd>stale</dd>') ? 'pass' : 'fail' });
+  const staleReview = gatherNetworkState(handoff()).sites[0]?.review;
+  results.push({
+    name: 'REVIEW_STALE_MARKING',
+    status: staleHtml.includes('<dd>fail</dd>') && staleHtml.includes('<dd>stale</dd>') && staleReview?.result === 'fail' && staleReview?.freshness === 'stale' ? 'pass' : 'fail'
+  });
 
   reset();
   const frozenHtml = runDryRun(handoff({ mode: 'dry-run' }));

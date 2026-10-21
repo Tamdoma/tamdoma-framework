@@ -69,7 +69,7 @@ export interface SiteState {
 export interface SiteReviewBlock {
   result: 'pass' | 'fail';
   evidence_path: string;
-  freshness: 'fresh' | 'missing' | 'stale' | 'failed';
+  freshness: 'fresh' | 'missing' | 'stale';
   domain_name: string | null;
   failures: string[];
 }

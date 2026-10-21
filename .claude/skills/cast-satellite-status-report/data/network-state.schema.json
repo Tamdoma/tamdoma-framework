@@ -102,7 +102,7 @@
             "properties": {
               "result": { "enum": ["pass", "fail"] },
               "evidence_path": { "type": "string" },
-              "freshness": { "enum": ["fresh", "missing", "stale", "failed"] },
+              "freshness": { "enum": ["fresh", "missing", "stale"] },
               "domain_name": { "type": ["string", "null"] },
               "failures": { "type": "array", "items": { "type": "string" } }
             }
