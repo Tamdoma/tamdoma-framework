@@ -229,10 +229,6 @@ function serveDist(distRoot) {
       return;
     }
     const relative = normalized.replace(/^\/+/, '');
-    if (relative === '') {
-      response.writeHead(404).end('Not found');
-      return;
-    }
     const file = resolveFile(distRoot, relative);
     if (file === null) {
       response.writeHead(404).end('Not found');
@@ -247,19 +243,26 @@ function serveDist(distRoot) {
   });
 }
 
+async function loadRoute(page, url) {
+  const response = await page.goto(url, { waitUntil: 'load' });
+  if (!response.ok()) {
+    throw new Error('FIRST_PAINT_ROUTE_FAILED: ' + url + ' HTTP ' + response.status());
+  }
+}
+
 async function passA(context, url) {
   await context.addInitScript(PASS_A_INIT);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Animation.enable');
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
-  await page.goto(url, { waitUntil: 'load' });
+  await loadRoute(page, url);
   return page.evaluate(READ_CANDIDATES);
 }
 
 async function passB(context, url) {
   const page = await context.newPage();
-  await page.goto(url, { waitUntil: 'load' });
+  await loadRoute(page, url);
   await page.evaluate(SETTLE);
   await sleep(700);
   const first = await page.evaluate(READ_CANDIDATES);
