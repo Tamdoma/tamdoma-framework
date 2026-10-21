@@ -498,6 +498,55 @@ describe("dev-render-satellite e2e", () => {
 			}
 		}
 	}, 300_000);
+	test("stale unbuilt assignment recovers through gate and build (criterion 3)", () => {
+		const { result } = runChild("stale-recover", ["--stale-recover", "site-1"]);
+		const lane = result.first as unknown as {
+			ok: boolean;
+			stage?: string;
+			fileVersion?: string;
+			fileSource?: string;
+			contentHash?: string | null;
+			bodyAfter?: string;
+			photosChanged?: boolean;
+			render?: { ok: boolean; code?: string; message?: string };
+		};
+		expect(JSON.stringify(lane)).toContain("ok");
+		expect(lane.fileVersion).toBe(CURRENT_RENDERER);
+		expect(lane.fileSource).toBe("seed");
+		expect(lane.contentHash).toBe(lane.bodyAfter);
+		expect(lane.photosChanged).toBe(true);
+		expect(lane.render?.ok, JSON.stringify(lane.render)).toBe(true);
+		expect(lane.ok).toBe(true);
+	}, 300_000);
+
+	test("missing target module: unbuilt seed respreads, review and built+upgrade halt (criterion 3)", () => {
+		for (const mode of ["unbuilt-seed", "unbuilt-review", "built"]) {
+			const { result } = runChild("module-drop-" + mode, ["--module-drop", mode]);
+			expect(JSON.stringify(result.first), mode).toContain('"ok":true');
+		}
+	}, 300_000);
+
+	test("upgraded site's migrated pair is never drawn for a new site (criterion 5)", () => {
+		const { result } = runChild("spread-upgrade", ["--spread-upgrade"]);
+		const lane = result.first as unknown as {
+			ok: boolean;
+			rendered?: { ok: boolean; code?: string; message?: string };
+			s3?: { slots: Record<string, string> };
+			s4?: { slots: Record<string, string> } | null;
+			plantedMain?: string;
+			plantedChrome?: string;
+		};
+		expect(lane.rendered?.ok, JSON.stringify(lane.rendered)).toBe(true);
+		expect(lane.s4).not.toBeNull();
+		const pair = (doc: { slots: Record<string, string> }) =>
+			doc.slots.hero + "|" + doc.slots.columns;
+		const chrome = (doc: { slots: Record<string, string> }) =>
+			doc.slots.header_nav + "|" + doc.slots.footer;
+		expect(pair(lane.s4 as never)).not.toBe(lane.plantedMain);
+		expect(chrome(lane.s4 as never)).not.toBe(lane.plantedChrome);
+		expect(lane.ok).toBe(true);
+	}, 300_000);
+
 	test("network spread: four fixture sites render with distinct (hero, columns) pairs", () => {
 		const { root, result } = runChild("network-spread");
 		expect(result.first.ok).toBe(true);

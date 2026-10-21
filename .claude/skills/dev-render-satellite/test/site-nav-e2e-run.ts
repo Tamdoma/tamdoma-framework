@@ -394,18 +394,86 @@ const HEADER_VARIANT_MAP: Record<string, (typeof HEADER_VARIANTS)[number]> = {
   "site-10": "nav-minimal",
   "site-7": "brand-left",
 };
+// Fixture assignments are protected (source "fixture"), so the pre-pass
+// halts on any shared main or chrome pair inside one renderer version.
+// Ten protected targets exceed one version's six-pair pools, so the
+// fixture splits the fleet: sites 4, 6-10 carry planted build records on
+// renderer 1.8.4 and resolve there, keeping every header_nav assignment
+// verbatim; sites 1-3 and 5 stay on the current renderer. Each group
+// holds distinct hero|columns and header_nav|footer pairs.
+const OLDER_RENDERER = "1.8.4";
+const OLDER_SITES = ["site-4", "site-6", "site-7", "site-8", "site-9", "site-10"];
+const MAIN_PAIRS: Array<[string, string]> = [
+  ["hero-lede", "single"],
+  ["hero-lede", "two-col"],
+  ["hero-split", "single"],
+  ["hero-split", "two-col"],
+  ["hero-plain", "single"],
+  ["hero-plain", "two-col"],
+];
+// Chrome keys must differ per group: brand-left, brand-center and nav-minimal
+// each pair with single-line and grid.
+const CHROME_FOOTER_MAP: Record<string, "single-line" | "grid"> = {
+  "site-1": "single-line",
+  "site-2": "grid",
+  "site-3": "single-line",
+  "site-4": "single-line",
+  "site-5": "grid",
+  "site-6": "single-line",
+  "site-7": "single-line",
+  "site-8": "grid",
+  "site-9": "grid",
+  "site-10": "grid",
+};
+const writeRecord = (siteId: string, version: string): void => {
+  writeJson(join(siteRoot(siteId), "07-build", "build-record.json"), {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    renderer_version: version,
+    site_url: `https://${siteId}.fixture.test`,
+    dist_tree_hash: sha256(siteId + "-dist"),
+    input_hashes: Object.fromEntries(
+      [
+        "persona", "sitemap", "page_schema", "link_plan", "dilutors",
+        "content", "weave_manifest", "tokens", "images", "variant_assignment",
+        "chrome", "chrome_plan",
+      ].map((key) => [key, sha256(siteId + "|" + key)]),
+    ),
+    built_at: FROZEN,
+  });
+};
+OLDER_SITES.forEach((siteId) => {
+  writeRecord(siteId, OLDER_RENDERER);
+});
+// Old-renderer sites ship no favicon record (the render skips commitFavicon
+// for pinned versions), so the favicon audit must not hold them: archive
+// their ledger rows like archiveUnrenderedHeldSites does for unrendered
+// config sites. They still render and review; only the comparison held
+// set narrows.
+{
+  const ledger = readJson<{ sites: Array<{ site_id: string; current_state: string }> }>(ledgerPath);
+  for (const row of ledger.sites) {
+    if (OLDER_SITES.includes(row.site_id)) row.current_state = "archived";
+  }
+  writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
+}
 ALL_SITES.forEach((siteId) => {
+  const onOlder = OLDER_SITES.includes(siteId);
+  const groupIndex = ALL_SITES.filter(
+    (id) => OLDER_SITES.includes(id) === onOlder,
+  ).indexOf(siteId);
+  const [hero, columns] = MAIN_PAIRS[groupIndex]!;
   writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
-    renderer_version: CURRENT_RENDERER,
+    renderer_version: onOlder ? OLDER_RENDERER : CURRENT_RENDERER,
     source: "fixture",
     slots: {
       header_nav: HEADER_VARIANT_MAP[siteId]!,
-      hero: "hero-lede",
+      hero,
       hierarchy: "standard",
-      columns: "single",
-      footer: "single-line",
+      columns,
+      footer: CHROME_FOOTER_MAP[siteId]!,
     },
   });
 });

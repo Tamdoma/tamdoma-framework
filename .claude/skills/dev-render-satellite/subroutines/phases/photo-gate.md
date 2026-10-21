@@ -18,6 +18,9 @@ inputs:
     - key: placements
       type: array
       description: Canned placement array [{site_id, entries[]}] for a done reply (agent-authored or recorded).
+    - key: renderer_upgrade_path
+      type: path
+      description: Optional path to a JSON {to_version, site_ids[]} upgrade pin file; the CLI takes it as `--upgrade <json-path>` exactly like run-sites. Listed sites resolve to to_version and their assignment files migrate in the pre-pass.
 ---
 
 # Subroutine: phases/photo-gate
@@ -28,15 +31,16 @@ Collect operator-supplied photos for every affected site before the network buil
 
 ## Procedure
 
-1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `reply`, `placements`.
+1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `reply`, `placements`, `renderer_upgrade_path`.
 2. Shell the CLI:
-   `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <network_id> [--sites a,b] [--reply done|skip] [--placements <json-path>]`
-   - The gate resolves each affected site's renderer (recorded build version, else current) and halts `PHOTO_RENDERER_UNSUPPORTED` naming the site and the required upgrade version when it predates photo support. It never writes a renderer pin.
-   - It creates `06-images/pages/<slug>/` for every sitemap slug except `thank_you`, `not_found` and `/404`, writes `<networkRoot>/photo-request.md` listing every folder plus the layouts-look-better-and-more-varied warning, prints the same message, and runs the frozen bundle's prepare mode so `05-design-system/tokens.yaml`, `07-build/variant-assignment.json` and `06-images/preview/<slug>.html` exist.
+   `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <network_id> [--sites a,b] [--reply done|skip] [--placements <json-path>] [--upgrade <json-path>]`
+   - The gate resolves each affected site's renderer (recorded build version, else current; `--upgrade` listed sites resolve to `to_version`) and halts `PHOTO_RENDERER_UNSUPPORTED` naming the site and the required upgrade version when it predates photo support. It never writes a renderer pin.
+   - Before any folder or prepare write it runs the shared network variant-assignment pre-pass (same inputs as `run-sites`): unbuilt files migrate to the resolved version, built files keep the record pin unless upgrade-listed, protected pair duplicates halt `VARIANT_ASSIGNMENT_INVALID`, unprotected duplicates release to free pairs, and missing files draw from the spread occupancy. `07-build/variant-assignment.json` therefore already exists for every affected site before the bundle's prepare mode runs.
+   - It creates `06-images/pages/<slug>/` for every sitemap slug except `thank_you`, `not_found` and `/404`, writes `<networkRoot>/photo-request.md` listing every folder plus the layouts-look-better-and-more-varied warning, prints the same message, and runs the frozen bundle's prepare mode so `05-design-system/tokens.yaml` and `06-images/preview/<slug>.html` exist beside the pre-pass's `07-build/variant-assignment.json`.
    - Read-only peers (sites outside the affected set) get no folders and no `photos.json`.
 3. Without `--reply` the run ends `awaiting_reply`. Relay the printed message to the operator and wait for the reply inside this same dispatch: the phase auto-advances when the dispatch ends, so a later dispatch cannot carry the reply. When the operator answers `done` or `skip`, continue at step 4 or 5 before ending.
 4. With `--reply skip`, or `--reply done` on empty folders, the gate writes an empty `photos.json` per affected site and exits ok. The build proceeds with no placeholder imagery.
-5. With `--reply done` and dropped files, run the placement lane below, write the resulting placements array to a JSON file, and rerun with `--placements <file>`. The gate validates entries (schema plus entry/target checks) and writes per-site `photos.json` with `_content_hashes`. An unresolved target, missing file or bad entry halts naming site, page and file.
+5. With `--reply done` and dropped files, run the placement lane below, write the resulting placements array to a JSON file, and rerun with `--placements <file>`. The gate validates entries (schema plus entry/target checks) and writes per-site `photos.json` with `_content_hashes`. An unresolved target, missing file or bad entry halts naming site, page and file. A done reply whose placements omit an affected site that already holds a non-empty `photos.json` halts `PHOTO_PLACEMENT_INVALID` naming the site and writes nothing; `skip` is exempt because it intentionally clears.
 
 ## Placement agent instructions
 
@@ -54,4 +58,4 @@ The placement lane is agent judgment; the script only validates.
 - Per-site `06-images/pages/<slug>/` drop folders, `06-images/photos.json`, `06-images/preview/`.
 - Per-site `05-design-system/tokens.yaml` and `07-build/variant-assignment.json` (the build honors the assignment verbatim and regenerates byte-identical tokens from the same persona).
 - `<networkRoot>/photo-request.md`.
-- Halts: `PHOTO_RENDERER_UNSUPPORTED`, `PHOTO_TARGET_UNRESOLVED`, `PHOTO_ENTRY_INVALID`, `PHOTO_PLACEMENT_INVALID`, plus renderer halt codes from the prepare bundle.
+- Halts: `PHOTO_RENDERER_UNSUPPORTED`, `PHOTO_TARGET_UNRESOLVED`, `PHOTO_ENTRY_INVALID`, `PHOTO_PLACEMENT_INVALID` (bad shape, unresolved target ids, or a done reply omitting a placed site), `VARIANT_ASSIGNMENT_INVALID` and `VARIANT_SPREAD_EXHAUSTED` from the shared pre-pass, plus renderer halt codes from the prepare bundle.

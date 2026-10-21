@@ -26,7 +26,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+	activateRunRoot,
 	buildFixtureSites,
+	cloneFixtureSites,
+	copyTree,
 	FROZEN,
 	NETWORK_ID,
 	linkOrSandboxClaude,
@@ -35,11 +38,17 @@ import {
 	sha256,
 	siteRootOf,
 	type RunRoot,
+	walk,
 	writeJson,
 } from "./fixture-ctx";
 import { runPhotoGate, PhotoGateHalt } from "../scripts/photo-gate";
 import { listPhotoTargets } from "../scripts/photo-targets";
-import { RENDERER_VERSION } from "../scripts/render-sites";
+import { RENDERER_VERSION, renderSites } from "../scripts/render-sites";
+import {
+	assignNetworkPairs,
+	loadVariantModuleTable,
+	variantAssignmentPath,
+} from "../scripts/variant-assignment";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -497,3 +506,384 @@ describe("photo gate placements", () => {
 	}
 });
 
+
+// ---------- network-assignment-prepass criteria ----------
+
+const OLD_VERSION = "1.7.0";
+const ALL4 = ["site-1", "site-2", "site-3", "site-4"];
+const ALL5 = [...ALL4, "site-5"];
+
+const assignmentOf = (id: string): Record<string, unknown> =>
+	readJson<Record<string, unknown>>(variantAssignmentPath(siteRoot(id)));
+const mainPair = (file: Record<string, unknown>): string => {
+	const slots = file.slots as Record<string, string>;
+	return slots.hero + "|" + slots.columns;
+};
+const chromePair = (file: Record<string, unknown>): string => {
+	const slots = file.slots as Record<string, string>;
+	return slots.header_nav + "|" + slots.footer;
+};
+const assignmentFile = (id: string, source: string, slots: Record<string, string>, version = RENDERER_VERSION): void =>
+	writeJson(variantAssignmentPath(siteRoot(id)), {
+		_schema_version: "1.0.0",
+		site_id: id,
+		renderer_version: version,
+		source,
+		slots,
+	});
+const buildRecordFor = (id: string, version: string): void =>
+	writeJson(join(siteRoot(id), "07-build", "build-record.json"), {
+		_schema_version: "1.0.0",
+		site_id: id,
+		renderer_version: version,
+		site_url: `https://${id}.fixture.test`,
+		dist_tree_hash: sha256(id + "-dist"),
+		input_hashes: Object.fromEntries(
+			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment"].map((key) => [key, sha256(id + "|" + key)]),
+		),
+		built_at: FROZEN,
+	});
+
+/** Deterministic slots from the shipped module table, never hand-copied ids. */
+const slotPick = (version = RENDERER_VERSION): Record<string, string> => {
+	const table = loadVariantModuleTable(version);
+	return {
+		header_nav: table.header_nav[0] as string,
+		hero: table.hero[0] as string,
+		hierarchy: table.hierarchy[0] as string,
+		columns: table.columns[0] as string,
+		footer: table.footer[0] as string,
+	};
+};
+
+/**
+ * Clone a built fixture site as a new config site. Copies the artifact tree,
+ * patches every embedded site id, the sitemap seed and persona identity so the
+ * clone reads as its own site. Used to grow the fixture to 5 sites.
+ */
+function cloneSite(srcId: string, dstId: string): void {
+	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+	const config = readJson<{
+		sites: Array<Record<string, unknown>>;
+		strategy: { site_type_distribution: Record<string, number> };
+	}>(configPath);
+	const template = config.sites.find((site) => site.site_id === srcId);
+	if (template === undefined) throw new Error("no config site " + srcId);
+	const entry = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+	entry.site_id = dstId;
+	entry.site_type = "info_or_blog";
+	delete entry.entity_intake;
+	(entry.domain as Record<string, unknown>).preferred_name = `${dstId.replaceAll("-", "")}.fixture.test`;
+	config.sites.push(entry);
+	config.strategy.site_type_distribution.info_or_blog =
+		(config.strategy.site_type_distribution.info_or_blog ?? 0) + 1;
+	writeJson(configPath, config);
+	copyTree(siteRoot(srcId), siteRoot(dstId));
+	for (const rel of walk(siteRoot(dstId))) {
+		const filePath = join(siteRoot(dstId), rel);
+		if (!filePath.endsWith(".json")) continue;
+		const doc = readJson<Record<string, unknown>>(filePath);
+		if (doc.site_id === srcId) {
+			doc.site_id = dstId;
+			writeJson(filePath, doc);
+		}
+	}
+	const sitemapPath = join(siteRoot(dstId), "03-ia", "sitemap.json");
+	const sitemap = readJson<Record<string, unknown>>(sitemapPath);
+	sitemap.seed = sha256(dstId).slice(0, 16);
+	writeJson(sitemapPath, sitemap);
+	const personaPath = join(siteRoot(dstId), "01-persona", "persona.json");
+	const persona = readJson<Record<string, unknown>>(personaPath);
+	persona.persona_id = sha256(dstId).slice(0, 16);
+	if (typeof persona.business_name === "string") persona.business_name = persona.business_name + " West";
+	writeJson(personaPath, persona);
+}
+
+describe("network pre-pass through the photo gate", () => {
+	test("criterion 1: fresh 5-site network spreads pairs, prepare writes no assignment, files equal renderSites output, rerun stable", async () => {
+		resetGateArtifacts(ALL5);
+		restrictAffected(ALL5);
+		cloneSite("site-3", "site-5");
+		// The comparison root is the network exactly as the gate sees it.
+		const rootB = mkdtempSync(join(tmpdir(), "prepass-eq-"));
+		try {
+			copyTree(join(ctx.runRoot, "seo"), join(rootB, "seo"));
+			mkdirSync(join(rootB, ".spec"), { recursive: true });
+			copyTree(join(ctx.runRoot, ".spec"), join(rootB, ".spec"));
+			const gate = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+			expect(gate.status).toBe("completed");
+			const filesA = new Map<string, string>();
+			const pairs = new Set<string>();
+			const chromePairs = new Set<string>();
+			for (const id of ALL5) {
+				expect(existsSync(variantAssignmentPath(siteRoot(id))), id).toBe(true);
+				const file = assignmentOf(id);
+				expect(file.renderer_version).toBe(RENDERER_VERSION);
+				expect(file.source).toBe("seed");
+				pairs.add(mainPair(file));
+				chromePairs.add(chromePair(file));
+				filesA.set(id, readFileSync(variantAssignmentPath(siteRoot(id)), "utf8"));
+			}
+			expect(pairs.size).toBe(5);
+			expect(chromePairs.size).toBe(5);
+			// The bundle prepare found the pre-written file: no assignment in written.
+			for (const id of ALL5) {
+				expect(gate.written).not.toContain(`${id}/07-build/variant-assignment.json`);
+			}
+			// renderSites on the untouched clone produces byte-identical files.
+			const ctxB = makeRunRoot(rootB);
+			linkOrSandboxClaude(ctxB, REPO, null);
+			activateRunRoot(ctxB);
+			const summary = await renderSites(NETWORK_ID, undefined, { dev_source: true });
+			expect(summary.sites.length).toBe(5);
+			for (const id of ALL5) {
+				expect(
+					readFileSync(variantAssignmentPath(siteRootOf(ctxB, id)), "utf8"),
+					id,
+				).toBe(filesA.get(id));
+			}
+			activateRunRoot(ctx);
+			// A second identical gate run changes no assignment file.
+			const second = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+			for (const id of ALL5) {
+				expect(second.written).not.toContain(`${id}/07-build/variant-assignment.json`);
+			}
+			for (const id of ALL5) {
+				expect(readFileSync(variantAssignmentPath(siteRoot(id)), "utf8")).toBe(filesA.get(id));
+			}
+		} finally {
+			process.chdir(REPO);
+			rmSync(rootB, { recursive: true, force: true });
+		}
+	}, 300_000);
+
+	test("criterion 2: duplicate unbuilt seeds re-spread, protected holders keep and win, protected pairs halt", async () => {
+		resetGateArtifacts(ALL5);
+		restrictAffected(["site-1", "site-2"]);
+		const slots = slotPick();
+		// Unprotected-only tie: site-1 (seed) vs site-2 (seed) — lowest id keeps.
+		assignmentFile("site-1", "seed", slots);
+		assignmentFile("site-2", "seed", slots);
+		const keeperBefore = readFileSync(variantAssignmentPath(siteRoot("site-1")), "utf8");
+		const gate = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		expect(gate.status).toBe("completed");
+		expect(readFileSync(variantAssignmentPath(siteRoot("site-1")), "utf8")).toBe(keeperBefore);
+		const released = assignmentOf("site-2");
+		expect(released.source).toBe("seed");
+		expect(mainPair(released)).not.toBe(mainPair(assignmentOf("site-1")));
+		// A protected holder of the same pair wins: every unprotected holder
+		// releases, the review file stays byte-identical.
+		assignmentFile("site-4", "review", slots);
+		const protectedBefore = readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8");
+		const second = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		expect(second.status).toBe("completed");
+		expect(readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8")).toBe(protectedBefore);
+		const taken = new Set([mainPair(assignmentOf("site-4"))]);
+		for (const id of ["site-1", "site-2"]) {
+			const out = assignmentOf(id);
+			expect(out.source).toBe("seed");
+			expect(taken.has(mainPair(out)), id).toBe(false);
+			taken.add(mainPair(out));
+		}
+		// Protected pair halt: two review/built files sharing a pair name both, write nothing.
+		resetGateArtifacts(ALL5);
+		restrictAffected(["site-1", "site-2"]);
+		assignmentFile("site-3", "review", slots);
+		assignmentFile("site-4", "fixture", slots);
+		const s3Before = readFileSync(variantAssignmentPath(siteRoot("site-3")), "utf8");
+		const halt = await haltOf(runPhotoGate({ network_id: NETWORK_ID, reply: "skip" }));
+		expect(halt.code).toBe("VARIANT_ASSIGNMENT_INVALID");
+		expect(halt.message).toContain("site-3");
+		expect(halt.message).toContain("site-4");
+		expect(readFileSync(variantAssignmentPath(siteRoot("site-3")), "utf8")).toBe(s3Before);
+		expect(existsSync(variantAssignmentPath(siteRoot("site-1")))).toBe(false);
+		expect(existsSync(variantAssignmentPath(siteRoot("site-2")))).toBe(false);
+	}, 300_000);
+
+	test("criterion 4: built site with migrated file completes with upgrade; without upgrade halts VARIANT_ASSIGNMENT_INVALID", async () => {
+		resetGateArtifacts(ALL5);
+		restrictAffected(["site-2"]);
+		// The failed-upgrade state: file already names the upgrade target while
+		// the build record still names the old renderer.
+		buildRecordFor("site-2", OLD_VERSION);
+		assignmentFile("site-2", "seed", slotPick(), RENDERER_VERSION);
+		const gate = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "done",
+			renderer_upgrade: { to_version: RENDERER_VERSION, site_ids: ["site-2"] },
+		});
+		expect(gate.status).toBe("completed");
+		expect(assignmentOf("site-2").renderer_version).toBe(RENDERER_VERSION);
+		// The same state without --upgrade is today's halt.
+		resetGateArtifacts(ALL5);
+		restrictAffected(["site-2"]);
+		buildRecordFor("site-2", OLD_VERSION);
+		assignmentFile("site-2", "seed", slotPick(), RENDERER_VERSION);
+		const halt = await haltOf(runPhotoGate({ network_id: NETWORK_ID, reply: "done" }));
+		expect(halt.code).toBe("VARIANT_ASSIGNMENT_INVALID");
+	}, 300_000);
+
+	test("criterion 5 gate leg: a new site never draws the upgraded site's migrated pair", async () => {
+		resetGateArtifacts(ALL5);
+		restrictAffected(["site-3", "site-4"]);
+		// Plant site-3's file on the pair site-4 draws when site-3 occupies
+		// nothing on the resolved version. That file parses strictly on its
+		// own renderer, so the planted pair must exist on both the old and
+		// destination tables; the destination pool grew new modules, so
+		// steering files on non-target peers occupy the current-only pairs
+		// ahead of the first pair both tables share and aim the draw there.
+		const table = loadVariantModuleTable(RENDERER_VERSION);
+		const oldTable = loadVariantModuleTable(OLD_VERSION);
+		const mainPairs = table.hero.flatMap((hero: string) => table.columns.map((columns: string) => hero + "|" + columns));
+		const chromePairs = table.header_nav.flatMap((nav: string) => table.footer.map((footer: string) => nav + "|" + footer));
+		const mainDraw = assignNetworkPairs(
+			["site-4"], NETWORK_ID + "|" + RENDERER_VERSION,
+			table.hero, table.columns, new Set(), "hero x columns",
+		).get("site-4") as { first: string; second: string };
+		const chromeDraw = assignNetworkPairs(
+			["site-4"], NETWORK_ID + "|" + RENDERER_VERSION + "|chrome",
+			table.header_nav, table.footer, new Set(), "header_nav x footer",
+		).get("site-4") as { first: string; second: string };
+		const onBoth = (pairs: string[], oldFirst: readonly string[], oldSecond: readonly string[]) => (pair: string): boolean => {
+			const [first, second] = pair.split("|") as [string, string];
+			return oldFirst.includes(first) && oldSecond.includes(second);
+		};
+		const targetMain = mainDraw.first + "|" + mainDraw.second;
+		const steerFrom = (pairs: string[], start: string, onBothVersions: (pair: string) => boolean): string[] => {
+			const startIndex = pairs.indexOf(start);
+			const steering: string[] = [];
+			for (let step = 0; step < pairs.length; step += 1) {
+				const pair = pairs[(startIndex + step) % pairs.length] as string;
+				if (onBothVersions(pair)) return steering;
+				steering.push(pair);
+			}
+			throw new Error("no pair on both tables after " + start);
+		};
+		const steerChrome = steerFrom(chromePairs, chromeDraw.first + "|" + chromeDraw.second, onBoth(chromePairs, oldTable.header_nav, oldTable.footer));
+		const steerMain = steerFrom(mainPairs, targetMain, onBoth(mainPairs, oldTable.hero, oldTable.columns));
+		const plantedMain = onBoth(mainPairs, oldTable.hero, oldTable.columns)(targetMain)
+			? targetMain
+			: ((): string => {
+				const idx = (mainPairs.indexOf(targetMain) + steerMain.length) % mainPairs.length;
+				return mainPairs[idx] as string;
+			})();
+		const chromeIdx = (chromePairs.indexOf(chromeDraw.first + "|" + chromeDraw.second) + steerChrome.length) % chromePairs.length;
+		const plantedChrome = chromePairs[chromeIdx] as string;
+		const steeringSites = ["site-1", "site-2", "site-5", "site-6", "site-7", "site-8"].slice(
+			0,
+			Math.max(steerMain.length, steerChrome.length),
+		);
+		if (steeringSites.length < Math.max(steerMain.length, steerChrome.length)) {
+			throw new Error("not enough non-target sites to steer the draw");
+		}
+		const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+		const configBefore = readFileSync(configPath, "utf8");
+		try {
+			const config = readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+			for (const id of ["site-6", "site-7", "site-8"]) {
+				if (steeringSites.includes(id) && !config.sites.some((site) => site.site_id === id)) {
+					const entry = JSON.parse(
+						JSON.stringify(config.sites.find((site) => site.site_id === "site-3")),
+					) as Record<string, unknown>;
+					entry.site_id = id;
+					entry.site_type = "info_or_blog";
+					delete entry.entity_intake;
+					(entry.domain as Record<string, unknown>).preferred_name = `${id.replaceAll("-", "")}.fixture.test`;
+					config.sites.push(entry);
+				}
+			}
+			writeJson(configPath, config);
+			for (const [index, id] of steeringSites.entries()) {
+				const [nav, footer] = (steerChrome[index] ?? plantedChrome).split("|") as [string, string];
+				const [hero, columns] = (steerMain[index] ?? "hero-lede|two-col").split("|") as [string, string];
+				assignmentFile(id, "seed", {
+					header_nav: nav,
+					hero,
+					hierarchy: "standard",
+					columns,
+					footer,
+				});
+			}
+			buildRecordFor("site-3", OLD_VERSION);
+			const [pNav, pFooter] = plantedChrome.split("|") as [string, string];
+			const [pHero, pColumns] = plantedMain.split("|") as [string, string];
+			assignmentFile("site-3", "seed", {
+				header_nav: pNav,
+				hero: pHero,
+				hierarchy: "standard",
+				columns: pColumns,
+				footer: pFooter,
+			}, OLD_VERSION);
+			const gate = await runPhotoGate({
+				network_id: NETWORK_ID,
+				reply: "skip",
+				renderer_upgrade: { to_version: RENDERER_VERSION, site_ids: ["site-3"] },
+			});
+			expect(gate.status).toBe("completed");
+			const migrated = assignmentOf("site-3");
+			expect(migrated.renderer_version).toBe(RENDERER_VERSION);
+			expect(mainPair(migrated)).toBe(plantedMain);
+			expect(chromePair(migrated)).toBe(plantedChrome);
+			const drawn = assignmentOf("site-4");
+			expect(mainPair(drawn)).not.toBe(mainPair(migrated));
+			expect(chromePair(drawn)).not.toBe(chromePair(migrated));
+		} finally {
+			writeFileSync(configPath, configBefore);
+		}
+	}, 300_000);
+
+	test("criterion 6: done reply omitting a placed site halts PHOTO_PLACEMENT_INVALID naming it and writes nothing", async () => {
+		resetGateArtifacts(ALL5);
+		restrictAffected(["site-1", "site-2"]);
+		const targetSlug = ((): string => {
+			for (const page of sitemapOf("site-1")) {
+				if (page.url_path === "/" || ["thank_you", "not_found"].includes(page.page_kind)) continue;
+				if (listPhotoTargets(siteRoot("site-1"), page.slug).blocks.length > 0) return page.slug;
+			}
+			throw new Error("no site-1 page exposes a photo block");
+		})();
+		const dropDir = join(siteRoot("site-1"), "06-images", "pages", targetSlug);
+		mkdirSync(dropDir, { recursive: true });
+		writeFileSync(join(dropDir, "hero.webp"), webpVp8Bytes(800, 600));
+		const first = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "done",
+			placements: [
+				{
+					site_id: "site-1",
+					entries: [
+						{
+							file: "hero.webp",
+							page: targetSlug,
+							placement: "hero-image",
+							target: "hero",
+							decorative: false,
+							alt: "Crew at the first shop.",
+						},
+					],
+				},
+			],
+		});
+		expect(first.status).toBe("completed");
+		expect(photosDoc("site-1").entries).toHaveLength(1);
+		// Rerun done with placements for site-2 only: site-1's doc must survive.
+		const s1Before = readFileSync(join(imagesDir("site-1"), "photos.json"), "utf8");
+		const s2Before = existsSync(join(imagesDir("site-2"), "photos.json"))
+			? readFileSync(join(imagesDir("site-2"), "photos.json"), "utf8")
+			: null;
+		const halt = await haltOf(
+			runPhotoGate({
+				network_id: NETWORK_ID,
+				reply: "done",
+				placements: [{ site_id: "site-2", entries: [] }],
+			}),
+		);
+		expect(halt.code).toBe("PHOTO_PLACEMENT_INVALID");
+		expect(halt.message).toContain("site-1");
+		expect(readFileSync(join(imagesDir("site-1"), "photos.json"), "utf8")).toBe(s1Before);
+		const s2After = existsSync(join(imagesDir("site-2"), "photos.json"))
+			? readFileSync(join(imagesDir("site-2"), "photos.json"), "utf8")
+			: null;
+		expect(s2After).toBe(s2Before);
+	}, 300_000);
+});

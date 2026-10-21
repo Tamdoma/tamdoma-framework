@@ -290,49 +290,98 @@ export function assignNetworkPairs(
 }
 
 /**
- * Occupancy read: the file's recorded (hero|columns) and (header_nav|footer)
- * pair keys, or null per dimension when the file is missing, unparseable, on
- * another version, or lacks that dimension's slots.
+ * Tolerant raw read of 07-build/variant-assignment.json for non-target config
+ * sites: the pair slots needed for occupancy, or null when the file is
+ * missing or broken. Never validated, never written.
  */
-function recordedPairSlots(
-  siteRoot: string,
-  rendererVersion: string
-): { main: string | null; chrome: string | null } {
+function rawAssignmentSlots(siteRoot: string): { rendererVersion: string; source: string; slots: Record<string, unknown> } | null {
   const filePath = variantAssignmentPath(siteRoot);
-  const empty = { main: null, chrome: null };
-  if (!existsSync(filePath)) return empty;
+  if (!existsSync(filePath)) return null;
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(filePath, 'utf8'));
   } catch {
-    return empty;
+    return null;
   }
-  if (!isRecord(raw) || raw.renderer_version !== rendererVersion) return empty;
-  const slots = raw.slots as Record<string, unknown> | undefined;
+  if (!isRecord(raw) || typeof raw.renderer_version !== 'string' || !isRecord(raw.slots)) return null;
+  return {
+    rendererVersion: raw.renderer_version,
+    source: typeof raw.source === 'string' ? raw.source : 'seed',
+    slots: raw.slots as Record<string, unknown>
+  };
+}
+
+/** (hero|columns) and (header_nav|footer) pair keys out of a slot record; null when a slot is absent. */
+function pairKeys(slots: Record<string, unknown>): { main: string | null; chrome: string | null } {
   return {
     main:
-      typeof slots?.hero === 'string' && typeof slots?.columns === 'string'
+      typeof slots.hero === 'string' && typeof slots.columns === 'string'
         ? slots.hero + '|' + slots.columns
         : null,
     chrome:
-      typeof slots?.header_nav === 'string' && typeof slots?.footer === 'string'
+      typeof slots.header_nav === 'string' && typeof slots.footer === 'string'
         ? slots.header_nav + '|' + slots.footer
         : null
   };
 }
 
+/** renderer_version from 07-build/build-record.json, read raw; null when absent or broken. */
+function buildRecordVersion(siteRoot: string): string | null {
+  const recordPath = path.join(siteRoot, '07-build', 'build-record.json');
+  if (!existsSync(recordPath)) return null;
+  try {
+    const raw = JSON.parse(readFileSync(recordPath, 'utf8')) as unknown;
+    if (isRecord(raw) && typeof raw.renderer_version === 'string') return raw.renderer_version;
+  } catch {
+    // broken record resolves like a missing one; the site's own render path validates it
+  }
+  return null;
+}
+
+interface SitePlan {
+  siteId: string;
+  siteRoot: string;
+  isTarget: boolean;
+  built: boolean;
+  upgradeListed: boolean;
+  hasFile: boolean;
+  plannedVersion: string | null;
+  file: VariantAssignment | null;
+  migrated: boolean;
+  respread: boolean;
+  releasedMain: boolean;
+  releasedChrome: boolean;
+}
+
 /**
- * Network-wide pre-pass run by renderSites before the per-site loop. Targets
- * missing 07-build/variant-assignment.json are grouped by renderer version;
- * each group's occupancy is every config site's recorded (hero, columns) and
- * (header_nav, footer) pair on that same version (missing or unparseable
- * files count as unoccupied, never fatal), and only config sites still
- * missing a recorded pair draw from what each pool leaves free. Only missing
- * files are written: seededAssignment base with hero, columns, header_nav and
- * footer overridden by assignNetworkPairs, source 'seed'.
- * Recorded files are never touched, so reruns write nothing. Non-target
- * config site roots resolve via siteRootFor (render-sites binds it to
- * siteArtifactRoot) so this frozen-bundled module imports no workspace code.
+ * Network-wide pre-pass run by renderSites and the photo gate before any
+ * bundle prepare. Plan-then-write: every decision computes in memory and no
+ * file is created, rewritten or deleted before step 5.
+ *
+ * 1. Resolve and parse. "Built" means 07-build/build-record.json exists
+ *    (D5). Targets parse strictly via parseVariantAssignment; non-target
+ *    config sites get a tolerant raw read and are never written. Planned
+ *    version: unbuilt -> the caller-resolved version; built non-upgrade ->
+ *    file version must equal resolved (the bundle's pin check moved
+ *    upstream); built upgrade-listed -> file at to_version or at the
+ *    record's version migrates to to_version, anything else halts.
+ * 2. Migrate and validate. A file whose planned version differs validates
+ *    every slot against the planned version's frozen table. A dropped
+ *    module: unbuilt seed target re-spreads; review/fixture or built halts
+ *    VARIANT_ASSIGNMENT_INVALID. Non-target drops are tolerated.
+ * 3. Duplicate release per (planned version, pair). >=2 protected holders
+ *    halt naming two sites; protected holders win over unprotected;
+ *    unprotected-only ties keep the lowest site id. Protected = built or
+ *    source review|fixture; unprotected = unbuilt seed. Only a target loser
+ *    is rewritten; a non-target loser keeps occupying its pair.
+ * 4. Capacity and spread per planned-version group: occupancy is every
+ *    surviving planned pair; uncovered is every config site holding no
+ *    planned pair; assignNetworkPairs over sorted uncovered ids; the
+ *    capacity check counts every uncovered config site (M10).
+ * 5. Writes, targets only: migrated files, then uncovered or released
+ *    targets get seededAssignment base + spread overrides, source 'seed'.
+ *    Kept files and non-targets are never touched, so reruns write nothing.
+ *
  * Returns the site ids written.
  */
 export async function ensureNetworkAssignments(input: {
@@ -340,77 +389,274 @@ export async function ensureNetworkAssignments(input: {
   configSiteIds: string[];
   targets: Array<{ siteId: string; siteRoot: string; rendererVersion: string }>;
   siteRootFor: (siteId: string) => string;
+  upgrade?: { to_version: string; site_ids: string[] };
+  currentVersion?: string;
 }): Promise<string[]> {
-  const rootBySiteId = new Map(input.targets.map((target) => [target.siteId, target.siteRoot]));
-  const missing = input.targets.filter(
-    (target) => !existsSync(variantAssignmentPath(target.siteRoot))
-  );
-  const written: string[] = [];
-  const scannedSiteIds = [...new Set([...input.configSiteIds, ...input.targets.map((target) => target.siteId)])];
-  for (const version of [...new Set(missing.map((target) => target.rendererVersion))]) {
-    const occupiedMain = new Set<string>();
-    const occupiedChrome = new Set<string>();
-    const uncovered: string[] = [];
-    for (const siteId of scannedSiteIds) {
-      const recorded = recordedPairSlots(rootBySiteId.get(siteId) ?? input.siteRootFor(siteId), version);
-      if (recorded.main !== null) occupiedMain.add(recorded.main);
-      if (recorded.chrome !== null) occupiedChrome.add(recorded.chrome);
-      if ((recorded.main === null || recorded.chrome === null) && input.configSiteIds.includes(siteId)) {
-        uncovered.push(siteId);
+  const targetBySiteId = new Map(input.targets.map((target) => [target.siteId, target]));
+  const scannedSiteIds = [
+    ...new Set([...input.configSiteIds, ...input.targets.map((target) => target.siteId)])
+  ];
+  const configSiteIds = new Set(input.configSiteIds);
+  const upgradeList = new Set(input.upgrade?.site_ids ?? []);
+
+  // Step 1: resolve and parse.
+  const sites = new Map<string, SitePlan>();
+  for (const siteId of scannedSiteIds) {
+    const target = targetBySiteId.get(siteId);
+    const isTarget = target !== undefined;
+    const siteRoot = isTarget ? target.siteRoot : input.siteRootFor(siteId);
+    const built = existsSync(path.join(siteRoot, '07-build', 'build-record.json'));
+    const upgradeListed = upgradeList.has(siteId);
+    const hasFile = existsSync(variantAssignmentPath(siteRoot));
+    const plan: SitePlan = {
+      siteId,
+      siteRoot,
+      isTarget,
+      built,
+      upgradeListed,
+      hasFile,
+      plannedVersion: null,
+      file: null,
+      migrated: false,
+      respread: false,
+      releasedMain: false,
+      releasedChrome: false
+    };
+    if (!isTarget) {
+      const raw = rawAssignmentSlots(siteRoot);
+      if (raw !== null) {
+        const recordVersion = upgradeListed ? buildRecordVersion(siteRoot) : null;
+        const toVersion = input.upgrade?.to_version;
+        plan.plannedVersion =
+          upgradeListed && toVersion !== undefined && (raw.rendererVersion === toVersion || raw.rendererVersion === recordVersion)
+            ? toVersion
+            : raw.rendererVersion;
+        plan.file = {
+          _schema_version: SCHEMA_VERSION,
+          site_id: siteId,
+          renderer_version: raw.rendererVersion,
+          source: raw.source === 'fixture' || raw.source === 'review' ? raw.source : 'seed',
+          slots: raw.slots as Record<VariantSlot, string>
+        };
       }
+      sites.set(siteId, plan);
+      continue;
     }
-    const table = loadVariantModuleTable(version);
-    const capacityCheck = (poolSize: number, occupiedCount: number, poolLabel: string): void => {
-      if (uncovered.length > poolSize - occupiedCount) {
+    const resolvedVersion = target.rendererVersion;
+    if (!hasFile) {
+      plan.plannedVersion = resolvedVersion;
+      sites.set(siteId, plan);
+      continue;
+    }
+    const file = await parseVariantAssignment(siteRoot);
+    plan.file = file;
+    const toVersion = input.upgrade?.to_version;
+    if (!built) {
+      plan.plannedVersion = upgradeListed && toVersion !== undefined ? toVersion : resolvedVersion;
+    } else if (!upgradeListed) {
+      if (file.renderer_version !== resolvedVersion) {
         halt(
-          'VARIANT_SPREAD_EXHAUSTED',
-          'variant pool ' + String(poolSize) + ' (' + poolLabel + ') pairs cannot cover ' +
-            String(uncovered.length) + ' sites on renderer ' + version + ' (' + String(occupiedCount) + ' pair(s) already recorded)'
+          'VARIANT_ASSIGNMENT_INVALID',
+          'variant-assignment.json renderer_version ' + file.renderer_version +
+            ' does not match resolved renderer ' + resolvedVersion + ' for built site ' + siteId +
+            ' (pin the old renderer or request renderer_upgrade)'
         );
       }
-    };
-    capacityCheck(table.hero.length * table.columns.length, occupiedMain.size, 'hero x columns');
-    capacityCheck(table.header_nav.length * table.footer.length, occupiedChrome.size, 'header_nav x footer');
-    const uncoveredSorted = uncovered.sort();
-    const pairs = assignNetworkPairs(
-      uncoveredSorted,
-      input.networkId + '|' + version,
-      table.hero,
-      table.columns,
-      occupiedMain,
-      'hero x columns'
-    );
-    const chromePairs = assignNetworkPairs(
-      uncoveredSorted,
-      input.networkId + '|' + version + '|chrome',
-      table.header_nav,
-      table.footer,
-      occupiedChrome,
-      'header_nav x footer'
-    );
-    for (const target of missing) {
-      if (target.rendererVersion !== version) continue;
-      const pair = pairs.get(target.siteId);
-      const chrome = chromePairs.get(target.siteId);
-      if (pair === undefined || chrome === undefined) {
-        halt('VARIANT_ASSIGNMENT_INVALID', 'no network pair for site ' + target.siteId + ' (not in config site list)');
+      plan.plannedVersion = resolvedVersion;
+    } else {
+      const recordVersion = buildRecordVersion(siteRoot);
+      if (file.renderer_version === toVersion) {
+        plan.plannedVersion = toVersion as string;
+      } else if (file.renderer_version === recordVersion) {
+        plan.plannedVersion = toVersion as string;
+      } else {
+        halt(
+          'VARIANT_ASSIGNMENT_INVALID',
+          'variant-assignment.json renderer_version ' + file.renderer_version +
+            ' matches neither upgrade target ' + String(toVersion) + ' nor build record version ' +
+            String(recordVersion) + ' for site ' + siteId
+        );
       }
-      const seeded = seededAssignment(target.siteId, readSiteSeed(target.siteRoot, target.siteId), version);
-      const file: VariantAssignment = {
-        ...seeded,
-        slots: {
-          ...seeded.slots,
-          hero: pair.first,
-          columns: pair.second,
-          header_nav: chrome.first,
-          footer: chrome.second
-        }
-      };
-      const filePath = variantAssignmentPath(target.siteRoot);
-      mkdirSync(path.dirname(filePath), { recursive: true });
-      writeFileSync(filePath, JSON.stringify(file, null, 2) + '\n');
-      written.push(target.siteId);
     }
+    sites.set(siteId, plan);
+  }
+
+  // Step 2: migrate and validate against the planned version's frozen table.
+  for (const plan of sites.values()) {
+    if (!plan.isTarget || plan.file === null || plan.plannedVersion === null) continue;
+    if (plan.file.renderer_version === plan.plannedVersion) continue;
+    const table = loadVariantModuleTable(plan.plannedVersion);
+    const dropped = VARIANT_SLOTS.filter(
+      (slot) => !(table[slot] as readonly string[]).includes(plan.file?.slots[slot] as string)
+    );
+    if (dropped.length === 0) {
+      plan.migrated = true;
+      continue;
+    }
+    const slot = dropped[0] as VariantSlot;
+    const module = plan.file.slots[slot];
+    if (!plan.built && plan.file.source === 'seed') {
+      plan.respread = true;
+      continue;
+    }
+    halt(
+      'VARIANT_ASSIGNMENT_INVALID',
+      'site ' + plan.siteId + ' slot ' + slot + ' module ' + module +
+        ' is not in renderer ' + plan.plannedVersion + ' modules.json (upgrade cannot migrate)'
+    );
+  }
+
+  // Step 3+4: duplicate release, then capacity and spread per planned-version group.
+  const plannedVersions = [...new Set(
+    [...sites.values()]
+      .map((plan) => plan.plannedVersion)
+      .filter((version): version is string => version !== null)
+  )];
+  const spreadDraws = new Map<string, { version: string; main: { first: string; second: string } | null; chrome: { first: string; second: string } | null }>();
+  for (const version of plannedVersions) {
+    const group = [...sites.values()].filter((plan) => plan.plannedVersion === version);
+    for (const dimension of ['main', 'chrome'] as const) {
+      const pairOf = (plan: SitePlan): string | null => {
+        if (plan.file === null || plan.respread) return null;
+        const keys = pairKeys(plan.file.slots);
+        return dimension === 'main' ? keys.main : keys.chrome;
+      };
+      const protectedFlag = (plan: SitePlan): boolean =>
+        plan.built || plan.file?.source === 'review' || plan.file?.source === 'fixture';
+      const holders = new Map<string, SitePlan[]>();
+      for (const plan of group) {
+        const pair = pairOf(plan);
+        if (pair === null) continue;
+        const list = holders.get(pair) ?? [];
+        list.push(plan);
+        holders.set(pair, list);
+      }
+      const occupied = new Set<string>();
+      const uncovered: string[] = [];
+      for (const [pair, list] of holders) {
+        const protectedHolders = list.filter(protectedFlag);
+        if (protectedHolders.length >= 2) {
+          halt(
+            'VARIANT_ASSIGNMENT_INVALID',
+            'protected sites ' + protectedHolders[0]!.siteId + ' and ' + protectedHolders[1]!.siteId +
+              ' share the ' + (dimension === 'main' ? 'hero x columns' : 'header_nav x footer') +
+              ' pair ' + pair + ' on renderer ' + version
+          );
+        }
+        if (list.length === 1) {
+          occupied.add(pair);
+          continue;
+        }
+        const keeper = protectedHolders[0] ?? list.slice().sort((a, b) => (a.siteId < b.siteId ? -1 : 1))[0];
+        occupied.add(pair);
+        for (const plan of list) {
+          if (plan !== keeper && plan.isTarget) {
+            if (dimension === 'main') plan.releasedMain = true;
+            else plan.releasedChrome = true;
+          }
+        }
+      }
+      // Occupancy is the surviving planned pairs; a released or respread
+      // target surrenders its old pair before draws.
+      for (const plan of group) {
+        const pair = pairOf(plan);
+        if (pair === null) continue;
+        const released = dimension === 'main' ? plan.releasedMain : plan.releasedChrome;
+        if (!released && !plan.respread) occupied.add(pair);
+      }
+      for (const plan of group) {
+        const pair = pairOf(plan);
+        const released = dimension === 'main' ? plan.releasedMain : plan.releasedChrome;
+        if ((pair === null || released || plan.respread) && configSiteIds.has(plan.siteId)) {
+          uncovered.push(plan.siteId);
+        }
+      }
+      // A config site with no planned pair anywhere (missing or broken
+      // non-target file) stays uncovered on every dimension and counts
+      // against every pool, matching the subset-build accounting.
+      for (const plan of sites.values()) {
+        if (plan.plannedVersion === null && configSiteIds.has(plan.siteId)) {
+          uncovered.push(plan.siteId);
+        }
+      }
+      if (uncovered.length === 0) continue;
+      const targetNeedsDraw = uncovered.some((siteId) => targetBySiteId.has(siteId));
+      if (!targetNeedsDraw) continue;
+      const table = loadVariantModuleTable(version);
+      const pool = dimension === 'main' ? table.hero.length * table.columns.length : table.header_nav.length * table.footer.length;
+      const poolLabel = dimension === 'main' ? 'hero x columns' : 'header_nav x footer';
+      if (uncovered.length > pool - occupied.size) {
+        halt(
+          'VARIANT_SPREAD_EXHAUSTED',
+          'variant pool ' + String(pool) + ' (' + poolLabel + ') pairs cannot cover ' +
+            String(uncovered.length) + ' sites on renderer ' + version + ' (' + String(occupied.size) + ' pair(s) already recorded)'
+        );
+      }
+      const draws = assignNetworkPairs(
+        uncovered.sort(),
+        input.networkId + '|' + version + (dimension === 'chrome' ? '|chrome' : ''),
+        dimension === 'main' ? table.hero : table.header_nav,
+        dimension === 'main' ? table.columns : table.footer,
+        occupied,
+        poolLabel
+      );
+      for (const plan of group) {
+        if (!plan.isTarget) continue;
+        const entry = spreadDraws.get(plan.siteId) ?? { version, main: null, chrome: null };
+        entry.version = version;
+        const draw = draws.get(plan.siteId);
+        if (draw !== undefined) {
+          if (dimension === 'main') entry.main = draw;
+          else entry.chrome = draw;
+        }
+        spreadDraws.set(plan.siteId, entry);
+      }
+    }
+  }
+
+  // Step 5: writes, targets only. Migrated files first, then uncovered or
+  // released targets get the seeded base with spread overrides.
+  const written: string[] = [];
+  const writeAssignment = (plan: SitePlan, file: VariantAssignment): void => {
+    const filePath = variantAssignmentPath(plan.siteRoot);
+    mkdirSync(path.dirname(filePath), { recursive: true });
+    writeFileSync(filePath, JSON.stringify(file, null, 2) + '\n');
+    written.push(plan.siteId);
+  };
+  const pending = [...sites.values()].filter((plan) => plan.isTarget);
+  for (const plan of pending) {
+    if (!plan.migrated) continue;
+    if (plan.releasedMain || plan.releasedChrome) continue;
+    writeAssignment(plan, { ...plan.file as VariantAssignment, renderer_version: plan.plannedVersion as string });
+  }
+  for (const plan of pending) {
+    const draws = spreadDraws.get(plan.siteId);
+    const needsMain = plan.file === null || plan.respread || plan.releasedMain;
+    const needsChrome = plan.file === null || plan.respread || plan.releasedChrome;
+    const needsWrite = plan.file === null || plan.respread || plan.migrated || plan.releasedMain || plan.releasedChrome;
+    if (!needsWrite || (plan.migrated && !plan.releasedMain && !plan.releasedChrome)) continue;
+    const version = plan.plannedVersion as string;
+    const seeded = seededAssignment(plan.siteId, readSiteSeed(plan.siteRoot, plan.siteId), version);
+    const base = plan.file === null || plan.respread
+      ? seeded.slots
+      : { ...plan.file.slots };
+    const main = needsMain ? draws?.main ?? null : null;
+    const chrome = needsChrome ? draws?.chrome ?? null : null;
+    if ((needsMain && main === null) || (needsChrome && chrome === null)) {
+      halt('VARIANT_ASSIGNMENT_INVALID', 'no network pair for site ' + plan.siteId + ' (not in config site list)');
+    }
+    const file: VariantAssignment = {
+      _schema_version: SCHEMA_VERSION,
+      site_id: plan.siteId,
+      renderer_version: version,
+      source: 'seed',
+      slots: {
+        ...base,
+        ...(main !== null ? { hero: main.first, columns: main.second } : {}),
+        ...(chrome !== null ? { header_nav: chrome.first, footer: chrome.second } : {})
+      } as Record<VariantSlot, string>
+    };
+    writeAssignment(plan, file);
   }
   return written;
 }

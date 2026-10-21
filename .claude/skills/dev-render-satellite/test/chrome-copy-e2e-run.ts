@@ -327,15 +327,26 @@ SITES.forEach((siteId, index) => {
 
 // ---------- stage 3: variant fixtures, tokens, evidence, cycle ----------
 
-for (const siteId of SITES) {
+// Fixture assignments are protected (source "fixture"), so the pre-pass
+// halts on any shared main or chrome pair. Five sites take five distinct
+// pairs of each.
+const FIXTURE_PAIRS = [
+  { header_nav: "brand-left", footer: "single-line", hero: "hero-lede", columns: "single" },
+  { header_nav: "brand-left", footer: "grid", hero: "hero-lede", columns: "two-col" },
+  { header_nav: "brand-center", footer: "single-line", hero: "hero-split", columns: "single" },
+  { header_nav: "brand-center", footer: "grid", hero: "hero-split", columns: "two-col" },
+  { header_nav: "nav-minimal", footer: "single-line", hero: "hero-plain", columns: "single" },
+] as const;
+SITES.forEach((siteId, index) => {
+  const pair = FIXTURE_PAIRS[index]!;
   writeJson(join(siteRoot(siteId), "07-build", "variant-assignment.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
     renderer_version: CURRENT_RENDERER,
     source: "fixture",
-    slots: { header_nav: "brand-left", hero: "hero-lede", hierarchy: "standard", columns: "single", footer: "single-line" },
+    slots: { header_nav: pair.header_nav, hero: pair.hero, hierarchy: "standard", columns: pair.columns, footer: pair.footer },
   });
-}
+});
 
 const tokenGen = await import(join(REPO, ".claude", "skills", "design-create-design-system", "scripts", "generate-satellite-tokens.ts"));
 const auditCore = await import(join(REPO, ".claude", "skills", "test-audit-satellite-network", "scripts", "audit-core.ts"));
