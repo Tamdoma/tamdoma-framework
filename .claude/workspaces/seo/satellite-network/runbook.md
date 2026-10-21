@@ -52,6 +52,19 @@ Alias-smoke-check status: the integration runner verifies that `getSkillByName('
 
 Resume re-enters a halted site after its upstream prerequisites validate. Live sites return to `built` through `/satellite-republish`, not through resume.
 
+## Rework
+
+Rework is blueprint entry, not a repair command: run `/admin-select-blueprint satellite-network-v2 --at <phase>` (which asks for the `network_id` binding) or `bun .claude/workflow/scripts/enter-blueprint.ts satellite-network-v2 --bind network_id=<id> --at <phase>`. Entry clears the checkpoint and the walk runs forward from `<phase>`, passing `network-human-gate` a second time. A stopped gate (operator answered `D`/`Stop`) needs `RESUME` first: `RESUME` clears the stopped gate, then the entry runs.
+
+| Defect | Entry phase |
+|---|---|
+| Copy, body or claim defects | `content-review` |
+| Photo or placement defects; bodies changed by a content-review rerun leaving `_content_hashes` stale | `network-photo-gate` |
+| Render or section defects | `network-build` |
+| Audit or deploy-readiness evidence defects | `review-prep` |
+
+At `content-review` the handoff's `previous_phase_handoff_path` names the last writer batch handoff under `.spec/workspaces/seo/satellite-network/<id>/content-handoffs/round-<n>/content-<id>-r<n>-b<k>.json`; no fresh finalize dispatch is needed. At `network-photo-gate`, `--reply keep` re-validates existing placements and re-records `_content_hashes`. `network-build` and the photo gate take `renderer_upgrade_path`, a JSON `{to_version, site_ids[]}` pin consumed by `run-sites.ts --upgrade <json>`; renderer fixes ride that pin, never a rebuild-only rerun.
+
 ## Cooldown Recovery
 
 If teardown cooldown is overdue, run `/satellite-decommission-stage2` after confirming the cooldown window. If the operator aborts before stage 2, run `/satellite-decommission-abort`; do not re-enter build phases from teardown commands.
