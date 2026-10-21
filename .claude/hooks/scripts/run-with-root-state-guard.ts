@@ -46,14 +46,31 @@ const [command, ...commandArgs] = args;
 const sentinelPath = path.join(detectRepoRoot(), '.spec', 'orchestrator', 'state.md');
 const before = snapshotSentinel(sentinelPath);
 sweepGuardLanes(CONSUMER_ROOT, path.join(detectRepoRoot(), '.temp', 'proof-34b'), sweepAbandonedLanes);
-const ignoredBefore = checkScratch ? snapshotIgnoredEntries(process.cwd()) : null;
+
+const violations: string[] = [];
+let ignoredBefore: Set<string> | null = null;
+if (checkScratch) {
+  try {
+    ignoredBefore = snapshotIgnoredEntries(process.cwd());
+  } catch (error) {
+    console.error(`[root-state-guard] ${(error as Error).message}`);
+    process.exit(1);
+  }
+}
+
 const child = runGuardedChild(command, commandArgs, process.cwd(), process.env);
 const after = snapshotSentinel(sentinelPath);
-const ignoredAfter = checkScratch ? snapshotIgnoredEntries(process.cwd()) : null;
+let ignoredAfter: Set<string> | null = null;
+if (checkScratch) {
+  try {
+    ignoredAfter = snapshotIgnoredEntries(process.cwd());
+  } catch (error) {
+    violations.push((error as Error).message);
+  }
+}
 const violation = describeViolation(before, after);
 const failure = describeChildFailure(child.status, child.signal, child.error);
 
-const violations: string[] = [];
 if (violation) {
   violations.push(
     `Root activation sentinel preservation violation at "${sentinelPath}": ${violation}`

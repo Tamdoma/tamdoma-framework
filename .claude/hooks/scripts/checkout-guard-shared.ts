@@ -44,18 +44,48 @@ function isScratchExcluded(relPath: string): boolean {
   return relPath.split('/').some((segment) => SCRATCH_EXCLUDED_SEGMENTS.has(segment));
 }
 
+export interface PorcelainRow {
+  readonly xy: string;
+  readonly relPath: string;
+}
+
+// Parses `git status --porcelain=v1 -z` stdout into one row per record.
+// A rename/copy row's next NUL field carries the source path and is consumed
+// here so it is never yielded as its own record.
+export function parsePorcelainZ(stdout: Buffer): PorcelainRow[] {
+  const rows: PorcelainRow[] = [];
+  const fields = stdout.toString('utf8').split('\0');
+  for (let i = 0; i < fields.length; i += 1) {
+    const field = fields[i];
+    if (field === '') continue;
+    const xy = field.slice(0, 2);
+    rows.push({ xy, relPath: field.slice(3) });
+    if (xy.includes('R') || xy.includes('C')) {
+      i += 1;
+    }
+  }
+  return rows;
+}
+
+function gitOrThrow(cwd: string, args: string[]): SpawnSyncReturns<Buffer> {
+  const result = spawnSync('git', args, { cwd, encoding: 'buffer' });
+  if (result.error !== undefined || result.status !== 0) {
+    const detail = result.error !== undefined ? result.error.message : result.stderr.toString('utf8').trim();
+    throw new Error(`git ${args.join(' ')} failed in ${cwd} (exit ${result.status}): ${detail}`);
+  }
+  return result;
+}
+
 export function snapshotIgnoredEntries(cwd: string): Set<string> {
   const entries = new Set<string>();
-  const status = spawnSync('git', ['status', '--porcelain', '--ignored'], { cwd, encoding: 'utf8' });
-  if (status.status !== 0) {
-    return entries;
-  }
-  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' });
-  const repoRoot = top.status === 0 ? top.stdout.trim() : cwd;
+  const statusArgs = ['status', '--porcelain=v1', '-z', '--ignored'];
+  const status = gitOrThrow(cwd, statusArgs);
+  const topArgs = ['rev-parse', '--show-toplevel'];
+  const repoRoot = gitOrThrow(cwd, topArgs).stdout.toString('utf8').trim();
   const ignoredDirs: string[] = [];
-  for (const line of status.stdout.split('\n')) {
-    if (!line.startsWith('!! ')) continue;
-    const rel = line.slice(3).replace(/\/+$/, '');
+  for (const row of parsePorcelainZ(status.stdout)) {
+    if (row.xy !== '!!') continue;
+    const rel = row.relPath.replace(/\/+$/, '');
     if (rel === '' || isScratchExcluded(rel)) continue;
     entries.add(rel);
     if (fs.lstatSync(path.join(repoRoot, rel)).isDirectory()) {

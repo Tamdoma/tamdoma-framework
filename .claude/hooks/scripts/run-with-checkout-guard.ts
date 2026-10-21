@@ -6,7 +6,7 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { detectRepoRoot } from '../infrastructure/paths';
 import { CONSUMER_ROOT, sweepAbandonedLanes } from '../../workflow/scripts/lib/context-acceptance-consumer';
-import { describeChildFailure, runGuardedChild, sweepGuardLanes, snapshotIgnoredEntries } from './checkout-guard-shared';
+import { describeChildFailure, runGuardedChild, sweepGuardLanes, snapshotIgnoredEntries, parsePorcelainZ } from './checkout-guard-shared';
 
 interface CheckoutSnapshot {
   readonly tracked: ReadonlyMap<string, string>;
@@ -38,22 +38,12 @@ function readPorcelain(repoRoot: string): PorcelainRows {
   }
   const tracked = new Map<string, string>();
   const untracked = new Set<string>();
-  const fields = result.stdout.toString('utf8').split('\0');
-  for (let i = 0; i < fields.length; i += 1) {
-    const field = fields[i];
-    if (field === '') continue;
-    const xy = field.slice(0, 2);
-    const relPath = field.slice(3);
-    if (xy === '??') {
-      untracked.add(relPath);
+  for (const row of parsePorcelainZ(result.stdout)) {
+    if (row.xy === '??') {
+      untracked.add(row.relPath);
       continue;
     }
-    tracked.set(relPath, hashCheckoutEntry(repoRoot, relPath));
-    if (xy.includes('R') || xy.includes('C')) {
-      // With -z a rename/copy row's next NUL field carries the source path;
-      // consume it so it is not parsed as its own record.
-      i += 1;
-    }
+    tracked.set(row.relPath, hashCheckoutEntry(repoRoot, row.relPath));
   }
   return { tracked, untracked };
 }
