@@ -4305,6 +4305,25 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- phone-chrome-fit: measured-evidence cross-check ----------
 
+  results.push(await captureCase('phone header measured contract requires every phone field', async () => {
+    const cases: Array<{ headerFit: Record<string, unknown>; missing: string }> = [
+      { headerFit: { brand_clipped: false, clip_ancestors: [], overflow_x_px: 0, toggle_visible: true }, missing: 'brand_text' },
+      { headerFit: { brand_clipped: false, brand_text: 'Business Name', overflow_x_px: 0, toggle_visible: true }, missing: 'clip_ancestors' },
+      { headerFit: { rows: 1, overflow_px: 0 }, missing: 'brand_clipped' },
+    ];
+    for (const { headerFit, missing } of cases) {
+      const result = await expectVerifyHalt('phone header measured contract requires ' + missing, 'gate-phone-fields-2026-q2',
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'home-360-header.json', missing], {},
+        (root) => {
+          writeJson(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
+            url_path: '/', width: 360, height: 800, state: 'header', header_fit: headerFit, failed_requests: [],
+          });
+        });
+      if (result.status !== 'pass') fail(JSON.stringify(result));
+    }
+  }));
+
   results.push(await expectVerifyHalt('gate halts REVIEW_MEASURED_UNJUDGED on a measured phone header failure', 'gate-measured-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
     {}, ['REVIEW_MEASURED_UNJUDGED', '/', '360', 'header'], {},
