@@ -140,14 +140,11 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
       true,
       `${kind}: dilutor count`
     );
-    // writer-page-headings: templates describe parts by purpose, never by a
-    // section id, and never ask for a body H1 (the renderer's hero h1 prints
-    // the planned title). The former section-name and body-link-host-id
-    // asserts were deleted as false expectations under the new contract.
-    const sectionIds = [...anatomy.page_kinds[kind].required_sections, ...anatomy.page_kinds[kind].optional_sections, anatomy.page_kinds[kind].body_link_host].filter((id): id is string => typeof id === "string");
-    for (const id of sectionIds) {
-      assert.equal(subroutine.includes(`\`${id}\``), false, `${kind}: section id \`${id}\``);
-    }
+    // writer-page-headings: templates never ask for a body H1 (the
+    // renderer's hero h1 prints the planned title) and carry the
+    // reader-heading line. The former section-name and body-link-host-id
+    // asserts were deleted as false expectations under the new contract;
+    // heading quality is judged by rendered review, not a blacklist (F3).
     assert.equal(/\bH1\b/.test(subroutine), false, `${kind}: body H1 ask`);
     assert.equal(subroutine.includes("written for the reader"), true, `${kind}: reader-heading line`);
     if (anatomy.page_kinds[kind].body_link_host !== null) {
@@ -193,11 +190,6 @@ function fixtureBodyForKind(kind: string, anatomy: any): string {
 
 function validateGeneratedBodyForKind(kind: string, body: string, anatomy: any): void {
   const contract = anatomy.page_kinds[kind];
-  const sectionIds = [...contract.required_sections, ...contract.optional_sections];
-  const headings = body.split("\n").filter((line) => line.startsWith("## ")).map((line) => line.slice(3).trim());
-  for (const heading of headings) {
-    assert.equal(sectionIds.includes(heading), false, `${kind}: heading ${heading} is a section id`);
-  }
   assert.equal(/^# /m.test(body), false, `${kind}: body H1`);
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
   assert.equal(sentinelCount <= 1, true, `${kind}: sentinel max`);
