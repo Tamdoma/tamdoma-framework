@@ -350,7 +350,8 @@ async function main() {
   const traceDir = process.env.FIRST_PAINT_TRACE_DIR || '';
   const tracePath = (route, viewport, passName) => traceDir === '' ? '' : path.join(
     traceDir,
-    (route === '/' ? 'index' : route.replace(/[^\w-]/g, '-')) + '-' + viewport + '-' + passName + '.zip'
+    (route === '/' ? 'index' : route.replace(/^\/+|\/+$/g, '').replace(/[^\w-]/g, '-'))
+      + '-' + viewport + '-' + passName + '.zip'
   );
   try {
     for (const route of routes) {
