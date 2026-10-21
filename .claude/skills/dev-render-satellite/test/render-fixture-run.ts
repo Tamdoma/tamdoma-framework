@@ -1374,10 +1374,6 @@ async function runStaleRecover(
 	const OLD = "1.7.0";
 	const siteRoot = siteRootOf(ctx, siteId);
 	restrictAffected(ctx, [siteId]);
-	// A lone-seed-style file on the old renderer, as the last gate's prepare left it.
-	const seeded = va.seededAssignment(siteId, va.readSiteSeed(siteRoot, siteId), OLD);
-	writeAssignmentFile(ctx, siteId, "seed", seeded.slots, OLD);
-	// First gate run records a placement and its content hash on the old file.
 	const sitemap = readJson<{ pages: Array<{ slug: string; url_path: string; page_kind: string }> }>(
 		join(siteRoot, "03-ia", "sitemap.json"),
 	);
@@ -1391,46 +1387,64 @@ async function runStaleRecover(
 	const dropDir = join(siteRoot, "06-images", "pages", target.slug);
 	mkdirSync(dropDir, { recursive: true });
 	writeFileSync(join(dropDir, "crew.webp"), webpVp8Bytes(800, 600, "stale-recover"));
-	const placements = [
-		{
-			site_id: siteId,
-			entries: [
-				{
-					file: "crew.webp",
-					page: target.slug,
-					placement: "hero-image",
-					target: "hero",
-					decorative: false,
-					alt: "Crew at the first shop.",
-				},
-			],
-		},
-	];
+	const placed = {
+		file: "crew.webp",
+		page: target.slug,
+		placement: "hero-image",
+		target: "hero",
+		decorative: false,
+		alt: "Crew at the first shop.",
+	};
+	const placements = [{ site_id: siteId, entries: [placed] }];
 	const outcome = (error: unknown): Record<string, unknown> => ({
 		ok: false,
 		code: (error as { code?: string }).code ?? "UNKNOWN",
 		message: (error as Error).message,
 	});
+	const photosPath = join(siteRoot, "06-images", "photos.json");
+	// First gate run writes the current-version file via the pre-pass and
+	// records the placement with its content hash.
 	try {
 		await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "done", placements });
 	} catch (error) {
 		return { stage: "gate-initial", ...outcome(error) };
 	}
-	// Operator edits the placed page, then reruns the gate to re-record hashes.
+	const placedDoc = readJson<{ entries: Array<Record<string, unknown>>; _content_hashes: Record<string, string> }>(
+		photosPath,
+	);
+	const recordedEntry = JSON.stringify(placedDoc.entries[0]);
+	// Now the state the bug describes: the site was gated but never built, its
+	// assignment still names the older renderer (as a prepare on the old
+	// bundle left it), and the placed page was edited afterwards.
+	const seeded = va.seededAssignment(siteId, va.readSiteSeed(siteRoot, siteId), OLD);
+	writeAssignmentFile(ctx, siteId, "seed", seeded.slots, OLD);
 	const pageFile = join(siteRoot, "04-content", "pages", target.slug + ".md");
 	writeFileSync(pageFile, readFileSync(pageFile, "utf8") + "\nA sentence added after the photo reply.\n");
 	const bodyAfter = sha256(pageBody(siteRoot, target.slug));
-	const before = shaFile(join(siteRoot, "06-images", "photos.json"));
+	// Preconditions immediately before the recovery call: unbuilt, old
+	// assignment, non-empty placements and a stale content hash.
+	const preconditions = {
+		unbuilt: !existsSync(join(siteRoot, "07-build", "build-record.json")),
+		fileVersion: assignmentDoc(ctx, siteId).renderer_version,
+		entries: placedDoc.entries.length,
+		staleHash:
+			target.slug in placedDoc._content_hashes &&
+			placedDoc._content_hashes[target.slug] !== bodyAfter,
+	};
+	const before = shaFile(photosPath);
 	let gate2: Record<string, unknown>;
 	try {
 		await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "done", placements });
 		gate2 = { ok: true };
 	} catch (error) {
-		return { stage: "gate-recover", ...outcome(error) };
+		return { stage: "gate-recover", preconditions, ...outcome(error) };
 	}
 	const file = assignmentDoc(ctx, siteId);
-	const photos = readJson<{ _content_hashes: Record<string, string> }>(
-		join(siteRoot, "06-images", "photos.json"),
+	const photos = readJson<{ entries: Array<Record<string, unknown>>; _content_hashes: Record<string, string> }>(
+		photosPath,
+	);
+	const entryKept = photos.entries.some(
+		(entry) => JSON.stringify(entry) === recordedEntry,
 	);
 	await writeToolEvidence(ctx, siteId, config);
 	// The audit consumes exiftool as an array of {SourceFile} rows like the
@@ -1445,15 +1459,22 @@ async function runStaleRecover(
 	});
 	return {
 		ok:
+			preconditions.unbuilt &&
+			preconditions.fileVersion === OLD &&
+			preconditions.entries > 0 &&
+			preconditions.staleHash &&
+			entryKept &&
 			file.renderer_version === CURRENT &&
 			photos._content_hashes[target.slug] === bodyAfter &&
 			rendered.ok === true,
+		preconditions,
 		gate2,
+		entryKept,
 		fileVersion: file.renderer_version,
 		fileSource: file.source,
 		contentHash: photos._content_hashes[target.slug] ?? null,
 		bodyAfter,
-		photosChanged: shaFile(join(siteRoot, "06-images", "photos.json")) !== before,
+		photosChanged: shaFile(photosPath) !== before,
 		render: rendered,
 	};
 }
