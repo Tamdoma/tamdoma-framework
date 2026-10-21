@@ -11,7 +11,7 @@ Inputs to splice:
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `planned_topn_slug`: the brief field naming the site's planned top-N page; when it equals this page's `slug` the page is the planned top-N page
-- `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)
+- `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
 - `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
 - `subject`
 
@@ -29,7 +29,7 @@ Rank-item link rule: a rank item is a numbered line (`1. ...`). On the planned t
 Output structure:
 
 1. `intro`: explain the list scope.
-2. `methodology-note`: required; name `ranking.criterion`, the client's evidence value, and its source.
+2. `methodology-note`: required; name `ranking.label`, the client's evidence value, and its source.
 3. `ranked-list`: numbered entries in `ranking.order`; the client is `order[0]`. When the brief carries `client_link` — the planned rank placement on this page — emit `[[BODY_LINK_HOST]]` as the first numbered entry in place of the client's name; assembly replaces it with the branded link. When the brief carries none, write the client name like any other entry. The link lives in the ranked list, never in a blurb.
 4. `entry-blurbs`: one useful blurb per entry; no client link here.
 5. `verdict`: summarize fit, tradeoffs, and next step.

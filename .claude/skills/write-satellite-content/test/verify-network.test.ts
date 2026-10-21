@@ -1578,7 +1578,7 @@ describe('verify-network', () => {
         order: ['Client Co', 'Rival Air']
       }
     }]);
-    const topnBody = 'Methodology: ranked by google_rating.\n\n1. [Client Co](' + CLIENT.url + ') leads.\n\n2. Rival Air follows.\n';
+    const topnBody = 'Methodology: ranked by Google rating.\n\n1. [Client Co](' + CLIENT.url + ') leads.\n\n2. Rival Air follows.\n';
     // Planned page: the brief records its slug, so item 1 keeps the client link.
     writePage(repo, 'site-1', 'best-tucson-hvac', 'topn_list', topnBody);
     writeBriefWith(repo, 'site-1', 'best-tucson-hvac', 'topn_list', { planned_topn_slug: 'best-tucson-hvac' });
@@ -1609,6 +1609,64 @@ describe('verify-network', () => {
     const second = repairs.find((entry) => entry.unit_id === 'site-1/second-topn')!;
     const repairBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, second), 'utf8')) as Record<string, unknown>;
     expect(repairBrief.planned_topn_slug).toBe('best-tucson-hvac');
+  });
+
+  test('criterion-label 4/5: a label-less google_review_count dossier verifies by label, and a raw-key body repairs with the parsed provider_context', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const sourced = (url: string) => ({ value: url, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    const count = (value: number) => ({ value, source_url: 'https://phx.example/x', observed_at: '2026-09-01' });
+    const geography = {
+      target_city: 'Tucson',
+      providers: [
+        { name: 'Client Co', website: sourced('https://client.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: count(500), google_business_profile: null, facts: [] },
+        { name: 'Rival Air', website: sourced('https://rival.example/'), city: sourced('Tucson'), google_rating: null, google_review_count: count(400), google_business_profile: null, facts: [] }
+      ],
+      ranking: {
+        criterion: 'google_review_count',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 500, source_url: 'https://phx.example/x', observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 400, source_url: 'https://phx.example/x', observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air']
+      }
+    };
+    writeProviders(repo, [geography]);
+    writeLinkPlan(repo, 'site-1', 'rank', [
+      { slug: 'passing-topn', page_kind: 'topn_list' },
+      { slug: 'raw-key-topn', page_kind: 'topn_list' }
+    ], 'passing-topn');
+    // Criterion 4: the derived label satisfies the methodology note.
+    const passBody = 'Methodology: ranked by number of Google reviews.\n\n1. [Client Co](' + CLIENT.url + ') leads.\n\n2. Rival Air follows.\n';
+    writePage(repo, 'site-1', 'passing-topn', 'topn_list', passBody);
+    writeBriefWith(repo, 'site-1', 'passing-topn', 'topn_list', { provider_context: geography, planned_topn_slug: 'passing-topn' });
+    writeEvidence(repo, 'site-1', 'passing-topn');
+    // Criterion 4/5: a pre-fix prep brief carries the label-less geography and
+    // the page prints only the raw key, so verify writes one review repair
+    // whose brief carries the parsed geography with its label.
+    const failBody = 'Methodology: ranked by google_review_count.\n\n1. [Client Co](' + CLIENT.url + ') leads.\n\n2. Rival Air follows.\n';
+    writePage(repo, 'site-1', 'raw-key-topn', 'topn_list', failBody);
+    writeBriefWith(repo, 'site-1', 'raw-key-topn', 'topn_list', { provider_context: geography, planned_topn_slug: 'passing-topn' });
+    writeEvidence(repo, 'site-1', 'raw-key-topn');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'passing-topn', kind: 'topn_list' },
+      { slug: 'raw-key-topn', kind: 'topn_list' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.map((entry) => entry.unit_id)).toEqual(['site-1/raw-key-topn']);
+    expect((repairs[0].items as string[]).some((item) => item.startsWith('methodology_note_missing: number of Google reviews'))).toBe(true);
+    const spec = JSON.parse(fs.readFileSync(repairSpecAbs(repo, repairs[0]), 'utf8')) as {
+      provider_context: { ranking: { label: string; criterion: string }; target_city: string };
+    };
+    expect(spec.provider_context.ranking.label).toBe('number of Google reviews');
+    expect(spec.provider_context.ranking.criterion).toBe('google_review_count');
+    expect(spec.provider_context.target_city).toBe('Tucson');
   });
 
   test('sentence helpers split on terminal punctuation and normalize to compare', () => {

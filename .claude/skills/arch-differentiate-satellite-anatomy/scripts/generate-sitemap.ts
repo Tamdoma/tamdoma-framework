@@ -113,6 +113,7 @@ interface Evidence {
 
 interface Ranking {
   criterion: string;
+  label?: string;
   direction: 'desc' | 'asc';
   evidence: Evidence[];
   order: string[];

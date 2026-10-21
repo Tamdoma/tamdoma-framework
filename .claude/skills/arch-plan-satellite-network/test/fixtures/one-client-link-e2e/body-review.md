@@ -1,6 +1,6 @@
 ## overview
 
-{{TITLE}} is a review page that notes local plumbing providers in this city. Methodology note: providers are ordered by google_review_count.
+{{TITLE}} is a review page that notes local plumbing providers in this city. Methodology note: providers are ordered by number of Google reviews.
 
 ## next steps
 

@@ -311,6 +311,7 @@
   ],
   "ranking": {
    "criterion": "google_rating",
+   "label": "Google rating",
    "direction": "desc",
    "evidence": [
     {

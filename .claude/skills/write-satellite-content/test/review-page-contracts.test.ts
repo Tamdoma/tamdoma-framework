@@ -181,7 +181,7 @@ test('topn_list and comparison flag a missing methodology note', () => {
 
 test('Phoenix dossier values bound through the website form pass and stay city-scoped', () => {
   const body = [
-    'Methodology: ranked by google_rating. Sunward Air holds a 4.9 rating across 312 reviews and answers in 3 hours, Valley Comfort posts 4.6, and Cactus Peak Mechanical sits at 4.2.',
+    'Methodology: ranked by Google rating. Sunward Air holds a 4.9 rating across 312 reviews and answers in 3 hours, Valley Comfort posts 4.6, and Cactus Peak Mechanical sits at 4.2.',
     'Numbers per phoenix-reviews.example, observed 2026-09-01.'
   ].join('\n');
   const bindings: ClaimBinding[] = [
@@ -194,13 +194,13 @@ test('Phoenix dossier values bound through the website form pass and stay city-s
   const failures = checkPage('best-phoenix-hvac', 'topn_list', body, bindings);
   expect(failures).toEqual([]);
   // A Tucson value has no Phoenix binding and must not satisfy the check.
-  const leaked = checkPage('best-phoenix-hvac', 'topn_list', 'Methodology: ranked by google_rating. Sunward Air holds a 4.8 rating.', bindings);
+  const leaked = checkPage('best-phoenix-hvac', 'topn_list', 'Methodology: ranked by Google rating. Sunward Air holds a 4.8 rating.', bindings);
   expect(leaked).toEqual([]); // 4.8 is not a Phoenix dossier number, so no binding is required.
 });
 
 test('the item-1 client link is exempt only on the planned top-N page', () => {
   const body = [
-    'Methodology: ranked by google_rating.',
+    'Methodology: ranked by Google rating.',
     '1. [Sunward Air](https://www.sunwardair.example/) leads.',
     '2. Valley Comfort follows.'
   ].join('\n');

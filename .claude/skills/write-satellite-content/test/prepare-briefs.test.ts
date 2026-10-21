@@ -1553,11 +1553,13 @@ describe('prepare-briefs', () => {
           }
         ],
         ranking: {
-          criterion: 'google_rating',
+          // criterion-label criterion 5: a pre-fix label-less dossier under a
+          // non-default criterion derives its reader label at load time.
+          criterion: 'google_review_count',
           direction: 'desc',
           evidence: [
-            { provider: 'Client Co', value: 4.9, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
-            { provider: 'Valley Comfort', value: 4.1, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
+            { provider: 'Client Co', value: 120, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' },
+            { provider: 'Valley Comfort', value: 40, source_url: 'https://phoenix-reviews.example/src', observed_at: '2026-09-01' }
           ],
           order: ['Client Co', 'Valley Comfort']
         }
@@ -1574,6 +1576,7 @@ describe('prepare-briefs', () => {
         provider_context: {
           target_city: string;
           providers: { name: string; google_business_profile: unknown }[];
+          ranking: { criterion: string; label?: string };
         };
       };
       expect(
@@ -1585,6 +1588,7 @@ describe('prepare-briefs', () => {
       const client = brief.provider_context.providers[0];
       expect(client.google_business_profile).toEqual(gbp);
       expect(brief.provider_context.providers[1].google_business_profile).toBeNull();
+      expect(brief.provider_context.ranking.label).toBe('number of Google reviews');
     }
   });
 

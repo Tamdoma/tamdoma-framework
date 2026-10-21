@@ -271,6 +271,10 @@
           "type": "string",
           "minLength": 1
         },
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
         "direction": {
           "type": "string",
           "enum": [

@@ -7,7 +7,7 @@ skill: arch-discover-providers
 
 ## Invocation
 
-One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (the satellite-network config) and `output_path` (the `00-network` directory). Optional: `min_providers` (integer, default 12, per city, counting the client) and `operator_ranking` (`{criterion, direction, evidence}`, one evidence entry per provider in every geography). Pools and citations take no extra inputs.
+One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (the satellite-network config) and `output_path` (the `00-network` directory). Optional: `min_providers` (integer, default 12, per city, counting the client) and `operator_ranking` (`{criterion, label, direction, evidence}`, one evidence entry per provider in every geography). Pools and citations take no extra inputs.
 
 ## Flow
 
