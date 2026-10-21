@@ -43,7 +43,7 @@ Collect operator-supplied photos for every affected site before the network buil
 The placement lane is agent judgment; the script only validates.
 
 - For each affected site, inspect each candidate photo next to its page: read the page markdown under `04-content/pages/` and open the no-photo render at `06-images/preview/<slug>.html` so placement matches real content, not filenames.
-- Collect used placements before choosing: read `06-images/photos.json` on every read-only peer site, then every earlier affected site in config order. Vary placements so the network does not repeat one site's mix; mix `hero-background`, `hero-image`, `section-background` and `inline` across pages and sites rather than landing on a pattern.
+- Choose each placement by page fit and vary placements across sites where the pages allow: when two placements fit a page equally, prefer the one earlier sites have not used; sameness of placement types across sites is never a failure. `photos.json` on read-only peer sites and earlier affected sites may be read for that tie-break, but there is no required mix and no rule to cover every placement type.
 - Entries name targets from the page's catalog: `hero`, a `data-section` id for `section-background`, or `<block-index>:before|after` for `inline`. One `section-background` photo per section: a second entry for the same section is ignored, so place at most one. Photos live at `06-images/pages/<slug>/<file>`; JPEG or WebP, longest side at most 1600px.
 - `alt` comes from the image's purpose in the page and is required and non-empty unless `decorative: true`; never derive it from the filename.
 - Leave unusable photos out of placements and record a one-line reason per excluded file in the run report.
