@@ -135,23 +135,40 @@ function hasToolResultFor(entry: Record<string, unknown>, toolUseId: string): bo
     && (block as Record<string, unknown>).tool_use_id === toolUseId);
 }
 
-// The host's denial stamp for one tool_use_id: the outer toolDenialKind of the
-// first transcript entry for sessionId whose tool_result block carries that id.
-// An unreadable or unstamped transcript answers null, so the record is kept.
-export function deniedToolUseKind(transcriptPath: string, toolUseId: string, sessionId: string): string | null {
+// The host's denial stamps for a file's wanted ids in one streamed pass: the
+// first transcript entry for a session whose tool_result block carries a wanted
+// id decides that id — a non-empty toolDenialKind is the stamp, anything else
+// resolves null. A resolved id is never revisited, the pass stops once every
+// id resolves, and an unreadable or truncated transcript leaves unresolved
+// ids unanswered, so their records are kept.
+function denialKindsForTranscript(
+  transcriptPath: string,
+  wanted: Map<string, Set<string>>
+): Map<string, Map<string, string | null>> {
+  const resolved = new Map<string, Map<string, string | null>>();
   try {
     for (const line of transcriptLines(transcriptPath)) {
       const entry = parseTranscriptLine(line);
-      if (entry === null || entry.sessionId !== sessionId || !hasToolResultFor(entry, toolUseId)) {
-        continue;
+      if (entry === null || typeof entry.sessionId !== 'string') continue;
+      const ids = wanted.get(entry.sessionId);
+      if (ids === undefined || ids.size === 0) continue;
+      for (const id of [...ids]) {
+        if (!hasToolResultFor(entry, id)) continue;
+        const kind = entry.toolDenialKind;
+        let bySession = resolved.get(entry.sessionId);
+        if (bySession === undefined) {
+          bySession = new Map();
+          resolved.set(entry.sessionId, bySession);
+        }
+        bySession.set(id, typeof kind === 'string' && kind !== '' ? kind : null);
+        ids.delete(id);
       }
-      const kind = entry.toolDenialKind;
-      return typeof kind === 'string' && kind !== '' ? kind : null;
+      if ([...wanted.values()].every((sessionIds) => sessionIds.size === 0)) break;
     }
   } catch {
-    return null;
+    // Pairs resolved before the failure keep their answers; the rest are kept.
   }
-  return null;
+  return resolved;
 }
 
 type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths' | 'create_only_business_paths' | 'read_business_paths'>;
@@ -859,13 +876,46 @@ export function reconcileDeniedDispatchesInState(
     return { retired: 0, conflicts };
   }
   const sessionId = input.sessionId === undefined ? null : input.sessionId;
-  let retired = 0;
+  // Candidates keep record order; each file's wanted pairs resolve in one
+  // streamed pass instead of one pass per record.
+  const candidates: { key: string; record: SkillDispatch; transcript: string }[] = [];
+  const byTranscript = new Map<string, Map<string, Set<string>>>();
+  const seenPairs = new Set<string>();
   for (const [key, record] of Object.entries(dispatches)) {
     if (record.tool_use_id === undefined) continue;
     if (sessionId !== null && record.session_id !== sessionId) continue;
     const transcript = callingTranscriptPath(record, input);
     if (transcript === null) continue;
-    const kind = deniedToolUseKind(transcript, record.tool_use_id, record.session_id);
+    candidates.push({ key, record, transcript });
+    const pair = record.session_id + '\u0000' + record.tool_use_id;
+    if (seenPairs.has(pair)) continue;
+    seenPairs.add(pair);
+    let bySession = byTranscript.get(transcript);
+    if (bySession === undefined) {
+      bySession = new Map();
+      byTranscript.set(transcript, bySession);
+    }
+    let ids = bySession.get(record.session_id);
+    if (ids === undefined) {
+      ids = new Set();
+      bySession.set(record.session_id, ids);
+    }
+    ids.add(record.tool_use_id);
+  }
+  const kinds = new Map<string, Map<string, string | null>>();
+  for (const [transcript, wanted] of byTranscript) {
+    for (const [sid, byId] of denialKindsForTranscript(transcript, wanted)) {
+      let session = kinds.get(sid);
+      if (session === undefined) {
+        session = new Map();
+        kinds.set(sid, session);
+      }
+      for (const [id, kind] of byId) session.set(id, kind);
+    }
+  }
+  let retired = 0;
+  for (const { key, record } of candidates) {
+    const kind = kinds.get(record.session_id)?.get(record.tool_use_id!) ?? null;
     if (kind === null || !isDenialKind(kind)) continue;
     if (denialConflict(record)) {
       conflicts.push({ key, kind });
