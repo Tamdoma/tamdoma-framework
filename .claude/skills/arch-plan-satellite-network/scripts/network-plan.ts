@@ -868,7 +868,20 @@ async function planSites(
         halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona cell' : 'recorded persona cell') + ' disagrees with the shared draw preview');
       }
 
-      const drawnSitemap = draw.sitemap as Sitemap;
+      // One title per page: snapshot pages carry their recorded titles,
+      // home takes the persona business_name, every other drawn page keeps
+      // the draw-time value. Fresh objects, draw.sitemap stays untouched.
+      const snap = draw.snapshot ?? null;
+      const snapPath = snap === null ? null : join(snap.tree_root, '03-ia', 'sitemap.json');
+      const snapSitemap = snapPath === null || !existsSync(snapPath) ? null : loadSitemap(snapPath);
+      const snapTitles = new Map((snapSitemap?.pages ?? []).map((page) => [page.slug, page.display_title]));
+      const drawnSitemap: Sitemap = {
+        ...(draw.sitemap as Sitemap),
+        pages: (draw.sitemap as Sitemap).pages.map((page) => ({
+          ...page,
+          display_title: snapTitles.get(page.slug) ?? (page.slug === 'home' ? personaDoc.business_name : page.display_title)
+        }))
+      };
 
       // Slug decisions were simulated on an in-memory ledger inside the
       // preview; apply them to the real ledger through one update.
