@@ -49,7 +49,7 @@ const TABLE_ROWS = [
 ];
 
 function tableMarkdown(): { body: string; tableIndex: number; cells: string[] } {
-  const filler = Array.from({ length: 9 }, (_, i) => FILLER_PARAGRAPH + ' Section ' + String(i + 1) + '.').join('\n\n');
+  const filler = Array.from({ length: 20 }, (_, i) => FILLER_PARAGRAPH + ' Section ' + String(i + 1) + '.').join('\n\n');
   const header = '| ' + TABLE_HEADERS.join(' | ') + ' |';
   const sep = '| ' + TABLE_HEADERS.map(() => '---').join(' | ') + ' |';
   const rows = TABLE_ROWS.map((row) => '| ' + row.join(' | ') + ' |').join('\n');
