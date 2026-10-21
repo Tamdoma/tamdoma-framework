@@ -507,7 +507,7 @@ export function renderPage(
   const isNotFound = source.pageKind === 'not_found';
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>' +
+    (source.title === ctx.businessName ? '<title>' + esc(source.title) + '</title>' : '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>') +
     '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
     (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
     '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
