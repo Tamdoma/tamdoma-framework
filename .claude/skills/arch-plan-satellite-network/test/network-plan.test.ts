@@ -1866,3 +1866,101 @@ afterAll(() => {
   rmSync(join(project.root, 'config.json'), { force: true });
   project.cleanup();
 });
+
+// sibling-name-distinct criteria 1, 4 and 5: sibling business names allocate
+// from one shared preview so no two written names clash under the locked
+// rule, an update's redraw clears the peer's recorded name, and configured
+// overrides are reserved before every automatic draw.
+
+test('criterion 1: a 10-site one-topic network plans with no two names clashing', async () => {
+  // Sim-verified #322 shape: sites 2/4/6 all land patient_teacher under this
+  // industry+domain seed, the equal qa-topics draw satisfies the fixture
+  // constraint, and sites 3/4 clash on the base draw.
+  const types = [
+    'partner_business', 'local_qa', 'review_or_comparison', 'local_qa', 'info_or_blog',
+    'local_qa', 'partner_business', 'info_or_blog', 'info_or_blog', 'review_or_comparison'
+  ] as const;
+  const sites = types.map((siteType, index) => testSite('site-' + String(index + 1), siteType, 'Austin'));
+  sites[5] = { ...sites[5], domain: { mode: 'new', preferred_name: 'site-6-v2840.example' } };
+  const config = testConfig(sites);
+  config.client.industry = 'aesthetics-1-d2840';
+  const distribution: Record<string, number> = {};
+  for (const siteType of types) distribution[siteType] = (distribution[siteType] ?? 0) + 1;
+  config.strategy.site_type_distribution = distribution as never;
+  const configPath = await setupNetwork(config);
+  // One shared topic shrinks every site's renderable names onto the same words;
+  // the probe pass already sized pools under the six-topic file.
+  writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
+  const names: string[] = [];
+  const archetypes: string[] = [];
+  for (let index = 1; index <= 10; index++) {
+    const persona = JSON.parse(readFileSync(join(artifactRoot, 'site-' + String(index), '01-persona', 'persona.json'), 'utf8')) as Persona;
+    names.push(persona.business_name);
+    archetypes.push(persona.brand_archetype);
+  }
+  expect([archetypes[1], archetypes[3], archetypes[5]], 'the #322 shape needs three patient_teacher local_qa sites').toEqual(['patient_teacher', 'patient_teacher', 'patient_teacher']);
+  expect(new Set(names).size, 'no business_name may repeat: ' + names.join(' | ')).toBe(10);
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      expect(businessNamesClash(names[i], names[j]), `site-${i + 1} "${names[i]}" vs site-${j + 1} "${names[j]}"`).toBe(false);
+    }
+  }
+  expect(lastPlanEntry().status).toBe('completed');
+}, 180000);
+
+test('criterion 4: an update redraw never clashes with an unaffected peer\u2019s recorded name', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const personaPath = (siteId: string) => join(artifactRoot, siteId, '01-persona', 'persona.json');
+  const first = (JSON.parse(readFileSync(personaPath('site-1'), 'utf8')) as Persona).business_name;
+  // Equal normalized word lists clash unconditionally, so the peer's recorded
+  // name is the strongest possible reservation for site-1's redraw.
+  const peer: Persona = JSON.parse(readFileSync(personaPath('site-2'), 'utf8')) as Persona;
+  peer.business_name = first;
+  writeJson(personaPath('site-2'), peer);
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
+  const redrawn = (JSON.parse(readFileSync(personaPath('site-1'), 'utf8')) as Persona).business_name;
+  expect(businessNamesClash(redrawn, first), `redrawn "${redrawn}" must clear the recorded "${first}"`).toBe(false);
+  expect(redrawn).not.toBe(first);
+});
+
+test('criterion 5: a drawn name never takes a later site\u2019s configured override', async () => {
+  // Sim-verified: site-1 draws exactly 'Austin Illinois Lip Enhancement
+  // Answers' under this two-site config and one shared topic, which is the
+  // literal override site-2 carries. Only the shared reservation can stop it.
+  const override = 'Austin Illinois Lip Enhancement Answers';
+  const sites = [
+    testSite('site-1', 'local_qa', 'Austin'),
+    { ...testSite('site-2', 'partner_business', 'Austin'), business_name_override: override }
+  ];
+  const config = testConfig(sites);
+  config.strategy.site_type_distribution = { partner_business: 1, info_or_blog: 0, review_or_comparison: 0, local_qa: 1 } as never;
+  const configPath = await setupNetwork(config);
+  writeJson(join(poolsDir, 'name-topics.json'), { topics: ['Lip Enhancement'] });
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const { businessNamesClash } = await import('../../arch-define-entity/scripts/generate-persona');
+  const persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  expect(persona.business_name).not.toBe(override);
+  expect(businessNamesClash(persona.business_name, override), `"${persona.business_name}" must clear the override "${override}"`).toBe(false);
+  const overridden = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  expect(overridden.business_name).toBe(override);
+});
+
+test('criterion 5b: two clashing overrides halt naming both sites', async () => {
+  // 'Metric Anchor' shared words >= 2, one-word remainders: a binding clash.
+  const sites = [
+    { ...testSite('site-1', 'info_or_blog', 'Austin'), business_name_override: 'Metric Anchor Journal' },
+    { ...testSite('site-2', 'partner_business', 'Austin'), business_name_override: 'Metric Anchor Notes' }
+  ];
+  const config = testConfig(sites);
+  config.strategy.site_type_distribution = { partner_business: 1, info_or_blog: 1, review_or_comparison: 0, local_qa: 0 } as never;
+  const configPath = await setupNetwork(config);
+  const error = await planError(configPath);
+  expect(error.message).toContain('site-1');
+  expect(error.message).toContain('site-2');
+  expect(error.message).toContain('BUSINESS_NAME');
+});
