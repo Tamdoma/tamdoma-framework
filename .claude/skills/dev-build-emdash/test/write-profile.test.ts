@@ -160,6 +160,7 @@ test("happy path converts the fixture", async () => {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000",
   }, null, 2) + "\n";
   expect(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")).toBe(expectedBaseline);
   expect(JSON.parse(
@@ -602,7 +603,7 @@ test("kit layout ships no tracking; converted layout preserves approved markup (
 test("security.headers entries merge into the baseline map, including x-robots-tag", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const analyticsPath = path.join(projectDir, "inputs", "analytics-config.yaml");
-  await writeFile(analyticsPath, readFileSync(analyticsPath, "utf8") + "  headers:\n    x-frame-options: SAMEORIGIN\n    x-robots-tag: noindex\n");
+  await writeFile(analyticsPath, readFileSync(analyticsPath, "utf8") + "  headers:\n    x-frame-options: SAMEORIGIN\n    strict-transport-security: max-age=0\n    x-robots-tag: noindex\n");
   const { exitCode, stderr } = runStdout(baseArgs(projectDir));
   expect(exitCode, stderr).toBe(0);
   const written = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")) as Record<string, string>;
@@ -610,6 +611,7 @@ test("security.headers entries merge into the baseline map, including x-robots-t
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "SAMEORIGIN",
+    "Strict-Transport-Security": "max-age=0",
     "x-robots-tag": "noindex",
   });
 }, 120000);
