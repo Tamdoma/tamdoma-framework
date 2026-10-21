@@ -7432,6 +7432,38 @@ describe("go-live preflight gates", () => {
     expect(persisted.go_live.completed_at).toBeUndefined();
   });
 
+  test("emdash go_live settings API failure after build verification names the deployed commit and build", async () => {
+    const fixture = await createFixture("preflight-settings-api-failure");
+    await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+    let buildVerified: boolean = false;
+    globalThis.fetch = fixtureFetch(async (input) => {
+      expect(String(input)).toEndWith("/workers/scripts/fixture-site/settings");
+      expect(buildVerified).toBe(true);
+      return new Response(JSON.stringify({ success: false, errors: [{ code: 10000, message: "Authentication error" }] }), {
+        status: 403,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: (account, dryRun): CfRestClient => ({
+        ...emdashGoLiveClient(),
+        buildCommit: async (): Promise<string> => {
+          buildVerified = true;
+          return "commit-sha-9";
+        },
+        workerSettings: createCfRestClient(account, dryRun).workerSettings,
+      }),
+      fetchServedCsp: servedCspFetch(),
+      ...emdashGoLiveGitFakes(),
+    })).rejects.toMatchObject({ code: "BUILDS_CONNECTION_FAILED", context: { status: 403 } });
+
+    const deployError = await readDeployError(fixture);
+    expect(deployError.context?.commit_sha).toBe("commit-sha-9");
+    expect(deployError.build_uuid).toBe("build-9");
+    expect(deployError.context?.build_uuid).toBe("build-9");
+  });
+
   test("static config_declared go_live failure after attach names the going-live commit and no build", async () => {
     const fixture = await createFixture("preflight-static-late-halt");
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
