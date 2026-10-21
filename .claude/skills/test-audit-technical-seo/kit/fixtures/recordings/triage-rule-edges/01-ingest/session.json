@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \".temp/triage-rule-edges/handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "c4dd2ee3-d9be-4ace-9339-517564bba994",
+  "dispatches": [
+    {
+      "session_id": "c4dd2ee3-d9be-4ace-9339-517564bba994",
+      "skill": "test-audit-technical-seo",
+      "handoff_path": ".temp/triage-rule-edges/handoff.json",
+      "tool_use_id": "toolu_01AC8EaGRTbUixbFgMMiN1FC",
+      "agent_id": "adc9eecaa6e10770a",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-21T14:15:40.828Z",
+      "stopped_at": "2026-10-21T14:19:09.766Z"
+    }
+  ]
+}

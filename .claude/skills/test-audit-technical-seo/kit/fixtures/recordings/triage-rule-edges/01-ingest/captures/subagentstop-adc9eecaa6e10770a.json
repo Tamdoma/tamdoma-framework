@@ -1,0 +1,18 @@
+{
+  "session_id": "c4dd2ee3-d9be-4ace-9339-517564bba994",
+  "transcript_path": "<home>/.claude/projects/-consumer/c4dd2ee3-d9be-4ace-9339-517564bba994.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3f46fd1d-78f1-4138-a592-13efb3610d9a",
+  "permission_mode": "auto",
+  "agent_id": "adc9eecaa6e10770a",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "<home>/.claude/projects/-consumer/c4dd2ee3-d9be-4ace-9339-517564bba994/subagents/agent-adc9eecaa6e10770a.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/triage-rule-edges/logs/ingest.md\n\nThe preflight passed and all 32 exports matched a handler. Ingest wrote 19 findings to `findings.json`, with `target_host` = `triage-edges.ref.test` and a 10-page inventory. Triage wrote `remediation-plan.md`: 0 errors, 7 warnings, 12 info, and no unclassified findings.\n\n**The edge cases came out as the fixture intends:**\n- **Description length:** `/desc69/` is too short. `/desc161/` and `/desc170/` are too long. All three are warnings that need review. The boundary pages 70 and 160 fall inside the range and count as info only.\n- **Orphan page:** `/orphan/` has two facts: it is only in the sitemap, and it has zero inlinks. They merged into one sitemap item that needs review, because the inlinks export is empty and nothing shows where a link should come from.\n- **Extra finding:** `/about/` and `/desc155/` share the same description. That is a warning the rule table marks auto-fixable. The fixture's INDEX does not mention it.\n\n**Data gaps:**\n- `security_all.csv` has no header columns. The five missing-header exports are empty, which means no page is missing a security header.\n- `pagespeed-ranked.json` and `schema-values.json` are absent.\n\n**Problems in the input bundle:**\n- `crawl_overview.csv` has a stray `Site Crawled, https://modernmedicalfl.com/` row. The kit fixture has the same row, so the edges fixture probably copied it with the header. The target host came from the manifest, not this file.\n- The title, H1, canonical, URL, content, and inlinks exports have zero rows, but `internal_all.csv` has data for all 10 pages. I took no facts from `internal_all.csv` for those areas and listed them under Data Gaps in the plan.\n\nFiles are in `<consumer>/.temp/triage-rule-edges/`:\n- `deliverable/findings.json`\n- `deliverable/remediation-plan.md`\n- `logs/ingest.md`",
+  "background_tasks": [],
+  "session_crons": []
+}
