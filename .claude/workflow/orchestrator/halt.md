@@ -12,6 +12,8 @@
 First-class HALT codes in this runbook:
 
 - `MISSING_INPUT` - a skill cannot proceed because required inputs are absent or ambiguous.
+- `MISSING_BUSINESS_DATA` - a skill cannot proceed because a required category of business records is missing (per category, for example `MISSING_BUSINESS_DATA: team`).
+- `PRODUCT_RECORD_MISSING` - a skill cannot proceed because a named business record path is missing (per named record path).
 
 The handoff resolver reduces preventable missing-input HALTs by drafting manifest-required fields before invocation, but it does not change this protocol. A returned HALT is still authoritative execution feedback: verify existing resources, gather missing inputs when needed, and re-dispatch only after the handoff is complete.
 
@@ -86,6 +88,26 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
    - Rewrite the handoff with all originally provided inputs PLUS newly gathered inputs
    - Invoke the skill through the Skill lane (`Skill` tool, handoff path as the argument)
    - Add note: "Re-dispatching with complete inputs after HALT"
+
+### Missing Business Records
+
+`MISSING_BUSINESS_DATA` halts a whole record category (for example `MISSING_BUSINESS_DATA: team`); `PRODUCT_RECORD_MISSING` halts one named record path. Both mean records under `/.spec/shared/business/` must be created before the halted prep can rerun. Recover through the `admin-add-business-records` lane:
+
+**STEP 1** - Run Steps 1-3 of the mandatory response unchanged: check the business folder first, then present the missing categories or record paths to the operator.
+
+**STEP 2** - Gather each fact and its source from the operator.
+
+**STEP 3** - Draft a direct-mode `admin-add-business-records` handoff:
+   - `mode: direct`; no `phase`, `scope`, or `route`
+   - `outputs.business_paths`: the exact missing record files, one entry per file
+   - `inputs.records[]`: one item per file as `{path, facts: [{fact, source}], content?}`; `content` carries verbatim record text when the operator supplies it
+   - `outputs.log_path` under `/.spec/admin/logs/admin-add-business-records/`
+
+**STEP 4** - Dispatch through the Skill lane (`Skill` tool, handoff path as the argument).
+
+**STEP 5** - Rerun the halted prep with a fresh handoff and a fresh `outputs.log_path`.
+
+The lane is create-only: it refuses to write a file that already exists. A batch larger than one dispatch's window (guideline ~60 records, roughly one product batch) goes to a second dispatch carrying the remainder; never re-dispatch to overwrite.
 
 ### HALT Handling Flow
 
