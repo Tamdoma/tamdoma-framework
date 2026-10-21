@@ -849,7 +849,7 @@ async function planSites(
         // Reachable only for a site with no prior pick: its original draw state
         // could not include trailing peers or kept sites. Redraw once with
         // every reserved id appended; after that no collision remains possible.
-        personaDoc = drawPersona([...new Set([...identityBlacklist, ...reservedIdentityIds])]);
+        personaDoc = drawPersona([...new Set([...identityBlacklist, ...reservedIdentityIds])].filter((identityId) => identityPoolIds.has(identityId)));
         if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
           halt('identity_pool_exhausted', siteId + ': identity draw still collides with a reserved id after retry');
         }
