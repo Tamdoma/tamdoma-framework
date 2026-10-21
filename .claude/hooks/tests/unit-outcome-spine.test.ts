@@ -51,26 +51,23 @@ import { evaluateAttempt, readOutcomes, unfinishedUnits, unitStatus, type UnitOu
 
 const FIXTURE_ROOT = path.resolve(import.meta.dir, 'fixtures', 'unit-outcome');
 
-const RECORDED_KINDS: string[] = ['extraction-review', 'satellite-update', 'rendered-review'];
+const RECORDED_RUNS: string[] = [
+  'extraction-review',
+  'satellite-update',
+  ...fs.readdirSync(path.join(FIXTURE_ROOT, 'rendered-review'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(FIXTURE_ROOT, 'rendered-review', entry.name, 'recording')))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((entry) => 'rendered-review/' + entry.name),
+];
 
 // rendered-review keeps one recording per committed case at
 // <kind>/<name>/recording/ beside the case input at <kind>/<name>/case/;
 // other kinds keep the flat <kind>/ layout.
-const recordingDirOf = (kind: string): string => {
-  const flat = path.join(FIXTURE_ROOT, kind);
-  if (fs.existsSync(path.join(flat, 'evidence.json'))) return flat;
-  const cases = fs.readdirSync(flat, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(flat, entry.name, 'recording')))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  if (cases.length === 0) return flat;
-  return path.join(flat, cases[0].name, 'recording');
-};
+const recordingDirOf = (kind: string): string =>
+  path.join(FIXTURE_ROOT, kind, ...(kind.startsWith('rendered-review/') ? ['recording'] : []));
 
-const caseDirOf = (kind: string): string | null => {
-  const dir = path.dirname(recordingDirOf(kind));
-  const caseDir = path.join(dir, 'case');
-  return fs.existsSync(caseDir) ? caseDir : null;
-};
+const caseDirOf = (kind: string): string | null =>
+  kind.startsWith('rendered-review/') ? path.join(FIXTURE_ROOT, kind, 'case') : null;
 // hand-written stand-in until log-facts-reader's criterion-7 recording lands:
 // fixtures/log-facts-proof/ carries no manifest, so it cannot feed the
 // evaluator (verified before writing this fixture).
@@ -214,7 +211,7 @@ const recordedEvidence = (kind: string): RecordedEvidence =>
 // log-facts-reader).
 // ---------------------------------------------------------------------------
 
-describe.each(RECORDED_KINDS.map((kind) => [kind]))('recorded kind: %s', (kind) => {
+describe.each(RECORDED_RUNS.map((kind) => [kind]))('recorded kind: %s', (kind) => {
   const evidence = recordedEvidence(kind);
   const run = (): Replay => replay(kind, 'handoff.json', evidence.log_path, 'log.md');
 
@@ -249,7 +246,7 @@ describe.each(RECORDED_KINDS.map((kind) => [kind]))('recorded kind: %s', (kind) 
   });
 });
 
-describe.each(RECORDED_KINDS.map((kind) => [kind]))(
+describe.each(RECORDED_RUNS.map((kind) => [kind]))(
   'recorded kind stages 3-4: %s',
   (kind) => {
     const evidence = recordedEvidence(kind);
