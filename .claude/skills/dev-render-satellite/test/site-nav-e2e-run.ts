@@ -425,7 +425,7 @@ const CHROME_FOOTER_MAP: Record<string, "single-line" | "grid"> = {
   "site-9": "grid",
   "site-10": "grid",
 };
-const writeRecord = (siteId: string, version: string): void =>
+const writeRecord = (siteId: string, version: string): void => {
   writeJson(join(siteRoot(siteId), "07-build", "build-record.json"), {
     _schema_version: "1.0.0",
     site_id: siteId,
@@ -441,7 +441,10 @@ const writeRecord = (siteId: string, version: string): void =>
     ),
     built_at: FROZEN,
   });
-OLDER_SITES.forEach((siteId) => writeRecord(siteId, OLDER_RENDERER));
+};
+OLDER_SITES.forEach((siteId) => {
+  writeRecord(siteId, OLDER_RENDERER);
+});
 // Old-renderer sites ship no favicon record (the render skips commitFavicon
 // for pinned versions), so the favicon audit must not hold them: archive
 // their ledger rows like archiveUnrenderedHeldSites does for unrendered
