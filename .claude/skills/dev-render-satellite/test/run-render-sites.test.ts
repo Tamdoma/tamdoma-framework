@@ -6,7 +6,9 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+	cpSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -92,10 +94,11 @@ interface ChildResult {
 function runChild(
 	name: string,
 	extra: string[] = [],
+	seed: string = SEED,
 ): { root: string; result: ChildResult; stderr: string } {
 	const root = join(RUNS, name + "-" + Date.now());
 	mkdirSync(root, { recursive: true });
-	const proc = spawnSync("bun", [RUNNER, root, "--seed", SEED, ...extra], {
+	const proc = spawnSync("bun", [RUNNER, root, "--seed", seed, ...extra], {
 		encoding: "utf8",
 		timeout: 300_000,
 	});
@@ -350,13 +353,54 @@ describe("dev-render-satellite e2e", () => {
 		expect(record.renderer_version).toBe(CURRENT_RENDERER);
 	}, 300_000);
 
-	test("renderer_upgrade migrates the assignment: removed module halts, upgrade renders", () => {
+	test("renderer_upgrade migrates the assignment: removed module halts, upgrade renders", async () => {
+		// pinned-favicon-record: the injected 0.9.0 copy emits a /favicon.png
+		// link, and the recordless-site audit halts icon links to missing files.
+		// Seed site-3 a favicon record so its pinned render rebuilds the PNG
+		// (the lane's recorded-pinned shape) instead of refusing.
+		const catalog = await import("../../../shared/favicon-marks/catalog");
+		const draw = await import("../../../shared/favicon-marks/draw");
+		const upgradeSeed = join(RUNS, "upgrade-seed");
+		cpSync(SEED, upgradeSeed, { recursive: true });
+		const recipe = {
+			catalog_version: "1.0.0",
+			library_version: "1.0.0",
+			size: 96,
+			colors: { bg: "#f4f6f8", ink: "#36414c", accent: "#376103" },
+			font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+			font_sha256: draw.faviconFontSha256(),
+			sharp_version: draw.faviconToolVersions().sharp,
+			libvips_version: draw.faviconToolVersions().libvips,
+		};
+		const shape = catalog.SHAPES[0]!;
+		const accent = catalog.ACCENTS[0]!;
+		const svg = draw.drawFaviconSvg({ shape, accent, letter: "Q", recipe });
+		const png = await draw.drawFaviconPng({ shape, accent, letter: "Q", recipe });
+		mkdirSync(join(siteDir(upgradeSeed, "site-3"), "07-build"), {
+			recursive: true,
+		});
+		writeFileSync(
+			join(siteDir(upgradeSeed, "site-3"), "07-build", "favicon-assignment.json"),
+			JSON.stringify({
+				schema_version: "1.0.0",
+				site_id: "site-3",
+				shape,
+				accent,
+				letter: "Q",
+				mark_id: catalog.markId(shape, accent, "Q"),
+				recipe,
+				svg_sha256: createHash("sha256").update(svg).digest("hex"),
+				png_href: "/favicon.png",
+				png_sha256: createHash("sha256").update(png).digest("hex"),
+				png_size: 96,
+			}),
+		);
 		const { root, result } = runChild("upgrade-migrate", [
 			"--sites",
 			"site-3",
 			"--two-version-upgrade",
 			"site-3",
-		]);
+		], upgradeSeed);
 		expect(result.first.ok).toBe(true);
 		const twoVersion = result.first as unknown as {
 			pinOld: { ok: boolean };
@@ -372,12 +416,9 @@ describe("dev-render-satellite e2e", () => {
 			afterAssignment: { renderer_version: string; source: string; slots: Record<string, string> };
 			recordVersion: string;
 		};
-		// favicon-audit: the 0.9.0-pinned render predates favicon artifacts, so
-		// its held-site comparison halts; the lane still proves migration.
-		expect(twoVersion.pinOld.ok).toBe(false);
-		expect(
-			(twoVersion.pinOld as unknown as { message?: string }).message ?? "",
-		).toContain("favicon-assignment.json");
+		// pinned-favicon-record: the recorded site-3 rebuilds its favicon on the
+		// 0.9.0 pin, so pin-old succeeds; the lane still proves migration.
+		expect(twoVersion.pinOld.ok).toBe(true);
 		expect(twoVersion.removedModule.ok).toBe(false);
 		expect(twoVersion.removedModule.code).toBe("VARIANT_ASSIGNMENT_INVALID");
 		expect(twoVersion.removedModule.message ?? "").toContain("site-3");
