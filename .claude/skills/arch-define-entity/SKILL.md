@@ -44,6 +44,9 @@ inputs:
     - key: business_name_override
       type: string
       description: "Operator-supplied display name. Required in practice for partner_business so identity matches entity_intake."
+    - key: business_name
+      type: string
+      description: "The network draw preview's allocated name; written verbatim. When business_name_override is also present it must equal it."
 kit:
   quickref: kit/quickref.md
 libraries:

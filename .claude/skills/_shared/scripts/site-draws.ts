@@ -42,12 +42,19 @@ import { loadPoolSmellBans } from './pool-smell';
 import {
   assignPersonaCell,
   assertIdentityPoolFits,
+  allocateBusinessName,
+  businessNamesClash,
   hashIndex,
+  loadNamePoolData,
+  personaDrawSeed,
   type BlacklistCell,
   type EditorialIdentity,
+  type HandoffInputs,
   type Persona,
   type PersonaCell
 } from '../../arch-define-entity/scripts/generate-persona';
+import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import { ArtifactLoadStop } from '../libraries/artifact-contract';
 import {
   generateSitemap,
   SitemapGenerationError,
@@ -87,6 +94,7 @@ export interface SiteDrawResult {
   site_id: string;
   status: DrawStatus;
   persona_cell?: PersonaCell;
+  business_name?: string;
   sitemap?: Sitemap;
   record_draws?: RecordDraw[];
   dilutor_counts?: Record<string, number>;
@@ -120,6 +128,7 @@ export interface EffectiveSite {
   site_type: SiteType;
   target_city: string;
   region: string;
+  business_name_override: string | undefined;
 }
 
 interface ParentChildRules {
@@ -151,7 +160,8 @@ export function effectivePreviewSite(config: SatelliteNetworkConfig, siteId: str
     site_id: siteId,
     site_type: (override?.site_type ?? site.site_type) as SiteType,
     target_city: geography.city,
-    region: geography.region
+    region: geography.region,
+    business_name_override: (site as { business_name_override?: string }).business_name_override
   };
 }
 
@@ -165,6 +175,7 @@ export function previewPoolPaths(artifactRoot: string, geo: SiteGeography): Pool
 
 interface PeerDrawState {
   cell: PersonaCell;
+  businessName: string;
   contactSlugs: string[];
   contactPairKeys: string[];
   recordIds: string[];
@@ -181,7 +192,7 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
     missing.push(...absent);
     return null;
   }
-  const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament'>;
+  const persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament' | 'business_name'>;
   const sitemap = loadSitemap(sitemapPath);
   const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
   return {
@@ -190,6 +201,7 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
       brand_archetype: persona.brand_archetype,
       temperament: persona.temperament
     },
+    businessName: persona.business_name,
     contactSlugs: contactPages.map((page) => page.slug),
     contactPairKeys: contactPages
       .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
@@ -479,6 +491,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   // Update mode: read every peer's recorded state before drawing. A missing
   // peer input makes the whole preview uncertified; nothing else is computed.
   const peers = new Map<string, PeerDrawState>();
+  const snapshotBySiteId = new Map<string, Awaited<ReturnType<typeof currentSnapshot>>>();
+  const keptNames = new Map<string, string>();
   if (updateMode) {
     for (const configSite of config.sites) {
       if (affectedSet.has(configSite.site_id)) continue;
@@ -493,6 +507,41 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       if (siteEntry?.current_state === 'handed_off') {
         runFailure(new Error('UPDATE_SITE_HANDED_OFF'), 'UPDATE_SITE_HANDED_OFF', siteId + ': site is handed_off');
         return { status: 'certified', missing_inputs, run_failures, sites };
+      }
+    }
+
+    // Mirror of network-plan's kept-persona scan: a snapshot-covered affected
+    // site keeps its recorded persona, so its recorded name is reserved and a
+    // clashing configured override fails the run before any draw.
+    for (const siteId of affected) {
+      try {
+        const current = await currentSnapshot(config.network_id, siteId);
+        snapshotBySiteId.set(siteId, current);
+        if (current === null) continue;
+        const personaPath = join(current.tree_root, '01-persona', 'persona.json');
+        if (!existsSync(personaPath)) continue;
+        let doc: Persona;
+        try {
+          doc = loadPersona(personaPath);
+        } catch (error) {
+          if (error instanceof ArtifactLoadStop) {
+            runFailure(error, error.code, siteId + ': ' + error.message);
+            continue;
+          }
+          throw error;
+        }
+        const override = effectivePreviewSite(config, siteId).business_name_override;
+        if (override !== undefined && override !== doc.business_name) {
+          runFailure(
+            new Error('PLAN_KEPT_OVERRIDE_MISMATCH'),
+            'PLAN_KEPT_OVERRIDE_MISMATCH',
+            siteId + ': configured business_name_override differs from the recorded persona business_name'
+          );
+          continue;
+        }
+        keptNames.set(siteId, doc.business_name);
+      } catch (error) {
+        runFailure(error as Error, 'SNAPSHOT_READ_FAILED', siteId + ': ' + (error as Error).message);
       }
     }
   }
@@ -579,6 +628,22 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   const blacklist: BlacklistCell[] = [];
   const contactSlugBlacklist = new Set<string>();
   const contactPairBlacklist = new Set<string>();
+  // sibling-name-distinct: every name a site may not render clashing —
+  // recorded peer names, kept persona names and configured overrides, in that
+  // order — plus each name drawn earlier in config order.
+  const reservedNames: Array<{ name: string; site_id: string }> = [];
+  for (const configSite of config.sites) {
+    const peer = peers.get(configSite.site_id);
+    if (peer !== undefined) reservedNames.push({ name: peer.businessName, site_id: configSite.site_id });
+  }
+  for (const configSite of config.sites) {
+    const kept = keptNames.get(configSite.site_id);
+    if (kept !== undefined) reservedNames.push({ name: kept, site_id: configSite.site_id });
+  }
+  for (const configSite of config.sites) {
+    const override = effectivePreviewSite(config, configSite.site_id).business_name_override;
+    if (override !== undefined) reservedNames.push({ name: override, site_id: configSite.site_id });
+  }
   const reservedContactSlugs = new Set([...peers.values()].flatMap((peer) => peer.contactSlugs));
   const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactPairKeys));
   const excludedRecordIds = new Set<string>();
@@ -597,6 +662,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
         status: 'peer',
         ...(peer === undefined ? {} : {
           persona_cell: peer.cell,
+          business_name: peer.businessName,
           record_draws: peer.recordDraws
         })
       };
@@ -614,7 +680,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     const site = effectivePreviewSite(config, siteId);
     const geo = siteGeographyOf(config, site);
     const seed = siteSeed(args.config_hash, siteId);
-    const cell = assignPersonaCell({
+    const personaInputs: HandoffInputs = {
       niche: config.client.industry,
       geography: geo.city + ', ' + geo.region,
       site_type: site.site_type,
@@ -622,8 +688,65 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       archetype_blacklist: blacklist,
       identity_blacklist: [],
       pool_paths: previewPoolPaths(artifact_root, geo)
-    });
+    };
+    const deterministicSeed = personaDrawSeed(personaInputs);
+    const cell = assignPersonaCell(personaInputs);
     blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
+
+    // sibling-name-distinct: the name comes from one shared allocation.
+    const reservedForSite = reservedNames.filter((entry) => entry.site_id !== siteId);
+    const clashingReserved = (name: string): string | undefined =>
+      reservedForSite.find((entry) => businessNamesClash(entry.name, name))?.site_id;
+    let businessName: string | undefined;
+    const keptName = keptNames.get(siteId);
+    if (site.business_name_override !== undefined && keptName === undefined) {
+      const other = clashingReserved(site.business_name_override);
+      if (other !== undefined) {
+        sites[index] = {
+          site_id: siteId,
+          status: 'failed',
+          persona_cell: cell,
+          independent_failures: independentFailures,
+          failure: previewFailure(
+            new Error('BUSINESS_NAME_CLASH: ' + siteId + ': configured business_name_override clashes with a name held by ' + other),
+            'BUSINESS_NAME_CLASH',
+            siteId + ': configured business_name_override clashes with a name held by ' + other,
+            true,
+            { need: 1, have: 0 }
+          ),
+          seed,
+          geography: geo
+        };
+        blocked = true;
+        continue;
+      }
+      businessName = site.business_name_override;
+    } else if (keptName !== undefined) {
+      businessName = keptName;
+    } else {
+      const allocation = allocateBusinessName(siteId, personaInputs, loadNamePoolData(personaInputs, cell), deterministicSeed, reservedNames);
+      if ('code' in allocation) {
+        sites[index] = {
+          site_id: siteId,
+          status: 'failed',
+          persona_cell: cell,
+          independent_failures: independentFailures,
+          failure: previewFailure(
+            new Error('BUSINESS_NAME_EXHAUSTED: ' + allocation.detail),
+            allocation.code,
+            allocation.detail,
+            true,
+            allocation.details
+          ),
+          seed,
+          geography: geo
+        };
+        blocked = true;
+        continue;
+      }
+      businessName = allocation.name;
+      reservedNames.push({ name: allocation.name, site_id: siteId });
+    }
     const contactSlug = drawContactSlug(contactPoolSlugs, reservedContactSlugs, contactSlugBlacklist, seed);
     contactSlugBlacklist.add(contactSlug);
     const contactPair = drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
@@ -672,7 +795,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     let cycleId: string | null = null;
     if (updateMode && simLedger !== null) {
       try {
-        const current = await currentSnapshot(config.network_id, siteId);
+        const current = snapshotBySiteId.get(siteId) ?? null;
         snapshot = current === null ? null : { tree_root: current.tree_root };
         const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
         const snapshotSitemap = snapshotSitemapPath === null || !existsSync(snapshotSitemapPath)
@@ -747,6 +870,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       site_id: siteId,
       status: 'drawn',
       persona_cell: cell,
+      business_name: businessName,
       sitemap: drawnSitemap,
       record_draws: drawnSitemap.pages
         .filter((page) => page.record_id !== undefined)

@@ -275,3 +275,48 @@ test('update rebuild previews candidate pools with the existing peer state', asy
   expect(built.code, built.stderr).toBe(0);
   expect(peerPaths.map((path) => readFileSync(path))).toEqual(peerBytes);
 });
+
+// sibling-name-distinct criterion 7: a name failure is a draw failure — the
+// plan halts before any per-site artifact write, the phase log records the
+// failure, and --check refuses the same pools with the same need/have.
+test('criterion 7: clashing business_name overrides halt the plan and fail the check with need/have', async () => {
+  stage();
+  const built = await buildPools();
+  expect(built.code, 'build exit ' + built.code + ': ' + built.stderr).toBe(0);
+
+  // Two configured overrides share 'Metric Anchor' with one-word remainders:
+  // a binding clash under the locked rule. Reserved before any automatic
+  // draw, so the first config site fails naming both.
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as { sites: Array<{ site_id: string; business_name_override?: string }> };
+  for (const site of config.sites) {
+    if (site.site_id === 'site-1') site.business_name_override = 'Metric Anchor Journal';
+    if (site.site_id === 'site-2') site.business_name_override = 'Metric Anchor Notes';
+  }
+  writeFileSync(configPath, stableJsonForHash(config as never), 'utf8');
+
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+
+  const plan = await planError();
+  expect(plan, 'the plan must refuse two clashing configured names').not.toBeNull();
+  expect(plan!.message).toContain('BUSINESS_NAME');
+  expect(plan!.message).toContain('site-1');
+  expect(plan!.message).toContain('site-2');
+
+  const phaseLog = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { phase_log: Array<{ phase: string; status: string; site_id: string | null }> };
+  const last = phaseLog.phase_log[phaseLog.phase_log.length - 1];
+  expect(last.status, 'the failed draw must stay recorded on the phase log').toBe('failed');
+
+  for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+    expect(existsSync(join(artifactRoot, siteId, '01-persona', 'persona.json')), siteId + ' must hold no persona artifact').toBe(false);
+    expect(existsSync(join(artifactRoot, siteId, '03-ia', 'sitemap.json')), siteId + ' must hold no sitemap artifact').toBe(false);
+  }
+
+  const result = await checkPools();
+  expect(result.code, 'check must refuse the same names: ' + result.stdout + result.stderr).toBe(1);
+  expect(result.stderr).toContain('BUSINESS_NAME');
+  expect(result.stderr).toContain('site-1');
+  expect(result.stderr).toContain('site-2');
+  expect(result.stderr).toMatch(/need[=: ]+1/);
+  expect(result.stderr).toMatch(/have[=: ]+0/);
+});
