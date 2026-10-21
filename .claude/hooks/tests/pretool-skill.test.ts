@@ -84,6 +84,19 @@ output-type: log
 
 # test-worker-low
 `);
+    writeFile('.claude/skills/test-positional-pinned/SKILL.md', `---
+name: test-positional-pinned
+version: "1.0.0"
+description: "Fixture positional skill with an effort pin"
+model: claude-opus-5-5
+effort: medium
+context: fork
+argument-kind: positional
+output-type: log
+---
+
+# test-positional-pinned
+`);
     const adminSkillDir = path.join(tempRoot, '.claude', 'skills', 'admin-create-resume-state');
     fs.mkdirSync(adminSkillDir, { recursive: true });
     fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
@@ -1139,6 +1152,69 @@ output-type: log
       'effort_failures entry still exists with identical bytes'
     ).toBe(JSON.stringify(failureBefore.effort_failures[DISPATCH_ID]));
     expect(fs.readFileSync(evidencePath, 'utf8'), 'effort-evidence.jsonl unchanged').toBe(evidenceBefore);
+  });
+
+  test('a verified record-less inline rerun of a positional skill clears its open effort failure', () => {
+    writeWorkspaceState('ready');
+    const POS = 'test-positional-pinned';
+    const sessionId = 'sess-pos';
+    // The completed positional run's transcript: its tool_result opens the
+    // interval, a matching-effort assistant reply carries the observed
+    // effort, and a Skill tool_use closes it.
+    const transcriptRel = '.temp/transcripts/pos-old.jsonl';
+    writeFile(transcriptRel, [
+      JSON.stringify({
+        type: 'user', sessionId, isSidechain: false,
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-pos-old', content: 'ok' }] }
+      }),
+      JSON.stringify({
+        type: 'assistant', sessionId, version: '2.1.280', effort: 'medium',
+        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
+      }),
+      JSON.stringify({
+        type: 'assistant', sessionId, version: '2.1.280',
+        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-pos-close', name: 'Skill', input: {} }] }
+      })
+    ].join('\n') + '\n');
+    const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
+    writeFile(hookStateRel, `${JSON.stringify({
+      effort_failures: {
+        'sess-pos:tu-pos-old': {
+          skill: POS,
+          phase: 'direct-mode',
+          handoff_path: '--partner acme',
+          status: 'mismatch',
+          record_id: 'rec-pos-old'
+        }
+      },
+      pending_inline_completions: {
+        'sess-pos:tu-pos-old': {
+          session_id: sessionId,
+          skill: POS,
+          start_tool_use_id: 'tu-pos-old',
+          transcript_path: path.join(tempRoot, transcriptRel),
+          expected: { model: 'claude-opus-5-5', effort: 'medium' },
+          ctx: { skillName: POS, argsPath: '--partner acme', toolOutput: 'done' }
+        }
+      }
+    }, null, 2)}\n`);
+    // The next Skill call reconciles the pending entry; the record-less
+    // verified branch is what must clear the positional failure.
+    const callTranscript = '.temp/transcripts/pos-next.jsonl';
+    writeTranscriptFixture(callTranscript, sessionId, 'tu-pos-next', '2.1.280');
+    const result = runGuardedSkill(POS, '--partner acme', {
+      sessionId,
+      toolUseId: 'tu-pos-next',
+      transcriptPath: path.join(tempRoot, callTranscript)
+    });
+
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const after = JSON.parse(fs.readFileSync(path.join(tempRoot, hookStateRel), 'utf8')) as {
+      effort_failures?: Record<string, unknown>;
+      pending_inline_completions?: Record<string, unknown>;
+    };
+    expect(Object.keys(after.effort_failures ?? {}), 'positional failure cleared by the verified rerun').toEqual([]);
+    expect(Object.keys(after.pending_inline_completions ?? {}), 'pending entry consumed').toEqual([]);
   });
 
   describe('declared output directories after admission', () => {
