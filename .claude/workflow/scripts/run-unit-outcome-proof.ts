@@ -12,6 +12,12 @@
  *   satellite-update   write-satellite-batch           meta-batch-slot-6 (sonnet/high)
  *   rendered-review    test-rendered-satellite-batch   meta-batch-slot-1 (opus/medium)
  *
+ * The rendered-review kind seeds from a committed case directory (see
+ * lib/rendered-review-case.ts): --case <dir> selects it, defaulting to the
+ * committed stub case, and the recorded run lands at
+ * <kind>/<case-name>/recording/. A malformed case is refused with a named
+ * error before the consumer is built or any session launches.
+ *
  * After each session the driver runs evaluateAttempt(handoff, log) from
  * .claude/skills/_shared/scripts/unit-outcomes.ts in this process with
  * CLAUDE_PROJECT_DIR pinned to the consumer, then records evidence under
@@ -22,7 +28,7 @@
  * check-unit-outcome-proof.test.ts replays it without rerunning claude.
  *
  * Usage:
- *   bun .claude/workflow/scripts/run-unit-outcome-proof.ts [--kind <kind>] [--dry-run]
+ *   bun .claude/workflow/scripts/run-unit-outcome-proof.ts [--kind <kind>] [--case <dir>] [--dry-run]
  *   bun .claude/workflow/scripts/run-unit-outcome-proof.ts --help
  *
  * --dry-run prints every selected kind's handoff JSON and launch argv, then
@@ -54,8 +60,12 @@ import {
   serializeMarkdownDocument,
   sha256 as weaverSha256,
 } from '../../skills/write-satellite-content/scripts/content-weaver-contract';
-import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
-import { parseSiteReviewValue, type SiteReview } from '../../skills/_shared/libraries/satellite-review-records';
+import {
+  loadRenderedReviewCase,
+  seedRenderedReviewCase,
+  RenderedReviewCaseError,
+  type RenderedReviewCase,
+} from './lib/rendered-review-case';
 import type { ParsedHandoff } from '../../hooks/types';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -68,14 +78,6 @@ const POOL_CAPACITY = 5; // batch-slot-pool.json group capacity (both groups)
 const STATE_MD = ['---', 'workspace: seo', '---', ''].join('\n');
 const SEO_STATE_MD = ['---', 'workflow_state: ready', '---', ''].join('\n');
 const SEED_DATE = '2026-10-07';
-
-// Deterministic 1x1 PNG bytes; the peer site's captures get a byte-appended
-// twin so the two capture sets are never identical blobs.
-const STUB_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
-const PEER_PNG = Buffer.concat([STUB_PNG, Buffer.from('u7-peer')]);
 
 type JsonRecord = Record<string, unknown>;
 
@@ -91,14 +93,6 @@ const writeText = (absPath: string, content: string): void => {
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
   fs.writeFileSync(absPath, content);
 };
-
-const writeBytes = (absPath: string, content: Buffer): void => {
-  fs.mkdirSync(path.dirname(absPath), { recursive: true });
-  fs.writeFileSync(absPath, content);
-};
-
-const sha256File = (absPath: string): string =>
-  fs.existsSync(absPath) ? sha256Hex(fs.readFileSync(absPath)) : sha256Hex('');
 
 // batch-size-fit.ts logBasename + localToday replicated verbatim.
 const localToday = (): string => {
@@ -466,264 +460,58 @@ function seedSatellite(consumer: string | null): KindSeed {
 
 // ---------------------------------------------------------------------------
 // rendered-review: test-rendered-satellite-batch re-judges a site whose prior
-// site-review.json already exists (review_only), against one peer capture set.
-// Seeds synthesize the capture manifest shape satellite-site-capture writes:
-// default captures at 360/1440 per page plus the menu-open/scrolled/header
-// states, with an existing dist and build record behind them.
+// site-review.json already exists (review_only), against its peer capture
+// sets. The seed comes from a committed case directory: --case <dir> selects
+// it and the default is the committed stub case. lib/rendered-review-case.ts
+// loads, validates and seeds it, recomputing every hash binding from the case
+// bytes; seed() runs the load on every call so a malformed case is refused
+// before any launch, in dry-run and live paths alike.
 // ---------------------------------------------------------------------------
 
-const REV_NETWORK = 'u7-review-net';
-const REV_SITE = 'u7-judge';
-const REV_PEER = 'u7-peer';
-const REV_NET_REL = 'seo/satellite-network/' + REV_NETWORK;
-const REV_SITE_REL = REV_NET_REL + '/' + REV_SITE;
-const REV_PEER_REL = REV_NET_REL + '/' + REV_PEER;
-const REVIEW_DIR_REL = REV_NET_REL + '/08-review';
-const REV_SITE_REVIEW_REL = REV_SITE_REL + '/08-review/site-review.json';
+const STUB_CASE_DIR = path.join(ROOT, FIXTURE_ROOT_REL, 'rendered-review', 'stub', 'case');
 
-interface RevPage { url_path: string; page_kind: string }
-interface RevJob { url_path: string; page_kind: string; width: number; height: number; state: string }
+// --case <dir> resolves at arg-parse; the committed stub case is the default.
+let caseDirResolved: string = STUB_CASE_DIR;
 
-const REV_PAGES: RevPage[] = [
-  { url_path: '/', page_kind: 'home' },
-  { url_path: '/service', page_kind: 'service' },
-  { url_path: '/404', page_kind: 'not_found' },
-];
+const renderedCaseSeed = (consumer: string | null): { seed: KindSeed; kase: RenderedReviewCase } => {
+  const kase = loadRenderedReviewCase(caseDirResolved);
+  const netRel = 'seo/satellite-network/' + kase.network_id;
+  const reviewDirRel = netRel + '/08-review';
+  const manifestRel = reviewDirRel + '/review-manifest.yaml';
+  const assignmentsRel = reviewDirRel + '/_batch-assignments.yaml';
+  const hasPrior = fs.existsSync(path.join(kase.dir, 'sites', kase.reviewed, '08-review/prior-review.json'));
 
-const urlPathSlug = (urlPath: string): string =>
-  urlPath === '/404' ? '404' : urlPath.slice(1).replace(/\//g, '-');
-const captureSlug = (urlPath: string): string =>
-  urlPath === '/' ? 'home' : urlPathSlug(urlPath);
-const captureStem = (slug: string, width: number, state: string): string =>
-  state === 'default' ? slug + '-' + String(width) : slug + '-' + String(width) + '-' + state;
+  if (consumer !== null) {
+    seedRenderedReviewCase(consumer, kase);
+  }
 
-const defaultMeasure = (urlPath: string, width: number): JsonRecord => ({
-  url_path: urlPath,
-  width,
-  overflow_x_px: 0,
-  console_errors: [],
-  request_hosts: ['127.0.0.1'],
-  failed_requests: [],
-  fonts_rendered: { status: 'loaded', fonts: [] },
-  focus_order: ['main'],
-  contrast_pairs: [],
-  reduced_motion_visibility: { hidden_count: 0, newly_hidden: [] },
-  js_off_visibility: { text_chars: 0, text_chars_delta: 0 },
-  motion_observed: [],
-  root_absolute_refs: [],
-  structure_signature: { section_order: [], sections: [] },
-  stub: true,
-});
-
-const stateMeasure = (job: RevJob): JsonRecord => {
-  const field = ({ 'menu-open': 'menu_open', scrolled: 'scrolled', header: 'header_fit' } as Record<string, string>)[job.state];
-  const value = job.state === 'menu-open'
-    ? { open: true, controls: 1, last_link_visible: true }
-    : job.state === 'scrolled'
-      ? { scroll_y: 0, pinned_visible: false }
-      : { rows: 1, overflow_px: 0 };
+  const itemPath = '/' + netRel + '/' + kase.reviewed + '/08-review/site-review.json';
   return {
-    url_path: job.url_path,
-    width: job.width,
-    height: job.height,
-    state: job.state,
-    [field]: value,
-    failed_requests: [],
-    stub: true,
+    kase,
+    seed: {
+      snapshotRoots: [
+        netRel,
+        '.spec/workspaces/seo/satellite-network/' + kase.network_id,
+        '.spec/workspaces/seo/orchestrator/state.md',
+        '.spec/orchestrator/state.md',
+        '.spec/testing/logs',
+      ],
+      manifestRel,
+      assignmentsRel,
+      outdirRel: '/' + netRel,
+      unit: {
+        unit_id: kase.reviewed,
+        unit_type: 'site',
+        path: itemPath,
+        output_path: itemPath,
+        spec_path: netRel + '/' + kase.reviewed + '/08-review/capture/manifest.json',
+        ...(hasPrior ? { review_only: true } : {}),
+      },
+    },
   };
 };
 
-// The capture set satellite-site-capture emits for this sitemap: a default
-// capture per page at each CAPTURE_WIDTHS width, home menu-open at 390x844,
-// the longest page scrolled at 1440, home header-fit at 1024 and 1440. The
-// seeded service dist page carries no h2 id, so no anchor capture exists.
-function revJobs(): RevJob[] {
-  const jobs: RevJob[] = [];
-  for (const page of REV_PAGES) {
-    for (const width of [360, 1440]) {
-      jobs.push({ url_path: page.url_path, page_kind: page.page_kind, width, height: 800, state: 'default' });
-    }
-  }
-  jobs.push({ url_path: '/', page_kind: 'home', width: 390, height: 844, state: 'menu-open' });
-  jobs.push({ url_path: '/service', page_kind: 'service', width: 1440, height: 800, state: 'scrolled' });
-  for (const width of [1024, 1440]) {
-    jobs.push({ url_path: '/', page_kind: 'home', width, height: 800, state: 'header' });
-  }
-  return jobs;
-}
-
-function seedDistAndBuild(consumer: string, siteRel: string, siteId: string): void {
-  const html = (title: string): string =>
-    '<!doctype html><html><head><title>' + title + '</title></head><body><main><p>' + title + ' fixture page.</p></main></body></html>\n';
-  writeText(path.join(consumer, siteRel, '07-build/dist/index.html'), html(siteId + ' home'));
-  writeText(path.join(consumer, siteRel, '07-build/dist/service/index.html'), html(siteId + ' service'));
-  writeText(path.join(consumer, siteRel, '07-build/dist/404.html'), html(siteId + ' not found'));
-
-  const distHash = treeHashSync(path.join(consumer, siteRel, '07-build/dist'), []);
-  const inputHashes: Record<string, string> = {};
-  for (const key of [
-    'persona', 'sitemap', 'page_schema', 'link_plan', 'dilutors', 'content',
-    'weave_manifest', 'tokens', 'images', 'variant_assignment', 'chrome', 'chrome_plan',
-  ]) {
-    inputHashes[key] = sha256Hex('');
-  }
-  writeJson(path.join(consumer, siteRel, '07-build/build-record.json'), {
-    _schema_version: '1.0.0',
-    site_id: siteId,
-    renderer_version: '0.4.0',
-    site_url: 'https://' + siteId + '.example/',
-    dist_tree_hash: distHash,
-    input_hashes: inputHashes,
-    built_at: SEED_DATE + 'T00:00:00.000Z',
-  });
-}
-
-// Writes the capture manifest + png/json entries exactly where the subroutine
-// looks for them; returns the manifest bytes' sha256 (the review binding).
-function seedCaptureTree(consumer: string, siteRel: string, siteId: string, png: Buffer): string {
-  const captureRel = siteRel + '/08-review/capture';
-  const byPath = new Map<string, RevJob[]>();
-  for (const job of revJobs()) {
-    const list = byPath.get(job.url_path) ?? [];
-    list.push(job);
-    byPath.set(job.url_path, list);
-  }
-  const pages = REV_PAGES.map((page) => {
-    const jobs = byPath.get(page.url_path) ?? [];
-    const slug = captureSlug(page.url_path);
-    const captures = jobs.map((job) => {
-      const stem = captureStem(slug, job.width, job.state);
-      const measured = job.state === 'default' ? defaultMeasure(job.url_path, job.width) : stateMeasure(job);
-      writeBytes(path.join(consumer, captureRel, stem + '.png'), png);
-      writeJson(path.join(consumer, captureRel, stem + '.json'), measured);
-      return {
-        width: job.width,
-        height: job.height,
-        state: job.state,
-        png: stem + '.png',
-        measured_json: stem + '.json',
-        png_sha256: sha256Hex(png),
-      };
-    });
-    return { url_path: page.url_path, page_kind: page.page_kind, captures };
-  });
-
-  const manifestAbs = path.join(consumer, captureRel, 'manifest.json');
-  writeJson(manifestAbs, {
-    _schema_version: '1.0.0',
-    site_id: siteId,
-    build_record_hash: sha256File(path.join(consumer, siteRel, '07-build/build-record.json')),
-    dist_tree_hash: fs.existsSync(path.join(consumer, siteRel, '07-build/dist'))
-      ? treeHashSync(path.join(consumer, siteRel, '07-build/dist'), [])
-      : sha256Hex(''),
-    pages,
-  });
-  return sha256File(manifestAbs);
-}
-
-// A prior review bound to the seeded capture set: capture_manifest_hash is
-// the manifest bytes sha and compared_with names the peer manifest. The
-// records module's own parser is the schema check; it throws before write.
-function seedPriorReview(consumer: string, peerManifestHash: string): void {
-  const review = {
-    _schema_version: '1.0.0',
-    site_id: REV_SITE,
-    build_record_hash: sha256File(path.join(consumer, REV_SITE_REL, '07-build/build-record.json')),
-    dist_tree_hash: treeHashSync(path.join(consumer, REV_SITE_REL, '07-build/dist'), []),
-    capture_manifest_hash: sha256File(path.join(consumer, REV_SITE_REL, '08-review/capture/manifest.json')),
-    review_session_id: 'unit-outcome-seed/' + REV_SITE,
-    p1: revJobs().map((job) => ({
-      url_path: job.url_path,
-      width: job.width,
-      state: job.state,
-      result: 'pass',
-      evidence: [],
-    })),
-    p2: ['home', 'service'].flatMap((kind) =>
-      ['chrome', 'main'].map((region) => ({
-        page_kind: kind,
-        region,
-        result: 'pass',
-        compared_with: [{ site_id: REV_PEER, capture_manifest_hash: peerManifestHash }],
-        evidence: [],
-      }))),
-    result: 'pass',
-    findings: [],
-  };
-  const parsed: SiteReview = parseSiteReviewValue(JSON.parse(JSON.stringify(review)));
-  writeJson(path.join(consumer, REV_SITE_REVIEW_REL), parsed);
-}
-
-function seedRendered(consumer: string | null): KindSeed {
-  const manifestRel = REVIEW_DIR_REL + '/review-manifest.yaml';
-  const assignmentsRel = REVIEW_DIR_REL + '/_batch-assignments.yaml';
-  const configRel = '.spec/workspaces/seo/satellite-network/' + REV_NETWORK + '/satellite-network-config.json';
-
-  if (consumer !== null) {
-    writeText(path.join(consumer, '.spec/orchestrator/state.md'), STATE_MD);
-    writeText(path.join(consumer, '.spec/workspaces/seo/orchestrator/state.md'), SEO_STATE_MD);
-    const configSource = path.join(ROOT, FIXTURE_NETWORK_REL, 'control', 'satellite-network-config.json');
-    const config = JSON.parse(fs.readFileSync(configSource, 'utf8')) as JsonRecord;
-    config.network_id = REV_NETWORK;
-    config.network_dilutor_ledger_path = '.spec/workspaces/seo/satellite-network/' + REV_NETWORK + '/ledger.json';
-    config.sites = [REV_SITE, REV_PEER].map((siteId) => ({
-      site_id: siteId,
-      site_type: 'partner_business',
-      target_city: 'Tucson',
-      domain: { mode: 'new', preferred_name: siteId + '.example' },
-    }));
-    writeJson(path.join(consumer, configRel), config);
-
-    // Unit site: dist + build record first so the capture manifest binds them.
-    seedDistAndBuild(consumer, REV_SITE_REL, REV_SITE);
-    seedCaptureTree(consumer, REV_SITE_REL, REV_SITE, STUB_PNG);
-    const peerManifestHash = seedCaptureTree(consumer, REV_PEER_REL, REV_PEER, PEER_PNG);
-    seedPriorReview(consumer, peerManifestHash);
-
-    writeText(path.join(consumer, manifestRel), [
-      'blueprint: satellite-network-v2',
-      'output_dir: /' + REV_NET_REL,
-      'units_per_batch: 10',
-      'units:',
-      '  - unit_id: ' + REV_SITE,
-      '    unit_type: site',
-      '    path: ' + REV_SITE + '/08-review/site-review.json',
-      '    spec_path: ' + REV_NET_REL + '/' + REV_SITE + '/08-review/capture/manifest.json',
-      '    review_only: true',
-      '',
-    ].join('\n'));
-
-    writeText(path.join(consumer, assignmentsRel), [
-      'batches:',
-      '  - batch_id: 1',
-      '    unit_ids:',
-      '      - ' + REV_SITE,
-      '',
-    ].join('\n'));
-  }
-
-  const itemPath = '/' + REV_NET_REL + '/' + REV_SITE + '/08-review/site-review.json';
-  return {
-    snapshotRoots: [
-      REV_NET_REL,
-      '.spec/workspaces/seo/satellite-network/' + REV_NETWORK,
-      '.spec/workspaces/seo/orchestrator/state.md',
-      '.spec/orchestrator/state.md',
-      '.spec/testing/logs',
-    ],
-    manifestRel,
-    assignmentsRel,
-    outdirRel: '/' + REV_NET_REL,
-    unit: {
-      unit_id: REV_SITE,
-      unit_type: 'site',
-      path: itemPath,
-      output_path: itemPath,
-      spec_path: REV_NET_REL + '/' + REV_SITE + '/08-review/capture/manifest.json',
-      review_only: true,
-    },
-  };
-}
+const seedRendered = (consumer: string | null): KindSeed => renderedCaseSeed(consumer).seed;
 
 // ---------------------------------------------------------------------------
 // Handoff + evidence plumbing
@@ -846,7 +634,7 @@ function mirrorSnapshot(consumer: string, files: SeededFile[], filesDir: string)
 }
 
 const USAGE = [
-  'usage: run-unit-outcome-proof.ts [--kind <kind>] [--dry-run]',
+  'usage: run-unit-outcome-proof.ts [--kind <kind>] [--case <dir>] [--dry-run]',
   '       run-unit-outcome-proof.ts --help',
   '',
   'Live driver for the unit outcome evaluator proof (brief U7): rebuilds the',
@@ -857,6 +645,8 @@ const USAGE = [
   'under ' + FIXTURE_ROOT_REL + '/.',
   '',
   '--dry-run prints the handoff JSONs and launch argvs without launching.',
+  '--case <dir> selects the rendered-review case directory (default: the',
+  'committed stub case); it is valid only with --kind rendered-review.',
 ].join('\n');
 
 interface KindRunResult {
@@ -864,6 +654,13 @@ interface KindRunResult {
   evidenceDir: string;
   fixtureDir: string;
 }
+
+// The fixture destination for one kind's recorded run: flat <kind>/ for the
+// code-seeded kinds, <kind>/<case-name>/recording/ for rendered-review.
+const fixtureRelFor = (spec: KindSpec): string =>
+  spec.kind === 'rendered-review'
+    ? FIXTURE_ROOT_REL + '/rendered-review/' + loadRenderedReviewCase(caseDirResolved).name + '/recording'
+    : FIXTURE_ROOT_REL + '/' + spec.kind;
 
 // One kind end to end inside the consumer: seed is already written; write the
 // handoff, run the slot session, evaluate the log, snapshot the seeded tree.
@@ -978,17 +775,18 @@ async function runKind(consumerRoot: string, revision: string, spec: KindSpec, s
     model: spec.pin.model,
     effort: spec.pin.effort,
     date,
-    capture_command: 'bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind ' + spec.kind,
+    capture_command: 'bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind ' + spec.kind
+      + (spec.kind === 'rendered-review' ? ' --case ' + caseDirResolved : ''),
     source_revision: revision,
   };
   writeJson(path.join(evidenceDir, 'evidence.json'), evidence);
 
-  return { failures, evidenceDir, fixtureDir: copyEvidenceToFixtures(consumerRoot, spec.kind) };
+  return { failures, evidenceDir, fixtureDir: copyEvidenceToFixtures(consumerRoot, spec.kind, fixtureRelFor(spec)) };
 }
 
-function copyEvidenceToFixtures(consumerRoot: string, kind: string): string {
+function copyEvidenceToFixtures(consumerRoot: string, kind: string, fixtureRel: string): string {
   const src = path.join(consumerRoot, EVIDENCE_REL, kind);
-  const dest = path.join(ROOT, FIXTURE_ROOT_REL, kind);
+  const dest = path.join(ROOT, fixtureRel);
   fs.mkdirSync(dest, { recursive: true });
   // Drop prior evidence first (README.md persists) so a re-record never
   // leaves stale transcript copies or snapshot files behind.
@@ -1016,6 +814,7 @@ async function main(): Promise<void> {
     return;
   }
   let kindFilter: string | null = null;
+  let caseArg: string | null = null;
   let dryRun = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--dry-run') {
@@ -1026,6 +825,10 @@ async function main(): Promise<void> {
       kindFilter = args[++i];
       continue;
     }
+    if (args[i] === '--case' && args[i + 1] !== undefined && !args[i + 1].startsWith('--')) {
+      caseArg = args[++i];
+      continue;
+    }
     process.stderr.write('[run-unit-outcome-proof] unknown arg(s): ' + args[i] + '\n' + USAGE + '\n');
     process.exit(2);
   }
@@ -1033,6 +836,26 @@ async function main(): Promise<void> {
   if (selected.length === 0) {
     process.stderr.write('[run-unit-outcome-proof] unknown --kind ' + String(kindFilter) + ' (expected one of ' + KIND_ORDER.join(', ') + ')\n');
     process.exit(2);
+  }
+  if (caseArg !== null) {
+    if (kindFilter !== 'rendered-review') {
+      process.stderr.write('[run-unit-outcome-proof] --case applies only with --kind rendered-review\n' + USAGE + '\n');
+      process.exit(2);
+    }
+    caseDirResolved = path.resolve(caseArg);
+  }
+
+  // Case validation runs before the consumer is built or anything launches:
+  // every selected spec's seed runs its load here, and a malformed
+  // rendered-review case refuses with the named field.
+  try {
+    for (const spec of selected) spec.seed(null);
+  } catch (error) {
+    if (error instanceof RenderedReviewCaseError) {
+      process.stderr.write('[run-unit-outcome-proof] case ' + JSON.stringify(caseDirResolved) + ' refused: ' + error.message + '\n');
+      process.exit(1);
+    }
+    throw error;
   }
 
   // Scrub launcher-affecting vars so every spawned child inherits a clean env
