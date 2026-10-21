@@ -348,7 +348,7 @@ describe("favicon e2e", () => {
 			const upgradePath: string = join(RUNS, "exhausted-upgrade.json");
 			writeFileSync(
 				upgradePath,
-				JSON.stringify({ to_version: "1.8.4", site_ids: ["site-1"] }),
+				JSON.stringify({ to_version: "1.8.7", site_ids: ["site-1"] }),
 			);
 			const { result } = runChild("fav-exhausted-upgrade", [
 				"--sites",
