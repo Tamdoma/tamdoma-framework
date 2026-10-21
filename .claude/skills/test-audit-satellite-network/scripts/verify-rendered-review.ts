@@ -243,6 +243,8 @@ export function measuredStateFailures(
   }
   if (measured.brand_clipped === undefined) missing("brand_clipped");
   else if (measured.brand_clipped === true) failures.push("brand_clipped is true");
+  if (measured.brand_text === undefined) missing("brand_text");
+  if (measured.clip_ancestors === undefined) missing("clip_ancestors");
   zero(measured.overflow_x_px, "overflow_x_px");
   flag(measured.toggle_visible, "toggle_visible");
   return failures;
@@ -310,7 +312,14 @@ const requireMeasuredJudged = (
           `site=${siteId}: missing field ${isMenu ? "menu_open" : "header_fit"} in ${String(capture.measured_json)}`,
         );
       }
-      const failures = measuredStateFailures(capture.state as "menu-open" | "header", value);
+      const measured: Record<string, unknown> = isMenu ? value : {
+        brand_clipped: value.brand_clipped,
+        brand_text: value.brand_text,
+        clip_ancestors: value.clip_ancestors,
+        overflow_x_px: value.overflow_x_px,
+        toggle_visible: value.toggle_visible,
+      };
+      const failures = measuredStateFailures(capture.state as "menu-open" | "header", measured);
       const missingField = failures.find((failure) => failure.startsWith("missing field"));
       if (missingField !== undefined) {
         throw new GateHalt(
