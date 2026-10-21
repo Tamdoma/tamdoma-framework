@@ -331,8 +331,9 @@ const clonePeerSites = (caseDir: string, total: number): void => {
   for (let i = 2; i <= total; i++) {
     const peerId = 'u7-peer-' + String(i).padStart(2, '0');
     copyTree(path.join(caseDir, 'sites/u7-peer'), path.join(caseDir, 'sites', peerId));
-    const entry = { ...config.sites[config.sites.length - 1], site_id: peerId };
-    entry.domain = { ...(entry.domain as Record<string, unknown>), preferred_name: peerId + '.example' };
+    const source = config.sites[config.sites.length - 1] as Record<string, unknown>;
+    const entry: Record<string, unknown> = { ...source, site_id: peerId };
+    entry.domain = { ...(source.domain as Record<string, unknown>), preferred_name: peerId + '.example' };
     config.sites.push(entry);
   }
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
@@ -345,8 +346,14 @@ const caseUnder = (parent: string, mutate?: (dir: string) => void): string => {
   return dir;
 };
 
-const dryRun = (args: string[]): ReturnType<typeof Bun.spawnSync> =>
-  Bun.spawnSync(['bun', DRIVER, ...args], { encoding: 'utf8', timeout: 60000 });
+const dryRun = (args: string[]): { exitCode: number; stdout: string; stderr: string } => {
+  const result = Bun.spawnSync(['bun', DRIVER, ...args], { stdout: 'pipe', stderr: 'pipe' });
+  return {
+    exitCode: result.exitCode,
+    stdout: String(result.stdout ?? ''),
+    stderr: String(result.stderr ?? ''),
+  };
+};
 
 // Worker-written post-run paths in the recording mirror: everything else
 // under files/ is a seeded input whose bytes the case seeding must reproduce.
@@ -364,7 +371,7 @@ describe('rendered-review case machinery', () => {
   test('dry-run prints handoff and argv for the committed stub case', () => {
     const result = dryRun(['--kind', 'rendered-review', '--case', STUB_CASE_DIR, '--dry-run']);
     expect(result.exitCode).toBe(0);
-    const out = result.stdout.toString();
+    const out = result.stdout;
     expect(out).toContain('=== rendered-review ===');
     expect(out).toContain('"id": "unit-outcome-rendered-review-r1-b1"');
     expect(out).toContain('seo/satellite-network/u7-review-net/u7-judge/08-review/capture/manifest.json');
@@ -377,7 +384,7 @@ describe('rendered-review case machinery', () => {
       const caseDir = caseUnder(parent, (dir) => clonePeerSites(dir, 14));
       const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
       expect(result.exitCode).toBe(0);
-      const out = result.stdout.toString();
+      const out = result.stdout;
       expect(out).toContain('=== rendered-review ===');
       expect(out).toContain('argv:');
     } finally {
@@ -501,7 +508,7 @@ describe('rendered-review case machinery', () => {
       const caseDir = caseUnder(parent, (dir) => clonePeerSites(dir, 15));
       const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
       expect(result.exitCode).not.toBe(0);
-      const err = result.stderr.toString();
+      const err = result.stderr;
       expect(err).toContain('refused');
       expect(err).toContain('15');
       expect(err).toContain('14');
@@ -518,8 +525,8 @@ describe('rendered-review case machinery', () => {
       });
       const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
       expect(result.exitCode).not.toBe(0);
-      expect(result.stderr.toString()).toContain('refused');
-      expect(result.stderr.toString()).toContain('u7-judge');
+      expect(result.stderr).toContain('refused');
+      expect(result.stderr).toContain('u7-judge');
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
     }
