@@ -16,6 +16,7 @@ import {
   readEffectivePhaseSnapshot
 } from './phase-actor';
 import { checkerProblemGate, findingUnitIds, runCoversFinding } from './residue-triage';
+import { getSkillByName } from './skill-registry';
 import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AgentLifecycleEntry,
@@ -1541,6 +1542,33 @@ export function recordGateRun(
 
 export function listEffortFailures(): Record<string, EffortFailure> {
   return readHookState(true).effort_failures ?? {};
+}
+
+// Shared rerun identity: a stored effort failure is the same run when the
+// skill matches case-insensitively and the phase matches. Handoff-kind
+// skills also compare handoff paths (a null stored path matches any rerun
+// path); positional, null and registry-absent skills skip the path arm.
+// Used by admission and every verified-evidence clear.
+export function effortFailureRerunMatch(
+  failure: EffortFailure, skill: string, phase: string, handoffPath: string | null
+): boolean {
+  if (failure.skill.toLowerCase() !== skill.toLowerCase()) return false;
+  if (failure.phase !== phase) return false;
+  if (getSkillByName(failure.skill.toLowerCase())?.argumentKind !== 'handoff') return true;
+  if (failure.handoff_path === null) return true;
+  return handoffPath !== null
+    && normalizeRepoRelative(handoffPath) === normalizeRepoRelative(failure.handoff_path);
+}
+
+export function clearMatchingEffortFailures(
+  dispatchId: string, skill: string, phase: string, handoffPath: string | null
+): void {
+  clearEffortFailure(dispatchId);
+  for (const [id, failure] of Object.entries(listEffortFailures())) {
+    if (effortFailureRerunMatch(failure, skill, phase, handoffPath)) {
+      clearEffortFailure(id);
+    }
+  }
 }
 
 export function putDeferredProgression(dispatchId: string, progression: DeferredProgression, opts?: SignalWriteOptions): void {
