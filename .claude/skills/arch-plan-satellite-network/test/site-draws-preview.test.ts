@@ -94,7 +94,7 @@ function siteEntry(result: DrawPreview, siteId: string): SiteDrawResult {
 }
 
 type WrittenPersona = SiteDrawResult['persona_cell'];
-interface WrittenSitemap { pages: Array<{ slug: string; record_id?: string }> }
+interface WrittenSitemap { pages: Array<{ slug: string; display_title: string; record_id?: string }> }
 interface WrittenDilutors { pages: Array<{ slug: string; dilutors: unknown[] }> }
 
 function written<T>(siteId: string, rel: string): T {
@@ -144,9 +144,19 @@ test('criterion 2: preview draws equal the draws written by network-plan for the
       temperament: persona.temperament
     });
     const sitemap = written<WrittenSitemap>(siteId, '03-ia/sitemap.json');
+    // planSites retitles the drawn sitemap after the preview (snapshot carry
+    // plus home business_name); apply the same rule to the preview sitemap,
+    // then everything else must be byte-equal.
+    const retitled = {
+      ...entry.sitemap,
+      pages: entry.sitemap!.pages.map((page) => ({
+        ...page,
+        display_title: page.slug === 'home' ? persona.business_name : page.display_title
+      }))
+    };
     expect(
-      stableJsonForHash(entry.sitemap as never),
-      siteId + ' drawn sitemap should equal the written sitemap'
+      stableJsonForHash(retitled as never),
+      siteId + ' drawn sitemap should equal the written sitemap modulo the plan-side retitle'
     ).toBe(stableJsonForHash(sitemap as never));
     const recordIds = sitemap.pages.map((page) => page.record_id).filter((id): id is string => id !== undefined);
     expect(
