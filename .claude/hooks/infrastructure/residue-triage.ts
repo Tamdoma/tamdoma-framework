@@ -33,7 +33,7 @@ import type {
   TriageRecommendation
 } from './hook-state-core';
 import { normalizeRepoRelative, resolveDeclaredArtifact, resolveRepoPathField } from './paths';
-import { readEffectivePhaseSnapshot } from './phase-actor';
+import { computePhaseSlots, getSlotForPhaseIndex, readEffectivePhaseSnapshot } from './phase-actor';
 
 export type {
   HardBreakBoundary,
@@ -77,11 +77,30 @@ export interface Disposition {
 
 export interface DispositionFreshness {
   phaseEnteredAt: number | null;
+  // Phase-name set of the current entry's execution slot. Absent when the
+  // slot cannot be derived (no resolved blueprint, no current index, or a
+  // stale index/name tuple): the entry-time void then applies to every
+  // problem, as before. Never an empty set.
+  currentSlotPhases?: ReadonlySet<string>;
 }
 
 export function readResidueFreshness(): DispositionFreshness {
   const phase = readEffectivePhaseSnapshot();
-  return { phaseEnteredAt: phase.kind === 'snapshot' ? phase.snapshot.phaseEnteredAt : null };
+  const entered = phase.kind === 'snapshot' ? phase.snapshot.phaseEnteredAt : null;
+  if (phase.kind !== 'snapshot' || phase.resolution.status !== 'resolved'
+    || phase.snapshot.currentPhaseIndex === null) {
+    return { phaseEnteredAt: entered };
+  }
+  const { snapshot, resolution } = phase;
+  const indexed = resolution.phases[snapshot.currentPhaseIndex as number];
+  if (indexed?.name !== snapshot.phase) {
+    return { phaseEnteredAt: entered };
+  }
+  const slot = getSlotForPhaseIndex(computePhaseSlots(resolution.phases), snapshot.currentPhaseIndex as number);
+  if (slot === null) {
+    return { phaseEnteredAt: entered };
+  }
+  return { phaseEnteredAt: entered, currentSlotPhases: new Set(slot.phases.map((item) => item.name)) };
 }
 
 export interface LeftoverInput {
@@ -447,9 +466,12 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
   const acceptance = state.residue_acceptances?.[problemId];
   if (acceptance !== undefined) {
     // Where the current phase entry is known, an acceptance stamped with no
-    // entry time or a different one is not current for this entry.
+    // entry time or a different one is not current for this entry — but only
+    // for a problem whose phase still sits in the current slot: after the
+    // walk advances, an accepted phase-A problem keeps admitting in B.
     if (fresh?.phaseEnteredAt !== undefined && fresh.phaseEnteredAt !== null
-      && fresh.phaseEnteredAt !== acceptance.entered_at) {
+      && fresh.phaseEnteredAt !== acceptance.entered_at
+      && (fresh.currentSlotPhases === undefined || fresh.currentSlotPhases.has(problem.phase))) {
       return { status: 'void', current: false };
     }
     if (!artifactCurrent(problem)) {
