@@ -21,6 +21,7 @@ import {
   abandonDeclaredOutputWindow,
   buildSignalOrigin,
   claimSlotDispatch,
+  clearMatchingEffortFailures,
   isSlotSkillName,
   mutateHookStateStrict,
   readHookState,
@@ -163,6 +164,14 @@ function reconcileOneInline(
     appendEvidence(record);
     const handoff = parseHandoffFile(taken.ctx.argsPath)?.handoff ?? null;
     if (record.status === 'verified' || record.status === 'no-model-request') {
+      if (record.status === 'verified') {
+        clearMatchingEffortFailures(
+          dispatchId,
+          taken.skill,
+          typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
+          taken.ctx.argsPath !== '' ? taken.ctx.argsPath : null
+        );
+      }
       return completeDispatch(null, { ...taken.ctx, handoff }, held);
     } else if (record.status === 'mismatch') {
       const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
