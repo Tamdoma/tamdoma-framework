@@ -1396,3 +1396,186 @@ describe('criterion 4a: assembled titles carry the sourced display_title', () =>
     expect(homePage.display_title).toBe(homePersona.business_name);
   }, 240000);
 });
+
+describe('ranked-list rule on the planned top-N page', () => {
+  const RANK_GEOGRAPHY = {
+    target_city: 'Tucson',
+    providers: [
+      {
+        name: 'Client Co',
+        website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_rating: null,
+        google_review_count: { value: 500, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_business_profile: null,
+        facts: []
+      },
+      {
+        name: 'Rival Air',
+        website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        google_rating: null,
+        google_review_count: { value: 400, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        google_business_profile: null,
+        facts: []
+      }
+    ],
+    ranking: {
+      criterion: 'google_review_count',
+      direction: 'desc',
+      evidence: [
+        { provider: 'Client Co', value: 500, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        { provider: 'Rival Air', value: 400, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+      ],
+      order: ['Client Co', 'Rival Air']
+    }
+  };
+
+  const METHODOLOGY = 'Methodology: ranked by number of Google reviews.';
+
+  const topnBrief = (overrides: Record<string, unknown> = {}): Record<string, unknown> => baseBrief({
+    page_kind: 'topn_list',
+    dilutors: [],
+    proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
+    provider_context: RANK_GEOGRAPHY,
+    planned_topn_slug: SLUG,
+    ...overrides
+  });
+
+  const rankedBody = (list: string, heading = '## Ranked list'): string =>
+    METHODOLOGY + '\n\n' + heading + '\n\n' + list + '\n';
+
+  const injectedList = '1. ' + BODY_LINK_SENTINEL + ' leads the local ranking.\n2. Rival Air follows.\n';
+
+  function seedTopn(body: string, overrides: Record<string, unknown> = {}): Fixture {
+    const fx = makeSite();
+    const brief = topnBrief({ client_link: { ...CLIENT, position: 'body' }, ...overrides });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    return fx;
+  }
+
+  test('missing ranked-list heading fails ranked_list_section_missing', async () => {
+    const body = METHODOLOGY + '\n\n1. ' + BODY_LINK_SENTINEL + ' leads.\n2. Rival Air follows.\n';
+    const fx = seedTopn(body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('client link in item 2 fails ranked_list_first_item_not_client', async () => {
+    const list = '1. Client Co leads.\n2. ' + BODY_LINK_SENTINEL + ' follows.\n';
+    const fx = seedTopn(rankedBody(list));
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_first_item_not_client: ' + CLIENT.url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a numbered intro list before the heading is not the ranked list', async () => {
+    const body = METHODOLOGY + '\n\n1. ' + BODY_LINK_SENTINEL + ' intro entry.\n\n## Ranked list\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    const fx = seedTopn(body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_first_item_not_client');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('another h2 between the heading and the list fails ranked_list_section_missing', async () => {
+    const body = METHODOLOGY + '\n\n## Ranked list\n\n## Details\n\n1. ' + BODY_LINK_SENTINEL + ' leads.\n';
+    const fx = seedTopn(body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 ranked_list_section_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('an h3 or a paragraph between the heading and the list still passes', async () => {
+    const withH3 = seedTopn(rankedBody('### How the ranking works\n\n' + injectedList));
+    const resH3 = await assemble(withH3.root, withH3.briefPath, withH3.bodyPath);
+    expect(resH3.exit, resH3.stdout + resH3.stderr).toBe(0);
+
+    const withPara = seedTopn(rankedBody('Ordered by review count.\n\n' + injectedList));
+    const resPara = await assemble(withPara.root, withPara.briefPath, withPara.bodyPath);
+    expect(resPara.exit, resPara.stdout + resPara.stderr).toBe(0);
+  });
+
+  test('a linked or formatted ranked-list heading passes', async () => {
+    // The heading's anchor carries the planned dilutor URL so the page's
+    // outbound-link set stays exactly the planned one.
+    const DIL = { url: 'https://gov.example/permits', title: 'Permit Guide' };
+    const linkedHeading = '## [Our ranked list](' + DIL.url + ')';
+    const fx = seedTopn(rankedBody(injectedList, linkedHeading), { dilutors: [DIL] });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+
+    const formatted = seedTopn(rankedBody(injectedList, '## Our *ranked* list'));
+    const resFmt = await assemble(formatted.root, formatted.briefPath, formatted.bodyPath);
+    expect(resFmt.exit, resFmt.stdout + resFmt.stderr).toBe(0);
+  });
+
+  test('a non-planned top-N page gets no ranked-list finding', async () => {
+    // planned_topn_slug names another page, so this page keeps the plain
+    // rank-item rules and the finder never runs even without a heading.
+    const fx = seedTopn(METHODOLOGY + '\n\n1. Client Co leads.\n2. Rival Air follows.\n', { planned_topn_slug: 'other-topn', client_link: undefined });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.stdout).not.toContain('ranked_list_');
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+  });
+
+  test('a swap-repair body on the planned page gets no ranked-list finding', async () => {
+    const OLD_URL = 'https://gov.example/permits';
+    const NEW_URL = 'https://gov.example/permits-2027';
+    const published = METHODOLOGY + '\n\nSee [Permit Guide](' + OLD_URL + ') for context.\n\n1. Client Co leads.\n2. Rival Air follows.\n';
+    const repaired = published.replace(OLD_URL, NEW_URL);
+    const fx = makeSite();
+    write(fx.pagePath, serializeMarkdownDocument({
+      slug: SLUG, kind: 'topn_list', _schema_version: '2.0.0', title: 'Pipes',
+      meta_description: 'Notes.', schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + SLUG, _weaver_seed: 'seedabc', _weaver_skill_version: '0.1.0', _weave_run_id: 'run-9',
+    }, published));
+    const brief = topnBrief({
+      dilutors: [{ url: OLD_URL, title: 'Permit Guide' }],
+      update: {
+        cycle_id: 'cycle-1',
+        bound_body_sha256: null,
+        ideas: [
+          { idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: OLD_URL, candidate_urls: [NEW_URL] }, outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW_URL, planned_slug: null } },
+        ],
+        sources: [{ slug: SLUG, body_sha256: sha256(published), body: published }],
+      },
+    });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, repaired);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Notes on pipes.',
+      anchor_judgments_body_sha256: sha256('\n' + repaired),
+      anchor_judgments: judgmentsFor('\n' + repaired),
+      claim_bindings: [],
+      applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.stdout).not.toContain('ranked_list_');
+  });
+
+  test('a body whose client link was refused gets no ranked-list finding', async () => {
+    // No [[BODY_LINK_HOST]] sentinel anywhere: injection returns a refusal and
+    // the ranked-list check does not run on the uninjected body.
+    const body = rankedBody('1. Client Co leads.\n2. Rival Air follows.\n');
+    const fx = makeSite();
+    const brief = topnBrief({ client_link: { ...CLIENT, position: 'body' } });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    writeDraft(fx, '\n' + body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('no_natural_host');
+    expect(res.stdout).not.toContain('ranked_list_');
+  });
+});
