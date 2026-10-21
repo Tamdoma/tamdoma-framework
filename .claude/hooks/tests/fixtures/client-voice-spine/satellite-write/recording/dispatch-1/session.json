@@ -11,17 +11,17 @@
     "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \".spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json\". Then stop.",
     "--dangerously-skip-permissions"
   ],
-  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief-u5/.temp/client-voice/satellite-writing-brief/write-sonnet-high/consumer",
-  "session_id": "42f4c971-144e-4b5c-bfa3-0f7503b0ac0b",
+  "cwd": "/var/tmp/akr-1000/6855/3f50e313/run-ZdaRw0/satellite-write-stage-DEkDmS/write-sonnet-high/consumer",
+  "session_id": "85393cdd-793d-4c43-b43b-e905d018adb6",
   "dispatch": {
-    "session_id": "42f4c971-144e-4b5c-bfa3-0f7503b0ac0b",
+    "session_id": "85393cdd-793d-4c43-b43b-e905d018adb6",
     "skill": "meta-batch-slot-6",
     "handoff_path": ".spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json",
-    "tool_use_id": "toolu_01VtkTjkrLt5D8zdJrZG3nbA",
-    "agent_id": "a849ac928110c0bde",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-satellite-writing-brief-u5--temp-client-voice-satellite-writing-brief-write-sonnet-high-consumer/42f4c971-144e-4b5c-bfa3-0f7503b0ac0b/subagents/agent-a849ac928110c0bde.jsonl",
-    "dispatched_at": "2026-10-08T13:39:25.431Z",
-    "stopped_at": "2026-10-08T13:42:12.068Z"
+    "tool_use_id": "toolu_01FGDr8Lw7jirxcdXJgN4jpG",
+    "agent_id": "ae407767b94401511",
+    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-3f50e313-run-ZdaRw0-satellite-write-stage-DEkDmS-write-sonnet-high-consumer/85393cdd-793d-4c43-b43b-e905d018adb6/subagents/agent-ae407767b94401511.jsonl",
+    "dispatched_at": "2026-10-21T22:06:02.386Z",
+    "stopped_at": "2026-10-21T22:08:22.333Z"
   },
   "tier_check": {
     "pass": true,

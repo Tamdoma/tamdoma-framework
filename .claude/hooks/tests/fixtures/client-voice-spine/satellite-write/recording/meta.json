@@ -5,11 +5,11 @@
     "bun",
     ".claude/workflow/scripts/record-satellite-write-stage.ts"
   ],
-  "claude_version": "2.1.294 (Claude Code)",
-  "source_revision": "a2ae6a6817528191524354eb58d99d9e40fb874b",
-  "recorded_at_utc": "2026-10-08T13:42:19.135Z",
+  "claude_version": "2.1.306 (Claude Code)",
+  "source_revision": "aa2d7953d8b12bc6f072467964d0c92a6671a13b",
+  "recorded_at_utc": "2026-10-21T22:08:24.868Z",
   "launch": {
-    "consumer": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/satellite-writing-brief-u5/.temp/client-voice/satellite-writing-brief/write-sonnet-high/consumer",
+    "consumer": "/var/tmp/akr-1000/6855/3f50e313/run-ZdaRw0/satellite-write-stage-DEkDmS/write-sonnet-high/consumer",
     "slot": "meta-batch-slot-6",
     "model": "claude-sonnet-5-5",
     "effort": "high"
@@ -26,7 +26,8 @@
       "effort": "high"
     }
   ],
-  "grant": "2026-10-07 operator grant, client-voice-writing",
+  "grant": "2026-10-21 operator grant, satellite-page-structure writer-page-headings",
+  "total_cost_usd": 0.5130054000000001,
   "network_id": "summit-notes-2026-q4",
   "site_id": "site-1",
   "unit_ids": [
@@ -36,7 +37,7 @@
     "walking-back-after-a-knee-injury"
   ],
   "session_ids": [
-    "42f4c971-144e-4b5c-bfa3-0f7503b0ac0b"
+    "85393cdd-793d-4c43-b43b-e905d018adb6"
   ],
-  "wall_seconds": 188
+  "wall_seconds": 151
 }
