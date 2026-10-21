@@ -13,7 +13,7 @@ import * as path from 'path';
 import { afterAll, test, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { blueprintPhaseIndex, seedWorkspaceState } from './harness/state-fixtures';
-import { forkPromptEntry } from './harness/paged-prompt';
+import { spawnSync } from 'node:child_process';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('business-record-lane-resume-');
@@ -35,7 +35,7 @@ fs.mkdirSync(path.join(tempRoot, '.spec'), { recursive: true });
 fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
 
 const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
-const { readHookState, invalidateCache } =
+const { readHookState, invalidateCache, mutateHookStateStrict } =
   require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
 const { normalizeRepoRelative } =
   require('../infrastructure/paths') as typeof import('../infrastructure/paths');
@@ -134,14 +134,34 @@ seedWorkspaceState({
   selectedExtensionIds: []
 });
 
-function stateSnapshot(): { root: string; workspace: string; dispatches: string } {
+function stateSnapshot(): { root: string; workspace: string; dispatches: string; checkpointOutcomes: string } {
   const read = (rel: string) => fs.readFileSync(path.join(tempRoot, rel), 'utf8');
   invalidateCache();
   return {
     root: read('.spec/orchestrator/state.md'),
     workspace: read('.spec/workspaces/website/orchestrator/state.md'),
-    dispatches: JSON.stringify(readHookState(true).skill_dispatches ?? {}, null, 2)
+    dispatches: JSON.stringify(readHookState(true).skill_dispatches ?? {}, null, 2),
+    checkpointOutcomes: JSON.stringify(readHookState(true).checkpoint_outcomes ?? {}, null, 2)
   };
+}
+
+// The lane fork's real first prompt: the skill's own ten injector lines
+// expanded against the lane handoff, exactly as the host runs them at
+// dispatch. Forked handoff skills complete blocked without all ten
+// fingerprints, so the transcript supplies this skill's pages, never a
+// generic fixture build.
+function realLanePrompt(handoffAbsPath: string): string {
+  const source = fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', 'admin-add-business-records', 'SKILL.md'), 'utf8');
+  return source.replace(/^!`(.+)`$/gm, (_line: string, command: string): string => {
+    const result = spawnSync('sh', ['-c', command], {
+      cwd: sourceRoot,
+      env: { ...process.env, ARGUMENTS: handoffAbsPath },
+      encoding: 'utf8',
+      timeout: 10000
+    });
+    expect(result.status, 'inject-context page fails: ' + result.stderr).toBe(0);
+    return result.stdout;
+  });
 }
 
 function dispatchRecord(handoffRel: string): Record<string, any> | undefined {
@@ -150,6 +170,22 @@ function dispatchRecord(handoffRel: string): Record<string, any> | undefined {
 }
 
 test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
+  // Seed the preserved surfaces criterion 1 names: phase_entered_at on the
+  // workspace state and an earlier checkpoint approval in hook state.
+  const statePath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+  const seeded = fs.readFileSync(statePath, 'utf8');
+  expect(seeded, 'fixture state frontmatter found').toContain('current_phase_index:');
+  fs.writeFileSync(statePath, seeded.replace('current_phase_index:', 'phase_entered_at: 1700000000000\ncurrent_phase_index:'), 'utf8');
+  mutateHookStateStrict((state) => {
+    state.checkpoint_outcomes = {
+      ...(state.checkpoint_outcomes ?? {}),
+      'ecommerce-website::info-gathering': {
+        blueprint: 'ecommerce-website', phase: 'info-gathering', phaseIndex: 0,
+        outcome: 'approved', origin: 'user-command', resolvedAt: 1700000000000
+      }
+    };
+  });
+
   // Seed the halted prep dispatch.
   writeTemp(PREP_HANDOFF.slice(1), prepHandoffJson(PREP_LOG));
   expect(runSkillPretool('write-content', PREP_HANDOFF, 'tu-prep').exitCode, 'prep dispatch admitted').toBe(0);
@@ -163,6 +199,7 @@ test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
   expect(prepRecord!.completion_outcome, 'halted prep is blocked').toBe('blocked');
 
   const before = stateSnapshot();
+  expect(before.checkpointOutcomes, 'seeded approval present before the lane runs').toContain('approved');
 
   // Lane dispatch: admitted, writes land through the real Write gate.
   writeTemp(LANE_HANDOFF.slice(1), laneHandoffJson());
@@ -183,11 +220,10 @@ test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
   }).exitCode, 'forked receipt binds cleanly').toBe(0);
   const agentTranscript = path.join(tempRoot, '.temp', 'lane-transcript.jsonl');
   fs.mkdirSync(path.dirname(agentTranscript), { recursive: true });
-  // Synthetic, labelled: the sidechain first prompt must carry the real
-  // ten-page context fingerprint, so it is built through the paged-prompt
-  // harness exactly like fork-terminal-stop's transcript fixture.
+  // Synthetic, labelled: the first prompt is this skill's own injector
+  // pages expanded against its real handoff, matching the host's delivery.
   fs.writeFileSync(agentTranscript, [
-    JSON.stringify(forkPromptEntry('lane-worker', SESSION)),
+    JSON.stringify({ type: 'user', isSidechain: true, agentId: 'lane-worker', sessionId: SESSION, message: { role: 'user', content: realLanePrompt(path.join(tempRoot, LANE_HANDOFF.slice(1))) } }),
     JSON.stringify({ type: 'assistant', agentId: 'lane-worker', sessionId: SESSION, version: '2.1.302', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'done' }] } })
   ].join('\n') + '\n', 'utf8');
   const stop = runCliHook('posttool/subagentstop-skill.ts',
@@ -204,6 +240,7 @@ test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
   const afterDispatches = JSON.parse(after.dispatches) as Record<string, Record<string, unknown>>;
   expect(Object.keys(afterDispatches).sort()).toEqual(
     [PREP_HANDOFF.slice(1), LANE_HANDOFF.slice(1)].map((p) => normalizeRepoRelative(p)).sort());
+  expect(after.checkpointOutcomes, 'earlier checkpoint approvals unchanged').toBe(before.checkpointOutcomes);
   expect(JSON.stringify(afterDispatches[normalizeRepoRelative(PREP_HANDOFF.slice(1))], null, 2),
     'earlier dispatch record unchanged').toBe(
       JSON.stringify((JSON.parse(before.dispatches) as Record<string, Record<string, unknown>>)[normalizeRepoRelative(PREP_HANDOFF.slice(1))], null, 2));
