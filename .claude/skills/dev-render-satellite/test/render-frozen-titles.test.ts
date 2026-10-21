@@ -2,7 +2,7 @@
  * Frozen-bundle proof of the sourced-title renderer rule (criterion 5):
  * builds the fixture network, sets site-1's home title to its persona
  * business_name, adds a provider page carrying a punctuated sourced name,
- * renders through renderers/1.9.1/render.js, and asserts the emitted HTML:
+ * renders through renderers/1.10.0/render.js, and asserts the emitted HTML:
  * the home <title> holds the business name exactly once and its H1 is that
  * name; the provider page keeps "Name | Business" with the name's "&" and
  * accent escaped but byte-true after decoding.
@@ -28,7 +28,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(HERE, "..");
 const REPO = resolve(SKILL_DIR, "..", "..", "..");
 const RUN_ROOT = mkdtempSync(join(tmpdir(), "frozen-titles-"));
-const VERSION_DIR = join(SKILL_DIR, "renderers", "1.9.1");
+const VERSION_DIR = join(SKILL_DIR, "renderers", "1.10.0");
 const SLUG = "aroe-health-wellness-co";
 const PROVIDER_TITLE = "Arōe Health & Wellness Co.";
 
@@ -142,7 +142,7 @@ function extendSite(siteRoot: string): void {
 const extractTitle = (html: string): string =>
 	(html.match(/<title>([^<]*)<\/title>/) ?? ["", ""])[1] as string;
 
-describe("frozen 1.9.1 sourced titles", () => {
+describe("frozen 1.10.0 sourced titles", () => {
 	test("equal titles drop the suffix; punctuated provider title renders byte-true", async () => {
 		try {
 			const ctx = makeRunRoot(RUN_ROOT);
@@ -156,7 +156,7 @@ describe("frozen 1.9.1 sourced titles", () => {
 			extendSite(siteRoot);
 			stagePersonaFor(VERSION_DIR, siteRoot);
 			const version = renderWithVersion(VERSION_DIR, siteRoot, "site-1");
-			expect(version).toBe("1.9.1");
+			expect(version).toBe("1.10.0");
 
 			const homeHtml = readFileSync(
 				join(siteRoot, "07-build", "dist", "index.html"),

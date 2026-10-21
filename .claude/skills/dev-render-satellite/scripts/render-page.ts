@@ -10,6 +10,7 @@ import type { PageContext, PlacedPhoto, RenderedPage } from '../templates/contex
 import { esc, escAttr } from '../templates/context';
 import type { VariantSlot } from './variant-assignment';
 import { FAVICON_SIZE } from '../../../shared/favicon-marks/catalog';
+import { SATELLITE_MARKDOWN_OPTIONS } from '../../../shared/satellite-markdown/body-h1';
 
 /**
  * The slot module ids this renderer implements. Variants like brand-center or
@@ -72,7 +73,7 @@ export function assertNoRawHtml(body: string, urlPath: string): void {
 
 /** markdown-it renderer with carrier classes applied at emission time. */
 function createMarkdown(): MarkdownItInstance {
-  const md = new MarkdownIt({ html: false, linkify: false });
+  const md = new MarkdownIt(SATELLITE_MARKDOWN_OPTIONS);
   md.renderer.rules.paragraph_open = (tokens, idx) => (tokens[idx].hidden ? '' : '<p class="text-role-body">');
   const tagAt = (tokens: Parameters<typeof md.renderer.renderToken>[0], idx: number): string => (tokens[idx] as { tag: string }).tag;
   md.renderer.rules.heading_open = (tokens, idx, _options, env) => {
@@ -270,7 +271,10 @@ function photoImg(photo: PlacedPhoto, extraClass: string): string {
 
 function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[]): string {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + '</h1>';
-  const lede = '<p class="lede text-role-muted">' + esc(source.metaDescription) + '</p>';
+  const lede =
+    source.pageKind === 'not_found'
+      ? ''
+      : '<p class="lede text-role-muted">' + esc(source.metaDescription) + '</p>';
   const variant = ctx.assignment.hero;
   const background = photos.find((photo) => photo.placement === 'hero-background');
   const images = photos.filter((photo) => photo.placement === 'hero-image');

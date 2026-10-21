@@ -714,14 +714,25 @@ function prepareModeRoot(
 	return ctx;
 }
 
+/**
+ * A frozen bundle renders h1-free bodies only when it carries the
+ * BODY_H1_PRESENT halt; non-halting versions keep the recorded fixture
+ * bodies untouched, so their recorded expectations stay byte-identical.
+ * The new halting source build renders the repaired seed.
+ */
+const bundleHaltsBodyH1 = (versionDir: string): boolean =>
+	readFileSync(join(versionDir, "render.js"), "utf8").includes(
+		"BODY_H1_PRESENT",
+	);
+
 async function recordExpectations(
 	version: string,
 	runRoot: string,
 ): Promise<void> {
+	const versionDir = join(SKILL_DIR, "renderers", version);
 	const ctx = makeRunRoot(runRoot);
 	linkOrSandboxClaude(ctx, REPO, null);
-	await buildFixtureSites(ctx, REPO, SITE_IDS);
-	const versionDir = join(SKILL_DIR, "renderers", version);
+	await buildFixtureSites(ctx, REPO, SITE_IDS, bundleHaltsBodyH1(versionDir));
 	// Same persona staging as verifyVersion: old frozen bundles validate
 	// against their own schema while the live generator emits newer versions.
 	const personaOriginals = stagePersonasFor(versionDir, ctx);
@@ -820,22 +831,39 @@ async function main(): Promise<number> {
 		}
 		// The network is built once as an immutable seed; each mode root clones
 		// it: default for frozen/source-drift checks, <name> per scenario.
+		// Two seeds: the repaired body seed feeds halting renderers (1.10.0,
+		// source drift, and the scenarios' dev-source render), while
+		// non-halting frozen versions keep reproducing their recorded
+		// expectations on the original recorded bodies.
 		const seedDir = join(runRoot, "seed");
 		const seedCtx = makeRunRoot(seedDir);
 		mkdirSync(seedCtx.runRoot, { recursive: true });
 		linkOrSandboxClaude(seedCtx, REPO, null);
-		await buildFixtureSites(seedCtx, REPO, SITE_IDS);
+		await buildFixtureSites(seedCtx, REPO, SITE_IDS, true);
+		const origSeedDir = join(runRoot, "seed-orig");
+		const origSeedCtx = makeRunRoot(origSeedDir);
+		mkdirSync(origSeedCtx.runRoot, { recursive: true });
+		linkOrSandboxClaude(origSeedCtx, REPO, null);
+		await buildFixtureSites(origSeedCtx, REPO, SITE_IDS, false);
 		const defaultCtx = prepareModeRoot(runRoot, seedDir, "default", null);
+		const origCtx = prepareModeRoot(runRoot, origSeedDir, "orig", null);
 		const renderersDir = join(SKILL_DIR, "renderers");
 		const versions = readdirSync(renderersDir)
 			.filter((name) => existsSync(join(renderersDir, name, "render.js")))
 			.sort();
 		if (versions.length === 0)
 			throw new Error(`no frozen versions under ${renderersDir}`);
-		const checks: NamedCheck[] = versions.map((version) => ({
-			name: `expectations ${version} reproduce on Bun ${Bun.version}`,
-			run: () => verifyVersion(join(renderersDir, version), defaultCtx),
-		}));
+		const checks: NamedCheck[] = versions.map((version) => {
+			const versionDir = join(renderersDir, version);
+			return {
+				name: `expectations ${version} reproduce on Bun ${Bun.version}`,
+				run: () =>
+					verifyVersion(
+						versionDir,
+						bundleHaltsBodyH1(versionDir) ? defaultCtx : origCtx,
+					),
+			};
+		});
 		const currentVersion = readJson<{ renderer_version: string }>(
 			join(SKILL_DIR, "modules.json"),
 		).renderer_version;

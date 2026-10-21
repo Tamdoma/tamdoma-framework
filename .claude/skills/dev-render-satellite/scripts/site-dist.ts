@@ -17,6 +17,7 @@ import {
 import path from "node:path";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
+import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
 import type {
 	ContactPair,
 	SiteType,
@@ -797,6 +798,17 @@ async function runPipeline(input: {
 	};
 
 	const sources = collectSources(loaded, siteId);
+	const bodyH1s = sources.flatMap((source) =>
+		findBodyH1s(source.bodyMarkdown).map(
+			(h1) => `${source.urlPath} body line ${h1.line}: ${h1.text}`,
+		),
+	);
+	if (bodyH1s.length > 0)
+		halt(
+			siteId,
+			"BODY_H1_PRESENT",
+			`site ${siteId}: page bodies contain an h1, but the hero prints the only h1 from the planned title.\n${bodyH1s.join("\n")}\nRepair those bodies through write-satellite-content: assemble-page.ts refuses a body h1.`,
+		);
 	const titleByPath = new Map(
 		loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 	);
