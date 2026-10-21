@@ -616,6 +616,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 │   └── testimonials.md      # Customer reviews, social proof
 ├── voc/
 │   └── research.md          # Written by info-gathering-research, not by the owner
+├── team/
+│   └── overview.md          # Team culture, values; write-content requires it
 ├── brand/
 │   ├── guidelines.md        # Colors, fonts, visual identity
 │   ├── voice.md             # Brand voice, tone for product descriptions
@@ -660,6 +662,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Competitive landscape
 - Shipping and returns policies
 - Brand voice (optional)
+- Team record (`/.spec/shared/business/team/overview.md` — team culture, values; `write-content` prep halts without it)
 - Privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
 
 ---
