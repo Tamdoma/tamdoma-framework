@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../_shared/libraries/repo-paths';
 import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import {
   AuditHalt,
@@ -4657,6 +4657,87 @@ async function run(): Promise<CaseResult[]> {
       sites: [{ site_id: 'site-1', suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' }],
       gate_intent: null
     }] }));
+
+  results.push(await captureCase('rendered-review prep emits full handoff paths at a spaced repo root', async () => {
+    // A second scratch repo whose path contains a space, bound for this case
+    // only: the shared module root stays unspaced so the binding is local to
+    // the code under test, not a global every case pays for.
+    const spacedRoot = mkdtempSync(join(tmpdir(), 'test-audit-satellite-network spaced-'));
+    const spacedSpec = join(spacedRoot, '.spec');
+    const priorCwd = process.cwd();
+    const priorProject = process.env.CLAUDE_PROJECT_DIR;
+    const priorSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+    try {
+      const spacedClaude = join(spacedRoot, '.claude');
+      mkdirSync(join(spacedClaude, 'skills'), { recursive: true });
+      for (const entry of readdirSync(join(checkoutRoot, '.claude'), { withFileTypes: true })) {
+        if (entry.name === 'skills') continue;
+        symlinkSync(join(checkoutRoot, '.claude', entry.name), join(spacedClaude, entry.name), entry.isDirectory() ? 'dir' : 'file');
+      }
+      for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills'), { withFileTypes: true })) {
+        symlinkSync(join(checkoutRoot, '.claude', 'skills', entry.name), join(spacedClaude, 'skills', entry.name), entry.isDirectory() ? 'dir' : 'file');
+      }
+      symlinkSync(join(checkoutRoot, 'node_modules'), join(spacedRoot, 'node_modules'), 'dir');
+      execFileSync('git', ['init', '-q'], { cwd: spacedRoot });
+      process.env.CLAUDE_PROJECT_DIR = spacedRoot;
+      process.env.TAMDOMA_TEST_SPEC_ROOT = spacedSpec;
+      process.chdir(spacedRoot);
+      resetRepoRootCache();
+      setRepoRootOverride(spacedRoot);
+
+      // prepareRenderedReview returns each emitted handoff's full path.
+      const fnId = REVIEW_NET_PREFIX + 'spaced-fn-2026-q2';
+      const fnNetwork = networkArtifactRoot(fnId);
+      await writeReviewNetwork(fnId, networkControlRoot(fnId), [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+      ]);
+      const outcome = await withCaptureStub(() => prepareRenderedReview(fnId));
+      if (outcome.units !== 2) fail('outcome.units !== 2');
+      if (outcome.handoffs.length === 0) fail('no handoffs emitted');
+      const fnHandoffRoot = join(fnNetwork, '08-review', 'handoffs');
+      for (const handoff of outcome.handoffs) {
+        if (!handoff.startsWith(spacedRoot + '/')) fail('handoff path truncated at the space: ' + handoff);
+        if (!handoff.endsWith('.json')) fail('handoff line is not a bare .json path: ' + handoff);
+        if (dirname(handoff) !== fnHandoffRoot || !existsSync(handoff)) fail('handoff path does not name an emitted file under 08-review/handoffs: ' + handoff);
+      }
+
+      // main prints units=<n> handoffs=<n> then this invocation's full paths.
+      const mainId = REVIEW_NET_PREFIX + 'spaced-main-2026-q2';
+      const mainNetwork = networkArtifactRoot(mainId);
+      await writeReviewNetwork(mainId, networkControlRoot(mainId), [
+        { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+        { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+      ]);
+      const proc = spawnSync(process.execPath, [resolve(checkoutRoot, '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'), mainId], {
+        cwd: spacedRoot,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: spacedRoot, TAMDOMA_TEST_SPEC_ROOT: spacedSpec, SATELLITE_REVIEW_CAPTURE_STUB: '1' },
+        stdout: 'pipe',
+        stderr: 'pipe'
+      });
+      if (proc.status !== 0) fail('prepare-rendered-review.ts exited ' + proc.status + ': ' + proc.stderr.toString());
+      const lines = proc.stdout.toString().split('\n').map((line) => line.trim()).filter(Boolean);
+      if (!/^units=2 handoffs=\d+$/.test(lines[0] ?? '')) fail('first stdout line is not the units= count: ' + JSON.stringify(lines[0]));
+      const mainHandoffs = lines.slice(1);
+      if (mainHandoffs.length === 0) fail('main printed no handoff paths');
+      const mainHandoffRoot = join(mainNetwork, '08-review', 'handoffs');
+      for (const line of mainHandoffs) {
+        if (!line.startsWith(spacedRoot + '/')) fail('printed path truncated at the space: ' + line);
+        if (dirname(line) !== mainHandoffRoot || !existsSync(line)) fail('printed path does not name an emitted file under 08-review/handoffs: ' + line);
+      }
+      // Every handoffs/*.json under this network came from this invocation,
+      // so an equal printed set proves nothing from an earlier emit leaks in.
+      const emitted = readdirSync(mainHandoffRoot).filter((name) => name.endsWith('.json')).map((name) => join(mainHandoffRoot, name)).sort();
+      if (JSON.stringify([...mainHandoffs].sort()) !== JSON.stringify(emitted)) fail('printed set differs from emitted set: ' + JSON.stringify(mainHandoffs));
+      return 'pass' as const;
+    } finally {
+      process.chdir(priorCwd);
+      if (priorProject === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = priorProject;
+      if (priorSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT; else process.env.TAMDOMA_TEST_SPEC_ROOT = priorSpecRoot;
+      resetRepoRootCache();
+      rmSync(spacedRoot, { recursive: true, force: true });
+    }
+  }));
 
   results.push(await captureCase('no-cycle network prep reviews every site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('nocycle-2026-q2');
