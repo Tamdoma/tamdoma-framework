@@ -3137,6 +3137,140 @@ test("sitemap verifier classifies root topology and does not retry 404", async (
   }
 });
 
+test("sitemap root alias resolves to the other root", async () => {
+  const flatBody = "<urlset><url><loc>https://www.example.test/</loc></url><url><loc>https://www.example.test/about</loc></url></urlset>";
+  const indexBody = "<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>";
+  const chunkBody = "<urlset><url><loc>https://www.example.test/</loc></url></urlset>";
+  const cases: Array<{ status: number; direction: "index_to_flat" | "flat_to_index"; location: string }> = [];
+  for (const status of [301, 302, 303, 307, 308]) {
+    cases.push(
+      { status, direction: "index_to_flat", location: status === 301 ? "/sitemap.xml" : "https://fixture-site.tamdoma.workers.dev/sitemap.xml" },
+      { status, direction: "flat_to_index", location: "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml" },
+    );
+  }
+  for (const fixture of cases) {
+    const requests: string[] = [];
+    globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+      const url = String(input);
+      requests.push(url);
+      if (url.endsWith("/sitemap-0.xml")) return new Response(chunkBody, { status: 200 });
+      if (url.endsWith("/sitemap-index.xml")) {
+        return fixture.direction === "index_to_flat"
+          ? new Response("", { status: fixture.status, headers: { location: fixture.location } })
+          : new Response(indexBody, { status: 200 });
+      }
+      return fixture.direction === "flat_to_index"
+        ? new Response("", { status: fixture.status, headers: { location: fixture.location } })
+        : new Response(flatBody, { status: 200 });
+    });
+    const evidence = await verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host");
+    if (fixture.direction === "index_to_flat") {
+      expect(evidence).toEqual({
+        skipped: false,
+        shape: "flat",
+        resolved_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+        expected_host: "www.example.test",
+        chunk_count: 0,
+        leaf_entry_count: 2,
+        status: "ok",
+      });
+      expect(requests.sort()).toEqual([
+        "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml",
+        "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+      ]);
+    } else {
+      expect(evidence).toEqual({
+        skipped: false,
+        shape: "index",
+        resolved_url: "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml",
+        expected_host: "www.example.test",
+        chunk_count: 1,
+        leaf_entry_count: 1,
+        status: "ok",
+      });
+      expect(requests.filter((url) => url.endsWith("/sitemap.xml") || url.endsWith("/sitemap-index.xml")).sort()).toEqual([
+        "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml",
+        "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+      ]);
+    }
+  }
+});
+
+test("sitemap root alias rejects non-target redirects", async () => {
+  const flatBody = "<urlset><url><loc>https://www.example.test/</loc></url></urlset>";
+  const root = (status: number, location?: string): { status: number; location: string | null } => ({ status, location: location ?? null });
+  const cases: Array<{ name: string; flat: { status: number; location: string | null }; index: { status: number; location: string | null } }> = [
+    { name: "missing location", flat: root(200), index: root(301) },
+    { name: "unparseable location", flat: root(200), index: root(301, "http://[") },
+    { name: "different path", flat: root(200), index: root(301, "/other.xml") },
+    { name: "added query", flat: root(200), index: root(301, "/sitemap.xml?x=1") },
+    { name: "other host", flat: root(200), index: root(301, "https://other.example/sitemap.xml") },
+    { name: "self redirect", flat: root(404), index: root(301, "/sitemap-index.xml") },
+    { name: "mutual redirect", flat: root(301, "/sitemap-index.xml"), index: root(301, "/sitemap.xml") },
+    { name: "target not 200", flat: root(404), index: root(301, "/sitemap.xml") },
+  ];
+  for (const fixture of cases) {
+    const requests: string[] = [];
+    globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+      const url = String(input);
+      requests.push(url);
+      const side = url.endsWith("/sitemap.xml") ? fixture.flat : fixture.index;
+      return new Response(side.status === 200 ? flatBody : "", {
+        status: side.status,
+        headers: side.location === null ? {} : { location: side.location },
+      });
+    });
+    try {
+      await verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host");
+    } catch (error) {
+      expect(error).toBeInstanceOf(DeployHalt);
+      const halt = error as DeployHalt;
+      expect(halt.code, fixture.name).toBe("SITEMAP_HTTP_ERROR");
+      expect(halt.context, fixture.name).toMatchObject({
+        flat_status: fixture.flat.status,
+        index_status: fixture.index.status,
+        flat_location: fixture.flat.location,
+        index_location: fixture.index.location,
+      });
+      expect(requests, fixture.name).toHaveLength(2);
+      continue;
+    }
+    throw new Error(`expected SITEMAP_HTTP_ERROR for ${fixture.name}`);
+  }
+});
+
+test("sitemap chunk redirect halts and two 200 roots stay multiple", async () => {
+  const flatBody = "<urlset><url><loc>https://www.example.test/</loc></url></urlset>";
+  const indexBody = "<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>";
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+    const url = String(input);
+    if (url.endsWith("/sitemap.xml")) return new Response("", { status: 404 });
+    if (url.endsWith("/sitemap-index.xml")) return new Response(indexBody, { status: 200 });
+    return new Response("", { status: 301, headers: { location: "/sitemap-1.xml" } });
+  });
+  let chunkHalt: DeployHalt | undefined;
+  try {
+    await verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host");
+  } catch (error) {
+    chunkHalt = error as DeployHalt;
+  }
+  expect(chunkHalt?.code).toBe("SITEMAP_HTTP_ERROR");
+  expect(chunkHalt?.context).toMatchObject({
+    chunk_url: "https://fixture-site.tamdoma.workers.dev/sitemap-0.xml",
+    status_code: 301,
+    location: "/sitemap-1.xml",
+  });
+
+  globalThis.fetch = fixtureFetch(async (input: FetchInput) => {
+    const url = String(input);
+    if (url.endsWith("/sitemap.xml")) return new Response(flatBody, { status: 200 });
+    if (url.endsWith("/sitemap-index.xml")) return new Response(indexBody, { status: 200 });
+    return new Response("", { status: 404 });
+  });
+  await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
+    .rejects.toThrow("SITEMAP_MULTIPLE_ARTIFACTS");
+});
+
 test("sitemap verifier separates malformed, empty, and host mismatch conditions", async () => {
   const fixtures: Array<{ body: string; code: string }> = [
     { body: "", code: "SITEMAP_EMPTY" },
