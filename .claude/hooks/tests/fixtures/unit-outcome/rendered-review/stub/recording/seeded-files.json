@@ -37,11 +37,6 @@
       "bytes": 2779
     },
     {
-      "path": "seo/satellite-network/u7-review-net/08-review/unit-outcomes.json.lock",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "bytes": 0
-    },
-    {
       "path": "seo/satellite-network/u7-review-net/u7-judge/07-build/build-record.json",
       "sha256": "e827b4df5d6c0602b2e3b4b960372fa376d6c5aa60071f2a11799513103bd172",
       "bytes": 1308
