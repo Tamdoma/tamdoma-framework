@@ -69,7 +69,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.9.1";
+export const RENDERER_VERSION = "1.9.2";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
