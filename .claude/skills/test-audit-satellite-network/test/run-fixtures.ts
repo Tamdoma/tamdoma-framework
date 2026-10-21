@@ -4305,6 +4305,29 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- phone-chrome-fit: measured-evidence cross-check ----------
 
+  results.push(await captureCase('phone header capture contract requires both home tuples', async () => {
+    for (const width of [360, 390]) {
+      const netId = 'gate-phone-tuples-2026-q2';
+      const result = await expectVerifyHalt('phone header capture contract requires ' + width, netId,
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', '/|' + width + '|header'], {},
+        async (root) => {
+          const manifestPath = join(root, 'site-1', '08-review', 'capture', 'manifest.json');
+          const manifest = readJsonFile<CaptureManifest>(manifestPath);
+          writeJson(manifestPath, {
+            ...manifest,
+            pages: manifest.pages.map((page) => ({
+              ...page,
+              captures: page.captures.filter((capture) => !(page.url_path === '/' && capture.state === 'header' && capture.width === width)),
+            })),
+          });
+          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
+          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        });
+      if (result.status !== 'pass') fail(JSON.stringify(result));
+    }
+  }));
+
   results.push(await captureCase('phone header measured contract requires every phone field', async () => {
     const cases: Array<{ headerFit: Record<string, unknown>; missing: string }> = [
       { headerFit: { brand_clipped: false, clip_ancestors: [], overflow_x_px: 0, toggle_visible: true }, missing: 'brand_text' },
