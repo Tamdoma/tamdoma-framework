@@ -17515,7 +17515,7 @@ function breadcrumbs(ctx, source, titleByPath) {
   const items = crumbs.map((crumb) => crumb.href === "" ? '<li class="text-role-muted">' + esc(crumb.label) + "</li>" : '<li><a class="text-role-link" href="' + escAttr(crumb.href) + '">' + esc(crumb.label) + "</a></li>").join("");
   return '<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>' + items + "</ol></nav>";
 }
-function bodyWithPhotos(bodyMarkdown, photos, urlPath) {
+function bodyWithPhotos(bodyMarkdown, photos, urlPath, wrapBlock = (html) => html) {
   const blocks = parseBodyBlocks(bodyMarkdown);
   const sectionPhotos = new Map;
   const inlinePhotos = [];
@@ -17553,32 +17553,6 @@ function bodyWithPhotos(bodyMarkdown, photos, urlPath) {
         openSectionId = sectionId;
       }
     }
-    for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === "before")
-        out.push(figure(inline.photo));
-    }
-    out.push(block.html);
-    for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === "after")
-        out.push(figure(inline.photo));
-    }
-  }
-  closeSection();
-  return out.join("");
-}
-function bodyAsCards(bodyMarkdown, photos, urlPath) {
-  const blocks = parseBodyBlocks(bodyMarkdown);
-  const inlinePhotos = [];
-  for (const photo of photos) {
-    const match = photo.target.match(INLINE_TARGET_RE2);
-    if (photo.placement === "inline" && match !== null) {
-      inlinePhotos.push({ index: Number.parseInt(match[1], 10), position: match[2], photo });
-    } else if (photo.placement === "inline") {
-      halt2("PHOTO_TARGET_UNRESOLVED", "page " + urlPath + ': photo target "' + photo.target + '" does not resolve');
-    }
-  }
-  const figure = (photo) => '<figure class="photo-inline">' + photoImg(photo, "") + "</figure>";
-  return blocks.map((block) => {
     const inner = [];
     for (const inline of inlinePhotos) {
       if (inline.index === block.index && inline.position === "before")
@@ -17589,9 +17563,16 @@ function bodyAsCards(bodyMarkdown, photos, urlPath) {
       if (inline.index === block.index && inline.position === "after")
         inner.push(figure(inline.photo));
     }
-    const sectionAttr = block.sectionId === null ? "" : ' data-section="' + escAttr(block.sectionId) + '"';
-    return '<section class="body-card bg-surface-card"' + sectionAttr + ">" + inner.join("") + "</section>";
-  }).join("");
+    out.push(wrapBlock(inner.join(""), sectionId));
+  }
+  closeSection();
+  return out.join("");
+}
+function bodyAsCards(bodyMarkdown, photos, urlPath) {
+  return bodyWithPhotos(bodyMarkdown, photos, urlPath, (html, sectionId) => {
+    const sectionAttr = sectionId === null ? "" : ' data-section="' + escAttr(sectionId) + '"';
+    return '<section class="body-card bg-surface-card"' + sectionAttr + ">" + html + "</section>";
+  });
 }
 function contentModule(ctx, _source, bodyHtml) {
   if (ctx.assignment.columns === "two-col" || ctx.assignment.columns === "two-col-left") {

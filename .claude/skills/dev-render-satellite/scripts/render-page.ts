@@ -343,7 +343,12 @@ interface InlinePhoto {
  * photos. Only blocks hit by a photo change shape; a page with no entries goes
  * through markdownBodyToHtml instead and stays byte-identical.
  */
-function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
+function bodyWithPhotos(
+  bodyMarkdown: string,
+  photos: PlacedPhoto[],
+  urlPath: string,
+  wrapBlock: (html: string, sectionId: string | null) => string = (html) => html
+): string {
   const blocks = parseBodyBlocks(bodyMarkdown);
   const sectionPhotos = new Map<string, PlacedPhoto>();
   const inlinePhotos: InlinePhoto[] = [];
@@ -387,13 +392,15 @@ function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: st
         openSectionId = sectionId;
       }
     }
+    const inner: string[] = [];
     for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'before') out.push(figure(inline.photo));
+      if (inline.index === block.index && inline.position === 'before') inner.push(figure(inline.photo));
     }
-    out.push(block.html);
+    inner.push(block.html);
     for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'after') out.push(figure(inline.photo));
+      if (inline.index === block.index && inline.position === 'after') inner.push(figure(inline.photo));
     }
+    out.push(wrapBlock(inner.join(''), sectionId));
   }
   closeSection();
   return out.join('');
@@ -406,30 +413,10 @@ function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: st
  * block's card.
  */
 function bodyAsCards(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
-  const blocks = parseBodyBlocks(bodyMarkdown);
-  const inlinePhotos: InlinePhoto[] = [];
-  for (const photo of photos) {
-    const match = photo.target.match(INLINE_TARGET_RE);
-    if (photo.placement === 'inline' && match !== null) {
-      inlinePhotos.push({ index: Number.parseInt(match[1] as string, 10), position: match[2] as 'before' | 'after', photo });
-    } else if (photo.placement === 'inline') {
-      halt('PHOTO_TARGET_UNRESOLVED', 'page ' + urlPath + ': photo target "' + photo.target + '" does not resolve');
-    }
-  }
-  const figure = (photo: PlacedPhoto): string =>
-    '<figure class="photo-inline">' + photoImg(photo, '') + '</figure>';
-  return blocks.map((block) => {
-    const inner: string[] = [];
-    for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'before') inner.push(figure(inline.photo));
-    }
-    inner.push(block.html);
-    for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'after') inner.push(figure(inline.photo));
-    }
-    const sectionAttr = block.sectionId === null ? '' : ' data-section="' + escAttr(block.sectionId) + '"';
-    return '<section class="body-card bg-surface-card"' + sectionAttr + '>' + inner.join('') + '</section>';
-  }).join('');
+  return bodyWithPhotos(bodyMarkdown, photos, urlPath, (html, sectionId) => {
+    const sectionAttr = sectionId === null ? '' : ' data-section="' + escAttr(sectionId) + '"';
+    return '<section class="body-card bg-surface-card"' + sectionAttr + '>' + html + '</section>';
+  });
 }
 
 function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string): string {

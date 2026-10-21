@@ -12,6 +12,6 @@
     "assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json": "a0368881351580d8ca41d33ebceb27b5f81a5c4fd22eb88a1d64c42a0204f0d8",
     "assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json": "0024b71e90240c87ef1f00e69623ccc156243f273e2119459a2943422d1a6fed",
     "modules.json": "209ee0c88aadb3477093297379c3fcbd8f0f04d12ac8f67cb19130671044a8de",
-    "render.js": "e5737526f90e3c7558bf8329a837a814e1c083b78d528734222aec157140df70"
+    "render.js": "a22e55228bcda090c26c93a83bdcd84285bbdf5f0af904e8bedbe11eabbc27a5"
   }
 }
