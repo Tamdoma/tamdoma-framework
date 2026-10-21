@@ -299,4 +299,27 @@ describe('processProgression blueprint check-first', () => {
     expect(stateField('current_phase_index')).toBe('1');
     expect(stepCommits()).toEqual([]);
   });
+
+  test('repairs_with phase completing under the batch skill never advances either (repair-skill-admission)', () => {
+    const repairPhases = [makePhase('phase-a'), makePhase('phase-b', { repairs_with: 'meta-repair-batch' }), makePhase('phase-c')];
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({
+      skillName: 'meta-repair-batch',
+      logPath: '.spec/testing/logs/meta-repair-batch/x.md',
+      mode: 'blueprint',
+      blueprintName: BLUEPRINT,
+      phaseName: 'phase-b',
+      phaseIndex: 1,
+      phaseResolution: phaseResolution(repairPhases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: Date.now(),
+      verificationDisposition: 'skip'
+    });
+
+    expect(stateField('current_phase_index'), 'gate-phase advance stays operator-owned even for the repairs_with skill').toBe('1');
+    expect(stepCommits()).toEqual([]);
+  });
 });

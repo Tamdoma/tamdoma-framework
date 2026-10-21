@@ -11,6 +11,7 @@ import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-pa
 import { deriveUnitMode } from './check-batch-reads';
 import { REPAIR_OWNERS } from './gate-repairs';
 import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
+import { phaseRouteForSkill } from '../../../hooks/infrastructure/phase-actor';
 import { renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
 import { EXPECTED_WORKER_PAGE_LINES } from './context-pages';
 
@@ -156,11 +157,12 @@ export const buildContext = (args: {
     if (handoff.blueprint) {
       const resolution = resolveHandoffPhaseDetailed(handoff, skillName || handoff.skill, { repoRoot: root });
       if (resolution.status !== 'resolved') return fail(resolution.reason);
-      if (!resolution.phase.route && !batch && fm.routes && Object.keys(fm.routes).length > 0) {
+      const phaseRoute = phaseRouteForSkill(resolution.phase, skillName || handoff.skill || '');
+      if (phaseRoute === undefined && !batch && fm.routes && Object.keys(fm.routes).length > 0) {
         return fail('phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase');
       }
       if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
-      return resolution.phase.route ?? null;
+      return phaseRoute ?? null;
     }
     if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
     if (!batch && fm.routes && Object.keys(fm.routes).length > 0) {

@@ -28,6 +28,9 @@ import {
 } from '../infrastructure/path-security';
 import {
   formatInvalidSelection,
+  formatPhaseSkillRefusal,
+  phaseAdmitsSkill,
+  phaseRouteForSkill,
   readEffectivePhases,
   type EffectivePhasesResult,
   type ParsedPhase
@@ -242,9 +245,9 @@ function resolveBlueprintPhase(input: {
     return null;
   }
 
-  const skillMatches = nameMatches.filter((candidate) => candidate.skill === h.skill || candidate.repairs_with === h.skill);
+  const skillMatches = nameMatches.filter((candidate) => phaseAdmitsSkill(candidate, h.skill ?? ''));
   if (skillMatches.length === 0) {
-    errors.push(`skill-not-allowed-in-phase: phase ${h.phase} in blueprint ${h.blueprint} is assigned to ${nameMatches.map((candidate) => candidate.skill).join(', ')}, not ${h.skill}`);
+    errors.push(`skill-not-allowed-in-phase: phase ${h.phase} in blueprint ${h.blueprint} is assigned to ${nameMatches.map((candidate) => formatPhaseSkillRefusal(candidate)).join(', ')}, not ${h.skill}`);
     return null;
   }
 
@@ -1245,7 +1248,8 @@ function validateRouteContracts(
   }
   const override = typeof h.route === 'string' && h.route.trim() !== '' ? h.route : undefined;
   const requiresRoute = skill !== null && !skill.batch && skill.routes !== null && Object.keys(skill.routes).length > 0;
-  if (phase && !phase.route && requiresRoute && skill) {
+  const phaseRoute = phase === null ? undefined : phaseRouteForSkill(phase, h.skill ?? '');
+  if (phase && phaseRoute === undefined && requiresRoute && skill) {
     errors.push(`phase-route-required: phase ${phase.name} declares no route for ${skill.name}; set route: on the phase (routes: ${describeSkillRoutes(skill.routes ?? {})})`);
   } else if (!h.blueprint && override === undefined && requiresRoute && skill) {
     errors.push(`direct-route-required: handoff declares no blueprint and no route; skill ${skill.name} requires a route naming one of: ${describeSkillRoutes(skill.routes ?? {})}`);

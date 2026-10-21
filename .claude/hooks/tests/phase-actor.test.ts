@@ -44,6 +44,9 @@ const {
   composeEffectivePhases,
   parseAllSelectablePhases,
   resolvePhaseActor,
+  phaseAdmitsSkill,
+  phaseRouteForSkill,
+  formatPhaseSkillRefusal,
   parseBlueprintPhases,
   parseWorkspaceStateSnapshot,
   getActivePhaseSkill,
@@ -968,6 +971,129 @@ phases:
   } finally {
     teardownSyntheticWorkspace();
   }
+});
+
+});
+
+
+// ============================================================================
+// repairs_with admission helpers (repair-skill-admission)
+// ============================================================================
+
+describe('repair-skill-admission-helpers', () => {
+
+const SYNTHETIC_WORKSPACE_RA = '__workspace-repair-admission__';
+const RA_ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const RA_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE_RA);
+const RA_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE_RA);
+
+function raResetWorkspaceCache(): void {
+  const pathsModule = require('../infrastructure/paths');
+  pathsModule.resetWorkspaceCache();
+}
+
+function raWriteFile(targetPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, content, 'utf8');
+  raResetWorkspaceCache();
+}
+
+function raSetupWorkspace(blueprintBody: string): void {
+  raWriteFile(RA_ROOT_STATE_PATH, `---
+workspace: ${SYNTHETIC_WORKSPACE_RA}
+---
+
+# Root State
+`);
+  raWriteFile(
+    path.join(RA_PACKAGE_DIR, 'manifest.yaml'),
+    `name: ${SYNTHETIC_WORKSPACE_RA}
+scope: named
+default_artifact_root: ${SYNTHETIC_WORKSPACE_RA}/
+default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE_RA}/
+`
+  );
+  raWriteFile(
+    path.join(RA_PACKAGE_DIR, 'blueprints', 'repair-admission-fixture.md'),
+    blueprintBody
+  );
+}
+
+function raTeardownWorkspace(): void {
+  fs.rmSync(RA_PACKAGE_DIR, { recursive: true, force: true });
+  fs.rmSync(RA_SPEC_DIR, { recursive: true, force: true });
+  raResetWorkspaceCache();
+}
+
+function phaseOf(overrides: Partial<ParsedPhase> = {}): ParsedPhase {
+  return {
+    name: 'gate',
+    skill: 'test-gate-skill',
+    checkpoint: false,
+    actor: null,
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    ...overrides
+  };
+}
+
+test('normalizePhase lowercases repairs_with', () => {
+  raSetupWorkspace(`---
+name: repair-admission-fixture
+version: "1.0.0"
+type: blueprint
+workspace_package: ${SYNTHETIC_WORKSPACE_RA}
+workspace_scope: named
+phases:
+  - name: gate
+    skill: test-gate-skill
+    checkpoint: false
+    repairs_with: Test-Repair-Batch
+---
+
+# Repair Admission Fixture
+`);
+
+  try {
+    const phases = parseBlueprintPhases('repair-admission-fixture');
+    expect(phases, 'Should parse fixture blueprint').not.toBeNull();
+    if (!phases) throw new Error('unreachable');
+    assertPhaseField(phases[0].repairs_with, 'test-repair-batch', 'repairs_with lowercased');
+  } finally {
+    raTeardownWorkspace();
+  }
+});
+
+function assertPhaseField(actual: unknown, expected: unknown, msg: string): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+test('phaseAdmitsSkill admits phase.skill and phase.repairs_with only', () => {
+  const gate = phaseOf({ repairs_with: 'test-repair-batch' });
+  expect(phaseAdmitsSkill(gate, 'test-gate-skill'), 'phase skill admitted').toBe(true);
+  expect(phaseAdmitsSkill(gate, 'Test-Gate-Skill'), 'phase skill match is case-insensitive').toBe(true);
+  expect(phaseAdmitsSkill(gate, 'test-repair-batch'), 'repairs_with admitted').toBe(true);
+  expect(phaseAdmitsSkill(gate, 'other-batch'), 'foreign skill refused').toBe(false);
+  expect(phaseAdmitsSkill(phaseOf(), 'test-repair-batch'), 'absent repairs_with refuses').toBe(false);
+});
+
+test('phaseRouteForSkill yields phase.route only for the phase skill', () => {
+  const gate = phaseOf({ route: 'verify', repairs_with: 'test-repair-batch' });
+  expect(phaseRouteForSkill(gate, 'test-gate-skill'), 'phase skill reads phase.route').toBe('verify');
+  expect(phaseRouteForSkill(gate, 'test-repair-batch'), 'repairs_with reads no route').toBeUndefined();
+  expect(phaseRouteForSkill(phaseOf({ repairs_with: 'test-repair-batch' }), 'test-gate-skill'), 'no route yields undefined').toBeUndefined();
+});
+
+test('formatPhaseSkillRefusal names both admitted skills', () => {
+  const gate = phaseOf({ repairs_with: 'test-repair-batch' });
+  const refusal = formatPhaseSkillRefusal(gate);
+  expect(refusal.includes('test-gate-skill'), 'refusal names phase skill').toBe(true);
+  expect(refusal.includes('test-repair-batch'), 'refusal names repairs_with').toBe(true);
+  const plain = formatPhaseSkillRefusal(phaseOf());
+  expect(plain.includes('test-gate-skill'), 'plain refusal names phase skill').toBe(true);
 });
 
 });

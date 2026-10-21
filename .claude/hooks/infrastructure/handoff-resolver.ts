@@ -8,7 +8,7 @@ import { resolveReceivingManifest, resolveRouteEntries } from './subroutine-regi
 import { activeWorkspace, repoRoot, resolveRepoPathField, specPath } from './paths';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
-import { formatInvalidSelection, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
+import { formatInvalidSelection, phaseAdmitsSkill, phaseRouteForSkill, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
 import { getRequiredOutputKeys } from '../validation/validate-handoff-schema';
@@ -655,7 +655,7 @@ function resolveExplicitPhaseIdentity(
   }
   const targetPhase = context.phases.find((phase) => phase.name === input.phase);
   const scopeMatches = input.scope === undefined || input.scope === targetPhase?.scope;
-  if (!targetPhase || targetPhase.skill !== input.skillName || !scopeMatches) {
+  if (!targetPhase || !phaseAdmitsSkill(targetPhase, input.skillName) || !scopeMatches) {
     throw phaseIdentityError(input, context, targetPhase);
   }
   return targetPhase;
@@ -1095,8 +1095,11 @@ export function draft(input: ResolverInput): ResolverReport {
   const draftInput = projectInput.manifest === undefined && receiving.kind === 'manifest'
     ? { ...projectInput, manifest: receiving.manifest }
     : projectInput;
-  if (draftHandoff.route === undefined && parsedPhase?.route) {
-    draftHandoff.route = parsedPhase.route;
+  // The phase route belongs to the phase's own skill alone: a repairs_with
+  // batch skill drafting the gate phase copies no route from it.
+  const draftPhaseRoute = parsedPhase === undefined ? undefined : phaseRouteForSkill(parsedPhase, projectInput.skillName);
+  if (draftHandoff.route === undefined && draftPhaseRoute !== undefined) {
+    draftHandoff.route = draftPhaseRoute;
   }
   applyOperatorInvariantRefs(draftInput, draftHandoff, blueprintContext);
   const context = createDraftContext(draftInput, draftHandoff, blueprintContext);

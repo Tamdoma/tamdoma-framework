@@ -33,6 +33,7 @@ import type { ParsedHandoff } from '../types';
 const SOURCE_ROOT = process.cwd();
 const SESSION = 'sess-gate-route';
 const SKILL = 'test-gate-worker';
+const REPAIR_SKILL = 'test-repair-batch';
 const BLUEPRINT = 'test-bp';
 // Dispatches are pruned an hour after opened_at, so seeds must stay near now;
 // dist_root records anchor to each test's openedAt.
@@ -41,6 +42,7 @@ const OPENED_LAG_MS = 5_000;
 let project: TempProjectRoot;
 let markDir = '';
 let skillDir = '';
+let repairDir = '';
 let previousCwd = '';
 
 const NL = String.fromCharCode(10);
@@ -58,11 +60,11 @@ const GATE_SCRIPT = [
   ''
 ].join(NL);
 
-function writeGates(gates: Array<Record<string, unknown>>): void {
+function writeGates(gates: Array<Record<string, unknown>>, dir: string = skillDir, skill: string = SKILL): void {
   for (const gate of gates) {
     const script = gate.script;
     if (typeof script === 'string' && script.endsWith('.ts')) {
-      const scriptPath = path.join(skillDir, script);
+      const scriptPath = path.join(dir, script);
       if (!fs.existsSync(scriptPath)) {
         fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
         fs.writeFileSync(scriptPath, GATE_SCRIPT);
@@ -70,8 +72,8 @@ function writeGates(gates: Array<Record<string, unknown>>): void {
     }
   }
   fs.writeFileSync(
-    path.join(skillDir, 'verification-gates.json'),
-    JSON.stringify({ $schema: 'verification-gates-v1', skill: SKILL, gates }, null, 2)
+    path.join(dir, 'verification-gates.json'),
+    JSON.stringify({ $schema: 'verification-gates-v1', skill, gates }, null, 2)
   );
 }
 
@@ -92,7 +94,7 @@ function pendingGateOutput(): string | null {
 }
 
 function writeBlueprintState(phase: string): void {
-  const index = ['build-phase', 'edit-phase', 'noroute-phase'].indexOf(phase);
+  const index = ['build-phase', 'edit-phase', 'noroute-phase', 'batch-phase', 'gate-phase'].indexOf(phase);
   fs.mkdirSync(path.dirname(specPath('orchestrator', 'state.md')), { recursive: true });
   fs.writeFileSync(
     specPath('orchestrator', 'state.md'),
@@ -101,21 +103,25 @@ function writeBlueprintState(phase: string): void {
 }
 
 function writeSuccessLog(logPath: string): void {
+  writeSuccessLogFor(logPath, SKILL);
+}
+
+function writeSuccessLogFor(logPath: string, skill: string): void {
   const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
   fs.mkdirSync(path.dirname(absolute), { recursive: true });
   fs.writeFileSync(
     absolute,
-    ['---', 'skill: ' + SKILL, 'status: success', '---', '', '# Execution Log', '', '## Summary', '', 'Did the thing.', '', 'Coverage: complete', ''].join(NL)
+    ['---', 'skill: ' + skill, 'status: success', '---', '', '# Execution Log', '', '## Summary', '', 'Did the thing.', '', 'Coverage: complete', ''].join(NL)
   );
 }
 
-function seedDispatch(label: string, openedAt: number = Date.now()): SkillDispatch {
+function seedDispatch(label: string, openedAt: number = Date.now(), skill: string = SKILL): SkillDispatch {
   const handoffPath = '.spec/orchestrator/handoffs/gate-' + label + '.json';
-  const logPath = '.spec/testing/logs/' + SKILL + '/gate-' + label + '.md';
+  const logPath = '.spec/testing/logs/' + skill + '/gate-' + label + '.md';
   const dispatch: SkillDispatch = {
     session_id: SESSION,
     tool_use_id: 'tu-' + label,
-    skill: SKILL,
+    skill: skill,
     handoff_path: handoffPath,
     log_path: logPath,
     window_key: normalizeRepoRelative(handoffPath),
@@ -154,8 +160,12 @@ function directHandoff(logPath: string, route?: string, inputs: Record<string, s
 }
 
 function runCompletion(dispatch: SkillDispatch, handoff: ParsedHandoff): void {
-  writeSuccessLog(dispatch.log_path);
-  completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+  writeSuccessLogFor(dispatch.log_path, dispatch.skill);
+  completeDispatch(dispatch, { skillName: dispatch.skill, argsPath: dispatch.handoff_path, handoff });
+}
+
+function blueprintHandoffFor(skill: string, logPath: string, phase: string, extras: Record<string, unknown> = {}): ParsedHandoff {
+  return { ...blueprintHandoff(logPath, phase, extras), skill };
 }
 
 function seedPublishedBuild(label: string, builtAt: string): { projectPath: string; builtRoot: string } {
@@ -199,6 +209,17 @@ beforeAll(() => {
     ['---', 'name: prep/declare', 'parent_skill: ' + SKILL, 'description: "Declares the handoff output keys this skill produces"', 'outputs:', '  - key: deliverable_dir', '    type: path', '  - key: log_path', '    type: path', '---', '', '# prep/declare', ''].join(NL)
   );
 
+  // A batch skill that also declares routes so route-bound gates can target it:
+  // the gate-phase route still belongs to SKILL alone.
+  repairDir = path.join(project.root, '.claude', 'skills', REPAIR_SKILL);
+  fs.mkdirSync(repairDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(repairDir, 'SKILL.md'),
+    ['---', 'name: ' + REPAIR_SKILL, 'version: "1.0.0"', 'description: "Fixture batch repair skill"', 'argument-kind: handoff', 'output-type: log', 'batch:', '  units: {}', '  repairs: {}', 'routes:', '  build:', '    - phases/build', '---', '', '# ' + REPAIR_SKILL, ''].join(NL)
+  );
+  fs.mkdirSync(path.join(repairDir, 'phases'), { recursive: true });
+  fs.writeFileSync(path.join(repairDir, 'phases', 'build.md'), '# build subroutine' + NL);
+
   // The hook loads readPublishedBuild through resolveInRepo, so the CJS module
   // must exist at the same relative path inside the fixture root.
   const distDirTarget = path.join(project.root, '.claude', 'skills', 'dev-build-astro', 'scripts', 'lib', 'dist-dir.js');
@@ -216,7 +237,7 @@ beforeAll(() => {
   );
   fs.writeFileSync(
     path.join(pkgDir, 'blueprints', BLUEPRINT + '.md'),
-    ['---', 'name: ' + BLUEPRINT, 'version: "1.0.0"', 'type: blueprint', 'workspace_package: global', 'workspace_scope: global', 'artifact_root: test-bp/', 'planning_root: .spec/workspaces/global/', 'phases:', '  - name: build-phase', '    skill: ' + SKILL, '    checkpoint: false', '    route: build', '  - name: edit-phase', '    skill: ' + SKILL, '    checkpoint: false', '    route: source-only', '  - name: noroute-phase', '    skill: ' + SKILL, '    checkpoint: false', '---', '', '# test-bp', ''].join(NL)
+    ['---', 'name: ' + BLUEPRINT, 'version: "1.0.0"', 'type: blueprint', 'workspace_package: global', 'workspace_scope: global', 'artifact_root: test-bp/', 'planning_root: .spec/workspaces/global/', 'phases:', '  - name: build-phase', '    skill: ' + SKILL, '    checkpoint: false', '    route: build', '  - name: edit-phase', '    skill: ' + SKILL, '    checkpoint: false', '    route: source-only', '  - name: noroute-phase', '    skill: ' + SKILL, '    checkpoint: false', '  - name: batch-phase', '    skill: ' + REPAIR_SKILL, '    checkpoint: false', '  - name: gate-phase', '    skill: ' + SKILL, '    checkpoint: false', '    route: build', '    repairs_with: ' + REPAIR_SKILL, '---', '', '# test-bp', ''].join(NL)
   );
 
   markDir = path.join(project.root, '.temp', 'gate-marks');
@@ -458,6 +479,34 @@ describe('route-bound verification gates', () => {
     expect(output).toContain('GATE_ROUTE_UNRESOLVED');
     expect(output).toContain('noroute-phase');
     expect(runOrder()).toEqual([]);
+  });
+
+  test('repairs_with batch completion at a gate phase resolves no phase route (repair-skill-admission)', () => {
+    writeBlueprintState('gate-phase');
+    writeGates([
+      { id: 'echo-a', type: 'script', script: 'scripts/echo-a.ts', blocking: true, routes: ['build'], args: ['lit'] }
+    ], repairDir, REPAIR_SKILL);
+    const dispatch = seedDispatch('repair-gate', Date.now(), REPAIR_SKILL);
+
+    runCompletion(dispatch, blueprintHandoffFor(REPAIR_SKILL, dispatch.log_path, 'gate-phase'));
+
+    const output = pendingGateOutput();
+    expect(output, 'route-bound gate treats the phase route as the phase skill own').toContain('GATE_ROUTE_UNRESOLVED');
+    expect(output, 'resolved phase carries no route for the repairs_with skill: ' + output).toContain('resolved no route');
+    expect(marker('echo-a')).toBeNull();
+  });
+
+  test('repairs_with batch completion honors an explicit handoff route override', () => {
+    writeBlueprintState('gate-phase');
+    writeGates([
+      { id: 'echo-a', type: 'script', script: 'scripts/echo-a.ts', blocking: true, routes: ['build'], args: ['lit'] }
+    ], repairDir, REPAIR_SKILL);
+    const dispatch = seedDispatch('repair-override', Date.now(), REPAIR_SKILL);
+
+    runCompletion(dispatch, blueprintHandoffFor(REPAIR_SKILL, dispatch.log_path, 'gate-phase', { route: 'build' }));
+
+    expect(marker('echo-a')).toBe('lit');
+    expect(getPendingVerificationGate()).toBeNull();
   });
 
   test('gate declaring both routes and phases fails GATE_BINDING_CONFLICT', () => {

@@ -26,7 +26,7 @@ import { emit } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { SkillInfo } from '../infrastructure/skill-registry';
 import { resolveHandoffPhaseDetailed } from '../infrastructure/handoff-route';
-import { readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
+import { phaseRouteForSkill, readEffectivePhaseSnapshot, resolvePhaseActor } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult } from '../infrastructure/phase-actor';
 import {
   buildSignalOrigin,
@@ -1184,7 +1184,8 @@ function resolveDispatchRoute(
     if (resolution.status !== 'resolved') {
       return { route: null, reason: resolution.reason };
     }
-    if (!resolution.phase.route && !skill.batch && skill.routes && Object.keys(skill.routes).length > 0) {
+    const phaseRoute = phaseRouteForSkill(resolution.phase, skillName || handoff.skill || '');
+    if (phaseRoute === undefined && !skill.batch && skill.routes && Object.keys(skill.routes).length > 0) {
       return {
         route: null,
         reason: 'phase ' + resolution.phase.name + ' in blueprint ' + handoff.blueprint + ' declares no route; add route: to the phase'
@@ -1194,8 +1195,8 @@ function resolveDispatchRoute(
     if (override !== '') {
       return { route: override };
     }
-    if (typeof resolution.phase.route === 'string') {
-      return { route: resolution.phase.route };
+    if (typeof phaseRoute === 'string') {
+      return { route: phaseRoute };
     }
     return { route: null, reason: 'phase ' + resolution.phase.name + ' resolved no route' };
   }

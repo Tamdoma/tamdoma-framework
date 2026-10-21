@@ -17,7 +17,7 @@
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
-import { formatInvalidSelection, parseAllSelectablePhases } from '../../phase-actor';
+import { formatInvalidSelection, parseAllSelectablePhases, phaseAdmitsSkill, formatPhaseSkillRefusal } from '../../phase-actor';
 import { resolveDispatchIdentity } from '../../hook-state';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import {
@@ -53,8 +53,12 @@ function skillPhaseDeclarationError(invocation: NormalizedInvocation): string | 
     return formatInvalidSelection(selectable);
   }
   const phases = selectable.status === 'resolved' ? selectable.phases : null;
-  if (!phases?.some((phase) => phase.name === handoff.phase && phase.skill === invocation.skillName?.toLowerCase())) {
+  const named = phases?.find((phase) => phase.name === handoff.phase);
+  if (!named) {
     return `Unknown phase "${handoff.phase}" for skill ${invocation.skillName} in blueprint ${handoff.blueprint}`;
+  }
+  if (!phaseAdmitsSkill(named, invocation.skillName?.toLowerCase() ?? '')) {
+    return `Phase "${handoff.phase}" in blueprint ${handoff.blueprint} is assigned to ${formatPhaseSkillRefusal(named)}, not ${invocation.skillName}`;
   }
   return null;
 }

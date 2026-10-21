@@ -3,6 +3,7 @@ import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { normalizePath, resolveInClaude } from './paths';
 import { getSkillByName } from './skill-registry';
+import { phaseRouteForSkill } from './phase-actor';
 import type { ParsedPhase } from './phase-actor';
 import type { InputManifest } from '../types/contracts';
 import type { Frontmatter } from '../types';
@@ -157,7 +158,9 @@ export function resolveRouteEntries(
   phase: ParsedPhase | null,
   routeOverride?: string
 ): { route: string | null; entries: string[] } {
-  const route = routeOverride ?? phase?.route ?? null;
+  // The phase route belongs to the phase's own skill alone: a repairs_with
+  // batch skill resolving a gate phase reads no route from it.
+  const route = routeOverride ?? (phase === null ? null : phaseRouteForSkill(phase, skillName) ?? null);
   if (route === null) {
     return { route: null, entries: [] };
   }
