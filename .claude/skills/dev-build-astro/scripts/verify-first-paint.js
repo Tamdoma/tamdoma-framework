@@ -347,6 +347,11 @@ async function main() {
 
   const findings = [];
   let sentinelFailure = null;
+  const traceDir = process.env.FIRST_PAINT_TRACE_DIR || '';
+  const tracePath = (route, viewport, passName) => traceDir === '' ? '' : path.join(
+    traceDir,
+    (route === '/' ? 'index' : route.replace(/[^\w-]/g, '-')) + '-' + viewport + '-' + passName + '.zip'
+  );
   try {
     for (const route of routes) {
       for (const vp of VIEWPORTS) {
@@ -354,11 +359,14 @@ async function main() {
         const url = baseUrl + route;
 
         const contextA = await browser.newContext(vp.options);
+        const traceA = tracePath(route, vp.name, 'passA');
         let readA;
         try {
+          if (traceA !== '') await contextA.tracing.start({ screenshots: true, snapshots: true });
           await guard(contextA);
           readA = await passA(contextA, url);
         } finally {
+          if (traceA !== '') await contextA.tracing.stop({ path: traceA });
           await contextA.close();
         }
         if (!readA.sentinel) {
@@ -367,11 +375,14 @@ async function main() {
         }
 
         const contextB = await browser.newContext(vp.options);
+        const traceB = tracePath(route, vp.name, 'passB');
         let resultB;
         try {
+          if (traceB !== '') await contextB.tracing.start({ screenshots: true, snapshots: true });
           await guard(contextB);
           resultB = await passB(contextB, url);
         } finally {
+          if (traceB !== '') await contextB.tracing.stop({ path: traceB });
           await contextB.close();
         }
         if (resultB.sentinel) {
