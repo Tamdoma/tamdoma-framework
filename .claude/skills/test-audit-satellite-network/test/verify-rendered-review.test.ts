@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   P1Result,
   ReviewFinding,
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
 import {
+  measuredStateFailures,
   mergeReviewFindings,
   requireMenuOpenEvidence,
 } from "../scripts/verify-rendered-review";
@@ -92,6 +95,91 @@ test("requireMenuOpenEvidence accepts a menu-open P1 entry, fail included", () =
   ];
   const reviewed = { ...review("fail", []), p1: menuOpen };
   expect(() => requireMenuOpenEvidence("site-9", reviewed)).not.toThrow();
+});
+
+// ---------------------------------------------------------------------------
+// phone-chrome-fit (plan D9-D11): the rubric's measured state rules and the
+// gate's cross-check are one rule definition. The case table is the shared
+// verdict list both sides are held to.
+// ---------------------------------------------------------------------------
+
+const PASSING_MENU_OPEN = {
+  open: true,
+  controls: 2,
+  last_link_visible: true,
+  closes: { tap: { closed: true, focus_on_toggle: true } },
+  js_off: { opens: true, closes: true },
+};
+const PASSING_PHONE_HEADER = {
+  brand_clipped: false,
+  brand_text: "A long business name",
+  clip_ancestors: [],
+  overflow_x_px: 0,
+  toggle_visible: true,
+};
+const PASSING_DESKTOP_HEADER = { rows: 1, overflow_px: 0 };
+
+const MEASURED_CASES: Array<{
+  name: string;
+  state: "menu-open" | "header";
+  measured: Record<string, unknown>;
+  failures: string[];
+}> = [
+  { name: "menu-open passes", state: "menu-open", measured: PASSING_MENU_OPEN, failures: [] },
+  { name: "menu-open still open", state: "menu-open", measured: { ...PASSING_MENU_OPEN, open: false }, failures: ["open"] },
+  { name: "menu-open no controls", state: "menu-open", measured: { ...PASSING_MENU_OPEN, controls: 0 }, failures: ["controls"] },
+  { name: "menu-open last link hidden", state: "menu-open", measured: { ...PASSING_MENU_OPEN, last_link_visible: false }, failures: ["last_link_visible"] },
+  { name: "menu-open tap did not close", state: "menu-open", measured: { ...PASSING_MENU_OPEN, closes: { tap: { closed: false, focus_on_toggle: true } } }, failures: ["closes.tap.closed"] },
+  { name: "menu-open close dropped focus", state: "menu-open", measured: { ...PASSING_MENU_OPEN, closes: { tap: { closed: true, focus_on_toggle: false } } }, failures: ["closes.tap.focus_on_toggle"] },
+  { name: "menu-open JS-off open failed", state: "menu-open", measured: { ...PASSING_MENU_OPEN, js_off: { opens: false, closes: true } }, failures: ["js_off.opens"] },
+  { name: "menu-open JS-off close failed", state: "menu-open", measured: { ...PASSING_MENU_OPEN, js_off: { opens: true, closes: false } }, failures: ["js_off.closes"] },
+  { name: "phone header passes", state: "header", measured: PASSING_PHONE_HEADER, failures: [] },
+  { name: "phone header clips the brand", state: "header", measured: { ...PASSING_PHONE_HEADER, brand_clipped: true }, failures: ["brand_clipped"] },
+  { name: "phone header overflows the page", state: "header", measured: { ...PASSING_PHONE_HEADER, overflow_x_px: 4 }, failures: ["overflow_x_px"] },
+  { name: "phone header hides the toggle", state: "header", measured: { ...PASSING_PHONE_HEADER, toggle_visible: false }, failures: ["toggle_visible"] },
+  { name: "desktop header passes", state: "header", measured: PASSING_DESKTOP_HEADER, failures: [] },
+  { name: "desktop header two rows", state: "header", measured: { rows: 2, overflow_px: 0 }, failures: ["rows"] },
+  { name: "desktop header overflow", state: "header", measured: { rows: 1, overflow_px: 9 }, failures: ["overflow_px"] },
+  { name: "menu-open missing closes field", state: "menu-open", measured: { open: true, controls: 1, last_link_visible: true }, failures: ["closes"] },
+  { name: "menu-open missing js_off field", state: "menu-open", measured: { ...PASSING_MENU_OPEN, js_off: undefined }, failures: ["js_off"] },
+  { name: "phone header missing brand fields", state: "header", measured: { overflow_x_px: 0 }, failures: ["brand_clipped"] },
+];
+
+test("measuredStateFailures returns the rubric's failure per shared case", () => {
+  for (const c of MEASURED_CASES) {
+    const failures = measuredStateFailures(c.state, c.measured);
+    for (const expected of c.failures) {
+      expect(
+        failures.some((failure) => failure.includes(expected)),
+        c.name + ": expected a failure naming " + expected + " in " + JSON.stringify(failures),
+      ).toBe(true);
+    }
+    if (c.failures.length === 0) {
+      expect(failures, c.name + " must measure clean").toEqual([]);
+    }
+  }
+});
+
+test("the rubric names every field the cross-check judges", () => {
+  const rubric = readFileSync(
+    join(__dirname, "..", "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
+    "utf8",
+  );
+  for (const token of [
+    "menu-open",
+    "header",
+    "closes.tap.closed",
+    "closes.tap.focus_on_toggle",
+    "js_off.opens",
+    "js_off.closes",
+    "brand_clipped",
+    "overflow_x_px",
+    "toggle_visible",
+    "rows",
+    "overflow_px",
+  ]) {
+    expect(rubric, "rubric must name " + token).toContain(token);
+  }
 });
 
 test("mergeReviewFindings still merges assignment findings into one repair entry", () => {

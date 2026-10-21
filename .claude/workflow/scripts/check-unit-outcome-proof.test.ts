@@ -370,6 +370,37 @@ const seededInputs = (): string[] =>
   );
 
 describe('rendered-review case machinery', () => {
+  // phone-chrome-fit criterion 8: the committed stub case is updated to the
+  // new capture contract before its re-record — phone header captures at
+  // 360 and 390 plus the extended menu_open fields, on judge and peer alike.
+  test('the committed stub case carries the phone-chrome capture contract', () => {
+    for (const siteId of ['u7-judge', 'u7-peer']) {
+      const captureDir = path.join(STUB_CASE_DIR, 'sites', siteId, '08-review/capture');
+      const manifest = loadJson(path.join(captureDir, 'manifest.json')) as {
+        pages: Array<{ url_path: string; captures: Array<{ state: string; width: number; measured_json: string }> }>;
+      };
+      const home = manifest.pages.find((page) => page.url_path === '/');
+      expect(home, siteId + ': home page in manifest').toBeDefined();
+      const tuples = (home as { captures: Array<{ state: string; width: number }> }).captures.map(
+        (capture) => capture.state + '@' + String(capture.width),
+      );
+      for (const tuple of ['header@360', 'header@390', 'header@1024', 'header@1440', 'menu-open@390']) {
+        expect(tuples, siteId + ': capture set').toContain(tuple);
+      }
+      const menuJson = loadJson(path.join(captureDir, 'home-390-menu-open.json')) as {
+        menu_open: Record<string, unknown>;
+      };
+      expect(menuJson.menu_open.closes).toEqual({ tap: { closed: true, focus_on_toggle: true } });
+      expect(menuJson.menu_open.js_off).toEqual({ opens: true, closes: true });
+      for (const name of ['home-360-header.json', 'home-390-header.json']) {
+        const headerJson = loadJson(path.join(captureDir, name)) as { header_fit: Record<string, unknown> };
+        for (const field of ['brand_clipped', 'brand_text', 'clip_ancestors', 'overflow_x_px', 'toggle_visible']) {
+          expect(field in headerJson.header_fit, siteId + '/' + name + ' missing ' + field).toBe(true);
+        }
+      }
+    }
+  });
+
   // The stage-1 replay readers enumerate cases through the shared
   // renderedReviewCaseDirs, so a copied fixture tree proves a second case is
   // checked and its contradictory expectation refused — without respawning

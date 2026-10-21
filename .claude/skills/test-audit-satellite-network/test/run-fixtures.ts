@@ -4293,6 +4293,79 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
+  // ---------- phone-chrome-fit: measured-evidence cross-check ----------
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_MEASURED_UNJUDGED on a measured phone header failure', 'gate-measured-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_MEASURED_UNJUDGED', '/', '360', 'header'], {},
+    (root) => {
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
+        url_path: '/', width: 360, height: 800, state: 'header',
+        header_fit: { brand_clipped: true, brand_text: 'Long Business Name', clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
+        failed_requests: [],
+      });
+    }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_MEASURED_UNJUDGED on a measured menu close failure the review passed', 'gate-menufail-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_MEASURED_UNJUDGED', '/', '390', 'menu-open'], {},
+    (root) => {
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-390-menu-open.json'), {
+        url_path: '/', width: 390, height: 844, state: 'menu-open',
+        menu_open: {
+          open: true, controls: 2, last_link_visible: true,
+          closes: { tap: { closed: false, focus_on_toggle: true } },
+          js_off: { opens: true, closes: true },
+        },
+        failed_requests: [],
+      });
+    }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_CAPTURE_RECAPTURE when a phone header measured capture is missing', 'gate-missing-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1'], {},
+    (root) => {
+      rmSync(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), { force: true });
+    }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_CAPTURE_RECAPTURE when a new measured field is absent', 'gate-oldfield-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'closes'], {},
+    (root) => {
+      // Pre-leaf menu-open shape: no closes / js_off keys.
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-390-menu-open.json'), {
+        url_path: '/', width: 390, height: 844, state: 'menu-open',
+        menu_open: { open: true, controls: 1, last_link_visible: true },
+        failed_requests: [],
+      });
+    }));
+
+  results.push(await captureCase('gate accepts a review that fails the measured defect', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-judged-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot,
+          [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+          { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'p2 chrome identical to site-2' }] } },
+          {});
+        writeJson(join(networkRoot, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
+          url_path: '/', width: 360, height: 800, state: 'header',
+          header_fit: { brand_clipped: true, brand_text: 'Long Business Name', clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
+          failed_requests: [],
+        });
+        const reviewPath = join(networkRoot, 'site-1', '08-review', 'site-review.json');
+        const review = readJsonFile<SiteReview>(reviewPath);
+        const entry = review.p1.find((p) => p.url_path === '/' && p.width === 360 && p.state === 'header');
+        if (!entry) fail('no P1 header entry at (/,360,header)');
+        (entry as { result: string }).result = 'fail';
+        entry.evidence = [{ capture_path: '08-review/capture/home-360-header.json', selector: null, note: 'brand_clipped' }];
+        writeJson(reviewPath, review);
+        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        return envelope.repairs.length === 1 && envelope.repairs[0].kind === 'assignment' ? 'pass' : fail('envelope.repairs.length === 1 assignment');
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
+
   // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
 
   results.push(await captureCase('seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty', async () => {

@@ -169,6 +169,12 @@ const FIXTURE_HTML = [
       // The Tab-walk from the summary reached the last nav link.
       expect(menu.last_link_visible).toBe(true);
       expect(existsSync(png("menu.png"))).toBe(true);
+      // phone-chrome-fit: tapping the toggle closes the open menu with
+      // focus on the toggle, and the same tap opens and closes with JS off.
+      expect(menu.closes).toEqual({
+        tap: { closed: true, focus_on_toggle: true },
+      });
+      expect(menu.js_off).toEqual({ opens: true, closes: true });
 
       const scrolled = await pageMeasure.captureScrolled(
         browser,
@@ -215,6 +221,49 @@ const FIXTURE_HTML = [
       // Menu mode at 1024: no desktop nav row rendered.
       expect(fit1024.rows).toBe(0);
       expect(fit1024.overflow_px).toBe(0);
+
+      // phone-chrome-fit: the phone header measure reports clipped brand
+      // text, page overflow and toggle visibility on the visible chrome.
+      const phone360 = await pageMeasure.measurePhoneHeader(
+        browser,
+        url,
+        360,
+        800,
+        null,
+      );
+      expect(phone360.brand_clipped).toBe(false);
+      expect(typeof phone360.brand_text).toBe("string");
+      expect(phone360.brand_text.length).toBeGreaterThan(0);
+      expect(phone360.clip_ancestors).toEqual([]);
+      expect(phone360.overflow_x_px).toBe(0);
+      expect(phone360.toggle_visible).toBe(true);
+      const phone390 = await pageMeasure.measurePhoneHeader(
+        browser,
+        url,
+        390,
+        800,
+        null,
+      );
+      expect(phone390.brand_clipped).toBe(false);
+      expect(phone390.toggle_visible).toBe(true);
+      // The same fixture brand clipped by an ancestor must surface as
+      // brand_clipped with the ancestor named.
+      writeFileSync(
+        join(root, "clipped.html"),
+        FIXTURE_HTML.replace(
+          '<a href="/">Brand</a>',
+          '<a href="/" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 60px;">A much longer brand name</a>',
+        ),
+      );
+      const clipped = await pageMeasure.measurePhoneHeader(
+        browser,
+        server.origin + "/clipped.html",
+        360,
+        800,
+        null,
+      );
+      expect(clipped.brand_clipped).toBe(true);
+      expect(clipped.clip_ancestors.length).toBeGreaterThan(0);
 
       // Over-wide nav: twelve 22-char labels cannot fit the container row.
       // Links keep one row (nowrap) but the container-bound overflow is honest.
