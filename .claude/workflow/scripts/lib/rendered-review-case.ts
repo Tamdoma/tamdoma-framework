@@ -186,9 +186,13 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
   }
 
   const sitesDir = path.join(absDir, 'sites');
+  if (!fs.existsSync(sitesDir) || !fs.statSync(sitesDir).isDirectory()) {
+    throw new RenderedReviewCaseError('sites', `missing directory under ${absDir}`);
+  }
   for (const siteId of siteIds) {
-    if (!fs.statSync(siteCaseDir(absDir, siteId)).isDirectory()) {
-      throw new RenderedReviewCaseError('sites', `sites/${siteId}/ missing`);
+    const siteDir = siteCaseDir(absDir, siteId);
+    if (!fs.existsSync(siteDir) || !fs.statSync(siteDir).isDirectory()) {
+      throw new RenderedReviewCaseError(`sites/${siteId}`, `missing directory under ${absDir}`);
     }
   }
   for (const entry of fs.readdirSync(sitesDir, { withFileTypes: true })) {
@@ -197,7 +201,11 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
     }
   }
 
-  const manifest = loadYaml(fs.readFileSync(path.join(absDir, 'review-manifest.yaml'), 'utf8'));
+  const manifestPath = path.join(absDir, 'review-manifest.yaml');
+  if (!fs.existsSync(manifestPath)) {
+    throw new RenderedReviewCaseError('review-manifest.yaml', `missing under ${absDir}`);
+  }
+  const manifest = loadYaml(fs.readFileSync(manifestPath, 'utf8'));
   const units = requireRecord(manifest, 'review-manifest.yaml').units;
   if (!Array.isArray(units) || units.length !== 1) {
     throw new RenderedReviewCaseError('review-manifest.yaml.units', 'expected exactly one unit');
