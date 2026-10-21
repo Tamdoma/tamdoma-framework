@@ -9510,2629 +9510,6 @@ var init_hash_canonical = __esm(() => {
   init_js_yaml();
 });
 
-// .claude/skills/_shared/libraries/chrome-copy.ts
-function sectionRoots(pages, siteType) {
-  const sections = pages.filter((page) => isSectionPage(page, siteType)).map((page) => ({ route: page.url_path, kind: page.page_kind }));
-  const about = pages.filter(isAboutPage).map((page) => ({ route: page.url_path, kind: page.page_kind }));
-  return [...sections, ...about];
-}
-function parseChromeJson(value, siteId, rootRoutes) {
-  if (!isRecord(value)) {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "root", "expected object");
-  }
-  if (value._schema_version !== "1.0.0") {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "_schema_version", `expected 1.0.0, got ${JSON.stringify(value._schema_version)}`);
-  }
-  const site_id = requireNonBlankString(value, "site_id", siteId, CHROME_ROOT);
-  const navLabels = value.nav_labels;
-  if (!isRecord(navLabels)) {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_labels", navLabels === undefined ? "missing" : `expected object, got ${Array.isArray(navLabels) ? "array" : typeof navLabels}`);
-  }
-  if (rootRoutes !== undefined) {
-    const roots = new Set(rootRoutes);
-    for (const route of rootRoutes) {
-      if (!(route in navLabels)) {
-        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "missing label for section root");
-      }
-    }
-    for (const route of Object.keys(navLabels)) {
-      if (!roots.has(route)) {
-        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "label for non-root route");
-      }
-    }
-  }
-  const nav_labels = Object.fromEntries(Object.entries(navLabels).map(([route, label]) => [
-    route,
-    requireLabel(requireNonBlankString(navLabels, route, siteId, route), `nav_labels:${route}`, siteId, route)
-  ]));
-  const menu_label = requireLabel(requireNonBlankString(value, "menu_label", siteId, CHROME_ROOT), "menu_label", siteId, CHROME_ROOT);
-  const notFound = value.not_found;
-  if (!isRecord(notFound)) {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "not_found", notFound === undefined ? "missing" : `expected object, got ${Array.isArray(notFound) ? "array" : typeof notFound}`);
-  }
-  const not_found = {
-    heading: requireNonBlankString(notFound, "heading", siteId, CHROME_ROOT),
-    body: requireNonBlankString(notFound, "body", siteId, CHROME_ROOT),
-    return_link: requireNonBlankString(notFound, "return_link", siteId, CHROME_ROOT)
-  };
-  const footer_line = requireNonBlankString(value, "footer_line", siteId, CHROME_ROOT);
-  const chrome = { _schema_version: "1.0.0", site_id, nav_labels, menu_label, not_found, footer_line };
-  const strapline = value.strapline;
-  if (strapline !== undefined) {
-    if (typeof strapline !== "string" || strapline.trim().length === 0) {
-      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "strapline", typeof strapline === "string" ? "blank" : `expected string, got ${typeof strapline}`);
-    }
-    chrome.strapline = strapline;
-  }
-  return chrome;
-}
-var ChromeCopyHalt, MAX_LABEL_LENGTH = 22, SECTION_KINDS, isSectionPage = (page, siteType) => SECTION_KINDS[siteType].includes(page.page_kind) && page.parent_url_path === "/" && !page.noindex, isAboutPage = (page) => page.page_kind === "about" && page.parent_url_path === "/" && !page.noindex, isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value), CHROME_ROOT = "-", requireNonBlankString = (value, field, siteId, route) => {
-  const entry = value[field];
-  if (typeof entry !== "string") {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
-  }
-  if (entry.trim().length === 0) {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, "blank");
-  }
-  return entry;
-}, requireLabel = (value, field, siteId, route) => {
-  if (value.trim().length > MAX_LABEL_LENGTH) {
-    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, `label over ${MAX_LABEL_LENGTH} chars: ${value.trim().length}`);
-  }
-  return value;
-};
-var init_chrome_copy = __esm(() => {
-  ChromeCopyHalt = class ChromeCopyHalt extends Error {
-    code;
-    siteId;
-    route;
-    field;
-    constructor(code, siteId, route, field, message) {
-      super(`${code}: ${siteId} ${route} ${field}: ${message}`);
-      this.name = "ChromeCopyHalt";
-      this.code = code;
-      this.siteId = siteId;
-      this.route = route;
-      this.field = field;
-    }
-  };
-  SECTION_KINDS = {
-    partner_business: ["service"],
-    review_or_comparison: ["topn_list"],
-    info_or_blog: ["topic_hub"],
-    local_qa: ["topic_cluster", "geo_cluster"]
-  };
-});
-
-// .claude/shared/logo-templates/_lib/svg-string-builder.mjs
-function escapeText(value) {
-  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
-function attrsToString(attrs) {
-  return Object.entries(attrs).filter(([, value]) => value !== false && value !== null && value !== undefined).map(([key, value]) => `${key}="${escapeText(value)}"`).join(" ");
-}
-function tag(name, attrs, children) {
-  const attrString = attrsToString(attrs);
-  const open = attrString.length > 0 ? `<${name} ${attrString}>` : `<${name}>`;
-  return `${open}${children.join("")}</${name}>`;
-}
-function selfClosingTag(name, attrs) {
-  const attrString = attrsToString(attrs);
-  return attrString.length > 0 ? `<${name} ${attrString}/>` : `<${name}/>`;
-}
-function svgDocument(attrs, children) {
-  return tag("svg", { xmlns: "http://www.w3.org/2000/svg", ...attrs }, children);
-}
-
-// .claude/shared/background-patterns/_lib/pattern-svg.mjs
-function patternSvg(children) {
-  return svgDocument({ viewBox: "0 0 1600 900", role: "img" }, children);
-}
-function rect(attrs) {
-  return selfClosingTag("rect", attrs);
-}
-var init_pattern_svg = () => {};
-
-// .claude/shared/background-patterns/diagonal-lines.mjs
-var exports_diagonal_lines = {};
-__export(exports_diagonal_lines, {
-  familyId: () => familyId,
-  renderPattern: () => renderPattern,
-  supports: () => supports
-});
-function renderPattern(tokens) {
-  const lines = Array.from({ length: 9 }, (_, index) => rect({ x: -200 + index * 220, y: 0, width: 24, height: 1200, fill: tokens.colors.secondary, opacity: 0.18, transform: "rotate(28 800 450)" }));
-  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...lines]);
-}
-var familyId = "diagonal-lines", supports;
-var init_diagonal_lines = __esm(() => {
-  init_pattern_svg();
-  supports = ["pattern_density", "accent_angle", "opacity_tier"];
-});
-
-// .claude/shared/background-patterns/dot-grid.mjs
-var exports_dot_grid = {};
-__export(exports_dot_grid, {
-  familyId: () => familyId2,
-  renderPattern: () => renderPattern2,
-  supports: () => supports2
-});
-function renderPattern2(tokens) {
-  const dots = Array.from({ length: 10 }, (_, index) => rect({ x: 120 + index * 140, y: 160 + index % 3 * 140, width: 14, height: 14, rx: 7, fill: tokens.colors.accent, opacity: 0.28 }));
-  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...dots]);
-}
-var familyId2 = "dot-grid", supports2;
-var init_dot_grid = __esm(() => {
-  init_pattern_svg();
-  supports2 = ["pattern_density", "opacity_tier", "accent_color_role"];
-});
-
-// .claude/shared/logo-templates/_lib/geometric-primitives.mjs
-function roundedRect(x, y, width, height, radius, attrs) {
-  return selfClosingTag("rect", { x, y, width, height, rx: radius, ry: radius, ...attrs });
-}
-function circle(cx, cy, r, attrs) {
-  return selfClosingTag("circle", { cx, cy, r, ...attrs });
-}
-function polygon(points, attrs) {
-  const pointString = points.map(([x, y]) => `${x},${y}`).join(" ");
-  return selfClosingTag("polygon", { points: pointString, ...attrs });
-}
-function pathBuilder(commands, attrs) {
-  const d = commands.map((command) => command.join(" ")).join(" ");
-  return selfClosingTag("path", { d, ...attrs });
-}
-var init_geometric_primitives = () => {};
-
-// .claude/shared/background-patterns/radial-fade.mjs
-var exports_radial_fade = {};
-__export(exports_radial_fade, {
-  familyId: () => familyId3,
-  renderPattern: () => renderPattern3,
-  supports: () => supports3
-});
-function renderPattern3(tokens) {
-  return patternSvg([
-    rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }),
-    circle(1240, 240, 340, { fill: tokens.colors.accent, opacity: 0.22 }),
-    circle(280, 720, 260, { fill: tokens.colors.secondary, opacity: 0.14 })
-  ]);
-}
-var familyId3 = "radial-fade", supports3;
-var init_radial_fade = __esm(() => {
-  init_geometric_primitives();
-  init_pattern_svg();
-  supports3 = ["opacity_tier", "accent_color_role", "accent_angle"];
-});
-
-// .claude/shared/background-patterns/solid-with-accent-band.mjs
-var exports_solid_with_accent_band = {};
-__export(exports_solid_with_accent_band, {
-  familyId: () => familyId4,
-  renderPattern: () => renderPattern4,
-  supports: () => supports4
-});
-function renderPattern4(tokens) {
-  return patternSvg([
-    rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }),
-    rect({ x: 0, y: 640, width: 1600, height: 120, fill: tokens.colors.primary, opacity: 0.22 }),
-    rect({ x: 0, y: 760, width: 1600, height: 40, fill: tokens.colors.accent, opacity: 0.45 })
-  ]);
-}
-var familyId4 = "solid-with-accent-band", supports4;
-var init_solid_with_accent_band = __esm(() => {
-  init_pattern_svg();
-  supports4 = ["accent_angle", "opacity_tier", "accent_color_role"];
-});
-
-// .claude/shared/background-patterns/subtle-noise.mjs
-var exports_subtle_noise = {};
-__export(exports_subtle_noise, {
-  familyId: () => familyId5,
-  renderPattern: () => renderPattern5,
-  supports: () => supports5
-});
-function renderPattern5(tokens) {
-  const specks = Array.from({ length: 24 }, (_, index) => rect({ x: index * 67 % 1500, y: index * 113 % 820, width: 3 + index % 4, height: 3 + index % 4, fill: tokens.colors.primary, opacity: 0.08 }));
-  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...specks]);
-}
-var familyId5 = "subtle-noise", supports5;
-var init_subtle_noise = __esm(() => {
-  init_pattern_svg();
-  supports5 = ["pattern_density", "opacity_tier", "accent_color_role"];
-});
-
-// .claude/shared/background-patterns/topographic.mjs
-var exports_topographic = {};
-__export(exports_topographic, {
-  familyId: () => familyId6,
-  renderPattern: () => renderPattern6,
-  supports: () => supports6
-});
-function renderPattern6(tokens) {
-  const paths = Array.from({ length: 6 }, (_, index) => pathBuilder([["M", 120, 180 + index * 90], ["C", 420, 80 + index * 70, 760, 300 + index * 40, 1080, 160 + index * 86], ["S", 1400, 240 + index * 50, 1510, 180 + index * 90]], { fill: "none", stroke: tokens.colors.secondary, "stroke-width": 3, opacity: 0.2 }));
-  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...paths]);
-}
-var familyId6 = "topographic", supports6;
-var init_topographic = __esm(() => {
-  init_geometric_primitives();
-  init_pattern_svg();
-  supports6 = ["pattern_density", "accent_angle", "opacity_tier"];
-});
-
-// .claude/shared/background-patterns/index.mjs
-var backgroundPatterns;
-var init_background_patterns = __esm(() => {
-  init_diagonal_lines();
-  init_dot_grid();
-  init_radial_fade();
-  init_solid_with_accent_band();
-  init_subtle_noise();
-  init_topographic();
-  backgroundPatterns = {
-    "diagonal-lines": exports_diagonal_lines,
-    "dot-grid": exports_dot_grid,
-    "radial-fade": exports_radial_fade,
-    "solid-with-accent-band": exports_solid_with_accent_band,
-    "subtle-noise": exports_subtle_noise,
-    topographic: exports_topographic
-  };
-});
-
-// .claude/skills/design-bootstrap-image-slots/libraries/hash.mjs
-import { createHash as createHash2 } from "crypto";
-function sha256Hex(value) {
-  return createHash2("sha256").update(value).digest("hex");
-}
-function hashInt(value) {
-  return Number.parseInt(sha256Hex(value).slice(0, 12), 16);
-}
-function pick(values, seed) {
-  return values[hashInt(seed) % values.length];
-}
-function weightedPick(weights, seed) {
-  const entries = Object.entries(weights);
-  const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
-  const target = hashInt(seed) % total;
-  let cursor = 0;
-  for (const [key, weight] of entries) {
-    cursor += weight;
-    if (target < cursor) {
-      return key;
-    }
-  }
-  return entries[entries.length - 1][0];
-}
-var init_hash = () => {};
-
-// .claude/skills/design-bootstrap-image-slots/libraries/build-image-model.mjs
-import { readFile } from "fs/promises";
-async function readJson(path) {
-  return JSON.parse(await readFile(path, "utf8"));
-}
-function buildImageModel(inputs) {
-  const siteId = inputs.pageSchema.site_id;
-  const personaId = inputs.persona.persona_id;
-  const designSystemSlug = inputs.designTokens.name;
-  const seed = sha256Hex(`${personaId}|${siteId}|${designSystemSlug}|image-bootstrap:v2`);
-  const geographySlug = slugify(inputs.geography);
-  const persona = {
-    id: personaId,
-    brand_name: inputs.persona.business_name,
-    brand_archetype: inputs.persona.brand_archetype
-  };
-  const context = { inputs, seed, persona, geographySlug };
-  const pages = inputs.slotPlan.pages.map((planPage) => buildPage(planPage, context));
-  return {
-    _schema_version: "1.0.0",
-    site_id: siteId,
-    persona_id: personaId,
-    design_system_slug: designSystemSlug,
-    tokens: { colors: inputs.designTokens.colors },
-    persona,
-    seed,
-    _library_version: inputs.libraryVersions,
-    aspect_tolerance_pct: 2,
-    dimensions_tolerance_pct: 5,
-    pages
-  };
-}
-function buildPage(planPage, context) {
-  const pageIdentity = { slug: planPage.slug, kind: planPage.kind };
-  return {
-    slug: planPage.slug,
-    kind: planPage.kind,
-    slots: planPage.slots.map((planSlot) => buildSlot(pageIdentity, planSlot, context))
-  };
-}
-function buildSlot(page, planSlot, context) {
-  const slotSeed = `${context.seed}|${page.slug}|${planSlot.slot_id}`;
-  const slot = {
-    slot_id: planSlot.slot_id,
-    aspect_ratio: planSlot.aspect_ratio,
-    dimensions_target: planSlot.dimensions_target,
-    dimensions_min: planSlot.dimensions_min,
-    descriptive_prompt: descriptivePrompt(page.kind, slotSeed, context),
-    reference_path: planSlot.reference_path,
-    drop_path: planSlot.drop_path,
-    format_preferred: planSlot.format_preferred,
-    format_fallback: planSlot.format_fallback,
-    exif_required: planSlot.exif_required
-  };
-  return planSlot.text_safe_area ? { ...slot, text_safe_area: planSlot.text_safe_area } : slot;
-}
-function descriptivePrompt(pageKind, seed, context) {
-  const components = context.inputs.promptComponents;
-  const subjects = components.page_kind_subjects[pageKind];
-  if (!subjects) {
-    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${pageKind}]`);
-  }
-  const archetypeDescriptors = components.archetype_descriptors[context.persona.brand_archetype] ?? components.archetype_descriptors.default;
-  const geoDescriptors = components.geo_descriptors[context.geographySlug] ?? components.geo_descriptors.default;
-  const designDescriptors = components.design_system_descriptors[context.inputs.designTokens.name] ?? components.design_system_descriptors.default;
-  return [
-    pick(archetypeDescriptors, `${seed}|archetype`),
-    pick(subjects, `${seed}|subject`),
-    `${pick(geoDescriptors, `${seed}|geo`)} in ${context.inputs.geography}`,
-    pick(components.lighting_descriptors, `${seed}|lighting`),
-    pick(designDescriptors, `${seed}|style`)
-  ].join(" ");
-}
-function slugify(value) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-var init_build_image_model = __esm(() => {
-  init_hash();
-});
-
-// node_modules/ajv-formats/dist/formats.js
-var require_formats = __commonJS(function(exports) {
-  Object.defineProperty(exports, "__esModule", { value: true });
-  exports.formatNames = exports.fastFormats = exports.fullFormats = undefined;
-  function fmtDef(validate, compare) {
-    return { validate, compare };
-  }
-  exports.fullFormats = {
-    date: fmtDef(date, compareDate),
-    time: fmtDef(getTime(true), compareTime),
-    "date-time": fmtDef(getDateTime(true), compareDateTime),
-    "iso-time": fmtDef(getTime(), compareIsoTime),
-    "iso-date-time": fmtDef(getDateTime(), compareIsoDateTime),
-    duration: /^P(?!$)((\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?|(\d+W)?)$/,
-    uri,
-    "uri-reference": /^(?:[a-z][a-z0-9+\-.]*:)?(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'"()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*)?(?:\?(?:[a-z0-9\-._~!$&'"()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'"()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i,
-    "uri-template": /^(?:(?:[^\x00-\x20"'<>%\\^`{|}]|%[0-9a-f]{2})|\{[+#./;?&=,!@|]?(?:[a-z0-9_]|%[0-9a-f]{2})+(?::[1-9][0-9]{0,3}|\*)?(?:,(?:[a-z0-9_]|%[0-9a-f]{2})+(?::[1-9][0-9]{0,3}|\*)?)*\})*$/i,
-    url: /^(?:https?|ftp):\/\/(?:\S+(?::\S*)?@)?(?:(?!(?:10|127)(?:\.\d{1,3}){3})(?!(?:169\.254|192\.168)(?:\.\d{1,3}){2})(?!172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2})(?:[1-9]\d?|1\d\d|2[01]\d|22[0-3])(?:\.(?:1?\d{1,2}|2[0-4]\d|25[0-5])){2}(?:\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4]))|(?:(?:[a-z0-9\u{00a1}-\u{ffff}]+-)*[a-z0-9\u{00a1}-\u{ffff}]+)(?:\.(?:[a-z0-9\u{00a1}-\u{ffff}]+-)*[a-z0-9\u{00a1}-\u{ffff}]+)*(?:\.(?:[a-z\u{00a1}-\u{ffff}]{2,})))(?::\d{2,5})?(?:\/[^\s]*)?$/iu,
-    email: /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i,
-    hostname: /^(?=.{1,253}\.?$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[-0-9a-z]{0,61}[0-9a-z])?)*\.?$/i,
-    ipv4: /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/,
-    ipv6: /^((([0-9a-f]{1,4}:){7}([0-9a-f]{1,4}|:))|(([0-9a-f]{1,4}:){6}(:[0-9a-f]{1,4}|((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){5}(((:[0-9a-f]{1,4}){1,2})|:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){4}(((:[0-9a-f]{1,4}){1,3})|((:[0-9a-f]{1,4})?:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){3}(((:[0-9a-f]{1,4}){1,4})|((:[0-9a-f]{1,4}){0,2}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){2}(((:[0-9a-f]{1,4}){1,5})|((:[0-9a-f]{1,4}){0,3}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){1}(((:[0-9a-f]{1,4}){1,6})|((:[0-9a-f]{1,4}){0,4}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(:(((:[0-9a-f]{1,4}){1,7})|((:[0-9a-f]{1,4}){0,5}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:)))$/i,
-    regex,
-    uuid: /^(?:urn:uuid:)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i,
-    "json-pointer": /^(?:\/(?:[^~/]|~0|~1)*)*$/,
-    "json-pointer-uri-fragment": /^#(?:\/(?:[a-z0-9_\-.!$&'()*+,;:=@]|%[0-9a-f]{2}|~0|~1)*)*$/i,
-    "relative-json-pointer": /^(?:0|[1-9][0-9]*)(?:#|(?:\/(?:[^~/]|~0|~1)*)*)$/,
-    byte,
-    int32: { type: "number", validate: validateInt32 },
-    int64: { type: "number", validate: validateInt64 },
-    float: { type: "number", validate: validateNumber },
-    double: { type: "number", validate: validateNumber },
-    password: true,
-    binary: true
-  };
-  exports.fastFormats = {
-    ...exports.fullFormats,
-    date: fmtDef(/^\d\d\d\d-[0-1]\d-[0-3]\d$/, compareDate),
-    time: fmtDef(/^(?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)$/i, compareTime),
-    "date-time": fmtDef(/^\d\d\d\d-[0-1]\d-[0-3]\dt(?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)$/i, compareDateTime),
-    "iso-time": fmtDef(/^(?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)?$/i, compareIsoTime),
-    "iso-date-time": fmtDef(/^\d\d\d\d-[0-1]\d-[0-3]\d[t\s](?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)?$/i, compareIsoDateTime),
-    uri: /^(?:[a-z][a-z0-9+\-.]*:)(?:\/?\/)?[^\s]*$/i,
-    "uri-reference": /^(?:(?:[a-z][a-z0-9+\-.]*:)?\/?\/)?(?:[^\\\s#][^\s#]*)?(?:#[^\\\s]*)?$/i,
-    email: /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i
-  };
-  exports.formatNames = Object.keys(exports.fullFormats);
-  function isLeapYear(year) {
-    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  }
-  var DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
-  var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  function date(str) {
-    const matches = DATE.exec(str);
-    if (!matches)
-      return false;
-    const year = +matches[1];
-    const month = +matches[2];
-    const day = +matches[3];
-    return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
-  }
-  function compareDate(d1, d2) {
-    if (!(d1 && d2))
-      return;
-    if (d1 > d2)
-      return 1;
-    if (d1 < d2)
-      return -1;
-    return 0;
-  }
-  var TIME = /^(\d\d):(\d\d):(\d\d(?:\.\d+)?)(z|([+-])(\d\d)(?::?(\d\d))?)?$/i;
-  function getTime(strictTimeZone) {
-    return function time(str) {
-      const matches = TIME.exec(str);
-      if (!matches)
-        return false;
-      const hr = +matches[1];
-      const min = +matches[2];
-      const sec = +matches[3];
-      const tz = matches[4];
-      const tzSign = matches[5] === "-" ? -1 : 1;
-      const tzH = +(matches[6] || 0);
-      const tzM = +(matches[7] || 0);
-      if (tzH > 23 || tzM > 59 || strictTimeZone && !tz)
-        return false;
-      if (hr <= 23 && min <= 59 && sec < 60)
-        return true;
-      const utcMin = min - tzM * tzSign;
-      const utcHr = hr - tzH * tzSign - (utcMin < 0 ? 1 : 0);
-      return (utcHr === 23 || utcHr === -1) && (utcMin === 59 || utcMin === -1) && sec < 61;
-    };
-  }
-  function compareTime(s1, s2) {
-    if (!(s1 && s2))
-      return;
-    const t1 = new Date("2020-01-01T" + s1).valueOf();
-    const t2 = new Date("2020-01-01T" + s2).valueOf();
-    if (!(t1 && t2))
-      return;
-    return t1 - t2;
-  }
-  function compareIsoTime(t1, t2) {
-    if (!(t1 && t2))
-      return;
-    const a1 = TIME.exec(t1);
-    const a2 = TIME.exec(t2);
-    if (!(a1 && a2))
-      return;
-    t1 = a1[1] + a1[2] + a1[3];
-    t2 = a2[1] + a2[2] + a2[3];
-    if (t1 > t2)
-      return 1;
-    if (t1 < t2)
-      return -1;
-    return 0;
-  }
-  var DATE_TIME_SEPARATOR = /t|\s/i;
-  function getDateTime(strictTimeZone) {
-    const time = getTime(strictTimeZone);
-    return function date_time(str) {
-      const dateTime = str.split(DATE_TIME_SEPARATOR);
-      return dateTime.length === 2 && date(dateTime[0]) && time(dateTime[1]);
-    };
-  }
-  function compareDateTime(dt1, dt2) {
-    if (!(dt1 && dt2))
-      return;
-    const d1 = new Date(dt1).valueOf();
-    const d2 = new Date(dt2).valueOf();
-    if (!(d1 && d2))
-      return;
-    return d1 - d2;
-  }
-  function compareIsoDateTime(dt1, dt2) {
-    if (!(dt1 && dt2))
-      return;
-    const [d1, t1] = dt1.split(DATE_TIME_SEPARATOR);
-    const [d2, t2] = dt2.split(DATE_TIME_SEPARATOR);
-    const res = compareDate(d1, d2);
-    if (res === undefined)
-      return;
-    return res || compareTime(t1, t2);
-  }
-  var NOT_URI_FRAGMENT = /\/|:/;
-  var URI = /^(?:[a-z][a-z0-9+\-.]*:)(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i;
-  function uri(str) {
-    return NOT_URI_FRAGMENT.test(str) && URI.test(str);
-  }
-  var BYTE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/gm;
-  function byte(str) {
-    BYTE.lastIndex = 0;
-    return BYTE.test(str);
-  }
-  var MIN_INT32 = -(2 ** 31);
-  var MAX_INT32 = 2 ** 31 - 1;
-  function validateInt32(value) {
-    return Number.isInteger(value) && value <= MAX_INT32 && value >= MIN_INT32;
-  }
-  function validateInt64(value) {
-    return Number.isInteger(value);
-  }
-  function validateNumber() {
-    return true;
-  }
-  var Z_ANCHOR = /[^\\]\\Z/;
-  function regex(str) {
-    if (Z_ANCHOR.test(str))
-      return false;
-    try {
-      new RegExp(str);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-});
-
-// node_modules/ajv/dist/vocabularies/draft7.js
-var require_draft7 = __commonJS(function(exports) {
-  Object.defineProperty(exports, "__esModule", { value: true });
-  var core_1 = require_core2();
-  var validation_1 = require_validation();
-  var applicator_1 = require_applicator();
-  var format_1 = require_format2();
-  var metadata_1 = require_metadata();
-  var draft7Vocabularies = [
-    core_1.default,
-    validation_1.default,
-    (0, applicator_1.default)(),
-    format_1.default,
-    metadata_1.metadataVocabulary,
-    metadata_1.contentVocabulary
-  ];
-  exports.default = draft7Vocabularies;
-});
-
-// node_modules/ajv/dist/refs/json-schema-draft-07.json
-var require_json_schema_draft_07 = __commonJS(function(exports, module) {
-  module.exports = {
-    $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "http://json-schema.org/draft-07/schema#",
-    title: "Core schema meta-schema",
-    definitions: {
-      schemaArray: {
-        type: "array",
-        minItems: 1,
-        items: { $ref: "#" }
-      },
-      nonNegativeInteger: {
-        type: "integer",
-        minimum: 0
-      },
-      nonNegativeIntegerDefault0: {
-        allOf: [{ $ref: "#/definitions/nonNegativeInteger" }, { default: 0 }]
-      },
-      simpleTypes: {
-        enum: ["array", "boolean", "integer", "null", "number", "object", "string"]
-      },
-      stringArray: {
-        type: "array",
-        items: { type: "string" },
-        uniqueItems: true,
-        default: []
-      }
-    },
-    type: ["object", "boolean"],
-    properties: {
-      $id: {
-        type: "string",
-        format: "uri-reference"
-      },
-      $schema: {
-        type: "string",
-        format: "uri"
-      },
-      $ref: {
-        type: "string",
-        format: "uri-reference"
-      },
-      $comment: {
-        type: "string"
-      },
-      title: {
-        type: "string"
-      },
-      description: {
-        type: "string"
-      },
-      default: true,
-      readOnly: {
-        type: "boolean",
-        default: false
-      },
-      examples: {
-        type: "array",
-        items: true
-      },
-      multipleOf: {
-        type: "number",
-        exclusiveMinimum: 0
-      },
-      maximum: {
-        type: "number"
-      },
-      exclusiveMaximum: {
-        type: "number"
-      },
-      minimum: {
-        type: "number"
-      },
-      exclusiveMinimum: {
-        type: "number"
-      },
-      maxLength: { $ref: "#/definitions/nonNegativeInteger" },
-      minLength: { $ref: "#/definitions/nonNegativeIntegerDefault0" },
-      pattern: {
-        type: "string",
-        format: "regex"
-      },
-      additionalItems: { $ref: "#" },
-      items: {
-        anyOf: [{ $ref: "#" }, { $ref: "#/definitions/schemaArray" }],
-        default: true
-      },
-      maxItems: { $ref: "#/definitions/nonNegativeInteger" },
-      minItems: { $ref: "#/definitions/nonNegativeIntegerDefault0" },
-      uniqueItems: {
-        type: "boolean",
-        default: false
-      },
-      contains: { $ref: "#" },
-      maxProperties: { $ref: "#/definitions/nonNegativeInteger" },
-      minProperties: { $ref: "#/definitions/nonNegativeIntegerDefault0" },
-      required: { $ref: "#/definitions/stringArray" },
-      additionalProperties: { $ref: "#" },
-      definitions: {
-        type: "object",
-        additionalProperties: { $ref: "#" },
-        default: {}
-      },
-      properties: {
-        type: "object",
-        additionalProperties: { $ref: "#" },
-        default: {}
-      },
-      patternProperties: {
-        type: "object",
-        additionalProperties: { $ref: "#" },
-        propertyNames: { format: "regex" },
-        default: {}
-      },
-      dependencies: {
-        type: "object",
-        additionalProperties: {
-          anyOf: [{ $ref: "#" }, { $ref: "#/definitions/stringArray" }]
-        }
-      },
-      propertyNames: { $ref: "#" },
-      const: true,
-      enum: {
-        type: "array",
-        items: true,
-        minItems: 1,
-        uniqueItems: true
-      },
-      type: {
-        anyOf: [
-          { $ref: "#/definitions/simpleTypes" },
-          {
-            type: "array",
-            items: { $ref: "#/definitions/simpleTypes" },
-            minItems: 1,
-            uniqueItems: true
-          }
-        ]
-      },
-      format: { type: "string" },
-      contentMediaType: { type: "string" },
-      contentEncoding: { type: "string" },
-      if: { $ref: "#" },
-      then: { $ref: "#" },
-      else: { $ref: "#" },
-      allOf: { $ref: "#/definitions/schemaArray" },
-      anyOf: { $ref: "#/definitions/schemaArray" },
-      oneOf: { $ref: "#/definitions/schemaArray" },
-      not: { $ref: "#" }
-    },
-    default: true
-  };
-});
-
-// node_modules/ajv/dist/ajv.js
-var require_ajv = __commonJS(function(exports, module) {
-  Object.defineProperty(exports, "__esModule", { value: true });
-  exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = undefined;
-  var core_1 = require_core();
-  var draft7_1 = require_draft7();
-  var discriminator_1 = require_discriminator();
-  var draft7MetaSchema = require_json_schema_draft_07();
-  var META_SUPPORT_DATA = ["/properties"];
-  var META_SCHEMA_ID = "http://json-schema.org/draft-07/schema";
-
-  class Ajv extends core_1.default {
-    _addVocabularies() {
-      super._addVocabularies();
-      draft7_1.default.forEach((v) => this.addVocabulary(v));
-      if (this.opts.discriminator)
-        this.addKeyword(discriminator_1.default);
-    }
-    _addDefaultMetaSchema() {
-      super._addDefaultMetaSchema();
-      if (!this.opts.meta)
-        return;
-      const metaSchema = this.opts.$data ? this.$dataMetaSchema(draft7MetaSchema, META_SUPPORT_DATA) : draft7MetaSchema;
-      this.addMetaSchema(metaSchema, META_SCHEMA_ID, false);
-      this.refs["http://json-schema.org/schema"] = META_SCHEMA_ID;
-    }
-    defaultMeta() {
-      return this.opts.defaultMeta = super.defaultMeta() || (this.getSchema(META_SCHEMA_ID) ? META_SCHEMA_ID : undefined);
-    }
-  }
-  exports.Ajv = Ajv;
-  module.exports = exports = Ajv;
-  module.exports.Ajv = Ajv;
-  Object.defineProperty(exports, "__esModule", { value: true });
-  exports.default = Ajv;
-  var validate_1 = require_validate();
-  Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
-    return validate_1.KeywordCxt;
-  } });
-  var codegen_1 = require_codegen();
-  Object.defineProperty(exports, "_", { enumerable: true, get: function() {
-    return codegen_1._;
-  } });
-  Object.defineProperty(exports, "str", { enumerable: true, get: function() {
-    return codegen_1.str;
-  } });
-  Object.defineProperty(exports, "stringify", { enumerable: true, get: function() {
-    return codegen_1.stringify;
-  } });
-  Object.defineProperty(exports, "nil", { enumerable: true, get: function() {
-    return codegen_1.nil;
-  } });
-  Object.defineProperty(exports, "Name", { enumerable: true, get: function() {
-    return codegen_1.Name;
-  } });
-  Object.defineProperty(exports, "CodeGen", { enumerable: true, get: function() {
-    return codegen_1.CodeGen;
-  } });
-  var validation_error_1 = require_validation_error();
-  Object.defineProperty(exports, "ValidationError", { enumerable: true, get: function() {
-    return validation_error_1.default;
-  } });
-  var ref_error_1 = require_ref_error();
-  Object.defineProperty(exports, "MissingRefError", { enumerable: true, get: function() {
-    return ref_error_1.default;
-  } });
-});
-
-// node_modules/ajv-formats/dist/limit.js
-var require_limit = __commonJS(function(exports) {
-  Object.defineProperty(exports, "__esModule", { value: true });
-  exports.formatLimitDefinition = undefined;
-  var ajv_1 = require_ajv();
-  var codegen_1 = require_codegen();
-  var ops = codegen_1.operators;
-  var KWDs = {
-    formatMaximum: { okStr: "<=", ok: ops.LTE, fail: ops.GT },
-    formatMinimum: { okStr: ">=", ok: ops.GTE, fail: ops.LT },
-    formatExclusiveMaximum: { okStr: "<", ok: ops.LT, fail: ops.GTE },
-    formatExclusiveMinimum: { okStr: ">", ok: ops.GT, fail: ops.LTE }
-  };
-  var error = {
-    message: ({ keyword, schemaCode }) => (0, codegen_1.str)`should be ${KWDs[keyword].okStr} ${schemaCode}`,
-    params: ({ keyword, schemaCode }) => (0, codegen_1._)`{comparison: ${KWDs[keyword].okStr}, limit: ${schemaCode}}`
-  };
-  exports.formatLimitDefinition = {
-    keyword: Object.keys(KWDs),
-    type: "string",
-    schemaType: "string",
-    $data: true,
-    error,
-    code(cxt) {
-      const { gen, data, schemaCode, keyword, it } = cxt;
-      const { opts, self } = it;
-      if (!opts.validateFormats)
-        return;
-      const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
-      if (fCxt.$data)
-        validate$DataFormat();
-      else
-        validateFormat();
-      function validate$DataFormat() {
-        const fmts = gen.scopeValue("formats", {
-          ref: self.formats,
-          code: opts.code.formats
-        });
-        const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
-        cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt} != "object"`, (0, codegen_1._)`${fmt} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt}.compare != "function"`, compareCode(fmt)));
-      }
-      function validateFormat() {
-        const format = fCxt.schema;
-        const fmtDef = self.formats[format];
-        if (!fmtDef || fmtDef === true)
-          return;
-        if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
-          throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
-        }
-        const fmt = gen.scopeValue("formats", {
-          key: format,
-          ref: fmtDef,
-          code: opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(format)}` : undefined
-        });
-        cxt.fail$data(compareCode(fmt));
-      }
-      function compareCode(fmt) {
-        return (0, codegen_1._)`${fmt}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
-      }
-    },
-    dependencies: ["format"]
-  };
-  var formatLimitPlugin = (ajv) => {
-    ajv.addKeyword(exports.formatLimitDefinition);
-    return ajv;
-  };
-  exports.default = formatLimitPlugin;
-});
-
-// node_modules/ajv-formats/dist/index.js
-var require_dist = __commonJS(function(exports, module) {
-  Object.defineProperty(exports, "__esModule", { value: true });
-  var formats_1 = require_formats();
-  var limit_1 = require_limit();
-  var codegen_1 = require_codegen();
-  var fullName = new codegen_1.Name("fullFormats");
-  var fastName = new codegen_1.Name("fastFormats");
-  var formatsPlugin = (ajv, opts = { keywords: true }) => {
-    if (Array.isArray(opts)) {
-      addFormats(ajv, opts, formats_1.fullFormats, fullName);
-      return ajv;
-    }
-    const [formats, exportName] = opts.mode === "fast" ? [formats_1.fastFormats, fastName] : [formats_1.fullFormats, fullName];
-    const list = opts.formats || formats_1.formatNames;
-    addFormats(ajv, list, formats, exportName);
-    if (opts.keywords)
-      (0, limit_1.default)(ajv);
-    return ajv;
-  };
-  formatsPlugin.get = (name, mode = "full") => {
-    const formats = mode === "fast" ? formats_1.fastFormats : formats_1.fullFormats;
-    const f = formats[name];
-    if (!f)
-      throw new Error(`Unknown format "${name}"`);
-    return f;
-  };
-  function addFormats(ajv, list, fs, exportName) {
-    var _a;
-    var _b;
-    (_a = (_b = ajv.opts.code).formats) !== null && _a !== undefined || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list)
-      ajv.addFormat(f, fs[f]);
-  }
-  module.exports = exports = formatsPlugin;
-  Object.defineProperty(exports, "__esModule", { value: true });
-  exports.default = formatsPlugin;
-});
-
-// .claude/workspaces/seo/satellite-network/lib/satellite-tokens.mjs
-import { readFileSync } from "fs";
-function loadSatelliteTokens(yamlText, sourcePath) {
-  const tokens = parseTokens(yamlText, sourcePath);
-  validateTokens(tokens, sourcePath);
-  return projectTokens(tokens);
-}
-function parseTokens(yamlText, sourcePath) {
-  try {
-    return jsYaml.load(yamlText);
-  } catch (error) {
-    if (error instanceof jsYaml.YAMLException) {
-      throw schemaDrift(sourcePath, [`yaml: ${error.reason}`]);
-    }
-    throw error;
-  }
-}
-function validateTokens(tokens, sourcePath) {
-  if (validate(tokens))
-    return;
-  const findings = validate.errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
-  throw schemaDrift(sourcePath, findings);
-}
-function projectTokens(tokens) {
-  return {
-    name: tokens.meta.name,
-    colors: {
-      primary: tokens.primitive.colors.brand.primary["500"],
-      secondary: tokens.primitive.colors.brand.secondary["500"],
-      accent: tokens.primitive.colors.brand.accent["500"],
-      surface: tokens.semantic.colors.light.surface.base
-    }
-  };
-}
-function schemaDrift(sourcePath, findings) {
-  return new Error(`HALT: SATELLITE_TOKEN_SCHEMA_DRIFT: ${sourcePath}: [${findings.join(", ")}]`);
-}
-var import__2020, schemaPath = ".claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json", schema2, ajv, validate;
-var init_satellite_tokens = __esm(() => {
-  init_js_yaml();
-  import__2020 = __toESM(require__2020(), 1);
-  schema2 = JSON.parse(readFileSync(schemaPath, "utf8"));
-  ajv = new import__2020.default({ allErrors: true, strict: false });
-  validate = ajv.compile(schema2);
-});
-
-// .claude/skills/arch-plan-satellite-network/scripts/slot-planner.ts
-import * as fs from "fs";
-import * as path from "path";
-function refuse(code, details) {
-  throw new SlotPlannerError(code, details);
-}
-function loadProducerPageKinds() {
-  const schema = JSON.parse(fs.readFileSync(producerSchemaPath, "utf8"));
-  return schema.$defs.page.properties.page_kind.enum;
-}
-function loadSlotPlannerSources() {
-  return {
-    slotRules: JSON.parse(fs.readFileSync(path.join(imageSkillData, "page-kind-slot-rules.json"), "utf8")),
-    producerPageKinds: loadProducerPageKinds()
-  };
-}
-function planImageSlots(args) {
-  return planImageSlotsFromSources({ ...args, sources: loadSlotPlannerSources() });
-}
-function planImageSlotsFromSources(args) {
-  const producerPageKinds = args.sources.producerPageKinds ?? loadProducerPageKinds();
-  const pages = Object.entries(args.pageSchema.pages).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([slug, page]) => buildPage2(slug, page, args.sources.slotRules, producerPageKinds));
-  return {
-    _schema_version: "1.0.0",
-    site_id: args.pageSchema.site_id,
-    persona_id: args.persona.persona_id,
-    geography: args.geography,
-    pages
-  };
-}
-function buildPage2(slug, page, slotRules, producerPageKinds) {
-  const slotIds = slotRules.rules[page.page_kind];
-  if (slotIds === undefined) {
-    if (producerPageKinds.includes(page.page_kind)) {
-      refuse("IMAGE_BOOTSTRAP_TAXONOMY_DRIFT", { page_kind: page.page_kind });
-    }
-    return { slug, kind: page.page_kind, slots: [] };
-  }
-  return {
-    slug,
-    kind: page.page_kind,
-    slots: slotIds.map((slotId) => buildSlot2(slug, slotId))
-  };
-}
-function buildSlot2(slug, slotId) {
-  const spec = slotSpecs[slotId];
-  const slot = {
-    slot_id: slotId,
-    aspect_ratio: spec.aspect_ratio,
-    dimensions_target: spec.dimensions_target,
-    dimensions_min: spec.dimensions_min,
-    reference_path: spec.reference_path,
-    drop_path: `06-images/pages/${slug}/${slotId}.${spec.format_preferred}`,
-    format_preferred: spec.format_preferred,
-    format_fallback: spec.format_fallback,
-    exif_required: "stripped"
-  };
-  return spec.text_safe_area !== undefined ? { ...slot, text_safe_area: spec.text_safe_area } : slot;
-}
-var SlotPlannerError, slotSpecs, imageSkillData = ".claude/skills/design-bootstrap-image-slots/data", producerSchemaPath = ".claude/skills/arch-discover-page-schema/schema.schema.json";
-var init_slot_planner = __esm(() => {
-  SlotPlannerError = class SlotPlannerError extends Error {
-    code;
-    details;
-    constructor(code, details) {
-      super(JSON.stringify({ error_code: code, ...details }));
-      this.name = "SlotPlannerError";
-      this.code = code;
-      this.details = details;
-    }
-  };
-  slotSpecs = {
-    hero: {
-      aspect_ratio: "16:9",
-      dimensions_target: { width: 1600, height: 900 },
-      dimensions_min: { width: 1200, height: 675 },
-      format_preferred: "webp",
-      format_fallback: "jpg",
-      reference_path: "06-images/background.svg"
-    },
-    inline_1: {
-      aspect_ratio: "4:3",
-      dimensions_target: { width: 1200, height: 900 },
-      dimensions_min: { width: 800, height: 600 },
-      format_preferred: "webp",
-      format_fallback: "jpg",
-      reference_path: "06-images/background.svg"
-    },
-    inline_2: {
-      aspect_ratio: "3:2",
-      dimensions_target: { width: 1200, height: 800 },
-      dimensions_min: { width: 900, height: 600 },
-      format_preferred: "webp",
-      format_fallback: "jpg",
-      reference_path: "06-images/background.svg"
-    },
-    og_card: {
-      aspect_ratio: "1200:630",
-      dimensions_target: { width: 1200, height: 630 },
-      dimensions_min: { width: 1200, height: 630 },
-      format_preferred: "png",
-      format_fallback: "jpg",
-      reference_path: "06-images/og-card-template.svg",
-      text_safe_area: { x: 120, y: 96, width: 960, height: 438 }
-    }
-  };
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/load-model.mjs
-import { existsSync, readFileSync as readFileSync3 } from "fs";
-import { readFile as readFile2, stat } from "fs/promises";
-import path2 from "path";
-async function loadModel(inputs) {
-  await assertInputContract(inputs);
-  const persona = await readJson(inputs.persona_path);
-  assertSchema(validatePersona, persona, "PERSONA_SCHEMA_DRIFT");
-  const pageSchema = await readJson(inputs.page_schema_path);
-  assertSchema(validatePageSchema, pageSchema, "PAGE_SCHEMA_DRIFT");
-  const designTokens = loadSatelliteTokens(await readFile2(inputs.design_tokens_path, "utf8"), inputs.design_tokens_path);
-  const slotPlan = inputs.svg_only === true ? { pages: [] } : await loadSlotPlan(inputs, persona, pageSchema);
-  const promptComponents = await readJson(".claude/skills/design-bootstrap-image-slots/data/prompt-components.json");
-  const logoVersion = await readJson(".claude/shared/logo-templates/version.json");
-  const backgroundVersion = await readJson(".claude/shared/background-patterns/version.json");
-  const libraryVersions = {
-    "logo-templates": logoVersion.version,
-    "background-patterns": backgroundVersion.version
-  };
-  await assertLibraryVersionsMatch(inputs.output_path, libraryVersions);
-  return buildImageModel({
-    persona,
-    pageSchema,
-    designTokens,
-    geography: inputs.geography,
-    slotPlan,
-    promptComponents,
-    libraryVersions
-  });
-}
-async function readExistingManifest(path) {
-  return JSON.parse(await readFile2(path, "utf8"));
-}
-async function loadSlotPlan(inputs, persona, pageSchema) {
-  const planPath = slotPlanPath(inputs);
-  if (!existsSync(planPath)) {
-    return planImageSlots({ persona, pageSchema, geography: inputs.geography });
-  }
-  const slotPlan = await readJson(planPath);
-  assertSchema(validateSlotPlan, slotPlan, "SLOT_PLAN_SCHEMA_DRIFT");
-  const drifted = [
-    slotPlan.site_id === pageSchema.site_id ? null : "site_id",
-    slotPlan.persona_id === persona.persona_id ? null : "persona_id"
-  ].filter((key) => key !== null);
-  if (drifted.length > 0) {
-    throw new Error(`HALT: SLOT_PLAN_DRIFT: [${drifted.join(", ")}]`);
-  }
-  return slotPlan;
-}
-function slotPlanPath(inputs) {
-  return path2.join(inputs.output_path, "06-images", "slot-plan.json");
-}
-async function assertInputContract(inputs) {
-  const pathInputs = ["persona_path", "page_schema_path", "design_tokens_path", "output_path"];
-  const missing = pathInputs.filter((key) => typeof inputs[key] !== "string" || inputs[key].length === 0 || !existsSync(inputs[key]));
-  if (typeof inputs.geography !== "string" || inputs.geography.trim().length === 0)
-    missing.push("geography");
-  if (missing.length > 0) {
-    throw new Error(`HALT: MISSING_INPUT: [${missing.join(", ")}]`);
-  }
-  const outputStats = await stat(inputs.output_path);
-  if (!outputStats.isDirectory()) {
-    throw new Error("HALT: MISSING_INPUT: [output_path]");
-  }
-}
-function assertSchema(validate, value, haltCode) {
-  if (validate(value))
-    return;
-  const findings = validate.errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
-  throw new Error(`HALT: ${haltCode}: [${findings.join(", ")}]`);
-}
-function readSchema(schemaPath) {
-  return JSON.parse(readFileSync3(schemaPath, "utf8"));
-}
-async function assertLibraryVersionsMatch(outputPath, libraryVersions) {
-  const manifestPath = path2.join(outputPath, "06-images", "image-manifest.json");
-  if (existsSync(manifestPath)) {
-    const manifest = await readExistingManifest(manifestPath);
-    const mismatches = Object.entries(libraryVersions).filter(([key, value]) => !isRecord2(manifest._library_version) || manifest._library_version[key] !== value).map(([key]) => key);
-    if (mismatches.length > 0) {
-      throw new Error(`HALT: LIBRARY_VERSION_MISMATCH: [${mismatches.join(", ")}]`);
-    }
-  }
-}
-function isRecord2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-var import__20202, import_ajv_formats, ajv2, validatePersona, validatePageSchema, validateSlotPlan;
-var init_load_model = __esm(() => {
-  init_satellite_tokens();
-  init_slot_planner();
-  init_build_image_model();
-  import__20202 = __toESM(require__2020(), 1);
-  import_ajv_formats = __toESM(require_dist(), 1);
-  ajv2 = new import__20202.default({ allErrors: true, strict: false });
-  import_ajv_formats.default(ajv2);
-  validatePersona = ajv2.compile(readSchema(".claude/skills/arch-define-entity/data/persona.schema.json"));
-  validatePageSchema = ajv2.compile(readSchema(".claude/skills/arch-discover-page-schema/schema.schema.json"));
-  validateSlotPlan = ajv2.compile(readSchema(".claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json"));
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/generate-background.mjs
-import { mkdir, writeFile } from "fs/promises";
-import path3 from "path";
-async function generateBackgroundSvg(model) {
-  const weights = await readJson(".claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json");
-  const patternId = weightedPick(weights.weights, `${model.seed}|background-family`);
-  return backgroundPatterns[patternId].renderPattern(model.tokens, model.seed);
-}
-async function writeBackground(model, outputPath) {
-  const target = path3.join(outputPath, "06-images", "background.svg");
-  await mkdir(path3.dirname(target), { recursive: true });
-  await writeFile(target, `${await generateBackgroundSvg(model)}
-`);
-}
-var init_generate_background = __esm(async () => {
-  init_background_patterns();
-  init_hash();
-  init_build_image_model();
-  init_load_model();
-  if (false) {}
-});
-
-// .claude/shared/logo-templates/_lib/text-rendering.mjs
-function textNode(text, attrs) {
-  return tag("text", { "font-family": systemFontStack, ...attrs }, [escapeText(text)]);
-}
-function letterSpacingValue(bucket) {
-  const values = {
-    tight: "-0.01em",
-    normal: "0",
-    wide: "0.08em"
-  };
-  return values[bucket];
-}
-function weightValue(bucket) {
-  const values = {
-    500: 500,
-    600: 600,
-    700: 700,
-    800: 800
-  };
-  return values[bucket];
-}
-var systemFontStack = "Arial, Helvetica, sans-serif";
-var init_text_rendering = () => {};
-
-// .claude/shared/logo-templates/_lib/logo-model.mjs
-function logoModel(tokens, persona, hashSeed, familyId, temperament) {
-  const colors = {
-    primary: tokens.colors.primary,
-    secondary: tokens.colors.secondary,
-    accent: tokens.colors.accent,
-    surface: tokens.colors.surface
-  };
-  return {
-    name: persona.brand_name,
-    tagline: familyId.toUpperCase(),
-    monogram: persona.brand_name.slice(0, 1).toUpperCase(),
-    radius: pick([0, 4, 10, 18], `${hashSeed}|${familyId}|radius`),
-    weight: weightValue(pick([500, 600, 700, 800], `${hashSeed}|${familyId}|weight`)),
-    letterSpacing: letterSpacingValue(pick(["tight", "normal", "wide"], `${hashSeed}|${familyId}|tracking`)),
-    colors,
-    temperament
-  };
-}
-var init_logo_model = __esm(() => {
-  init_hash();
-  init_text_rendering();
-});
-
-// .claude/shared/logo-templates/_lib/alignment.mjs
-function baseline(y, size) {
-  return y + size * 0.35;
-}
-
-// .claude/shared/logo-templates/_lib/compositions/roundel-icon-only.mjs
-function renderRoundelIconOnly(model) {
-  const children = [
-    circle(64, 64, 52, { fill: model.colors.primary }),
-    polygon([[64, 20], [102, 86], [26, 86]], { fill: model.colors.accent, opacity: 0.72 }),
-    textNode(model.monogram, { x: 64, y: baseline(66, 32), "font-size": 32, "font-weight": 800, "text-anchor": "middle", fill: model.colors.surface })
-  ];
-  return svgDocument({ viewBox: "0 0 128 128", role: "img" }, children);
-}
-var init_roundel_icon_only = __esm(() => {
-  init_geometric_primitives();
-  init_text_rendering();
-});
-
-// .claude/shared/logo-templates/_lib/compositions/roundel-with-monogram.mjs
-function renderRoundelWithMonogram(model) {
-  const children = [
-    circle(60, 60, 48, { fill: model.colors.primary }),
-    circle(60, 60, 38, { fill: "none", stroke: model.colors.surface, "stroke-width": 3 }),
-    textNode(model.monogram, { x: 60, y: baseline(60, 34), "font-size": 34, "font-weight": 800, "text-anchor": "middle", fill: model.colors.surface }),
-    textNode(model.name, { x: 128, y: baseline(60, 24), "font-size": 24, "font-weight": model.weight, fill: model.colors.primary, "letter-spacing": model.letterSpacing })
-  ];
-  return svgDocument({ viewBox: "0 0 300 120", role: "img" }, children);
-}
-var init_roundel_with_monogram = __esm(() => {
-  init_geometric_primitives();
-  init_text_rendering();
-});
-
-// .claude/shared/logo-templates/_lib/compositions/wordmark-inline.mjs
-function renderWordmarkInline(model) {
-  const children = [
-    roundedRect(12, 28, 48, 48, model.radius, { fill: model.colors.primary }),
-    textNode(model.monogram, { x: 36, y: baseline(52, 24), "font-size": 24, "font-weight": 800, "text-anchor": "middle", fill: model.colors.surface }),
-    textNode(model.name, { x: 72, y: baseline(52, 28), "font-size": 28, "font-weight": model.weight, fill: model.colors.primary, "letter-spacing": model.letterSpacing })
-  ];
-  return svgDocument({ viewBox: "0 0 280 104", role: "img" }, children);
-}
-var init_wordmark_inline = __esm(() => {
-  init_geometric_primitives();
-  init_text_rendering();
-});
-
-// .claude/shared/logo-templates/_lib/compositions/wordmark-stacked.mjs
-function renderWordmarkStacked(model) {
-  const children = [
-    roundedRect(12, 12, 216, 96, model.radius, { fill: model.colors.surface, stroke: model.colors.primary, "stroke-width": 3 }),
-    textNode(model.name, { x: 120, y: baseline(44, 26), "font-size": 26, "font-weight": model.weight, "text-anchor": "middle", fill: model.colors.primary, "letter-spacing": model.letterSpacing }),
-    textNode(model.tagline, { x: 120, y: baseline(76, 12), "font-size": 12, "font-weight": 600, "text-anchor": "middle", fill: model.colors.secondary, "letter-spacing": "0.08em" })
-  ];
-  return svgDocument({ viewBox: "0 0 240 120", role: "img" }, children);
-}
-var init_wordmark_stacked = __esm(() => {
-  init_geometric_primitives();
-  init_text_rendering();
-});
-
-// .claude/shared/logo-templates/_lib/render-by-composition.mjs
-function renderByComposition(compositionVariant, model) {
-  return renderers[compositionVariant](model);
-}
-var renderers;
-var init_render_by_composition = __esm(() => {
-  init_roundel_icon_only();
-  init_roundel_with_monogram();
-  init_wordmark_inline();
-  init_wordmark_stacked();
-  renderers = {
-    "wordmark-stacked": renderWordmarkStacked,
-    "wordmark-inline": renderWordmarkInline,
-    "roundel-with-monogram": renderRoundelWithMonogram,
-    "roundel-icon-only": renderRoundelIconOnly
-  };
-});
-
-// .claude/shared/logo-templates/civic.mjs
-var exports_civic = {};
-__export(exports_civic, {
-  familyId: () => familyId7,
-  renderLogo: () => renderLogo,
-  supports: () => supports7
-});
-function renderLogo(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId7, temperament));
-}
-var familyId7 = "civic", supports7;
-var init_civic = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports7 = ["typography_weight", "corner_radius", "accent_geometry_orientation", "monogram_icon_scale"];
-});
-
-// .claude/shared/logo-templates/editorial.mjs
-var exports_editorial = {};
-__export(exports_editorial, {
-  familyId: () => familyId8,
-  renderLogo: () => renderLogo2,
-  supports: () => supports8
-});
-function renderLogo2(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId8, temperament));
-}
-var familyId8 = "editorial", supports8;
-var init_editorial = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports8 = ["typography_weight", "letterspacing", "accent_geometry_orientation"];
-});
-
-// .claude/shared/logo-templates/heritage.mjs
-var exports_heritage = {};
-__export(exports_heritage, {
-  familyId: () => familyId9,
-  renderLogo: () => renderLogo3,
-  supports: () => supports9
-});
-function renderLogo3(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId9, temperament));
-}
-var familyId9 = "heritage", supports9;
-var init_heritage = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports9 = ["typography_weight", "letterspacing", "corner_radius", "monogram_icon_scale"];
-});
-
-// .claude/shared/logo-templates/industrial.mjs
-var exports_industrial = {};
-__export(exports_industrial, {
-  familyId: () => familyId10,
-  renderLogo: () => renderLogo4,
-  supports: () => supports10
-});
-function renderLogo4(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId10, temperament));
-}
-var familyId10 = "industrial", supports10;
-var init_industrial = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports10 = ["typography_weight", "corner_radius", "accent_geometry_orientation"];
-});
-
-// .claude/shared/logo-templates/playful.mjs
-var exports_playful = {};
-__export(exports_playful, {
-  familyId: () => familyId11,
-  renderLogo: () => renderLogo5,
-  supports: () => supports11
-});
-function renderLogo5(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId11, temperament));
-}
-var familyId11 = "playful", supports11;
-var init_playful = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports11 = ["letterspacing", "corner_radius", "accent_geometry_orientation", "monogram_icon_scale"];
-});
-
-// .claude/shared/logo-templates/precision.mjs
-var exports_precision = {};
-__export(exports_precision, {
-  familyId: () => familyId12,
-  renderLogo: () => renderLogo6,
-  supports: () => supports12
-});
-function renderLogo6(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId12, temperament));
-}
-var familyId12 = "precision", supports12;
-var init_precision = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports12 = ["typography_weight", "letterspacing", "corner_radius", "accent_geometry_orientation"];
-});
-
-// .claude/shared/logo-templates/premium.mjs
-var exports_premium = {};
-__export(exports_premium, {
-  familyId: () => familyId13,
-  renderLogo: () => renderLogo7,
-  supports: () => supports13
-});
-function renderLogo7(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId13, temperament));
-}
-var familyId13 = "premium", supports13;
-var init_premium = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports13 = ["typography_weight", "letterspacing", "monogram_icon_scale"];
-});
-
-// .claude/shared/logo-templates/wellness.mjs
-var exports_wellness = {};
-__export(exports_wellness, {
-  familyId: () => familyId14,
-  renderLogo: () => renderLogo8,
-  supports: () => supports14
-});
-function renderLogo8(tokens, persona, hashSeed, compositionVariant, temperament) {
-  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId14, temperament));
-}
-var familyId14 = "wellness", supports14;
-var init_wellness = __esm(() => {
-  init_logo_model();
-  init_render_by_composition();
-  supports14 = ["letterspacing", "corner_radius", "monogram_icon_scale"];
-});
-
-// .claude/shared/logo-templates/index.mjs
-var logoFamilies;
-var init_logo_templates = __esm(() => {
-  init_civic();
-  init_editorial();
-  init_heritage();
-  init_industrial();
-  init_playful();
-  init_precision();
-  init_premium();
-  init_wellness();
-  logoFamilies = [
-    exports_civic,
-    exports_editorial,
-    exports_heritage,
-    exports_industrial,
-    exports_playful,
-    exports_precision,
-    exports_premium,
-    exports_wellness
-  ];
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/generate-logo.mjs
-import { mkdir as mkdir2, writeFile as writeFile2 } from "fs/promises";
-import path4 from "path";
-function generateLogoSvg(model) {
-  const family = pick(logoFamilies, `${model.seed}|logo-family`);
-  const compositionVariant = pick(compositionVariants, `${model.seed}|logo-composition`);
-  const temperament = pick(temperaments, `${model.seed}|logo-temperament`);
-  return family.renderLogo(model.tokens, model.persona, model.seed, compositionVariant, temperament);
-}
-async function writeLogo(model, outputPath) {
-  const target = path4.join(outputPath, "06-images", "logo.svg");
-  await mkdir2(path4.dirname(target), { recursive: true });
-  await writeFile2(target, `${generateLogoSvg(model)}
-`);
-}
-var compositionVariants, temperaments;
-var init_generate_logo = __esm(async () => {
-  init_logo_templates();
-  init_hash();
-  init_load_model();
-  compositionVariants = ["wordmark-stacked", "wordmark-inline", "roundel-with-monogram", "roundel-icon-only"];
-  temperaments = ["formal", "playful"];
-  if (false) {}
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/generate-og-card-template.mjs
-import { mkdir as mkdir3, writeFile as writeFile3 } from "fs/promises";
-import path5 from "path";
-function generateOgCardTemplateSvg(model) {
-  return svgDocument({ viewBox: "0 0 1200 630", role: "img" }, [
-    roundedRect(0, 0, 1200, 630, 0, { fill: model.tokens.colors.surface }),
-    roundedRect(88, 88, 1024, 454, 28, { fill: model.tokens.colors.primary, opacity: 0.08 }),
-    circle(180, 176, 48, { fill: model.tokens.colors.accent, opacity: 0.72 }),
-    textNode(model.persona.brand_name, { x: 248, y: 190, "font-size": 44, "font-weight": 800, fill: model.tokens.colors.primary }),
-    roundedRect(120, 96, 960, 438, 0, { fill: "none", stroke: model.tokens.colors.secondary, "stroke-width": 2, "stroke-dasharray": "12 10", opacity: 0.36 })
-  ]);
-}
-async function writeOgCardTemplate(model, outputPath) {
-  const target = path5.join(outputPath, "06-images", "og-card-template.svg");
-  await mkdir3(path5.dirname(target), { recursive: true });
-  await writeFile3(target, `${generateOgCardTemplateSvg(model)}
-`);
-}
-var init_generate_og_card_template = __esm(async () => {
-  init_geometric_primitives();
-  init_text_rendering();
-  init_load_model();
-  if (false) {}
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/emit-helper-prompt.mjs
-import { mkdir as mkdir4, writeFile as writeFile4 } from "fs/promises";
-import path6 from "path";
-function helperPrompt(model) {
-  const pageSections = model.pages.map((page) => {
-    const slots = page.slots.map((slot) => `- ${slot.slot_id}: ${slot.drop_path}; ${slot.aspect_ratio}; target ${slot.dimensions_target.width}x${slot.dimensions_target.height}; ${slot.format_preferred} preferred, ${slot.format_fallback} fallback; prompt: ${slot.descriptive_prompt}`).join(`
-`);
-    return `### ${page.slug} (${page.kind})
-${slots}`;
-  }).join(`
-
-`);
-  return `# Image Helper Prompt
-
-## Operator Brief
-
-Create raster images for ${model.persona.brand_name}. Match the selected design system (${model.design_system_slug}) and the page-specific prompts below.
-
-## Per-Page Image Requirements
-
-${pageSections}
-
-## EXIF Strip Instructions
-
-Use ExifTool 12+ as the canonical command:
-
-\`\`\`bash
-exiftool -all= -overwrite_original *.{webp,jpg,png}
-\`\`\`
-
-Use ImageMagick 7+ as the alternate command:
-
-\`\`\`bash
-magick mogrify -strip *.{webp,jpg,png}
-\`\`\`
-
-Install references:
-- ExifTool: https://exiftool.org/install.html
-- ImageMagick: https://imagemagick.org/script/download.php
-
-\`xattr -c\` clears macOS extended attributes only. It does not strip EXIF, XMP, or IPTC metadata.
-
-## Format Guidance
-
-Use WebP as the primary content-raster format, JPG as the fallback, and PNG only when transparency is genuinely required. OG cards use PNG or JPG only.
-
-## OG Card Guidance
-
-Use a 1200 by 630 image. Preserve the text-safe area declared in the manifest. The SVG template is a reference, not a required production pipeline.
-
-## Non-Conforming Raster Failure Mode
-
-Leaf 9 reads \`06-images/image-manifest.json\` and halts the network when a dropped raster breaches its slot tolerance, format, dimension, or EXIF contract. The framework does not silently downsample or reformat operator images.
-`;
-}
-async function writeHelperPrompt(model, outputPath) {
-  const target = path6.join(outputPath, "06-images", "helper-prompt.md");
-  await mkdir4(path6.dirname(target), { recursive: true });
-  await writeFile4(target, helperPrompt(model));
-}
-var init_emit_helper_prompt = __esm(async () => {
-  init_load_model();
-  if (false) {}
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/emit-image-manifest.mjs
-import { mkdir as mkdir5, writeFile as writeFile5 } from "fs/promises";
-import path7 from "path";
-function imageManifest(model) {
-  return {
-    _schema_version: model._schema_version,
-    _library_version: model._library_version,
-    site_id: model.site_id,
-    persona_id: model.persona_id,
-    design_system_slug: model.design_system_slug,
-    aspect_tolerance_pct: model.aspect_tolerance_pct,
-    dimensions_tolerance_pct: model.dimensions_tolerance_pct,
-    pages: model.pages
-  };
-}
-async function writeImageManifest(model, outputPath) {
-  const target = path7.join(outputPath, "06-images", "image-manifest.json");
-  await mkdir5(path7.dirname(target), { recursive: true });
-  await writeFile5(target, `${JSON.stringify(imageManifest(model), null, 2)}
-`);
-}
-var init_emit_image_manifest = __esm(async () => {
-  init_load_model();
-  if (false) {}
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/seed-page-folders.mjs
-import { mkdir as mkdir6, writeFile as writeFile6 } from "fs/promises";
-import path8 from "path";
-async function seedPageFolders(model, outputPath) {
-  for (const page of model.pages) {
-    const target = path8.join(outputPath, "06-images", "pages", page.slug, ".gitkeep");
-    await mkdir6(path8.dirname(target), { recursive: true });
-    await writeFile6(target, "");
-  }
-}
-var init_seed_page_folders = __esm(async () => {
-  init_load_model();
-  if (false) {}
-});
-
-// .claude/skills/design-bootstrap-image-slots/scripts/run-bootstrap.mjs
-async function runBootstrap(inputs) {
-  const model = await loadModel(inputs);
-  await writeSvgOutputs(model, inputs.output_path);
-  if (inputs.svg_only === true)
-    return;
-  await writeManifestOutputs(model, inputs.output_path);
-}
-async function writeSvgOutputs(model, outputPath) {
-  await writeLogo(model, outputPath);
-  await writeBackground(model, outputPath);
-  await writeOgCardTemplate(model, outputPath);
-}
-async function writeManifestOutputs(model, outputPath) {
-  await writeImageManifest(model, outputPath);
-  await writeHelperPrompt(model, outputPath);
-  await seedPageFolders(model, outputPath);
-}
-var init_run_bootstrap = __esm(async () => {
-  init_load_model();
-  await __promiseAll([
-    init_generate_background(),
-    init_generate_logo(),
-    init_generate_og_card_template(),
-    init_emit_helper_prompt(),
-    init_emit_image_manifest(),
-    init_seed_page_folders()
-  ]);
-  if (false) {}
-});
-
-// .claude/skills/_shared/schemas/semantic-carrier-contract.ts
-var SEMANTIC_SURFACE_PREFIX = "bg-surface-", SEMANTIC_TEXT_PREFIX = "text-role-", SEMANTIC_SURFACE_ROLES, SEMANTIC_TEXT_ROLES, SEMANTIC_SURFACE_CLASS_PATTERN, SEMANTIC_TEXT_CLASS_PATTERN;
-var init_semantic_carrier_contract = __esm(() => {
-  SEMANTIC_SURFACE_ROLES = ["base", "card", "elevated"];
-  SEMANTIC_TEXT_ROLES = ["body", "heading", "muted", "link", "inverse"];
-  SEMANTIC_SURFACE_CLASS_PATTERN = new RegExp(`^${SEMANTIC_SURFACE_PREFIX}(?:${SEMANTIC_SURFACE_ROLES.join("|")})$`);
-  SEMANTIC_TEXT_CLASS_PATTERN = new RegExp(`^${SEMANTIC_TEXT_PREFIX}(?:${SEMANTIC_TEXT_ROLES.join("|")})$`);
-});
-
-// .claude/skills/test-audit-satellite-network/scripts/contrast-core.ts
-function channel(value) {
-  return Math.min(255, Math.max(0, value));
-}
-function parseHexColor(value) {
-  const hex = value.match(/^#([0-9a-f]{3,8})$/i)?.[1];
-  if (hex === undefined)
-    return null;
-  const expanded = hex.length === 3 || hex.length === 4 ? [...hex].map((digit) => digit + digit).join("") : hex;
-  if (expanded.length !== 6 && expanded.length !== 8)
-    return null;
-  return {
-    red: Number.parseInt(expanded.slice(0, 2), 16),
-    green: Number.parseInt(expanded.slice(2, 4), 16),
-    blue: Number.parseInt(expanded.slice(4, 6), 16),
-    alpha: expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) / 255 : 1
-  };
-}
-function parseRgbColor(value) {
-  const rgb = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
-  if (rgb === null)
-    return null;
-  const alphaText = rgb[4];
-  const alpha = alphaText === undefined ? 1 : Number.parseFloat(alphaText) / (alphaText.endsWith("%") ? 100 : 1);
-  return {
-    red: channel(Number(rgb[1])),
-    green: channel(Number(rgb[2])),
-    blue: channel(Number(rgb[3])),
-    alpha: Math.min(1, Math.max(0, alpha))
-  };
-}
-function parseColor(value) {
-  const normalized = value.trim();
-  const color = parseHexColor(normalized) ?? parseRgbColor(normalized);
-  if (color !== null)
-    return color;
-  if (normalized === "transparent")
-    return { red: 0, green: 0, blue: 0, alpha: 0 };
-  throw new Error(`Unsupported color: ${value}`);
-}
-function linearChannel(value) {
-  const normalized = value / 255;
-  return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
-}
-function relativeLuminance(color) {
-  return 0.2126 * linearChannel(color.red) + 0.7152 * linearChannel(color.green) + 0.0722 * linearChannel(color.blue);
-}
-function contrastRatio(left, right) {
-  const light = Math.max(relativeLuminance(left), relativeLuminance(right));
-  const dark = Math.min(relativeLuminance(left), relativeLuminance(right));
-  return (light + 0.05) / (dark + 0.05);
-}
-var surfaceRoles, textRoles, SATELLITE_CONTRAST_MARGIN = 0.5, textPairRows = (surfaces) => surfaces.flatMap((surface) => [
-  { state: "rest", use: "body", foreground: "text.primary", background: `surface.${surface}`, min: 4.5 },
-  { state: "rest", use: "heading", foreground: "text.primary", background: `surface.${surface}`, min: 4.5 },
-  { state: "rest", use: "muted", foreground: "text.muted", background: `surface.${surface}`, min: 4.5 },
-  { state: "rest", use: "link", foreground: "brand.accent", background: `surface.${surface}`, min: 4.5 },
-  { state: "rest", use: "inverse", foreground: "text.inverse", background: `surface.${surface}`, min: 4.5 }
-]), SATELLITE_COLOUR_PAIRS;
-var init_contrast_core = __esm(() => {
-  init_semantic_carrier_contract();
-  surfaceRoles = [...SEMANTIC_SURFACE_ROLES];
-  textRoles = [...SEMANTIC_TEXT_ROLES];
-  SATELLITE_COLOUR_PAIRS = [
-    ...textPairRows(surfaceRoles),
-    ...surfaceRoles.map((surface) => ({ state: "rest", use: "accent-indicator", foreground: "brand.accent", background: `surface.${surface}`, min: 3 })),
-    { state: "rest", use: "button", foreground: "brand.onAccent", background: "brand.accent", min: 4.5 },
-    ...surfaceRoles.map((surface) => ({ state: "rest", use: "button-fill", foreground: "brand.accentHover", background: `surface.${surface}`, min: 3 })),
-    ...surfaceRoles.map((surface) => ({ state: "rest", use: "divider", foreground: "border.default", background: `surface.${surface}`, min: 3 })),
-    ...surfaceRoles.map((surface) => ({ state: "hover", use: "link", foreground: "brand.accentHover", background: `surface.${surface}`, min: 4.5 })),
-    { state: "hover", use: "button", foreground: "brand.onAccent", background: "brand.accentHover", min: 4.5 },
-    ...surfaceRoles.map((surface) => ({ state: "focus", use: "focus-ring", foreground: "brand.accent", background: `surface.${surface}`, min: 3 }))
-  ];
-});
-
-// .claude/skills/design-create-design-system/scripts/generate-satellite-tokens.ts
-import { createHash as createHash3 } from "crypto";
-import { dirname, join as join2, resolve } from "path";
-import { fileURLToPath } from "url";
-function seedDigest(personaId, purpose) {
-  return createHash3("sha256").update(`satellite-tokens|${purpose}|${personaId}`).digest();
-}
-function hslToRgba(hsl) {
-  const hue2rgb = (p, q, t) => {
-    const wrapped = (t % 1 + 1) % 1;
-    if (wrapped < 1 / 6)
-      return p + (q - p) * 6 * wrapped;
-    if (wrapped < 1 / 2)
-      return q;
-    if (wrapped < 2 / 3)
-      return p + (q - p) * (2 / 3 - wrapped) * 6;
-    return p;
-  };
-  const q = hsl.l < 0.5 ? hsl.l * (1 + hsl.s) : hsl.l + hsl.s - hsl.l * hsl.s;
-  const p = 2 * hsl.l - q;
-  const h = hsl.h / 360;
-  return {
-    red: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
-    green: Math.round(hue2rgb(p, q, h) * 255),
-    blue: Math.round(hue2rgb(p, q, h - 1 / 3) * 255),
-    alpha: 1
-  };
-}
-function rgbaToHsl(color) {
-  const r = color.red / 255;
-  const g = color.green / 255;
-  const b = color.blue / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min)
-    return { h: 0, s: 0, l };
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: h * 60, s, l };
-}
-function boundaryLightness(h, s, backgrounds, required, side) {
-  const step = 0.02;
-  let bound;
-  if (side === "below") {
-    for (let l = step;l <= 1; l += step) {
-      if (!allPass(h, s, l, backgrounds, required)) {
-        bound = l;
-        break;
-      }
-    }
-    bound = bound === undefined ? 1 : bound;
-    let lo = Math.max(0, bound - step);
-    let hi = bound;
-    for (let i = 0;i < 40; i += 1) {
-      const mid = (lo + hi) / 2;
-      if (allPass(h, s, mid, backgrounds, required))
-        lo = mid;
-      else
-        hi = mid;
-    }
-    if (!allPass(h, s, lo, backgrounds, required)) {
-      throw new Error(`SATELLITE_TOKEN_SOLVER_EXHAUSTED: no lightness below the backgrounds passes required=${required}`);
-    }
-    return lo;
-  }
-  for (let l = 1 - step;l >= 0; l -= step) {
-    if (!allPass(h, s, l, backgrounds, required)) {
-      bound = l;
-      break;
-    }
-  }
-  bound = bound === undefined ? 0 : bound;
-  let lo = bound;
-  let hi = Math.min(1, bound + step);
-  for (let i = 0;i < 40; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (allPass(h, s, mid, backgrounds, required))
-      hi = mid;
-    else
-      lo = mid;
-  }
-  if (!allPass(h, s, hi, backgrounds, required)) {
-    throw new Error(`SATELLITE_TOKEN_SOLVER_EXHAUSTED: no lightness above the backgrounds passes required=${required}`);
-  }
-  return hi;
-}
-function solvedHex(h, s, backgrounds, required, side, fraction) {
-  const bound = boundaryLightness(h, s, backgrounds, required, side);
-  const l = side === "below" ? bound * fraction : bound + (1 - bound) * fraction;
-  let hex = hslHex(h, s, Math.min(1, Math.max(0, l)));
-  let guard = 0;
-  const passes = () => backgrounds.every((bg) => contrastRatio(hexToRgba(hex), bg) >= required);
-  while (!passes()) {
-    guard += 1;
-    if (guard > 40) {
-      throw new Error(`SATELLITE_TOKEN_SOLVER_EXHAUSTED: rounded hex cannot reach required=${required}`);
-    }
-    const hsl = rgbaToHsl(hexToRgba(hex));
-    const inward = side === "below" ? hsl.l - 0.004 : hsl.l + 0.004;
-    hex = hslHex(h, s, Math.min(1, Math.max(0, inward)));
-  }
-  return hex;
-}
-function satelliteThemeMode(personaId) {
-  const digest = seedDigest(personaId, "mode");
-  const third = Math.min(2, Math.floor(digest[14] * 3 / 256));
-  const modes = ["dark", "both", "light"];
-  return modes[third];
-}
-function solveScheme(scheme, digest) {
-  const accentHue = byteHue(digest, 3);
-  const accentSat = byteFraction(digest, 4, 0.55, 0.4);
-  const borderHue = byteHue(digest, 5);
-  const borderSat = byteFraction(digest, 6, 0.1, 0.2);
-  const textHue = byteHue(digest, 7);
-  const textSat = byteFraction(digest, 8, 0.08, 0.2);
-  const inverseHue = byteHue(digest, 9);
-  const inverseSat = byteFraction(digest, 10, 0.08, 0.2);
-  const surfaceHue = byteHue(digest, 5);
-  const surfaceSat = byteFraction(digest, 11, 0.05, 0.2);
-  const dark = scheme === "dark";
-  const surface = dark ? { base: hslHex(surfaceHue, surfaceSat, 0.09), card: hslHex(surfaceHue, surfaceSat, 0.13), elevated: hslHex(surfaceHue, surfaceSat, 0.17) } : { base: hslHex(surfaceHue, surfaceSat, 0.965), card: hslHex(surfaceHue, surfaceSat, 0.985), elevated: hslHex(surfaceHue, surfaceSat, 1) };
-  const surfaces = SEMANTIC_SURFACE_ROLES.map((role) => hexToRgba(surface[role]));
-  const side = dark ? "above" : "below";
-  const textBound = boundaryLightness(textHue, textSat, surfaces, REQUIRED_TEXT, side);
-  const textL = (fraction) => side === "below" ? textBound * fraction : textBound + (1 - textBound) * fraction;
-  const text = {
-    primary: hslHex(textHue, textSat, textL(0.6)),
-    secondary: hslHex(textHue, textSat, textL(0.8)),
-    muted: hslHex(textHue, textSat, textL(0.97)),
-    inverse: hslHex(inverseHue, inverseSat, textL(0.5))
-  };
-  const accent = solvedHex(accentHue, accentSat, surfaces, REQUIRED_TEXT, side, 0.82);
-  const accentHover = solvedHex(accentHue, accentSat, surfaces, REQUIRED_TEXT, side, 0.6);
-  const onAccent = solvedHex(textHue, Math.min(0.1, textSat), [hexToRgba(accent), hexToRgba(accentHover)], REQUIRED_TEXT, dark ? "below" : "above", 0.5);
-  const borderDefault = solvedHex(borderHue, borderSat, surfaces, REQUIRED_NON_TEXT, side, 0.9);
-  const foregroundRow = { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" };
-  return {
-    surface,
-    text,
-    border: { default: borderDefault, subtle: hslHex(borderHue, borderSat, textL(0.94)) },
-    brand: { accent, accentHover, onAccent },
-    foreground: Object.fromEntries(SEMANTIC_SURFACE_ROLES.map((role) => [role, { ...foregroundRow }]))
-  };
-}
-function generateSatelliteTokens(persona) {
-  const digest = seedDigest(persona.persona_id, "palette");
-  const themeMode = satelliteThemeMode(persona.persona_id);
-  const schemes = ["light", "dark"];
-  const primaryHue = byteHue(digest, 0);
-  const secondaryHue = byteHue(digest, 1);
-  const accentHue = byteHue(digest, 3);
-  const primarySat = byteFraction(digest, 12, 0.45, 0.45);
-  const secondarySat = byteFraction(digest, 13, 0.3, 0.4);
-  const accentSat = byteFraction(digest, 4, 0.55, 0.4);
-  const neutralHue = byteHue(digest, 5);
-  const neutralSat = byteFraction(digest, 14, 0.05, 0.15);
-  const model = {
-    meta: {
-      name: `satellite-${persona.persona_id}`,
-      project: persona.business_name,
-      business_type: "",
-      version: SATELLITE_TOKEN_GENERATOR_VERSION,
-      scale: "single",
-      theme_mode: themeMode
-    },
-    primitive: {
-      colors: {
-        brand: {
-          primary: brandScale(primaryHue, primarySat),
-          secondary: brandScale(secondaryHue, secondarySat),
-          accent: brandScale(accentHue, accentSat)
-        },
-        neutral: brandScale(neutralHue, neutralSat),
-        semantic: {
-          success: semanticRamp(150),
-          warning: semanticRamp(45),
-          error: semanticRamp(10),
-          info: semanticRamp(215)
-        }
-      },
-      typography: {
-        font_family: { heading: "", body: "", mono: "" },
-        client_fonts: { assets_root: "", fonts: [] }
-      }
-    },
-    semantic: {
-      colors: Object.fromEntries(schemes.map((scheme) => {
-        const spec = solveScheme(scheme, digest);
-        return [scheme, {
-          surface: spec.surface,
-          text: spec.text,
-          border: spec.border,
-          brand: spec.brand,
-          surface_foreground: spec.foreground
-        }];
-      }))
-    },
-    accessibility: {
-      contrast_verified: "",
-      contrast: { body_text: "4.5:1", large_text: "3:1", ui_components: "3:1" },
-      focus: { ring_width: "2px", ring_offset: "2px" },
-      touch_target: { min_size: "44px" },
-      reduced_motion: { duration: "0.01ms", transform: "none" }
-    }
-  };
-  return dump(model, { sortKeys: true, noRefs: true });
-}
-var SATELLITE_TOKEN_GENERATOR_VERSION = "1.0.0", SCRIPT_DIR, VERIFY_SCRIPT, byteHue = (digest, index) => digest[index] * 360 / 256, byteFraction = (digest, index, min, span) => min + digest[index] * span / 255, rgbaToHex = (color) => "#" + [color.red, color.green, color.blue].map((channel) => channel.toString(16).padStart(2, "0")).join(""), hexToRgba = (hex) => ({
-  red: Number.parseInt(hex.slice(1, 3), 16),
-  green: Number.parseInt(hex.slice(3, 5), 16),
-  blue: Number.parseInt(hex.slice(5, 7), 16),
-  alpha: 1
-}), hslHex = (h, s, l) => rgbaToHex(hslToRgba({ h, s, l })), allPass = (h, s, l, backgrounds, required) => backgrounds.every((bg) => contrastRatio(hslToRgba({ h, s, l }), bg) >= required), SCALE_STEPS, SCALE_LIGHTNESS, brandScale = (h, s) => Object.fromEntries(SCALE_STEPS.map((step) => [step, hslHex(h, s, SCALE_LIGHTNESS[step])])), semanticRamp = (h) => ({
-  light: hslHex(h, 0.7, 0.9),
-  DEFAULT: hslHex(h, 0.72, 0.45),
-  dark: hslHex(h, 0.65, 0.28)
-}), REQUIRED_TEXT, REQUIRED_NON_TEXT;
-var init_generate_satellite_tokens = __esm(() => {
-  init_js_yaml();
-  init_contrast_core();
-  init_semantic_carrier_contract();
-  init_satellite_tokens();
-  SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-  VERIFY_SCRIPT = join2(SCRIPT_DIR, "verify-token-contrast.ts");
-  SCALE_STEPS = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
-  SCALE_LIGHTNESS = {
-    "50": 0.97,
-    "100": 0.93,
-    "200": 0.86,
-    "300": 0.76,
-    "400": 0.64,
-    "500": 0.52,
-    "600": 0.44,
-    "700": 0.36,
-    "800": 0.28,
-    "900": 0.2,
-    "950": 0.12
-  };
-  REQUIRED_TEXT = 4.5 + SATELLITE_CONTRAST_MARGIN;
-  REQUIRED_NON_TEXT = 3 + SATELLITE_CONTRAST_MARGIN;
-  if (false) {}
-});
-
-// .claude/skills/design-create-design-system/scripts/verify-token-contrast.ts
-import { createHash as createHash4 } from "crypto";
-import { existsSync as existsSync2, mkdtempSync, readFileSync as readFileSync4, rmSync, statSync, writeFileSync } from "fs";
-function asMap(value, field) {
-  if (value !== null && typeof value === "object" && !Array.isArray(value))
-    return value;
-  throw new Error(`Expected ${field} to be a mapping`);
-}
-function asString(value, field) {
-  if (typeof value === "string" && value.length > 0)
-    return value;
-  throw new Error(`Expected ${field} to be a non-empty string`);
-}
-function themeMode(value) {
-  if (value === "light" || value === "dark" || value === "both")
-    return value;
-  throw new Error("Expected meta.theme_mode to be light, dark, or both");
-}
-function schemeValue(scheme, reference, field) {
-  const value = reference.split(".").reduce((current, segment) => asMap(current, field)[segment], scheme);
-  return asString(value, `${field}.${reference}`);
-}
-function verifySchemePairs(colors, schemeName) {
-  const field = `semantic.colors.${schemeName}`;
-  const scheme = asMap(colors[schemeName], field);
-  const surfaces = asMap(scheme.surface, `${field}.surface`);
-  const roleMap = asMap(scheme.surface_foreground, `${field}.surface_foreground`);
-  const declared = Object.keys(surfaces).sort();
-  if (declared.length === 0)
-    throw new Error(`${field}.surface must declare at least one background`);
-  const mapped = Object.keys(roleMap).sort();
-  if (mapped.join(",") !== declared.join(",")) {
-    throw new Error(`Expected ${field}.surface_foreground keys to be the declared backgrounds ${declared.join(",")}; received ${mapped.join(",")}`);
-  }
-  for (const background of declared) {
-    const surface = parseColor(asString(surfaces[background], `${field}.surface.${background}`));
-    if (surface.alpha !== 1)
-      throw new Error(`${field}.surface.${background} must be opaque`);
-    const roles = asMap(roleMap[background], `${field}.surface_foreground.${background}`);
-    const roleKeys = Object.keys(roles).sort();
-    if (roleKeys.join(",") !== [...foregroundRoleNames].sort().join(",")) {
-      throw new Error(`Expected ${field}.surface_foreground.${background} keys ${foregroundRoleNames.join(",")}; received ${roleKeys.join(",")}`);
-    }
-    for (const role of foregroundRoleNames) {
-      const reference = asString(roles[role], `${field}.surface_foreground.${background}.${role}`);
-      parseColor(schemeValue(scheme, reference, field));
-    }
-  }
-}
-function verifyContrastPairs(value) {
-  const root = asMap(value, "tokens.yaml");
-  const meta = asMap(root.meta, "meta");
-  const mode = themeMode(meta.theme_mode);
-  const colors = asMap(asMap(root.semantic, "semantic").colors, "semantic.colors");
-  const schemes = mode === "both" ? ["light", "dark"] : [mode];
-  for (const scheme of schemes)
-    verifySchemePairs(colors, scheme);
-}
-function child(value, key) {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value[key] : undefined;
-}
-function canonicalJson(value) {
-  if (Array.isArray(value))
-    return `[${value.map(canonicalJson).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`);
-    return `{${entries.join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-function tokenDigest(parsed) {
-  const input = {
-    theme_mode: child(child(parsed, "meta"), "theme_mode") ?? null,
-    primitive_colors: child(child(parsed, "primitive"), "colors") ?? null,
-    semantic_colors: child(child(parsed, "semantic"), "colors") ?? null
-  };
-  return `sha256:${createHash4("sha256").update(canonicalJson(input)).digest("hex")}`;
-}
-function checkContract(parsed) {
-  try {
-    verifyContrastPairs(parsed);
-    return true;
-  } catch (error) {
-    console.error(`HALT: CONTRAST_SURFACE_FOREGROUND: ${error instanceof Error ? error.message : String(error)}`);
-    return false;
-  }
-}
-function applyStamp(text, stamp) {
-  const stampLine = `  contrast_verified: "${stamp}"`;
-  const lines = text.split(`
-`);
-  const accessibilityIndex = lines.findIndex((line) => /^accessibility:\s*(?:#.*)?$/.test(line));
-  if (accessibilityIndex === -1) {
-    const base = text.endsWith(`
-`) ? text : `${text}
-`;
-    return `${base}accessibility:
-${stampLine}
-`;
-  }
-  let blockEnd = lines.length;
-  for (let index = accessibilityIndex + 1;index < lines.length; index += 1) {
-    if (lines[index].trim() !== "" && !/^\s/.test(lines[index])) {
-      blockEnd = index;
-      break;
-    }
-  }
-  for (let index = accessibilityIndex + 1;index < blockEnd; index += 1) {
-    if (!/^\s+contrast_verified:/.test(lines[index]))
-      continue;
-    const indent = lines[index].match(/^\s*/)?.[0].length ?? 0;
-    let end = index + 1;
-    while (end < blockEnd && lines[end].trim() !== "" && (lines[end].match(/^\s*/)?.[0].length ?? 0) > indent) {
-      end += 1;
-    }
-    lines.splice(index, end - index, stampLine);
-    return lines.join(`
-`);
-  }
-  lines.splice(accessibilityIndex + 1, 0, stampLine);
-  return lines.join(`
-`);
-}
-function stampFile(tokensPath) {
-  const text = readFileSync4(tokensPath, "utf8");
-  const parsed = load(text);
-  if (!checkContract(parsed))
-    return 1;
-  writeFileSync(tokensPath, applyStamp(text, tokenDigest(parsed)));
-  return 0;
-}
-function stampTokensFile(tokensPath) {
-  if (stampFile(tokensPath) !== 0)
-    throw new Error("HALT: TOKEN_CONTRACT_FAILED: " + tokensPath);
-}
-var foregroundRoleNames, foregroundRoles = '{ body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }', declaredTokensYaml, legacyTokensYaml, operatorToolingYaml;
-var init_verify_token_contrast = __esm(() => {
-  init_js_yaml();
-  init_contrast_core();
-  foregroundRoleNames = ["body", "heading", "muted", "link", "inverse"];
-  declaredTokensYaml = `meta:
-  theme_mode: "light"
-primitive:
-  colors:
-    neutral:
-      50: "#ffffff"
-      900: "#111111"
-semantic:
-  colors:
-    light:
-      surface:
-        canvas: "#ffffff"
-        raised: "#f5f5f5"
-      text:
-        primary: "#111111"
-        secondary: "#222222"
-        muted: "#444444"
-        inverse: "#111111"
-      brand:
-        accent: "#005577"
-        accentHover: "#003344"
-        onAccent: "#ffffff"
-      surface_foreground:
-        canvas: ${foregroundRoles}
-        raised: ${foregroundRoles}
-accessibility:
-  contrast:
-    body_text: "4.5:1"
-`;
-  legacyTokensYaml = `meta:
-  theme_mode: "light"
-primitive:
-  colors:
-    neutral:
-      50: "#ffffff"
-      900: "#111111"
-semantic:
-  colors:
-    light:
-      surface:
-        base: "#ffffff"
-        card: "#f5f5f5"
-        elevated: "#eeeeee"
-      text:
-        primary: "#111111"
-        secondary: "#222222"
-        muted: "#444444"
-        inverse: "#111111"
-      brand:
-        accent: "#005577"
-        accentHover: "#003344"
-        onAccent: "#ffffff"
-      surface_foreground:
-        base: ${foregroundRoles}
-        card: ${foregroundRoles}
-        elevated: ${foregroundRoles}
-accessibility:
-  contrast:
-    body_text: "4.5:1"
-`;
-  operatorToolingYaml = `meta:
-  theme_mode: "light"
-primitive:
-  colors:
-    neutral:
-      50: "#ffffff"
-      900: "#111111"
-  typography:
-    font_family:
-      heading: "system-ui, sans-serif"
-      body: "system-ui, sans-serif"
-      mono: "ui-monospace, monospace"
-    client_fonts:
-      assets_root: "fonts"
-      fonts:
-        - family: "Inter"
-          roles: ["heading", "body"]
-          faces:
-            - weight_min: 400
-              weight_max: 700
-              style: "normal"
-          variable_axes: []
-          language_coverage: ["latin"]
-          source: "system"
-          files: []
-          embed_url: null
-          license_evidence: ""
-          access:
-            status: "not-needed"
-            evidence: ""
-            owner: "operator"
-semantic:
-  colors:
-    light:
-      surface:
-        canvas: "#ffffff"
-        panel: "#f5f5f5"
-      text:
-        primary: "#111111"
-        secondary: "#222222"
-        muted: "#444444"
-        inverse: "#111111"
-      brand:
-        accent: "#005577"
-        accentHover: "#003344"
-        onAccent: "#ffffff"
-      surface_foreground:
-        canvas: ${foregroundRoles}
-        panel: ${foregroundRoles}
-accessibility:
-  contrast:
-    body_text: "4.5:1"
-`;
-  if (false)
-    ;
-});
-
-// .claude/skills/dev-render-satellite/scripts/tokens-css.ts
-function halt(code, message) {
-  throw new TokenHalt(code, message);
-}
-function isRecord3(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function hexString(value, label) {
-  if (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value)) {
-    halt("TOKEN_SEMANTIC_MISSING", "token " + label + " is missing or not a #rrggbb value");
-  }
-  return value.toLowerCase();
-}
-function hexMap(value, label, keys) {
-  if (!isRecord3(value))
-    halt("TOKEN_SEMANTIC_MISSING", "token group " + label + " is missing");
-  const out = {};
-  for (const key of keys) {
-    out[key] = hexString(value[key], label + "." + key);
-  }
-  return out;
-}
-function parseTokensYaml(content) {
-  let doc;
-  try {
-    doc = load(content);
-  } catch (error) {
-    halt("TOKEN_YAML_MALFORMED", "tokens.yaml parse failed: " + error.message);
-  }
-  if (!isRecord3(doc))
-    halt("TOKEN_YAML_MALFORMED", "tokens.yaml is not a mapping");
-  const meta = doc.meta;
-  const modeRaw = isRecord3(meta) ? meta.theme_mode : undefined;
-  const themeMode = modeRaw === "dark" || modeRaw === "both" ? modeRaw : "light";
-  const semantic = doc.semantic;
-  const colors = isRecord3(semantic) ? semantic.colors : undefined;
-  if (!isRecord3(colors))
-    halt("TOKEN_YAML_MALFORMED", "tokens.yaml missing semantic.colors");
-  const schemes = {};
-  const needed = themeMode === "both" ? ["light", "dark"] : [themeMode];
-  for (const scheme of needed) {
-    const row = colors[scheme];
-    if (!isRecord3(row))
-      halt("TOKEN_SCHEME_MISSING", "semantic.colors." + scheme + " is missing");
-    const foreground = row.surface_foreground;
-    if (!isRecord3(foreground))
-      halt("TOKEN_SCHEME_MISSING", "semantic.colors." + scheme + ".surface_foreground is missing");
-    const surfaceForeground = {};
-    for (const surface of ["base", "card", "elevated"]) {
-      const roles = foreground[surface];
-      if (!isRecord3(roles))
-        halt("TOKEN_SCHEME_MISSING", scheme + ".surface_foreground." + surface + " is missing");
-      surfaceForeground[surface] = {};
-      for (const role of ["body", "heading", "muted", "link", "inverse"]) {
-        const ref = roles[role];
-        if (typeof ref !== "string" || ref.length === 0) {
-          halt("TOKEN_SEMANTIC_MISSING", scheme + ".surface_foreground." + surface + "." + role + " missing");
-        }
-        surfaceForeground[surface][role] = ref;
-      }
-    }
-    schemes[scheme] = {
-      surface: hexMap(row.surface, scheme + ".surface", ["base", "card", "elevated"]),
-      text: hexMap(row.text, scheme + ".text", ["primary", "secondary", "muted", "inverse"]),
-      border: hexMap(row.border, scheme + ".border", ["default", "subtle"]),
-      brand: hexMap(row.brand, scheme + ".brand", ["accent", "accentHover", "onAccent"]),
-      surfaceForeground
-    };
-  }
-  return { themeMode, schemes };
-}
-function resolveHex(palette, ref, label) {
-  if (/^#[0-9a-fA-F]{6}$/.test(ref))
-    return ref.toLowerCase();
-  const dot = ref.indexOf(".");
-  const group = dot < 0 ? ref : ref.slice(0, dot);
-  const key = dot < 0 ? "" : ref.slice(dot + 1);
-  const table = group === "text" ? palette.text : group === "brand" ? palette.brand : group === "border" ? palette.border : group === "surface" ? palette.surface : null;
-  const value = table === null ? undefined : table[key];
-  if (value === undefined)
-    halt("TOKEN_REF_UNRESOLVED", "token reference " + ref + " for " + label + " did not resolve");
-  return value;
-}
-function luminance(hex) {
-  const channel = (index) => {
-    const raw = parseInt(hex.slice(index, index + 2), 16) / 255;
-    return raw <= 0.03928 ? raw / 12.92 : Math.pow((raw + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-function contrastRatio2(foregroundHex, backgroundHex) {
-  const l1 = luminance(foregroundHex);
-  const l2 = luminance(backgroundHex);
-  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
-  return (hi + 0.05) / (lo + 0.05);
-}
-function assertSemanticCarrierPair(backgroundHex, foregroundHex, label) {
-  const ratio = contrastRatio2(foregroundHex, backgroundHex);
-  if (ratio < 4.5) {
-    halt("SEMANTIC_CONTRAST", label + " pair fails WCAG AA: " + ratio.toFixed(2) + " < 4.5 (" + foregroundHex + " on " + backgroundHex + ")");
-  }
-}
-var TokenHalt;
-var init_tokens_css = __esm(() => {
-  init_js_yaml();
-  TokenHalt = class TokenHalt extends Error {
-    code;
-    constructor(code, message) {
-      super(message);
-      this.code = code;
-      this.name = "TokenHalt";
-    }
-  };
-});
-
-// .claude/skills/dev-render-satellite/templates/styles.ts
-function schemeDecls(scheme, palette) {
-  const lines = [];
-  for (const surface of SURFACES) {
-    const bg = palette.surface[surface];
-    lines.push("  --bg-" + scheme + "-" + surface + ": " + bg + ";");
-    for (const role of ROLES) {
-      const ref = palette.surfaceForeground[surface][role];
-      const fg = resolveHex(palette, ref, scheme + "." + surface + "." + role);
-      assertSemanticCarrierPair(bg, fg, scheme + "/" + surface + "/" + role);
-      lines.push("  --fg-" + scheme + "-" + surface + "-" + role + ": " + fg + ";");
-    }
-  }
-  lines.push("  --brand-" + scheme + "-accent: " + palette.brand.accent + ";");
-  lines.push("  --brand-" + scheme + "-accent-hover: " + palette.brand.accentHover + ";");
-  lines.push("  --brand-" + scheme + "-on-accent: " + palette.brand.onAccent + ";");
-  lines.push("  --focus-" + scheme + "-ring: " + palette.brand.accent + ";");
-  lines.push("  --border-" + scheme + "-default: " + palette.border.default + ";");
-  return lines;
-}
-function tokensToStylesheet(tokens) {
-  const schemes = tokens.themeMode === "both" ? ["light", "dark"] : [tokens.themeMode];
-  const primary = schemes[0];
-  const lines = [];
-  lines.push("/* generated block: satellite design tokens (" + tokens.themeMode + ") */");
-  for (const scheme of schemes) {
-    const decls = schemeDecls(scheme, tokens.schemes[scheme]);
-    if (scheme === "dark" && tokens.themeMode === "both") {
-      lines.push("@media (prefers-color-scheme: dark) {", "  :root {", decls.map((l) => "  " + l).join(`
-`), "  }", "}");
-    } else {
-      lines.push(":root {", decls.join(`
-`), "}");
-    }
-  }
-  lines.push("/* component rules: semantic carriers */");
-  for (const surface of SURFACES) {
-    const aliases = ROLES.map((role) => "--fg-" + role + ": var(--fg-" + primary + "-" + surface + "-" + role + ")").join("; ");
-    lines.push(".bg-surface-" + surface + " { background: var(--bg-" + primary + "-" + surface + "); " + aliases + "; }");
-  }
-  for (const role of ROLES) {
-    lines.push(".text-role-" + role + " { color: var(--fg-" + role + "); }");
-  }
-  lines.push(".text-role-link { text-decoration: underline; }");
-  lines.push(".text-role-link:hover { color: var(--brand-" + primary + "-accent-hover); }");
-  lines.push("a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-" + primary + "-ring); outline-offset: 2px; }");
-  lines.push("hr { border: 0; border-top: 1px solid var(--border-" + primary + "-default); }");
-  lines.push(".accent-block { border-left: 3px solid var(--brand-" + primary + "-accent); padding-left: 1rem; }");
-  lines.push("body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }");
-  lines.push("img { max-width: 100%; height: auto; }");
-  lines.push(".container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }");
-  lines.push(".layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }");
-  lines.push(".layout-two-col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem; }");
-  lines.push(".layout-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }");
-  lines.push(".body-card { padding: 1rem 1.25rem; border-radius: 0.5rem; }");
-  lines.push(".site-header { padding: 1rem 0; }");
-  lines.push(".site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }");
-  lines.push(".site-header:not(.brand-center) > .container { flex-wrap: wrap; row-gap: 0.25rem; }");
-  lines.push(".site-header.brand-right > .container, .site-topbar.brand-right > .container { flex-direction: row-reverse; }");
-  lines.push(".site-header.brand-center { padding: 1.75rem 0; }");
-  lines.push(".site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }");
-  lines.push(".site-header.nav-minimal { padding: 0.375rem 0; }");
-  lines.push(".site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }");
-  lines.push(".site-header nav li, .site-topbar nav li { flex-shrink: 1; min-width: 0; }");
-  lines.push(".site-header nav li > a, .site-topbar nav li > a { display: block; overflow: hidden; text-overflow: ellipsis; }");
-  lines.push(".site-header > .container > a, .site-topbar > .container > a { flex-shrink: 1; min-width: 0; overflow-wrap: break-word; }");
-  lines.push(".site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }");
-  lines.push(".site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }");
-  lines.push(".site-header.brand-center nav ul { justify-content: center; }");
-  lines.push(".site-mark { height: 2rem; width: auto; vertical-align: top; margin-right: 0.5rem; }");
-  lines.push(".site-header.nav-minimal .site-mark, .site-topbar.nav-minimal .site-mark { height: 1.25rem; }");
-  lines.push(".site-menu { position: relative; min-width: 0; max-width: 100%; }");
-  lines.push(".site-menu > summary { list-style: none; cursor: pointer; position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; min-width: 2.75rem; }");
-  lines.push(".site-menu > summary::-webkit-details-marker { display: none; }");
-  lines.push(".site-menu > summary .menu-icon { display: inline-block; width: 1.25rem; text-align: center; flex-shrink: 0; }");
-  lines.push('.site-menu > summary .menu-icon::before { content: "\\2630"; }');
-  lines.push('.site-menu[open] > summary .menu-icon::before { content: "\\00D7"; }');
-  lines.push(".site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }");
-  lines.push(".site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; row-gap: 0.25rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }");
-  lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
-  lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
-  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 8rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 7.5rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 9rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 9rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 13.5rem; }');
-  lines.push("h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }");
-  lines.push("@media (width < 70rem) {");
-  lines.push('  body[data-behaviour="pinned-bar"] { --pinned-offset: 17.5rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 17rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 18.5rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 18.5rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 21rem; }');
-  lines.push("  .site-topbar + .site-header { display: none; }");
-  lines.push("  .site-menu > nav { position: fixed; z-index: 1; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }");
-  lines.push("  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }");
-  lines.push("  .site-menu.menu-overlay > nav { inset: 0; }");
-  lines.push("  .site-menu.menu-sheet > nav { top: 0; left: 0; right: 0; }");
-  lines.push("}");
-  lines.push("@media (width >= 70rem) {");
-  lines.push("  .site-topbar .site-menu { display: none; }");
-  lines.push("  .site-menu > summary { display: none; }");
-  lines.push("  .site-menu::details-content { content-visibility: visible; }");
-  lines.push("  .site-menu:not([open]) > nav { display: block; }");
-  lines.push("  .site-header .site-menu nav ul { display: flex; }");
-  lines.push("}");
-  lines.push("@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }");
-  lines.push(".hero { padding: 2rem 0; }");
-  lines.push(".hero-split { border-radius: 0.5rem; padding: 3rem 0; }");
-  lines.push(".hero-band { padding: 3rem 0; }");
-  lines.push(".hero-band-card { padding: 1.5rem 2rem; border-radius: 0.5rem; }");
-  lines.push(".hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }");
-  lines.push("@media (max-width: 48rem) { .hero-split .hero-split-grid, .layout-two-col, .layout-two-col-left { grid-template-columns: minmax(0, 1fr); } }");
-  lines.push(".hero-side { padding: 1rem; border-radius: 0.5rem; }");
-  lines.push(".hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }");
-  lines.push(".hero-plain { padding: 3.5rem 0 3rem; }");
-  lines.push(".hero-plain > .container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 1rem; row-gap: 1rem; }");
-  lines.push(".hero-plain > .container > * { min-width: 0; flex: 1 1 30rem; }");
-  lines.push(".breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }");
-  lines.push(".breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }");
-  lines.push(".site-footer { margin-top: 3rem; padding: 1.5rem 0; }");
-  lines.push(".site-footer.grid .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }");
-  lines.push(".site-footer.centered > .container { text-align: center; }");
-  lines.push(".footer-cta { padding: 1rem 1.5rem; margin-bottom: 1.25rem; border: 1px solid var(--border-" + primary + "-default); border-radius: 0.5rem; }");
-  lines.push(".table-scroll { max-width: 100%; overflow-x: auto; }");
-  lines.push(".skip-link { position: absolute; left: -9999px; }");
-  lines.push(".skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-" + primary + "-ring); }");
-  return lines.join(`
-`) + `
-`;
-}
-var SURFACES, ROLES;
-var init_styles = __esm(() => {
-  init_tokens_css();
-  SURFACES = ["base", "card", "elevated"];
-  ROLES = ["body", "heading", "muted", "link", "inverse"];
-});
-
-// .claude/skills/dev-render-satellite/scripts/photo-image.ts
-function label(opts, file) {
-  return "site " + opts.siteId + " page " + opts.page + " photo " + file;
-}
-function jpegDimensions(bytes) {
-  if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216)
-    return null;
-  let offset = 2;
-  while (offset + 4 <= bytes.length) {
-    if (bytes[offset] !== 255)
-      return null;
-    const marker = bytes[offset + 1];
-    if (marker === 217 || marker >= 208 && marker <= 216) {
-      offset += 2;
-      continue;
-    }
-    const length = bytes[offset + 2] * 256 + bytes[offset + 3];
-    if (length < 2 || offset + 2 + length > bytes.length)
-      return null;
-    if (JPEG_SOF.has(marker)) {
-      if (length < 7)
-        return null;
-      const height = bytes[offset + 5] * 256 + bytes[offset + 6];
-      const width = bytes[offset + 7] * 256 + bytes[offset + 8];
-      return width > 0 && height > 0 ? { width, height } : null;
-    }
-    offset += 2 + length;
-  }
-  return null;
-}
-function webpDimensions(bytes) {
-  const ascii = (at, len) => String.fromCharCode(...bytes.slice(at, at + len));
-  if (bytes.length < 20 || ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WEBP")
-    return null;
-  const chunk = ascii(12, 4);
-  if (chunk === "VP8 ") {
-    if (bytes[23] !== 157 || bytes[24] !== 1 || bytes[25] !== 42)
-      return null;
-    const width = (bytes[26] | bytes[27] << 8) & 16383;
-    const height = (bytes[28] | bytes[29] << 8) & 16383;
-    return width > 0 && height > 0 ? { width, height } : null;
-  }
-  if (chunk === "VP8L") {
-    if (bytes[20] !== 47 || bytes.length < 25)
-      return null;
-    const packed = bytes[21] | bytes[22] << 8 | bytes[23] << 16 | bytes[24] << 24;
-    const width = (packed & 16383) + 1;
-    const height = (packed >> 14 & 16383) + 1;
-    return { width, height };
-  }
-  if (chunk === "VP8X") {
-    if (bytes.length < 30)
-      return null;
-    const u24 = (at) => bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16;
-    const width = u24(24) + 1;
-    const height = u24(27) + 1;
-    return { width, height };
-  }
-  return null;
-}
-function readImageDimensions(bytes, ext) {
-  const normalized = ext.toLowerCase().replace(/^\./, "");
-  const dims = normalized === "jpg" || normalized === "jpeg" ? jpegDimensions(bytes) : normalized === "webp" ? webpDimensions(bytes) : null;
-  if (dims === null) {
-    throw new PhotoHalt("PHOTO_ENTRY_INVALID", "unreadable " + normalized + " image header");
-  }
-  return dims;
-}
-function haltInvalid(opts, file, reason) {
-  throw new PhotoHalt("PHOTO_ENTRY_INVALID", label(opts, file) + ": " + reason);
-}
-function haltUnresolved(opts, entry) {
-  throw new PhotoHalt("PHOTO_TARGET_UNRESOLVED", label(opts, entry.file) + ": placement " + entry.placement + ' has no target "' + entry.target + '" in this page');
-}
-function checkTarget(entry, catalog, opts) {
-  if (entry.placement === "hero-background" || entry.placement === "hero-image") {
-    if (entry.target !== "hero")
-      haltUnresolved(opts, entry);
-    return;
-  }
-  if (entry.placement === "section-background") {
-    if (!catalog.sections.some((section) => section.id === entry.target))
-      haltUnresolved(opts, entry);
-    return;
-  }
-  const match = entry.target.match(INLINE_TARGET_RE);
-  if (match === null)
-    haltUnresolved(opts, entry);
-  const index = Number.parseInt(match[1], 10);
-  if (!catalog.blocks.some((block) => block.index === index))
-    haltUnresolved(opts, entry);
-}
-function validatePhotoEntries(entries, catalog, opts) {
-  for (const entry of entries) {
-    const ext = entry.file.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
-    if (ext !== "jpg" && ext !== "jpeg" && ext !== "webp") {
-      haltInvalid(opts, entry.file, "unsupported format (webp or jpeg only)");
-    }
-    const bytes = opts.file(entry.file);
-    if (bytes === null)
-      haltInvalid(opts, entry.file, "file not found");
-    let dims;
-    try {
-      dims = readImageDimensions(bytes, ext);
-    } catch {
-      haltInvalid(opts, entry.file, "unreadable " + ext + " image header");
-    }
-    if (Math.max(dims.width, dims.height) > MAX_LONGEST_SIDE) {
-      haltInvalid(opts, entry.file, "longest side exceeds " + String(MAX_LONGEST_SIDE) + "px");
-    }
-    if (!entry.decorative && (entry.alt === undefined || entry.alt.trim() === "")) {
-      haltInvalid(opts, entry.file, "non-decorative photo needs alt text");
-    }
-    checkTarget(entry, catalog, opts);
-  }
-}
-var PhotoHalt, MAX_LONGEST_SIDE = 1600, INLINE_TARGET_RE, JPEG_SOF;
-var init_photo_image = __esm(() => {
-  PhotoHalt = class PhotoHalt extends Error {
-    code;
-    constructor(code, message) {
-      super(message);
-      this.code = code;
-      this.name = "PhotoHalt";
-    }
-  };
-  INLINE_TARGET_RE = /^(\d+):(before|after)$/;
-  JPEG_SOF = new Set([192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207]);
-});
-
 // node_modules/mdurl/lib/decode.mjs
 function getDecodeCache(exclude) {
   let cache = decodeCache[exclude];
@@ -17346,6 +14723,2647 @@ var init_markdown_it = __esm(() => {
   MarkdownItCallable = callable(MarkdownIt);
 });
 
+// .claude/shared/satellite-markdown/body-h1.ts
+function findBodyH1s(markdown) {
+  const tokens = md.parse(markdown, {});
+  const h1s = [];
+  for (const [index, token] of tokens.entries()) {
+    if (token.type !== "heading_open" || token.tag !== "h1")
+      continue;
+    h1s.push({ line: token.map[0] + 1, text: tokens[index + 1].content });
+  }
+  return h1s;
+}
+var SATELLITE_MARKDOWN_OPTIONS, md;
+var init_body_h1 = __esm(() => {
+  init_markdown_it();
+  SATELLITE_MARKDOWN_OPTIONS = { html: false, linkify: false };
+  md = new MarkdownItCallable(SATELLITE_MARKDOWN_OPTIONS);
+});
+
+// .claude/skills/_shared/libraries/chrome-copy.ts
+function sectionRoots(pages, siteType) {
+  const sections = pages.filter((page) => isSectionPage(page, siteType)).map((page) => ({ route: page.url_path, kind: page.page_kind }));
+  const about = pages.filter(isAboutPage).map((page) => ({ route: page.url_path, kind: page.page_kind }));
+  return [...sections, ...about];
+}
+function parseChromeJson(value, siteId, rootRoutes) {
+  if (!isRecord(value)) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "root", "expected object");
+  }
+  if (value._schema_version !== "1.0.0") {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "_schema_version", `expected 1.0.0, got ${JSON.stringify(value._schema_version)}`);
+  }
+  const site_id = requireNonBlankString(value, "site_id", siteId, CHROME_ROOT);
+  const navLabels = value.nav_labels;
+  if (!isRecord(navLabels)) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_labels", navLabels === undefined ? "missing" : `expected object, got ${Array.isArray(navLabels) ? "array" : typeof navLabels}`);
+  }
+  if (rootRoutes !== undefined) {
+    const roots = new Set(rootRoutes);
+    for (const route of rootRoutes) {
+      if (!(route in navLabels)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "missing label for section root");
+      }
+    }
+    for (const route of Object.keys(navLabels)) {
+      if (!roots.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "label for non-root route");
+      }
+    }
+  }
+  const nav_labels = Object.fromEntries(Object.entries(navLabels).map(([route, label]) => [
+    route,
+    requireLabel(requireNonBlankString(navLabels, route, siteId, route), `nav_labels:${route}`, siteId, route)
+  ]));
+  const menu_label = requireLabel(requireNonBlankString(value, "menu_label", siteId, CHROME_ROOT), "menu_label", siteId, CHROME_ROOT);
+  const notFound = value.not_found;
+  if (!isRecord(notFound)) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "not_found", notFound === undefined ? "missing" : `expected object, got ${Array.isArray(notFound) ? "array" : typeof notFound}`);
+  }
+  const not_found = {
+    heading: requireNonBlankString(notFound, "heading", siteId, CHROME_ROOT),
+    body: requireNonBlankString(notFound, "body", siteId, CHROME_ROOT),
+    return_link: requireNonBlankString(notFound, "return_link", siteId, CHROME_ROOT)
+  };
+  const footer_line = requireNonBlankString(value, "footer_line", siteId, CHROME_ROOT);
+  const chrome = { _schema_version: "1.0.0", site_id, nav_labels, menu_label, not_found, footer_line };
+  const strapline = value.strapline;
+  if (strapline !== undefined) {
+    if (typeof strapline !== "string" || strapline.trim().length === 0) {
+      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "strapline", typeof strapline === "string" ? "blank" : `expected string, got ${typeof strapline}`);
+    }
+    chrome.strapline = strapline;
+  }
+  return chrome;
+}
+var ChromeCopyHalt, MAX_LABEL_LENGTH = 22, SECTION_KINDS, isSectionPage = (page, siteType) => SECTION_KINDS[siteType].includes(page.page_kind) && page.parent_url_path === "/" && !page.noindex, isAboutPage = (page) => page.page_kind === "about" && page.parent_url_path === "/" && !page.noindex, isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value), CHROME_ROOT = "-", requireNonBlankString = (value, field, siteId, route) => {
+  const entry = value[field];
+  if (typeof entry !== "string") {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
+  }
+  if (entry.trim().length === 0) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, "blank");
+  }
+  return entry;
+}, requireLabel = (value, field, siteId, route) => {
+  if (value.trim().length > MAX_LABEL_LENGTH) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, `label over ${MAX_LABEL_LENGTH} chars: ${value.trim().length}`);
+  }
+  return value;
+};
+var init_chrome_copy = __esm(() => {
+  ChromeCopyHalt = class ChromeCopyHalt extends Error {
+    code;
+    siteId;
+    route;
+    field;
+    constructor(code, siteId, route, field, message) {
+      super(`${code}: ${siteId} ${route} ${field}: ${message}`);
+      this.name = "ChromeCopyHalt";
+      this.code = code;
+      this.siteId = siteId;
+      this.route = route;
+      this.field = field;
+    }
+  };
+  SECTION_KINDS = {
+    partner_business: ["service"],
+    review_or_comparison: ["topn_list"],
+    info_or_blog: ["topic_hub"],
+    local_qa: ["topic_cluster", "geo_cluster"]
+  };
+});
+
+// .claude/shared/logo-templates/_lib/svg-string-builder.mjs
+function escapeText(value) {
+  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+function attrsToString(attrs) {
+  return Object.entries(attrs).filter(([, value]) => value !== false && value !== null && value !== undefined).map(([key, value]) => `${key}="${escapeText(value)}"`).join(" ");
+}
+function tag(name, attrs, children) {
+  const attrString = attrsToString(attrs);
+  const open = attrString.length > 0 ? `<${name} ${attrString}>` : `<${name}>`;
+  return `${open}${children.join("")}</${name}>`;
+}
+function selfClosingTag(name, attrs) {
+  const attrString = attrsToString(attrs);
+  return attrString.length > 0 ? `<${name} ${attrString}/>` : `<${name}/>`;
+}
+function svgDocument(attrs, children) {
+  return tag("svg", { xmlns: "http://www.w3.org/2000/svg", ...attrs }, children);
+}
+
+// .claude/shared/background-patterns/_lib/pattern-svg.mjs
+function patternSvg(children) {
+  return svgDocument({ viewBox: "0 0 1600 900", role: "img" }, children);
+}
+function rect(attrs) {
+  return selfClosingTag("rect", attrs);
+}
+var init_pattern_svg = () => {};
+
+// .claude/shared/background-patterns/diagonal-lines.mjs
+var exports_diagonal_lines = {};
+__export(exports_diagonal_lines, {
+  familyId: () => familyId,
+  renderPattern: () => renderPattern,
+  supports: () => supports
+});
+function renderPattern(tokens) {
+  const lines = Array.from({ length: 9 }, (_, index) => rect({ x: -200 + index * 220, y: 0, width: 24, height: 1200, fill: tokens.colors.secondary, opacity: 0.18, transform: "rotate(28 800 450)" }));
+  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...lines]);
+}
+var familyId = "diagonal-lines", supports;
+var init_diagonal_lines = __esm(() => {
+  init_pattern_svg();
+  supports = ["pattern_density", "accent_angle", "opacity_tier"];
+});
+
+// .claude/shared/background-patterns/dot-grid.mjs
+var exports_dot_grid = {};
+__export(exports_dot_grid, {
+  familyId: () => familyId2,
+  renderPattern: () => renderPattern2,
+  supports: () => supports2
+});
+function renderPattern2(tokens) {
+  const dots = Array.from({ length: 10 }, (_, index) => rect({ x: 120 + index * 140, y: 160 + index % 3 * 140, width: 14, height: 14, rx: 7, fill: tokens.colors.accent, opacity: 0.28 }));
+  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...dots]);
+}
+var familyId2 = "dot-grid", supports2;
+var init_dot_grid = __esm(() => {
+  init_pattern_svg();
+  supports2 = ["pattern_density", "opacity_tier", "accent_color_role"];
+});
+
+// .claude/shared/logo-templates/_lib/geometric-primitives.mjs
+function roundedRect(x, y, width, height, radius, attrs) {
+  return selfClosingTag("rect", { x, y, width, height, rx: radius, ry: radius, ...attrs });
+}
+function circle(cx, cy, r, attrs) {
+  return selfClosingTag("circle", { cx, cy, r, ...attrs });
+}
+function polygon(points, attrs) {
+  const pointString = points.map(([x, y]) => `${x},${y}`).join(" ");
+  return selfClosingTag("polygon", { points: pointString, ...attrs });
+}
+function pathBuilder(commands, attrs) {
+  const d = commands.map((command) => command.join(" ")).join(" ");
+  return selfClosingTag("path", { d, ...attrs });
+}
+var init_geometric_primitives = () => {};
+
+// .claude/shared/background-patterns/radial-fade.mjs
+var exports_radial_fade = {};
+__export(exports_radial_fade, {
+  familyId: () => familyId3,
+  renderPattern: () => renderPattern3,
+  supports: () => supports3
+});
+function renderPattern3(tokens) {
+  return patternSvg([
+    rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }),
+    circle(1240, 240, 340, { fill: tokens.colors.accent, opacity: 0.22 }),
+    circle(280, 720, 260, { fill: tokens.colors.secondary, opacity: 0.14 })
+  ]);
+}
+var familyId3 = "radial-fade", supports3;
+var init_radial_fade = __esm(() => {
+  init_geometric_primitives();
+  init_pattern_svg();
+  supports3 = ["opacity_tier", "accent_color_role", "accent_angle"];
+});
+
+// .claude/shared/background-patterns/solid-with-accent-band.mjs
+var exports_solid_with_accent_band = {};
+__export(exports_solid_with_accent_band, {
+  familyId: () => familyId4,
+  renderPattern: () => renderPattern4,
+  supports: () => supports4
+});
+function renderPattern4(tokens) {
+  return patternSvg([
+    rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }),
+    rect({ x: 0, y: 640, width: 1600, height: 120, fill: tokens.colors.primary, opacity: 0.22 }),
+    rect({ x: 0, y: 760, width: 1600, height: 40, fill: tokens.colors.accent, opacity: 0.45 })
+  ]);
+}
+var familyId4 = "solid-with-accent-band", supports4;
+var init_solid_with_accent_band = __esm(() => {
+  init_pattern_svg();
+  supports4 = ["accent_angle", "opacity_tier", "accent_color_role"];
+});
+
+// .claude/shared/background-patterns/subtle-noise.mjs
+var exports_subtle_noise = {};
+__export(exports_subtle_noise, {
+  familyId: () => familyId5,
+  renderPattern: () => renderPattern5,
+  supports: () => supports5
+});
+function renderPattern5(tokens) {
+  const specks = Array.from({ length: 24 }, (_, index) => rect({ x: index * 67 % 1500, y: index * 113 % 820, width: 3 + index % 4, height: 3 + index % 4, fill: tokens.colors.primary, opacity: 0.08 }));
+  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...specks]);
+}
+var familyId5 = "subtle-noise", supports5;
+var init_subtle_noise = __esm(() => {
+  init_pattern_svg();
+  supports5 = ["pattern_density", "opacity_tier", "accent_color_role"];
+});
+
+// .claude/shared/background-patterns/topographic.mjs
+var exports_topographic = {};
+__export(exports_topographic, {
+  familyId: () => familyId6,
+  renderPattern: () => renderPattern6,
+  supports: () => supports6
+});
+function renderPattern6(tokens) {
+  const paths = Array.from({ length: 6 }, (_, index) => pathBuilder([["M", 120, 180 + index * 90], ["C", 420, 80 + index * 70, 760, 300 + index * 40, 1080, 160 + index * 86], ["S", 1400, 240 + index * 50, 1510, 180 + index * 90]], { fill: "none", stroke: tokens.colors.secondary, "stroke-width": 3, opacity: 0.2 }));
+  return patternSvg([rect({ x: 0, y: 0, width: 1600, height: 900, fill: tokens.colors.surface }), ...paths]);
+}
+var familyId6 = "topographic", supports6;
+var init_topographic = __esm(() => {
+  init_geometric_primitives();
+  init_pattern_svg();
+  supports6 = ["pattern_density", "accent_angle", "opacity_tier"];
+});
+
+// .claude/shared/background-patterns/index.mjs
+var backgroundPatterns;
+var init_background_patterns = __esm(() => {
+  init_diagonal_lines();
+  init_dot_grid();
+  init_radial_fade();
+  init_solid_with_accent_band();
+  init_subtle_noise();
+  init_topographic();
+  backgroundPatterns = {
+    "diagonal-lines": exports_diagonal_lines,
+    "dot-grid": exports_dot_grid,
+    "radial-fade": exports_radial_fade,
+    "solid-with-accent-band": exports_solid_with_accent_band,
+    "subtle-noise": exports_subtle_noise,
+    topographic: exports_topographic
+  };
+});
+
+// .claude/skills/design-bootstrap-image-slots/libraries/hash.mjs
+import { createHash as createHash2 } from "crypto";
+function sha256Hex(value) {
+  return createHash2("sha256").update(value).digest("hex");
+}
+function hashInt(value) {
+  return Number.parseInt(sha256Hex(value).slice(0, 12), 16);
+}
+function pick(values, seed) {
+  return values[hashInt(seed) % values.length];
+}
+function weightedPick(weights, seed) {
+  const entries = Object.entries(weights);
+  const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+  const target = hashInt(seed) % total;
+  let cursor = 0;
+  for (const [key, weight] of entries) {
+    cursor += weight;
+    if (target < cursor) {
+      return key;
+    }
+  }
+  return entries[entries.length - 1][0];
+}
+var init_hash = () => {};
+
+// .claude/skills/design-bootstrap-image-slots/libraries/build-image-model.mjs
+import { readFile } from "fs/promises";
+async function readJson(path) {
+  return JSON.parse(await readFile(path, "utf8"));
+}
+function buildImageModel(inputs) {
+  const siteId = inputs.pageSchema.site_id;
+  const personaId = inputs.persona.persona_id;
+  const designSystemSlug = inputs.designTokens.name;
+  const seed = sha256Hex(`${personaId}|${siteId}|${designSystemSlug}|image-bootstrap:v2`);
+  const geographySlug = slugify(inputs.geography);
+  const persona = {
+    id: personaId,
+    brand_name: inputs.persona.business_name,
+    brand_archetype: inputs.persona.brand_archetype
+  };
+  const context = { inputs, seed, persona, geographySlug };
+  const pages = inputs.slotPlan.pages.map((planPage) => buildPage(planPage, context));
+  return {
+    _schema_version: "1.0.0",
+    site_id: siteId,
+    persona_id: personaId,
+    design_system_slug: designSystemSlug,
+    tokens: { colors: inputs.designTokens.colors },
+    persona,
+    seed,
+    _library_version: inputs.libraryVersions,
+    aspect_tolerance_pct: 2,
+    dimensions_tolerance_pct: 5,
+    pages
+  };
+}
+function buildPage(planPage, context) {
+  const pageIdentity = { slug: planPage.slug, kind: planPage.kind };
+  return {
+    slug: planPage.slug,
+    kind: planPage.kind,
+    slots: planPage.slots.map((planSlot) => buildSlot(pageIdentity, planSlot, context))
+  };
+}
+function buildSlot(page, planSlot, context) {
+  const slotSeed = `${context.seed}|${page.slug}|${planSlot.slot_id}`;
+  const slot = {
+    slot_id: planSlot.slot_id,
+    aspect_ratio: planSlot.aspect_ratio,
+    dimensions_target: planSlot.dimensions_target,
+    dimensions_min: planSlot.dimensions_min,
+    descriptive_prompt: descriptivePrompt(page.kind, slotSeed, context),
+    reference_path: planSlot.reference_path,
+    drop_path: planSlot.drop_path,
+    format_preferred: planSlot.format_preferred,
+    format_fallback: planSlot.format_fallback,
+    exif_required: planSlot.exif_required
+  };
+  return planSlot.text_safe_area ? { ...slot, text_safe_area: planSlot.text_safe_area } : slot;
+}
+function descriptivePrompt(pageKind, seed, context) {
+  const components = context.inputs.promptComponents;
+  const subjects = components.page_kind_subjects[pageKind];
+  if (!subjects) {
+    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${pageKind}]`);
+  }
+  const archetypeDescriptors = components.archetype_descriptors[context.persona.brand_archetype] ?? components.archetype_descriptors.default;
+  const geoDescriptors = components.geo_descriptors[context.geographySlug] ?? components.geo_descriptors.default;
+  const designDescriptors = components.design_system_descriptors[context.inputs.designTokens.name] ?? components.design_system_descriptors.default;
+  return [
+    pick(archetypeDescriptors, `${seed}|archetype`),
+    pick(subjects, `${seed}|subject`),
+    `${pick(geoDescriptors, `${seed}|geo`)} in ${context.inputs.geography}`,
+    pick(components.lighting_descriptors, `${seed}|lighting`),
+    pick(designDescriptors, `${seed}|style`)
+  ].join(" ");
+}
+function slugify(value) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+var init_build_image_model = __esm(() => {
+  init_hash();
+});
+
+// node_modules/ajv-formats/dist/formats.js
+var require_formats = __commonJS(function(exports) {
+  Object.defineProperty(exports, "__esModule", { value: true });
+  exports.formatNames = exports.fastFormats = exports.fullFormats = undefined;
+  function fmtDef(validate, compare) {
+    return { validate, compare };
+  }
+  exports.fullFormats = {
+    date: fmtDef(date, compareDate),
+    time: fmtDef(getTime(true), compareTime),
+    "date-time": fmtDef(getDateTime(true), compareDateTime),
+    "iso-time": fmtDef(getTime(), compareIsoTime),
+    "iso-date-time": fmtDef(getDateTime(), compareIsoDateTime),
+    duration: /^P(?!$)((\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?|(\d+W)?)$/,
+    uri,
+    "uri-reference": /^(?:[a-z][a-z0-9+\-.]*:)?(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'"()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'"()*+,;=:@]|%[0-9a-f]{2})*)*)?(?:\?(?:[a-z0-9\-._~!$&'"()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'"()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i,
+    "uri-template": /^(?:(?:[^\x00-\x20"'<>%\\^`{|}]|%[0-9a-f]{2})|\{[+#./;?&=,!@|]?(?:[a-z0-9_]|%[0-9a-f]{2})+(?::[1-9][0-9]{0,3}|\*)?(?:,(?:[a-z0-9_]|%[0-9a-f]{2})+(?::[1-9][0-9]{0,3}|\*)?)*\})*$/i,
+    url: /^(?:https?|ftp):\/\/(?:\S+(?::\S*)?@)?(?:(?!(?:10|127)(?:\.\d{1,3}){3})(?!(?:169\.254|192\.168)(?:\.\d{1,3}){2})(?!172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2})(?:[1-9]\d?|1\d\d|2[01]\d|22[0-3])(?:\.(?:1?\d{1,2}|2[0-4]\d|25[0-5])){2}(?:\.(?:[1-9]\d?|1\d\d|2[0-4]\d|25[0-4]))|(?:(?:[a-z0-9\u{00a1}-\u{ffff}]+-)*[a-z0-9\u{00a1}-\u{ffff}]+)(?:\.(?:[a-z0-9\u{00a1}-\u{ffff}]+-)*[a-z0-9\u{00a1}-\u{ffff}]+)*(?:\.(?:[a-z\u{00a1}-\u{ffff}]{2,})))(?::\d{2,5})?(?:\/[^\s]*)?$/iu,
+    email: /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i,
+    hostname: /^(?=.{1,253}\.?$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[-0-9a-z]{0,61}[0-9a-z])?)*\.?$/i,
+    ipv4: /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/,
+    ipv6: /^((([0-9a-f]{1,4}:){7}([0-9a-f]{1,4}|:))|(([0-9a-f]{1,4}:){6}(:[0-9a-f]{1,4}|((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){5}(((:[0-9a-f]{1,4}){1,2})|:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|:))|(([0-9a-f]{1,4}:){4}(((:[0-9a-f]{1,4}){1,3})|((:[0-9a-f]{1,4})?:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){3}(((:[0-9a-f]{1,4}){1,4})|((:[0-9a-f]{1,4}){0,2}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){2}(((:[0-9a-f]{1,4}){1,5})|((:[0-9a-f]{1,4}){0,3}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(([0-9a-f]{1,4}:){1}(((:[0-9a-f]{1,4}){1,6})|((:[0-9a-f]{1,4}){0,4}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:))|(:(((:[0-9a-f]{1,4}){1,7})|((:[0-9a-f]{1,4}){0,5}:((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}))|:)))$/i,
+    regex,
+    uuid: /^(?:urn:uuid:)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i,
+    "json-pointer": /^(?:\/(?:[^~/]|~0|~1)*)*$/,
+    "json-pointer-uri-fragment": /^#(?:\/(?:[a-z0-9_\-.!$&'()*+,;:=@]|%[0-9a-f]{2}|~0|~1)*)*$/i,
+    "relative-json-pointer": /^(?:0|[1-9][0-9]*)(?:#|(?:\/(?:[^~/]|~0|~1)*)*)$/,
+    byte,
+    int32: { type: "number", validate: validateInt32 },
+    int64: { type: "number", validate: validateInt64 },
+    float: { type: "number", validate: validateNumber },
+    double: { type: "number", validate: validateNumber },
+    password: true,
+    binary: true
+  };
+  exports.fastFormats = {
+    ...exports.fullFormats,
+    date: fmtDef(/^\d\d\d\d-[0-1]\d-[0-3]\d$/, compareDate),
+    time: fmtDef(/^(?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)$/i, compareTime),
+    "date-time": fmtDef(/^\d\d\d\d-[0-1]\d-[0-3]\dt(?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)$/i, compareDateTime),
+    "iso-time": fmtDef(/^(?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)?$/i, compareIsoTime),
+    "iso-date-time": fmtDef(/^\d\d\d\d-[0-1]\d-[0-3]\d[t\s](?:[0-2]\d:[0-5]\d:[0-5]\d|23:59:60)(?:\.\d+)?(?:z|[+-]\d\d(?::?\d\d)?)?$/i, compareIsoDateTime),
+    uri: /^(?:[a-z][a-z0-9+\-.]*:)(?:\/?\/)?[^\s]*$/i,
+    "uri-reference": /^(?:(?:[a-z][a-z0-9+\-.]*:)?\/?\/)?(?:[^\\\s#][^\s#]*)?(?:#[^\\\s]*)?$/i,
+    email: /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i
+  };
+  exports.formatNames = Object.keys(exports.fullFormats);
+  function isLeapYear(year) {
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  }
+  var DATE = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
+  var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function date(str) {
+    const matches = DATE.exec(str);
+    if (!matches)
+      return false;
+    const year = +matches[1];
+    const month = +matches[2];
+    const day = +matches[3];
+    return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+  }
+  function compareDate(d1, d2) {
+    if (!(d1 && d2))
+      return;
+    if (d1 > d2)
+      return 1;
+    if (d1 < d2)
+      return -1;
+    return 0;
+  }
+  var TIME = /^(\d\d):(\d\d):(\d\d(?:\.\d+)?)(z|([+-])(\d\d)(?::?(\d\d))?)?$/i;
+  function getTime(strictTimeZone) {
+    return function time(str) {
+      const matches = TIME.exec(str);
+      if (!matches)
+        return false;
+      const hr = +matches[1];
+      const min = +matches[2];
+      const sec = +matches[3];
+      const tz = matches[4];
+      const tzSign = matches[5] === "-" ? -1 : 1;
+      const tzH = +(matches[6] || 0);
+      const tzM = +(matches[7] || 0);
+      if (tzH > 23 || tzM > 59 || strictTimeZone && !tz)
+        return false;
+      if (hr <= 23 && min <= 59 && sec < 60)
+        return true;
+      const utcMin = min - tzM * tzSign;
+      const utcHr = hr - tzH * tzSign - (utcMin < 0 ? 1 : 0);
+      return (utcHr === 23 || utcHr === -1) && (utcMin === 59 || utcMin === -1) && sec < 61;
+    };
+  }
+  function compareTime(s1, s2) {
+    if (!(s1 && s2))
+      return;
+    const t1 = new Date("2020-01-01T" + s1).valueOf();
+    const t2 = new Date("2020-01-01T" + s2).valueOf();
+    if (!(t1 && t2))
+      return;
+    return t1 - t2;
+  }
+  function compareIsoTime(t1, t2) {
+    if (!(t1 && t2))
+      return;
+    const a1 = TIME.exec(t1);
+    const a2 = TIME.exec(t2);
+    if (!(a1 && a2))
+      return;
+    t1 = a1[1] + a1[2] + a1[3];
+    t2 = a2[1] + a2[2] + a2[3];
+    if (t1 > t2)
+      return 1;
+    if (t1 < t2)
+      return -1;
+    return 0;
+  }
+  var DATE_TIME_SEPARATOR = /t|\s/i;
+  function getDateTime(strictTimeZone) {
+    const time = getTime(strictTimeZone);
+    return function date_time(str) {
+      const dateTime = str.split(DATE_TIME_SEPARATOR);
+      return dateTime.length === 2 && date(dateTime[0]) && time(dateTime[1]);
+    };
+  }
+  function compareDateTime(dt1, dt2) {
+    if (!(dt1 && dt2))
+      return;
+    const d1 = new Date(dt1).valueOf();
+    const d2 = new Date(dt2).valueOf();
+    if (!(d1 && d2))
+      return;
+    return d1 - d2;
+  }
+  function compareIsoDateTime(dt1, dt2) {
+    if (!(dt1 && dt2))
+      return;
+    const [d1, t1] = dt1.split(DATE_TIME_SEPARATOR);
+    const [d2, t2] = dt2.split(DATE_TIME_SEPARATOR);
+    const res = compareDate(d1, d2);
+    if (res === undefined)
+      return;
+    return res || compareTime(t1, t2);
+  }
+  var NOT_URI_FRAGMENT = /\/|:/;
+  var URI = /^(?:[a-z][a-z0-9+\-.]*:)(?:\/?\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:]|%[0-9a-f]{2})*@)?(?:\[(?:(?:(?:(?:[0-9a-f]{1,4}:){6}|::(?:[0-9a-f]{1,4}:){5}|(?:[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){4}|(?:(?:[0-9a-f]{1,4}:){0,1}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){3}|(?:(?:[0-9a-f]{1,4}:){0,2}[0-9a-f]{1,4})?::(?:[0-9a-f]{1,4}:){2}|(?:(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4})?::[0-9a-f]{1,4}:|(?:(?:[0-9a-f]{1,4}:){0,4}[0-9a-f]{1,4})?::)(?:[0-9a-f]{1,4}:[0-9a-f]{1,4}|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?))|(?:(?:[0-9a-f]{1,4}:){0,5}[0-9a-f]{1,4})?::[0-9a-f]{1,4}|(?:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4})?::)|[Vv][0-9a-f]+\.[a-z0-9\-._~!$&'()*+,;=:]+)\]|(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)|(?:[a-z0-9\-._~!$&'()*+,;=]|%[0-9a-f]{2})*)(?::\d*)?(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*|\/(?:(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)?|(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})+(?:\/(?:[a-z0-9\-._~!$&'()*+,;=:@]|%[0-9a-f]{2})*)*)(?:\?(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?(?:#(?:[a-z0-9\-._~!$&'()*+,;=:@/?]|%[0-9a-f]{2})*)?$/i;
+  function uri(str) {
+    return NOT_URI_FRAGMENT.test(str) && URI.test(str);
+  }
+  var BYTE = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/gm;
+  function byte(str) {
+    BYTE.lastIndex = 0;
+    return BYTE.test(str);
+  }
+  var MIN_INT32 = -(2 ** 31);
+  var MAX_INT32 = 2 ** 31 - 1;
+  function validateInt32(value) {
+    return Number.isInteger(value) && value <= MAX_INT32 && value >= MIN_INT32;
+  }
+  function validateInt64(value) {
+    return Number.isInteger(value);
+  }
+  function validateNumber() {
+    return true;
+  }
+  var Z_ANCHOR = /[^\\]\\Z/;
+  function regex(str) {
+    if (Z_ANCHOR.test(str))
+      return false;
+    try {
+      new RegExp(str);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+});
+
+// node_modules/ajv/dist/vocabularies/draft7.js
+var require_draft7 = __commonJS(function(exports) {
+  Object.defineProperty(exports, "__esModule", { value: true });
+  var core_1 = require_core2();
+  var validation_1 = require_validation();
+  var applicator_1 = require_applicator();
+  var format_1 = require_format2();
+  var metadata_1 = require_metadata();
+  var draft7Vocabularies = [
+    core_1.default,
+    validation_1.default,
+    (0, applicator_1.default)(),
+    format_1.default,
+    metadata_1.metadataVocabulary,
+    metadata_1.contentVocabulary
+  ];
+  exports.default = draft7Vocabularies;
+});
+
+// node_modules/ajv/dist/refs/json-schema-draft-07.json
+var require_json_schema_draft_07 = __commonJS(function(exports, module) {
+  module.exports = {
+    $schema: "http://json-schema.org/draft-07/schema#",
+    $id: "http://json-schema.org/draft-07/schema#",
+    title: "Core schema meta-schema",
+    definitions: {
+      schemaArray: {
+        type: "array",
+        minItems: 1,
+        items: { $ref: "#" }
+      },
+      nonNegativeInteger: {
+        type: "integer",
+        minimum: 0
+      },
+      nonNegativeIntegerDefault0: {
+        allOf: [{ $ref: "#/definitions/nonNegativeInteger" }, { default: 0 }]
+      },
+      simpleTypes: {
+        enum: ["array", "boolean", "integer", "null", "number", "object", "string"]
+      },
+      stringArray: {
+        type: "array",
+        items: { type: "string" },
+        uniqueItems: true,
+        default: []
+      }
+    },
+    type: ["object", "boolean"],
+    properties: {
+      $id: {
+        type: "string",
+        format: "uri-reference"
+      },
+      $schema: {
+        type: "string",
+        format: "uri"
+      },
+      $ref: {
+        type: "string",
+        format: "uri-reference"
+      },
+      $comment: {
+        type: "string"
+      },
+      title: {
+        type: "string"
+      },
+      description: {
+        type: "string"
+      },
+      default: true,
+      readOnly: {
+        type: "boolean",
+        default: false
+      },
+      examples: {
+        type: "array",
+        items: true
+      },
+      multipleOf: {
+        type: "number",
+        exclusiveMinimum: 0
+      },
+      maximum: {
+        type: "number"
+      },
+      exclusiveMaximum: {
+        type: "number"
+      },
+      minimum: {
+        type: "number"
+      },
+      exclusiveMinimum: {
+        type: "number"
+      },
+      maxLength: { $ref: "#/definitions/nonNegativeInteger" },
+      minLength: { $ref: "#/definitions/nonNegativeIntegerDefault0" },
+      pattern: {
+        type: "string",
+        format: "regex"
+      },
+      additionalItems: { $ref: "#" },
+      items: {
+        anyOf: [{ $ref: "#" }, { $ref: "#/definitions/schemaArray" }],
+        default: true
+      },
+      maxItems: { $ref: "#/definitions/nonNegativeInteger" },
+      minItems: { $ref: "#/definitions/nonNegativeIntegerDefault0" },
+      uniqueItems: {
+        type: "boolean",
+        default: false
+      },
+      contains: { $ref: "#" },
+      maxProperties: { $ref: "#/definitions/nonNegativeInteger" },
+      minProperties: { $ref: "#/definitions/nonNegativeIntegerDefault0" },
+      required: { $ref: "#/definitions/stringArray" },
+      additionalProperties: { $ref: "#" },
+      definitions: {
+        type: "object",
+        additionalProperties: { $ref: "#" },
+        default: {}
+      },
+      properties: {
+        type: "object",
+        additionalProperties: { $ref: "#" },
+        default: {}
+      },
+      patternProperties: {
+        type: "object",
+        additionalProperties: { $ref: "#" },
+        propertyNames: { format: "regex" },
+        default: {}
+      },
+      dependencies: {
+        type: "object",
+        additionalProperties: {
+          anyOf: [{ $ref: "#" }, { $ref: "#/definitions/stringArray" }]
+        }
+      },
+      propertyNames: { $ref: "#" },
+      const: true,
+      enum: {
+        type: "array",
+        items: true,
+        minItems: 1,
+        uniqueItems: true
+      },
+      type: {
+        anyOf: [
+          { $ref: "#/definitions/simpleTypes" },
+          {
+            type: "array",
+            items: { $ref: "#/definitions/simpleTypes" },
+            minItems: 1,
+            uniqueItems: true
+          }
+        ]
+      },
+      format: { type: "string" },
+      contentMediaType: { type: "string" },
+      contentEncoding: { type: "string" },
+      if: { $ref: "#" },
+      then: { $ref: "#" },
+      else: { $ref: "#" },
+      allOf: { $ref: "#/definitions/schemaArray" },
+      anyOf: { $ref: "#/definitions/schemaArray" },
+      oneOf: { $ref: "#/definitions/schemaArray" },
+      not: { $ref: "#" }
+    },
+    default: true
+  };
+});
+
+// node_modules/ajv/dist/ajv.js
+var require_ajv = __commonJS(function(exports, module) {
+  Object.defineProperty(exports, "__esModule", { value: true });
+  exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = undefined;
+  var core_1 = require_core();
+  var draft7_1 = require_draft7();
+  var discriminator_1 = require_discriminator();
+  var draft7MetaSchema = require_json_schema_draft_07();
+  var META_SUPPORT_DATA = ["/properties"];
+  var META_SCHEMA_ID = "http://json-schema.org/draft-07/schema";
+
+  class Ajv extends core_1.default {
+    _addVocabularies() {
+      super._addVocabularies();
+      draft7_1.default.forEach((v) => this.addVocabulary(v));
+      if (this.opts.discriminator)
+        this.addKeyword(discriminator_1.default);
+    }
+    _addDefaultMetaSchema() {
+      super._addDefaultMetaSchema();
+      if (!this.opts.meta)
+        return;
+      const metaSchema = this.opts.$data ? this.$dataMetaSchema(draft7MetaSchema, META_SUPPORT_DATA) : draft7MetaSchema;
+      this.addMetaSchema(metaSchema, META_SCHEMA_ID, false);
+      this.refs["http://json-schema.org/schema"] = META_SCHEMA_ID;
+    }
+    defaultMeta() {
+      return this.opts.defaultMeta = super.defaultMeta() || (this.getSchema(META_SCHEMA_ID) ? META_SCHEMA_ID : undefined);
+    }
+  }
+  exports.Ajv = Ajv;
+  module.exports = exports = Ajv;
+  module.exports.Ajv = Ajv;
+  Object.defineProperty(exports, "__esModule", { value: true });
+  exports.default = Ajv;
+  var validate_1 = require_validate();
+  Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
+    return validate_1.KeywordCxt;
+  } });
+  var codegen_1 = require_codegen();
+  Object.defineProperty(exports, "_", { enumerable: true, get: function() {
+    return codegen_1._;
+  } });
+  Object.defineProperty(exports, "str", { enumerable: true, get: function() {
+    return codegen_1.str;
+  } });
+  Object.defineProperty(exports, "stringify", { enumerable: true, get: function() {
+    return codegen_1.stringify;
+  } });
+  Object.defineProperty(exports, "nil", { enumerable: true, get: function() {
+    return codegen_1.nil;
+  } });
+  Object.defineProperty(exports, "Name", { enumerable: true, get: function() {
+    return codegen_1.Name;
+  } });
+  Object.defineProperty(exports, "CodeGen", { enumerable: true, get: function() {
+    return codegen_1.CodeGen;
+  } });
+  var validation_error_1 = require_validation_error();
+  Object.defineProperty(exports, "ValidationError", { enumerable: true, get: function() {
+    return validation_error_1.default;
+  } });
+  var ref_error_1 = require_ref_error();
+  Object.defineProperty(exports, "MissingRefError", { enumerable: true, get: function() {
+    return ref_error_1.default;
+  } });
+});
+
+// node_modules/ajv-formats/dist/limit.js
+var require_limit = __commonJS(function(exports) {
+  Object.defineProperty(exports, "__esModule", { value: true });
+  exports.formatLimitDefinition = undefined;
+  var ajv_1 = require_ajv();
+  var codegen_1 = require_codegen();
+  var ops = codegen_1.operators;
+  var KWDs = {
+    formatMaximum: { okStr: "<=", ok: ops.LTE, fail: ops.GT },
+    formatMinimum: { okStr: ">=", ok: ops.GTE, fail: ops.LT },
+    formatExclusiveMaximum: { okStr: "<", ok: ops.LT, fail: ops.GTE },
+    formatExclusiveMinimum: { okStr: ">", ok: ops.GT, fail: ops.LTE }
+  };
+  var error = {
+    message: ({ keyword, schemaCode }) => (0, codegen_1.str)`should be ${KWDs[keyword].okStr} ${schemaCode}`,
+    params: ({ keyword, schemaCode }) => (0, codegen_1._)`{comparison: ${KWDs[keyword].okStr}, limit: ${schemaCode}}`
+  };
+  exports.formatLimitDefinition = {
+    keyword: Object.keys(KWDs),
+    type: "string",
+    schemaType: "string",
+    $data: true,
+    error,
+    code(cxt) {
+      const { gen, data, schemaCode, keyword, it } = cxt;
+      const { opts, self } = it;
+      if (!opts.validateFormats)
+        return;
+      const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
+      if (fCxt.$data)
+        validate$DataFormat();
+      else
+        validateFormat();
+      function validate$DataFormat() {
+        const fmts = gen.scopeValue("formats", {
+          ref: self.formats,
+          code: opts.code.formats
+        });
+        const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
+        cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt} != "object"`, (0, codegen_1._)`${fmt} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt}.compare != "function"`, compareCode(fmt)));
+      }
+      function validateFormat() {
+        const format = fCxt.schema;
+        const fmtDef = self.formats[format];
+        if (!fmtDef || fmtDef === true)
+          return;
+        if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
+          throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
+        }
+        const fmt = gen.scopeValue("formats", {
+          key: format,
+          ref: fmtDef,
+          code: opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(format)}` : undefined
+        });
+        cxt.fail$data(compareCode(fmt));
+      }
+      function compareCode(fmt) {
+        return (0, codegen_1._)`${fmt}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
+      }
+    },
+    dependencies: ["format"]
+  };
+  var formatLimitPlugin = (ajv) => {
+    ajv.addKeyword(exports.formatLimitDefinition);
+    return ajv;
+  };
+  exports.default = formatLimitPlugin;
+});
+
+// node_modules/ajv-formats/dist/index.js
+var require_dist = __commonJS(function(exports, module) {
+  Object.defineProperty(exports, "__esModule", { value: true });
+  var formats_1 = require_formats();
+  var limit_1 = require_limit();
+  var codegen_1 = require_codegen();
+  var fullName = new codegen_1.Name("fullFormats");
+  var fastName = new codegen_1.Name("fastFormats");
+  var formatsPlugin = (ajv, opts = { keywords: true }) => {
+    if (Array.isArray(opts)) {
+      addFormats(ajv, opts, formats_1.fullFormats, fullName);
+      return ajv;
+    }
+    const [formats, exportName] = opts.mode === "fast" ? [formats_1.fastFormats, fastName] : [formats_1.fullFormats, fullName];
+    const list = opts.formats || formats_1.formatNames;
+    addFormats(ajv, list, formats, exportName);
+    if (opts.keywords)
+      (0, limit_1.default)(ajv);
+    return ajv;
+  };
+  formatsPlugin.get = (name, mode = "full") => {
+    const formats = mode === "fast" ? formats_1.fastFormats : formats_1.fullFormats;
+    const f = formats[name];
+    if (!f)
+      throw new Error(`Unknown format "${name}"`);
+    return f;
+  };
+  function addFormats(ajv, list, fs, exportName) {
+    var _a;
+    var _b;
+    (_a = (_b = ajv.opts.code).formats) !== null && _a !== undefined || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
+    for (const f of list)
+      ajv.addFormat(f, fs[f]);
+  }
+  module.exports = exports = formatsPlugin;
+  Object.defineProperty(exports, "__esModule", { value: true });
+  exports.default = formatsPlugin;
+});
+
+// .claude/workspaces/seo/satellite-network/lib/satellite-tokens.mjs
+import { readFileSync } from "fs";
+function loadSatelliteTokens(yamlText, sourcePath) {
+  const tokens = parseTokens(yamlText, sourcePath);
+  validateTokens(tokens, sourcePath);
+  return projectTokens(tokens);
+}
+function parseTokens(yamlText, sourcePath) {
+  try {
+    return jsYaml.load(yamlText);
+  } catch (error) {
+    if (error instanceof jsYaml.YAMLException) {
+      throw schemaDrift(sourcePath, [`yaml: ${error.reason}`]);
+    }
+    throw error;
+  }
+}
+function validateTokens(tokens, sourcePath) {
+  if (validate(tokens))
+    return;
+  const findings = validate.errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
+  throw schemaDrift(sourcePath, findings);
+}
+function projectTokens(tokens) {
+  return {
+    name: tokens.meta.name,
+    colors: {
+      primary: tokens.primitive.colors.brand.primary["500"],
+      secondary: tokens.primitive.colors.brand.secondary["500"],
+      accent: tokens.primitive.colors.brand.accent["500"],
+      surface: tokens.semantic.colors.light.surface.base
+    }
+  };
+}
+function schemaDrift(sourcePath, findings) {
+  return new Error(`HALT: SATELLITE_TOKEN_SCHEMA_DRIFT: ${sourcePath}: [${findings.join(", ")}]`);
+}
+var import__2020, schemaPath = ".claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json", schema2, ajv, validate;
+var init_satellite_tokens = __esm(() => {
+  init_js_yaml();
+  import__2020 = __toESM(require__2020(), 1);
+  schema2 = JSON.parse(readFileSync(schemaPath, "utf8"));
+  ajv = new import__2020.default({ allErrors: true, strict: false });
+  validate = ajv.compile(schema2);
+});
+
+// .claude/skills/arch-plan-satellite-network/scripts/slot-planner.ts
+import * as fs from "fs";
+import * as path from "path";
+function refuse(code, details) {
+  throw new SlotPlannerError(code, details);
+}
+function loadProducerPageKinds() {
+  const schema = JSON.parse(fs.readFileSync(producerSchemaPath, "utf8"));
+  return schema.$defs.page.properties.page_kind.enum;
+}
+function loadSlotPlannerSources() {
+  return {
+    slotRules: JSON.parse(fs.readFileSync(path.join(imageSkillData, "page-kind-slot-rules.json"), "utf8")),
+    producerPageKinds: loadProducerPageKinds()
+  };
+}
+function planImageSlots(args) {
+  return planImageSlotsFromSources({ ...args, sources: loadSlotPlannerSources() });
+}
+function planImageSlotsFromSources(args) {
+  const producerPageKinds = args.sources.producerPageKinds ?? loadProducerPageKinds();
+  const pages = Object.entries(args.pageSchema.pages).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([slug, page]) => buildPage2(slug, page, args.sources.slotRules, producerPageKinds));
+  return {
+    _schema_version: "1.0.0",
+    site_id: args.pageSchema.site_id,
+    persona_id: args.persona.persona_id,
+    geography: args.geography,
+    pages
+  };
+}
+function buildPage2(slug, page, slotRules, producerPageKinds) {
+  const slotIds = slotRules.rules[page.page_kind];
+  if (slotIds === undefined) {
+    if (producerPageKinds.includes(page.page_kind)) {
+      refuse("IMAGE_BOOTSTRAP_TAXONOMY_DRIFT", { page_kind: page.page_kind });
+    }
+    return { slug, kind: page.page_kind, slots: [] };
+  }
+  return {
+    slug,
+    kind: page.page_kind,
+    slots: slotIds.map((slotId) => buildSlot2(slug, slotId))
+  };
+}
+function buildSlot2(slug, slotId) {
+  const spec = slotSpecs[slotId];
+  const slot = {
+    slot_id: slotId,
+    aspect_ratio: spec.aspect_ratio,
+    dimensions_target: spec.dimensions_target,
+    dimensions_min: spec.dimensions_min,
+    reference_path: spec.reference_path,
+    drop_path: `06-images/pages/${slug}/${slotId}.${spec.format_preferred}`,
+    format_preferred: spec.format_preferred,
+    format_fallback: spec.format_fallback,
+    exif_required: "stripped"
+  };
+  return spec.text_safe_area !== undefined ? { ...slot, text_safe_area: spec.text_safe_area } : slot;
+}
+var SlotPlannerError, slotSpecs, imageSkillData = ".claude/skills/design-bootstrap-image-slots/data", producerSchemaPath = ".claude/skills/arch-discover-page-schema/schema.schema.json";
+var init_slot_planner = __esm(() => {
+  SlotPlannerError = class SlotPlannerError extends Error {
+    code;
+    details;
+    constructor(code, details) {
+      super(JSON.stringify({ error_code: code, ...details }));
+      this.name = "SlotPlannerError";
+      this.code = code;
+      this.details = details;
+    }
+  };
+  slotSpecs = {
+    hero: {
+      aspect_ratio: "16:9",
+      dimensions_target: { width: 1600, height: 900 },
+      dimensions_min: { width: 1200, height: 675 },
+      format_preferred: "webp",
+      format_fallback: "jpg",
+      reference_path: "06-images/background.svg"
+    },
+    inline_1: {
+      aspect_ratio: "4:3",
+      dimensions_target: { width: 1200, height: 900 },
+      dimensions_min: { width: 800, height: 600 },
+      format_preferred: "webp",
+      format_fallback: "jpg",
+      reference_path: "06-images/background.svg"
+    },
+    inline_2: {
+      aspect_ratio: "3:2",
+      dimensions_target: { width: 1200, height: 800 },
+      dimensions_min: { width: 900, height: 600 },
+      format_preferred: "webp",
+      format_fallback: "jpg",
+      reference_path: "06-images/background.svg"
+    },
+    og_card: {
+      aspect_ratio: "1200:630",
+      dimensions_target: { width: 1200, height: 630 },
+      dimensions_min: { width: 1200, height: 630 },
+      format_preferred: "png",
+      format_fallback: "jpg",
+      reference_path: "06-images/og-card-template.svg",
+      text_safe_area: { x: 120, y: 96, width: 960, height: 438 }
+    }
+  };
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/load-model.mjs
+import { existsSync, readFileSync as readFileSync3 } from "fs";
+import { readFile as readFile2, stat } from "fs/promises";
+import path2 from "path";
+async function loadModel(inputs) {
+  await assertInputContract(inputs);
+  const persona = await readJson(inputs.persona_path);
+  assertSchema(validatePersona, persona, "PERSONA_SCHEMA_DRIFT");
+  const pageSchema = await readJson(inputs.page_schema_path);
+  assertSchema(validatePageSchema, pageSchema, "PAGE_SCHEMA_DRIFT");
+  const designTokens = loadSatelliteTokens(await readFile2(inputs.design_tokens_path, "utf8"), inputs.design_tokens_path);
+  const slotPlan = inputs.svg_only === true ? { pages: [] } : await loadSlotPlan(inputs, persona, pageSchema);
+  const promptComponents = await readJson(".claude/skills/design-bootstrap-image-slots/data/prompt-components.json");
+  const logoVersion = await readJson(".claude/shared/logo-templates/version.json");
+  const backgroundVersion = await readJson(".claude/shared/background-patterns/version.json");
+  const libraryVersions = {
+    "logo-templates": logoVersion.version,
+    "background-patterns": backgroundVersion.version
+  };
+  await assertLibraryVersionsMatch(inputs.output_path, libraryVersions);
+  return buildImageModel({
+    persona,
+    pageSchema,
+    designTokens,
+    geography: inputs.geography,
+    slotPlan,
+    promptComponents,
+    libraryVersions
+  });
+}
+async function readExistingManifest(path) {
+  return JSON.parse(await readFile2(path, "utf8"));
+}
+async function loadSlotPlan(inputs, persona, pageSchema) {
+  const planPath = slotPlanPath(inputs);
+  if (!existsSync(planPath)) {
+    return planImageSlots({ persona, pageSchema, geography: inputs.geography });
+  }
+  const slotPlan = await readJson(planPath);
+  assertSchema(validateSlotPlan, slotPlan, "SLOT_PLAN_SCHEMA_DRIFT");
+  const drifted = [
+    slotPlan.site_id === pageSchema.site_id ? null : "site_id",
+    slotPlan.persona_id === persona.persona_id ? null : "persona_id"
+  ].filter((key) => key !== null);
+  if (drifted.length > 0) {
+    throw new Error(`HALT: SLOT_PLAN_DRIFT: [${drifted.join(", ")}]`);
+  }
+  return slotPlan;
+}
+function slotPlanPath(inputs) {
+  return path2.join(inputs.output_path, "06-images", "slot-plan.json");
+}
+async function assertInputContract(inputs) {
+  const pathInputs = ["persona_path", "page_schema_path", "design_tokens_path", "output_path"];
+  const missing = pathInputs.filter((key) => typeof inputs[key] !== "string" || inputs[key].length === 0 || !existsSync(inputs[key]));
+  if (typeof inputs.geography !== "string" || inputs.geography.trim().length === 0)
+    missing.push("geography");
+  if (missing.length > 0) {
+    throw new Error(`HALT: MISSING_INPUT: [${missing.join(", ")}]`);
+  }
+  const outputStats = await stat(inputs.output_path);
+  if (!outputStats.isDirectory()) {
+    throw new Error("HALT: MISSING_INPUT: [output_path]");
+  }
+}
+function assertSchema(validate, value, haltCode) {
+  if (validate(value))
+    return;
+  const findings = validate.errors.map((error) => `${error.instancePath || "/"} ${error.message}`);
+  throw new Error(`HALT: ${haltCode}: [${findings.join(", ")}]`);
+}
+function readSchema(schemaPath) {
+  return JSON.parse(readFileSync3(schemaPath, "utf8"));
+}
+async function assertLibraryVersionsMatch(outputPath, libraryVersions) {
+  const manifestPath = path2.join(outputPath, "06-images", "image-manifest.json");
+  if (existsSync(manifestPath)) {
+    const manifest = await readExistingManifest(manifestPath);
+    const mismatches = Object.entries(libraryVersions).filter(([key, value]) => !isRecord2(manifest._library_version) || manifest._library_version[key] !== value).map(([key]) => key);
+    if (mismatches.length > 0) {
+      throw new Error(`HALT: LIBRARY_VERSION_MISMATCH: [${mismatches.join(", ")}]`);
+    }
+  }
+}
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+var import__20202, import_ajv_formats, ajv2, validatePersona, validatePageSchema, validateSlotPlan;
+var init_load_model = __esm(() => {
+  init_satellite_tokens();
+  init_slot_planner();
+  init_build_image_model();
+  import__20202 = __toESM(require__2020(), 1);
+  import_ajv_formats = __toESM(require_dist(), 1);
+  ajv2 = new import__20202.default({ allErrors: true, strict: false });
+  import_ajv_formats.default(ajv2);
+  validatePersona = ajv2.compile(readSchema(".claude/skills/arch-define-entity/data/persona.schema.json"));
+  validatePageSchema = ajv2.compile(readSchema(".claude/skills/arch-discover-page-schema/schema.schema.json"));
+  validateSlotPlan = ajv2.compile(readSchema(".claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json"));
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/generate-background.mjs
+import { mkdir, writeFile } from "fs/promises";
+import path3 from "path";
+async function generateBackgroundSvg(model) {
+  const weights = await readJson(".claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json");
+  const patternId = weightedPick(weights.weights, `${model.seed}|background-family`);
+  return backgroundPatterns[patternId].renderPattern(model.tokens, model.seed);
+}
+async function writeBackground(model, outputPath) {
+  const target = path3.join(outputPath, "06-images", "background.svg");
+  await mkdir(path3.dirname(target), { recursive: true });
+  await writeFile(target, `${await generateBackgroundSvg(model)}
+`);
+}
+var init_generate_background = __esm(async () => {
+  init_background_patterns();
+  init_hash();
+  init_build_image_model();
+  init_load_model();
+  if (false) {}
+});
+
+// .claude/shared/logo-templates/_lib/text-rendering.mjs
+function textNode(text, attrs) {
+  return tag("text", { "font-family": systemFontStack, ...attrs }, [escapeText(text)]);
+}
+function letterSpacingValue(bucket) {
+  const values = {
+    tight: "-0.01em",
+    normal: "0",
+    wide: "0.08em"
+  };
+  return values[bucket];
+}
+function weightValue(bucket) {
+  const values = {
+    500: 500,
+    600: 600,
+    700: 700,
+    800: 800
+  };
+  return values[bucket];
+}
+var systemFontStack = "Arial, Helvetica, sans-serif";
+var init_text_rendering = () => {};
+
+// .claude/shared/logo-templates/_lib/logo-model.mjs
+function logoModel(tokens, persona, hashSeed, familyId, temperament) {
+  const colors = {
+    primary: tokens.colors.primary,
+    secondary: tokens.colors.secondary,
+    accent: tokens.colors.accent,
+    surface: tokens.colors.surface
+  };
+  return {
+    name: persona.brand_name,
+    tagline: familyId.toUpperCase(),
+    monogram: persona.brand_name.slice(0, 1).toUpperCase(),
+    radius: pick([0, 4, 10, 18], `${hashSeed}|${familyId}|radius`),
+    weight: weightValue(pick([500, 600, 700, 800], `${hashSeed}|${familyId}|weight`)),
+    letterSpacing: letterSpacingValue(pick(["tight", "normal", "wide"], `${hashSeed}|${familyId}|tracking`)),
+    colors,
+    temperament
+  };
+}
+var init_logo_model = __esm(() => {
+  init_hash();
+  init_text_rendering();
+});
+
+// .claude/shared/logo-templates/_lib/alignment.mjs
+function baseline(y, size) {
+  return y + size * 0.35;
+}
+
+// .claude/shared/logo-templates/_lib/compositions/roundel-icon-only.mjs
+function renderRoundelIconOnly(model) {
+  const children = [
+    circle(64, 64, 52, { fill: model.colors.primary }),
+    polygon([[64, 20], [102, 86], [26, 86]], { fill: model.colors.accent, opacity: 0.72 }),
+    textNode(model.monogram, { x: 64, y: baseline(66, 32), "font-size": 32, "font-weight": 800, "text-anchor": "middle", fill: model.colors.surface })
+  ];
+  return svgDocument({ viewBox: "0 0 128 128", role: "img" }, children);
+}
+var init_roundel_icon_only = __esm(() => {
+  init_geometric_primitives();
+  init_text_rendering();
+});
+
+// .claude/shared/logo-templates/_lib/compositions/roundel-with-monogram.mjs
+function renderRoundelWithMonogram(model) {
+  const children = [
+    circle(60, 60, 48, { fill: model.colors.primary }),
+    circle(60, 60, 38, { fill: "none", stroke: model.colors.surface, "stroke-width": 3 }),
+    textNode(model.monogram, { x: 60, y: baseline(60, 34), "font-size": 34, "font-weight": 800, "text-anchor": "middle", fill: model.colors.surface }),
+    textNode(model.name, { x: 128, y: baseline(60, 24), "font-size": 24, "font-weight": model.weight, fill: model.colors.primary, "letter-spacing": model.letterSpacing })
+  ];
+  return svgDocument({ viewBox: "0 0 300 120", role: "img" }, children);
+}
+var init_roundel_with_monogram = __esm(() => {
+  init_geometric_primitives();
+  init_text_rendering();
+});
+
+// .claude/shared/logo-templates/_lib/compositions/wordmark-inline.mjs
+function renderWordmarkInline(model) {
+  const children = [
+    roundedRect(12, 28, 48, 48, model.radius, { fill: model.colors.primary }),
+    textNode(model.monogram, { x: 36, y: baseline(52, 24), "font-size": 24, "font-weight": 800, "text-anchor": "middle", fill: model.colors.surface }),
+    textNode(model.name, { x: 72, y: baseline(52, 28), "font-size": 28, "font-weight": model.weight, fill: model.colors.primary, "letter-spacing": model.letterSpacing })
+  ];
+  return svgDocument({ viewBox: "0 0 280 104", role: "img" }, children);
+}
+var init_wordmark_inline = __esm(() => {
+  init_geometric_primitives();
+  init_text_rendering();
+});
+
+// .claude/shared/logo-templates/_lib/compositions/wordmark-stacked.mjs
+function renderWordmarkStacked(model) {
+  const children = [
+    roundedRect(12, 12, 216, 96, model.radius, { fill: model.colors.surface, stroke: model.colors.primary, "stroke-width": 3 }),
+    textNode(model.name, { x: 120, y: baseline(44, 26), "font-size": 26, "font-weight": model.weight, "text-anchor": "middle", fill: model.colors.primary, "letter-spacing": model.letterSpacing }),
+    textNode(model.tagline, { x: 120, y: baseline(76, 12), "font-size": 12, "font-weight": 600, "text-anchor": "middle", fill: model.colors.secondary, "letter-spacing": "0.08em" })
+  ];
+  return svgDocument({ viewBox: "0 0 240 120", role: "img" }, children);
+}
+var init_wordmark_stacked = __esm(() => {
+  init_geometric_primitives();
+  init_text_rendering();
+});
+
+// .claude/shared/logo-templates/_lib/render-by-composition.mjs
+function renderByComposition(compositionVariant, model) {
+  return renderers[compositionVariant](model);
+}
+var renderers;
+var init_render_by_composition = __esm(() => {
+  init_roundel_icon_only();
+  init_roundel_with_monogram();
+  init_wordmark_inline();
+  init_wordmark_stacked();
+  renderers = {
+    "wordmark-stacked": renderWordmarkStacked,
+    "wordmark-inline": renderWordmarkInline,
+    "roundel-with-monogram": renderRoundelWithMonogram,
+    "roundel-icon-only": renderRoundelIconOnly
+  };
+});
+
+// .claude/shared/logo-templates/civic.mjs
+var exports_civic = {};
+__export(exports_civic, {
+  familyId: () => familyId7,
+  renderLogo: () => renderLogo,
+  supports: () => supports7
+});
+function renderLogo(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId7, temperament));
+}
+var familyId7 = "civic", supports7;
+var init_civic = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports7 = ["typography_weight", "corner_radius", "accent_geometry_orientation", "monogram_icon_scale"];
+});
+
+// .claude/shared/logo-templates/editorial.mjs
+var exports_editorial = {};
+__export(exports_editorial, {
+  familyId: () => familyId8,
+  renderLogo: () => renderLogo2,
+  supports: () => supports8
+});
+function renderLogo2(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId8, temperament));
+}
+var familyId8 = "editorial", supports8;
+var init_editorial = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports8 = ["typography_weight", "letterspacing", "accent_geometry_orientation"];
+});
+
+// .claude/shared/logo-templates/heritage.mjs
+var exports_heritage = {};
+__export(exports_heritage, {
+  familyId: () => familyId9,
+  renderLogo: () => renderLogo3,
+  supports: () => supports9
+});
+function renderLogo3(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId9, temperament));
+}
+var familyId9 = "heritage", supports9;
+var init_heritage = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports9 = ["typography_weight", "letterspacing", "corner_radius", "monogram_icon_scale"];
+});
+
+// .claude/shared/logo-templates/industrial.mjs
+var exports_industrial = {};
+__export(exports_industrial, {
+  familyId: () => familyId10,
+  renderLogo: () => renderLogo4,
+  supports: () => supports10
+});
+function renderLogo4(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId10, temperament));
+}
+var familyId10 = "industrial", supports10;
+var init_industrial = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports10 = ["typography_weight", "corner_radius", "accent_geometry_orientation"];
+});
+
+// .claude/shared/logo-templates/playful.mjs
+var exports_playful = {};
+__export(exports_playful, {
+  familyId: () => familyId11,
+  renderLogo: () => renderLogo5,
+  supports: () => supports11
+});
+function renderLogo5(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId11, temperament));
+}
+var familyId11 = "playful", supports11;
+var init_playful = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports11 = ["letterspacing", "corner_radius", "accent_geometry_orientation", "monogram_icon_scale"];
+});
+
+// .claude/shared/logo-templates/precision.mjs
+var exports_precision = {};
+__export(exports_precision, {
+  familyId: () => familyId12,
+  renderLogo: () => renderLogo6,
+  supports: () => supports12
+});
+function renderLogo6(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId12, temperament));
+}
+var familyId12 = "precision", supports12;
+var init_precision = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports12 = ["typography_weight", "letterspacing", "corner_radius", "accent_geometry_orientation"];
+});
+
+// .claude/shared/logo-templates/premium.mjs
+var exports_premium = {};
+__export(exports_premium, {
+  familyId: () => familyId13,
+  renderLogo: () => renderLogo7,
+  supports: () => supports13
+});
+function renderLogo7(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId13, temperament));
+}
+var familyId13 = "premium", supports13;
+var init_premium = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports13 = ["typography_weight", "letterspacing", "monogram_icon_scale"];
+});
+
+// .claude/shared/logo-templates/wellness.mjs
+var exports_wellness = {};
+__export(exports_wellness, {
+  familyId: () => familyId14,
+  renderLogo: () => renderLogo8,
+  supports: () => supports14
+});
+function renderLogo8(tokens, persona, hashSeed, compositionVariant, temperament) {
+  return renderByComposition(compositionVariant, logoModel(tokens, persona, hashSeed, familyId14, temperament));
+}
+var familyId14 = "wellness", supports14;
+var init_wellness = __esm(() => {
+  init_logo_model();
+  init_render_by_composition();
+  supports14 = ["letterspacing", "corner_radius", "monogram_icon_scale"];
+});
+
+// .claude/shared/logo-templates/index.mjs
+var logoFamilies;
+var init_logo_templates = __esm(() => {
+  init_civic();
+  init_editorial();
+  init_heritage();
+  init_industrial();
+  init_playful();
+  init_precision();
+  init_premium();
+  init_wellness();
+  logoFamilies = [
+    exports_civic,
+    exports_editorial,
+    exports_heritage,
+    exports_industrial,
+    exports_playful,
+    exports_precision,
+    exports_premium,
+    exports_wellness
+  ];
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/generate-logo.mjs
+import { mkdir as mkdir2, writeFile as writeFile2 } from "fs/promises";
+import path4 from "path";
+function generateLogoSvg(model) {
+  const family = pick(logoFamilies, `${model.seed}|logo-family`);
+  const compositionVariant = pick(compositionVariants, `${model.seed}|logo-composition`);
+  const temperament = pick(temperaments, `${model.seed}|logo-temperament`);
+  return family.renderLogo(model.tokens, model.persona, model.seed, compositionVariant, temperament);
+}
+async function writeLogo(model, outputPath) {
+  const target = path4.join(outputPath, "06-images", "logo.svg");
+  await mkdir2(path4.dirname(target), { recursive: true });
+  await writeFile2(target, `${generateLogoSvg(model)}
+`);
+}
+var compositionVariants, temperaments;
+var init_generate_logo = __esm(async () => {
+  init_logo_templates();
+  init_hash();
+  init_load_model();
+  compositionVariants = ["wordmark-stacked", "wordmark-inline", "roundel-with-monogram", "roundel-icon-only"];
+  temperaments = ["formal", "playful"];
+  if (false) {}
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/generate-og-card-template.mjs
+import { mkdir as mkdir3, writeFile as writeFile3 } from "fs/promises";
+import path5 from "path";
+function generateOgCardTemplateSvg(model) {
+  return svgDocument({ viewBox: "0 0 1200 630", role: "img" }, [
+    roundedRect(0, 0, 1200, 630, 0, { fill: model.tokens.colors.surface }),
+    roundedRect(88, 88, 1024, 454, 28, { fill: model.tokens.colors.primary, opacity: 0.08 }),
+    circle(180, 176, 48, { fill: model.tokens.colors.accent, opacity: 0.72 }),
+    textNode(model.persona.brand_name, { x: 248, y: 190, "font-size": 44, "font-weight": 800, fill: model.tokens.colors.primary }),
+    roundedRect(120, 96, 960, 438, 0, { fill: "none", stroke: model.tokens.colors.secondary, "stroke-width": 2, "stroke-dasharray": "12 10", opacity: 0.36 })
+  ]);
+}
+async function writeOgCardTemplate(model, outputPath) {
+  const target = path5.join(outputPath, "06-images", "og-card-template.svg");
+  await mkdir3(path5.dirname(target), { recursive: true });
+  await writeFile3(target, `${generateOgCardTemplateSvg(model)}
+`);
+}
+var init_generate_og_card_template = __esm(async () => {
+  init_geometric_primitives();
+  init_text_rendering();
+  init_load_model();
+  if (false) {}
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/emit-helper-prompt.mjs
+import { mkdir as mkdir4, writeFile as writeFile4 } from "fs/promises";
+import path6 from "path";
+function helperPrompt(model) {
+  const pageSections = model.pages.map((page) => {
+    const slots = page.slots.map((slot) => `- ${slot.slot_id}: ${slot.drop_path}; ${slot.aspect_ratio}; target ${slot.dimensions_target.width}x${slot.dimensions_target.height}; ${slot.format_preferred} preferred, ${slot.format_fallback} fallback; prompt: ${slot.descriptive_prompt}`).join(`
+`);
+    return `### ${page.slug} (${page.kind})
+${slots}`;
+  }).join(`
+
+`);
+  return `# Image Helper Prompt
+
+## Operator Brief
+
+Create raster images for ${model.persona.brand_name}. Match the selected design system (${model.design_system_slug}) and the page-specific prompts below.
+
+## Per-Page Image Requirements
+
+${pageSections}
+
+## EXIF Strip Instructions
+
+Use ExifTool 12+ as the canonical command:
+
+\`\`\`bash
+exiftool -all= -overwrite_original *.{webp,jpg,png}
+\`\`\`
+
+Use ImageMagick 7+ as the alternate command:
+
+\`\`\`bash
+magick mogrify -strip *.{webp,jpg,png}
+\`\`\`
+
+Install references:
+- ExifTool: https://exiftool.org/install.html
+- ImageMagick: https://imagemagick.org/script/download.php
+
+\`xattr -c\` clears macOS extended attributes only. It does not strip EXIF, XMP, or IPTC metadata.
+
+## Format Guidance
+
+Use WebP as the primary content-raster format, JPG as the fallback, and PNG only when transparency is genuinely required. OG cards use PNG or JPG only.
+
+## OG Card Guidance
+
+Use a 1200 by 630 image. Preserve the text-safe area declared in the manifest. The SVG template is a reference, not a required production pipeline.
+
+## Non-Conforming Raster Failure Mode
+
+Leaf 9 reads \`06-images/image-manifest.json\` and halts the network when a dropped raster breaches its slot tolerance, format, dimension, or EXIF contract. The framework does not silently downsample or reformat operator images.
+`;
+}
+async function writeHelperPrompt(model, outputPath) {
+  const target = path6.join(outputPath, "06-images", "helper-prompt.md");
+  await mkdir4(path6.dirname(target), { recursive: true });
+  await writeFile4(target, helperPrompt(model));
+}
+var init_emit_helper_prompt = __esm(async () => {
+  init_load_model();
+  if (false) {}
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/emit-image-manifest.mjs
+import { mkdir as mkdir5, writeFile as writeFile5 } from "fs/promises";
+import path7 from "path";
+function imageManifest(model) {
+  return {
+    _schema_version: model._schema_version,
+    _library_version: model._library_version,
+    site_id: model.site_id,
+    persona_id: model.persona_id,
+    design_system_slug: model.design_system_slug,
+    aspect_tolerance_pct: model.aspect_tolerance_pct,
+    dimensions_tolerance_pct: model.dimensions_tolerance_pct,
+    pages: model.pages
+  };
+}
+async function writeImageManifest(model, outputPath) {
+  const target = path7.join(outputPath, "06-images", "image-manifest.json");
+  await mkdir5(path7.dirname(target), { recursive: true });
+  await writeFile5(target, `${JSON.stringify(imageManifest(model), null, 2)}
+`);
+}
+var init_emit_image_manifest = __esm(async () => {
+  init_load_model();
+  if (false) {}
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/seed-page-folders.mjs
+import { mkdir as mkdir6, writeFile as writeFile6 } from "fs/promises";
+import path8 from "path";
+async function seedPageFolders(model, outputPath) {
+  for (const page of model.pages) {
+    const target = path8.join(outputPath, "06-images", "pages", page.slug, ".gitkeep");
+    await mkdir6(path8.dirname(target), { recursive: true });
+    await writeFile6(target, "");
+  }
+}
+var init_seed_page_folders = __esm(async () => {
+  init_load_model();
+  if (false) {}
+});
+
+// .claude/skills/design-bootstrap-image-slots/scripts/run-bootstrap.mjs
+async function runBootstrap(inputs) {
+  const model = await loadModel(inputs);
+  await writeSvgOutputs(model, inputs.output_path);
+  if (inputs.svg_only === true)
+    return;
+  await writeManifestOutputs(model, inputs.output_path);
+}
+async function writeSvgOutputs(model, outputPath) {
+  await writeLogo(model, outputPath);
+  await writeBackground(model, outputPath);
+  await writeOgCardTemplate(model, outputPath);
+}
+async function writeManifestOutputs(model, outputPath) {
+  await writeImageManifest(model, outputPath);
+  await writeHelperPrompt(model, outputPath);
+  await seedPageFolders(model, outputPath);
+}
+var init_run_bootstrap = __esm(async () => {
+  init_load_model();
+  await __promiseAll([
+    init_generate_background(),
+    init_generate_logo(),
+    init_generate_og_card_template(),
+    init_emit_helper_prompt(),
+    init_emit_image_manifest(),
+    init_seed_page_folders()
+  ]);
+  if (false) {}
+});
+
+// .claude/skills/_shared/schemas/semantic-carrier-contract.ts
+var SEMANTIC_SURFACE_PREFIX = "bg-surface-", SEMANTIC_TEXT_PREFIX = "text-role-", SEMANTIC_SURFACE_ROLES, SEMANTIC_TEXT_ROLES, SEMANTIC_SURFACE_CLASS_PATTERN, SEMANTIC_TEXT_CLASS_PATTERN;
+var init_semantic_carrier_contract = __esm(() => {
+  SEMANTIC_SURFACE_ROLES = ["base", "card", "elevated"];
+  SEMANTIC_TEXT_ROLES = ["body", "heading", "muted", "link", "inverse"];
+  SEMANTIC_SURFACE_CLASS_PATTERN = new RegExp(`^${SEMANTIC_SURFACE_PREFIX}(?:${SEMANTIC_SURFACE_ROLES.join("|")})$`);
+  SEMANTIC_TEXT_CLASS_PATTERN = new RegExp(`^${SEMANTIC_TEXT_PREFIX}(?:${SEMANTIC_TEXT_ROLES.join("|")})$`);
+});
+
+// .claude/skills/test-audit-satellite-network/scripts/contrast-core.ts
+function channel(value) {
+  return Math.min(255, Math.max(0, value));
+}
+function parseHexColor(value) {
+  const hex = value.match(/^#([0-9a-f]{3,8})$/i)?.[1];
+  if (hex === undefined)
+    return null;
+  const expanded = hex.length === 3 || hex.length === 4 ? [...hex].map((digit) => digit + digit).join("") : hex;
+  if (expanded.length !== 6 && expanded.length !== 8)
+    return null;
+  return {
+    red: Number.parseInt(expanded.slice(0, 2), 16),
+    green: Number.parseInt(expanded.slice(2, 4), 16),
+    blue: Number.parseInt(expanded.slice(4, 6), 16),
+    alpha: expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) / 255 : 1
+  };
+}
+function parseRgbColor(value) {
+  const rgb = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+  if (rgb === null)
+    return null;
+  const alphaText = rgb[4];
+  const alpha = alphaText === undefined ? 1 : Number.parseFloat(alphaText) / (alphaText.endsWith("%") ? 100 : 1);
+  return {
+    red: channel(Number(rgb[1])),
+    green: channel(Number(rgb[2])),
+    blue: channel(Number(rgb[3])),
+    alpha: Math.min(1, Math.max(0, alpha))
+  };
+}
+function parseColor(value) {
+  const normalized = value.trim();
+  const color = parseHexColor(normalized) ?? parseRgbColor(normalized);
+  if (color !== null)
+    return color;
+  if (normalized === "transparent")
+    return { red: 0, green: 0, blue: 0, alpha: 0 };
+  throw new Error(`Unsupported color: ${value}`);
+}
+function linearChannel(value) {
+  const normalized = value / 255;
+  return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+}
+function relativeLuminance(color) {
+  return 0.2126 * linearChannel(color.red) + 0.7152 * linearChannel(color.green) + 0.0722 * linearChannel(color.blue);
+}
+function contrastRatio(left, right) {
+  const light = Math.max(relativeLuminance(left), relativeLuminance(right));
+  const dark = Math.min(relativeLuminance(left), relativeLuminance(right));
+  return (light + 0.05) / (dark + 0.05);
+}
+var surfaceRoles, textRoles, SATELLITE_CONTRAST_MARGIN = 0.5, textPairRows = (surfaces) => surfaces.flatMap((surface) => [
+  { state: "rest", use: "body", foreground: "text.primary", background: `surface.${surface}`, min: 4.5 },
+  { state: "rest", use: "heading", foreground: "text.primary", background: `surface.${surface}`, min: 4.5 },
+  { state: "rest", use: "muted", foreground: "text.muted", background: `surface.${surface}`, min: 4.5 },
+  { state: "rest", use: "link", foreground: "brand.accent", background: `surface.${surface}`, min: 4.5 },
+  { state: "rest", use: "inverse", foreground: "text.inverse", background: `surface.${surface}`, min: 4.5 }
+]), SATELLITE_COLOUR_PAIRS;
+var init_contrast_core = __esm(() => {
+  init_semantic_carrier_contract();
+  surfaceRoles = [...SEMANTIC_SURFACE_ROLES];
+  textRoles = [...SEMANTIC_TEXT_ROLES];
+  SATELLITE_COLOUR_PAIRS = [
+    ...textPairRows(surfaceRoles),
+    ...surfaceRoles.map((surface) => ({ state: "rest", use: "accent-indicator", foreground: "brand.accent", background: `surface.${surface}`, min: 3 })),
+    { state: "rest", use: "button", foreground: "brand.onAccent", background: "brand.accent", min: 4.5 },
+    ...surfaceRoles.map((surface) => ({ state: "rest", use: "button-fill", foreground: "brand.accentHover", background: `surface.${surface}`, min: 3 })),
+    ...surfaceRoles.map((surface) => ({ state: "rest", use: "divider", foreground: "border.default", background: `surface.${surface}`, min: 3 })),
+    ...surfaceRoles.map((surface) => ({ state: "hover", use: "link", foreground: "brand.accentHover", background: `surface.${surface}`, min: 4.5 })),
+    { state: "hover", use: "button", foreground: "brand.onAccent", background: "brand.accentHover", min: 4.5 },
+    ...surfaceRoles.map((surface) => ({ state: "focus", use: "focus-ring", foreground: "brand.accent", background: `surface.${surface}`, min: 3 }))
+  ];
+});
+
+// .claude/skills/design-create-design-system/scripts/generate-satellite-tokens.ts
+import { createHash as createHash3 } from "crypto";
+import { dirname, join as join2, resolve } from "path";
+import { fileURLToPath } from "url";
+function seedDigest(personaId, purpose) {
+  return createHash3("sha256").update(`satellite-tokens|${purpose}|${personaId}`).digest();
+}
+function hslToRgba(hsl) {
+  const hue2rgb = (p, q, t) => {
+    const wrapped = (t % 1 + 1) % 1;
+    if (wrapped < 1 / 6)
+      return p + (q - p) * 6 * wrapped;
+    if (wrapped < 1 / 2)
+      return q;
+    if (wrapped < 2 / 3)
+      return p + (q - p) * (2 / 3 - wrapped) * 6;
+    return p;
+  };
+  const q = hsl.l < 0.5 ? hsl.l * (1 + hsl.s) : hsl.l + hsl.s - hsl.l * hsl.s;
+  const p = 2 * hsl.l - q;
+  const h = hsl.h / 360;
+  return {
+    red: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+    green: Math.round(hue2rgb(p, q, h) * 255),
+    blue: Math.round(hue2rgb(p, q, h - 1 / 3) * 255),
+    alpha: 1
+  };
+}
+function rgbaToHsl(color) {
+  const r = color.red / 255;
+  const g = color.green / 255;
+  const b = color.blue / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min)
+    return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+function boundaryLightness(h, s, backgrounds, required, side) {
+  const step = 0.02;
+  let bound;
+  if (side === "below") {
+    for (let l = step;l <= 1; l += step) {
+      if (!allPass(h, s, l, backgrounds, required)) {
+        bound = l;
+        break;
+      }
+    }
+    bound = bound === undefined ? 1 : bound;
+    let lo = Math.max(0, bound - step);
+    let hi = bound;
+    for (let i = 0;i < 40; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (allPass(h, s, mid, backgrounds, required))
+        lo = mid;
+      else
+        hi = mid;
+    }
+    if (!allPass(h, s, lo, backgrounds, required)) {
+      throw new Error(`SATELLITE_TOKEN_SOLVER_EXHAUSTED: no lightness below the backgrounds passes required=${required}`);
+    }
+    return lo;
+  }
+  for (let l = 1 - step;l >= 0; l -= step) {
+    if (!allPass(h, s, l, backgrounds, required)) {
+      bound = l;
+      break;
+    }
+  }
+  bound = bound === undefined ? 0 : bound;
+  let lo = bound;
+  let hi = Math.min(1, bound + step);
+  for (let i = 0;i < 40; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (allPass(h, s, mid, backgrounds, required))
+      hi = mid;
+    else
+      lo = mid;
+  }
+  if (!allPass(h, s, hi, backgrounds, required)) {
+    throw new Error(`SATELLITE_TOKEN_SOLVER_EXHAUSTED: no lightness above the backgrounds passes required=${required}`);
+  }
+  return hi;
+}
+function solvedHex(h, s, backgrounds, required, side, fraction) {
+  const bound = boundaryLightness(h, s, backgrounds, required, side);
+  const l = side === "below" ? bound * fraction : bound + (1 - bound) * fraction;
+  let hex = hslHex(h, s, Math.min(1, Math.max(0, l)));
+  let guard = 0;
+  const passes = () => backgrounds.every((bg) => contrastRatio(hexToRgba(hex), bg) >= required);
+  while (!passes()) {
+    guard += 1;
+    if (guard > 40) {
+      throw new Error(`SATELLITE_TOKEN_SOLVER_EXHAUSTED: rounded hex cannot reach required=${required}`);
+    }
+    const hsl = rgbaToHsl(hexToRgba(hex));
+    const inward = side === "below" ? hsl.l - 0.004 : hsl.l + 0.004;
+    hex = hslHex(h, s, Math.min(1, Math.max(0, inward)));
+  }
+  return hex;
+}
+function satelliteThemeMode(personaId) {
+  const digest = seedDigest(personaId, "mode");
+  const third = Math.min(2, Math.floor(digest[14] * 3 / 256));
+  const modes = ["dark", "both", "light"];
+  return modes[third];
+}
+function solveScheme(scheme, digest) {
+  const accentHue = byteHue(digest, 3);
+  const accentSat = byteFraction(digest, 4, 0.55, 0.4);
+  const borderHue = byteHue(digest, 5);
+  const borderSat = byteFraction(digest, 6, 0.1, 0.2);
+  const textHue = byteHue(digest, 7);
+  const textSat = byteFraction(digest, 8, 0.08, 0.2);
+  const inverseHue = byteHue(digest, 9);
+  const inverseSat = byteFraction(digest, 10, 0.08, 0.2);
+  const surfaceHue = byteHue(digest, 5);
+  const surfaceSat = byteFraction(digest, 11, 0.05, 0.2);
+  const dark = scheme === "dark";
+  const surface = dark ? { base: hslHex(surfaceHue, surfaceSat, 0.09), card: hslHex(surfaceHue, surfaceSat, 0.13), elevated: hslHex(surfaceHue, surfaceSat, 0.17) } : { base: hslHex(surfaceHue, surfaceSat, 0.965), card: hslHex(surfaceHue, surfaceSat, 0.985), elevated: hslHex(surfaceHue, surfaceSat, 1) };
+  const surfaces = SEMANTIC_SURFACE_ROLES.map((role) => hexToRgba(surface[role]));
+  const side = dark ? "above" : "below";
+  const textBound = boundaryLightness(textHue, textSat, surfaces, REQUIRED_TEXT, side);
+  const textL = (fraction) => side === "below" ? textBound * fraction : textBound + (1 - textBound) * fraction;
+  const text = {
+    primary: hslHex(textHue, textSat, textL(0.6)),
+    secondary: hslHex(textHue, textSat, textL(0.8)),
+    muted: hslHex(textHue, textSat, textL(0.97)),
+    inverse: hslHex(inverseHue, inverseSat, textL(0.5))
+  };
+  const accent = solvedHex(accentHue, accentSat, surfaces, REQUIRED_TEXT, side, 0.82);
+  const accentHover = solvedHex(accentHue, accentSat, surfaces, REQUIRED_TEXT, side, 0.6);
+  const onAccent = solvedHex(textHue, Math.min(0.1, textSat), [hexToRgba(accent), hexToRgba(accentHover)], REQUIRED_TEXT, dark ? "below" : "above", 0.5);
+  const borderDefault = solvedHex(borderHue, borderSat, surfaces, REQUIRED_NON_TEXT, side, 0.9);
+  const foregroundRow = { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" };
+  return {
+    surface,
+    text,
+    border: { default: borderDefault, subtle: hslHex(borderHue, borderSat, textL(0.94)) },
+    brand: { accent, accentHover, onAccent },
+    foreground: Object.fromEntries(SEMANTIC_SURFACE_ROLES.map((role) => [role, { ...foregroundRow }]))
+  };
+}
+function generateSatelliteTokens(persona) {
+  const digest = seedDigest(persona.persona_id, "palette");
+  const themeMode = satelliteThemeMode(persona.persona_id);
+  const schemes = ["light", "dark"];
+  const primaryHue = byteHue(digest, 0);
+  const secondaryHue = byteHue(digest, 1);
+  const accentHue = byteHue(digest, 3);
+  const primarySat = byteFraction(digest, 12, 0.45, 0.45);
+  const secondarySat = byteFraction(digest, 13, 0.3, 0.4);
+  const accentSat = byteFraction(digest, 4, 0.55, 0.4);
+  const neutralHue = byteHue(digest, 5);
+  const neutralSat = byteFraction(digest, 14, 0.05, 0.15);
+  const model = {
+    meta: {
+      name: `satellite-${persona.persona_id}`,
+      project: persona.business_name,
+      business_type: "",
+      version: SATELLITE_TOKEN_GENERATOR_VERSION,
+      scale: "single",
+      theme_mode: themeMode
+    },
+    primitive: {
+      colors: {
+        brand: {
+          primary: brandScale(primaryHue, primarySat),
+          secondary: brandScale(secondaryHue, secondarySat),
+          accent: brandScale(accentHue, accentSat)
+        },
+        neutral: brandScale(neutralHue, neutralSat),
+        semantic: {
+          success: semanticRamp(150),
+          warning: semanticRamp(45),
+          error: semanticRamp(10),
+          info: semanticRamp(215)
+        }
+      },
+      typography: {
+        font_family: { heading: "", body: "", mono: "" },
+        client_fonts: { assets_root: "", fonts: [] }
+      }
+    },
+    semantic: {
+      colors: Object.fromEntries(schemes.map((scheme) => {
+        const spec = solveScheme(scheme, digest);
+        return [scheme, {
+          surface: spec.surface,
+          text: spec.text,
+          border: spec.border,
+          brand: spec.brand,
+          surface_foreground: spec.foreground
+        }];
+      }))
+    },
+    accessibility: {
+      contrast_verified: "",
+      contrast: { body_text: "4.5:1", large_text: "3:1", ui_components: "3:1" },
+      focus: { ring_width: "2px", ring_offset: "2px" },
+      touch_target: { min_size: "44px" },
+      reduced_motion: { duration: "0.01ms", transform: "none" }
+    }
+  };
+  return dump(model, { sortKeys: true, noRefs: true });
+}
+var SATELLITE_TOKEN_GENERATOR_VERSION = "1.0.0", SCRIPT_DIR, VERIFY_SCRIPT, byteHue = (digest, index) => digest[index] * 360 / 256, byteFraction = (digest, index, min, span) => min + digest[index] * span / 255, rgbaToHex = (color) => "#" + [color.red, color.green, color.blue].map((channel) => channel.toString(16).padStart(2, "0")).join(""), hexToRgba = (hex) => ({
+  red: Number.parseInt(hex.slice(1, 3), 16),
+  green: Number.parseInt(hex.slice(3, 5), 16),
+  blue: Number.parseInt(hex.slice(5, 7), 16),
+  alpha: 1
+}), hslHex = (h, s, l) => rgbaToHex(hslToRgba({ h, s, l })), allPass = (h, s, l, backgrounds, required) => backgrounds.every((bg) => contrastRatio(hslToRgba({ h, s, l }), bg) >= required), SCALE_STEPS, SCALE_LIGHTNESS, brandScale = (h, s) => Object.fromEntries(SCALE_STEPS.map((step) => [step, hslHex(h, s, SCALE_LIGHTNESS[step])])), semanticRamp = (h) => ({
+  light: hslHex(h, 0.7, 0.9),
+  DEFAULT: hslHex(h, 0.72, 0.45),
+  dark: hslHex(h, 0.65, 0.28)
+}), REQUIRED_TEXT, REQUIRED_NON_TEXT;
+var init_generate_satellite_tokens = __esm(() => {
+  init_js_yaml();
+  init_contrast_core();
+  init_semantic_carrier_contract();
+  init_satellite_tokens();
+  SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+  VERIFY_SCRIPT = join2(SCRIPT_DIR, "verify-token-contrast.ts");
+  SCALE_STEPS = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
+  SCALE_LIGHTNESS = {
+    "50": 0.97,
+    "100": 0.93,
+    "200": 0.86,
+    "300": 0.76,
+    "400": 0.64,
+    "500": 0.52,
+    "600": 0.44,
+    "700": 0.36,
+    "800": 0.28,
+    "900": 0.2,
+    "950": 0.12
+  };
+  REQUIRED_TEXT = 4.5 + SATELLITE_CONTRAST_MARGIN;
+  REQUIRED_NON_TEXT = 3 + SATELLITE_CONTRAST_MARGIN;
+  if (false) {}
+});
+
+// .claude/skills/design-create-design-system/scripts/verify-token-contrast.ts
+import { createHash as createHash4 } from "crypto";
+import { existsSync as existsSync2, mkdtempSync, readFileSync as readFileSync4, rmSync, statSync, writeFileSync } from "fs";
+function asMap(value, field) {
+  if (value !== null && typeof value === "object" && !Array.isArray(value))
+    return value;
+  throw new Error(`Expected ${field} to be a mapping`);
+}
+function asString(value, field) {
+  if (typeof value === "string" && value.length > 0)
+    return value;
+  throw new Error(`Expected ${field} to be a non-empty string`);
+}
+function themeMode(value) {
+  if (value === "light" || value === "dark" || value === "both")
+    return value;
+  throw new Error("Expected meta.theme_mode to be light, dark, or both");
+}
+function schemeValue(scheme, reference, field) {
+  const value = reference.split(".").reduce((current, segment) => asMap(current, field)[segment], scheme);
+  return asString(value, `${field}.${reference}`);
+}
+function verifySchemePairs(colors, schemeName) {
+  const field = `semantic.colors.${schemeName}`;
+  const scheme = asMap(colors[schemeName], field);
+  const surfaces = asMap(scheme.surface, `${field}.surface`);
+  const roleMap = asMap(scheme.surface_foreground, `${field}.surface_foreground`);
+  const declared = Object.keys(surfaces).sort();
+  if (declared.length === 0)
+    throw new Error(`${field}.surface must declare at least one background`);
+  const mapped = Object.keys(roleMap).sort();
+  if (mapped.join(",") !== declared.join(",")) {
+    throw new Error(`Expected ${field}.surface_foreground keys to be the declared backgrounds ${declared.join(",")}; received ${mapped.join(",")}`);
+  }
+  for (const background of declared) {
+    const surface = parseColor(asString(surfaces[background], `${field}.surface.${background}`));
+    if (surface.alpha !== 1)
+      throw new Error(`${field}.surface.${background} must be opaque`);
+    const roles = asMap(roleMap[background], `${field}.surface_foreground.${background}`);
+    const roleKeys = Object.keys(roles).sort();
+    if (roleKeys.join(",") !== [...foregroundRoleNames].sort().join(",")) {
+      throw new Error(`Expected ${field}.surface_foreground.${background} keys ${foregroundRoleNames.join(",")}; received ${roleKeys.join(",")}`);
+    }
+    for (const role of foregroundRoleNames) {
+      const reference = asString(roles[role], `${field}.surface_foreground.${background}.${role}`);
+      parseColor(schemeValue(scheme, reference, field));
+    }
+  }
+}
+function verifyContrastPairs(value) {
+  const root = asMap(value, "tokens.yaml");
+  const meta = asMap(root.meta, "meta");
+  const mode = themeMode(meta.theme_mode);
+  const colors = asMap(asMap(root.semantic, "semantic").colors, "semantic.colors");
+  const schemes = mode === "both" ? ["light", "dark"] : [mode];
+  for (const scheme of schemes)
+    verifySchemePairs(colors, scheme);
+}
+function child(value, key) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value[key] : undefined;
+}
+function canonicalJson(value) {
+  if (Array.isArray(value))
+    return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const entries = Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`);
+    return `{${entries.join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+function tokenDigest(parsed) {
+  const input = {
+    theme_mode: child(child(parsed, "meta"), "theme_mode") ?? null,
+    primitive_colors: child(child(parsed, "primitive"), "colors") ?? null,
+    semantic_colors: child(child(parsed, "semantic"), "colors") ?? null
+  };
+  return `sha256:${createHash4("sha256").update(canonicalJson(input)).digest("hex")}`;
+}
+function checkContract(parsed) {
+  try {
+    verifyContrastPairs(parsed);
+    return true;
+  } catch (error) {
+    console.error(`HALT: CONTRAST_SURFACE_FOREGROUND: ${error instanceof Error ? error.message : String(error)}`);
+    return false;
+  }
+}
+function applyStamp(text, stamp) {
+  const stampLine = `  contrast_verified: "${stamp}"`;
+  const lines = text.split(`
+`);
+  const accessibilityIndex = lines.findIndex((line) => /^accessibility:\s*(?:#.*)?$/.test(line));
+  if (accessibilityIndex === -1) {
+    const base = text.endsWith(`
+`) ? text : `${text}
+`;
+    return `${base}accessibility:
+${stampLine}
+`;
+  }
+  let blockEnd = lines.length;
+  for (let index = accessibilityIndex + 1;index < lines.length; index += 1) {
+    if (lines[index].trim() !== "" && !/^\s/.test(lines[index])) {
+      blockEnd = index;
+      break;
+    }
+  }
+  for (let index = accessibilityIndex + 1;index < blockEnd; index += 1) {
+    if (!/^\s+contrast_verified:/.test(lines[index]))
+      continue;
+    const indent = lines[index].match(/^\s*/)?.[0].length ?? 0;
+    let end = index + 1;
+    while (end < blockEnd && lines[end].trim() !== "" && (lines[end].match(/^\s*/)?.[0].length ?? 0) > indent) {
+      end += 1;
+    }
+    lines.splice(index, end - index, stampLine);
+    return lines.join(`
+`);
+  }
+  lines.splice(accessibilityIndex + 1, 0, stampLine);
+  return lines.join(`
+`);
+}
+function stampFile(tokensPath) {
+  const text = readFileSync4(tokensPath, "utf8");
+  const parsed = load(text);
+  if (!checkContract(parsed))
+    return 1;
+  writeFileSync(tokensPath, applyStamp(text, tokenDigest(parsed)));
+  return 0;
+}
+function stampTokensFile(tokensPath) {
+  if (stampFile(tokensPath) !== 0)
+    throw new Error("HALT: TOKEN_CONTRACT_FAILED: " + tokensPath);
+}
+var foregroundRoleNames, foregroundRoles = '{ body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }', declaredTokensYaml, legacyTokensYaml, operatorToolingYaml;
+var init_verify_token_contrast = __esm(() => {
+  init_js_yaml();
+  init_contrast_core();
+  foregroundRoleNames = ["body", "heading", "muted", "link", "inverse"];
+  declaredTokensYaml = `meta:
+  theme_mode: "light"
+primitive:
+  colors:
+    neutral:
+      50: "#ffffff"
+      900: "#111111"
+semantic:
+  colors:
+    light:
+      surface:
+        canvas: "#ffffff"
+        raised: "#f5f5f5"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        canvas: ${foregroundRoles}
+        raised: ${foregroundRoles}
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`;
+  legacyTokensYaml = `meta:
+  theme_mode: "light"
+primitive:
+  colors:
+    neutral:
+      50: "#ffffff"
+      900: "#111111"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#ffffff"
+        card: "#f5f5f5"
+        elevated: "#eeeeee"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        base: ${foregroundRoles}
+        card: ${foregroundRoles}
+        elevated: ${foregroundRoles}
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`;
+  operatorToolingYaml = `meta:
+  theme_mode: "light"
+primitive:
+  colors:
+    neutral:
+      50: "#ffffff"
+      900: "#111111"
+  typography:
+    font_family:
+      heading: "system-ui, sans-serif"
+      body: "system-ui, sans-serif"
+      mono: "ui-monospace, monospace"
+    client_fonts:
+      assets_root: "fonts"
+      fonts:
+        - family: "Inter"
+          roles: ["heading", "body"]
+          faces:
+            - weight_min: 400
+              weight_max: 700
+              style: "normal"
+          variable_axes: []
+          language_coverage: ["latin"]
+          source: "system"
+          files: []
+          embed_url: null
+          license_evidence: ""
+          access:
+            status: "not-needed"
+            evidence: ""
+            owner: "operator"
+semantic:
+  colors:
+    light:
+      surface:
+        canvas: "#ffffff"
+        panel: "#f5f5f5"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        canvas: ${foregroundRoles}
+        panel: ${foregroundRoles}
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`;
+  if (false)
+    ;
+});
+
+// .claude/skills/dev-render-satellite/scripts/tokens-css.ts
+function halt(code, message) {
+  throw new TokenHalt(code, message);
+}
+function isRecord3(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function hexString(value, label) {
+  if (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value)) {
+    halt("TOKEN_SEMANTIC_MISSING", "token " + label + " is missing or not a #rrggbb value");
+  }
+  return value.toLowerCase();
+}
+function hexMap(value, label, keys) {
+  if (!isRecord3(value))
+    halt("TOKEN_SEMANTIC_MISSING", "token group " + label + " is missing");
+  const out = {};
+  for (const key of keys) {
+    out[key] = hexString(value[key], label + "." + key);
+  }
+  return out;
+}
+function parseTokensYaml(content) {
+  let doc;
+  try {
+    doc = load(content);
+  } catch (error) {
+    halt("TOKEN_YAML_MALFORMED", "tokens.yaml parse failed: " + error.message);
+  }
+  if (!isRecord3(doc))
+    halt("TOKEN_YAML_MALFORMED", "tokens.yaml is not a mapping");
+  const meta = doc.meta;
+  const modeRaw = isRecord3(meta) ? meta.theme_mode : undefined;
+  const themeMode = modeRaw === "dark" || modeRaw === "both" ? modeRaw : "light";
+  const semantic = doc.semantic;
+  const colors = isRecord3(semantic) ? semantic.colors : undefined;
+  if (!isRecord3(colors))
+    halt("TOKEN_YAML_MALFORMED", "tokens.yaml missing semantic.colors");
+  const schemes = {};
+  const needed = themeMode === "both" ? ["light", "dark"] : [themeMode];
+  for (const scheme of needed) {
+    const row = colors[scheme];
+    if (!isRecord3(row))
+      halt("TOKEN_SCHEME_MISSING", "semantic.colors." + scheme + " is missing");
+    const foreground = row.surface_foreground;
+    if (!isRecord3(foreground))
+      halt("TOKEN_SCHEME_MISSING", "semantic.colors." + scheme + ".surface_foreground is missing");
+    const surfaceForeground = {};
+    for (const surface of ["base", "card", "elevated"]) {
+      const roles = foreground[surface];
+      if (!isRecord3(roles))
+        halt("TOKEN_SCHEME_MISSING", scheme + ".surface_foreground." + surface + " is missing");
+      surfaceForeground[surface] = {};
+      for (const role of ["body", "heading", "muted", "link", "inverse"]) {
+        const ref = roles[role];
+        if (typeof ref !== "string" || ref.length === 0) {
+          halt("TOKEN_SEMANTIC_MISSING", scheme + ".surface_foreground." + surface + "." + role + " missing");
+        }
+        surfaceForeground[surface][role] = ref;
+      }
+    }
+    schemes[scheme] = {
+      surface: hexMap(row.surface, scheme + ".surface", ["base", "card", "elevated"]),
+      text: hexMap(row.text, scheme + ".text", ["primary", "secondary", "muted", "inverse"]),
+      border: hexMap(row.border, scheme + ".border", ["default", "subtle"]),
+      brand: hexMap(row.brand, scheme + ".brand", ["accent", "accentHover", "onAccent"]),
+      surfaceForeground
+    };
+  }
+  return { themeMode, schemes };
+}
+function resolveHex(palette, ref, label) {
+  if (/^#[0-9a-fA-F]{6}$/.test(ref))
+    return ref.toLowerCase();
+  const dot = ref.indexOf(".");
+  const group = dot < 0 ? ref : ref.slice(0, dot);
+  const key = dot < 0 ? "" : ref.slice(dot + 1);
+  const table = group === "text" ? palette.text : group === "brand" ? palette.brand : group === "border" ? palette.border : group === "surface" ? palette.surface : null;
+  const value = table === null ? undefined : table[key];
+  if (value === undefined)
+    halt("TOKEN_REF_UNRESOLVED", "token reference " + ref + " for " + label + " did not resolve");
+  return value;
+}
+function luminance(hex) {
+  const channel = (index) => {
+    const raw = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return raw <= 0.03928 ? raw / 12.92 : Math.pow((raw + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+function contrastRatio2(foregroundHex, backgroundHex) {
+  const l1 = luminance(foregroundHex);
+  const l2 = luminance(backgroundHex);
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+function assertSemanticCarrierPair(backgroundHex, foregroundHex, label) {
+  const ratio = contrastRatio2(foregroundHex, backgroundHex);
+  if (ratio < 4.5) {
+    halt("SEMANTIC_CONTRAST", label + " pair fails WCAG AA: " + ratio.toFixed(2) + " < 4.5 (" + foregroundHex + " on " + backgroundHex + ")");
+  }
+}
+var TokenHalt;
+var init_tokens_css = __esm(() => {
+  init_js_yaml();
+  TokenHalt = class TokenHalt extends Error {
+    code;
+    constructor(code, message) {
+      super(message);
+      this.code = code;
+      this.name = "TokenHalt";
+    }
+  };
+});
+
+// .claude/skills/dev-render-satellite/templates/styles.ts
+function schemeDecls(scheme, palette) {
+  const lines = [];
+  for (const surface of SURFACES) {
+    const bg = palette.surface[surface];
+    lines.push("  --bg-" + scheme + "-" + surface + ": " + bg + ";");
+    for (const role of ROLES) {
+      const ref = palette.surfaceForeground[surface][role];
+      const fg = resolveHex(palette, ref, scheme + "." + surface + "." + role);
+      assertSemanticCarrierPair(bg, fg, scheme + "/" + surface + "/" + role);
+      lines.push("  --fg-" + scheme + "-" + surface + "-" + role + ": " + fg + ";");
+    }
+  }
+  lines.push("  --brand-" + scheme + "-accent: " + palette.brand.accent + ";");
+  lines.push("  --brand-" + scheme + "-accent-hover: " + palette.brand.accentHover + ";");
+  lines.push("  --brand-" + scheme + "-on-accent: " + palette.brand.onAccent + ";");
+  lines.push("  --focus-" + scheme + "-ring: " + palette.brand.accent + ";");
+  lines.push("  --border-" + scheme + "-default: " + palette.border.default + ";");
+  return lines;
+}
+function tokensToStylesheet(tokens) {
+  const schemes = tokens.themeMode === "both" ? ["light", "dark"] : [tokens.themeMode];
+  const primary = schemes[0];
+  const lines = [];
+  lines.push("/* generated block: satellite design tokens (" + tokens.themeMode + ") */");
+  for (const scheme of schemes) {
+    const decls = schemeDecls(scheme, tokens.schemes[scheme]);
+    if (scheme === "dark" && tokens.themeMode === "both") {
+      lines.push("@media (prefers-color-scheme: dark) {", "  :root {", decls.map((l) => "  " + l).join(`
+`), "  }", "}");
+    } else {
+      lines.push(":root {", decls.join(`
+`), "}");
+    }
+  }
+  lines.push("/* component rules: semantic carriers */");
+  for (const surface of SURFACES) {
+    const aliases = ROLES.map((role) => "--fg-" + role + ": var(--fg-" + primary + "-" + surface + "-" + role + ")").join("; ");
+    lines.push(".bg-surface-" + surface + " { background: var(--bg-" + primary + "-" + surface + "); " + aliases + "; }");
+  }
+  for (const role of ROLES) {
+    lines.push(".text-role-" + role + " { color: var(--fg-" + role + "); }");
+  }
+  lines.push(".text-role-link { text-decoration: underline; }");
+  lines.push(".text-role-link:hover { color: var(--brand-" + primary + "-accent-hover); }");
+  lines.push("a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-" + primary + "-ring); outline-offset: 2px; }");
+  lines.push("hr { border: 0; border-top: 1px solid var(--border-" + primary + "-default); }");
+  lines.push(".accent-block { border-left: 3px solid var(--brand-" + primary + "-accent); padding-left: 1rem; }");
+  lines.push("body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }");
+  lines.push("img { max-width: 100%; height: auto; }");
+  lines.push(".container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }");
+  lines.push(".layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }");
+  lines.push(".layout-two-col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem; }");
+  lines.push(".layout-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }");
+  lines.push(".body-card { padding: 1rem 1.25rem; border-radius: 0.5rem; }");
+  lines.push(".site-header { padding: 1rem 0; }");
+  lines.push(".site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }");
+  lines.push(".site-header:not(.brand-center) > .container { flex-wrap: wrap; row-gap: 0.25rem; }");
+  lines.push(".site-header.brand-right > .container, .site-topbar.brand-right > .container { flex-direction: row-reverse; }");
+  lines.push(".site-header.brand-center { padding: 1.75rem 0; }");
+  lines.push(".site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }");
+  lines.push(".site-header.nav-minimal { padding: 0.375rem 0; }");
+  lines.push(".site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }");
+  lines.push(".site-header nav li, .site-topbar nav li { flex-shrink: 1; min-width: 0; }");
+  lines.push(".site-header nav li > a, .site-topbar nav li > a { display: block; overflow: hidden; text-overflow: ellipsis; }");
+  lines.push(".site-header > .container > a, .site-topbar > .container > a { flex-shrink: 1; min-width: 0; overflow-wrap: break-word; }");
+  lines.push(".site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }");
+  lines.push(".site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }");
+  lines.push(".site-header.brand-center nav ul { justify-content: center; }");
+  lines.push(".site-mark { height: 2rem; width: auto; vertical-align: top; margin-right: 0.5rem; }");
+  lines.push(".site-header.nav-minimal .site-mark, .site-topbar.nav-minimal .site-mark { height: 1.25rem; }");
+  lines.push(".site-menu { position: relative; min-width: 0; max-width: 100%; }");
+  lines.push(".site-menu > summary { list-style: none; cursor: pointer; position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; min-width: 2.75rem; }");
+  lines.push(".site-menu > summary::-webkit-details-marker { display: none; }");
+  lines.push(".site-menu > summary .menu-icon { display: inline-block; width: 1.25rem; text-align: center; flex-shrink: 0; }");
+  lines.push('.site-menu > summary .menu-icon::before { content: "\\2630"; }');
+  lines.push('.site-menu[open] > summary .menu-icon::before { content: "\\00D7"; }');
+  lines.push(".site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }");
+  lines.push(".site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; row-gap: 0.25rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }");
+  lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
+  lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
+  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 8rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 7.5rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 9rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 9rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 13.5rem; }');
+  lines.push("h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }");
+  lines.push("@media (width < 70rem) {");
+  lines.push('  body[data-behaviour="pinned-bar"] { --pinned-offset: 17.5rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 17rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 18.5rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 18.5rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 21rem; }');
+  lines.push("  .site-topbar + .site-header { display: none; }");
+  lines.push("  .site-menu > nav { position: fixed; z-index: 1; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }");
+  lines.push("  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }");
+  lines.push("  .site-menu.menu-overlay > nav { inset: 0; }");
+  lines.push("  .site-menu.menu-sheet > nav { top: 0; left: 0; right: 0; }");
+  lines.push("}");
+  lines.push("@media (width >= 70rem) {");
+  lines.push("  .site-topbar .site-menu { display: none; }");
+  lines.push("  .site-menu > summary { display: none; }");
+  lines.push("  .site-menu::details-content { content-visibility: visible; }");
+  lines.push("  .site-menu:not([open]) > nav { display: block; }");
+  lines.push("  .site-header .site-menu nav ul { display: flex; }");
+  lines.push("}");
+  lines.push("@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }");
+  lines.push(".hero { padding: 2rem 0; }");
+  lines.push(".hero-split { border-radius: 0.5rem; padding: 3rem 0; }");
+  lines.push(".hero-band { padding: 3rem 0; }");
+  lines.push(".hero-band-card { padding: 1.5rem 2rem; border-radius: 0.5rem; }");
+  lines.push(".hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }");
+  lines.push("@media (max-width: 48rem) { .hero-split .hero-split-grid, .layout-two-col, .layout-two-col-left { grid-template-columns: minmax(0, 1fr); } }");
+  lines.push(".hero-side { padding: 1rem; border-radius: 0.5rem; }");
+  lines.push(".hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }");
+  lines.push(".hero-plain { padding: 3.5rem 0 3rem; }");
+  lines.push(".hero-plain > .container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 1rem; row-gap: 1rem; }");
+  lines.push(".hero-plain > .container > * { min-width: 0; flex: 1 1 30rem; }");
+  lines.push(".breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }");
+  lines.push(".breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }");
+  lines.push(".site-footer { margin-top: 3rem; padding: 1.5rem 0; }");
+  lines.push(".site-footer.grid .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }");
+  lines.push(".site-footer.centered > .container { text-align: center; }");
+  lines.push(".footer-cta { padding: 1rem 1.5rem; margin-bottom: 1.25rem; border: 1px solid var(--border-" + primary + "-default); border-radius: 0.5rem; }");
+  lines.push(".table-scroll { max-width: 100%; overflow-x: auto; }");
+  lines.push(".skip-link { position: absolute; left: -9999px; }");
+  lines.push(".skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-" + primary + "-ring); }");
+  return lines.join(`
+`) + `
+`;
+}
+var SURFACES, ROLES;
+var init_styles = __esm(() => {
+  init_tokens_css();
+  SURFACES = ["base", "card", "elevated"];
+  ROLES = ["body", "heading", "muted", "link", "inverse"];
+});
+
+// .claude/skills/dev-render-satellite/scripts/photo-image.ts
+function label(opts, file) {
+  return "site " + opts.siteId + " page " + opts.page + " photo " + file;
+}
+function jpegDimensions(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216)
+    return null;
+  let offset = 2;
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 255)
+      return null;
+    const marker = bytes[offset + 1];
+    if (marker === 217 || marker >= 208 && marker <= 216) {
+      offset += 2;
+      continue;
+    }
+    const length = bytes[offset + 2] * 256 + bytes[offset + 3];
+    if (length < 2 || offset + 2 + length > bytes.length)
+      return null;
+    if (JPEG_SOF.has(marker)) {
+      if (length < 7)
+        return null;
+      const height = bytes[offset + 5] * 256 + bytes[offset + 6];
+      const width = bytes[offset + 7] * 256 + bytes[offset + 8];
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    offset += 2 + length;
+  }
+  return null;
+}
+function webpDimensions(bytes) {
+  const ascii = (at, len) => String.fromCharCode(...bytes.slice(at, at + len));
+  if (bytes.length < 20 || ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WEBP")
+    return null;
+  const chunk = ascii(12, 4);
+  if (chunk === "VP8 ") {
+    if (bytes[23] !== 157 || bytes[24] !== 1 || bytes[25] !== 42)
+      return null;
+    const width = (bytes[26] | bytes[27] << 8) & 16383;
+    const height = (bytes[28] | bytes[29] << 8) & 16383;
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+  if (chunk === "VP8L") {
+    if (bytes[20] !== 47 || bytes.length < 25)
+      return null;
+    const packed = bytes[21] | bytes[22] << 8 | bytes[23] << 16 | bytes[24] << 24;
+    const width = (packed & 16383) + 1;
+    const height = (packed >> 14 & 16383) + 1;
+    return { width, height };
+  }
+  if (chunk === "VP8X") {
+    if (bytes.length < 30)
+      return null;
+    const u24 = (at) => bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16;
+    const width = u24(24) + 1;
+    const height = u24(27) + 1;
+    return { width, height };
+  }
+  return null;
+}
+function readImageDimensions(bytes, ext) {
+  const normalized = ext.toLowerCase().replace(/^\./, "");
+  const dims = normalized === "jpg" || normalized === "jpeg" ? jpegDimensions(bytes) : normalized === "webp" ? webpDimensions(bytes) : null;
+  if (dims === null) {
+    throw new PhotoHalt("PHOTO_ENTRY_INVALID", "unreadable " + normalized + " image header");
+  }
+  return dims;
+}
+function haltInvalid(opts, file, reason) {
+  throw new PhotoHalt("PHOTO_ENTRY_INVALID", label(opts, file) + ": " + reason);
+}
+function haltUnresolved(opts, entry) {
+  throw new PhotoHalt("PHOTO_TARGET_UNRESOLVED", label(opts, entry.file) + ": placement " + entry.placement + ' has no target "' + entry.target + '" in this page');
+}
+function checkTarget(entry, catalog, opts) {
+  if (entry.placement === "hero-background" || entry.placement === "hero-image") {
+    if (entry.target !== "hero")
+      haltUnresolved(opts, entry);
+    return;
+  }
+  if (entry.placement === "section-background") {
+    if (!catalog.sections.some((section) => section.id === entry.target))
+      haltUnresolved(opts, entry);
+    return;
+  }
+  const match = entry.target.match(INLINE_TARGET_RE);
+  if (match === null)
+    haltUnresolved(opts, entry);
+  const index = Number.parseInt(match[1], 10);
+  if (!catalog.blocks.some((block) => block.index === index))
+    haltUnresolved(opts, entry);
+}
+function validatePhotoEntries(entries, catalog, opts) {
+  for (const entry of entries) {
+    const ext = entry.file.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
+    if (ext !== "jpg" && ext !== "jpeg" && ext !== "webp") {
+      haltInvalid(opts, entry.file, "unsupported format (webp or jpeg only)");
+    }
+    const bytes = opts.file(entry.file);
+    if (bytes === null)
+      haltInvalid(opts, entry.file, "file not found");
+    let dims;
+    try {
+      dims = readImageDimensions(bytes, ext);
+    } catch {
+      haltInvalid(opts, entry.file, "unreadable " + ext + " image header");
+    }
+    if (Math.max(dims.width, dims.height) > MAX_LONGEST_SIDE) {
+      haltInvalid(opts, entry.file, "longest side exceeds " + String(MAX_LONGEST_SIDE) + "px");
+    }
+    if (!entry.decorative && (entry.alt === undefined || entry.alt.trim() === "")) {
+      haltInvalid(opts, entry.file, "non-decorative photo needs alt text");
+    }
+    checkTarget(entry, catalog, opts);
+  }
+}
+var PhotoHalt, MAX_LONGEST_SIDE = 1600, INLINE_TARGET_RE, JPEG_SOF;
+var init_photo_image = __esm(() => {
+  PhotoHalt = class PhotoHalt extends Error {
+    code;
+    constructor(code, message) {
+      super(message);
+      this.code = code;
+      this.name = "PhotoHalt";
+    }
+  };
+  INLINE_TARGET_RE = /^(\d+):(before|after)$/;
+  JPEG_SOF = new Set([192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207]);
+});
+
 // .claude/skills/dev-render-satellite/templates/context.ts
 function esc(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -17373,7 +17391,7 @@ function assertNoRawHtml(body, urlPath) {
   }
 }
 function createMarkdown() {
-  const md = new MarkdownItCallable({ html: false, linkify: false });
+  const md = new MarkdownItCallable(SATELLITE_MARKDOWN_OPTIONS);
   md.renderer.rules.paragraph_open = (tokens, idx) => tokens[idx].hidden ? "" : '<p class="text-role-body">';
   const tagAt = (tokens, idx) => tokens[idx].tag;
   md.renderer.rules.heading_open = (tokens, idx, _options, env) => {
@@ -17486,7 +17504,7 @@ function photoImg(photo, extraClass) {
 }
 function heroModule(ctx, source, photos) {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + "</h1>";
-  const lede = '<p class="lede text-role-muted">' + esc(source.metaDescription) + "</p>";
+  const lede = source.pageKind === "not_found" ? "" : '<p class="lede text-role-muted">' + esc(source.metaDescription) + "</p>";
   const variant = ctx.assignment.hero;
   const background = photos.find((photo) => photo.placement === "hero-background");
   const images = photos.filter((photo) => photo.placement === "hero-image");
@@ -17666,6 +17684,7 @@ var RenderPageHalt, FENCE_RE, CODE_SPAN_RE, RAW_TAG_RE, INLINE_TARGET_RE2;
 var init_render_page = __esm(() => {
   init_markdown_it();
   init_catalog();
+  init_body_h1();
   RenderPageHalt = class RenderPageHalt extends Error {
     code;
     constructor(code, message) {
@@ -18285,6 +18304,12 @@ async function runPipeline(input) {
     rendererVersion
   };
   const sources = collectSources(loaded, siteId);
+  const bodyH1s = sources.flatMap((source) => findBodyH1s(source.bodyMarkdown).map((h1) => `${source.urlPath} body line ${h1.line}: ${h1.text}`));
+  if (bodyH1s.length > 0)
+    halt4(siteId, "BODY_H1_PRESENT", `site ${siteId}: page bodies contain an h1, but the hero prints the only h1 from the planned title.
+${bodyH1s.join(`
+`)}
+Repair those bodies through write-satellite-content: assemble-page.ts refuses a body h1.`);
   const titleByPath = new Map(loaded.sitemapPages.map((page) => [page.url_path, page.display_title]));
   if (input.prepare) {
     const previewDir = path10.join(imagesDir, "preview");
@@ -18366,6 +18391,7 @@ async function prepareSiteDist(input) {
 var import__20203, SiteRenderHalt, HEADER_BEHAVIOURS, MOBILE_MENUS, FM_RE, BOOTSTRAP_SVGS, BOOTSTRAP_LIBRARY_FILES, photosValidators;
 var init_site_dist = __esm(async () => {
   init_hash_canonical();
+  init_body_h1();
   init_chrome_copy();
   init_generate_satellite_tokens();
   init_verify_token_contrast();

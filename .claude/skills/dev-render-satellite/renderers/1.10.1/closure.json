@@ -1,5 +1,5 @@
 {
-  "renderer_version": "1.9.3",
+  "renderer_version": "1.10.1",
   "files": {
     "assets/.claude/shared/background-patterns/version.json": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
     "assets/.claude/shared/logo-templates/version.json": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
@@ -11,7 +11,7 @@
     "assets/.claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json": "eeb0492015cd5cd2152b573cc47044c3307f1db1571cb77c89a26dd5f4ca8b91",
     "assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json": "a0368881351580d8ca41d33ebceb27b5f81a5c4fd22eb88a1d64c42a0204f0d8",
     "assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json": "0024b71e90240c87ef1f00e69623ccc156243f273e2119459a2943422d1a6fed",
-    "modules.json": "79ad63833a318b17631dd8caa8fa423e277e92ac4551c172fd57aba507826fa9",
-    "render.js": "ab090f1f380f214cb31864f8782b96fbedfec781a586a50f6cd3305ac70b982f"
+    "modules.json": "546e0c7d27d9b7d13f8823fdd6cae5ccc4bb2663df8935c45398870711363b68",
+    "render.js": "f8018ca1de872c4445e86406822fa35cd18125f3b583ac90e81bc8205b35f1df"
   }
 }
