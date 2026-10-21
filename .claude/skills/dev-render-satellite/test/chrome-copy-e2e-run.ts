@@ -195,6 +195,14 @@ function writePage(siteId: string, page: SitemapPage, withBodyCta: boolean, chil
   writeFileSync(file, raw);
   const parsed = parseMarkdownDocument(raw);
   const bodyHash = sha256(parsed.body);
+  // The session source this page was bound from: the authored body with the
+  // emitted client link restored to the writer's sentinel on CTA pages.
+  const sessionBody = withBodyCta
+    ? body.replace(`[${dossier.client.name}](${clientUrl})`, "[[BODY_LINK_HOST]]") + "\n"
+    : body + "\n";
+  const bodyFile = join(siteRoot(siteId), "04-content", "bodies", page.slug + ".body.md");
+  mkdirSync(dirname(bodyFile), { recursive: true });
+  writeFileSync(bodyFile, sessionBody);
   const judgments = [
     ...(withBodyCta
       ? [{ anchor_text: dossier.client.name, target_url: clientUrl, verdict: "YES", rationale: "client link fits this page", session_id: "e2e-session", tool_use_id: "e2e-tool" }]

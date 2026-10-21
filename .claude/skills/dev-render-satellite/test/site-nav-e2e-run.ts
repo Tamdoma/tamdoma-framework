@@ -73,6 +73,10 @@ const {
 };
 interface Ctx { runRoot: string; artifactRoot: string; controlRoot: string }
 
+const { parseMarkdownDocument } = await import(join(REPO, ".claude", "skills", "write-satellite-content", "scripts", "content-weaver-contract.ts")) as {
+  parseMarkdownDocument: (raw: string) => { body: string; frontmatter: Record<string, unknown> };
+};
+
 // ---------- stage 1: upstream chain, 10-site config ----------
 
 mkdirSync(runRoot, { recursive: true });
@@ -283,9 +287,10 @@ function pageBody(siteId: string, page: SitemapPage, longest: boolean): string {
   return paras.join("\n\n") + "\n";
 }
 
-function writePage(siteId: string, page: SitemapPage, longest: boolean): void {
+function writePage(siteId: string, page: SitemapPage, longest: boolean): { bodyHash: string } {
   const title = page.display_title ?? page.slug.split("-").join(" ");
   const meta = (SENTINEL[siteId] + " guide to " + page.slug.replace(/-/g, " ") + ".").slice(0, 170);
+  const body = pageBody(siteId, page, longest);
   const raw = "---\n" +
     "_schema_version: 2.0.0\n" +
     "_weave_run_id: fixture-weave-" + siteId + "\n" +
@@ -297,10 +302,15 @@ function writePage(siteId: string, page: SitemapPage, longest: boolean): void {
     "title: " + JSON.stringify(title) + "\n" +
     "meta_description: " + JSON.stringify(meta) + "\n" +
     "schema_payload_path: 02-schema/schema.json\n" +
-    "---\n\n" + pageBody(siteId, page, longest) + "\n";
+    "---\n\n" + body + "\n";
   const file = join(siteRoot(siteId), "04-content", "pages", page.slug + ".md");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, raw);
+  // The session source the page was bound from (no client link in bodies).
+  const bodyFile = join(siteRoot(siteId), "04-content", "bodies", page.slug + ".body.md");
+  mkdirSync(dirname(bodyFile), { recursive: true });
+  writeFileSync(bodyFile, body + "\n");
+  return { bodyHash: sha256(parseMarkdownDocument(raw).body) };
 }
 
 for (const siteId of ALL_SITES) {
@@ -308,7 +318,7 @@ for (const siteId of ALL_SITES) {
   const longestSlug = sm.pages[sm.pages.length - 1]!.slug;
   const manifestPages: unknown[] = [];
   for (const page of sm.pages) {
-    writePage(siteId, page, page.slug === longestSlug);
+    const { bodyHash } = writePage(siteId, page, page.slug === longestSlug);
     // The renderer joins a contact page's form pair from its brief; the brief
     // carries the planner-allocated pair from the sitemap entry.
     if (page.page_kind === "contact") {
@@ -318,7 +328,13 @@ for (const siteId of ALL_SITES) {
         contact_pair: page.contact_pair,
       });
     }
-    manifestPages.push({ slug: page.slug, kind: page.page_kind, links: [] });
+    manifestPages.push({
+      slug: page.slug,
+      kind: page.page_kind,
+      generation: { source: "session", session_id: "e2e-session", tool_use_id: "e2e-tool", body_sha256: bodyHash },
+      links: [],
+      anchor_judgments_body_sha256: bodyHash,
+    });
   }
   const contentDir = join(siteRoot(siteId), "04-content");
   writeJson(join(contentDir, "weave-manifest.json"), {
