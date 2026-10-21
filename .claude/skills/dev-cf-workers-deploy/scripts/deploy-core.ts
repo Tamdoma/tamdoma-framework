@@ -1062,8 +1062,7 @@ export const assertBuildCommit = async (
   }
 };
 
-const assertConfigSyncSmokeSettled = (config: ProjectDeployConfig, dryRun: boolean): void => {
-  if (dryRun) return;
+const assertConfigSyncSmokeSettled = (config: ProjectDeployConfig): void => {
   const smoke = config.go_live.config_sync_smoke;
   if (smoke === undefined) {
     halt("CONFIG_SYNC_SMOKE_REQUIRED", "go_live requires recorded config-sync smoke evidence before external mutation", "validation/preflight");
@@ -3548,20 +3547,30 @@ const turnReviewModeOff = async (context: ReviewOffContext): Promise<{ config: P
   return { config: nextConfig, commitSha };
 };
 
-const readBackEmdashSiteUrl = async (client: CfRestClient, workerName: string, expected: string): Promise<string> => {
+const readBackEmdashSiteUrl = async (
+  client: CfRestClient,
+  workerName: string,
+  expected: string,
+  context: Record<string, string>,
+): Promise<string> => {
   const deadline = Date.now() + EMDASH_SITE_URL_POLL_BUDGET_MS;
   let observed: string | undefined;
-  for (;;) {
-    const settings = await client.workerSettings(workerName);
-    observed = settings.vars.EMDASH_SITE_URL;
-    if (observed === expected) return observed;
-    if (Date.now() >= deadline) {
-      halt("EMDASH_SITE_URL_MISMATCH", "worker settings did not report the expected EMDASH_SITE_URL within the poll budget", "validation/emdash-site-url", {
-        expected_site_url: expected,
-        observed_site_url: observed ?? null,
-      });
+  try {
+    for (;;) {
+      const settings = await client.workerSettings(workerName);
+      observed = settings.vars.EMDASH_SITE_URL;
+      if (observed === expected) return observed;
+      if (Date.now() >= deadline) {
+        halt("EMDASH_SITE_URL_MISMATCH", "worker settings did not report the expected EMDASH_SITE_URL within the poll budget", "validation/emdash-site-url", {
+          expected_site_url: expected,
+          observed_site_url: observed ?? null,
+        });
+      }
+      await Bun.sleep(EMDASH_SITE_URL_POLL_INTERVAL_MS);
     }
-    await Bun.sleep(EMDASH_SITE_URL_POLL_INTERVAL_MS);
+  } catch (error) {
+    if (error instanceof DeployHalt) Object.assign(error.context, context);
+    throw error;
   }
 };
 
@@ -3579,7 +3588,7 @@ const attachEmdashGoLiveConfig = async ({
   account,
   client,
   dependencies,
-}: EmdashGoLiveContext): Promise<string> => {
+}: EmdashGoLiveContext): Promise<{ siteUrl: string; commitSha: string; buildUuid: string }> => {
   const projectRoot = handoff.inputs.project_root;
   const emdash = emdashWorker(config);
   const resources = emdash.resources ?? {};
@@ -3624,20 +3633,25 @@ const attachEmdashGoLiveConfig = async ({
     expected_commit: commitSha,
     dry_run: false,
   });
-  const productionTriggerUuid = config.builds.production_trigger_uuid
-    ?? halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "connectors/builds-wiring");
-  // The Astro site origin (sitemap, canonicals) is the build's SITE variable, so the go-live build must see the domain.
-  await assertEmdashTriggerVars(client, productionTriggerUuid, siteUrl, emdash.bun_version);
-  const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, commitSha);
-  const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
-  if (buildStatus !== "success") {
-    halt("EMDASH_BUILD_FAILED", "emdash go-live Workers Build reached a non-success terminal state", "validation/build-poll", {
-      build_uuid: buildUuid,
-      status: buildStatus,
-    });
+  try {
+    const productionTriggerUuid = config.builds.production_trigger_uuid
+      ?? halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "validation/preflight");
+    // The Astro site origin (sitemap, canonicals) is the build's SITE variable, so the go-live build must see the domain.
+    await assertEmdashTriggerVars(client, productionTriggerUuid, siteUrl, emdash.bun_version);
+    const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, commitSha);
+    const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
+    if (buildStatus !== "success") {
+      halt("EMDASH_BUILD_FAILED", "emdash go-live Workers Build reached a non-success terminal state", "validation/build-poll", {
+        build_uuid: buildUuid,
+        status: buildStatus,
+      });
+    }
+    await assertBuildCommit(client, buildUuid, commitSha, false);
+    return { siteUrl: await readBackEmdashSiteUrl(client, config.worker.name, siteUrl, { commit_sha: commitSha, build_uuid: buildUuid }), commitSha, buildUuid };
+  } catch (error) {
+    if (error instanceof DeployHalt) error.context.commit_sha ??= commitSha;
+    throw error;
   }
-  await assertBuildCommit(client, buildUuid, commitSha, false);
-  return await readBackEmdashSiteUrl(client, config.worker.name, siteUrl);
 };
 
 const PUBLISHED_BUILD_IDENTITY_FILE = ".build-published.json";
@@ -3660,7 +3674,7 @@ const readPublishedCspHeader = async (projectRoot: string): Promise<string> => {
   try {
     parsed = JSON.parse(await readFile(identityPath, "utf8"));
   } catch {
-    halt("GO_LIVE_CSP_IDENTITY_MISSING", "published build identity is absent or malformed", "phases/go-live", {
+    halt("GO_LIVE_CSP_IDENTITY_MISSING", "published build identity is absent or malformed", "validation/preflight", {
       identity_path: identityPath,
     });
   }
@@ -3669,11 +3683,41 @@ const readPublishedCspHeader = async (projectRoot: string): Promise<string> => {
     : undefined;
   const normalized = typeof header === "string" ? normalizeServedCspText(header) : null;
   if (normalized === null || normalized === "") {
-    halt("GO_LIVE_CSP_IDENTITY_MISSING", "published build identity carries no csp.header policy", "phases/go-live", {
+    halt("GO_LIVE_CSP_IDENTITY_MISSING", "published build identity carries no csp.header policy", "validation/preflight", {
       identity_path: identityPath,
     });
   }
   return normalized;
+};
+
+// The expected go-live CSP is the worker's committed policy for EmDash and the
+// published build identity for static runtimes; both are pure local reads, so
+// they gate at preflight before any Cloudflare client exists.
+const readExpectedGoLiveCspHeader = async (config: ProjectDeployConfig, projectRoot: string): Promise<string> => {
+  if ((config.worker.runtime ?? "static") !== "emdash") {
+    return await readPublishedCspHeader(projectRoot);
+  }
+  const policyPath = "src/emdash/csp-policy.json";
+  const identityMissing = (message: string): never =>
+    halt("GO_LIVE_CSP_IDENTITY_MISSING", message, "validation/preflight", {
+      path: policyPath,
+      remedy: `regenerate and commit ${policyPath}: bun .claude/skills/_shared/libraries/csp/scripts/write-policy.ts --project <project> --out-headers public/_headers --out-policy ${policyPath}`,
+    });
+  const result = spawnSync("git", ["show", `HEAD:./${policyPath}`], { cwd: projectRoot, maxBuffer: 64 * 1024 * 1024 });
+  if (result.status !== 0) {
+    identityMissing(`committed worker policy is absent: git show failed: ${result.stderr.toString("utf8").trim()}`);
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(result.stdout.toString("utf8"));
+  } catch {
+    identityMissing("committed worker policy is malformed JSON");
+  }
+  const header = typeof parsed === "object" && parsed !== null && "header" in parsed
+    ? (parsed as { header?: unknown }).header
+    : undefined;
+  const normalized = typeof header === "string" ? normalizeServedCspText(header) : null;
+  return normalized === null || normalized === "" ? identityMissing("committed worker policy carries no usable header") : normalized;
 };
 
 const verifyServedCsp = async (
@@ -3776,6 +3820,7 @@ export const runGoLive = async (
   const handoff = await requireGoLiveHandoff(handoffPath);
   let rollbackState: RollbackState = { status: "not_started" };
   const wranglerInvocations: BringUpEvidence["wrangler_invocations"] = [];
+  let deployedContext: { commitSha: string; buildUuid?: string } | undefined;
   try {
     const offerSlug = offerSlugOf(handoff.inputs);
     const join = offerSlug === undefined
@@ -3795,7 +3840,28 @@ export const runGoLive = async (
     }
     const dryRun = handoff.inputs.dry_run === true;
     const confirmed = handoff.inputs.confirm_cutover === true;
-    if (confirmed) assertConfigSyncSmokeSettled(config, dryRun);
+    // Everything below depends only on local inputs, so it gates in every mode
+    // before the Cloudflare client and any external call exist.
+    assertConfigSyncSmokeSettled(config);
+    let expectedCspHeader = await readExpectedGoLiveCspHeader(config, handoff.inputs.project_root);
+    const runtime = config.worker.runtime ?? "static";
+    const configDeclaredEmdash = config.go_live.durability_model === "config_declared" && runtime === "emdash";
+    if (configDeclaredEmdash) {
+      const resources = config.worker.emdash?.resources ?? {};
+      if (resources.d1_database_id === undefined) {
+        halt("INVALID_CONFIG", "emdash go-live requires the allocated D1 database id", "validation/preflight", { member: "d1_database_id" });
+      }
+      if (resources.session_kv_id === undefined) {
+        halt("INVALID_CONFIG", "emdash go-live requires the allocated session KV namespace id", "validation/preflight", { member: "session_kv_id" });
+      }
+      if (config.builds.production_trigger_uuid === undefined) {
+        halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "validation/preflight");
+      }
+    }
+    if (config.go_live.durability_model === "config_declared" && runtime !== "emdash") {
+      const wranglerVersion = await requiredWranglerVersion(runtime);
+      await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
+    }
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const client = dependencies.createCfRestClient(account, dryRun);
@@ -3874,6 +3940,8 @@ export const runGoLive = async (
     }
     const reviewOff = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
     config = reviewOff.config;
+    const reviewLiveCommitSha = reviewOff.commitSha ?? config.live_commit_sha;
+    if (reviewLiveCommitSha !== undefined) deployedContext = { commitSha: reviewLiveCommitSha };
     if (!dryRun && projectHasUploads(config)) await probeUpload(config.worker.workers_dev_url);
     const precutoverSnapshotPath = plannedDeletedRecords.length === 0
       ? undefined
@@ -3889,8 +3957,11 @@ export const runGoLive = async (
     }
     let customDomainResults: GoLiveEvidence["custom_domain_results"];
     let emdashSiteUrl: string | undefined;
-    if (config.go_live.durability_model === "config_declared" && config.worker.runtime === "emdash") {
-      emdashSiteUrl = await attachEmdashGoLiveConfig({ config, handoff, account, client, dependencies });
+    let attach: { siteUrl: string; commitSha: string; buildUuid: string } | undefined;
+    if (configDeclaredEmdash) {
+      attach = await attachEmdashGoLiveConfig({ config, handoff, account, client, dependencies });
+      deployedContext = { commitSha: attach.commitSha, buildUuid: attach.buildUuid };
+      emdashSiteUrl = attach.siteUrl;
       customDomainResults = config.worker.custom_domains.map((hostname) => ({
         hostname,
         status: "declared_in_wrangler_config",
@@ -3900,8 +3971,6 @@ export const runGoLive = async (
       const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
       try {
         await writeFile(tempWranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
-        const wranglerVersion = await requiredWranglerVersion(config.worker.runtime ?? "static");
-        await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
         await wrangler.text(["deploy", "--config", tempWranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
         await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
       } finally {
@@ -3928,7 +3997,18 @@ export const runGoLive = async (
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
     const livenessCheck = customDomainLivenessFromReadiness(config.worker.canonical_host, customDomainReadiness);
     assertReadyCustomDomain(customDomainReadiness);
-    const expectedCspHeader = await readPublishedCspHeader(handoff.inputs.project_root);
+    // Domain readiness passed, so the deployed commit is now live; persist it
+    // before the served-CSP verify, upload probe and media check so late halts
+    // still name the live commit.
+    const liveCommitSha = attach === undefined
+      ? reviewOff.commitSha ?? config.live_commit_sha
+      : attach.commitSha;
+    if (liveCommitSha !== undefined) {
+      config = await persistLiveCommit(handoff.inputs.project_config_path, config, liveCommitSha, new Date().toISOString());
+    }
+    if (runtime === "emdash") {
+      expectedCspHeader = await readExpectedGoLiveCspHeader(config, handoff.inputs.project_root);
+    }
     const cspServedPolicy = await verifyServedCsp(
       config.worker.canonical_host,
       config.worker.liveness_routes ?? ["/"],
@@ -3946,8 +4026,7 @@ export const runGoLive = async (
       });
     }
     if (!dryRun && projectHasUploads(config)) await probeUpload(`https://${config.worker.canonical_host}`);
-    const liveCommitSha = reviewOff.commitSha ?? config.live_commit_sha;
-    const media = (config.worker.runtime ?? "static") === "emdash"
+    const media = runtime === "emdash"
       ? { status: "not-checked" as const, reason: "emdash_runtime" as const }
       : liveCommitSha === undefined
         ? { status: "not-checked" as const, reason: "no_live_commit" as const }
@@ -3960,12 +4039,15 @@ export const runGoLive = async (
         );
     config = {
       ...config,
-      ...(liveCommitSha === undefined ? {} : { live_commit_sha: liveCommitSha, live_commit_at: new Date().toISOString() }),
       go_live: { ...config.go_live, completed_at: new Date().toISOString() },
     };
     await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
     return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, media, precutoverSnapshotPath, emdashSiteUrl);
   } catch (error) {
+    if (error instanceof DeployHalt && deployedContext !== undefined) {
+      error.context.commit_sha ??= deployedContext.commitSha;
+      if (deployedContext.buildUuid !== undefined) error.context.build_uuid ??= deployedContext.buildUuid;
+    }
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {
       if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
