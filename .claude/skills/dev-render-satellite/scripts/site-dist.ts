@@ -799,7 +799,7 @@ async function runPipeline(input: {
 
 	const sources = collectSources(loaded, siteId);
 	const bodyH1s = sources.flatMap((source) =>
-		findBodyH1s(source.bodyMarkdown.replace(/^\s*\n/, "")).map(
+		findBodyH1s(source.bodyMarkdown).map(
 			(h1) => `${source.urlPath} body line ${h1.line}: ${h1.text}`,
 		),
 	);
