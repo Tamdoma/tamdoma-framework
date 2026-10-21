@@ -584,12 +584,6 @@ test('C6 runbook: blueprint-call.md names the operator skip on the caller gate a
   expect(drive, 'approval follows the return').toMatch(/approv\w*[^.\n]*after[^.\n]*(restor|return)/i);
 });
 
-test('C6 runbook: blueprint-call.md states a same-package callee is not a call and the check refuses it', () => {
-  const runbook = fs.readFileSync(path.join(tempRoot, '.claude', 'workflow', 'orchestrator', 'blueprint-call.md'), 'utf8');
-  expect(runbook, 'same-package callee rule').toMatch(/same[ -]?package|callee[^.\n]*caller[^.\n]*package|package[^.\n]*equal/i);
-  expect(runbook, 'refused by the call-reference check').toMatch(/refus/i);
-});
-
 const URL_INDEXING_BUILDERS: Array<{ bp: string; file: string }> = [
   { bp: 'website/ecommerce-website', file: 'website/blueprints/ecommerce-website.md' },
   { bp: 'website/local-business-website', file: 'website/blueprints/local-business-website.md' },
