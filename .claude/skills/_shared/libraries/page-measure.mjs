@@ -74,11 +74,30 @@ const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
   fonts: [...document.fonts].map(f => ({ family: f.family, status: f.status, weight: f.weight, style: f.style })),
 }))`;
 
-const EXPR_FOCUS_DESC = `JSON.stringify((() => {
+// Focus-walk state lives page-side under a namespaced Symbol.for key: a
+// WeakSet of recorded elements plus the previous press's element, so two
+// controls sharing tag, id and text stay distinct (issue #355). Setup and
+// cleanup evals run through evalVoid; each per-Tab eval returns the
+// descriptor plus a verdict decided page-side by reference equality.
+const FOCUS_WALK_KEY = "Symbol.for('tamdoma.pageMeasure.focusWalk')";
+
+const EXPR_FOCUS_SETUP = `window[${FOCUS_WALK_KEY}] = { seen: new WeakSet(), prev: null }`;
+
+const EXPR_FOCUS_CLEANUP = `delete window[${FOCUS_WALK_KEY}]`;
+
+const EXPR_FOCUS_CHECK = `JSON.stringify((() => {
   const e = document.activeElement;
-  if (!e || e === document.documentElement) return null;
-  return { tag: e.tagName.toLowerCase(), id: e.id || null,
+  const desc = !e || e === document.documentElement ? null : {
+    tag: e.tagName.toLowerCase(), id: e.id || null,
     text: (e.innerText || e.value || e.getAttribute('href') || '').trim().slice(0, 60) };
+  const st = window[${FOCUS_WALK_KEY}];
+  let verdict = 'new';
+  if (st && st.seen instanceof WeakSet && 'prev' in st) {
+    if (e === st.prev) verdict = 'same';
+    else if (st.seen.has(e)) verdict = 'return';
+    else { st.seen.add(e); st.prev = e; }
+  }
+  return { desc, verdict };
 })())`;
 
 const EXPR_CONTRAST = `JSON.stringify((() => {
@@ -913,14 +932,16 @@ export async function evalOnPage(browser, target, expr) {
 
 async function measureFocusOrder(browser, target) {
   const order = [];
-  const seen = new Set();
-  for (let i = 0; i < 20; i += 1) {
-    await bcOk(browser.runtimeDir, ['press_key', target, 'Tab']);
-    const desc = await evalOnPage(browser, target, EXPR_FOCUS_DESC);
-    const key = desc ? desc.tag + '|' + desc.id + '|' + desc.text : 'null';
-    if (desc === null || seen.has(key)) break;
-    seen.add(key);
-    order.push(desc);
+  await evalVoid(browser, target, EXPR_FOCUS_SETUP);
+  try {
+    for (let i = 0; i < 20; i += 1) {
+      await bcOk(browser.runtimeDir, ['press_key', target, 'Tab']);
+      const { desc, verdict } = await evalOnPage(browser, target, EXPR_FOCUS_CHECK);
+      if (desc === null || verdict === 'return') break;
+      if (verdict === 'new') order.push(desc);
+    }
+  } finally {
+    await evalVoid(browser, target, EXPR_FOCUS_CLEANUP);
   }
   return order;
 }
