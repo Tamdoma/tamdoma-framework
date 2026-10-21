@@ -835,6 +835,9 @@ async function planSites(
             archetype_blacklist: blacklist,
             identity_blacklist: identityBlacklistInput,
             ...(site.business_name_override === undefined ? {} : { business_name_override: site.business_name_override }),
+            // The shared preview allocated this name; the generator enforces
+            // only its consistency with a configured override.
+            ...(draw.business_name === undefined ? {} : { business_name: draw.business_name }),
             pool_paths: planPoolPaths(cli.artifactRoot, geography)
           },
           outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
@@ -866,6 +869,12 @@ async function planSites(
       const previewCell = draw.persona_cell as PersonaCell;
       if (personaDoc.persona_id !== previewCell.persona_id || personaDoc.brand_archetype !== previewCell.brand_archetype || personaDoc.temperament !== previewCell.temperament) {
         halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona cell' : 'recorded persona cell') + ' disagrees with the shared draw preview');
+      }
+      // sibling-name-distinct: the preview owns name allocation, so the staged
+      // persona's name must be the allocated one — for a kept site that is the
+      // recorded name, covering kept-override drift with the same halt.
+      if (personaDoc.business_name !== draw.business_name) {
+        halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona' : 'recorded persona') + ' business_name disagrees with the shared draw preview');
       }
 
       // One title per page: snapshot pages carry their recorded titles,

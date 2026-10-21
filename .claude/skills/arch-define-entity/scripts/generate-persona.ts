@@ -61,6 +61,7 @@ export interface HandoffInputs {
   identity_blacklist: string[];
   archetype_override?: ArchetypeOverride;
   business_name_override?: string;
+  business_name?: string;
   pool_paths: PoolPaths;
 }
 
@@ -84,6 +85,7 @@ interface PartialHandoffInputs {
   identity_blacklist?: unknown[];
   archetype_override?: Partial<ArchetypeOverride> | null;
   business_name_override?: string;
+  business_name?: string;
   pool_paths?: Partial<PoolPaths> | null;
 }
 
@@ -147,7 +149,7 @@ interface IdentityPool {
   records: EditorialIdentity[];
 }
 
-interface NamePool {
+export interface NamePool {
   _schema_version: '1.0.0';
   brand_archetype: BrandArchetype;
   stems: string[];
@@ -307,6 +309,22 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
     }
   }
 
+  let businessName: string | undefined;
+  if (handoff.inputs.business_name !== undefined) {
+    businessName = requireHandoffString(handoff.inputs.business_name, 'inputs.business_name');
+    if (!BUSINESS_NAME_PATTERN.test(businessName)) {
+      halt('invalid_business_name', 'business_name does not match the display-name contract.', {
+        business_name: businessName
+      });
+    }
+    if (businessNameOverride !== undefined && businessName !== businessNameOverride) {
+      halt('invalid_business_name', 'business_name and business_name_override disagree.', {
+        business_name: businessName,
+        business_name_override: businessNameOverride
+      });
+    }
+  }
+
   const poolPaths = validatePoolPaths(handoff.inputs.pool_paths);
 
   return {
@@ -320,6 +338,7 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
       identity_blacklist: identityBlacklist,
       ...(archetypeOverride === undefined ? {} : { archetype_override: archetypeOverride }),
       ...(businessNameOverride === undefined ? {} : { business_name_override: businessNameOverride }),
+      ...(businessName === undefined ? {} : { business_name: businessName }),
       pool_paths: poolPaths
     },
     outputs: {
@@ -376,15 +395,20 @@ export function personaId(inputs: HandoffInputs, cell: Pick<Persona, 'brand_arch
   ].join('|')).slice(0, 16);
 }
 
-export function assignPersonaCell(inputs: HandoffInputs): PersonaCell {
-  const canonical = canonicalBlacklist(inputs.archetype_blacklist);
-  const deterministicSeed = sha256([
+// The seed every cell-and-name draw shares; the shared preview recomputes it
+// over the same pre-site blacklist state so its candidates are the generator's.
+export function personaDrawSeed(inputs: Pick<HandoffInputs, 'niche' | 'geography' | 'site_type' | 'seed' | 'archetype_blacklist'>): string {
+  return sha256([
     inputs.niche,
     inputs.geography,
     inputs.site_type,
     inputs.seed,
-    canonical
+    canonicalBlacklist(inputs.archetype_blacklist)
   ].join('|'));
+}
+
+export function assignPersonaCell(inputs: HandoffInputs): PersonaCell {
+  const deterministicSeed = personaDrawSeed(inputs);
   const archetypes = readJson<ArchetypesData>(join(skillDir, 'data', 'archetypes.json'));
   const cell = selectCell(inputs, archetypes.cells, deterministicSeed);
   return {
@@ -399,13 +423,7 @@ export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog
   const personaPath = resolveRepoPathField(handoff.outputs.persona_path);
   const logPath = resolveRepoPathField(handoff.outputs.log_path);
   const canonical = canonicalBlacklist(handoff.inputs.archetype_blacklist);
-  const deterministicSeed = sha256([
-    handoff.inputs.niche,
-    handoff.inputs.geography,
-    handoff.inputs.site_type,
-    handoff.inputs.seed,
-    canonical
-  ].join('|'));
+  const deterministicSeed = personaDrawSeed(handoff.inputs);
   const identitySeed = sha256([
     handoff.inputs.niche,
     handoff.inputs.geography,
@@ -545,19 +563,50 @@ function compactBusinessName(name: string): string {
   }, '');
 }
 
-function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
-  if (inputs.business_name_override) return inputs.business_name_override;
+const NAME_TEMPLATES: Record<SiteType, readonly string[]> = {
+  partner_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
+  review_or_comparison: ['{descriptor} {topic} Review', '{geo} {topic} Guide', '{stem} {topic} Ratings'],
+  info_or_blog: ['{geo} {topic} Journal', '{descriptor} {topic} Notes', '{stem} {publication_suffix}'],
+  local_qa: ['{geo} {topic} Answers', '{descriptor} {topic} Desk', '{stem} {publication_suffix}']
+};
+
+function nameWordList(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+}
+
+// name-rule.md: equal normalized word lists clash; otherwise strip the longest
+// common prefix and suffix and clash when the shared span is at least two
+// words and each remainder is at most two words.
+export function businessNamesClash(left: string, right: string): boolean {
+  const leftWords = nameWordList(left);
+  const rightWords = nameWordList(right);
+  if (leftWords.join(' ') === rightWords.join(' ')) return true;
+  let prefix = 0;
+  while (prefix < leftWords.length && prefix < rightWords.length && leftWords[prefix] === rightWords[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < leftWords.length - prefix && suffix < rightWords.length - prefix &&
+    leftWords[leftWords.length - 1 - suffix] === rightWords[rightWords.length - 1 - suffix]
+  ) suffix++;
+  return prefix + suffix >= 2 && leftWords.length - prefix - suffix <= 2 && rightWords.length - prefix - suffix <= 2;
+}
+
+function namePoolAndTopics(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>): { pool: NamePool; topics: string[] } {
   const pool = readJson<NamePool>(join(inputs.pool_paths.name_pool_dir, `${cell.brand_archetype}.json`));
   const topics = inputs.pool_paths.name_topics.kind === 'archetype_pool'
     ? pool.topics
     : readJson<NameTopics>(inputs.pool_paths.name_topics.name_topics_path).topics;
-  const templateByType: Record<SiteType, readonly string[]> = {
-    partner_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
-    review_or_comparison: ['{descriptor} {topic} Review', '{geo} {topic} Guide', '{stem} {topic} Ratings'],
-    info_or_blog: ['{geo} {topic} Journal', '{descriptor} {topic} Notes', '{stem} {publication_suffix}'],
-    local_qa: ['{geo} {topic} Answers', '{descriptor} {topic} Desk', '{stem} {publication_suffix}']
-  };
-  const template = pick(templateByType[inputs.site_type], deterministicSeed, 'name-template');
+  return { pool, topics };
+}
+
+function renderNameCandidate(pool: NamePool, topics: string[], inputs: HandoffInputs, deterministicSeed: string): string {
+  const template = pick(NAME_TEMPLATES[inputs.site_type], deterministicSeed, 'name-template');
   const replacements: Record<string, string> = {
     descriptor: pick(pool.descriptors, deterministicSeed, 'name-descriptor'),
     stem: pick(pool.stems, deterministicSeed, 'name-stem'),
@@ -566,11 +615,49 @@ function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, determin
     type_suffix: pick(pool.type_suffixes, deterministicSeed, 'name-type-suffix'),
     publication_suffix: pick(pool.publication_suffixes, deterministicSeed, 'name-publication-suffix')
   };
-  const rendered = compactBusinessName(template.replace(/\{([a-z_]+)\}/g, (_match, key: string) => replacements[key]));
-  if (!BUSINESS_NAME_PATTERN.test(rendered)) {
-    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered });
+  return compactBusinessName(template.replace(/\{([a-z_]+)\}/g, (_match, key: string) => replacements[key]));
+}
+
+// Every renderable name for this site's templates, first the drawn candidate,
+// then the rest consumed in pick-order (hashIndex over the remaining list with
+// swap-remove under 'name-candidates|n'). Index 0 is exactly today's rendered
+// name, so renderBusinessName cannot drift from the allocation list.
+export function businessNameCandidates(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>, deterministicSeed: string): string[] {
+  const { pool, topics } = namePoolAndTopics(inputs, cell);
+  const drawn = renderNameCandidate(pool, topics, inputs, deterministicSeed);
+  if (!BUSINESS_NAME_PATTERN.test(drawn)) {
+    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered: drawn });
   }
-  return rendered;
+  const rendered = new Set<string>();
+  for (const template of NAME_TEMPLATES[inputs.site_type]) {
+    let prefixes = [''];
+    for (const token of template.split(' ')) {
+      const options = token === '{descriptor}' ? pool.descriptors
+        : token === '{stem}' ? pool.stems
+        : token === '{topic}' ? topics
+        : token === '{geo}' ? [titleWords(inputs.geography)]
+        : token === '{type_suffix}' ? pool.type_suffixes
+        : token === '{publication_suffix}' ? pool.publication_suffixes
+        : [token];
+      prefixes = prefixes.flatMap((prefix) => options.map((option) => `${prefix} ${option}`.trim()));
+    }
+    for (const name of prefixes) rendered.add(compactBusinessName(name));
+  }
+  const rest = [...rendered].filter((name) => name !== drawn && BUSINESS_NAME_PATTERN.test(name));
+  const ordered = [drawn];
+  for (let attempt = 0; rest.length > 0; attempt++) {
+    const index = hashIndex(rest.length, deterministicSeed, `name-candidates|${attempt}`);
+    ordered.push(rest[index]);
+    rest[index] = rest[rest.length - 1];
+    rest.pop();
+  }
+  return ordered;
+}
+
+function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
+  if (inputs.business_name !== undefined) return inputs.business_name;
+  if (inputs.business_name_override) return inputs.business_name_override;
+  return businessNameCandidates(inputs, cell, deterministicSeed)[0];
 }
 
 function renderTemplate(template: string, inputs: HandoffInputs, cell: ArchetypeCell, businessName: string): string {

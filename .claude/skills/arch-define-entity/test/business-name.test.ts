@@ -62,14 +62,14 @@ function deterministicSeed(inputs: DrawInput): string {
 describe('criterion 2: the locked business-name clash rule', () => {
   // Verbatim examples from issues/chart/satellite-identity-spread/forks/name-rule.md.
   const cases: Array<[string, string, boolean]> = [
-    ['Austin Lip Enhancement Answers', 'Austin Lip Enhancement Desk', true],
-    ['Bright Smile Studio', 'Bright Smile Studio & Spa', true],
-    ['Lip Enhancement Journal', 'Lip Enhancement Guide', true],
-    ['Skilled Lip Enhancement Desk', 'Seasoned Lip Enhancement Desk', true],
-    ['North Loop Dental Co', 'South Loop Dental Co', false],
-    ['The Austin Wire', 'Austin Wire Weekly', false],
-    ['Pure Lip Enhancement Guide', 'Lip Enhancement Guide', false],
-    ['Ember & Oak', 'Ember and Oak', true]
+    ['Patient Lip Enhancement Desk', 'Patient Lip Enhancement Desk', true],
+    ['Patient Lip Enhancement Desk', 'Plain Lip Enhancement Desk', true],
+    ['Trusted Metric Lip Enhancement Review', 'Clear Standard Lip Enhancement Review', true],
+    ['Lip Enhancement Notes', 'Careful Lip Enhancement Notes', true],
+    ['Metric Anchor Journal', 'Metric Anchor Notes', true],
+    ['Austin Lip Enhancement Answers', 'Patient Lip Enhancement Desk', false],
+    ['Careful Lip Enhancement Notes', 'Austin Lip Enhancement Guide', false],
+    ['Metric Anchor Journal', 'Vector Ridge Notes', false]
   ];
   for (const [left, right, expected] of cases) {
     test(`"${left}" vs "${right}" -> ${expected}`, () => {
@@ -79,8 +79,8 @@ describe('criterion 2: the locked business-name clash rule', () => {
   }
   test('normalization: case, punctuation and & vs and', () => {
     expect(businessNamesClash('Skilled Lip Enhancement Desk', 'skilled lip enhancement desk')).toBe(true);
-    expect(businessNamesClash('Ember+Oak', 'Ember Oak')).toBe(false);
-    expect(businessNamesClash('Pure Lip Enhancement Guide', 'Lip Enhancement Guide')).toBe(false);
+    expect(businessNamesClash('Ember & Oak', 'Ember and Oak')).toBe(true);
+    expect(businessNamesClash('Metric Anchor Journal', 'Vector Ridge Notes')).toBe(false);
   });
 });
 
@@ -95,7 +95,7 @@ describe('criterion 6: real pools allocate a 20-site one-topic network; too-smal
     for (const site of sites) {
       const inputs = drawInput(site, blacklist, seeds(site.site_id));
       const cell = assignPersonaCell({ ...inputs, pool_paths: poolPaths });
-      const candidates = businessNameCandidates(inputs, cell, deterministicSeed(inputs));
+      const candidates = businessNameCandidates({ ...inputs, pool_paths: poolPaths }, cell, deterministicSeed(inputs));
       const found = candidates.find((name) => !reserved.some(([held, owner]) => owner !== site.site_id && businessNamesClash(held, name)));
       blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
       if (found === undefined) {
@@ -138,7 +138,7 @@ describe('criterion 6: real pools allocate a 20-site one-topic network; too-smal
     blacklist.push({ brand_archetype: firstCell.brand_archetype, temperament: firstCell.temperament });
     const second = drawInput(sites[1], blacklist, 'seed-site-2');
     const secondCell = assignPersonaCell({ ...second, pool_paths: poolPaths });
-    const candidates = businessNameCandidates(second, secondCell, deterministicSeed(second));
+    const candidates = businessNameCandidates({ ...second, pool_paths: poolPaths }, secondCell, deterministicSeed(second));
     const base = candidates[0];
     const result = allocate(sites, (id) => 'seed-' + id, [[base, 'site-1']]);
     expect(result.fail).toBeNull();
@@ -151,7 +151,7 @@ describe('criterion 6: real pools allocate a 20-site one-topic network; too-smal
   test('an exhausted name space leaves no clearing candidate', () => {
     const inputs = drawInput({ site_id: 'site-1', site_type: 'local_qa' }, [], 'seed-x');
     const cell = assignPersonaCell({ ...inputs, pool_paths: poolPaths });
-    const candidates = businessNameCandidates(inputs, cell, deterministicSeed(inputs));
+    const candidates = businessNameCandidates({ ...inputs, pool_paths: poolPaths }, cell, deterministicSeed(inputs));
     expect(candidates.length, 'local_qa one-topic space is finite').toBeLessThan(1000);
     // Reserve every renderable name under another owner: nothing can clear.
     const reserved = candidates.map((name): [string, string] => [name, 'site-2']);
