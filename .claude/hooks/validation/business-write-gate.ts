@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { formatInvalidSelection, getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { PhaseActorResult, PhaseActorResolution } from '../infrastructure/phase-actor';
-import { BUSINESS_RECORD_LANE_SKILL, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
+import { BUSINESS_RECORD_LANE_SKILL, claimCreateOnlyBusinessOutput, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
 import { businessDir, normalizeRepoRelative, repoRoot, rootSpecDir } from '../infrastructure/paths';
 import type { ProducesEntry } from '../types/contracts';
 export type BusinessRealPathStatus = 'outside-root' | 'inside-root' | 'inside-from-client' | 'rejected';
@@ -304,11 +304,11 @@ function isVideoIntakeWriteContext(): boolean {
 // or any Edit denies as a non-create.
 function decideRecordLaneWrite(input: DecideBusinessWriteInput, pr: BusinessRealPathResult, phase: BusinessPhasePermission): DecideBusinessWriteResult {
   const exists: boolean = pr.absolutePath !== null && fs.existsSync(pr.absolutePath);
-  if (input.operation === 'Write' && !exists) {
+  if (input.operation === 'Write' && !exists && claimCreateOnlyBusinessOutput(pr.normalized)) {
     return { allowed: true, reason: 'declared-business-output' };
   }
   const detail: string = input.operation === 'Write'
-    ? 'the record file already exists'
+    ? 'the record file already exists or this lane already admitted its create'
     : 'only a Write to a missing record file is a create';
   return {
     allowed: false,

@@ -300,6 +300,7 @@ export interface DeclaredOutputWindow {
   directory_roots: string[];
   business_paths?: string[];
   create_only_business_paths?: string[];
+  claimed_business_paths?: string[];
   read_business_paths?: string[];
   opened_at: number;
   expires_at: number;
