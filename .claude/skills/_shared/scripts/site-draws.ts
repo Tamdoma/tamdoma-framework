@@ -707,7 +707,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
           persona_cell: cell,
           independent_failures: independentFailures,
           failure: previewFailure(
-            new Error('BUSINESS_NAME_CLASH'),
+            new Error('BUSINESS_NAME_CLASH: ' + siteId + ': configured business_name_override clashes with a name held by ' + other),
             'BUSINESS_NAME_CLASH',
             siteId + ': configured business_name_override clashes with a name held by ' + other,
             true,
@@ -736,7 +736,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
           persona_cell: cell,
           independent_failures: independentFailures,
           failure: previewFailure(
-            new Error('BUSINESS_NAME_EXHAUSTED'),
+            new Error('BUSINESS_NAME_EXHAUSTED: ' + siteId + ': 0 clearing of ' + candidates.length + ' candidates; clashing reserved: ' + blockers.join(', ')),
             'BUSINESS_NAME_EXHAUSTED',
             siteId + ': 0 clearing of ' + candidates.length + ' candidates; clashing reserved: ' + blockers.join(', '),
             true,
