@@ -55,9 +55,12 @@ const FIXTURES = [
       const low = await page.$('#low');
       assert.strictEqual(await low.evaluate((el) => el.hasAttribute('data-motion-armed')), true,
         'below-fold element must still arm');
-      assert.strictEqual(await low.evaluate((el) => getComputedStyle(el).opacity), '0',
-        'below-fold element stays hidden until scrolled');
-      await low.scrollIntoViewIfNeeded();
+      // arming transitions opacity 1 -> 0 (pre-existing behavior); wait for
+      // the armed state instead of asserting it instantly.
+      await page.waitForFunction((el) => getComputedStyle(el).opacity === '0', low);
+      // center the element: a minimal scrollIntoView leaves it below the
+      // observer's -10% bottom rootMargin line at the document bottom.
+      await low.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await page.waitForFunction((el) => getComputedStyle(el).opacity === '1', low);
     },
   },

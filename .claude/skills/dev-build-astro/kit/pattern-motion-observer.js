@@ -26,6 +26,14 @@ function revealElement(element) {
   element.classList.add(visibleClass);
 }
 
+function intersectsViewport(element) {
+  const rect = element.getBoundingClientRect();
+  return rect.top < window.innerHeight
+    && rect.bottom > 0
+    && rect.left < window.innerWidth
+    && rect.right > 0;
+}
+
 export function initMotion() {
   teardownMotion();
 
@@ -52,6 +60,10 @@ export function initMotion() {
     activeObserver = observer;
 
     elements.forEach((element, index) => {
+      if (intersectsViewport(element)) {
+        revealElement(element);
+        return;
+      }
       element.setAttribute(armedAttribute, '');
       armed.push(element);
       element.style.setProperty('--motion-delay', normalizeDelay(element.dataset.delay, index, stepMs));
