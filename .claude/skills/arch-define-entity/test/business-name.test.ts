@@ -16,6 +16,7 @@ import {
   assignPersonaCell,
   businessNamesClash,
   businessNameCandidates,
+  loadNamePoolData,
   type BlacklistCell
 } from '../scripts/generate-persona';
 import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -95,7 +96,7 @@ describe('criterion 6: real pools allocate a 20-site one-topic network; too-smal
     for (const site of sites) {
       const inputs = drawInput(site, blacklist, seeds(site.site_id));
       const cell = assignPersonaCell({ ...inputs, pool_paths: poolPaths });
-      const candidates = businessNameCandidates({ ...inputs, pool_paths: poolPaths }, cell, deterministicSeed(inputs));
+      const candidates = businessNameCandidates(inputs, loadNamePoolData({ ...inputs, pool_paths: poolPaths }, cell), deterministicSeed(inputs));
       const found = candidates.find((name) => !reserved.some(([held, owner]) => owner !== site.site_id && businessNamesClash(held, name)));
       blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
       if (found === undefined) {
@@ -138,7 +139,7 @@ describe('criterion 6: real pools allocate a 20-site one-topic network; too-smal
     blacklist.push({ brand_archetype: firstCell.brand_archetype, temperament: firstCell.temperament });
     const second = drawInput(sites[1], blacklist, 'seed-site-2');
     const secondCell = assignPersonaCell({ ...second, pool_paths: poolPaths });
-    const candidates = businessNameCandidates({ ...second, pool_paths: poolPaths }, secondCell, deterministicSeed(second));
+    const candidates = businessNameCandidates(second, loadNamePoolData({ ...second, pool_paths: poolPaths }, secondCell), deterministicSeed(second));
     const base = candidates[0];
     const result = allocate(sites, (id) => 'seed-' + id, [[base, 'site-1']]);
     expect(result.fail).toBeNull();
@@ -151,7 +152,7 @@ describe('criterion 6: real pools allocate a 20-site one-topic network; too-smal
   test('an exhausted name space leaves no clearing candidate', () => {
     const inputs = drawInput({ site_id: 'site-1', site_type: 'local_qa' }, [], 'seed-x');
     const cell = assignPersonaCell({ ...inputs, pool_paths: poolPaths });
-    const candidates = businessNameCandidates({ ...inputs, pool_paths: poolPaths }, cell, deterministicSeed(inputs));
+    const candidates = businessNameCandidates(inputs, loadNamePoolData({ ...inputs, pool_paths: poolPaths }, cell), deterministicSeed(inputs));
     expect(candidates.length, 'local_qa one-topic space is finite').toBeLessThan(1000);
     // Reserve every renderable name under another owner: nothing can clear.
     const reserved = candidates.map((name): [string, string] => [name, 'site-2']);

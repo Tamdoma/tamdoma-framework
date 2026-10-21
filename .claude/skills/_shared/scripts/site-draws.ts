@@ -46,6 +46,7 @@ import {
   businessNameDrawn,
   businessNamesClash,
   hashIndex,
+  loadNamePoolData,
   personaDrawSeed,
   type BlacklistCell,
   type EditorialIdentity,
@@ -726,10 +727,11 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     } else {
       // Check the drawn name before paying for the full candidate space; a
       // clash is the exception, so enumeration stays lazy.
-      const drawn = businessNameDrawn(personaInputs, cell, deterministicSeed);
+      const nameData = loadNamePoolData(personaInputs, cell);
+      const drawn = businessNameDrawn(personaInputs, nameData, deterministicSeed);
       const candidates = clashingReserved(drawn) === undefined
         ? [drawn]
-        : businessNameCandidates(personaInputs, cell, deterministicSeed);
+        : businessNameCandidates(personaInputs, nameData, deterministicSeed);
       const clearing = candidates.find((candidate) => clashingReserved(candidate) === undefined);
       if (clearing === undefined) {
         const blockers = [...new Map(reservedForSite

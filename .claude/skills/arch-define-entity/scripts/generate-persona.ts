@@ -597,7 +597,14 @@ export function businessNamesClash(left: string, right: string): boolean {
   return prefix + suffix >= 2 && leftWords.length - prefix - suffix <= 2 && rightWords.length - prefix - suffix <= 2;
 }
 
-function namePoolAndTopics(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>): { pool: NamePool; topics: string[] } {
+type NameInputs = Pick<HandoffInputs, 'geography' | 'site_type'>;
+
+export interface NamePoolData {
+  pool: NamePool;
+  topics: string[];
+}
+
+export function loadNamePoolData(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>): NamePoolData {
   const pool = readJson<NamePool>(join(inputs.pool_paths.name_pool_dir, `${cell.brand_archetype}.json`));
   const topics = inputs.pool_paths.name_topics.kind === 'archetype_pool'
     ? pool.topics
@@ -605,7 +612,7 @@ function namePoolAndTopics(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'bra
   return { pool, topics };
 }
 
-function renderNameCandidate(pool: NamePool, topics: string[], inputs: HandoffInputs, deterministicSeed: string): string {
+function renderNameCandidate(pool: NamePool, topics: string[], inputs: NameInputs, deterministicSeed: string): string {
   const template = pick(NAME_TEMPLATES[inputs.site_type], deterministicSeed, 'name-template');
   const replacements: Record<string, string> = {
     descriptor: pick(pool.descriptors, deterministicSeed, 'name-descriptor'),
@@ -620,18 +627,21 @@ function renderNameCandidate(pool: NamePool, topics: string[], inputs: HandoffIn
 
 // The drawn name — index 0 of businessNameCandidates without enumerating.
 // The preview checks it first and enumerates only when it clashes.
-export function businessNameDrawn(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>, deterministicSeed: string): string {
-  const { pool, topics } = namePoolAndTopics(inputs, cell);
-  return drawnBusinessName(inputs, cell, pool, topics, deterministicSeed);
+export function businessNameDrawn(inputs: NameInputs, { pool, topics }: NamePoolData, deterministicSeed: string): string {
+  const drawn: string = renderNameCandidate(pool, topics, inputs, deterministicSeed);
+  if (!BUSINESS_NAME_PATTERN.test(drawn)) {
+    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered: drawn });
+  }
+  return drawn;
 }
 
 // Every renderable name for this site's templates, first the drawn candidate,
 // then the rest consumed in pick-order (hashIndex over the remaining list with
 // swap-remove under 'name-candidates|n'). Index 0 is exactly today's rendered
 // name, so renderBusinessName cannot drift from the allocation list.
-export function businessNameCandidates(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>, deterministicSeed: string): string[] {
-  const { pool, topics } = namePoolAndTopics(inputs, cell);
-  const drawn = drawnBusinessName(inputs, cell, pool, topics, deterministicSeed);
+export function businessNameCandidates(inputs: NameInputs, data: NamePoolData, deterministicSeed: string): string[] {
+  const { pool, topics }: NamePoolData = data;
+  const drawn: string = businessNameDrawn(inputs, data, deterministicSeed);
   const rendered = new Set<string>();
   for (const template of NAME_TEMPLATES[inputs.site_type]) {
     let prefixes = [''];
@@ -658,28 +668,10 @@ export function businessNameCandidates(inputs: HandoffInputs, cell: Pick<Archety
   return ordered;
 }
 
-// The drawn candidate: index 0 of businessNameCandidates, shared so the
-// generator's single render can never drift from the traversal the preview
-// allocates over. The single draw stays cheap; enumeration is preview-only.
-function drawnBusinessName(
-  inputs: HandoffInputs,
-  cell: Pick<ArchetypeCell, 'brand_archetype'>,
-  pool: NamePool,
-  topics: string[],
-  deterministicSeed: string
-): string {
-  const drawn = renderNameCandidate(pool, topics, inputs, deterministicSeed);
-  if (!BUSINESS_NAME_PATTERN.test(drawn)) {
-    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered: drawn });
-  }
-  return drawn;
-}
-
 function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
   if (inputs.business_name !== undefined) return inputs.business_name;
   if (inputs.business_name_override) return inputs.business_name_override;
-  const { pool, topics } = namePoolAndTopics(inputs, cell);
-  return drawnBusinessName(inputs, cell, pool, topics, deterministicSeed);
+  return businessNameDrawn(inputs, loadNamePoolData(inputs, cell), deterministicSeed);
 }
 
 function renderTemplate(template: string, inputs: HandoffInputs, cell: ArchetypeCell, businessName: string): string {
