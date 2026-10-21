@@ -30,6 +30,9 @@ outputs:
   - key: output_directories
     type: path
     description: "Created output directories for deliverables"
+outputs_written:
+  - path: "[spec_path]/_batch-assignments.yaml"
+    description: "Published batch assignments, renamed from _batch-assignments.candidate.yaml after the batch-lane fit check passes in a full prep and left untouched in rewrite mode"
 ---
 
 # Initialize Manifest
