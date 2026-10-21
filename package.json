@@ -163,6 +163,7 @@
     "test:index-urls-runner": "bun test ./.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts",
     "validators:rule-consistency": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-rule-consistency.ts",
     "test:sb-motion-astro": "node .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js --self-test",
+    "test:sb-hero-first-paint": "node .claude/skills/dev-build-astro/test/hero-first-paint/run.js",
     "test:sb-motion-pitch": "node .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-coverage.js --self-test",
     "test:motion-coverage": "bun run --sequential --no-exit-on-error test:sb-motion-astro test:sb-motion-pitch",
     "test:motion-probe": "bun .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js",
@@ -215,7 +216,7 @@
     "test:sb-cf-domain-meta": "bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures-meta.test.mjs",
     "test:sb-lens-meta": "bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures-meta.test.mjs",
     "test:port-parallel": "bun test --isolate --timeout=600000 ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts",
-    "framework:verify:rest-d": "bun run --sequential --no-exit-on-error test:report-coverage test:href-gate test:nonindexable-archetypes test:approved-page-data test:page-map integrations:verify test:satellite-network-paths test:mockup-refine test:token-contrast test:satellite-tokens test:font-delivery test:font-inputs test:variant-plan test:satellite-vocabulary-enums test:renderer-colour test:cast-satellite-status-report test:satellite-update-discard test:satellite-shutdown-proof test:satellite-network test:satellite-network-plan test:satellite-anatomy test:provider-discovery test:entity-identity test:satellite-content test:drip-cadence test:network-link-plan test:satellite-network-decommission test:sb-404-gate test:sb-archetype-intent test:sb-consent-lifecycle test:sb-h1-meta test:sb-markdown-leak test:sb-route-source test:sb-arch-selftests test:variant-parity"
+    "framework:verify:rest-d": "bun run --sequential --no-exit-on-error test:report-coverage test:href-gate test:nonindexable-archetypes test:approved-page-data test:page-map integrations:verify test:satellite-network-paths test:mockup-refine test:token-contrast test:satellite-tokens test:font-delivery test:font-inputs test:variant-plan test:satellite-vocabulary-enums test:renderer-colour test:cast-satellite-status-report test:satellite-update-discard test:satellite-shutdown-proof test:satellite-network test:satellite-network-plan test:satellite-anatomy test:provider-discovery test:entity-identity test:satellite-content test:drip-cadence test:network-link-plan test:satellite-network-decommission test:sb-404-gate test:sb-archetype-intent test:sb-consent-lifecycle test:sb-h1-meta test:sb-markdown-leak test:sb-route-source test:sb-arch-selftests test:variant-parity test:sb-hero-first-paint"
   },
   "dependencies": {
     "@babel/parser": "^7.26.0",

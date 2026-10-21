@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist-*/
+.build-published.json
+.astro/
+public/motion/

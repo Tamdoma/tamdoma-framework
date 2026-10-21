@@ -130,17 +130,20 @@ describe('gate-route-binding build-verify recording', () => {
   test('enabled route-bound gates ran exactly once each, in list order', () => {
     const recordedScripts = recorded.map((r) => r.script);
     // The recording predates deferred-gates-enable (brief C1), which turned
-    // on the four deferred gates, and predates the href-gate leaf (brief
-    // criterion 6), which enabled a fifth gate after it; re-recording needs a
-    // live claude-sonnet-5-5 run. Exclude those five here: the full current
-    // set launching in order is covered by gate-route-binding-live-list tests
-    // and the real-script pass by deferred-gates-enable tests.
+    // on the four deferred gates, predates the href-gate leaf (brief
+    // criterion 6), which enabled a fifth gate after it, and predates the
+    // hero-first-paint leaf (brief criterion 6), which enabled a sixth;
+    // re-recording needs a live claude-sonnet-5-5 run. Exclude those six
+    // here: the full current set launching in order is covered by
+    // gate-route-binding-live-list tests and the real-script pass by
+    // deferred-gates-enable tests.
     const deferred = new Set([
       'scripts/verify-astro-architecture.js',
       'scripts/verify-sitemap.js',
       'scripts/verify-consent-lifecycle.js',
       'scripts/verify-schema-conformance.js',
       'scripts/verify-href-gate.js',
+      'scripts/verify-first-paint.js',
     ]);
     const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))

@@ -1,0 +1,433 @@
+#!/usr/bin/env node
+
+// Hero first-paint gate: proves every built HTML route renders its first-
+// viewport content visibly at first paint. Pass A freezes animations (CDP
+// playback rate 0) and stubs IntersectionObserver before navigation to model
+// the first painted frame; pass B loads untouched, settles, reads, scrolls a
+// quarter viewport, settles, reads again. A candidate hidden in pass A and
+// shown in either pass B read is a finding.
+// Sanctioned exception: .claude/docs/browser-default.md#documented-exceptions
+//
+// Coverage: CSS start states (rules, keyframes, transitions, ancestors) and
+// IntersectionObserver-driven arming. Out of scope: timer-driven script hides
+// and clip, mask, or off-screen-transform hides.
+
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
+
+const BROWSER_OWNER = pathToFileURL(
+  path.resolve(__dirname, '..', '..', '_shared', 'libraries', 'browser-owner', 'index.mjs')
+).href;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8'
+};
+
+const VIEWPORTS = [
+  { name: '412x823', options: { viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true } },
+  { name: '1440x900', options: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false } }
+];
+
+const PASS_A_INIT = () => {
+  window.__firstPaintStub = true;
+  window.IntersectionObserver = class {
+    constructor(callback, options) {
+      window.__firstPaintIORecords = window.__firstPaintIORecords || [];
+      window.__firstPaintIORecords.push({ callback, options });
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() { return []; }
+  };
+};
+
+// In-page candidate read. Returns every element intersecting the viewport
+// with a non-zero rect that carries direct text, is media, has a url()
+// background-image, or carries data-lcp. For each: a DOM-path selector,
+// whether it is hidden (opacity product 0 or a non-visible visibility on the
+// element/ancestor chain), and what hides it.
+const READ_CANDIDATES = () => {
+  const escapeClass = (name) => name.replace(/([^\w-])/g, (m) => '\\' + m);
+
+  const selectorFor = (el) => {
+    const segment = (node) => {
+      let text = node.tagName.toUpperCase();
+      for (const cls of node.classList) text += '.' + escapeClass(cls);
+      return text;
+    };
+    const withNth = (node) => {
+      const sameTag = Array.from(node.parentElement.children)
+        .filter((sib) => sib.tagName === node.tagName);
+      if (sameTag.length <= 1) return segment(node);
+      return segment(node) + ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')';
+    };
+    const chain = [];
+    for (let node = el; node && node.tagName !== 'HTML'; node = node.parentElement) {
+      chain.unshift(node);
+    }
+    for (let keep = 0; keep <= chain.length; keep += 1) {
+      const parts = chain.slice(keep).map((node, index) =>
+        index === chain.length - 1 - keep ? withNth(node) : segment(node));
+      const selector = parts.join(' > ');
+      try {
+        if (document.querySelectorAll(selector).length === 1) return selector;
+      } catch {
+        return selector;
+      }
+    }
+    return chain.map(segment).join(' > ');
+  };
+
+  // Positional path (no classes): stable across passes where reveal code
+  // mutates class names, unlike the display selector above.
+  const pathFor = (el) => {
+    const parts = [];
+    for (let node = el; node; node = node.parentElement) {
+      const sameTag = Array.from(node.parentElement
+        ? node.parentElement.children
+        : []).filter((sib) => sib.tagName === node.tagName);
+      parts.unshift(sameTag.length <= 1
+        ? node.tagName.toUpperCase()
+        : node.tagName.toUpperCase() + ':nth-of-type(' + (sameTag.indexOf(node) + 1) + ')');
+    }
+    return parts.join(' > ');
+  };
+
+  const animationNameOn = (node) => {
+    for (const animation of node.getAnimations()) {
+      if (animation.playState !== 'finished' && animation.animationName) {
+        return animation.animationName;
+      }
+    }
+    return null;
+  };
+
+  const hiddenInfo = (el) => {
+    let opacityProduct = 1;
+    let zeroNode = null;
+    let visibilityNode = null;
+    let visibilityValue = '';
+    for (let node = el; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      opacityProduct *= parseFloat(style.opacity);
+      if (zeroNode === null && parseFloat(style.opacity) === 0) zeroNode = node;
+      if (visibilityNode === null && style.visibility !== 'visible') {
+        visibilityNode = node;
+        visibilityValue = style.visibility;
+      }
+    }
+    if (opacityProduct === 0 && zeroNode !== null) {
+      const name = animationNameOn(zeroNode);
+      const hiding = name === null
+        ? 'opacity:0 rule on ' + selectorFor(zeroNode)
+        : 'animation:' + name + ' on ' + selectorFor(zeroNode);
+      return { hidden: true, hiding };
+    }
+    if (visibilityNode !== null) {
+      return { hidden: true, hiding: 'visibility:' + visibilityValue + ' on ' + selectorFor(visibilityNode) };
+    }
+    return { hidden: false, hiding: '' };
+  };
+
+  const hasDirectText = (el) =>
+    Array.from(el.childNodes).some((node) =>
+      node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '');
+
+  const candidates = [];
+  for (const el of document.querySelectorAll('body, body *')) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    if (rect.right <= 0 || rect.bottom <= 0) continue;
+    if (rect.left >= window.innerWidth || rect.top >= window.innerHeight) continue;
+    const tag = el.tagName;
+    const isCandidate = hasDirectText(el)
+      || /^(IMG|VIDEO|PICTURE|SVG)$/.test(tag)
+      || el.hasAttribute('data-lcp')
+      || /url\(/.test(getComputedStyle(el).backgroundImage);
+    if (!isCandidate) continue;
+    const info = hiddenInfo(el);
+    candidates.push({
+      selector: selectorFor(el),
+      path: pathFor(el),
+      hidden: info.hidden,
+      hiding: info.hiding
+    });
+  }
+  return {
+    sentinel: '__firstPaintStub' in window,
+    candidates
+  };
+};
+
+const SETTLE = () => Promise.race([
+  Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
+  new Promise((resolve) => setTimeout(resolve, 2000))
+]);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function listHtmlFiles(root) {
+  const entries = fs.readdirSync(root, { withFileTypes: true });
+  return entries.flatMap((entry) => {
+    const entryPath = path.join(root, entry.name);
+    if (entry.isDirectory()) return listHtmlFiles(entryPath);
+    if (entry.isFile() && entry.name.endsWith('.html')) return [entryPath];
+    return [];
+  });
+}
+
+function routeFor(distRoot, htmlPath) {
+  const rel = path.relative(distRoot, htmlPath).split(path.sep).join('/');
+  return '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '');
+}
+
+function resolveFile(distRoot, pathname) {
+  const filePath = path.join(distRoot, ...pathname.split('/'));
+  const candidates = [filePath, filePath + '.html', path.join(filePath, 'index.html')];
+  for (const candidate of candidates) {
+    if (candidate.startsWith(distRoot + path.sep)
+      && fs.existsSync(candidate)
+      && fs.statSync(candidate).isFile()) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function serveDist(distRoot) {
+  const server = http.createServer((request, response) => {
+    const requestUrl = new URL(request.url, 'http://127.0.0.1');
+    let pathname;
+    try {
+      pathname = decodeURIComponent(requestUrl.pathname);
+    } catch {
+      response.writeHead(400).end('Bad request');
+      return;
+    }
+    const normalized = path.posix.normalize(pathname);
+    if (normalized === '..' || normalized.startsWith('../') || normalized.startsWith('..\\')) {
+      response.writeHead(404).end('Not found');
+      return;
+    }
+    const relative = normalized.replace(/^\/+/, '');
+    const file = resolveFile(distRoot, relative);
+    if (file === null) {
+      response.writeHead(404).end('Not found');
+      return;
+    }
+    const contentType = MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    response.writeHead(200, { 'Content-Type': contentType }).end(fs.readFileSync(file));
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+async function loadRoute(page, url) {
+  const response = await page.goto(url, { waitUntil: 'load' });
+  if (!response.ok()) {
+    throw new Error('FIRST_PAINT_ROUTE_FAILED: ' + url + ' HTTP ' + response.status());
+  }
+}
+
+async function passA(context, url) {
+  await context.addInitScript(PASS_A_INIT);
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  await loadRoute(page, url);
+  return page.evaluate(READ_CANDIDATES);
+}
+
+async function passB(context, url) {
+  const page = await context.newPage();
+  await loadRoute(page, url);
+  await page.evaluate(SETTLE);
+  await sleep(700);
+  const first = await page.evaluate(READ_CANDIDATES);
+  const delta = await page.evaluate(() => window.innerHeight / 4);
+  await page.mouse.wheel(0, delta);
+  await page.evaluate(SETTLE);
+  await sleep(700);
+  const second = await page.evaluate(READ_CANDIDATES);
+  return { sentinel: first.sentinel || second.sentinel, reads: [first.candidates, second.candidates] };
+}
+
+function fail(code, detail) {
+  console.error(detail === undefined ? code : code + ': ' + detail);
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const parsed = parseDistRoot(argv);
+  if (parsed.error) {
+    fail(parsed.error.code, parsed.error.message);
+    return 1;
+  }
+  const projectArg = argv.find((arg) => !arg.startsWith('--') && arg !== parsed.distRoot);
+  const projectPath = path.resolve(projectArg || '.');
+  const asserted = assertDistRoot(projectPath, parsed.distRoot);
+  if (asserted.error) {
+    fail(asserted.error.code, asserted.error.message);
+    return 1;
+  }
+  const distRoot = asserted.distRoot;
+
+  const routes = listHtmlFiles(distRoot)
+    .sort()
+    .map((file) => routeFor(distRoot, file));
+  if (routes.length === 0) {
+    fail('FIRST_PAINT_NO_ROUTES', distRoot + ' contains no .html routes');
+    return 1;
+  }
+
+  let chromium;
+  try {
+    ({ chromium } = await import('@playwright/test'));
+  } catch {
+    fail('FIRST_PAINT_PLAYWRIGHT_MISSING',
+      'cannot resolve @playwright/test; run bun install at the workspace root');
+    return 1;
+  }
+
+  const { launchTestBrowser } = await import(BROWSER_OWNER);
+
+  const server = await serveDist(distRoot);
+  const serverHost = '127.0.0.1:' + server.address().port;
+  const baseUrl = 'http://' + serverHost;
+  let blocked = 0;
+
+  let browser;
+  try {
+    browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
+  } catch (error) {
+    await new Promise((resolve) => server.close(resolve));
+    fail('FIRST_PAINT_CHROMIUM_MISSING',
+      'Chromium launch failed (' + (error && error.message ? String(error.message).split('\n')[0] : String(error))
+      + '); run npx playwright install chromium');
+    return 1;
+  }
+
+  // Abort every request whose URL host is not the local server host.
+  const guard = async (context) => context.route('**/*', async (routeHandler) => {
+    let host;
+    try {
+      host = new URL(routeHandler.request().url()).host;
+    } catch {
+      host = '';
+    }
+    if (host !== serverHost) {
+      blocked += 1;
+      await routeHandler.abort();
+    } else {
+      await routeHandler.continue();
+    }
+  });
+
+  const findings = [];
+  let sentinelFailure = null;
+  const traceDir = process.env.FIRST_PAINT_TRACE_DIR || '';
+  const tracePath = (route, viewport, passName) => traceDir === '' ? '' : path.join(
+    traceDir,
+    (route === '/' ? 'index' : route.replace(/^\/+|\/+$/g, '').replace(/[^\w-]/g, '-'))
+      + '-' + viewport + '-' + passName + '.zip'
+  );
+  try {
+    for (const route of routes) {
+      for (const vp of VIEWPORTS) {
+        if (sentinelFailure !== null) break;
+        const url = baseUrl + route;
+
+        const contextA = await browser.newContext(vp.options);
+        const traceA = tracePath(route, vp.name, 'passA');
+        let readA;
+        try {
+          if (traceA !== '') await contextA.tracing.start({ screenshots: true, snapshots: true });
+          await guard(contextA);
+          readA = await passA(contextA, url);
+        } finally {
+          if (traceA !== '') await contextA.tracing.stop({ path: traceA });
+          await contextA.close();
+        }
+        if (!readA.sentinel) {
+          sentinelFailure = 'FIRST_PAINT_PASS_A_SENTINEL_MISSING';
+          break;
+        }
+
+        const contextB = await browser.newContext(vp.options);
+        const traceB = tracePath(route, vp.name, 'passB');
+        let resultB;
+        try {
+          if (traceB !== '') await contextB.tracing.start({ screenshots: true, snapshots: true });
+          await guard(contextB);
+          resultB = await passB(contextB, url);
+        } finally {
+          if (traceB !== '') await contextB.tracing.stop({ path: traceB });
+          await contextB.close();
+        }
+        if (resultB.sentinel) {
+          sentinelFailure = 'FIRST_PAINT_PASS_B_SENTINEL_PRESENT';
+          break;
+        }
+
+        const shown = new Set();
+        for (const list of resultB.reads) {
+          for (const candidate of list) {
+            if (!candidate.hidden) shown.add(candidate.path);
+          }
+        }
+        for (const candidate of readA.candidates) {
+          if (candidate.hidden && shown.has(candidate.path)) {
+            const line = 'FIRST_PAINT_HIDDEN:' + route + ':' + vp.name + ':' + candidate.selector + ':' + candidate.hiding;
+            findings.push(line);
+            console.log(line);
+          }
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+
+  if (blocked > 0) {
+    console.log('first-paint: blocked ' + blocked + ' off-host request(s)');
+  }
+  if (sentinelFailure !== null) {
+    fail(sentinelFailure);
+    return 1;
+  }
+  if (findings.length > 0) {
+    return 1;
+  }
+  console.log('first-paint: ok (' + routes.length + ' routes x ' + VIEWPORTS.length + ' viewports)');
+  return 0;
+}
+
+main()
+  .then((code) => process.exit(code))
+  .catch((error) => {
+    console.error(error instanceof Error ? error.stack || error.message : String(error));
+    process.exit(1);
+  });

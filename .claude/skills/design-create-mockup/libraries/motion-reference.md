@@ -88,7 +88,7 @@ vel += ((y - lastY) - vel) * 0.12;
 
 ### Masked line reveal
 
-Lines slide up from behind their own `overflow: hidden` wrappers.
+For below-fold content only, lines slide up from behind their own `overflow: hidden` wrappers.
 
 ```html
 <span class="line-mask"><span>The headline line</span></span>
@@ -104,21 +104,22 @@ Lines slide up from behind their own `overflow: hidden` wrappers.
 .lines-in .line-mask > span { transform: none; }
 ```
 
+Hero and first-viewport content uses transform-only motion with opacity 1 outside clipping wrappers; keep every line visible from the start.
+
 ### Staggered reveals
 
 One IntersectionObserver adds `.in`; a per-item custom property offsets the delay.
 
 ```css
 .reveal {
-  opacity: 0;
   transform: translateY(30px);
-  transition: opacity 1s var(--ease-out), transform 1s var(--ease-out);
+  transition: transform 1s var(--ease-out);
   transition-delay: var(--d, 0ms);
 }
-.reveal.in { opacity: 1; transform: none; }
+.reveal.in { transform: none; }
 ```
 
-Stagger with inline `style="--d:150ms"`.
+Stagger with inline `style="--d:150ms"`. Hero and first-viewport content uses transform-only motion with opacity 1; items stay painted, they only move.
 
 ### Clip-path reveal
 
