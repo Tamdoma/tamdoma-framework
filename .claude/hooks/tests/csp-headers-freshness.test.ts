@@ -95,6 +95,26 @@ describe('verify-csp-freshness whole-file compare', () => {
     expect(missing.stderr).toContain('owner=build-owner');
   });
 
+  // hsts-baseline criterion 4: a site built before the fourth baseline
+  // header shipped carries a _headers without the Strict-Transport-Security
+  // line; the gate re-renders with it and reports drift.
+  test('fails HEADERS_STALE reason=drift on a pre-HSTS shipped _headers', () => {
+    const { project, header, sha, verifyArgs } = writeProject(true);
+    shipRendered(project, header, sha);
+    const headersPath = path.join(project, 'dist', '_headers');
+    const built = fs.readFileSync(headersPath, 'utf8');
+    const preHsts = built
+      .split('\n')
+      .filter((line) => !/^\s*Strict-Transport-Security:/i.test(line))
+      .join('\n');
+    expect(preHsts).not.toBe(built);
+    fs.writeFileSync(headersPath, preHsts);
+    const stale = runVerify(verifyArgs);
+    expect(stale.status, stale.stderr).toBe(1);
+    expect(stale.stderr).toContain('HEADERS_STALE');
+    expect(stale.stderr).toContain('drift');
+  });
+
   test('fails HEADERS_STALE reason=drift when a non-CSP line differs from the render', () => {
     const { project, header, sha, verifyArgs } = writeProject(true);
     shipRendered(project, header, sha);

@@ -525,7 +525,7 @@ describe('write-policy CLI', () => {
 
   // headers-single-writer criterion 1: the writer is the only _headers
   // author — the /* block carries the compiled CSP (unchanged) plus the
-  // three baseline security headers, and workers.dev version URLs get
+  // four baseline security headers, and workers.dev version URLs get
   // their own noindex rule.
   test('writes the whole _headers: baseline headers under /* and a workers.dev noindex rule', () => {
     const dir = tmpdir();
@@ -542,6 +542,7 @@ describe('write-policy CLI', () => {
       'X-Content-Type-Options: nosniff',
       'Referrer-Policy: strict-origin-when-cross-origin',
       'X-Frame-Options: DENY',
+      'Strict-Transport-Security: max-age=31536000',
     ]);
     expect(rule?.some((line) => line.startsWith('X-Robots-Tag'))).toBe(false);
     expect(blocks.get('https://:version.:subdomain.workers.dev/*')).toEqual([
@@ -560,6 +561,7 @@ describe('write-policy CLI', () => {
       'X-Content-Type-Options: nosniff',
       'Referrer-Policy: strict-origin-when-cross-origin',
       'X-Frame-Options: DENY',
+      'Strict-Transport-Security: max-age=31536000',
     ]);
     expect(blocks.get('https://:version.:subdomain.workers.dev/*')).toEqual([
       'X-Robots-Tag: noindex',
@@ -582,6 +584,24 @@ describe('write-policy CLI', () => {
     const rule = headerBlocks(result.headersText).get('/*');
     expect(rule?.filter((line) => /^X-Frame-Options:/i.test(line))).toEqual([
       'X-Frame-Options: SAMEORIGIN',
+    ]);
+  });
+
+  // hsts-baseline criterion 2: a security.headers entry overrides the
+  // fourth baseline header case-insensitively, rendering exactly one HSTS
+  // line with the override value at the baseline's own key spelling.
+  test('security.headers overrides strict-transport-security case-insensitively', () => {
+    const dir = tmpdir();
+    const analytics = ANALYTICS_YAML + '  headers:\n    strict-transport-security: max-age=0\n';
+    const result = runWritePolicy(
+      dir,
+      { '--analytics': ['analytics.yaml'] },
+      { 'analytics.yaml': analytics },
+    );
+    expect(result.status).toBe(0);
+    const rule = headerBlocks(result.headersText).get('/*');
+    expect(rule?.filter((line) => /^Strict-Transport-Security:/i.test(line))).toEqual([
+      'Strict-Transport-Security: max-age=0',
     ]);
   });
 
