@@ -13,6 +13,7 @@ import * as path from 'path';
 import { afterAll, test, expect } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { blueprintPhaseIndex, seedWorkspaceState } from './harness/state-fixtures';
+import { forkPromptEntry } from './harness/paged-prompt';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('business-record-lane-resume-');
@@ -167,8 +168,12 @@ test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
   writeTemp(LANE_HANDOFF.slice(1), laneHandoffJson());
   expect(runSkillPretool('admin-add-business-records', LANE_HANDOFF, 'tu-lane').exitCode, 'lane dispatch admitted').toBe(0);
   for (const recordPath of RECORDS) {
-    expect(runWrite(recordPath.slice(1), '# Record\n\n## Facts\n- Supplied by the operator during halt recovery (source: operator)\n', 'lane-worker').exitCode,
+    const content = '# Record\n\n## Facts\n- Supplied by the operator during halt recovery (source: operator)\n';
+    expect(runWrite(recordPath.slice(1), content, 'lane-worker').exitCode,
       'lane Write creates ' + recordPath).toBe(0);
+    // The hook only gates; the real Write tool materializes the file, which
+    // the log-facts inventory obligation then verifies on disk.
+    writeTemp(recordPath.slice(1), content);
   }
   writeTemp(LANE_LOG.slice(1), '---\nskill: admin-add-business-records\nresult: DONE\ncoverage: complete\ninventory:\n'
     + RECORDS.map((r) => '  - ' + r).join('\n') + '\n---\n# Records created\n');
@@ -178,9 +183,12 @@ test('halted prep -> lane records -> unchanged state -> rerun admitted', () => {
   }).exitCode, 'forked receipt binds cleanly').toBe(0);
   const agentTranscript = path.join(tempRoot, '.temp', 'lane-transcript.jsonl');
   fs.mkdirSync(path.dirname(agentTranscript), { recursive: true });
+  // Synthetic, labelled: the sidechain first prompt must carry the real
+  // ten-page context fingerprint, so it is built through the paged-prompt
+  // harness exactly like fork-terminal-stop's transcript fixture.
   fs.writeFileSync(agentTranscript, [
-    JSON.stringify({ type: 'user', agentId: 'lane-worker', sessionId: SESSION, isSidechain: false, message: { role: 'user', content: 'records' } }),
-    JSON.stringify({ type: 'assistant', agentId: 'lane-worker', sessionId: SESSION, isSidechain: false, version: '2.1.280', message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'done' }] } })
+    JSON.stringify(forkPromptEntry('lane-worker', SESSION)),
+    JSON.stringify({ type: 'assistant', agentId: 'lane-worker', sessionId: SESSION, version: '2.1.302', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'done' }] } })
   ].join('\n') + '\n', 'utf8');
   const stop = runCliHook('posttool/subagentstop-skill.ts',
     { session_id: SESSION, agent_id: 'lane-worker', last_assistant_message: 'done', agent_transcript_path: agentTranscript, permission_mode: 'default', background_tasks: [] },
