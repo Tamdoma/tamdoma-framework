@@ -93,6 +93,17 @@ async function main() {
   report(build.code === 0, 'fixture astro build', build.stderr.slice(-2000));
   if (build.code !== 0) return 1;
 
+  {
+    const distRoot = makeDist(siteDir, 'hidden-index', new Set(['/', '/hidden-reveal']));
+    fs.renameSync(path.join(distRoot, 'hidden-reveal.html'), path.join(distRoot, 'index.html'));
+    const res = await runGate(siteDir, distRoot);
+    const output = res.stdout + res.stderr;
+    const ok = res.code !== 0
+      && expectFinding(output, '/', '412x823', 'reveal')
+      && expectFinding(output, '/', '1440x900', 'reveal');
+    report(ok, 'gate case hidden-index', 'exit ' + res.code + ' :: ' + output.slice(-1200));
+  }
+
   const cases = [
     { name: 'pass', routes: ['/', '/pass'], code: 0, noHidden: true },
     { name: 'hidden-reveal', routes: ['/hidden-reveal'], code: 1, findings: [
