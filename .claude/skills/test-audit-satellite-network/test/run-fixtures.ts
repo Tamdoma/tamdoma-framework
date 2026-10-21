@@ -2146,12 +2146,12 @@ function writeRepairEnvelope(networkId: string, gateHandoffId: string, repairs: 
   });
 }
 
-async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void): Promise<CaseResult> {
+async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void | Promise<void>): Promise<CaseResult> {
   return captureCase(name, async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet(netId);
     try {
       await stageReviewNetwork(networkId, controlRoot, sites, reviews, options);
-      if (mutate !== undefined) mutate(networkRoot);
+      if (mutate !== undefined) await mutate(networkRoot);
       try {
         await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
         fail('verifyRenderedReview did not halt');
@@ -4190,6 +4190,31 @@ async function run(): Promise<CaseResult[]> {
     { 'site-1': { result: 'fail', findings: [{ kind: 'page_content', url_path: '/', failure: 'rebuilt defect' }] } },
     ['SITE_REVIEW_STALE', 'site-1'], {},
     (root) => appendFileSync(join(root, 'site-1', '08-review', 'capture', 'manifest.json'), ' ')));
+
+  // hash-only-freshness B-F1 (issue #349's real shape): site-1 was rebuilt
+  // after its failed review — new dist bytes, build record, capture manifest
+  // and comparison payloads — so the gate reaches review freshness and halts
+  // SITE_REVIEW_STALE on the old review rather than STALE_PAYLOAD_DETECTED.
+  results.push(await expectVerifyHalt('gate halts SITE_REVIEW_STALE for an affected site whose failed review predates a rebuild', 'gate-rebuilt-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    { 'site-1': { result: 'fail', findings: [{ kind: 'page_content', url_path: '/', failure: 'fixed in rebuild' }] } },
+    ['SITE_REVIEW_STALE', 'site-1'], {},
+    async (root) => {
+      const siteRoot = join(root, 'site-1');
+      appendFileSync(join(siteRoot, '07-build', 'dist', 'index.html'), '<!-- rebuilt -->');
+      await writeBuildRecord(siteRoot, {
+        _schema_version: '1.0.0',
+        site_id: 'site-1',
+        renderer_version: '1.0.1',
+        site_url: 'https://site-1.fixture.test',
+        dist_tree_hash: await treeHash(join(siteRoot, '07-build', 'dist'), []),
+        input_hashes: await currentBuildInputHashes(siteRoot),
+        built_at: '2026-05-11T00:00:00.000Z'
+      });
+      await captureSite(siteRoot, null);
+      const payload = await buildPayload(siteRoot, 'site-1', sha256('review|fixture-review-gate-rebuilt-2026-q2|site-1'));
+      writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), { ...payload, favicon: await payloadFavicon(siteRoot, 'site-1') });
+    }));
 
   // hash-only-freshness: under an open cycle site-2 is an out-of-cycle peer;
   // a current failed peer halts with the verdict word, a drifted failed peer
