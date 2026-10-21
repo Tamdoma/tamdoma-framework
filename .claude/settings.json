@@ -116,7 +116,8 @@
           {
             "type": "command",
             "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-skill.ts\"",
-            "timeout": 8
+            "timeout": 8,
+            "onFailure": "block"
           }
         ]
       },
