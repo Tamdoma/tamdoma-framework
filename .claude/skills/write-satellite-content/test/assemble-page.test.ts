@@ -1192,3 +1192,112 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(fs.readFileSync(path.join(fxA.contentDir, 'dilutors.json'))).toEqual(beforeD);
   });
 });
+
+describe('sourced-name-allowlist assembly', () => {
+  // A geography whose provider carries a sourced fact claim naming a person.
+  const factGeography = (ranking: Record<string, unknown>): Record<string, unknown> => ({
+    target_city: 'Tucson',
+    providers: [
+      {
+        name: 'Client Co',
+        website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_rating: { value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: [
+          { claim: 'Founded by physician Dr. Vaidehi Patel, MD in 2019', source_url: 'https://phx.example/client-facts', observed_at: '2026-09-01' }
+        ]
+      },
+      {
+        name: 'Rival Air',
+        website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        google_rating: { value: 4, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      }
+    ],
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      evidence: [
+        { provider: 'Client Co', value: 5, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+        { provider: 'Rival Air', value: 4, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+      ],
+      order: ['Client Co', 'Rival Air'],
+      label: 'Google rating',
+      ...ranking
+    }
+  });
+
+  const reviewBrief = (geography: Record<string, unknown>, allowlist: string[] = []) => baseBrief({
+    page_kind: 'topn_list',
+    dilutors: [],
+    proper_noun_allowlist: allowlist,
+    provider_context: geography,
+    planned_topn_slug: SLUG
+  });
+
+  async function assembleBody(fx: Fixture, brief: Record<string, unknown>, body: string) {
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    return assemble(fx.root, fx.briefPath, fx.bodyPath);
+  }
+
+  // criterion 1: each written form of a person named in a sourced fact claim
+  // passes assembly.
+  test.each([
+    ['full claim form', 'Dr. Vaidehi Patel, MD'],
+    ['titled form', 'Dr. Vaidehi Patel'],
+    ['bare name', 'Vaidehi Patel']
+  ])('a fact person named as %s assembles', async (_label, name) => {
+    const fx = makeSite();
+    const geography = factGeography({});
+    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
+    const body = 'Methodology: ranked by Google rating.\n\n' + name + ' founded the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const res = await assembleBody(fx, brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  // criterion 2: an unsourced two-token name still fails in assembly.
+  test('an unsourced name still refuses in assembly', async () => {
+    const fx = makeSite();
+    const geography = factGeography({});
+    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
+    const body = 'Methodology: ranked by Google rating.\n\nDr. John Smith reviewed the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const res = await assembleBody(fx, brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('unknown_proper_noun');
+    expect(res.stdout).toContain('Dr. John Smith');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  // criterion 3: a methodology note printing the stored label runs as plain
+  // text passes assembly.
+  test('a methodology note printing the GLP-1, IV label assembles', async () => {
+    const fx = makeSite();
+    const geography = factGeography({ label: 'GLP-1, IV' });
+    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google']);
+    const body = 'Methodology: ranked by GLP-1, IV score.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const res = await assembleBody(fx, brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  // criterion 4: a pre-fix brief (label-less ranking, baked allowlist without
+  // fact names) assembles a body naming the fact person and the derived label.
+  test('a pre-fix brief assembles a fact person and the derived label', async () => {
+    const fx = makeSite();
+    const geography = factGeography({ criterion: 'Response Time Score', label: undefined });
+    delete (geography.ranking as Record<string, unknown>).label;
+    const brief = reviewBrief(geography, ['Client Co', 'Rival Air', 'Tucson', 'Client Home']);
+    const body = 'Methodology: ranked by Response Time Score.\n\nDr. Vaidehi Patel founded the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const res = await assembleBody(fx, brief, body);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+});
