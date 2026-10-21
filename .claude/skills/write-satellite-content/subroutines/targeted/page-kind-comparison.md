@@ -12,7 +12,7 @@ Inputs to splice:
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
-- `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
+- `proper_noun_allowlist[]`: geography provider names, names in provider fact claims and the ranking label, persona credentials and affiliations, dossier city names, and `Google`
 - `subject`
 
 The page is about `subject`; frame the content around it.

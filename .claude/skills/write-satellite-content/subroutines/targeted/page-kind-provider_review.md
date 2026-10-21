@@ -10,7 +10,7 @@ Inputs to splice:
 - `optional_sections`: `pricing-note`
 - `body_link_host`: `comparison-summary`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
-- `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
+- `proper_noun_allowlist[]`: geography provider names, names in provider fact claims and the ranking label, persona credentials and affiliations, dossier city names, and `Google`
 - `provider_record`: the geography record named by the sitemap `provider_name`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
 

@@ -31,7 +31,7 @@ Worked examples:
 ## Writing brief
 
 - Voice comes from the brief's `editorial_identity` (`site_reason`, `topic_focus`, `research_method`, `voice`). It is the publication's own voice, never the client's.
-- Facts come only from the brief's `supplied_facts` and `provider_context`, plus the page's own subject entities and the `proper_noun_allowlist`.
+- Facts come only from the brief's `supplied_facts` and `provider_context`, plus the page's own subject entities and the `proper_noun_allowlist`. Names in the `provider_context` fact claims and the ranking label are allowed proper nouns too.
 - Anything those facts do not back is never stated as fact: no general claims about causes, risks, outcomes, costs, timelines or rules. Write it as what the author did (from `supplied_facts`) or as something the reader should check or ask.
 - The page's job comes from its page-kind subroutine.
 - Sentences are plain and clear.

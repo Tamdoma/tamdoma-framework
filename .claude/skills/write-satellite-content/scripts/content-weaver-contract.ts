@@ -1034,8 +1034,61 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
 }
 
+// Capitalized runs carried by sourced text (a fact claim or the ranking
+// label). Each run contributes every contiguous token sub-sequence of two or
+// more tokens in two forms: verbatim (interior punctuation kept, so "Dr.
+// Vaidehi Patel, MD" and "GLP-1, IV" list as printed) and edge-trimmed
+// (leading/trailing non-alphanumeric characters off the first and last token,
+// so "Vaidehi Patel" also lists). Removing a contiguous chunk leaves only
+// single tokens or punctuation-broken leftovers, which the checker's run
+// shape cannot match, so an unsourced name still fails.
+const PROPER_NOUN_RUN = /\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/g;
+
+function runEntries(text: string): string[] {
+  const entries = new Set<string>();
+  for (const match of text.matchAll(PROPER_NOUN_RUN)) {
+    const tokens = match[0].split(/[ \t]+/);
+    for (let start = 0; start < tokens.length; start++) {
+      for (let end = start + 2; end <= tokens.length; end++) {
+        const slice = tokens.slice(start, end);
+        entries.add(slice.join(" "));
+        const trimmed = [slice[0].replace(/^[^A-Za-z0-9]+/, ""), ...slice.slice(1)];
+        trimmed[trimmed.length - 1] = trimmed[trimmed.length - 1].replace(/[^A-Za-z0-9]+$/, "");
+        const joined = trimmed.join(" ").trim();
+        if (joined.length > 0) {
+          entries.add(joined);
+        }
+      }
+    }
+  }
+  return [...entries];
+}
+
+// Proper nouns sourced from the geography itself: every provider fact claim
+// and the ranking label (parsed so a label-less pre-fix provider_context still
+// contributes its derived label). Prep bakes these through
+// buildReviewProperNounAllowlist; assembly unions them over provider_context so
+// briefs baked before this rule still pass without re-prep.
+export function sourcedProperNouns(geography: DossierGeography): string[] {
+  const entries = new Set<string>();
+  for (const provider of geography.providers) {
+    for (const fact of provider.facts) {
+      for (const entry of runEntries(fact.claim)) {
+        entries.add(entry);
+      }
+    }
+  }
+  for (const entry of runEntries(parseRanking(geography.ranking).label)) {
+    entries.add(entry);
+  }
+  return [...entries].sort((left, right) => right.length - left.length);
+}
+
 export function buildReviewProperNounAllowlist(geography: DossierGeography, persona: unknown, suppliedFacts?: SuppliedFacts): string[] {
   const entries = new Set<string>(["Google", geography.target_city]);
+  for (const entry of sourcedProperNouns(geography)) {
+    entries.add(entry);
+  }
   const authorName = suppliedFacts?.author_name?.trim();
   if (authorName !== undefined && authorName.length > 0) {
     entries.add(authorName);

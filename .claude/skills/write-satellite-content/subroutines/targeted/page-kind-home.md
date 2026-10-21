@@ -10,13 +10,13 @@ Inputs to splice:
 - `optional_sections`: `local-proof`
 - `body_link_host`: `about-snippet`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`, inside the anatomy range
-- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations
+- `proper_noun_allowlist[]`: approved names, aliases, credentials, and affiliations; names in the brief's provider fact claims and ranking label are also allowed
 
 Write Markdown body only. Do not emit YAML front matter. Use this section order:
 
 1. `hero`: one specific local opening tied to `editorial_identity.site_reason`.
 2. `services-summary`: summarize the core service set without inflated claims.
-3. `about-snippet`: include one natural editorial paragraph. Use named people only when present in `proper_noun_allowlist[]`. Emit `[[BODY_LINK_HOST]]` inside that paragraph only when the brief carries `client_link` and the planned anchor fits the topic.
+3. `about-snippet`: include one natural editorial paragraph. Use named people only when present in `proper_noun_allowlist[]` or the brief's provider fact claims. Emit `[[BODY_LINK_HOST]]` inside that paragraph only when the brief carries `client_link` and the planned anchor fits the topic.
 4. Optional `local-proof`: use only supplied geography or `supplied_facts` evidence.
 5. `cta`: direct but modest next step.
 6. `footer`: short footer-ready line; do not place client links here. Footer client links are renderer-owned and never authored.

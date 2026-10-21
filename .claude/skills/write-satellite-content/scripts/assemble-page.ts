@@ -47,6 +47,7 @@ import {
   runReviewPageChecks,
   serializeMarkdownDocument,
   sha256,
+  sourcedProperNouns,
   type AnchorJudgment,
   type ClaimBinding,
   type Dilutor,
@@ -255,6 +256,14 @@ function assemble(briefPath: string, bodyPath: string): number {
   const brief = rawBrief as unknown as Brief;
   assertCanonicalPageKind(brief.page_kind);
 
+  // The proper-noun allowlist the checkers see: the baked list plus the runs
+  // sourced from provider_context (fact claims and the parsed ranking label),
+  // so a brief baked before that union existed still passes. null context
+  // contributes nothing.
+  const properNounAllowlist = brief.provider_context === null
+    ? brief.proper_noun_allowlist
+    : [...new Set([...brief.proper_noun_allowlist, ...sourcedProperNouns(brief.provider_context)])];
+
   // The brief lives under <site>/04-content/briefs/, repairs one level deeper
   // at briefs/repairs/; find the 04-content ancestor either way.
   let contentDir = dirname(briefPath);
@@ -305,7 +314,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   // Prose scans on the session body, one finding per paragraph.
   const sessionParas = paragraphs(sessionBody);
   sessionParas.forEach((para, index) => {
-    const noun = unknownProperNoun(para, brief.proper_noun_allowlist);
+    const noun = unknownProperNoun(para, properNounAllowlist);
     if (noun !== null) {
       addFinding('paragraphs', index + 1, 'unknown_proper_noun: ' + noun);
     }
@@ -507,7 +516,7 @@ function assemble(briefPath: string, bodyPath: string): number {
           written,
           {
             geography: brief.provider_context,
-            allowlist: brief.proper_noun_allowlist,
+            allowlist: properNounAllowlist,
             claim_bindings: bindings,
             dilutor_urls: dilutorUrls,
             client_url: clientUrl,
