@@ -1312,23 +1312,27 @@ test('an update replan against a snapshot with old titles completes without PLAN
     writeJson(peerMapPath, peerMap);
   }
   const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
-  const persona = loadPersona(join(artifactRoot, 'site-2', '01-persona', 'persona.json'));
-  const siteSeedHex = siteSeed(sha256(stableJsonForHash(labeled as never)), 'site-2');
   const providersDoc = JSON.parse(readFileSync(join(artifactRoot, '00-network', 'providers.json'), 'utf8')) as {
     geographies: Array<{ target_city: string; providers: Array<{ name: string; website: { value: string } }> }>
   };
-  const oldSchema = renderSiteSchema({
-    siteType: 'review_or_comparison',
-    sitemap,
-    persona,
-    intake: null,
-    geography: { city: 'Evanston', region: labeled.geography.region, country: labeled.geography.country },
-    seedHex: siteSeedHex,
-    siteBaseUrl: 'https://site-2.example',
-    client: { name: labeled.client.name, primary_site: labeled.client.primary_site },
-    providers: providersDoc.geographies.find((entry) => entry.target_city === 'Evanston')!.providers
-  });
-  writeJson(join(artifactRoot, 'site-2', '02-schema', 'schema.json'), oldSchema);
+  // Schema binds page.display_title, so every site's old snapshot needs the
+  // schema re-rendered from its old-title sitemap, not only site-2's.
+  for (const cfgSite of reviewSite.sites) {
+    const sid = cfgSite.site_id;
+    const siteSitemap = loadSitemap(join(artifactRoot, sid, '03-ia', 'sitemap.json'));
+    const oldSchema = renderSiteSchema({
+      siteType: cfgSite.site_type,
+      sitemap: siteSitemap,
+      persona: loadPersona(join(artifactRoot, sid, '01-persona', 'persona.json')),
+      intake: (cfgSite.entity_intake ?? null) as never,
+      geography: { city: cfgSite.target_city, region: labeled.geography.region, country: labeled.geography.country },
+      seedHex: siteSeed(sha256(stableJsonForHash(labeled as never)), sid),
+      siteBaseUrl: 'https://' + sid + '.example',
+      client: { name: labeled.client.name, primary_site: labeled.client.primary_site },
+      providers: providersDoc.geographies.find((entry) => entry.target_city === cfgSite.target_city)!.providers
+    });
+    writeJson(join(artifactRoot, sid, '02-schema', 'schema.json'), oldSchema);
+  }
   await publishAll(reviewSite, 'rev-1');
   await pushCycle('cycle-1', [
     { site_id: 'site-1', state: 'open', ideas: [] },
