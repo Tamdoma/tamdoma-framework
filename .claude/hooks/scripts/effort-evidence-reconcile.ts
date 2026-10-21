@@ -8,8 +8,9 @@
  * dispatch_id with an open pending_inline_completions or
  * deferred_progressions entry, re-reads the persisted transcript_path or
  * inline interval, and appends a superseding record with source
- * 'cli-reconcile'. On verified it clears only that dispatch_id's
- * effort_failures entry and applies its deferred progression or pending
+ * 'cli-reconcile'. On verified it clears that dispatch_id's
+ * effort_failures entry plus every stored failure matching the shared
+ * rerun identity, and applies its deferred progression or pending
  * inline completion exactly once. A target whose evidence still rebuilds
  * unverified appends nothing, writes no failure and keeps its entry; a
  * cleared dispatch with a legacy unverified record is untouched.
@@ -31,6 +32,7 @@ import type {
 import {
   buildSignalOrigin,
   clearEffortFailure,
+  clearMatchingEffortFailures,
   isSlotSkillName,
   readHookState,
   resolveDispatchByWindowKey,
@@ -226,7 +228,13 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
   }
 
   if (probe.status === 'verified' || probe.status === 'no-model-request') {
-    clearEffortFailure(dispatchId);
+    // A verified rebuild reran the run: clear the shared identity's
+    // failures. A no-model-request record re-ran nothing, own-id only.
+    if (probe.status === 'verified') {
+      clearMatchingEffortFailures(dispatchId, entry.skill, phaseOf(entry.ctx.argsPath), entry.ctx.argsPath !== '' ? entry.ctx.argsPath : null);
+    } else {
+      clearEffortFailure(dispatchId);
+    }
     const logPath = parseHandoff(entry.ctx.argsPath)?.outputs?.log_path;
     const blocked = reconcileBlocked(readHookState(true), dispatchId, typeof logPath === 'string' ? logPath : null, { skill: entry.ctx.skillName, phase: phaseOf(entry.ctx.argsPath) });
     if (blocked !== null) return 'blocked:' + blocked;
@@ -298,7 +306,11 @@ function main(): void {
       }
       appendEvidence(next);
       if (next.status === 'verified' || next.status === 'no-model-request') {
-        clearEffortFailure(dispatchId);
+        if (next.status === 'verified') {
+          clearMatchingEffortFailures(dispatchId, latest.skill, phaseOf(latest.handoff_path), latest.handoff_path);
+        } else {
+          clearEffortFailure(dispatchId);
+        }
         const logPath = readHookState(true).deferred_progressions?.[dispatchId]?.logPath ?? null;
         const blocked = reconcileBlocked(readHookState(true), dispatchId, logPath, { skill: latest.worker ?? latest.skill, phase: phaseOf(latest.handoff_path) });
         if (blocked !== null) {
