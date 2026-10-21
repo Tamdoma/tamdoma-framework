@@ -1,0 +1,207 @@
+{
+  "run_id": "2026-10-21T00-00-00Z-triage-rule-edges",
+  "site": "https://triage-edges.ref.test/",
+  "site_slug": "triage-edges-ref-test",
+  "crawl_start": "2026-10-21T00-00-00Z",
+  "crawl_end": "2026-10-21T00-05-00Z",
+  "sf_version": "24.3",
+  "config_profile": "technical-audit-v1",
+  "export_tier": "full",
+  "auth_config": null,
+  "structured_data_extraction": "enabled",
+  "export_format": "csv",
+  "files": [
+    {
+      "name": "all_inlinks.csv",
+      "type": "export-tab",
+      "source": "all inlinks",
+      "rows": 0
+    },
+    {
+      "name": "all_outlinks.csv",
+      "type": "export-tab",
+      "source": "all outlinks",
+      "rows": 0
+    },
+    {
+      "name": "canonicals_all.csv",
+      "type": "export-tab",
+      "source": "canonicals all",
+      "rows": 0
+    },
+    {
+      "name": "contains_structured_data_detailed_report.csv",
+      "type": "export-tab",
+      "source": "contains structured data detailed report",
+      "rows": 0
+    },
+    {
+      "name": "content_all.csv",
+      "type": "export-tab",
+      "source": "content all",
+      "rows": 0
+    },
+    {
+      "name": "crawl_overview.csv",
+      "type": "export-tab",
+      "source": "crawl overview",
+      "rows": 5
+    },
+    {
+      "name": "directives_all.csv",
+      "type": "export-tab",
+      "source": "directives all",
+      "rows": 0
+    },
+    {
+      "name": "h1_all.csv",
+      "type": "export-tab",
+      "source": "h1 all",
+      "rows": 0
+    },
+    {
+      "name": "h2_all.csv",
+      "type": "export-tab",
+      "source": "h2 all",
+      "rows": 0
+    },
+    {
+      "name": "hreflang_all.csv",
+      "type": "export-tab",
+      "source": "hreflang all",
+      "rows": 0
+    },
+    {
+      "name": "images_all.csv",
+      "type": "export-tab",
+      "source": "images all",
+      "rows": 0
+    },
+    {
+      "name": "images_missing_alt_text.csv",
+      "type": "export-tab",
+      "source": "images missing alt text",
+      "rows": 0
+    },
+    {
+      "name": "internal_all.csv",
+      "type": "export-tab",
+      "source": "internal all",
+      "rows": 10
+    },
+    {
+      "name": "javascript_all.csv",
+      "type": "export-tab",
+      "source": "javascript all",
+      "rows": 0
+    },
+    {
+      "name": "meta_description_all.csv",
+      "type": "export-tab",
+      "source": "meta description all",
+      "rows": 10
+    },
+    {
+      "name": "page_titles_all.csv",
+      "type": "export-tab",
+      "source": "page titles all",
+      "rows": 0
+    },
+    {
+      "name": "pagination_all.csv",
+      "type": "export-tab",
+      "source": "pagination all",
+      "rows": 0
+    },
+    {
+      "name": "redirect_chains.csv",
+      "type": "export-tab",
+      "source": "redirect chains",
+      "rows": 0
+    },
+    {
+      "name": "redirection_(3xx)_inlinks.csv",
+      "type": "export-tab",
+      "source": "redirection 3xx inlinks",
+      "rows": 0
+    },
+    {
+      "name": "redirects.csv",
+      "type": "export-tab",
+      "source": "redirects",
+      "rows": 0
+    },
+    {
+      "name": "response_codes_client_error_(4xx).csv",
+      "type": "export-tab",
+      "source": "response codes client error 4xx",
+      "rows": 0
+    },
+    {
+      "name": "response_codes_server_error_(5xx).csv",
+      "type": "export-tab",
+      "source": "response codes server error 5xx",
+      "rows": 0
+    },
+    {
+      "name": "security_all.csv",
+      "type": "export-tab",
+      "source": "security all",
+      "rows": 0
+    },
+    {
+      "name": "security_missing_contentsecuritypolicy_header.csv",
+      "type": "export-tab",
+      "source": "security missing contentsecuritypolicy header",
+      "rows": 0
+    },
+    {
+      "name": "security_missing_hsts_header.csv",
+      "type": "export-tab",
+      "source": "security missing hsts header",
+      "rows": 0
+    },
+    {
+      "name": "security_missing_secure_referrerpolicy_header.csv",
+      "type": "export-tab",
+      "source": "security missing secure referrerpolicy header",
+      "rows": 0
+    },
+    {
+      "name": "security_missing_xcontenttypeoptions_header.csv",
+      "type": "export-tab",
+      "source": "security missing xcontenttypeoptions header",
+      "rows": 0
+    },
+    {
+      "name": "security_missing_xframeoptions_header.csv",
+      "type": "export-tab",
+      "source": "security missing xframeoptions header",
+      "rows": 0
+    },
+    {
+      "name": "sitemaps_all.csv",
+      "type": "export-tab",
+      "source": "sitemaps all",
+      "rows": 10
+    },
+    {
+      "name": "structured_data_all.csv",
+      "type": "export-tab",
+      "source": "structured data all",
+      "rows": 0
+    },
+    {
+      "name": "structured_data_error_report.csv",
+      "type": "export-tab",
+      "source": "structured data error report",
+      "rows": 0
+    },
+    {
+      "name": "url_all.csv",
+      "type": "export-tab",
+      "source": "url all",
+      "rows": 0
+    }
+  ]
+}
