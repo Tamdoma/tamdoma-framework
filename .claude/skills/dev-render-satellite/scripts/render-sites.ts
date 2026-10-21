@@ -283,16 +283,13 @@ async function renderSiteRecorded(input: {
 	}
 > {
 	const seed = readSiteSeed(input.siteRoot, input.siteId);
-	// Favicon records render only on the current renderer; older pins ship no
-	// favicon (criterion: a site pinned to an old renderer must not gain one).
-	const verified =
-		input.rendererVersion === RENDERER_VERSION
-			? await verifyFaviconRecord({
-					siteId: input.siteId,
-					siteRoot: input.siteRoot,
-					favicon: input.favicon,
-				})
-			: null;
+	// The record or plan entry decides the favicon: a recorded site rebuilds
+	// its recorded mark on any pinned renderer.
+	const verified = await verifyFaviconRecord({
+		siteId: input.siteId,
+		siteRoot: input.siteRoot,
+		favicon: input.favicon,
+	});
 	let rendered: RenderedSite;
 	let faviconCommitted = false;
 	if (input.devSource) {
@@ -303,15 +300,13 @@ async function renderSiteRecorded(input: {
 			seed,
 		});
 		faviconCommitted =
-			(input.rendererVersion === RENDERER_VERSION
-				? await commitFavicon({
-						siteId: input.siteId,
-						siteRoot: input.siteRoot,
-						distDir: out.distDir,
-						favicon: input.favicon,
-						verified,
-					})
-				: null) !== null;
+			(await commitFavicon({
+				siteId: input.siteId,
+				siteRoot: input.siteRoot,
+				distDir: out.distDir,
+				favicon: input.favicon,
+				verified,
+			})) !== null;
 		rendered = {
 			rendererVersion: out.rendererVersion,
 			distDir: out.distDir,
@@ -329,15 +324,13 @@ async function renderSiteRecorded(input: {
 		seed,
 	);
 	faviconCommitted =
-		(input.rendererVersion === RENDERER_VERSION
-			? await commitFavicon({
-					siteId: input.siteId,
-					siteRoot: input.siteRoot,
-					distDir: partial.distDir,
-					favicon: input.favicon,
-					verified,
-				})
-			: null) !== null;
+		(await commitFavicon({
+			siteId: input.siteId,
+			siteRoot: input.siteRoot,
+			distDir: partial.distDir,
+			favicon: input.favicon,
+			verified,
+		})) !== null;
 	rendered = { ...partial, outputHash: await treeHash(partial.distDir, []) };
 	const inputHashes = await currentBuildInputHashes(input.siteRoot);
 	const record: BuildRecord = {
