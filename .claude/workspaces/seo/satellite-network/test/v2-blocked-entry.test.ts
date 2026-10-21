@@ -246,6 +246,18 @@ describe('blocked network-build dispatch stays re-enterable', () => {
       expect(build.stderr).toContain('HALT SATELLITE_BODY_BINDING_STALE:');
       expect(build.stderr).toContain('page=home');
 
+      // The execution log the halted run leaves: a FAILED result with the
+      // halt line recorded, the shape log-facts parses for a refused build.
+      // Without it the completer exits through the unrelated NO_LOG class.
+      const logAbs = join(spec(), 'testing', 'logs', 'dev-render-satellite', 'network-build-r1.md');
+      mkdirSync(dirname(logAbs), { recursive: true });
+      writeFileSync(
+        logAbs,
+        '---\nskill: dev-render-satellite\nresult: FAILED\ncoverage: complete\n---\n' +
+          'network-build halted: ' + build.stderr.trim() + '\n',
+        'utf8'
+      );
+
       // The real completer evaluates the halted run's terminal evidence and
       // finalizes the same record the CLI's dispatch carried.
       const dispatch = (readHookStateFile().skill_dispatches ?? {})[seeded.windowKey] as unknown as SkillDispatch;
@@ -258,10 +270,14 @@ describe('blocked network-build dispatch stays re-enterable', () => {
       });
       expect(result).not.toBe(null);
       expect(result!.outcome).toBe('blocked');
+      // Blocking must come from the failed logged execution, not the
+      // missing-log (killed-run) class.
+      expect(result!.outcome === 'blocked' ? result!.code : null).toBe('LOG_RESULT_FAILED');
 
       const record = readHookStateFile().skill_dispatches?.[seeded.windowKey];
       expect(record?.completed_at).toBeDefined();
       expect(record?.completion_outcome).toBe('blocked');
+      expect(record?.failure_evidence).toContain('FAILED result in log');
 
       const entered = enterAtReviewPrep();
       expect(entered.code).toBe(0);
