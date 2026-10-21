@@ -864,7 +864,7 @@ async function planSites(
       // The shared preview drew the same cell; a silent divergence between the
       // staged persona and the preview would break write-free parity.
       const previewCell = draw.persona_cell as PersonaCell;
-      if (personaDoc.persona_id !== previewCell.persona_id || personaDoc.brand_archetype !== previewCell.brand_archetype) {
+      if (personaDoc.persona_id !== previewCell.persona_id || personaDoc.brand_archetype !== previewCell.brand_archetype || personaDoc.temperament !== previewCell.temperament) {
         halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona cell' : 'recorded persona cell') + ' disagrees with the shared draw preview');
       }
 
