@@ -30,6 +30,14 @@ const crawlPhasePath = path.join(
   'phases',
   'whole-skill-crawl.md'
 );
+const guidePath = path.join(
+  repoRoot,
+  '.claude',
+  'skills',
+  'test-audit-technical-seo',
+  'libraries',
+  'on-page-elements-guide.md'
+);
 const sdControlledReportPath = path.join(
   repoRoot,
   'integrations',
@@ -39,6 +47,46 @@ const sdControlledReportPath = path.join(
   'sd-controlled',
   'structured_data_error_report.csv'
 );
+
+const RULE_TABLE_START = '## Rule Table';
+const RULE_TABLE_END = '## Crawl Budget Impact Rules';
+const VALID_SEVERITIES = new Set(['error', 'warning', 'info']);
+const VALID_FIXABILITIES = new Set(['auto-fixable', 'review-needed', 'external']);
+
+interface RuleRow {
+  line: string;
+  category: string;
+  pattern: string;
+  severity: string;
+  fixability: string;
+  guidance: string;
+}
+
+// Data rows carry a backticked category in cell 0; the header and separator
+// rows are skipped by that shape.
+const ruleTableRows = (triage: string): RuleRow[] => {
+  const section = triage.match(/## Rule Table[\s\S]*?## Crawl Budget Impact Rules/);
+  if (section === null) return [];
+  return section[0]
+    .split(/\r?\n/)
+    .filter((line) => /^\| `[^`]+` \|/.test(line))
+    .map((line) => {
+      const cells = line
+        .slice(1)
+        .split('|')
+        .map((cell) => cell.trim());
+      if (cells.length > 0 && cells[cells.length - 1] === '') cells.pop();
+      const unquote = (cell: string): string => cell.replace(/^`|`$/g, '');
+      return {
+        line,
+        category: unquote(cells[0] ?? ''),
+        pattern: cells[1] ?? '',
+        severity: unquote(cells[2] ?? ''),
+        fixability: unquote(cells[3] ?? ''),
+        guidance: cells[4] ?? '',
+      };
+    });
+};
 
 describe('seo-spider blueprint and subroutine contracts', () => {
   test('seo workspace blueprint wires the new analysis subroutines', () => {
@@ -192,8 +240,8 @@ describe('seo-spider blueprint and subroutine contracts', () => {
 
   test('triage maps pagespeed bands to severities and restates no threshold numbers', () => {
     const triage = fs.readFileSync(triagePath, 'utf8');
-    const severitySection = triage.match(/## Severity Table[\s\S]*?## Fixability Table/)![0];
-    const rows = severitySection.split(/\r?\n/).filter((line) => line.startsWith('| `pagespeed`'));
+    const ruleSection = triage.match(/## Rule Table[\s\S]*?## Crawl Budget Impact Rules/)![0];
+    const rows = ruleSection.split(/\r?\n/).filter((line) => line.startsWith('| `pagespeed`'));
     expect(rows.length).toBeGreaterThanOrEqual(3);
     expect(rows.some((line) => line.includes('poor') && line.includes('`error`'))).toBe(true);
     expect(rows.some((line) => /needs.?improvement/i.test(line) && line.includes('`warning`'))).toBe(true);
@@ -271,7 +319,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(detailRows.some((line) => /warning/i.test(line) && line.includes('`info`'))).toBe(true);
   });
 
-  test('every documented ingest category is classified in triage without runtime gaps', () => {
+  test('every documented ingest category is classified in the merged rule table without runtime gaps', () => {
     const ingest = fs.readFileSync(ingestPath, 'utf8');
     const triage = fs.readFileSync(triagePath, 'utf8');
 
@@ -279,19 +327,123 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(allowedMatch).not.toBeNull();
 
     const ingestCategories = [...allowedMatch![1].matchAll(/`([^`]+)`/g)].map((match) => match[1]).sort();
-    const severitySection = triage.match(/## Severity Table[\s\S]*?## Fixability Table/);
-    const fixabilitySection = triage.match(/## Fixability Table[\s\S]*?## Crawl Budget Impact Rules/);
+    const ruleCategories = new Set(ruleTableRows(triage).map((row) => row.category));
 
-    expect(severitySection).not.toBeNull();
-    expect(fixabilitySection).not.toBeNull();
+    expect(ingestCategories.filter((category) => !ruleCategories.has(category))).toEqual([]);
+  });
 
-    const parseTableCategories = (section: string): string[] =>
-      [...section.matchAll(/^\| `([^`]+)` \|/gm)].map((match) => match[1]);
+  test('triage has one rule table where every row carries exactly one valid severity and fixability', () => {
+    const triage = fs.readFileSync(triagePath, 'utf8');
 
-    const severityCategories = new Set(parseTableCategories(severitySection![0]));
-    const fixabilityCategories = new Set(parseTableCategories(fixabilitySection![0]));
+    expect(triage).toContain(RULE_TABLE_START);
+    expect(triage).not.toContain('## Severity Table');
+    expect(triage).not.toContain('## Fixability Table');
 
-    expect(ingestCategories.filter((category) => !severityCategories.has(category))).toEqual([]);
-    expect(ingestCategories.filter((category) => !fixabilityCategories.has(category))).toEqual([]);
+    const rows = ruleTableRows(triage);
+    expect(rows.length, 'the rule table keeps the classified rows').toBeGreaterThanOrEqual(40);
+    for (const row of rows) {
+      expect(
+        VALID_SEVERITIES.has(row.severity),
+        `row for ${row.category} carries one valid severity, got ${JSON.stringify(row.severity)}`,
+      ).toBe(true);
+      expect(
+        VALID_FIXABILITIES.has(row.fixability),
+        `row for ${row.category} carries one valid fixability, got ${JSON.stringify(row.fixability)}`,
+      ).toBe(true);
+      expect(row.category).not.toBe('');
+    }
+    expect(
+      rows.some((row) => row.category === 'unclassified-finding'),
+      'the unclassified-finding defect row stays classified',
+    ).toBe(true);
+
+    const safetySection = triage.match(/## Runtime Safety Rule[\s\S]*?(\n## |$)/);
+    expect(safetySection).not.toBeNull();
+    expect(safetySection![0]).toContain('unclassified-finding');
+
+    const processSection = triage.match(/## Process[\s\S]*?(\n## )/);
+    expect(processSection).not.toBeNull();
+    expect(processSection![0]).toContain('Rule Table');
+    expect(processSection![0]).not.toMatch(/severity table|fixability table/i);
+    expect(
+      triage.includes('one plan item under `sitemap-membership`'),
+      'the sitemap-orphan collapse rule appears in Process and Validation',
+    ).toBe(true);
+  });
+
+  test('soft 404 and nofollow observations retain review-needed fixability', () => {
+    const rows: RuleRow[] = ruleTableRows(fs.readFileSync(triagePath, 'utf8'));
+    const cases: readonly { category: string; pattern: RegExp; severity: string }[] = [
+      { category: 'content-quality', pattern: /soft[ -]404/i, severity: 'error' },
+      { category: 'directives', pattern: /nofollow/i, severity: 'info' },
+    ];
+    for (const { category, pattern, severity } of cases) {
+      const matches: RuleRow[] = rows.filter((row) => row.category === category && pattern.test(row.pattern));
+      expect(matches.length).toBeGreaterThan(0);
+      for (const row of matches) {
+        expect(row.severity).toBe(severity);
+        expect(row.fixability).toBe('review-needed');
+      }
+    }
+  });
+
+  test('a sitemap-only orphan indexable URL is one warning sitemap-membership item', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    const triage = fs.readFileSync(triagePath, 'utf8');
+
+    const sitemapRows = ruleTableRows(triage).filter((row) => row.category === 'sitemap-membership');
+    const orphanRows = sitemapRows.filter((row) => /orphan|only (found )?in (the )?sitemap/i.test(row.pattern));
+    expect(orphanRows.length, 'a sitemap-only orphan row exists in the rule table').toBeGreaterThanOrEqual(1);
+    for (const row of orphanRows) {
+      expect(row.severity).toBe('warning');
+    }
+    const fixabilities = new Set(orphanRows.map((row) => row.fixability));
+    expect(fixabilities.has('auto-fixable'), 'known-destination linking is auto-fixable like the inlinks orphan rows').toBe(true);
+    expect(fixabilities.has('review-needed'), 'linking strategy is review-needed like the inlinks orphan rows').toBe(true);
+    const guidance = orphanRows.map((row) => row.guidance).join(' ');
+    expect(guidance).toMatch(/internal link/i);
+    expect(guidance).toMatch(/sitemap/i);
+
+    const sitemapsRow = ingest
+      .split(/\r?\n/)
+      .find((line) => line.startsWith('| `sitemaps`'));
+    expect(sitemapsRow).toBeDefined();
+    expect(sitemapsRow).toMatch(/orphan/i);
+    expect(sitemapsRow).toContain('`Inlinks`');
+  });
+
+  test('meta-description lengths of 70 to 160 characters are the rule-table bounds', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    const triage = fs.readFileSync(triagePath, 'utf8');
+    const guide = fs.readFileSync(guidePath, 'utf8');
+
+    const metaRows = ruleTableRows(triage).filter((row) => row.category === 'meta-description');
+    const lengthRows = metaRows.filter((row) => /too long|too short/i.test(row.pattern));
+    expect(lengthRows.length, 'the rule table names too-long and too-short description patterns').toBeGreaterThanOrEqual(1);
+    const longRow = lengthRows.find((row) => /too long/i.test(row.pattern));
+    const shortRow = lengthRows.find((row) => /too short/i.test(row.pattern));
+    expect(longRow?.pattern).toMatch(/160/);
+    expect(shortRow?.pattern).toMatch(/70/);
+    for (const row of lengthRows) {
+      expect(row.severity).toBe('warning');
+      expect(row.fixability).toBe('review-needed');
+    }
+    const lengthText = lengthRows.map((row) => `${row.pattern} ${row.guidance}`).join(' ');
+    expect(lengthText).toContain('on-page-elements-guide.md');
+    expect(lengthText).toMatch(/crawler[^\n]{0,120}not the rule|not the rule[^\n]{0,120}crawler/i);
+
+    const metaDescriptionRow = ingest
+      .split(/\r?\n/)
+      .find((line) => line.startsWith('| `meta-description`'));
+    expect(metaDescriptionRow).toBeDefined();
+    expect(metaDescriptionRow).toContain('`Meta Description 1 Length`');
+    expect(metaDescriptionRow).toContain('`Meta Description 1 Pixel Width`');
+    expect(metaDescriptionRow).not.toMatch(/too long|too short/i);
+
+    const guideSection = guide.match(/## Meta Descriptions[\s\S]*?(\n## |$)/);
+    expect(guideSection).not.toBeNull();
+    expect(guideSection![0]).not.toContain('155');
+    expect(guideSection![0]).toMatch(/[Oo]ver 160/);
+    expect(guideSection![0]).toMatch(/70/);
   });
 });

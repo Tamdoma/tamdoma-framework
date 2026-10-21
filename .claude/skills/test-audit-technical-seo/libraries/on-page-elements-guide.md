@@ -48,9 +48,8 @@ Audit title tags, meta descriptions, and heading hierarchy. Generate title/meta 
 ### Character Limits
 
 - **Optimal:** 150-160 characters
-- **Maximum display:** ~155-160 characters
+- **Too long:** Over 160 characters — this is the one cap
 - **Too short:** Under 70 characters
-- **Too long:** Over 160 characters
 
 ### Common Issues
 
