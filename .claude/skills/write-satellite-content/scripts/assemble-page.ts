@@ -444,7 +444,7 @@ function assemble(briefPath: string, bodyPath: string): number {
         addFinding('links', 0, 'ranked_list_section_missing');
       } else if (!firstItem.querySelectorAll('a').some((anchor) => {
         const href = anchor.getAttribute('href');
-        return href !== undefined && URL.canParse(href) && new URL(href).href === effectiveLink.url;
+        return href !== undefined && URL.canParse(href) && new URL(href).href === new URL(effectiveLink.url).href;
       })) {
         addFinding('links', 0, 'ranked_list_first_item_not_client: ' + effectiveLink.url);
       }
