@@ -6,7 +6,8 @@
  * compiles the policy and writes both materializations. It is the single author
  * of the whole _headers file: the "/*" block carries the compiled CSP line plus
  * the four baseline security headers (X-Content-Type-Options, Referrer-Policy,
- * X-Frame-Options, Strict-Transport-Security), a separate workers.dev version rule carries
+ * X-Frame-Options, Strict-Transport-Security: max-age=31536000),
+ * a separate workers.dev version rule carries
  * "X-Robots-Tag: noindex", and analytics security.headers values override the
  * baseline names case-insensitively (reserved names are refused).
  *
