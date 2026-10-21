@@ -111,7 +111,7 @@ interface ClientLink {
   position: 'footer' | 'body';
 }
 
-interface UpdateBlock {
+export interface UpdateBlock {
   cycle_id: string;
   ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[] }; outcome: { status: string; slugs?: string[]; dilutor_url?: string | null } }[];
   bound_body_sha256: string | null;
@@ -207,7 +207,7 @@ function linkParagraph(bodyParas: string[], anchor: string, url: string): number
 
 // One context per applied dilutor idea: a multi-swap repair body must clear
 // every idea's replace_url, not just the first.
-function swapContexts(update: UpdateBlock | undefined, slug: string): { replaceUrl: string; dilutorUrl: string; sourceBody: string | null }[] {
+export function swapContexts(update: UpdateBlock | undefined, slug: string): { replaceUrl: string; dilutorUrl: string; sourceBody: string | null }[] {
   if (update === undefined) return [];
   const swaps: { replaceUrl: string; dilutorUrl: string; sourceBody: string | null }[] = [];
   for (const entry of update.ideas) {
@@ -229,6 +229,22 @@ function urlParagraph(bodyParas: string[], url: string): number {
 
 function countTarget(body: string, url: string): number {
   return bodyLinks(body).filter((link) => link.target_url === url).length;
+}
+
+// The deterministic source-to-final-body transform: swap-repair bodies are
+// already-published Markdown so the session body is the final body; otherwise
+// the client link is injected into the planPage-shaped page and
+// MULTIPLE_BODY_LINK_HOSTS_EMITTED propagates for the caller to record.
+export function finalBodyFor(
+  page: LinkPlanPage,
+  sessionBody: string,
+  swapRepair: boolean,
+): { final_body: string; refusal: Refusal | null } {
+  if (swapRepair) {
+    return { final_body: '\n' + sessionBody.trimStart(), refusal: null };
+  }
+  const linked = injectClientLink(sessionBody, page);
+  return { final_body: '\n' + linked.body.trimStart(), refusal: linked.refusal };
 }
 
 export function main(args: string[]): number {
@@ -388,29 +404,29 @@ function assemble(briefPath: string, bodyPath: string): number {
       : undefined;
   const swaps = swapContexts(update, slug);
   const swapMap = new Map(swaps.map((swap) => [swap.replaceUrl, swap.dilutorUrl]));
-  let injected = sessionBody;
-  if (swaps.length === 0) {
-    const planPage: LinkPlanPage = {
-      slug,
-      page_kind: brief.page_kind,
-      ...(effectiveLink === undefined ? {} : { client_link: effectiveLink }),
-      cross_links: [],
-    };
-    try {
-      const linked = injectClientLink(injected, planPage);
-      if (linked.refusal !== null) {
-        addFinding('links', 0, 'no_natural_host: ' + linked.refusal.planned_anchor + ' -> ' + linked.refusal.planned_target_url);
-      }
-      injected = linked.body;
-    } catch (error) {
-      const message = (error as Error).message;
-      if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
-        addFinding('links', 0, 'multiple_body_link_hosts: ' + slug);
-      } else {
-        throw error;
-      }
+  const planPage: LinkPlanPage = {
+    slug,
+    page_kind: brief.page_kind,
+    ...(effectiveLink === undefined ? {} : { client_link: effectiveLink }),
+    cross_links: [],
+  };
+  let finalBody = '\n' + sessionBody.trimStart();
+  try {
+    const result = finalBodyFor(planPage, sessionBody, swaps.length > 0);
+    if (result.refusal !== null) {
+      addFinding('links', 0, 'no_natural_host: ' + result.refusal.planned_anchor + ' -> ' + result.refusal.planned_target_url);
     }
-    if (effectiveLink === undefined && injected.includes(BODY_LINK_SENTINEL)) {
+    finalBody = result.final_body;
+  } catch (error) {
+    const message = (error as Error).message;
+    if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
+      addFinding('links', 0, 'multiple_body_link_hosts: ' + slug);
+    } else {
+      throw error;
+    }
+  }
+  if (swaps.length === 0) {
+    if (effectiveLink === undefined && finalBody.includes(BODY_LINK_SENTINEL)) {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
     }
   } else {
@@ -421,21 +437,19 @@ function assemble(briefPath: string, bodyPath: string): number {
         continue;
       }
       const replaceCount = countTarget(sourceBody, swap.replaceUrl);
-      const newParas = paragraphs(injected);
-      bodyLinks(injected)
+      const newParas = paragraphs(sessionBody);
+      bodyLinks(sessionBody)
         .filter((link) => link.target_url === swap.replaceUrl)
         .forEach((link) => {
           addFinding('links', linkParagraph(newParas, link.anchor_text, link.target_url), 'dilutor_swap_pending: ' + link.anchor_text + ' -> ' + link.target_url);
         });
-      const dilutorCount = countTarget(injected, swap.dilutorUrl);
+      const dilutorCount = countTarget(sessionBody, swap.dilutorUrl);
       if (dilutorCount !== replaceCount) {
         addFinding('links', 0, 'dilutor_swap_count_mismatch: ' + swap.dilutorUrl + ' links=' + dilutorCount + ' expected=' + replaceCount);
       }
     }
   }
   if (findings.length > 0) return emitFindings();
-
-  const finalBody = '\n' + injected.trimStart();
   // Anchor judgments cover the final body; paragraph diagnostics come from the
   // same multiset comparison as validateAnchorJudgments.
   const judgments = draft.anchor_judgments as AnchorJudgment[];
