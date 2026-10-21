@@ -194,15 +194,17 @@ function navList(ctx: PageContext): string {
 /**
  * The one labelled site menu: a native <details> so opening needs no JS, with
  * the single sanctioned inline script: Escape closes the open menu and
- * refocuses its summary. No scroll listener and no menu role anywhere.
+ * refocuses its summary, and focus leaving the open menu closes it without
+ * moving focus. The glyph span swaps to a close affordance through CSS while
+ * open so a JS-off page shows it too. No scroll listener and no menu role.
  */
 function siteMenu(ctx: PageContext): string {
   return (
     '<details class="site-menu menu-' +
     escAttr(ctx.chromePlan.mobileMenu) +
-    '"><summary class="text-role-link">' +
+    '"><summary class="text-role-link"><span class="menu-icon" aria-hidden="true"></span><span class="menu-label">' +
     esc(ctx.chrome.menuLabel) +
-    '</summary>' +
+    '</span></summary>' +
     navList(ctx) +
     '</details><script>(function () {' +
     'var menu = document.querySelector("details.site-menu");' +
@@ -213,6 +215,11 @@ function siteMenu(ctx: PageContext): string {
     'var button = menu.querySelector("summary");' +
     'if (button) button.focus();' +
     '});' +
+    'menu.addEventListener("focusout", function (event) {' +
+    'if (!menu.open) return;' +
+    'var next = event.relatedTarget;' +
+    'if (next === null || !menu.contains(next)) menu.open = false;' +
+    '});' +
     '})();</script>'
   );
 }
@@ -220,7 +227,8 @@ function siteMenu(ctx: PageContext): string {
 function headerModule(ctx: PageContext): string {
   const brand =
     '<a class="text-role-heading" href="/"><img class="site-mark" src="' +
-    escAttr(ctx.assets.favicon) + '" alt="">' + esc(ctx.businessName) + '</a>';
+    escAttr(ctx.assets.favicon) + '" alt=""><span class="brand-text">' +
+    esc(ctx.businessName) + '</span></a>';
   const strapline = ctx.chrome.strapline === null
     ? ''
     : '<p class="brand-strapline text-role-muted">' + esc(ctx.chrome.strapline) + '</p>';
