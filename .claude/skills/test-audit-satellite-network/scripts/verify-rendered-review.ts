@@ -362,14 +362,20 @@ export async function verifyRenderedReview(
           `site=${siteId}: peer review ${freshness}`,
         );
       }
+      if (review.result === "fail") {
+        throw new GateHalt(
+          "PEER_REVIEW_STALE",
+          `site=${siteId}: peer review failed`,
+        );
+      }
     } else if (freshness === "missing" || freshness === "stale") {
       throw new GateHalt(
         freshness === "missing" ? "SITE_REVIEW_MISSING" : "SITE_REVIEW_STALE",
         `site=${siteId}: review ${freshness}`,
       );
     } else {
-      // fresh or failed-but-current: the affected review needs menu-open
-      // evidence (D9). Peers are exempt.
+      // fresh: the affected review needs menu-open evidence (D9). Peers
+      // are exempt.
       requireMenuOpenEvidence(siteId, review);
     }
     reviews.set(siteId, { siteRoot, review });
