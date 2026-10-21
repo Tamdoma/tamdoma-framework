@@ -196,7 +196,10 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
   const input = await previewFitInput(configPath, net00);
   const urls = input.citations.map((citation) => citation.url);
-  const shortPage = input.pages.find((page) => page.count > 1)!;
+  // planSites retitles home to the persona business_name after the preview;
+  // the halt's subject follows the written title, so a non-home page keeps
+  // subject == display_title on both sides.
+  const shortPage = (input.pages.find((page) => page.count > 1 && page.slug !== 'home') ?? input.pages.find((page) => page.count > 1))!;
   const judgments: FitJudgments = {
     pages: input.pages.map((page) => ({
       site_id: page.site_id,
