@@ -65,6 +65,7 @@ import {
 	exiftoolRecorded,
 	injectSectionPage,
 	type PhotoSpec,
+	webpVp8Bytes,
 } from "./photo-fixtures";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -97,6 +98,9 @@ interface Args {
 	faviconBreakDraw: string | null;
 	faviconMismatch: string | null;
 	mutatePersona: string | null;
+	staleRecover: string | null;
+	moduleDrop: string | null;
+	spreadUpgrade: string | null;
 }
 
 function args(): Args {
@@ -125,6 +129,9 @@ function args(): Args {
 		faviconBreakDraw: null,
 		faviconMismatch: null,
 		mutatePersona: null,
+		staleRecover: null,
+		moduleDrop: null,
+		spreadUpgrade: null,
 	};
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] as string;
@@ -159,6 +166,12 @@ function args(): Args {
 			out.faviconMismatch = argv[++index] as string;
 		else if (arg === "--mutate-persona")
 			out.mutatePersona = argv[++index] as string;
+		else if (arg === "--stale-recover")
+			out.staleRecover = argv[++index] as string;
+		else if (arg === "--module-drop")
+			out.moduleDrop = argv[++index] as string;
+		else if (arg === "--spread-upgrade")
+			out.spreadUpgrade = argv[++index] as string;
 		else if (arg === "--prepare-seed") out.prepareSeed = true;
 		else if (arg === "--seed") out.seed = argv[++index] as string;
 		else out.root = arg;
@@ -1270,6 +1283,390 @@ async function runPhotoLane(
 	return result;
 }
 
+/** Plant a 07-build/variant-assignment.json on a fixture site root. */
+const writeAssignmentFile = (
+	ctx: ReturnType<typeof makeRunRoot>,
+	siteId: string,
+	source: string,
+	slots: Record<string, string>,
+	version: string,
+): void =>
+	writeJson(join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		renderer_version: version,
+		source,
+		slots,
+	});
+
+/** Plant a build record pinning the site to a renderer version. */
+const writeBuildRecord = (
+	ctx: ReturnType<typeof makeRunRoot>,
+	siteId: string,
+	version: string,
+): void =>
+	writeJson(join(siteRootOf(ctx, siteId), "07-build", "build-record.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		renderer_version: version,
+		site_url: `https://${siteId}.fixture.test`,
+		dist_tree_hash: sha256(siteId + "-dist"),
+		input_hashes: Object.fromEntries(
+			[
+				"persona",
+				"sitemap",
+				"page_schema",
+				"link_plan",
+				"dilutors",
+				"content",
+				"weave_manifest",
+				"tokens",
+				"images",
+				"variant_assignment",
+			].map((key) => [key, sha256(siteId + "|" + key)]),
+		),
+		built_at: FROZEN,
+	});
+
+const assignmentDoc = (ctx: RunRoot, siteId: string) =>
+	readJson<{ renderer_version: string; source: string; slots: Record<string, string> }>(
+		join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),
+	);
+const mainPairOf = (doc: { slots: Record<string, string> }): string =>
+	doc.slots.hero + "|" + doc.slots.columns;
+const chromePairOf = (doc: { slots: Record<string, string> }): string =>
+	doc.slots.header_nav + "|" + doc.slots.footer;
+
+const shaFile = (p: string): string => sha256(readFileSync(p));
+
+/** Post-frontmatter body of 04-content/pages/<slug>.md. */
+const pageBody = (siteRoot: string, slug: string): string => {
+	const raw = readFileSync(
+		join(siteRoot, "04-content", "pages", slug + ".md"),
+		"utf8",
+	);
+	const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+	if (match === null) throw new Error("no frontmatter in " + slug);
+	return match[2] as string;
+};
+
+/**
+ * network-assignment-prepass criterion 3: an unbuilt site gated before the
+ * renderer bumped edits a placed page, the gate migrates the assignment and
+ * re-records hashes, then the real build passes the photo stale check.
+ */
+async function runStaleRecover(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: RenderCall,
+	siteId: string,
+	config: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+	const skillRoot = join(REPO, ".claude", "skills", "dev-render-satellite");
+	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
+	const gateMod = await import(join(skillRoot, "scripts", "photo-gate.ts"));
+	const { listPhotoTargets } = await import(join(skillRoot, "scripts", "photo-targets.ts"));
+	const CURRENT = readJson<{ renderer_version: string }>(
+		join(skillRoot, "modules.json"),
+	).renderer_version;
+	const OLD = "1.7.0";
+	const siteRoot = siteRootOf(ctx, siteId);
+	restrictAffected(ctx, [siteId]);
+	// A lone-seed-style file on the old renderer, as the last gate's prepare left it.
+	const seeded = va.seededAssignment(siteId, va.readSiteSeed(siteRoot, siteId), OLD);
+	writeAssignmentFile(ctx, siteId, "seed", seeded.slots, OLD);
+	// First gate run records a placement and its content hash on the old file.
+	const sitemap = readJson<{ pages: Array<{ slug: string; url_path: string; page_kind: string }> }>(
+		join(siteRoot, "03-ia", "sitemap.json"),
+	);
+	const target = sitemap.pages.find(
+		(page) =>
+			page.url_path !== "/" &&
+			!["thank_you", "not_found"].includes(page.page_kind) &&
+			listPhotoTargets(siteRoot, page.slug).blocks.length > 0,
+	);
+	if (target === undefined) throw new Error("no photo-capable page on " + siteId);
+	const dropDir = join(siteRoot, "06-images", "pages", target.slug);
+	mkdirSync(dropDir, { recursive: true });
+	writeFileSync(join(dropDir, "crew.webp"), webpVp8Bytes(800, 600, "stale-recover"));
+	const placements = [
+		{
+			site_id: siteId,
+			entries: [
+				{
+					file: "crew.webp",
+					page: target.slug,
+					placement: "hero-image",
+					target: "hero",
+					decorative: false,
+					alt: "Crew at the first shop.",
+				},
+			],
+		},
+	];
+	const outcome = (error: unknown): Record<string, unknown> => ({
+		ok: false,
+		code: (error as { code?: string }).code ?? "UNKNOWN",
+		message: (error as Error).message,
+	});
+	try {
+		await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "done", placements });
+	} catch (error) {
+		return { stage: "gate-initial", ...outcome(error) };
+	}
+	// Operator edits the placed page, then reruns the gate to re-record hashes.
+	const pageFile = join(siteRoot, "04-content", "pages", target.slug + ".md");
+	writeFileSync(pageFile, readFileSync(pageFile, "utf8") + "\nA sentence added after the photo reply.\n");
+	const bodyAfter = sha256(pageBody(siteRoot, target.slug));
+	const before = shaFile(join(siteRoot, "06-images", "photos.json"));
+	let gate2: Record<string, unknown>;
+	try {
+		await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "done", placements });
+		gate2 = { ok: true };
+	} catch (error) {
+		return { stage: "gate-recover", ...outcome(error) };
+	}
+	const file = assignmentDoc(ctx, siteId);
+	const photos = readJson<{ _content_hashes: Record<string, string> }>(
+		join(siteRoot, "06-images", "photos.json"),
+	);
+	await writeToolEvidence(ctx, siteId, config);
+	const rendered = await callRenderSafe(render, NETWORK_ID, [siteId], {
+		audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+		frozen_time_iso: FROZEN,
+	});
+	return {
+		ok:
+			file.renderer_version === CURRENT &&
+			photos._content_hashes[target.slug] === bodyAfter &&
+			rendered.ok === true,
+		gate2,
+		fileVersion: file.renderer_version,
+		fileSource: file.source,
+		contentHash: photos._content_hashes[target.slug] ?? null,
+		bodyAfter,
+		photosChanged: shaFile(join(siteRoot, "06-images", "photos.json")) !== before,
+		render: rendered,
+	};
+}
+
+/** renderSites call returning an outcome record instead of throwing. */
+async function callRenderSafe(
+	render: RenderCall,
+	networkId: string,
+	siteIds: string[] | undefined,
+	options: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+	try {
+		const summary = await render.renderSites(networkId, siteIds, options);
+		return {
+			ok: true,
+			sites: summary.sites,
+			comparison: summary.comparisonStatus,
+		};
+	} catch (error) {
+		return {
+			ok: false,
+			code: (error as { code?: string }).code ?? "UNKNOWN",
+			message: (error as Error).message,
+		};
+	}
+}
+
+/**
+ * network-assignment-prepass criterion 3 (missing module): a sandboxed
+ * modules.json drops the planted hero module, then the gate resolves an
+ * unbuilt site (seed respreads; review/fixture halts) or a built upgrade site
+ * (halts VARIANT_ASSIGNMENT_INVALID).
+ */
+async function runModuleDrop(
+	ctx: ReturnType<typeof makeRunRoot>,
+	mode: string,
+): Promise<Record<string, unknown>> {
+	const skillRoot = join(ctx.runRoot, ".claude", "skills", "dev-render-satellite");
+	const gateMod = await import(join(skillRoot, "scripts", "photo-gate.ts"));
+	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
+	const modulesPath = join(skillRoot, "modules.json");
+	const CURRENT = readJson<{ renderer_version: string }>(modulesPath).renderer_version;
+	const frozenPath = join(skillRoot, "renderers", CURRENT, "modules.json");
+	const frozen = readJson<{ renderer_version: string; variant_modules: Record<string, string[]> }>(frozenPath);
+	const droppedHero = frozen.variant_modules.hero[0] as string;
+	writeJson(frozenPath, {
+		...frozen,
+		variant_modules: {
+			...frozen.variant_modules,
+			hero: frozen.variant_modules.hero.filter((id) => id !== droppedHero),
+		},
+	});
+	const outcome = (error: unknown): Record<string, unknown> => ({
+		ok: false,
+		code: (error as { code?: string }).code ?? "UNKNOWN",
+		message: (error as Error).message,
+	});
+	const slots: Record<string, string> = Object.fromEntries(
+		Object.entries(frozen.variant_modules).map(([slot, ids]) => [
+			slot,
+			slot === "hero" ? droppedHero : (ids as string[])[0],
+		]),
+	);
+	const siteRoot = siteRootOf(ctx, "site-1");
+	if (mode === "unbuilt-seed") {
+		restrictAffected(ctx, ["site-1"]);
+		writeAssignmentFile(ctx, "site-1", "seed", slots, "1.7.0");
+		try {
+			await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		} catch (error) {
+			return { stage: "gate", ...outcome(error) };
+		}
+		const file = assignmentDoc(ctx, "site-1");
+		const currentTable = va.loadVariantModuleTable(CURRENT);
+		const respread =
+			file.renderer_version === CURRENT &&
+			file.source === "seed" &&
+			file.slots.hero !== droppedHero &&
+			Object.entries(file.slots).every(([slot, id]) =>
+				(currentTable[slot as keyof typeof currentTable] as string[]).includes(id),
+			);
+		return { ok: respread, file };
+	}
+	if (mode === "unbuilt-review") {
+		restrictAffected(ctx, ["site-1"]);
+		writeAssignmentFile(ctx, "site-1", "review", slots, "1.7.0");
+		const before = shaFile(join(siteRoot, "07-build", "variant-assignment.json"));
+		let halt: Record<string, unknown>;
+		try {
+			await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+			halt = { ok: true };
+		} catch (error) {
+			halt = outcome(error);
+		}
+		return {
+			ok:
+				halt.ok === false &&
+				halt.code === "VARIANT_ASSIGNMENT_INVALID" &&
+				String(halt.message ?? "").includes(droppedHero) &&
+				shaFile(join(siteRoot, "07-build", "variant-assignment.json")) === before,
+			halt,
+			droppedHero,
+		};
+	}
+	if (mode === "built") {
+		restrictAffected(ctx, ["site-1"]);
+		writeBuildRecord(ctx, "site-1", "1.7.0");
+		writeAssignmentFile(ctx, "site-1", "seed", slots, "1.7.0");
+		const before = shaFile(join(siteRoot, "07-build", "variant-assignment.json"));
+		let halt: Record<string, unknown>;
+		try {
+			await gateMod.runPhotoGate({
+				network_id: NETWORK_ID,
+				reply: "skip",
+				renderer_upgrade: { to_version: CURRENT, site_ids: ["site-1"] },
+			});
+			halt = { ok: true };
+		} catch (error) {
+			halt = outcome(error);
+		}
+		return {
+			ok:
+				halt.ok === false &&
+				halt.code === "VARIANT_ASSIGNMENT_INVALID" &&
+				String(halt.message ?? "").includes(droppedHero) &&
+				shaFile(join(siteRoot, "07-build", "variant-assignment.json")) === before,
+			halt,
+			droppedHero,
+		};
+	}
+	throw new Error("unknown --module-drop mode " + mode);
+}
+
+/**
+ * network-assignment-prepass criterion 5 (renderSites leg): an upgrade-listed
+ * site's pair, planted as exactly what the new site would draw on the current
+ * version, must not be drawn once occupancy follows the migrated file.
+ */
+async function runSpreadUpgrade(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: RenderCall,
+	config: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+	const skillRoot = join(REPO, ".claude", "skills", "dev-render-satellite");
+	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
+	const CURRENT = readJson<{ renderer_version: string }>(
+		join(skillRoot, "modules.json"),
+	).renderer_version;
+	const OLD = "1.7.0";
+	const tokenGen = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"design-create-design-system",
+			"scripts",
+			"generate-satellite-tokens.ts",
+		)
+	);
+	for (const siteId of ["site-3", "site-4"]) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const tokensDir = join(siteRoot, "05-design-system");
+		mkdirSync(tokensDir, { recursive: true });
+		writeFileSync(
+			join(tokensDir, "tokens.yaml"),
+			tokenGen.generateSatelliteTokens(
+				readJson<Record<string, unknown>>(join(siteRoot, "01-persona", "persona.json")),
+			),
+		);
+		await writeToolEvidence(ctx, siteId, config);
+	}
+	// The pair site-4 would draw on the CURRENT group when site-3's file
+	// occupies on OLD (pre-migration occupancy).
+	const table = va.loadVariantModuleTable(CURRENT);
+	const predicted = va.assignNetworkPairs(
+		["site-1", "site-2", "site-3", "site-4"],
+		NETWORK_ID + "|" + CURRENT,
+		table.hero,
+		table.columns,
+		new Set(),
+		"hero x columns",
+	);
+	const draw = predicted.get("site-4") as { first: string; second: string };
+	const chromePredicted = va.assignNetworkPairs(
+		["site-1", "site-2", "site-3", "site-4"],
+		NETWORK_ID + "|" + CURRENT + "|chrome",
+		table.header_nav,
+		table.footer,
+		new Set(),
+		"header_nav x footer",
+	);
+	const chromeDraw = chromePredicted.get("site-4") as { first: string; second: string };
+	writeBuildRecord(ctx, "site-3", OLD);
+	writeAssignmentFile(ctx, "site-3", "seed", {
+		header_nav: chromeDraw.first,
+		hero: draw.first,
+		hierarchy: table.hierarchy[0] as string,
+		columns: draw.second,
+		footer: chromeDraw.second,
+	}, OLD);
+	const rendered = await callRenderSafe(render, NETWORK_ID, ["site-3", "site-4"], {
+		audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+		frozen_time_iso: FROZEN,
+		renderer_upgrade: { to_version: CURRENT, site_ids: ["site-3"] },
+	});
+	const s3 = assignmentDoc(ctx, "site-3");
+	const s4exists = existsSync(join(siteRootOf(ctx, "site-4"), "07-build", "variant-assignment.json"));
+	const s4 = s4exists ? assignmentDoc(ctx, "site-4") : null;
+	return {
+		ok:
+			rendered.ok === true &&
+			s4 !== null &&
+			mainPairOf(s4) !== mainPairOf(s3) &&
+			chromePairOf(s4) !== chromePairOf(s3),
+		rendered,
+		s3,
+		s4,
+		plantedMain: mainPairOf(s3),
+		plantedChrome: chromePairOf(s3),
+	};
+}
+
 async function main(): Promise<void> {
 	const opts = args();
 	const ctx = makeRunRoot(resolve(opts.root));
@@ -1280,7 +1677,9 @@ async function main(): Promise<void> {
 	// Two-version tests mutate the skill's renderer set; break-draw corrupts
 	// the shared favicon font. Both need real copies inside the run root.
 	const sandboxSkills =
-		opts.twoVersionUpgrade !== null || opts.faviconBreakDraw !== null
+		opts.twoVersionUpgrade !== null ||
+		opts.faviconBreakDraw !== null ||
+		opts.moduleDrop !== null
 			? ["dev-render-satellite"]
 			: null;
 	const sandboxShared =
@@ -1373,8 +1772,9 @@ async function main(): Promise<void> {
 	// renderers/<v>/ set, mutated modules.json or corrupted favicon font are
 	// what the render sees.
 	const sandboxed = sandboxSkills !== null;
+	const moduleRoot = sandboxed ? ctx.runRoot : REPO;
 	const renderModulePath = join(
-		sandboxed ? ctx.runRoot : REPO,
+		moduleRoot,
 		".claude",
 		"skills",
 		"dev-render-satellite",
@@ -1499,7 +1899,15 @@ async function main(): Promise<void> {
 		}
 	};
 
-	if (opts.photo !== null) {
+	if (opts.staleRecover !== null) {
+		archiveUnrenderedHeldSites(ctx, baselineIds, [opts.staleRecover]);
+		result.first = await runStaleRecover(ctx, render, opts.staleRecover, config);
+	} else if (opts.moduleDrop !== null) {
+		result.first = await runModuleDrop(ctx, opts.moduleDrop);
+	} else if (opts.spreadUpgrade !== null) {
+		archiveUnrenderedHeldSites(ctx, baselineIds, ["site-3", "site-4"]);
+		result.first = await runSpreadUpgrade(ctx, render, config);
+	} else if (opts.photo !== null) {
 		Object.assign(result, await runPhotoLane(ctx, render, opts, config, baselineIds));
 	} else if (opts.twoVersionUpgrade !== null) {
 		archiveUnrenderedHeldSites(ctx, baselineIds, [opts.twoVersionUpgrade]);
