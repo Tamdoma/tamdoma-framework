@@ -147,7 +147,7 @@ The CLI writes the render report under the network artifact root and appends the
 Good outputs:
 - Render is deterministic given identical inputs and renderer version.
 - Audit passes without skill edits on the audit side.
-- Halts are typed and named (RAW_HTML_IN_PAGE, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, SEMANTIC_CONTRAST, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE).
+- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, SEMANTIC_CONTRAST, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE).
 
 Bad outputs:
 - Silently skipping raw HTML, missing schema payloads, or contrast failures.
