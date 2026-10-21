@@ -1646,40 +1646,122 @@ async function runSpreadUpgrade(
 		);
 		await writeToolEvidence(ctx, siteId, config);
 	}
-	// The pair site-4 would draw on the CURRENT group when site-3's file
-	// occupies on OLD (pre-migration occupancy).
+	// Site-3's file@OLD parses strictly on its own renderer, so the planted
+	// pair must exist on both the old and destination tables. Site-4's draw
+	// is steered onto that pair by non-target peers whose files occupy the
+	// current-only pairs ahead of the first pair both tables share.
 	const table = va.loadVariantModuleTable(CURRENT);
-	const predicted = va.assignNetworkPairs(
-		["site-1", "site-2", "site-3", "site-4"],
+	const oldTable = va.loadVariantModuleTable(OLD);
+	const mainPairs = table.hero.flatMap((hero: string) =>
+		table.columns.map((columns: string) => hero + "|" + columns),
+	);
+	const chromePairs = table.header_nav.flatMap((nav: string) =>
+		table.footer.map((footer: string) => nav + "|" + footer),
+	);
+	const draw = va.assignNetworkPairs(
+		["site-4"],
 		NETWORK_ID + "|" + CURRENT,
 		table.hero,
 		table.columns,
 		new Set(),
 		"hero x columns",
-	);
-	const draw = predicted.get("site-4") as { first: string; second: string };
-	const chromePredicted = va.assignNetworkPairs(
-		["site-1", "site-2", "site-3", "site-4"],
+	).get("site-4") as { first: string; second: string };
+	const chromeDraw = va.assignNetworkPairs(
+		["site-4"],
 		NETWORK_ID + "|" + CURRENT + "|chrome",
 		table.header_nav,
 		table.footer,
 		new Set(),
 		"header_nav x footer",
+	).get("site-4") as { first: string; second: string };
+	const steer = (
+		pairs: string[],
+		start: string,
+		oldFirst: readonly string[],
+		oldSecond: readonly string[],
+	): { steering: string[]; target: string } => {
+		const startIndex = pairs.indexOf(start);
+		const steering: string[] = [];
+		for (let step = 0; step < pairs.length; step += 1) {
+			const pair = pairs[(startIndex + step) % pairs.length] as string;
+			const [first, second] = pair.split("|") as [string, string];
+			if (oldFirst.includes(first) && oldSecond.includes(second)) {
+				return { steering, target: pair };
+			}
+			steering.push(pair);
+		}
+		throw new Error("no pair on both tables after " + start);
+	};
+	const main = steer(mainPairs, draw.first + "|" + draw.second, oldTable.hero, oldTable.columns);
+	const chrome = steer(
+		chromePairs,
+		chromeDraw.first + "|" + chromeDraw.second,
+		oldTable.header_nav,
+		oldTable.footer,
 	);
-	const chromeDraw = chromePredicted.get("site-4") as { first: string; second: string };
-	writeBuildRecord(ctx, "site-3", OLD);
-	writeAssignmentFile(ctx, "site-3", "seed", {
-		header_nav: chromeDraw.first,
-		hero: draw.first,
-		hierarchy: table.hierarchy[0] as string,
-		columns: draw.second,
-		footer: chromeDraw.second,
-	}, OLD);
-	const rendered = await callRenderSafe(render, NETWORK_ID, ["site-3", "site-4"], {
-		audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
-		frozen_time_iso: FROZEN,
-		renderer_upgrade: { to_version: CURRENT, site_ids: ["site-3"] },
-	});
+	let rendered: Record<string, unknown> = { ok: false, code: "NOT_RUN" };
+	const steeringCount = Math.max(main.steering.length, chrome.steering.length);
+	const steeringSites = ["site-1", "site-2", "site-5", "site-6", "site-7", "site-8"].slice(0, steeringCount);
+	if (steeringSites.length < steeringCount) {
+		throw new Error("not enough non-target sites to steer the draw");
+	}
+	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+	const configBefore = readFileSync(configPath, "utf8");
+	try {
+		const config = readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+		for (const id of ["site-5", "site-6", "site-7", "site-8"]) {
+			if (steeringSites.includes(id) && !config.sites.some((site) => site.site_id === id)) {
+				const entry = JSON.parse(
+					JSON.stringify(config.sites.find((site) => site.site_id === "site-4")),
+				) as Record<string, unknown>;
+				entry.site_id = id;
+				entry.site_type = "info_or_blog";
+				delete entry.entity_intake;
+				(entry.domain as Record<string, unknown>).preferred_name =
+					`${id.replaceAll("-", "")}.fixture.test`;
+				config.sites.push(entry);
+			}
+		}
+		writeJson(configPath, config);
+		// Config membership feeds the audit's identity binding hash; the
+		// rendered sites' schema files must be re-keyed to the new config.
+		await reconcileIdentityBindings(ctx, ["site-3", "site-4"]);
+		// Steering sites are never rendered, so they carry no payload or
+		// favicon record; the audit's held set must not count them. Sites
+		// 1-2 are already archived as unrendered baseline sites, so only the
+		// newly added config sites need rows.
+		for (const id of steeringSites) {
+			if (["site-5", "site-6", "site-7", "site-8"].includes(id)) archiveHeldSite(ctx, id);
+		}
+		for (const [index, id] of steeringSites.entries()) {
+			const [nav, footer] = (chrome.steering[index] ?? chrome.target).split("|") as [string, string];
+			const [hero, columns] = (main.steering[index] ?? "hero-lede|two-col").split("|") as [string, string];
+			writeAssignmentFile(ctx, id, "seed", {
+				header_nav: nav,
+				hero,
+				hierarchy: "standard",
+				columns,
+				footer,
+			}, CURRENT);
+		}
+		writeBuildRecord(ctx, "site-3", OLD);
+		const [pNav, pFooter] = chrome.target.split("|") as [string, string];
+		const [pHero, pColumns] = main.target.split("|") as [string, string];
+		writeAssignmentFile(ctx, "site-3", "seed", {
+			header_nav: pNav,
+			hero: pHero,
+			hierarchy: "standard",
+			columns: pColumns,
+			footer: pFooter,
+		}, OLD);
+		rendered = await callRenderSafe(render, NETWORK_ID, ["site-3", "site-4"], {
+			audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+			frozen_time_iso: FROZEN,
+			renderer_upgrade: { to_version: CURRENT, site_ids: ["site-3"] },
+		});
+	} finally {
+		writeFileSync(configPath, configBefore);
+	}
 	const s3 = assignmentDoc(ctx, "site-3");
 	const s4exists = existsSync(join(siteRootOf(ctx, "site-4"), "07-build", "variant-assignment.json"));
 	const s4 = s4exists ? assignmentDoc(ctx, "site-4") : null;

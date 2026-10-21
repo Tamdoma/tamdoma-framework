@@ -45,9 +45,8 @@ import { runPhotoGate, PhotoGateHalt } from "../scripts/photo-gate";
 import { listPhotoTargets } from "../scripts/photo-targets";
 import { RENDERER_VERSION, renderSites } from "../scripts/render-sites";
 import {
+	assignNetworkPairs,
 	loadVariantModuleTable,
-	readSiteSeed,
-	seededAssignment,
 	variantAssignmentPath,
 } from "../scripts/variant-assignment";
 
@@ -727,23 +726,110 @@ describe("network pre-pass through the photo gate", () => {
 	test("criterion 5 gate leg: a new site never draws the upgraded site's migrated pair", async () => {
 		resetGateArtifacts(ALL5);
 		restrictAffected(["site-3", "site-4"]);
-		// Plant site-3's pair as exactly site-4's lone-seed pick (what base
-		// prepare would write): pre-migration occupancy misses it.
-		const seed4 = seededAssignment("site-4", readSiteSeed(siteRoot("site-4"), "site-4"), RENDERER_VERSION);
-		buildRecordFor("site-3", OLD_VERSION);
-		assignmentFile("site-3", "seed", { ...seed4.slots }, OLD_VERSION);
-		const gate = await runPhotoGate({
-			network_id: NETWORK_ID,
-			reply: "skip",
-			renderer_upgrade: { to_version: RENDERER_VERSION, site_ids: ["site-3"] },
-		});
-		expect(gate.status).toBe("completed");
-		const migrated = assignmentOf("site-3");
-		expect(migrated.renderer_version).toBe(RENDERER_VERSION);
-		expect(mainPair(migrated)).toBe(seed4.slots.hero + "|" + seed4.slots.columns);
-		const drawn = assignmentOf("site-4");
-		expect(mainPair(drawn)).not.toBe(mainPair(migrated));
-		expect(chromePair(drawn)).not.toBe(chromePair(migrated));
+		// Plant site-3's file on the pair site-4 draws when site-3 occupies
+		// nothing on the resolved version. That file parses strictly on its
+		// own renderer, so the planted pair must exist on both the old and
+		// destination tables; the destination pool grew new modules, so
+		// steering files on non-target peers occupy the current-only pairs
+		// ahead of the first pair both tables share and aim the draw there.
+		const table = loadVariantModuleTable(RENDERER_VERSION);
+		const oldTable = loadVariantModuleTable(OLD_VERSION);
+		const mainPairs = table.hero.flatMap((hero: string) => table.columns.map((columns: string) => hero + "|" + columns));
+		const chromePairs = table.header_nav.flatMap((nav: string) => table.footer.map((footer: string) => nav + "|" + footer));
+		const mainDraw = assignNetworkPairs(
+			["site-4"], NETWORK_ID + "|" + RENDERER_VERSION,
+			table.hero, table.columns, new Set(), "hero x columns",
+		).get("site-4") as { first: string; second: string };
+		const chromeDraw = assignNetworkPairs(
+			["site-4"], NETWORK_ID + "|" + RENDERER_VERSION + "|chrome",
+			table.header_nav, table.footer, new Set(), "header_nav x footer",
+		).get("site-4") as { first: string; second: string };
+		const onBoth = (pairs: string[], oldFirst: readonly string[], oldSecond: readonly string[]) => (pair: string): boolean => {
+			const [first, second] = pair.split("|") as [string, string];
+			return oldFirst.includes(first) && oldSecond.includes(second);
+		};
+		const targetMain = mainDraw.first + "|" + mainDraw.second;
+		const steerFrom = (pairs: string[], start: string, onBothVersions: (pair: string) => boolean): string[] => {
+			const startIndex = pairs.indexOf(start);
+			const steering: string[] = [];
+			for (let step = 0; step < pairs.length; step += 1) {
+				const pair = pairs[(startIndex + step) % pairs.length] as string;
+				if (onBothVersions(pair)) return steering;
+				steering.push(pair);
+			}
+			throw new Error("no pair on both tables after " + start);
+		};
+		const steerChrome = steerFrom(chromePairs, chromeDraw.first + "|" + chromeDraw.second, onBoth(chromePairs, oldTable.header_nav, oldTable.footer));
+		const steerMain = steerFrom(mainPairs, targetMain, onBoth(mainPairs, oldTable.hero, oldTable.columns));
+		const plantedMain = onBoth(mainPairs, oldTable.hero, oldTable.columns)(targetMain)
+			? targetMain
+			: ((): string => {
+				const idx = (mainPairs.indexOf(targetMain) + steerMain.length) % mainPairs.length;
+				return mainPairs[idx] as string;
+			})();
+		const chromeIdx = (chromePairs.indexOf(chromeDraw.first + "|" + chromeDraw.second) + steerChrome.length) % chromePairs.length;
+		const plantedChrome = chromePairs[chromeIdx] as string;
+		const steeringSites = ["site-1", "site-2", "site-5", "site-6", "site-7", "site-8"].slice(
+			0,
+			Math.max(steerMain.length, steerChrome.length),
+		);
+		if (steeringSites.length < Math.max(steerMain.length, steerChrome.length)) {
+			throw new Error("not enough non-target sites to steer the draw");
+		}
+		const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+		const configBefore = readFileSync(configPath, "utf8");
+		try {
+			const config = readJson<{ sites: Array<Record<string, unknown>> }>(configPath);
+			for (const id of ["site-6", "site-7", "site-8"]) {
+				if (steeringSites.includes(id) && !config.sites.some((site) => site.site_id === id)) {
+					const entry = JSON.parse(
+						JSON.stringify(config.sites.find((site) => site.site_id === "site-3")),
+					) as Record<string, unknown>;
+					entry.site_id = id;
+					entry.site_type = "info_or_blog";
+					delete entry.entity_intake;
+					(entry.domain as Record<string, unknown>).preferred_name = `${id.replaceAll("-", "")}.fixture.test`;
+					config.sites.push(entry);
+				}
+			}
+			writeJson(configPath, config);
+			for (const [index, id] of steeringSites.entries()) {
+				const [nav, footer] = (steerChrome[index] ?? plantedChrome).split("|") as [string, string];
+				const [hero, columns] = (steerMain[index] ?? "hero-lede|two-col").split("|") as [string, string];
+				assignmentFile(id, "seed", {
+					header_nav: nav,
+					hero,
+					hierarchy: "standard",
+					columns,
+					footer,
+				});
+			}
+			buildRecordFor("site-3", OLD_VERSION);
+			const [pNav, pFooter] = plantedChrome.split("|") as [string, string];
+			const [pHero, pColumns] = plantedMain.split("|") as [string, string];
+			assignmentFile("site-3", "seed", {
+				header_nav: pNav,
+				hero: pHero,
+				hierarchy: "standard",
+				columns: pColumns,
+				footer: pFooter,
+			}, OLD_VERSION);
+			const gate = await runPhotoGate({
+				network_id: NETWORK_ID,
+				reply: "skip",
+				renderer_upgrade: { to_version: RENDERER_VERSION, site_ids: ["site-3"] },
+			});
+			expect(gate.status).toBe("completed");
+			const migrated = assignmentOf("site-3");
+			expect(migrated.renderer_version).toBe(RENDERER_VERSION);
+			expect(mainPair(migrated)).toBe(plantedMain);
+			expect(chromePair(migrated)).toBe(plantedChrome);
+			const drawn = assignmentOf("site-4");
+			expect(mainPair(drawn)).not.toBe(mainPair(migrated));
+			expect(chromePair(drawn)).not.toBe(chromePair(migrated));
+		} finally {
+			writeFileSync(configPath, configBefore);
+		}
 	}, 300_000);
 
 	test("criterion 6: done reply omitting a placed site halts PHOTO_PLACEMENT_INVALID naming it and writes nothing", async () => {
