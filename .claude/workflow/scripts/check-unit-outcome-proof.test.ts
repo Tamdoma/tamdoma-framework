@@ -368,6 +368,22 @@ const seededInputs = (): string[] =>
   );
 
 describe('rendered-review case machinery', () => {
+  test('missing case directories and review manifest are refused with named errors before launch', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-missing-input-'));
+    try {
+      for (const missing of ['sites', 'sites/u7-judge', 'review-manifest.yaml']) {
+        const caseDir = caseUnder(path.join(parent, missing.replaceAll('/', '-')), (dir) => {
+          fs.rmSync(path.join(dir, missing), { recursive: true });
+        });
+        const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr).toContain('refused: ' + missing);
+      }
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
   test('dry-run prints handoff and argv for the committed stub case', () => {
     const result = dryRun(['--kind', 'rendered-review', '--case', STUB_CASE_DIR, '--dry-run']);
     expect(result.exitCode).toBe(0);
