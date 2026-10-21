@@ -206,7 +206,7 @@ export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: Comp
   }
 
   let { skillName, argsPath, handoff } = ctx;
-  skillName = resolveDispatchIdentity(dispatch?.session_id ?? null, dispatch?.skill || skillName);
+  skillName = resolveDispatchIdentity(dispatch?.skill || skillName, handoff ?? dispatch?.handoff_path ?? null);
   const originCtx = signalOriginContext(dispatch, handoff, argsPath);
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;

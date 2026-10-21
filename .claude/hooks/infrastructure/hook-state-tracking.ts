@@ -504,7 +504,7 @@ function sessionMaxClaims(): number {
   }
 }
 
-export function claimSlotDispatch(input: { session_id: string; slot: string; worker: string; handoff_path: string; tool_use_id?: string }, now: number = Date.now()): void {
+export function claimSlotDispatch(input: { session_id: string; slot: string; handoff_path: string; tool_use_id?: string }, now: number = Date.now()): void {
   mutateHookStateStrict((state) => {
     pruneSlotDispatches(state, now);
     state.slot_dispatches = state.slot_dispatches || {};
@@ -520,7 +520,6 @@ export function claimSlotDispatch(input: { session_id: string; slot: string; wor
     const record: SlotDispatch = {
       session_id: input.session_id,
       slot: input.slot,
-      worker: input.worker,
       handoff_path: input.handoff_path,
       claimed_at: now
     };
@@ -542,12 +541,18 @@ export function releaseSlotDispatch(sessionId: string, slot: string, now: number
   });
 }
 
-export function resolveDispatchIdentity(sessionId: string | null, invokedSkill: string): string {
-  if (!isSlotSkillName(invokedSkill) || !sessionId) {
+// A slot dispatch's worker is its handoff's skill — the same durable source
+// the slot claim and the log-route gate read, never the releaseable claim
+// record. A slot call whose handoff cannot name the worker keeps the slot
+// name (pretool refuses that dispatch before it ever runs).
+export function resolveDispatchIdentity(invokedSkill: string, source: ParsedHandoff | string | null): string {
+  if (!isSlotSkillName(invokedSkill) || source === null) {
     return invokedSkill;
   }
-  const record = readHookState(true).slot_dispatches?.[sessionId + ':' + invokedSkill];
-  return record ? record.worker : invokedSkill;
+  const handoff = typeof source === 'string'
+    ? parseHandoffFile(source)?.handoff ?? null
+    : source;
+  return typeof handoff?.skill === 'string' && handoff.skill !== '' ? handoff.skill : invokedSkill;
 }
 
 export type BindResult =

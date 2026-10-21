@@ -98,7 +98,7 @@ function metaFromPending(entry: PendingInlineCompletion, supersedes: string | nu
   return {
     session_id: entry.session_id,
     skill: entry.skill,
-    worker: isSlotSkillName(entry.skill) ? resolveDispatchIdentity(entry.session_id, entry.skill) : null,
+    worker: isSlotSkillName(entry.skill) ? resolveDispatchIdentity(entry.skill, entry.ctx.argsPath) : null,
     handoff_path: entry.ctx.argsPath !== '' ? entry.ctx.argsPath : null,
     tool_use_id: entry.start_tool_use_id,
     agent_id: null,

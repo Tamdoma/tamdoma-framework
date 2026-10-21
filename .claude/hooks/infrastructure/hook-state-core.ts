@@ -554,7 +554,6 @@ export interface AttemptRecord {
 export interface SlotDispatch {
   session_id: string;
   slot: string;
-  worker: string;
   handoff_path: string;
   tool_use_id?: string;
   claimed_at: number;

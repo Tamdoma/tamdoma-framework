@@ -123,7 +123,7 @@
     },
     {
       "name": "allowed_slot_dispatch_writes_record",
-      "description": "Slot dispatch with session claims and resolves to worker",
+      "description": "Slot dispatch with session claims; identity resolves from the handoff",
       "input": {
         "tool_name": "Skill",
         "tool_input": {
@@ -167,7 +167,9 @@
         "state_contains": {
           "slot_dispatches": {
             "sess-slot-allowed:meta-batch-slot-6": {
-              "worker": "write-batch"
+              "session_id": "sess-slot-allowed",
+              "slot": "meta-batch-slot-6",
+              "handoff_path": "/.spec/orchestrator/handoffs/slot-allowed.json"
             }
           }
         }
@@ -215,7 +217,6 @@
           "sess-slot-occupied:meta-batch-slot-6": {
             "session_id": "sess-slot-occupied",
             "slot": "meta-batch-slot-6",
-            "worker": "write-batch",
             "handoff_path": "/.spec/orchestrator/handoffs/slot-occupied.json",
             "claimed_at": 4102444800000
           }
@@ -228,7 +229,7 @@
     },
     {
       "name": "blocked_unmapped_slot",
-      "description": "Slot dispatch without session blocked on skill mismatch",
+      "description": "Slot dispatch without session refused as unattributable",
       "input": {
         "tool_name": "Skill",
         "tool_input": {
@@ -265,7 +266,7 @@
       },
       "expected": {
         "exitCode": 2,
-        "stderr_contains": "Handoff skill mismatch"
+        "stderr_contains": "slot-unattributable"
       }
     }
   ]
