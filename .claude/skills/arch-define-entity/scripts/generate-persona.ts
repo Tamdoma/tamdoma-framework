@@ -605,10 +605,20 @@ export interface NamePoolData {
 }
 
 export function loadNamePoolData(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>): NamePoolData {
-  const pool = readJson<NamePool>(join(inputs.pool_paths.name_pool_dir, `${cell.brand_archetype}.json`));
-  const topics = inputs.pool_paths.name_topics.kind === 'archetype_pool'
-    ? pool.topics
-    : readJson<NameTopics>(inputs.pool_paths.name_topics.name_topics_path).topics;
+  const poolPath = join(inputs.pool_paths.name_pool_dir, `${cell.brand_archetype}.json`);
+  const topicsPath = inputs.pool_paths.name_topics.kind === 'archetype_pool'
+    ? undefined
+    : inputs.pool_paths.name_topics.name_topics_path;
+  // The preview reads these files before planSites' assertPoolPathsExist can
+  // name the missing path; raise the same typed failure here.
+  if (!existsSync(poolPath)) {
+    halt('POOL_PATH_MISSING', 'Pool path does not exist.', { path: poolPath });
+  }
+  if (topicsPath !== undefined && !existsSync(topicsPath)) {
+    halt('POOL_PATH_MISSING', 'Pool path does not exist.', { path: topicsPath });
+  }
+  const pool = readJson<NamePool>(poolPath);
+  const topics = topicsPath === undefined ? pool.topics : readJson<NameTopics>(topicsPath).topics;
   return { pool, topics };
 }
 
