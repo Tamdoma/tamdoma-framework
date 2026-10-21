@@ -14,7 +14,7 @@
       "content-writing",
       "write-batch"
     ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json 6\n"
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json\n"
   },
   {
     "label": "batch-lane sync",

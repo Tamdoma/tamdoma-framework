@@ -545,8 +545,8 @@ export function handoffFilesFrom(step: ScriptStep, root: string): string[] {
   const files = step.stdout
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => path.relative(root, line.split(' ')[0]));
+    .filter((line) => line.endsWith('.json'))
+    .map((line) => path.relative(root, line));
   if (files.length === 0) fail(step.label + ' emitted no handoffs: ' + step.stdout);
   return files;
 }

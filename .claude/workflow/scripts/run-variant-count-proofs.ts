@@ -597,7 +597,7 @@ async function runWalkCase(caseName: 'one-design' | 'mini-blueprint', caseDirAbs
     { cwd: CONSUMER, stdout: 'pipe', stderr: 'pipe' },
   );
   if (create.exitCode !== 0) throw new Error(caseName + ': batch-lane create failed: ' + create.stderr.toString());
-  const batchFiles = create.stdout.toString().split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json 1') || /\.json \d+$/.test(l)).map((l) => l.split(' ')[0]);
+  const batchFiles = create.stdout.toString().split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
   if (batchFiles.length === 0) throw new Error(caseName + ': batch-lane create emitted no handoffs:\n' + create.stdout.toString());
   const batchHandoffAbs: string[] = [];
   for (const batchAbs of batchFiles) {

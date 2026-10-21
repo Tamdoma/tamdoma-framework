@@ -105,7 +105,7 @@
       "write-batch"
     ],
     "status": 0,
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json 6\n",
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json\n",
     "stderr": ""
   },
   {

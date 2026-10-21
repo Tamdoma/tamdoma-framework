@@ -451,7 +451,7 @@ async function workerStage(): Promise<void> {
     '/' + SPINE_TMP + '/objective.md', LOG_DIR, 'development-page-assembly', 'dev-assemble-batch',
   ]);
   console.log(createOut.trim());
-  const batchFiles = createOut.split('\n').map((l) => l.trim()).filter((l) => /\.json \d+$/.test(l)).map((l) => l.split(' ')[0]);
+  const batchFiles = createOut.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
   if (batchFiles.length !== 1) fail('batch-lane create emitted ' + batchFiles.length + ' handoffs, expected 1');
   const handoffAbs = batchFiles[0];
   const batchHandoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { work?: { items?: { unit_id?: string; schema_facts?: unknown }[] } };

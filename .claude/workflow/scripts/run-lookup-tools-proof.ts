@@ -374,8 +374,7 @@ async function batchHalf(consumer: string, runDir: string): Promise<HalfResult> 
   ], consumer);
   const emitted = createOut.split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0]);
+    .filter((line) => line.endsWith('.json'));
   if (emitted.length !== 1) {
     half.launchError = 'batch-lane create emitted ' + emitted.length + ' handoffs, expected 1:\n' + createOut;
     return half;

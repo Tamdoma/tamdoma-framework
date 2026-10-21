@@ -433,8 +433,8 @@ export async function prepareRenderedReview(
   const handoffs = out
     .trim()
     .split("\n")
-    .filter(Boolean)
-    .map((line) => line.split(" ")[0]);
+    .map((line) => line.trim())
+    .filter((line) => line.endsWith(".json"));
 
   return { units: emitUnits.length, handoffs };
 }

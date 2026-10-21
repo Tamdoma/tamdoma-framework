@@ -1527,7 +1527,7 @@ repairs:
   - rule: no-fluff
     line: 12
 `);
-    sWrite('gate-log.md', '---\nskill: test-batch-skill\nstatus: success\n---\n\n# gate run\n\nCoverage: complete\n');
+    sWrite('gate-log.md', '---\nskill: test-batch-skill\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
     sWrite('gate-handoff.json', JSON.stringify({ id: 'gate-spaced', outputs: { log_path: '/.temp/batch-scripts-spaced/gate-log.md' } }, null, 2) + '\n');
 
     const laneScript = path.join(repoRoot, '.claude/skills/_shared/scripts/batch-lane.ts');
