@@ -15,7 +15,7 @@ inputs:
       description: "Satellite network id; resolves the ledger, config, and <repo>/seo/satellite-network/<network_id> artifact root."
     - key: gate_handoff_path
       type: path
-      description: "Gate handoff JSON whose id the envelope binds to and whose outputs.log_path receives the completion stamp. outputs.report_dir should name <network_root>/08-review so the advance-phase C3 search finds repairs.json."
+      description: "Gate handoff JSON whose id the envelope binds to and whose outputs.log_path receives the gate log. The script writes that file itself as a log-facts contract log (skill/result/coverage frontmatter over the JSON stamp line); the worker writes no second log. outputs.report_dir should name <network_root>/08-review so the advance-phase C3 search finds repairs.json."
 outputs:
   - key: repairs_envelope
     type: path
@@ -43,7 +43,7 @@ bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.t
 3. It parses every site review (P1 entries carry `width` 360, 390, 1024 or 1440 and `state` `default`, `menu-open`, `scrolled`, `anchor` or `header`; a missing `state` parses as `default`) and checks freshness: affected sites halt `SITE_REVIEW_MISSING`/`SITE_REVIEW_STALE`, unchanged out-of-cycle sites halt `PEER_REVIEW_STALE`. Every fresh-or-failed affected review must then hold at least one `menu-open` P1 entry, else the gate halts `REVIEW_MENU_EVIDENCE_MISSING` naming the site; peers are exempt. A `menu-open` fail entry still requires evidence. Failed-but-current affected reviews continue to the merge.
 4. It checks P2 pair coverage: every pair of sites sharing a sitemap page kind, per region, must be covered by a review holding a P2 result naming the other site at its current capture hash while the covering site's own capture is current. A miss halts `P2_COVERAGE_MISSING: sites=<a>,<b> page_kind=<k> region=<r>`.
 5. It merges findings: assignment findings give one repair entry per site with every finding in `items`; chrome findings give one repair entry per site with `path` naming `<site>/04-content/chrome.json` and `spec_path` naming the site review; a module defect halts `RENDERED_MODULE_DEFECT`; a page_content finding halts `PAGE_CONTENT_REPAIR_REQUIRED`; a photo finding halts `PHOTO_REPAIR_REQUIRED` naming `site=<id> photos=<path> entry=<n>` (photo findings never produce repair entries); conflicting slot proposals halt `ASSIGNMENT_CONFLICT`; a failed review with neither assignment nor chrome findings halts `REVIEW_FINDINGS_MISSING`.
-6. On success it writes the envelope atomically at `08-review/repairs.json` (C3 fields plus `review_results` and `p2_coverage`), renders the pre-gate STATUS through the status skill's per-network runner, and writes the gate handoff's `outputs.log_path`. No file is written on any HALT.
+6. On success it writes the envelope atomically at `08-review/repairs.json` (C3 fields plus `review_results` and `p2_coverage`), renders the pre-gate STATUS through the status skill's per-network runner, and writes the gate handoff's `outputs.log_path` as a log-facts contract log: `skill`/`result: DONE`/`coverage: complete` frontmatter over the JSON stamp line, so the worker writes no second log. No file is written on any HALT.
 
 ## Halts
 

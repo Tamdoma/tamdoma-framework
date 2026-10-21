@@ -4,7 +4,8 @@
 // against current build/dist/capture hashes, checks P2 pair coverage, merges
 // findings into the C3 envelope and writes <network_root>/08-review/repairs.json
 // atomically, then renders the pre-gate STATUS.html through runPerNetwork and
-// stamps the gate handoff log. No envelope is written on any HALT.
+// writes the gate handoff's outputs.log_path as a log-facts contract log. No
+// envelope is written on any HALT.
 //
 // Usage: bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff_path>
 
@@ -41,6 +42,10 @@ import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-pe
 import { type AuditHandoff, runNetworkComparison } from "./audit-core";
 import { hashFile } from "./audit-io";
 import { gateRunDir } from "../../_shared/scripts/gate-repairs";
+
+// The dispatched skill name the completion hook's dispatch context binds; the
+// log-facts contract checks facts.skill against it.
+const GATE_LOG_SKILL = "test-audit-satellite-network";
 
 class GateHalt extends Error {
   constructor(
@@ -498,14 +503,22 @@ export async function verifyRenderedReview(
   if (typeof gateLog === "string" && gateLog !== "") {
     const logPath = resolveRepoPathField(gateLog);
     await mkdir(path.dirname(logPath), { recursive: true });
+    // Log-facts contract log: frontmatter facts first, the JSON stamp line as
+    // the body. The body's "status":"completed" matches neither consumer
+    // HALT/failed regex, and no status: key appears in the frontmatter.
     await writeFile(
       logPath,
-      JSON.stringify({
-        status: "completed",
-        gate: "network-review-verify",
-        gate_handoff_id: gateId,
-        repairs: repairs.length,
-      }) + "\n",
+      "---\n"
+        + "skill: " + GATE_LOG_SKILL + "\n"
+        + "result: DONE\n"
+        + "coverage: complete\n"
+        + "---\n"
+        + JSON.stringify({
+          status: "completed",
+          gate: "network-review-verify",
+          gate_handoff_id: gateId,
+          repairs: repairs.length,
+        }) + "\n",
     );
   }
 
