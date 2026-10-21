@@ -429,7 +429,7 @@ function p11Variant(mutate: (entries: Array<Record<string, unknown>>) => void): 
   return abs;
 }
 
-function offerEntry(kind: 'reminder' | 'delta' | 'enforce' | 'countermand', ids: { agentId?: string; sessionId?: string } = {}): Record<string, unknown> {
+function offerEntry(kind: 'reminder' | 'delta' | 'enforce' | 'countermand' | 'remove' | 'both', ids: { agentId?: string; sessionId?: string } = {}): Record<string, unknown> {
   const agentId = ids.agentId ?? P11_WORKER;
   const sessionId = ids.sessionId ?? P11_SESSION;
   const content = kind === 'enforce'
@@ -437,10 +437,39 @@ function offerEntry(kind: 'reminder' | 'delta' | 'enforce' | 'countermand', ids:
     : kind === 'countermand'
       ? '<system-reminder>\nSubagentHandback is not available in this run; end your turn normally.</system-reminder>'
       : '<system-reminder>\nYour final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last action.</system-reminder>';
-  if (kind === 'delta') {
-    return { type: 'attachment', agentId, sessionId, attachment: { type: 'deferred_tools_delta', addedNames: ['SubagentHandback'], addedLines: ['SubagentHandback'], removedNames: [], wireHiddenNames: [], readdedNames: [], surfacedNames: ['SubagentHandback'], surfacedDefinitions: [] } };
+  if (kind === 'delta' || kind === 'remove' || kind === 'both') {
+    // The real deferred_tools_delta field set (recorded 2026-10-21): a
+    // removal carries the name in removedNames alone; a re-add carries it in
+    // both addedNames and removedNames (readdedNames mirrors addedNames).
+    const adds = kind === 'remove' ? [] : ['SubagentHandback'];
+    const removes = kind === 'delta' ? [] : ['SubagentHandback'];
+    return { type: 'attachment', agentId, sessionId, attachment: { type: 'deferred_tools_delta', addedNames: adds, addedLines: adds, removedNames: removes, wireHiddenNames: [], readdedNames: kind === 'both' ? ['SubagentHandback'] : [], surfacedNames: adds, surfacedDefinitions: [] } };
   }
   return { type: 'user', isMeta: true, agentId, sessionId, message: { role: 'user', content } };
+}
+
+// A labelled synthetic worker transcript: the fingerprinted fork prompt, the
+// caller's offer-shape entries in order, and a matching-model assistant text
+// ending equal to lastText so the stop's own last_assistant_message is the
+// arrival proof. Offer evidence is read by attribution alone; the ending
+// matters only to waitForForkComplete's completeness probe.
+function offerTranscript(
+  filePath: string,
+  agentId: string,
+  sessionId: string,
+  entries: Array<Record<string, unknown>>,
+  lastText: string,
+): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const lines: Array<Record<string, unknown>> = [forkPromptEntry(agentId, sessionId), ...entries];
+  lines.push({
+    type: 'assistant', agentId, sessionId, version: '2.1.302', effort: 'medium',
+    message: {
+      role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn',
+      content: [{ type: 'text', text: lastText }]
+    }
+  });
+  fs.writeFileSync(filePath, lines.map((line) => JSON.stringify(line)).join('\n') + '\n', 'utf8');
 }
 
 console.log('Fork Terminal Stop Tests');
@@ -1158,6 +1187,206 @@ test('late-stop: a worker stop after the record completed changes nothing', asyn
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at, 'completed_at unchanged').toBe(completedAt);
     expect(readEvidenceRecords().length, 'no second evidence record').toBe(evidenceCount);
   });
+}, { timeout: 120000 });
+
+test('withdrawn offer: add-then-remove resolves not-offered and the parent stop counts the child terminal', async () => {
+  await inTempRoot(async () => {
+    // Synthetic: the offer delta lands early in the recorded p11 worker run
+    // and the harness withdrawal delta follows it with no call between
+    // (issue #342 shape); the committed fixture is never modified.
+    const file = p11Variant((entries) => entries.splice(2, 0, offerEntry('delta'), offerEntry('remove')));
+    await expectNotOfferedP11(P11_SESSION, { workerFile: file });
+  });
+}, { timeout: 120000 });
+
+test('withdrawn offer: signal order and attribution in resolveHandbackOffer', async () => {
+  await inTempRoot(async () => {
+    const variant = (name: string, mutate: (entries: Array<Record<string, unknown>>) => void): string => {
+      const entries = refusalPair();
+      mutate(entries);
+      const abs = path.join(TEMP_ROOT, '.temp', 'variants', 'withdrawn-' + name + '-' + Math.random().toString(36).slice(2, 8) + '.jsonl');
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+      return abs;
+    };
+    const ids = { agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION };
+
+    // The core withdrawal case: an own addition then an own removal with no
+    // call resolves not-offered; a lone own removal does the same.
+    const addThenRemove = variant('add-remove', (entries) => entries.splice(0, entries.length, offerEntry('delta', ids), offerEntry('remove', ids)));
+    expect(resolveHandbackOffer(addThenRemove, REFUSAL_AGENT, REFUSAL_SESSION).state,
+      'own addition then own removal resolves not-offered').toBe('not-offered');
+    const removeOnly = variant('remove-only', (entries) => entries.splice(0, entries.length, offerEntry('remove', ids)));
+    expect(resolveHandbackOffer(removeOnly, REFUSAL_AGENT, REFUSAL_SESSION).state,
+      'a lone own removal resolves not-offered').toBe('not-offered');
+
+    // A removal attributed to another agent is signal-shaped but not ours:
+    // the obligation is unknown, never owed and never withdrawn.
+    const foreignRemove = variant('foreign-remove', (entries) => entries.splice(0, entries.length,
+      offerEntry('delta', ids), offerEntry('remove', { agentId: 'a-foreign', sessionId: REFUSAL_SESSION })));
+    expect(resolveHandbackOffer(foreignRemove, REFUSAL_AGENT, REFUSAL_SESSION).state,
+      'an unattributed removal resolves unknown').toBe('unknown');
+
+    // Latest own signal still wins in both directions.
+    const addRemoveAdd = variant('add-remove-add', (entries) => entries.splice(0, entries.length,
+      offerEntry('delta', ids), offerEntry('remove', ids), offerEntry('delta', ids)));
+    expect(resolveHandbackOffer(addRemoveAdd, REFUSAL_AGENT, REFUSAL_SESSION).state,
+      'add, remove, add resolves offered').toBe('offered');
+    const addRemoveRefused = variant('add-remove-refused', (entries) => entries.splice(0, 0, offerEntry('delta', ids), offerEntry('remove', ids)));
+    expect(resolveHandbackOffer(addRemoveRefused, REFUSAL_AGENT, REFUSAL_SESSION).state,
+      'add, remove, then the own call\'s refused result resolves not-offered').toBe('not-offered');
+
+    // One delta naming SubagentHandback in both addedNames and removedNames
+    // is offered (the recorded re-add shape).
+    const bothNames = variant('both-names', (entries) => entries.splice(0, entries.length, offerEntry('both', ids)));
+    expect(resolveHandbackOffer(bothNames, REFUSAL_AGENT, REFUSAL_SESSION).state,
+      'a both-names delta resolves offered').toBe('offered');
+
+    // A delta whose removedNames is missing, not an array, or names only
+    // other tools is no signal: the earlier offer stands.
+    const malformed: Array<{ name: string; removedNames: unknown; addedNames?: unknown }> = [
+      { name: 'missing', removedNames: undefined },
+      { name: 'non-array', removedNames: 'SubagentHandback' },
+      { name: 'other-tools', removedNames: ['SomeOtherTool'] }
+    ];
+    for (const { name, removedNames } of malformed) {
+      const file = variant('malformed-' + name, (entries) => entries.splice(0, entries.length,
+        offerEntry('delta', ids),
+        { type: 'attachment', agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION, attachment: { type: 'deferred_tools_delta', addedNames: [], removedNames } }));
+      expect(resolveHandbackOffer(file, REFUSAL_AGENT, REFUSAL_SESSION).state,
+        'removedNames ' + name + ' changes nothing: offered stands').toBe('offered');
+    }
+  });
+}, { timeout: 120000 });
+
+test('withdrawn offer: an already-stuck run closes on new child-then-parent stops, never rewriting frozen events', async () => {
+  // The pre-fix shape (issue #342): child and parent stops judged suspended
+  // with the offer frozen offered, reproduced by add-only transcripts — at
+  // base the corrected code resolves the same offered the pre-fix code froze,
+  // since a stopped worker's transcript never shrinks. Recovery resumes each
+  // agent bottom-up: the child's new stop sees the appended removal delta,
+  // then the parent's new stop sees its own withdrawal or its own recorded
+  // handback.
+  const RECHECK = path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'recheck-completion.ts');
+  const SESSION = 'w1thdrawn-recheck-0000-0000-000000000003';
+  const PARENT = 'aW1thdrawnParent03';
+  const CHILD = 'aW1thdrawnChild03';
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const eventSummary = (agent: string) =>
+    ((readState() as any).agent_lifecycle?.[SESSION + ':' + agent]?.events ?? [])
+      .map((e: any) => `${e.kind}:${e.outcome ?? ''}:${e.offer?.state ?? ''}`);
+
+  for (const parentRecovery of ['removal', 'handback'] as const) {
+    await inTempRoot(async () => {
+      const run = seedRun('stuck-' + parentRecovery, SESSION);
+      await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+      await seedForkedBinding(run.handoff, SKILL, run.sessionId, run.toolUseId, PARENT);
+      writeSuccessLog(run.log);
+
+      const childTx = path.join(TEMP_ROOT, '.temp', 'transcripts', SESSION, 'agent-' + CHILD + '.jsonl');
+      const parentTx = path.join(TEMP_ROOT, '.temp', 'transcripts', SESSION, 'agent-' + PARENT + '.jsonl');
+      offerTranscript(childTx, CHILD, SESSION, [offerEntry('delta', { agentId: CHILD, sessionId: SESSION })], 'CHILD-WAIT');
+      offerTranscript(parentTx, PARENT, SESSION, [offerEntry('delta', { agentId: PARENT, sessionId: SESSION })], 'PARENT-DONE');
+
+      handleSubagentStart({ session_id: SESSION, agent_id: PARENT } as unknown as Record<string, unknown>);
+      handleLifecyclePosttool({
+        session_id: SESSION, agent_id: PARENT, tool_name: 'Agent', tool_use_id: 'toolu_stuck_launch',
+        tool_response: { isAsync: true, status: 'async_launched', agentId: CHILD }
+      } as unknown as Record<string, unknown>);
+      handleSubagentStart({ session_id: SESSION, agent_id: CHILD } as unknown as Record<string, unknown>);
+
+      const childFirst = await handleSubagentStop({
+        session_id: SESSION, agent_id: CHILD, last_assistant_message: 'CHILD-WAIT',
+        agent_transcript_path: childTx
+      }, 0);
+      await sleep(5);
+      const parentFirst = await handleSubagentStop({
+        session_id: SESSION, agent_id: PARENT, last_assistant_message: 'waiting on ' + CHILD,
+        agent_transcript_path: parentTx
+      }, 0);
+      expect(childFirst, 'child first stop is held').toBe('held');
+      expect(parentFirst, 'parent first stop suspends').toBe('suspended');
+      const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+      const conditions = (dispatch?.suspended_stop?.conditions ?? []) as Array<Record<string, any>>;
+      expect(conditions.some((c) => c.kind === 'missing-handback'), parentRecovery + ': parent froze the missing handback').toBe(true);
+      expect(conditions.some((c) => c.kind === 'child-not-terminal' && c.id === CHILD), parentRecovery + ': parent froze the waiting child').toBe(true);
+      const childLedger = (readState() as any).agent_lifecycle?.[SESSION + ':' + CHILD]?.events ?? [];
+      const parentLedger = (readState() as any).agent_lifecycle?.[SESSION + ':' + PARENT]?.events ?? [];
+      expect(childLedger[childLedger.length - 1]?.offer?.state, parentRecovery + ': child stop froze offered').toBe('offered');
+      expect(childLedger[childLedger.length - 1]?.outcome, parentRecovery + ': child stop froze suspended').toBe('suspended');
+      expect(parentLedger[parentLedger.length - 1]?.offer?.state, parentRecovery + ': parent stop froze offered').toBe('offered');
+      expect(parentLedger[parentLedger.length - 1]?.outcome, parentRecovery + ': parent stop froze suspended').toBe('suspended');
+      const childBefore = eventSummary(CHILD);
+      const parentBefore = eventSummary(PARENT);
+
+      // The stuck run stays unresolved under the real recheck script and no
+      // recorded stop event is rewritten.
+      const stuck = spawnSync('bun', [RECHECK, '--step', SKILL, '--session', SESSION,
+        '--window', dispatch.window_key, '--opened_at', String(dispatch.opened_at)], {
+        cwd: TEMP_ROOT, encoding: 'utf8', timeout: 15000,
+        env: {
+          ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true',
+          TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec')
+        }
+      });
+      expect(stuck.status, parentRecovery + ': recheck on frozen stops stays unresolved: ' + stuck.stderr).toBe(1);
+      expect(stuck.stdout, parentRecovery + ': recheck reports unresolved').toContain('unresolved');
+      expect(eventSummary(CHILD), parentRecovery + ': recheck rewrote no child event').toEqual(childBefore);
+      expect(eventSummary(PARENT), parentRecovery + ': recheck rewrote no parent event').toEqual(parentBefore);
+
+      // The child resumes and stops again: the appended removal delta is the
+      // latest own signal, so the new stop is terminal.
+      handleSubagentStart({ session_id: SESSION, agent_id: CHILD } as unknown as Record<string, unknown>);
+      fs.appendFileSync(childTx, JSON.stringify(offerEntry('remove', { agentId: CHILD, sessionId: SESSION })) + '\n');
+      await sleep(5);
+      const childSecond = await handleSubagentStop({
+        session_id: SESSION, agent_id: CHILD, last_assistant_message: 'CHILD-WAIT',
+        agent_transcript_path: childTx
+      }, 0);
+      expect(childSecond, parentRecovery + ': child second stop is held (unbound)').toBe('held');
+      const childStops = ((readState() as any).agent_lifecycle?.[SESSION + ':' + CHILD]?.events ?? [])
+        .filter((e: any) => e.kind === 'stop');
+      expect(childStops[childStops.length - 1]?.outcome, parentRecovery + ': child second stop judged terminal under the withdrawal').toBe('terminal');
+      expect(childStops[childStops.length - 1]?.offer?.state, parentRecovery + ': child second stop froze not-offered').toBe('not-offered');
+
+      // The parent resumes and stops again under its own evidence: the same
+      // withdrawal delta, or its own SubagentHandback call plus the harness
+      // success receipt (which also lands the ledger handback).
+      handleSubagentStart({ session_id: SESSION, agent_id: PARENT } as unknown as Record<string, unknown>);
+      if (parentRecovery === 'removal') {
+        fs.appendFileSync(parentTx, JSON.stringify(offerEntry('remove', { agentId: PARENT, sessionId: SESSION })) + '\n');
+      } else {
+        const callId = 'toolu_stuck_handback';
+        fs.appendFileSync(parentTx,
+          JSON.stringify({
+            type: 'assistant', agentId: PARENT, sessionId: SESSION, version: '2.1.302', effort: 'medium',
+            message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null, content: [{ type: 'tool_use', id: callId, name: 'SubagentHandback', input: { message: 'PARENT-DONE report' } }] }
+          }) + '\n' +
+          JSON.stringify({
+            type: 'user', agentId: PARENT, sessionId: SESSION,
+            toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
+            message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: callId, content: [{ type: 'text', text: '{"success":true,"message":"Report delivered to your caller."}' }] }] }
+          }) + '\n');
+        handleLifecyclePosttool({
+          session_id: SESSION, agent_id: PARENT, tool_name: 'SubagentHandback', tool_use_id: callId,
+          tool_input: { message: 'PARENT-DONE report' }, tool_response: { success: true, message: 'Report delivered to your caller.' }
+        } as unknown as Record<string, unknown>);
+      }
+      await sleep(5);
+      const parentSecond = await handleSubagentStop({
+        session_id: SESSION, agent_id: PARENT, last_assistant_message: 'PARENT-DONE',
+        agent_transcript_path: parentTx
+      }, 0);
+      expect(parentSecond, parentRecovery + ': parent second stop completes the dispatch').toBe('completed');
+      expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.completed_at,
+        parentRecovery + ': dispatch completed').not.toBe(undefined);
+
+      // No earlier stop event is rewritten: both ledgers are the recorded
+      // prefix plus appended resume and stop events only.
+      expect(eventSummary(CHILD).slice(0, childBefore.length), parentRecovery + ': child events unchanged').toEqual(childBefore);
+      expect(eventSummary(PARENT).slice(0, parentBefore.length), parentRecovery + ': parent events unchanged').toEqual(parentBefore);
+    });
+  }
 }, { timeout: 120000 });
 
 afterAll(() => {
