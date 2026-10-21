@@ -578,9 +578,9 @@ test("recorded writer bodies yield the same links in the same order", () => {
   const rec = path.join(root, ".claude", "hooks", "tests", "fixtures", "client-voice-spine", "satellite-write", "recording");
   const expected: Record<string, { anchor_text: string; target_url: string }[]> = {
     home: [{ anchor_text: "Hollow Brook Physical Therapy", target_url: "https://hollowbrookpt.example/" }],
-    about: [{ anchor_text: "exercise and physical activity information", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
+    about: [{ anchor_text: "National Institute on Aging page on exercise and physical activity", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
     contact: [],
-    "walking-back-after-a-knee-injury": [{ anchor_text: "preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
+    "walking-back-after-a-knee-injury": [{ anchor_text: "CDC page on preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
   };
   for (const [slug, links] of Object.entries(expected)) {
     const page = parseMarkdownDocument(fs.readFileSync(path.join(rec, "pages", slug + ".md"), "utf8"));
