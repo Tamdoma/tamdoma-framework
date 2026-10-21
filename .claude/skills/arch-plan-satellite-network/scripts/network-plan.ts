@@ -32,6 +32,7 @@ import {
   openCycleSite,
   type CycleIdea
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   assertIdentityPoolFits,
@@ -621,6 +622,7 @@ async function planSites(
   // pool cannot cover the network (halt names pool size and site count).
   const identityPool = readJsonFile<{ records: EditorialIdentity[] }>(join(entitySkillData, 'editorial-identities.json'), 'PLAN_IDENTITY_POOL_MISSING');
   assertIdentityPoolFits(identityPool.records.length, config.sites.length);
+  const identityPoolIds = new Set(identityPool.records.map((record) => record.identity_id));
 
   // D2: a network larger than the contact pair list can never allocate;
   // refuse before any write naming both numbers.
@@ -688,6 +690,48 @@ async function planSites(
     }
   }
 
+  // deployed-persona-keep D2(i): an update run stages a snapshot-covered
+  // affected site's persona from the recorded snapshot instead of redrawing,
+  // so pool or naming-rule edits cannot move a deployed persona. The scan
+  // runs before the preview so a bad recorded persona halts naming the site
+  // even when the same run would die inside the draw.
+  const updateRun = (initialLedger.update_cycles ?? []).length > 0;
+  const keptPersonas = new Map<string, { doc: Persona; personaPath: string; personaLogPath: string }>();
+  if (updateRun) {
+    for (const configSite of config.sites) {
+      const siteId = configSite.site_id;
+      if (!affectedSet.has(siteId)) continue;
+      try {
+        const current = await currentSnapshot(networkId, siteId);
+        if (current === null) continue;
+        const personaPath = join(current.tree_root, '01-persona', 'persona.json');
+        if (!existsSync(personaPath)) continue;
+        let doc: Persona;
+        try {
+          doc = loadPersona(personaPath);
+        } catch (error) {
+          if (error instanceof ArtifactLoadStop) halt(error.code, siteId + ': ' + error.message);
+          throw error;
+        }
+        const override = effectiveSite(config, siteId).business_name_override;
+        if (override !== undefined && override !== doc.business_name) {
+          halt('PLAN_KEPT_OVERRIDE_MISMATCH', siteId + ': configured business_name_override differs from the recorded persona business_name');
+        }
+        reservedIdentityIds.add(doc.editorial_identity.identity_id);
+        keptPersonas.set(siteId, {
+          doc,
+          personaPath,
+          personaLogPath: existsSync(join(current.tree_root, '01-persona', 'persona-log.json'))
+            ? join(current.tree_root, '01-persona', 'persona-log.json')
+            : join(siteRoot(cli.artifactRoot, siteId), '01-persona', 'persona-log.json')
+        });
+      } catch (error) {
+        (error as { planSiteId?: string }).planSiteId = siteId;
+        throw error;
+      }
+    }
+  }
+
   // Pass 1: every pool-dependent draw (persona cell, contact slug and pair,
   // sitemap group draw with config-order record exclusions, per-page dilutor
   // counts, new_article resolution) is computed by previewSiteDraws, the
@@ -738,7 +782,6 @@ async function planSites(
   // D5/D7: a fresh plan allocates dilutors only from the fit evidence, and only
   // while that evidence still binds this config, these citations and these
   // drawn pages. An update run never reads it: its drawn pages keep the file.
-  const updateRun = (initialLedger.update_cycles ?? []).length > 0;
   let eligibility: Map<string, Map<string, string[]>> = new Map();
   if (!updateRun) {
     const fitPath = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
@@ -798,23 +841,31 @@ async function planSites(
         });
         return loadPersona(personaTmpPath);
       };
-      let personaDoc = drawPersona(identityBlacklist);
-      if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
+      // Kept sites stage the recorded snapshot bytes; the fresh-draw path is
+      // skipped entirely so nothing the pools changed can rewrite the persona.
+      const kept = keptPersonas.get(siteId);
+      let personaDoc = kept?.doc ?? drawPersona(identityBlacklist);
+      if (kept === undefined && reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
         // Reachable only for a site with no prior pick: its original draw state
-        // could not include trailing peers. Redraw once with every reserved peer
-        // id appended; after that no peer collision remains possible.
-        personaDoc = drawPersona([...new Set([...identityBlacklist, ...reservedIdentityIds])]);
+        // could not include trailing peers or kept sites. Redraw once with
+        // every reserved id appended; after that no collision remains possible.
+        personaDoc = drawPersona([...new Set([...identityBlacklist, ...reservedIdentityIds])].filter((identityId) => identityPoolIds.has(identityId)));
         if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
-          halt('identity_pool_exhausted', siteId + ': identity draw still collides with a reserved peer id after retry');
+          halt('identity_pool_exhausted', siteId + ': identity draw still collides with a reserved id after retry');
         }
       }
       blacklist.push({ brand_archetype: personaDoc.brand_archetype, temperament: personaDoc.temperament });
-      identityBlacklist.push(personaDoc.editorial_identity.identity_id);
+      // A recorded kept id may predate the current pool; it stays reserved for
+      // the retry above but never re-enters validateHandoff, which halts
+      // invalid_identity_blacklist on non-pool ids.
+      if (identityPoolIds.has(personaDoc.editorial_identity.identity_id)) {
+        identityBlacklist.push(personaDoc.editorial_identity.identity_id);
+      }
       // The shared preview drew the same cell; a silent divergence between the
-      // rendered persona and the preview would break write-free parity.
+      // staged persona and the preview would break write-free parity.
       const previewCell = draw.persona_cell as PersonaCell;
-      if (personaDoc.persona_id !== previewCell.persona_id || personaDoc.brand_archetype !== previewCell.brand_archetype) {
-        halt('PLAN_DRAW_MISMATCH', siteId + ': persona cell disagrees with the shared draw preview');
+      if (personaDoc.persona_id !== previewCell.persona_id || personaDoc.brand_archetype !== previewCell.brand_archetype || personaDoc.temperament !== previewCell.temperament) {
+        halt('PLAN_DRAW_MISMATCH', siteId + ': ' + (kept === undefined ? 'persona cell' : 'recorded persona cell') + ' disagrees with the shared draw preview');
       }
 
       const drawnSitemap = draw.sitemap as Sitemap;
@@ -844,8 +895,8 @@ async function planSites(
         site,
         geography,
         seed,
-        personaTmpPath,
-        personaLogTmpPath,
+        personaTmpPath: kept?.personaPath ?? personaTmpPath,
+        personaLogTmpPath: kept?.personaLogPath ?? personaLogTmpPath,
         personaDoc,
         drawnSitemap,
         sitemap,

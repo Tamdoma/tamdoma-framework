@@ -12,11 +12,11 @@ import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/p
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
-import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { deployedSnapshotRoot, publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
-import { generatePersona, type BlacklistCell, type Persona } from '../../arch-define-entity/scripts/generate-persona';
+import { generatePersona, selectEditorialIdentity, type BlacklistCell, type EditorialIdentity, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { runInit, siteSeed, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
@@ -1498,6 +1498,192 @@ test('a 0.5.0 config halts with the existing config error before any planning', 
   }
   expect(message.includes('SATELLITE_CONFIG_INVALID'), 'a 0.5.0 config should halt SATELLITE_CONFIG_INVALID, got: ' + message).toBe(true);
   rmSync(configPath, { force: true });
+});
+
+// deployed-persona-keep T1 (criterion 1): the snapshot tree holds a persona a
+// fresh redraw cannot produce (business_name renamed site-tree-wide so schema
+// tokens stay consistent, editorial_identity text rewritten, identity_id kept
+// for T3 stamping). On the fix the update run completes staging the snapshot
+// bytes; on the base commit the redraw halts PLAN_DRIFT on persona.json.
+test('deployed snapshot keeps a recorded persona through the update run', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const site1Root = join(artifactRoot, 'site-1');
+  const drawnBytes = readFileSync(join(site1Root, '01-persona', 'persona.json'));
+  const drawn = JSON.parse(drawnBytes.toString('utf8')) as Persona;
+  const renamed = 'Recorded Fixture Co';
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (statSync(full).isFile()) writeFileSync(full, readFileSync(full, 'utf8').split(drawn.business_name).join(renamed));
+    }
+  };
+  walk(site1Root);
+  const personaPath = join(site1Root, '01-persona', 'persona.json');
+  const recorded = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+  recorded.editorial_identity.site_reason = 'Recorded site reason';
+  recorded.editorial_identity.topic_focus = 'recorded topic focus';
+  recorded.editorial_identity.research_method = 'recorded research method';
+  recorded.editorial_identity.voice = 'recorded voice';
+  writeJson(personaPath, recorded);
+  expect(recorded.business_name === renamed && recorded.business_name !== drawn.business_name, 'the recorded persona must differ from the drawn one').toBe(true);
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const snapshotPersona = readFileSync(join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', 'rev-1-site-1', 'tree', '01-persona', 'persona.json'));
+  expect(readFileSync(personaPath).equals(snapshotPersona), 'the kept site should stage the snapshot persona bytes').toBe(true);
+  expect(readFileSync(personaPath).equals(drawnBytes), 'the kept persona must differ from what a fresh draw produced').toBe(false);
+  const entry = lastPlanEntry();
+  expect(entry.status === 'completed', 'the update run should complete, got: ' + String(entry.error)).toBe(true);
+});
+
+// deployed-persona-keep T2 (criterion 2): a recorded persona cell the current
+// config cannot produce halts with the named draw-mismatch error.
+test('kept site whose recorded cell disagrees with the preview halts naming the site', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const personaPath = join(artifactRoot, 'site-1', '01-persona', 'persona.json');
+  const recorded = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+  recorded.persona_id = 'f'.repeat(16);
+  writeJson(personaPath, recorded);
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('PLAN_DRAW_MISMATCH') && error.message.includes('site-1'), 'the recorded-cell mismatch should halt naming the site, got: ' + error.message).toBe(true);
+});
+
+// deployed-persona-keep T3 (criterion 4): site-1 is open but has no snapshot,
+// site-2 is open and kept. site-1 draws first under an empty identity
+// blacklist, so its deterministic pick is predictable; stamping that id onto
+// site-2's recorded persona forces a collision that only the kept-site
+// reservation + retry resolves.
+test('update where a fresh site precedes a kept site never draws the kept identity', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const configHash = sha256(readFileSync(configPath));
+  const seed = siteSeed(configHash, 'site-1');
+  const identityPool = JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: EditorialIdentity[] };
+  const keptId = selectEditorialIdentity(identityPool.records, [], sha256([
+    twoCityConfig.client.industry,
+    'Chicago, ' + twoCityConfig.geography.region,
+    'info_or_blog',
+    seed,
+    ''
+  ].join('|'))).identity_id;
+  const site2PersonaPath = join(artifactRoot, 'site-2', '01-persona', 'persona.json');
+  const site2Persona = JSON.parse(readFileSync(site2PersonaPath, 'utf8')) as Persona;
+  site2Persona.editorial_identity.identity_id = keptId;
+  writeJson(site2PersonaPath, site2Persona);
+  const site2RecordedBytes = readFileSync(site2PersonaPath);
+  await publishSnapshot(networkId, 'site-2', join(artifactRoot, 'site-2'), {
+    revision: 'rev-1-site-2',
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW
+  });
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const site1Persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  expect(site1Persona.editorial_identity.identity_id !== keptId, 'the fresh site should never draw the kept site\'s recorded identity ' + keptId).toBe(true);
+  expect(readFileSync(site2PersonaPath).equals(site2RecordedBytes), 'the kept site should stage its recorded persona bytes').toBe(true);
+  expect(lastPlanEntry().status === 'completed', 'the keep run should complete').toBe(true);
+});
+
+// deployed-persona-keep T4 (criterion 5a): the recorded persona's
+// business_name diverges from the configured override, so the keep would
+// either ignore operator intent or break the replan lock; it must halt.
+test('kept site whose business_name_override differs from the recorded business_name halts', async () => {
+  const site1 = testSite('site-1', 'info_or_blog', 'Chicago');
+  site1.business_name_override = 'Operator Fixture Name';
+  const config = testConfig([site1, testSite('site-2', 'partner_business', 'Evanston')]);
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const site1Root = join(artifactRoot, 'site-1');
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (statSync(full).isFile()) writeFileSync(full, readFileSync(full, 'utf8').split('Operator Fixture Name').join('Recorded Fixture Name'));
+    }
+  };
+  walk(site1Root);
+  await publishAll(config, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('PLAN_KEPT_OVERRIDE_MISMATCH') && error.message.includes('site-1'), 'the override conflict should halt naming the site, got: ' + error.message).toBe(true);
+});
+
+// deployed-persona-keep T5 (criterion 5b): a recorded persona that fails the
+// current persona schema halts with the named load stop, not a raw exception.
+test('kept site whose recorded persona does not parse halts naming the site', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { _schema_version: '1.1.0' });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message.includes('PERSONA_INVALID') && error.message.includes('site-1'), 'the invalid recorded persona should halt naming the site, got: ' + error.message).toBe(true);
+});
+
+test('fresh collision retry excludes retired kept identity ids from the handoff', async () => {
+  const config: FullConfig = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'partner_business', 'Evanston'),
+    testSite('site-3', 'info_or_blog', 'Oak Park')
+  ]);
+  const configPath: string = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const identityPool: { records: EditorialIdentity[] } = JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: EditorialIdentity[] };
+  const retiredId: string = 'ed-99';
+  expect(identityPool.records.some((record: EditorialIdentity): boolean => record.identity_id === retiredId)).toBe(false);
+  const keptId: string = selectEditorialIdentity(identityPool.records, [], sha256([
+    config.client.industry,
+    'Chicago, ' + config.geography.region,
+    'info_or_blog',
+    siteSeed(sha256(readFileSync(configPath)), 'site-1'),
+    ''
+  ].join('|'))).identity_id;
+  const recordedBytes: Map<string, Buffer> = new Map();
+  for (const [siteId, identityId] of [['site-2', keptId], ['site-3', retiredId]]) {
+    const root: string = join(artifactRoot, siteId);
+    const personaPath: string = join(root, '01-persona', 'persona.json');
+    const recorded: Persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+    recorded.editorial_identity.identity_id = identityId;
+    writeJson(personaPath, recorded);
+    recordedBytes.set(siteId, readFileSync(personaPath));
+    await publishSnapshot(networkId, siteId, root, {
+      revision: 'rev-1-' + siteId,
+      dist_tree_hash: 'd'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+  }
+  await pushCycle('cycle-1', config.sites.map((site): { site_id: string; state: 'open'; ideas: CycleIdea[] } => ({ site_id: site.site_id, state: 'open', ideas: [] })));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const fresh: Persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  expect(fresh.editorial_identity.identity_id).not.toBe(keptId);
+  for (const [siteId, bytes] of recordedBytes) {
+    expect(readFileSync(join(artifactRoot, siteId, '01-persona', 'persona.json')).equals(bytes)).toBe(true);
+  }
+  expect(lastPlanEntry().status).toBe('completed');
+});
+
+test('kept site with a changed temperament halts naming that site', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const personaPath = join(artifactRoot, 'site-2', '01-persona', 'persona.json');
+  const recorded: Persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+  recorded.temperament = recorded.temperament === 'warm' ? 'neutral' : 'warm';
+  writeJson(personaPath, recorded);
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
+  const error: Error = await planError(configPath, NOW_RERUN);
+  expect(error.message).toContain('PLAN_DRAW_MISMATCH');
+  expect(error.message).toContain('site-2');
 });
 
 afterAll(() => {
