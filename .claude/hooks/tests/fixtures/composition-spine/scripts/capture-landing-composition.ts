@@ -301,8 +301,7 @@ async function composeStage(consumer: ReplayConsumer, runDir: string): Promise<S
   const handoffs: string[] = created.stdout
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0]);
+    .filter((line) => line.endsWith('.json'));
   if (handoffs.length !== 1) fail('compose: batch-lane create emitted ' + handoffs.length + ' handoffs, expected 1');
   const handoffAbs = handoffs[0];
   const handoff = JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as ComposeHandoff;

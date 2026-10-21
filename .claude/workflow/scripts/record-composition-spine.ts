@@ -430,8 +430,7 @@ function runWriterCreate(stageDir: string): string[] {
   writeText(path.join(stageDir, 'create.txt'), out);
   const files = out.split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0]);
+    .filter((line) => line.endsWith('.json'));
   if (files.length === 0) fail('writer batch-lane create emitted no handoffs: ' + out);
   for (const absPath of files) {
     copyFile(absPath, path.join(stageDir, 'handoffs', path.basename(absPath)));
@@ -585,8 +584,7 @@ function runCreate(stageDir: string): string[] {
   writeText(path.join(stageDir, 'create.txt'), out);
   const files = out.split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0]);
+    .filter((line) => line.endsWith('.json'));
   if (files.length === 0) fail('batch-lane create emitted no handoffs: ' + out);
   for (const absPath of files) {
     copyFile(absPath, path.join(stageDir, 'handoffs', path.basename(absPath)));

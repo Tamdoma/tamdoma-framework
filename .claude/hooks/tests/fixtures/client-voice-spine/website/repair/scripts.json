@@ -33,6 +33,6 @@
       "write-batch",
       "/.spec/workspaces/website/orchestrator/handoffs/website-repair-gate-001.json"
     ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json 1\n"
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-repair-r2-b1.json\n"
   }
 ]

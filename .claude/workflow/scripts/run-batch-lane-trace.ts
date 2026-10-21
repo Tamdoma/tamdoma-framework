@@ -652,8 +652,7 @@ async function main(): Promise<void> {
   ], consumer);
   const batchFiles = createOut.split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0])
+    .filter((line) => line.endsWith('.json'))
     .sort();
   if (batchFiles.length !== 5) fail('batch-lane create emitted ' + batchFiles.length + ' handoffs, expected 5:\n' + createOut);
 
@@ -866,8 +865,7 @@ async function main(): Promise<void> {
   ], consumer);
   const repairFiles = repairOut.split('\n')
     .map((line) => line.trim())
-    .filter((line) => /\.json \d+$/.test(line))
-    .map((line) => line.split(' ')[0]);
+    .filter((line) => line.endsWith('.json'));
   if (repairFiles.length !== 1) fail('batch-lane repair emitted ' + repairFiles.length + ' handoffs, expected 1:\n' + repairOut);
   const repairHandoffRel = repoRel(consumer, repairFiles[0]);
   const repairHandoffAbs = repairFiles[0];

@@ -1476,3 +1476,95 @@ units:
   expect(synced.includes('  path: c.md   # output_relpath from unit spec\n  status: complete'), 'd (comment-bearing path, recorded complete) must be complete: ' + synced).toBe(true);
   expect(r.stdout.includes('2 complete') && r.stdout.includes('1 pending'), 'expected complete/pending counts, got: ' + JSON.stringify(r.stdout)).toBe(true);
 });
+
+// Spaced consumer root: create, rewrite and repair each print one bare
+// absolute handoff path per stdout line; repair keeps OPERATOR_DISPOSITION.
+// The real write-batch skill is reached through the scratch .claude symlink.
+test('spaced root: batch-lane stdout is one bare absolute handoff path per line', () => {
+  const spaced = createScratchRepo('batch scripts spaced-');
+  try {
+    const sroot = spaced.root;
+    const sfix = path.join(sroot, '.temp/batch-scripts-spaced');
+    const srel = (p: string): string => path.relative(sroot, p);
+    const srun = (cmd: string[]): RunResult => {
+      const proc = Bun.spawnSync(cmd, { cwd: sroot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: sroot } });
+      return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+    };
+    const sWrite = (r: string, content: string): void => {
+      const file = path.join(sfix, r);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, content);
+    };
+    sWrite('objective.txt', 'Produce every unit the handoff carries.\n');
+    const unit = (id: string): string => [
+      '- unit_id: ' + id,
+      '  unit_type: service-page',
+      '  path: ' + id + '.md',
+      '  spec_path: /.temp/batch-scripts-spaced/specs/' + id + '.yaml',
+      '  source_paths: []',
+      '  status: pending',
+    ].join('\n');
+    sWrite('manifest.yaml', 'blueprint: test-blueprint\noutput_dir: out\nunits:\n' + ['w1', 'w2', 'w3', 'w4'].map(unit).join('\n') + '\n');
+    sWrite('assignments.yaml', 'config:\n  units_per_agent_per_round: 2\nbatches:\n- batch_id: 1\n  unit_ids: [w1, w2]\n- batch_id: 2\n  unit_ids: [w3, w4]\n');
+    for (const id of ['w1', 'w2', 'w3', 'w4']) {
+      sWrite('specs/' + id + '.yaml', 'unit_id: ' + id + '\n');
+      sWrite('out/' + id + '.md', '# ' + id + '\n');
+    }
+    sWrite('gate-spaced/repairs.yaml', `blueprint: test-blueprint
+output_dir: /.temp/batch-scripts-spaced/out
+units_per_batch: 2
+gate_handoff_id: gate-spaced
+operator_dispositions:
+- unit_id: w9
+  judgment: deferred
+repairs:
+- unit_id: w1
+  path: w1.md
+  unit_type: service-page
+  spec_path: /.temp/batch-scripts-spaced/specs/w1.yaml
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
+`);
+    sWrite('gate-log.md', '---\nskill: test-batch-skill\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n');
+    sWrite('gate-handoff.json', JSON.stringify({ id: 'gate-spaced', outputs: { log_path: '/.temp/batch-scripts-spaced/gate-log.md' } }, null, 2) + '\n');
+
+    const laneScript = path.join(repoRoot, '.claude/skills/_shared/scripts/batch-lane.ts');
+    const handoffsDir = path.join(sfix, 'handoffs');
+    const jsonLines = (stdout: string): string[] => stdout.split('\n').map((l) => l.trim()).filter((l) => l.endsWith('.json'));
+
+    const created = srun(['bun', laneScript, 'create',
+      srel(path.join(sfix, 'manifest.yaml')), srel(path.join(sfix, 'assignments.yaml')), srel(handoffsDir),
+      'spc', '1', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', 'fixture-phase', 'write-batch']);
+    expect(created.code, 'create exited ' + created.code + ': ' + created.stderr).toBe(0);
+    const createLines = jsonLines(created.stdout);
+    expect(createLines.length, 'create must print one .json line per emitted handoff: ' + JSON.stringify(created.stdout)).toBe(2);
+    for (const line of createLines) {
+      expect(line.startsWith(sroot + '/'), 'absolute spaced path, got: ' + line).toBe(true);
+      expect(fs.existsSync(line), 'printed path must exist: ' + line).toBe(true);
+      expect(path.dirname(line), 'printed path names the handoff dir').toBe(handoffsDir);
+    }
+
+    const rewritten = srun(['bun', laneScript, 'rewrite',
+      srel(path.join(sfix, 'manifest.yaml')), srel(path.join(sfix, 'assignments.yaml')), srel(path.join(sfix, 'handoffs-rewrite')),
+      'spc', '2', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', 'fixture-phase', 'write-batch',
+      '--units', 'w3,w4']);
+    expect(rewritten.code, 'rewrite exited ' + rewritten.code + ': ' + rewritten.stderr).toBe(0);
+    const rewriteLines = jsonLines(rewritten.stdout);
+    expect(rewriteLines.length, 'rewrite must print one .json line per emitted handoff: ' + JSON.stringify(rewritten.stdout)).toBe(1);
+    expect(fs.existsSync(rewriteLines[0]), 'rewrite path must exist: ' + rewriteLines[0]).toBe(true);
+
+    const repaired = srun(['bun', laneScript, 'repair',
+      srel(path.join(sfix, 'gate-spaced', 'repairs.yaml')), srel(path.join(sfix, 'handoffs-repair')),
+      'spcrep', '3', srel(path.join(sfix, 'objective.txt')), '.spec/testing/logs/write-batch', 'fixture-phase', 'write-batch',
+      srel(path.join(sfix, 'gate-handoff.json'))]);
+    expect(repaired.code, 'repair exited ' + repaired.code + ': ' + repaired.stderr).toBe(0);
+    expect(repaired.stdout.includes('OPERATOR_DISPOSITION:w9:deferred'), 'repair keeps OPERATOR_DISPOSITION lines: ' + JSON.stringify(repaired.stdout)).toBe(true);
+    const repairLines = jsonLines(repaired.stdout);
+    expect(repairLines.length, 'repair must print one .json line per emitted handoff: ' + JSON.stringify(repaired.stdout)).toBe(1);
+    expect(fs.existsSync(repairLines[0]), 'repair path must exist: ' + repairLines[0]).toBe(true);
+  } finally {
+    spaced.cleanup();
+  }
+});

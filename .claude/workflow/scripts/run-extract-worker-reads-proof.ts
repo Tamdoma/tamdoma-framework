@@ -512,8 +512,7 @@ async function main(): Promise<number> {
     const createOut = create.stdout + create.stderr;
     const handoffFiles = createOut.split('\n')
       .map((line) => line.trim())
-      .filter((line) => /\.json \d+$/.test(line))
-      .map((line) => line.split(' ')[0])
+      .filter((line) => line.endsWith('.json'))
       .sort();
     check('batch-lane-create', create.code === 0 && handoffFiles.length > 0, 'exit=' + create.code + ' files=' + JSON.stringify(handoffFiles) + (create.code !== 0 ? ' stderr=' + createOut.slice(0, 400) : ''));
 

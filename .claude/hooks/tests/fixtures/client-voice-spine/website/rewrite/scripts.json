@@ -14,7 +14,7 @@
       "content-writing",
       "write-batch"
     ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json 6\n"
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json\n"
   },
   {
     "label": "batch-lane sync",
@@ -40,7 +40,7 @@
       "development-data-extraction",
       "dev-extract-batch"
     ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-extract-r1-b1.json 6\n"
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-extract-r1-b1.json\n"
   },
   {
     "label": "batch-lane sync extract",
@@ -88,7 +88,7 @@
       "--units",
       "sports-injury,summit"
     ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r2-b1.json 2\n"
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-writing-r2-b1.json\n"
   },
   {
     "label": "batch-lane sync rewrite",
@@ -135,7 +135,7 @@
       "--units",
       "services-sports-injury,locations-summit"
     ],
-    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-extract-r2-b1.json 2\n"
+    "stdout": "<consumer>/.spec/workspaces/website/orchestrator/handoffs/website-extract-r2-b1.json\n"
   },
   {
     "label": "batch-lane sync extract rewrite",

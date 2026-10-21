@@ -1531,8 +1531,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
     ], consumer.root, 'batch-lane repair');
     const repairFiles = repairOut.stdout.split('\n')
       .map((line) => line.trim())
-      .filter((line) => /\.json \d+$/.test(line))
-      .map((line) => line.slice(0, line.lastIndexOf(' ')));
+      .filter((line) => line.endsWith('.json'));
     if (repairFiles.length !== 1) {
       throw new Error('batch-lane repair emitted ' + repairFiles.length + ' handoffs, expected 1: ' + repairOut.stdout);
     }

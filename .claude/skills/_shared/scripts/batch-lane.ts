@@ -11,8 +11,8 @@
 // --batch-type scopes create/fit to assignment rows carrying that batch_type
 // (mixed-type files dispatch one subset per worker); partition validation
 // still covers the whole file. rewrite emits the published batches filtered to
-// the selected units regardless of outcome status. create/rewrite/repair print one line per handoff:
-// <path> <unit-count>. fit checks each emitted batch against the real slot
+// the selected units regardless of outcome status. create/rewrite/repair print one
+// absolute handoff path per line. fit checks each emitted batch against the real slot
 // render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts
 // over the whole manifest; --units re-evaluates only the listed rows.
 // Exit 0 success, 1 failure, 2 usage.
@@ -161,7 +161,7 @@ const emitHandoffs = (opts: EmitOpts): void => {
   const stage = mkdtempSync(join(tmpdir(), 'batch-lane-'));
   try {
     const seenBasename = new Map<string, string>();
-    const order: { file: string; count: number }[] = [];
+    const order: { file: string }[] = [];
     for (const b of opts.batches) {
       validateBatchReads(opts.skill, b.items);
       const { id, log, handoff } = batchHandoffJson({ ...opts, batchId: b.batch_id, items: b.items });
@@ -171,7 +171,7 @@ const emitHandoffs = (opts: EmitOpts): void => {
       seenBasename.set(basename, id);
       if (!laneCheck(log)) fail('invalid log_path: ' + log);
       writeFileSync(join(stage, id + '.json'), JSON.stringify(handoff, null, 2) + '\n');
-      order.push({ file: id + '.json', count: b.items.length });
+      order.push({ file: id + '.json' });
     }
     // Size backstop: a shared-overhead probe (empty items) then each candidate,
     // checked on the same handoff object just staged. First failure refuses the
@@ -189,9 +189,9 @@ const emitHandoffs = (opts: EmitOpts): void => {
       }
     }
     opts.afterStage?.();
-    for (const { file, count } of order) {
+    for (const { file } of order) {
       copyFileSync(join(stage, file), join(opts.handoffDirAbs, file));
-      process.stdout.write(join(opts.handoffDirAbs, file) + ' ' + count + '\n');
+      process.stdout.write(join(opts.handoffDirAbs, file) + '\n');
     }
   } finally {
     rmSync(stage, { recursive: true, force: true });
