@@ -342,6 +342,26 @@ export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
   const yamlMod = await import('js-yaml');
   for (const s of SITES) {
     copyRecorded(ctx, s, '04-content');
+    const contentDir = join(siteRoot(ctx, s), '04-content');
+    // The recorded weave never carried the writer's bodies/ staging; rebuild
+    // each bound session body so the binding check sees a bound network. A
+    // client link the weave emitted re-enters the body file as the sentinel,
+    // matching the transform a real writer body took.
+    const manifest = readJson<{ pages?: Array<{ slug: string; links?: Array<{ kind: string; anchor_text?: string; target_url: string; position?: string }> }> }>(join(contentDir, 'weave-manifest.json'));
+    for (const entry of manifest.pages ?? []) {
+      const pagePath = join(contentDir, 'pages', entry.slug + '.md');
+      if (!existsSync(pagePath)) continue;
+      const raw = readFileSync(pagePath, 'utf8');
+      const bodyStart = raw.indexOf('\n---\n');
+      if (bodyStart < 0) continue;
+      let sessionBody = raw.slice(bodyStart + 5);
+      const clientLink = (entry.links ?? []).find((link) => link.kind === 'client');
+      if (clientLink !== undefined) {
+        sessionBody = sessionBody.replace(`[${clientLink.anchor_text}](${clientLink.target_url})`, '[[BODY_LINK_HOST]]');
+      }
+      mkdirSync(join(contentDir, 'bodies'), { recursive: true });
+      writeFileSync(join(contentDir, 'bodies', entry.slug + '.body.md'), sessionBody);
+    }
     for (const rel of walk(join(siteRoot(ctx, s), '04-content', 'pages'))) {
       const raw = readFileSync(join(siteRoot(ctx, s), '04-content', 'pages', rel), 'utf8');
       const fm = raw.split('\n---\n')[0].replace(/^---\n/, '');
