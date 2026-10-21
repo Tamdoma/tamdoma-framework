@@ -23,7 +23,8 @@ import {
 } from "./fixture-harness";
 import { genRegistryPair, startRegistry } from "./root-registry";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const NL = String.fromCharCode(10);
@@ -128,11 +129,23 @@ const installedVersion = (consumerDir: string, dep: string): string => {
   process.stdout.write("overwrite-lock-ok\n");
 }
 
-// Install failure leaves the printed recoverable state.
+// Install failure leaves the printed recoverable state. The staged
+// build finishes the incoming lock cleanly (it is consistent with the
+// release manifest), so the failure happens inside runInstall: the
+// registry stops after the pair is built and the install sees an empty
+// cache, so the frozen install cannot fetch the tarball.
 {
-  const pair = setupPair({ frameworkUpdate: { "bun.lock": "not a lockfile\n" } });
+  const reg = await startRegistry({ "recovery-dep": ["1.0.0"] });
+  const right = genRegistryPair("recovery-dep", "1.0.0", reg.url);
+  const pair = setupPair({
+    frameworkUpdate: { "package.json": right.pkg, "bun.lock": right.lock },
+    consumerExtraFiles: { ".npmrc": "registry=" + reg.url + NL },
+  });
+  reg.stop();
+  const coldCache: string = mkdtempSync(path.join(tmpdir(), "install-cold-"));
   const before = snapshotInventory(pair.consumerDir);
-  const result = runRunner(pair.consumerDir, []);
+  const result = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha, { env: { BUN_INSTALL_CACHE_DIR: coldCache } });
+  rmSync(coldCache, { recursive: true, force: true });
   if (result.exitCode !== 1) {
     throw new Error("expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
@@ -159,3 +172,4 @@ const installedVersion = (consumerDir: string, dep: string): string => {
   cleanupPair(pair);
   process.stdout.write("install-failure-ok\n");
 }
+

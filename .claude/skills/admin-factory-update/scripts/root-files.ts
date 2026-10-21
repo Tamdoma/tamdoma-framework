@@ -577,8 +577,10 @@ const depFieldsOf = (pkg: Record<string, unknown> | null): Record<string, unknow
   return out;
 };
 
-// Lock choice (D6, N8). Rule 3 emits a placeholder write; the runner fills
-// content from buildStagedLock before any checkout.
+// Lock choice (D6, N8). Every lock result is marked for staged finishing
+// (note lock-staged:<rule>); the runner fills content from buildStagedLock
+// before any checkout. Only a HEAD-absent lock under a lockless release is
+// left unstaged (plain lock-kept).
 const planLock = (
   headText: string | undefined,
   installedText: string | undefined,
@@ -605,6 +607,7 @@ const planLock = (
       return a;
     }
     if (headText !== undefined) {
+      // Release ships no lock: the consumer's lock is unmanaged, no staging.
       a.results.push({ kind: "unchanged", path: p, note: "lock-kept" });
     }
     return a;
@@ -616,18 +619,18 @@ const planLock = (
   // markerless run compares the incoming lock against HEAD's.
   const locksMatch: boolean = markerless ? incomingText === headText : (installedText !== undefined && incomingText === installedText);
   if (deepEqual(mergedDeps, headDeps) && locksMatch) {
-    a.results.push({ kind: "unchanged", path: p, note: "lock-kept" });
+    a.results.push({ kind: "unchanged", path: p, note: "lock-staged:kept" });
     return a;
   }
   if (deepEqual(mergedDeps, incDeps)) {
     if (incomingText === headText) {
-      a.results.push({ kind: "unchanged", path: p, note: "lock-incoming" });
+      a.results.push({ kind: "unchanged", path: p, note: "lock-staged:incoming" });
     } else {
-      a.results.push({ kind: "write", path: p, content: incomingText, note: "lock-incoming" });
+      a.results.push({ kind: "write", path: p, content: incomingText, note: "lock-staged:incoming" });
     }
     return a;
   }
-  a.results.push({ kind: "write", path: p, content: "", note: "lock-rebuilt" });
+  a.results.push({ kind: "write", path: p, content: "", note: "lock-staged:rebuilt" });
   return a;
 };
 
@@ -717,13 +720,13 @@ export const planSharedRoot = (input: SharedInput): SharedPlan => {
   return { results: results, stops: stops };
 };
 
-// Staging build (D6): merged manifest + incoming lock + consumer registry
-// config in a temp dir; two bun runs validate before any checkout.
-export const buildStagedLock = (input: { mergedPkg: string; incomingLock: string; npmrc: string | null; bunfig: string | null }): { ok: true; lock: string } | { ok: false; stderr: string } => {
+// Staging build (D6): merged manifest + the rule's seed lock + consumer
+// registry config in a temp dir; two bun runs validate before any checkout.
+export const buildStagedLock = (input: { mergedPkg: string; seedLock: string; npmrc: string | null; bunfig: string | null }): { ok: true; lock: string } | { ok: false; stderr: string } => {
   const dir: string = mkdtempSync(path.join(tmpdir(), "factory-lock-"));
   try {
     writeFileSync(path.join(dir, "package.json"), input.mergedPkg, "utf8");
-    writeFileSync(path.join(dir, "bun.lock"), input.incomingLock, "utf8");
+    writeFileSync(path.join(dir, "bun.lock"), input.seedLock, "utf8");
     if (input.npmrc !== null) {
       writeFileSync(path.join(dir, ".npmrc"), input.npmrc, "utf8");
     }
