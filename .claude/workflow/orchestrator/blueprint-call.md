@@ -6,6 +6,8 @@ Read this when the current blueprint phase carries `invokes_blueprint:`.
 
 Blueprint calls are one-level excursions from a caller blueprint into a package-qualified callee blueprint. The caller pauses on a manual-shaped call phase, the orchestrator activates the callee workspace, drives the callee to completion, then restores the caller and advances to the next caller phase. This is an orchestrator discipline, not a hook-enforced runtime mode.
 
+A callee whose package equals the caller's package is not a call. Caller and callee share one workspace package and one orchestrator state set, so activating the callee resets the caller's tuple and deletes its dispatch records and checkpoint gate. That target runs as its own walk after the caller completes. The blueprint call-reference check refuses a `invokes_blueprint` target in the caller's own package, for blueprint phases and for extension-inserted call phases.
+
 ## Non-Goals
 
 - No call stack or nested calls.

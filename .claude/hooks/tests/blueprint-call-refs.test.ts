@@ -27,7 +27,7 @@ for (const subtree of [['workspaces'], ['extensions'], ['schemas']]) {
 }
 
 const { listAvailableBlueprints, resolveBlueprint } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
-const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { parseAllSelectablePhases, parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -41,7 +41,7 @@ interface BlueprintCallRefError {
   blueprint: string;
   phase: string;
   invokes_blueprint: string;
-  reason: 'bad_pattern' | 'not_found' | 'parse_failed' | 'nested_call' | 'parallel_mix' | 'non_manual';
+  reason: 'bad_pattern' | 'not_found' | 'parse_failed' | 'nested_call' | 'parallel_mix' | 'non_manual' | 'same_package';
 }
 
 function collectBlueprintCallRefErrors(): BlueprintCallRefError[] {
@@ -49,8 +49,8 @@ function collectBlueprintCallRefErrors(): BlueprintCallRefError[] {
   const blueprints = listAvailableBlueprints();
 
   for (const blueprint of blueprints) {
-    const phases = parseBlueprintPhases(blueprint.qualified_name);
-    if (!phases) {
+    const resolution = parseAllSelectablePhases(blueprint.qualified_name);
+    if (resolution.status !== 'resolved') {
       errors.push({
         blueprint: blueprint.qualified_name,
         phase: '<parse>',
@@ -59,6 +59,7 @@ function collectBlueprintCallRefErrors(): BlueprintCallRefError[] {
       });
       continue;
     }
+    const phases = resolution.phases;
 
     for (const phase of phases) {
       if (!phase.invokes_blueprint) continue;
@@ -81,6 +82,10 @@ function collectBlueprintCallRefErrors(): BlueprintCallRefError[] {
         continue;
       }
 
+      if (target.workspace_package === blueprint.workspace_package) {
+        errors.push({ blueprint: blueprint.qualified_name, phase: phase.name, invokes_blueprint: phase.invokes_blueprint, reason: 'same_package' });
+      }
+
       const targetPhases = parseBlueprintPhases(target.qualified_name);
       if (!targetPhases) {
         errors.push({ blueprint: target.qualified_name, phase: '<parse>', invokes_blueprint: '<n/a>', reason: 'parse_failed' });
@@ -99,10 +104,12 @@ function collectBlueprintCallRefErrors(): BlueprintCallRefError[] {
 console.log('\nBlueprint Call-Reference Resolution Tests');
 console.log('='.repeat(50));
 
-const SYNTHETIC_WORKSPACE = '__workspace-blueprint-call-refs__';
+const SYNTHETIC_WORKSPACE = 'workspace-blueprint-call-refs';
+const SYNTHETIC_EXTENSION_ID = 'fixture-same-package-call';
 const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const WORKSPACE_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
 const WORKSPACE_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const SYNTHETIC_EXTENSION_DIR = path.join(tempRoot, '.claude', 'extensions', SYNTHETIC_EXTENSION_ID);
 const FIXTURE_QUALIFIED = `${SYNTHETIC_WORKSPACE}/fixture`;
 
 function resetWorkspaceCache(): void {
@@ -140,7 +147,21 @@ default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
 function teardownSyntheticWorkspace(): void {
   fs.rmSync(WORKSPACE_PACKAGE_DIR, { recursive: true, force: true });
   fs.rmSync(WORKSPACE_SPEC_DIR, { recursive: true, force: true });
+  fs.rmSync(SYNTHETIC_EXTENSION_DIR, { recursive: true, force: true });
   resetWorkspaceCache();
+}
+
+function writeSyntheticExtension(phaseBlock: string): void {
+  writeFile(path.join(SYNTHETIC_EXTENSION_DIR, 'extension.yaml'), `id: ${SYNTHETIC_EXTENSION_ID}
+version: "1.0.0"
+description: Synthetic extension exercising call-reference checks on inserted phases.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+${phaseBlock}
+contributions: []
+`);
+  writeFile(path.join(SYNTHETIC_EXTENSION_DIR, 'extension.md'), `# ${SYNTHETIC_EXTENSION_ID}\n\nSynthetic extension fixture.\n`);
 }
 
 function cleanupFixture(): void {
@@ -370,6 +391,56 @@ test('non-manual call phase is flagged', () => {
     const errors = collectBlueprintCallRefErrors();
     const hit = errors.find(e => e.blueprint === FIXTURE_QUALIFIED && e.reason === 'non_manual');
     expect(hit !== undefined, `expected non_manual error; got: ${JSON.stringify(errors)}`).toBe(true);
+  } finally {
+    teardownSyntheticWorkspace();
+  }
+});
+
+test('same-package blueprint call is flagged', () => {
+  setupSyntheticWorkspace({
+    fixture: fixtureBlueprint(`  - name: local-call
+    skill: manual
+    checkpoint: false
+    actor: system
+    invokes_blueprint: ${SYNTHETIC_WORKSPACE}/callee`),
+    callee: calleeBlueprint(`  - name: work
+    skill: test-verify
+    checkpoint: false`),
+  });
+
+  try {
+    const errors = collectBlueprintCallRefErrors();
+    const hit = errors.find(e => e.blueprint === FIXTURE_QUALIFIED && e.phase === 'local-call' && e.reason === 'same_package');
+    expect(hit !== undefined, `expected same_package error; got: ${JSON.stringify(errors)}`).toBe(true);
+  } finally {
+    teardownSyntheticWorkspace();
+  }
+});
+
+test('same-package call inserted by an offered extension is flagged against the offering blueprint', () => {
+  setupSyntheticWorkspace({
+    fixture: fixtureBlueprint(`  - name: setup
+    skill: manual
+    checkpoint: false
+    actor: system
+extension_points:
+  - after_phase: setup
+    extension_ids:
+      - ${SYNTHETIC_EXTENSION_ID}`),
+    callee: calleeBlueprint(`  - name: work
+    skill: test-verify
+    checkpoint: false`),
+  });
+  writeSyntheticExtension(`  - name: ext-local-call
+    skill: manual
+    checkpoint: false
+    actor: system
+    invokes_blueprint: ${SYNTHETIC_WORKSPACE}/callee`);
+
+  try {
+    const errors = collectBlueprintCallRefErrors();
+    const hit = errors.find(e => e.blueprint === FIXTURE_QUALIFIED && e.phase === 'ext-local-call' && e.reason === 'same_package');
+    expect(hit !== undefined, `expected same_package error for inserted extension phase; got: ${JSON.stringify(errors)}`).toBe(true);
   } finally {
     teardownSyntheticWorkspace();
   }
