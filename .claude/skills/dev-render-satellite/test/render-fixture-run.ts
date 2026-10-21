@@ -11,6 +11,7 @@
  *        [--prepare-seed] [--seed <dir>]
  *        [--deploy siteId] [--deploy-mutate] [--two-version-upgrade siteId]
  *        [--photo skip|supplied|shared|badtarget] [--photo-spec <json>]
+ *        [--stale-body siteId:slug] (with --rerender: edits the page body between renders)
  *
  * --photo runs the photo lane end to end: restrict affected sites to the
  * spec's three (site-4 stays a read-only peer), drop canned photo bytes, run
@@ -37,6 +38,7 @@
 
 import { createHash } from "node:crypto";
 import {
+	appendFileSync,
 	existsSync,
 	mkdirSync,
 	readdirSync,
@@ -101,6 +103,7 @@ interface Args {
 	staleRecover: string | null;
 	moduleDrop: string | null;
 	spreadUpgrade: string | null;
+	staleBody: string | null;
 }
 
 function args(): Args {
@@ -115,6 +118,7 @@ function args(): Args {
 		rerender: false,
 		sites: null,
 		devSource: false,
+		staleBody: null,
 		pinVersion: null,
 		cycle: false,
 		deploy: null,
@@ -152,6 +156,7 @@ function args(): Args {
 		else if (arg === "--photo-spec") out.photoSpec = argv[++index] as string;
 		else if (arg === "--sites")
 			out.sites = (argv[++index] as string).split(",");
+		else if (arg === "--stale-body") out.staleBody = argv[++index] as string;
 		else if (arg === "--favicon-reassign")
 			out.faviconReassign.push(argv[++index] as string);
 		else if (arg === "--favicon-reassign-not-target")
@@ -2089,6 +2094,24 @@ async function main(): Promise<void> {
 			writeJson(personaPath, persona);
 		}
 		if (opts.mutatePersona !== null) configMutated = true;
+		if (opts.staleBody !== null) {
+			// Post-review body edit: the bound hash in the evidence/manifest stays
+			// while bodies/<slug>.body.md drifts, exactly the case the
+			// body-binding check must refuse.
+			const [staleSite, staleSlug] = opts.staleBody.split(":") as [
+				string,
+				string,
+			];
+			appendFileSync(
+				join(
+					siteRootOf(ctx, staleSite),
+					"04-content",
+					"bodies",
+					staleSlug + ".body.md",
+				),
+				"\nEdited after review.\n",
+			);
+		}
 		if (opts.faviconMismatch !== null) {
 			const recordPath = join(
 				siteRootOf(ctx, opts.faviconMismatch),

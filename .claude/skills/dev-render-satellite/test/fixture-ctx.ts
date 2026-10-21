@@ -471,8 +471,83 @@ export async function buildFixtureSites(
 	// Fresh sitemaps re-seed with the frozen hosting labels, so reconcile the
 	// copied weave bodies against every built sitemap, not just affected sites.
 	reconcileSiteContent(ctx, builtSites);
+	synthesizeBodyBindings(ctx, builtSites);
 	canChrome(ctx, builtSites);
 	canChromePlan(ctx, builtSites);
+}
+
+const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
+
+interface WeaveManifestPage {
+	slug: string;
+	kind: string;
+	generation?: { body_sha256?: string };
+	links: { kind: string; anchor_text?: string; anchor_type?: string; target_url: string; position?: string }[];
+	anchor_judgments_body_sha256?: string;
+}
+
+/**
+ * Rebuild the review binding the real weave left: one bodies/<slug>.body.md
+ * session body and one evidence generation hash per manifest page, with the
+ * manifest's body_sha256 fields restamped over the reconciled page bytes.
+ * The recorded manifest hash predates reconcile (fresh sitemap + link plan),
+ * so stamping here is what makes the fixture a bound network; a client link
+ * recorded in the manifest re-enters the body file as the sentinel, covering
+ * the same transform path a real writer body took.
+ */
+function synthesizeBodyBindings(ctx: RunRoot, siteIds: string[]): void {
+	for (const siteId of siteIds) {
+		const contentDir = join(siteRootOf(ctx, siteId), "04-content");
+		const manifestPath = join(contentDir, "weave-manifest.json");
+		if (!existsSync(manifestPath)) continue;
+		const manifest = readJson<{ pages?: WeaveManifestPage[] }>(manifestPath);
+		const pages = Array.isArray(manifest.pages) ? manifest.pages : [];
+		for (const entry of pages) {
+			const pagePath = join(contentDir, "pages", entry.slug + ".md");
+			if (!existsSync(pagePath)) continue;
+			const docBody = pageDocBody(pagePath);
+			const clientLink = entry.links.find((link) => link.kind === "client");
+			let sessionBody = docBody;
+			if (clientLink !== undefined) {
+				const emitted = `[${clientLink.anchor_text}](${clientLink.target_url})`;
+				sessionBody = sessionBody.replace(emitted, BODY_LINK_SENTINEL);
+			}
+			mkdirSync(join(contentDir, "bodies"), { recursive: true });
+			writeFileSync(
+				join(contentDir, "bodies", `${entry.slug}.body.md`),
+				sessionBody,
+			);
+			const hash = sha256("\n" + docBody.trimStart());
+			entry.generation = {
+				...(entry.generation ?? {}),
+				body_sha256: hash,
+			};
+			entry.anchor_judgments_body_sha256 = hash;
+			writeJson(join(contentDir, "evidence", `${entry.slug}.json`), {
+				_schema_version: "1.0.0",
+				slug: entry.slug,
+				generation: {
+					source: "session",
+					session_id: "fixture-weave",
+					tool_use_id: entry.slug,
+					body_sha256: hash,
+				},
+			});
+		}
+		if (pages.length > 0) writeJson(manifestPath, manifest);
+	}
+}
+
+// Body text of an assembled page file: frontmatter block through to EOF.
+// Mirrors parseMarkdownDocument's slice; kept local so fixture synthesis needs
+// no skill import.
+function pageDocBody(pagePath: string): string {
+	const raw = readFileSync(pagePath, "utf8").replace(/\r\n/g, "\n");
+	const lines = raw.split("\n");
+	if (lines[0] !== "---") return raw;
+	const closeIndex = lines.findIndex((line, index) => index > 0 && line === "---");
+	if (closeIndex < 0) return raw;
+	return lines.slice(closeIndex + 1).join("\n");
 }
 
 /**

@@ -48,7 +48,7 @@ The command receives `network_id` as `$ARGUMENTS`, or `--from-recorded-intent` p
 5. The script calls `resolveCheckpointGate({ action: "approve" })`.
 6. The script records `current_state: approved`.
 
-Under the renderer ledger contract, approval is review-bound: the script also verifies audited, recorded and current dist tree hashes are equal for every site, each site has a fresh passing `review_results` entry, `repairs` is empty, and `p2_coverage` covers every pair sharing a sitemap page kind per region.
+Under the renderer ledger contract, approval is review-bound: the script also verifies audited, recorded and current dist tree hashes are equal for every site, each site has a fresh passing `review_results` entry, `repairs` is empty, and `p2_coverage` covers every pair sharing a sitemap page kind per region. A body edited after its review binding refuses `SATELLITE_BODY_BINDING_STALE`; re-enter `content-review` to rebind.
 
 The renderer branch also owns the purchase approval (single producer). When any affected site carrying a planned non-deferred domain lacks a ready domain — a `new` site that will POST or an `existing` site that will adopt — the script records `purchase_approval` (gate handoff id, planned names, assigned accounts, and caps when given) on the ledger through `updateNetworkLedger`. The caps flags are required only when a pending site is `new`-mode and must be given together as finite positive numbers; missing or malformed caps halt `PURCHASE_CAPS_MISSING` before the gate resolves. On approval the script prints each site's planned name, assigned account and the caps before recording. When every affected domain is already ready, caps are not needed, no `purchase_approval` is written, and purchase completes with no POST.
 

@@ -65,9 +65,13 @@ interface ChildResult {
 	second?: {
 		ok: boolean;
 		code?: string;
+		message?: string;
+		siteId?: string | null;
 		sites?: Array<{ siteId: string; distHash: string }>;
 	};
 	secondHashes?: Record<string, string>;
+	treeBeforeHalt?: Record<string, string>;
+	treeAfterHalt?: Record<string, string>;
 	cycle?: {
 		ok: boolean;
 		code?: string;
@@ -264,6 +268,21 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.first.ok).toBe(true);
 		expect(result.second?.ok).toBe(true);
 		expect(result.firstHashes).toEqual(result.secondHashes);
+	}, 300_000);
+
+	test("a body edited after its review binding halts the build naming the page and content-review, tree byte-identical", () => {
+		const { result } = runChild("stale-body", [
+			"--rerender",
+			"--stale-body",
+			"site-1:home",
+		]);
+		expect(result.first.ok).toBe(true);
+		expect(result.second?.ok).toBe(false);
+		expect(result.second?.code).toBe("SATELLITE_BODY_BINDING_STALE");
+		expect(result.second?.message).toContain("site=site-1");
+		expect(result.second?.message).toContain("page=home");
+		expect(result.second?.message).toContain("content-review");
+		expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
 	}, 300_000);
 
 	test("fixture variant assignment is honored verbatim", () => {

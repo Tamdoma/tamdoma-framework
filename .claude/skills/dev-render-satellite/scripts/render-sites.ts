@@ -21,6 +21,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import {
+	assertBodyBindings,
+	BodyBindingHalt,
+} from "../../../workspaces/seo/satellite-network/lib/body-binding";
+import {
 	networkArtifactRoot,
 	networkConfigPath,
 	networkLedgerPath,
@@ -414,6 +418,16 @@ export async function renderSites(
 			null,
 			`no affected sites for network ${networkId}`,
 		);
+	}
+	// Stale bodies halt here, before version resolution and any ledger or
+	// assignment write (body-binding-floor D4).
+	try {
+		await assertBodyBindings(networkId, targets);
+	} catch (error) {
+		if (error instanceof BodyBindingHalt) {
+			throw new RenderNetworkHalt(error.code, null, error.message);
+		}
+		throw error;
 	}
 	const upgrade = options.renderer_upgrade;
 	const versionBySiteId = new Map(

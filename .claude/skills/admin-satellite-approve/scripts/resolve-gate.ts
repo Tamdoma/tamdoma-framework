@@ -6,6 +6,7 @@ import { getStateMdPath } from '../../../hooks/infrastructure/hook-state-core';
 import type { CheckpointGateState } from '../../../hooks/infrastructure/hook-state-core';
 import { specPath } from '../../../hooks/infrastructure/paths';
 import { parseEffectivePhases, parseWorkspaceStateSnapshot } from '../../../hooks/infrastructure/phase-actor';
+import { assertBodyBindings } from '../../../workspaces/seo/satellite-network/lib/body-binding';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -88,6 +89,7 @@ export const assertReviewedBuilds = async (networkId: string, ledger: NetworkLed
   const sharedKinds = new Map<string, Set<string>>();
   const filter = onlySiteIds === undefined ? null : new Set<string>(onlySiteIds);
   const checkedSites = filter === null ? config.sites : config.sites.filter((site) => filter.has(site.site_id));
+  await assertBodyBindings(networkId, checkedSites.map((site) => site.site_id));
   for (const site of checkedSites) {
     const siteId = site.site_id;
     const siteRoot = path.join(networkRoot, siteId);
