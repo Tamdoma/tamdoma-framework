@@ -324,7 +324,7 @@ export async function commitFavicon(input: {
 }): Promise<FaviconCommitResult | null> {
 	const recordPath = faviconRecordPath(input.siteRoot);
 	if (input.favicon === undefined) {
-		if (!existsSync(recordPath)) return null; // old-pin site: no favicon
+		if (!existsSync(recordPath)) return null; // no record: no favicon
 		const png = input.verified?.png;
 		if (png === undefined)
 			throw new RenderNetworkHalt(

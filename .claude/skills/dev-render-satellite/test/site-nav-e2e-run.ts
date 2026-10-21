@@ -445,17 +445,57 @@ const writeRecord = (siteId: string, version: string): void => {
 OLDER_SITES.forEach((siteId) => {
   writeRecord(siteId, OLDER_RENDERER);
 });
-// Old-renderer sites ship no favicon record (the render skips commitFavicon
-// for pinned versions), so the favicon audit must not hold them: archive
-// their ledger rows like archiveUnrenderedHeldSites does for unrendered
-// config sites. They still render and review; only the comparison held
-// set narrows.
+// Old-renderer sites need the favicon audit to ignore them at the
+// comparison level only: archive their ledger rows like
+// archiveUnrenderedHeldSites does for unrendered config sites. They still
+// render and review; only the comparison held set narrows.
 {
   const ledger = readJson<{ sites: Array<{ site_id: string; current_state: string }> }>(ledgerPath);
   for (const row of ledger.sites) {
     if (OLDER_SITES.includes(row.site_id)) row.current_state = "archived";
   }
   writeFileSync(ledgerPath, JSON.stringify(ledger, null, 2) + "\n");
+}
+
+// pinned-favicon-record: the 1.8.4 bundle emits a /favicon.png link, and the
+// render rebuilds a pinned site's favicon only from a record. Seed one per
+// old-renderer site so the rebuilt PNG satisfies the per-site icon-link
+// audit; marks draw from SHAPES/ACCENTS in fixture order off the site's own
+// brand letter.
+{
+  const catalog = await import(join(REPO, ".claude", "shared", "favicon-marks", "catalog.ts"));
+  const draw = await import(join(REPO, ".claude", "shared", "favicon-marks", "draw.ts"));
+  const ACCENTS = ["ring", "dot", "bar", "tick"] as const;
+  for (const [index, siteId] of OLDER_SITES.entries()) {
+    const shape = catalog.SHAPES[index % catalog.SHAPES.length]!;
+    const accent = ACCENTS[index % ACCENTS.length]!;
+    const letter = SENTINEL[siteId]!.slice(0, 1);
+    const recipe = {
+      catalog_version: "1.0.0",
+      library_version: "1.0.0",
+      size: 96,
+      colors: { bg: "#f4f6f8", ink: "#36414c", accent: "#376103" },
+      font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+      font_sha256: draw.faviconFontSha256(),
+      sharp_version: draw.faviconToolVersions().sharp,
+      libvips_version: draw.faviconToolVersions().libvips,
+    };
+    const svg = draw.drawFaviconSvg({ shape, accent, letter, recipe });
+    const png = await draw.drawFaviconPng({ shape, accent, letter, recipe });
+    writeJson(join(siteRoot(siteId), "07-build", "favicon-assignment.json"), {
+      schema_version: "1.0.0",
+      site_id: siteId,
+      shape,
+      accent,
+      letter,
+      mark_id: catalog.markId(shape, accent, letter),
+      recipe,
+      svg_sha256: sha256(svg),
+      png_href: "/favicon.png",
+      png_sha256: sha256(png),
+      png_size: 96,
+    });
+  }
 }
 ALL_SITES.forEach((siteId) => {
   const onOlder = OLDER_SITES.includes(siteId);

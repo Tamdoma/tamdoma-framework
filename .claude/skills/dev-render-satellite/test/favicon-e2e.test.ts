@@ -7,7 +7,9 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+	cpSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -25,6 +27,7 @@ import {
 	type FaviconDrawInput,
 } from "../../../shared/favicon-marks/draw";
 import { parseTokensYaml } from "../scripts/tokens-css";
+import { treeHash } from "../../_shared/libraries/tree-hash";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -93,10 +96,11 @@ interface ChildResult {
 function runChild(
 	name: string,
 	extra: string[] = [],
+	seed: string = SEED,
 ): { root: string; result: ChildResult } {
 	const root = join(RUNS, name + "-" + Date.now());
 	mkdirSync(root, { recursive: true });
-	spawnSync("bun", [RUNNER, root, "--seed", SEED, ...extra], {
+	spawnSync("bun", [RUNNER, root, "--seed", seed, ...extra], {
 		encoding: "utf8",
 		timeout: 600_000,
 	});
@@ -204,7 +208,12 @@ describe("favicon e2e", () => {
 	test(
 		"photo-gate preview pages carry no icon link (criterion 1)",
 		() => {
-			const { root, result } = runChild("fav-photo", ["--photo", "skip"]);
+			const { root, result } = runChild("fav-photo", [
+			"--pin-version",
+			"1.6.3:site-4",
+			"--photo",
+			"skip",
+		]);
 			expect((result.first as { ok: boolean }).ok).toBe(true);
 			for (const siteId of ["site-1", "site-2", "site-3"]) {
 				const previewDir = join(siteDir(root, siteId), "06-images", "preview");
@@ -481,6 +490,15 @@ describe("favicon e2e", () => {
 				"utf8",
 			);
 			expect(html).toContain('rel="icon" type="image/svg+xml"');
+			// The recordless site's per-site audit completed, so the icon-link
+			// check passed its SVG-linked pages (criterion 2).
+			const siteAuditLog = JSON.parse(
+				readFileSync(
+					join(siteDir(root, "site-1"), "08-audit", "audit.log.json"),
+					"utf8",
+				),
+			) as { status?: string };
+			expect(siteAuditLog.status).toBe("completed");
 			const record = JSON.parse(
 				readFileSync(
 					join(siteDir(root, "site-1"), "07-build", "build-record.json"),
@@ -488,6 +506,108 @@ describe("favicon e2e", () => {
 				),
 			) as { renderer_version: string };
 			expect(record.renderer_version).toBe("1.6.3");
+		},
+		TIMEOUT,
+	);
+
+	test(
+		"a recorded site pinned to 1.8.4 rebuilds with its recorded favicon and passes the per-site audit (criterion 1)",
+		async () => {
+			// Capture a real favicon-assignment.json for site-1 on the current
+			// renderer.
+			const capture = runChild("fav-pin-capture", ["--sites", "site-1"]);
+			const recordPath = join(
+				siteDir(capture.root, "site-1"),
+				"07-build",
+				"favicon-assignment.json",
+			);
+			expect(existsSync(recordPath)).toBe(true);
+			const recordBytes = readFileSync(recordPath);
+			const record = JSON.parse(recordBytes.toString()) as {
+				png_sha256: string;
+			};
+
+			// A seed copy carrying the captured record: --pin-version writes the
+			// prior 1.8.4 build record, so site-1 rebuilds on the frozen bundle
+			// as an already-built recorded site.
+			const seedCopy = join(RUNS, "seed-pinned-record");
+			rmSync(seedCopy, { recursive: true, force: true });
+			cpSync(SEED, seedCopy, { recursive: true });
+			const seeded07 = join(
+				seedCopy,
+				"seo",
+				"satellite-network",
+				NETWORK_ID,
+				"site-1",
+				"07-build",
+			);
+			mkdirSync(seeded07, { recursive: true });
+			writeFileSync(join(seeded07, "favicon-assignment.json"), recordBytes);
+
+			const { root } = runChild(
+				"fav-pin-record",
+				["--sites", "site-1", "--pin-version", "1.8.4:site-1"],
+				seedCopy,
+			);
+			const sRoot = siteDir(root, "site-1");
+			const dist = join(sRoot, "07-build", "dist");
+			// The per-site audit passed for the pinned recorded site (a failed
+			// audit renames 08-audit to 08-audit.failed.event-N).
+			expect(existsSync(join(sRoot, "08-audit", "audit.log.json"))).toBe(
+				true,
+			);
+			const auditLog = JSON.parse(
+				readFileSync(join(sRoot, "08-audit", "audit.log.json"), "utf8"),
+			) as { status?: string };
+			expect(auditLog.status).toBe("completed");
+			// dist holds favicon.png whose bytes equal the record's png_sha256.
+			const png = readFileSync(join(dist, "favicon.png"));
+			expect(createHash("sha256").update(png).digest("hex")).toBe(
+				record.png_sha256,
+			);
+			// The record is byte-identical before and after the rebuild.
+			expect(
+				readFileSync(join(sRoot, "07-build", "favicon-assignment.json")),
+			).toEqual(recordBytes);
+			// build-record.json keeps renderer_version 1.8.4 and its
+			// dist_tree_hash covers the committed favicon.png.
+			const build = JSON.parse(
+				readFileSync(join(sRoot, "07-build", "build-record.json"), "utf8"),
+			) as { renderer_version: string; dist_tree_hash: string };
+			expect(build.renderer_version).toBe("1.8.4");
+			expect(build.dist_tree_hash).toBe(await treeHash(dist, []));
+		},
+		2 * TIMEOUT,
+	);
+
+	test(
+		"a recordless site pinned to 1.8.4 halts the per-site audit ICON_LINK_TARGET_MISSING and gains no record (criteria 3, 4)",
+		() => {
+			const { root, result } = runChild("fav-pin-recordless", [
+				"--sites",
+				"site-1",
+				"--pin-version",
+				"1.8.4:site-1",
+			]);
+			// The frozen 1.8.4 bundle links /favicon.png on every page; with no
+			// record nothing writes it, so the per-site audit's icon-link check
+			// halts the site naming site and page.
+			expect(result.first.ok).toBe(false);
+			const sRoot = siteDir(root, "site-1");
+			const auditLog = JSON.parse(
+				readFileSync(join(sRoot, "08-audit", "audit.log.json"), "utf8"),
+			) as { status?: string; halt_code?: string; error?: string };
+			expect(auditLog.status).toBe("failed");
+			expect(auditLog.halt_code).toBe("ICON_LINK_TARGET_MISSING");
+			expect(auditLog.error ?? "").toContain("site-1");
+			expect(auditLog.error ?? "").toContain("index.html");
+			// No mark was allocated on a pinned render.
+			expect(
+				existsSync(join(sRoot, "07-build", "favicon-assignment.json")),
+			).toBe(false);
+			expect(
+				existsSync(join(sRoot, "07-build", "dist", "favicon.png")),
+			).toBe(false);
 		},
 		TIMEOUT,
 	);

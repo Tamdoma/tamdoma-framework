@@ -6,7 +6,7 @@
 
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
 import { parse, NodeType, type HTMLElement } from 'node-html-parser';
@@ -470,6 +470,9 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
   // favicon-audit: the payload carries the verified favicon triple (or null
   // on a record-free site) so the network comparison needs no redraw.
   payload.favicon = await verifyFavicon(siteRoot, siteId);
+  // pinned-favicon-record: a recordless site gets the local icon-link scan;
+  // a recorded site keeps verifyFavicon's checks and never reaches it.
+  if (payload.favicon === null) verifyIconLinks(siteRoot, siteId);
   const readinessPath = join(siteAuditDir, 'deploy-readiness.json');
   const payloadPath = join(siteAuditDir, 'per-site-comparison-payload.json');
   const reportPath = join(siteAuditDir, 'audit-report.md');
@@ -518,7 +521,8 @@ async function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Promise<Read
   };
   writeJson(join(siteAuditDir, 'deploy-readiness.json'), readiness);
   writeText(join(siteAuditDir, 'audit-report.md'), renderReport(readiness));
-  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'failed', mode: 'per-site', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
+  const failureLog = { status: 'failed', mode: 'per-site', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message };
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), failureLog);
   const eventIndex = await appendPhaseLogEvent(handoff, {
     phase: '08-audit',
     site_id: siteId,
@@ -534,6 +538,9 @@ async function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Promise<Read
     const failedDir = join(dirname(siteAuditDir), `08-audit.failed.event-${eventIndex}`);
     rmSync(failedDir, { recursive: true, force: true });
     renameSync(siteAuditDir, failedDir);
+    // the rename archives the audit dir; the operation log stays reachable
+    // at log_path for callers that read it from the failed site root.
+    writeJson(resolveRepoPathField(handoff.outputs.log_path), failureLog);
   }
   throw halt;
 }
@@ -651,8 +658,10 @@ const FAVICON_ASSIGNMENT_SCHEMA = '.claude/shared/favicon-marks/favicon-assignme
 const faviconAssignmentPath = (siteRoot: string): string => join(siteRoot, '07-build', 'favicon-assignment.json');
 
 /**
- * favicon-audit per-site check: null when no favicon-assignment.json exists
- * (pre-1.7.0 pinned sites stay unaudited on favicons). With a record present,
+ * favicon-audit per-site check: null when no favicon-assignment.json exists.
+ * Recorded sites keep every check below; a recordless site instead gets the
+ * verifyIconLinks scan of local rel=icon hrefs (runPerSiteStrict calls it on
+ * a null result). With a record present,
  * every claim is proven against dist: the mark id recomputed from the
  * record's shape/accent/letter, the recorded PNG bytes redrawn from the
  * recorded recipe, every dist HTML page carrying exactly one rel=icon link
@@ -697,6 +706,41 @@ export async function verifyFavicon(siteRoot: string, siteId: string): Promise<P
   const linkedSha256 = createHash('sha256').update(readFileSync(linkedFile)).digest('hex');
   if (linkedSha256 !== pngSha256) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: ${linkedFile} sha256 ${linkedSha256} != redraw ${pngSha256}`);
   return { mark_id: record.mark_id, linked_href: href, linked_sha256: linkedSha256 };
+}
+
+/**
+ * pinned-favicon-record icon-link check for recordless sites: every local
+ * rel=icon href in every dist HTML page must resolve to a file under dist.
+ * Empty, scheme (external, data:) and query/fragment-only hrefs are skipped;
+ * leading '/' resolves against dist, anything else against the page's own
+ * directory. A malformed percent sequence, a resolved path outside dist, or
+ * a target that is missing or not a file halts ICON_LINK_TARGET_MISSING
+ * naming site, page and href.
+ */
+export function verifyIconLinks(siteRoot: string, siteId: string): void {
+  const dist = siteDist(siteRoot);
+  const distPrefix = dist + sep;
+  // index pages first: on a broken favicon the site's own index page is the
+  // page the halt names; every dist HTML file is still scanned.
+  const indexFirst = (a: string, b: string): number => Number(b.endsWith('index.html')) - Number(a.endsWith('index.html'));
+  for (const filePath of htmlFiles(dist).sort(indexFirst)) {
+    const iconLinks = parse(readFileSync(filePath, 'utf8')).querySelectorAll('link[rel="icon"]');
+    for (const iconLink of iconLinks) {
+      const href = iconLink.getAttribute('href');
+      if (href === undefined || href === '' || href.startsWith('//') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href)) continue;
+      const raw = href.replace(/[?#].*$/, '');
+      if (raw === '') continue;
+      let decoded: string;
+      try {
+        decoded = decodeURIComponent(raw);
+      } catch {
+        throw new AuditHalt('ICON_LINK_TARGET_MISSING', `${siteId}: ${filePath} links ${href}, unparseable href`);
+      }
+      const target = resolve(decoded.startsWith('/') ? dist + decoded : join(dirname(filePath), decoded));
+      if (!target.startsWith(distPrefix)) throw new AuditHalt('ICON_LINK_TARGET_MISSING', `${siteId}: ${filePath} links ${href} resolved to ${target}, outside dist`);
+      if (!existsSync(target) || !statSync(target).isFile()) throw new AuditHalt('ICON_LINK_TARGET_MISSING', `${siteId}: ${filePath} links ${href} resolved to ${target}, missing`);
+    }
+  }
 }
 
 // D17: normalized tag shingles per page kind and region for the advisory

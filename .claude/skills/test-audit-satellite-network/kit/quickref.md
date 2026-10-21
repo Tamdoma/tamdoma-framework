@@ -87,6 +87,7 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `FAVICON_MARK_SHARED` | two held sites recording the same mark id |
 | `FAVICON_HASH_SHARED` | two held sites linking identical favicon bytes |
 | `FAVICON_RECORD_MISMATCH` | record, redrawn PNG and linked bytes disagree in a per-site audit |
+| `ICON_LINK_TARGET_MISSING` | recordless site links a local icon href that resolves outside dist or to no file |
 | `POST_AUDIT_VALIDATION_FAILED` | emitted artifact or ledger validation failure |
 
 ## Future Improvements

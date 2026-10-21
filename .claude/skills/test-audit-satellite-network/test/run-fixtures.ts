@@ -533,6 +533,10 @@ function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): 
   writeText(join(siteRoot, '07-build', 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
   writeText(join(siteRoot, '07-build', 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
   writeText(join(siteRoot, '07-build', 'dist', 'logo.jpg'), 'fixture image');
+  // pinned-favicon-record: fixture pages link /favicon.png, so the dist must
+  // carry the file for recordless sites to pass the icon-link check;
+  // faviconize() overwrites it with the recorded PNG for recorded sites.
+  writeText(join(siteRoot, '07-build', 'dist', 'favicon.png'), 'fixture favicon png');
   return pages;
 }
 
@@ -2601,6 +2605,76 @@ async function run(): Promise<CaseResult[]> {
       await runPerSite(perSiteHandoff('site-1', site1));
       const payload = readJsonFile<{ favicon?: unknown }>(join(site1, '08-audit', 'per-site-comparison-payload.json'));
       if (!('favicon' in payload) || payload.favicon !== null) fail("'favicon' in payload && payload.favicon === null");
+      return 'pass' as const;
+  }));
+
+  // pinned-favicon-record: every recordless site is icon-link audited; a
+  // local rel=icon href resolving to no file in dist (or escaping it) halts
+  // ICON_LINK_TARGET_MISSING naming site and page.
+  results.push(await captureCase('icon-link check halts ICON_LINK_TARGET_MISSING on recordless sites (criterion 4)', async () => {
+      const dist = (siteRoot: string) => join(siteRoot, '07-build', 'dist');
+      const iconAudit = async (label: string, mutate: (siteRoot: string) => void, siteOptions: SiteOptions = {}): Promise<string> => {
+        reset();
+        const siteRoot = makeSite('site-1', siteOptions);
+        mutate(siteRoot);
+        try {
+          await runPerSite(perSiteHandoff('site-1', siteRoot));
+          fail('runPerSite did not halt for ' + label);
+        } catch (error) {
+          if (error instanceof FixtureFail) throw error;
+          if (!(error instanceof AuditHalt && error.code === 'ICON_LINK_TARGET_MISSING' && error.message.includes('site-1'))) throw error;
+        }
+        return label;
+      };
+      // A page linking a missing root-relative icon file halts, naming site
+      // and page, on a recordless site.
+      await iconAudit('missing root-relative icon', (siteRoot) => {
+        rmSync(join(dist(siteRoot), 'favicon.png'));
+      });
+      // A page with zero icon links passes while a missing relative href on a
+      // nested page halts (relative hrefs resolve against the page dir).
+      await iconAudit('missing relative icon on nested page', (siteRoot) => {
+        writeText(join(dist(siteRoot), 'index.html'), readFileSync(join(dist(siteRoot), 'index.html'), 'utf8').replace(/<link[^>]*rel="icon"[^>]*>/, ''));
+        writeText(join(dist(siteRoot), 'page-2', 'index.html'), readFileSync(join(dist(siteRoot), 'page-2', 'index.html'), 'utf8').replace('href="/favicon.png"', 'href="icons/i.png"'));
+      }, { pages: 2 });
+      // A relative href escaping dist halts.
+      await iconAudit('relative icon escaping dist', (siteRoot) => {
+        writeText(join(dist(siteRoot), 'page-2', 'index.html'), readFileSync(join(dist(siteRoot), 'page-2', 'index.html'), 'utf8').replace('href="/favicon.png"', 'href="../../outside.png"'));
+      }, { pages: 2 });
+      // A malformed percent sequence halts with the same code, never throws.
+      await iconAudit('malformed percent sequence', (siteRoot) => {
+        writeText(join(dist(siteRoot), 'index.html'), readFileSync(join(dist(siteRoot), 'index.html'), 'utf8').replace('href="/favicon.png"', 'href="/favicon%ZZ.png"'));
+      });
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('icon-link resolver: relative, query/fragment, external, data:, percent-decode (criterion 5)', async () => {
+      reset();
+      const siteRoot = makeSite('site-1', { pages: 2 });
+      const dist = join(siteRoot, '07-build', 'dist');
+      mkdirSync(join(dist, 'page-2', 'icons'), { recursive: true });
+      writeText(join(dist, 'page-2', 'icons', 'i.png'), 'nested icon');
+      // Nested page: one relative href resolving against its directory, one
+      // root-relative with a ? suffix, one external, one data: - all pass.
+      writeText(join(dist, 'page-2', 'index.html'), readFileSync(join(dist, 'page-2', 'index.html'), 'utf8').replace(/<link[^>]*rel="icon"[^>]*>/,
+        '<link rel="icon" href="icons/i.png">' +
+        '<link rel="icon" href="/logo.jpg?v=2">' +
+        '<link rel="icon" href="https://cdn.example.com/icon.png">' +
+        '<link rel="icon" href="data:image/png;base64,AAAA">'));
+      // Home page: a percent-encoded root-relative href decodes to a real file.
+      writeText(join(dist, 'index.html'), readFileSync(join(dist, 'index.html'), 'utf8').replace('href="/favicon.png"', 'href="/favicon%2Epng#mark"'));
+      const readiness = await runPerSite(perSiteHandoff('site-1', siteRoot)) as { overall_status: string };
+      if (!(readiness.overall_status === 'pass')) fail("readiness.overall_status === 'pass'");
+      // The same resolver must halt when the nested relative target is gone:
+      // this mutation is the deliberate break turning the case red on base.
+      writeText(join(dist, 'page-2', 'index.html'), readFileSync(join(dist, 'page-2', 'index.html'), 'utf8').replace('href="icons/i.png"', 'href="icons/gone.png"'));
+      try {
+        await runPerSite(perSiteHandoff('site-1', siteRoot));
+        fail('runPerSite did not halt for missing nested relative icon');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'ICON_LINK_TARGET_MISSING' && error.message.includes('page-2'))) throw error;
+      }
       return 'pass' as const;
   }));
 

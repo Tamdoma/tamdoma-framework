@@ -123,6 +123,7 @@ function runPhoto(
 	name: string,
 	mode: string,
 	spec: PhotoSpec | null,
+	extraArgs: string[] | null = null,
 ): { root: string; result: ChildResult; stderr: string } {
 	const root = mkdtempSync(join(tmpdir(), "operator-photos-" + name + "-"));
 	const specPath = spec === null ? null : join(root, "photo-spec.json");
@@ -136,6 +137,7 @@ function runPhoto(
 	delete env.CLAUDE_PROJECT_DIR;
 	delete env.TAMDOMA_TEST_SPEC_ROOT;
 	const args = [RUNNER, root, "--seed", SEED, "--photo", mode];
+	if (extraArgs !== null) args.push(...extraArgs);
 	if (specPath !== null) args.push("--photo-spec", specPath);
 	const proc = spawnSync("bun", args, {
 		encoding: "utf8",
@@ -174,7 +176,13 @@ function readTree(dir: string, base = ""): Record<string, string> {
 
 describe("operator-photos e2e", () => {
 	test("canned skip: drop folders for affected sites only; dist identical to a no-gate build", () => {
-		const { root, result, stderr } = runPhoto("skip", "skip", null);
+		// pinned-favicon-record: the archived held-out site is recordless, so a
+		// current-renderer baseline render now fails the icon-link audit; pin it
+		// to 1.6.3 whose SVG logo link resolves in dist.
+		const { root, result, stderr } = runPhoto("skip", "skip", null, [
+			"--pin-version",
+			"1.6.3:site-4",
+		]);
 		expect(stderr + JSON.stringify(result)).toContain("");
 		expect(result.first.ok).toBe(true);
 		expect(result.first.sites?.length).toBe(4);
