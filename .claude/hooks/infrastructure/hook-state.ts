@@ -85,7 +85,6 @@ export {
   resolveDispatchByToolUse,
   resolveDispatchByTaskId,
   DENIED_DISPATCH_KINDS,
-  deniedToolUseKind,
   deriveAgentTranscriptPath,
   reconcileDeniedDispatchesInState,
   reconcileDeniedDispatches,

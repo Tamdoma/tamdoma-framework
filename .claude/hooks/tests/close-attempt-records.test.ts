@@ -1,4 +1,4 @@
-import { test, expect, beforeEach, afterAll } from 'bun:test';
+import { test, expect, beforeEach, afterAll, spyOn } from 'bun:test';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -297,4 +297,203 @@ test('retirement keeps the denied attempt as not-started evidence and releases i
   expect(state.active_declared_output_windows ?? {}, 'window released').not.toHaveProperty(key);
   expect(state.slot_dispatches!['sess-denied:meta-batch-slot-1'], 'matching claim released').toBeUndefined();
   expect(state.slot_dispatches!['sess-denied:meta-batch-slot-2'], 'another attempt\'s claim untouched').toBeDefined();
+});
+
+// Denied-dispatch single-pass scan (denied-scan-single-pass leaf, criteria
+// 1-4): one reconcile resolves every record's calling transcript in a single
+// streamed pass per file instead of one pass per record.
+
+const SINGLE_SESSION = 'sess-single';
+
+function dispatchRecord(handoffPath: string, key: string, fields: Record<string, unknown>): Record<string, unknown> {
+  return {
+    session_id: SINGLE_SESSION, skill: 'test-worker', handoff_path: handoffPath,
+    log_path: '/.spec/testing/logs/direct.md', window_key: key, opened_at: 1000,
+    ...fields
+  };
+}
+
+// A user entry whose tool_result carries the host's denial stamp; a null kind
+// writes an unstamped result.
+function resultEntry(toolUseId: string, kind: string | null, sessionId: string): string {
+  return JSON.stringify({
+    type: 'user',
+    sessionId,
+    version: '2.1.302',
+    ...(kind === null ? {} : { toolDenialKind: kind }),
+    message: {
+      role: 'user',
+      content: [{ type: 'tool_result', content: 'result', is_error: kind !== null, tool_use_id: toolUseId }]
+    }
+  });
+}
+
+function writeTranscriptLines(fileName: string, lines: string[]): string {
+  const filePath = path.join(TEMP_ROOT, '.temp', fileName);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, lines.join('\n') + '\n');
+  return filePath;
+}
+
+function opensFor(spy: ReturnType<typeof spyOn>, transcript: string): number {
+  return spy.mock.calls.filter((call) => call[0] === transcript).length;
+}
+
+test('a reconcile over records sharing one calling transcript opens that file once', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const transcript = writeTranscriptLines('single-pass.jsonl',
+    Array.from({ length: 12 }, (_, i) => resultEntry('tu-shared-' + i, 'permission-rule', SINGLE_SESSION)));
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {};
+    for (let i = 0; i < 12; i++) {
+      const key = '.spec/testing/handoffs/shared-' + i + '.json';
+      state.skill_dispatches[key] = dispatchRecord('/.spec/testing/handoffs/shared-' + i + '.json', key, {
+        tool_use_id: 'tu-shared-' + i, caller_transcript_path: transcript
+      });
+    }
+  });
+
+  const spy = spyOn(fs, 'openSync');
+  let report = { retired: 0, conflicts: [] as { key: string; kind: string }[] };
+  let opens = 0;
+  try {
+    const reconciled = mutateHookStateStrict((state: Record<string, any>) =>
+      reconcileDeniedDispatchesInState(state, { sessionId: SINGLE_SESSION }));
+    opens = opensFor(spy, transcript);
+    report = reconciled;
+  } finally {
+    spy.mockRestore();
+  }
+  expect(opens, 'one streamed pass per distinct calling transcript').toBe(1);
+  expect(report.retired).toBe(12);
+});
+
+test('one reconcile decides every record the way the per-record check did', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const transcript = writeTranscriptLines('mixed-batch.jsonl', [
+    resultEntry('tu-denied', 'user-rejected', SINGLE_SESSION),
+    resultEntry('tu-unstamped', null, SINGLE_SESSION),
+    resultEntry('tu-unstamped', 'permission-rule', SINGLE_SESSION),
+    resultEntry('tu-conflict', 'automode-blocked', SINGLE_SESSION),
+    // A stamped result in another session: only the candidate session filter
+    // keeps this record, so removing the filter turns the case red.
+    resultEntry('tu-other', 'permission-rule', 'sess-other')
+  ]);
+  const keys = {
+    denied: '.spec/testing/handoffs/m-denied.json',
+    unstamped: '.spec/testing/handoffs/m-unstamped.json',
+    pending: '.spec/testing/handoffs/m-pending.json',
+    other: '.spec/testing/handoffs/m-other.json',
+    conflict: '.spec/testing/handoffs/m-conflict.json'
+  };
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {
+      [keys.denied]: dispatchRecord('/.spec/testing/handoffs/m-denied.json', keys.denied, {
+        tool_use_id: 'tu-denied', caller_transcript_path: transcript
+      }),
+      [keys.unstamped]: dispatchRecord('/.spec/testing/handoffs/m-unstamped.json', keys.unstamped, {
+        tool_use_id: 'tu-unstamped', caller_transcript_path: transcript
+      }),
+      [keys.pending]: dispatchRecord('/.spec/testing/handoffs/m-pending.json', keys.pending, {
+        tool_use_id: 'tu-pending', caller_transcript_path: transcript
+      }),
+      [keys.other]: { ...dispatchRecord('/.spec/testing/handoffs/m-other.json', keys.other, {
+        tool_use_id: 'tu-other', caller_transcript_path: transcript
+      }), session_id: 'sess-other' },
+      [keys.conflict]: dispatchRecord('/.spec/testing/handoffs/m-conflict.json', keys.conflict, {
+        tool_use_id: 'tu-conflict', caller_transcript_path: transcript, claimed_at: 1100
+      })
+    };
+    state.active_declared_output_windows = {
+      [keys.denied]: { handoff_path: keys.denied, exact_paths: [], directory_roots: [], opened_at: 1000, expires_at: 2000 }
+    };
+    state.slot_dispatches = {
+      [SINGLE_SESSION + ':meta-batch-slot-1']: { session_id: SINGLE_SESSION, slot: 'meta-batch-slot-1', worker: 'test-worker', handoff_path: keys.denied, tool_use_id: 'tu-denied', claimed_at: 1100 }
+    };
+  });
+
+  const report = mutateHookStateStrict((state: Record<string, any>) =>
+    reconcileDeniedDispatchesInState(state, { sessionId: SINGLE_SESSION }));
+
+  expect(report.retired).toBe(1);
+  expect(report.conflicts).toEqual([{ key: keys.conflict, kind: 'automode-blocked' }]);
+  const state = readHookState(true);
+  expect(state.skill_dispatches ?? {}).not.toHaveProperty(keys.denied);
+  expect(state.attempt_records![keys.denied + ':1000'].not_started).toBe('denied');
+  expect(state.attempt_records![keys.denied + ':1000'].denial_kind).toBe('user-rejected');
+  expect(state.active_declared_output_windows ?? {}, 'window released').not.toHaveProperty(keys.denied);
+  expect(state.slot_dispatches ?? {}, 'claim released').toEqual({});
+  expect(state.skill_dispatches![keys.unstamped], 'unstamped first result keeps the record').toBeDefined();
+  expect(state.skill_dispatches![keys.pending], 'no result yet keeps the record').toBeDefined();
+  expect(state.skill_dispatches![keys.other], 'other session kept under the session filter').toBeDefined();
+  expect(state.skill_dispatches![keys.conflict], 'conflicted record kept').toBeDefined();
+});
+
+test('records resolved to different calling transcripts are each decided from their own file', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const mainTranscript = writeTranscriptLines('caller-main.jsonl', [
+    resultEntry('tu-main', 'permission-rule', SINGLE_SESSION)
+  ]);
+  const nestedTranscript = path.join(path.dirname(mainTranscript), SINGLE_SESSION, 'subagents', 'agent-agent-1.jsonl');
+  fs.mkdirSync(path.dirname(nestedTranscript), { recursive: true });
+  fs.writeFileSync(nestedTranscript, resultEntry('tu-nested', 'automode-unavailable', SINGLE_SESSION) + '\n');
+  const mainKey = '.spec/testing/handoffs/t-main.json';
+  const nestedKey = '.spec/testing/handoffs/t-nested.json';
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {
+      [mainKey]: dispatchRecord('/.spec/testing/handoffs/t-main.json', mainKey, {
+        tool_use_id: 'tu-main', caller_transcript_path: mainTranscript
+      }),
+      [nestedKey]: dispatchRecord('/.spec/testing/handoffs/t-nested.json', nestedKey, {
+        tool_use_id: 'tu-nested', caller_transcript_path: mainTranscript, caller_agent_id: 'agent-1'
+      })
+    };
+  });
+
+  const spy = spyOn(fs, 'openSync');
+  let report = { retired: 0, conflicts: [] as { key: string; kind: string }[] };
+  let mainOpens = 0;
+  let nestedOpens = 0;
+  try {
+    const reconciled = mutateHookStateStrict((state: Record<string, any>) =>
+      reconcileDeniedDispatchesInState(state));
+    mainOpens = opensFor(spy, mainTranscript);
+    nestedOpens = opensFor(spy, nestedTranscript);
+    report = reconciled;
+  } finally {
+    spy.mockRestore();
+  }
+  expect(mainOpens, 'main caller transcript read once').toBe(1);
+  expect(nestedOpens, 'nested agent transcript read once').toBe(1);
+  expect(report.retired).toBe(2);
+  const state = readHookState(true);
+  expect(state.skill_dispatches ?? {}).not.toHaveProperty(mainKey);
+  expect(state.skill_dispatches ?? {}).not.toHaveProperty(nestedKey);
+  expect(state.attempt_records![nestedKey + ':1000'].denial_kind).toBe('automode-unavailable');
+});
+
+test('an unreadable calling transcript keeps its records while other files still decide', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const readable = writeTranscriptLines('readable.jsonl', [resultEntry('tu-ok', 'permission-rule', SINGLE_SESSION)]);
+  const missing = path.join(TEMP_ROOT, '.temp', 'missing-transcript.jsonl');
+  const okKey = '.spec/testing/handoffs/u-ok.json';
+  const deadKey = '.spec/testing/handoffs/u-dead.json';
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {
+      [deadKey]: dispatchRecord('/.spec/testing/handoffs/u-dead.json', deadKey, {
+        tool_use_id: 'tu-dead', caller_transcript_path: missing
+      }),
+      [okKey]: dispatchRecord('/.spec/testing/handoffs/u-ok.json', okKey, {
+        tool_use_id: 'tu-ok', caller_transcript_path: readable
+      })
+    };
+  });
+
+  const report = mutateHookStateStrict((state: Record<string, any>) =>
+    reconcileDeniedDispatchesInState(state));
+
+  expect(report.retired).toBe(1);
+  const state = readHookState(true);
+  expect(state.skill_dispatches![deadKey], 'record with unreadable transcript kept').toBeDefined();
+  expect(state.skill_dispatches ?? {}).not.toHaveProperty(okKey);
 });
