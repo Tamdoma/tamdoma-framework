@@ -194,7 +194,7 @@ describe('contact page end-to-end', () => {
         });
         const final = finalBody(session, brief);
         writeEvidence(net, siteId, page.slug, { body: final });
-        const bodyPath = join(net.root, 'session-bodies', siteId + '-' + page.slug + '.md');
+        const bodyPath = join(net.artifactRoot, siteId, '04-content', 'bodies', page.slug + '.body.md');
         writeFile(bodyPath, session);
         const result = runScript(net.root, ASSEMBLE, [
           join(net.artifactRoot, siteId, '04-content/briefs', page.slug + '.json'),
