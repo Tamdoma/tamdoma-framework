@@ -87,6 +87,23 @@ test('settings remove no-op grep hook and extra git executor hooks', () => {
   expect(!settings.includes('posttool-git-executor.ts'), 'settings should not register posttool-git-executor').toBe(true);
 });
 
+test('settings PreToolUse Skill hook fails closed on hook failure', () => {
+  const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
+    hooks: {
+      PreToolUse: Array<{
+        matcher?: string;
+        hooks: Array<{ command?: string; timeout?: number; onFailure?: string }>;
+      }>;
+    };
+  };
+  const entry = settings.hooks.PreToolUse
+    .filter((e) => e.matcher === 'Skill')
+    .flatMap((e) => e.hooks)
+    .find((h) => typeof h.command === 'string' && h.command.includes('pretool-skill.ts'));
+  expect(entry?.onFailure, 'pretool-skill PreToolUse hook should set onFailure: "block" so a hook timeout or failure blocks the Skill call (issue #337)').toBe('block');
+  expect(entry?.timeout, 'pretool-skill PreToolUse hook timeout stays 8').toBe(8);
+});
+
 resetState();
 invalidateCache();
 
