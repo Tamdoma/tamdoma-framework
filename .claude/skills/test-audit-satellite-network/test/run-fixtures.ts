@@ -4193,8 +4193,8 @@ async function run(): Promise<CaseResult[]> {
 
   // hash-only-freshness: under an open cycle site-2 is an out-of-cycle peer;
   // a current failed peer halts with the verdict word, a drifted failed peer
-  // with the freshness word. Site-1's review records only site-2's capture
-  // manifest, so site-2's build-record edit leaves site-1 fresh.
+  // with the freshness word. The stale case omits peers from site-1's review,
+  // so site-2's capture-manifest edit leaves site-1 fresh.
   const failPeerCycle = { updateCycles: [{
     cycle_id: 'cycle-1',
     opened_at: '2026-05-10T00:00:00.000Z',
