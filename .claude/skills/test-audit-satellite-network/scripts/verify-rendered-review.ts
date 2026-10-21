@@ -276,6 +276,19 @@ const requireMeasuredJudged = (
       captures?: Array<{ state?: string; width?: number; measured_json?: string }>;
     }>;
   };
+  for (const width of [360, 390]) {
+    const captured: boolean = (manifest.pages ?? []).some(
+      (page) => page.url_path === "/" && (page.captures ?? []).some(
+        (capture) => capture.state === "header" && capture.width === width,
+      ),
+    );
+    if (!captured) {
+      throw new GateHalt(
+        "REVIEW_CAPTURE_RECAPTURE",
+        `site=${siteId}: missing capture /|${width}|header in ${manifestPath}`,
+      );
+    }
+  }
   for (const page of manifest.pages ?? []) {
     for (const capture of page.captures ?? []) {
       const isMenu = capture.state === "menu-open";
