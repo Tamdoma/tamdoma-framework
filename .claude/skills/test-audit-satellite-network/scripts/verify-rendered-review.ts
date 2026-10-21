@@ -196,6 +196,160 @@ export function requireMenuOpenEvidence(siteId: string, review: SiteReview): voi
   }
 }
 
+// phone-chrome-fit D9/D10: the rubric's measured state rules as code — the
+// cross-check and the reviewer run one rule. Returns failure strings; a
+// "missing field: <name>" entry names a required measured field absent from
+// the capture (a recapture condition, not a judged defect). header_fit is
+// width-polymorphic: rows/overflow_px is the desktop shape, the brand/toggle
+// fields are the phone shape.
+export function measuredStateFailures(
+  state: "menu-open" | "header",
+  measured: Record<string, unknown>,
+): string[] {
+  const failures: string[] = [];
+  const missing = (field: string): void => {
+    failures.push(`missing field: ${field}`);
+  };
+  const flag = (value: unknown, field: string): void => {
+    if (value === undefined) missing(field);
+    else if (value !== true) failures.push(`${field} is ${JSON.stringify(value)}`);
+  };
+  const zero = (value: unknown, field: string): void => {
+    if (value === undefined) missing(field);
+    else if (value !== 0) failures.push(`${field} is ${JSON.stringify(value)}`);
+  };
+  if (state === "menu-open") {
+    flag(measured.open, "open");
+    if (measured.controls === undefined) missing("controls");
+    else if (typeof measured.controls !== "number" || measured.controls < 1) {
+      failures.push(`controls is ${JSON.stringify(measured.controls)}`);
+    }
+    flag(measured.last_link_visible, "last_link_visible");
+    const closes = isRecord(measured.closes) ? measured.closes : undefined;
+    const tap = isRecord(closes?.tap) ? (closes as { tap: Record<string, unknown> }).tap : undefined;
+    flag(tap?.closed, "closes.tap.closed");
+    flag(tap?.focus_on_toggle, "closes.tap.focus_on_toggle");
+    const jsOff = isRecord(measured.js_off) ? measured.js_off : undefined;
+    flag(jsOff?.opens, "js_off.opens");
+    flag(jsOff?.closes, "js_off.closes");
+    return failures;
+  }
+  if ("rows" in measured) {
+    if (typeof measured.rows !== "number" || measured.rows > 1) {
+      failures.push(`rows is ${JSON.stringify(measured.rows)}`);
+    }
+    zero(measured.overflow_px, "overflow_px");
+    return failures;
+  }
+  if (measured.brand_clipped === undefined) missing("brand_clipped");
+  else if (measured.brand_clipped === true) failures.push("brand_clipped is true");
+  if (measured.brand_text === undefined) missing("brand_text");
+  if (measured.clip_ancestors === undefined) missing("clip_ancestors");
+  zero(measured.overflow_x_px, "overflow_x_px");
+  flag(measured.toggle_visible, "toggle_visible");
+  return failures;
+}
+
+// The capture states the cross-check judges: every menu-open and every
+// phone header capture on an affected site must either measure clean or be
+// failed by the review on the exact (url_path, width, state). Peers are
+// exempt: their captures are comparison inputs verified by hash (same shape
+// as requireMenuOpenEvidence's peer exemption), and their recapture route is
+// their own cycle. One direction only: a model fail where measured passes
+// never halts.
+const requireMeasuredJudged = (
+  siteRoot: string,
+  siteId: string,
+  review: SiteReview,
+): void => {
+  const captureDir = path.join(siteRoot, "08-review", "capture");
+  const manifestPath = path.join(captureDir, "manifest.json");
+  if (!existsSync(manifestPath)) {
+    throw new GateHalt(
+      "REVIEW_CAPTURE_RECAPTURE",
+      `site=${siteId}: missing ${manifestPath}`,
+    );
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    pages?: Array<{
+      url_path?: string;
+      captures?: Array<{ state?: string; width?: number; measured_json?: string }>;
+    }>;
+  };
+  for (const width of [360, 390]) {
+    const captured: boolean = (manifest.pages ?? []).some(
+      (page) => page.url_path === "/" && (page.captures ?? []).some(
+        (capture) => capture.state === "header" && capture.width === width,
+      ),
+    );
+    if (!captured) {
+      throw new GateHalt(
+        "REVIEW_CAPTURE_RECAPTURE",
+        `site=${siteId}: missing capture /|${width}|header in ${manifestPath}`,
+      );
+    }
+  }
+  for (const page of manifest.pages ?? []) {
+    for (const capture of page.captures ?? []) {
+      const isMenu = capture.state === "menu-open";
+      const isPhoneHeader =
+        capture.state === "header" &&
+        typeof capture.width === "number" &&
+        capture.width < 1024;
+      if (!isMenu && !isPhoneHeader) continue;
+      const tuple = `${String(page.url_path)}|${String(capture.width)}|${String(capture.state)}`;
+      const p1 = review.p1.find(
+        (entry) =>
+          entry.url_path === page.url_path &&
+          entry.width === capture.width &&
+          entry.state === capture.state,
+      );
+      if (p1 === undefined) {
+        throw new GateHalt(
+          "REVIEW_CAPTURE_RECAPTURE",
+          `site=${siteId}: no P1 entry for ${tuple}`,
+        );
+      }
+      const measuredPath = path.join(captureDir, String(capture.measured_json));
+      if (typeof capture.measured_json !== "string" || !existsSync(measuredPath)) {
+        throw new GateHalt(
+          "REVIEW_CAPTURE_RECAPTURE",
+          `site=${siteId}: missing measured ${String(capture.measured_json)}`,
+        );
+      }
+      const measuredJson = JSON.parse(readFileSync(measuredPath, "utf8")) as Record<string, unknown>;
+      const value = isMenu ? measuredJson.menu_open : measuredJson.header_fit;
+      if (!isRecord(value)) {
+        throw new GateHalt(
+          "REVIEW_CAPTURE_RECAPTURE",
+          `site=${siteId}: missing field ${isMenu ? "menu_open" : "header_fit"} in ${String(capture.measured_json)}`,
+        );
+      }
+      const measured: Record<string, unknown> = isMenu ? value : {
+        brand_clipped: value.brand_clipped,
+        brand_text: value.brand_text,
+        clip_ancestors: value.clip_ancestors,
+        overflow_x_px: value.overflow_x_px,
+        toggle_visible: value.toggle_visible,
+      };
+      const failures = measuredStateFailures(capture.state as "menu-open" | "header", measured);
+      const missingField = failures.find((failure) => failure.startsWith("missing field"));
+      if (missingField !== undefined) {
+        throw new GateHalt(
+          "REVIEW_CAPTURE_RECAPTURE",
+          `site=${siteId}: ${String(capture.measured_json)} ${missingField}`,
+        );
+      }
+      if (failures.length > 0 && p1.result !== "fail") {
+        throw new GateHalt(
+          "REVIEW_MEASURED_UNJUDGED",
+          `site=${siteId} tuple=${tuple}: ${failures[0]}`,
+        );
+      }
+    }
+  }
+};
+
 // Merge (D13): all assignment findings for a site give one repair entry with
 // every finding in items; all chrome findings give one chrome.json entry; a
 // module defect halts, a page_content or photo finding blocks with no file,
@@ -374,9 +528,11 @@ export async function verifyRenderedReview(
         `site=${siteId}: review ${freshness}`,
       );
     } else {
-      // fresh: the affected review needs menu-open evidence (D9). Peers
-      // are exempt.
+      // fresh: the affected review needs menu-open evidence (D9) and every
+      // measured phone-header/menu-close failure judged on its exact tuple
+      // (phone-chrome-fit D10). Peers are exempt from both.
       requireMenuOpenEvidence(siteId, review);
+      requireMeasuredJudged(siteRoot, siteId, review);
     }
     reviews.set(siteId, { siteRoot, review });
   }

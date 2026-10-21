@@ -75,7 +75,7 @@ describe("site-nav e2e", () => {
       expect(ids).toContain(expected);
     }
     for (const siteId of ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6", "site-7", "site-8", "site-9", "site-10"]) {
-      for (const c of ["plan.chrome", "cap.menu_open", "cap.header_1440", "cap.header_1024", "cap.scrolled", "cap.anchor", "cap.overflow_x", "ix.menu_open1024", "ix.tab_walk", "ix.escape", "ix.jsoff"]) {
+      for (const c of ["plan.chrome", "cap.menu_open", "cap.menu_close", "cap.header_360", "cap.header_390", "cap.header_1440", "cap.header_1024", "cap.scrolled", "cap.anchor", "cap.overflow_x", "ix.menu_open1024", "ix.tab_walk", "ix.escape", "ix.jsoff"]) {
         expect(ids).toContain(c + ":" + siteId);
       }
       expect(ids.some((id) => id.startsWith("nav.label:" + siteId + ":"))).toBe(true);

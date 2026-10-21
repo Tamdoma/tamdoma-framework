@@ -18,6 +18,7 @@ import {
   capturePage,
   captureScrolled,
   measureHeaderFit,
+  measurePhoneHeader,
   openCaseBrowser,
   closeCaseBrowser,
   type IsolatedBrowser,
@@ -265,8 +266,23 @@ const STATE_FIELD: Record<StateCaptureState, string> = {
 };
 
 // Stub values keep pass-shaped, deterministic bytes for every state.
+// phone-chrome-fit: header is width-polymorphic — the desktop rows shape at
+// 1024/1440, the phone shape at 360/390 (same capture contract verify gates).
+const PHONE_HEADER_STUB: Record<string, unknown> = {
+  brand_clipped: false,
+  brand_text: "stub",
+  clip_ancestors: [],
+  overflow_x_px: 0,
+  toggle_visible: true,
+};
 const STUB_STATE_MEASURE: Record<StateCaptureState, Record<string, unknown>> = {
-  "menu-open": { open: true, controls: 1, last_link_visible: true },
+  "menu-open": {
+    open: true,
+    controls: 1,
+    last_link_visible: true,
+    closes: { tap: { closed: true, focus_on_toggle: true } },
+    js_off: { opens: true, closes: true },
+  },
   scrolled: { scroll_y: 0, pinned_visible: true },
   anchor: { target_visible: true, covered_by_pinned: false },
   header: { rows: 1, overflow_px: 0 },
@@ -277,7 +293,10 @@ const stubStateJson = (job: CaptureJob): Record<string, unknown> => ({
   width: job.width,
   height: job.height,
   state: job.state,
-  [STATE_FIELD[job.state as StateCaptureState]]: STUB_STATE_MEASURE[job.state as StateCaptureState],
+  [STATE_FIELD[job.state as StateCaptureState]]:
+    job.state === "header" && job.width < 1024
+      ? PHONE_HEADER_STUB
+      : STUB_STATE_MEASURE[job.state as StateCaptureState],
   failed_requests: [],
   stub: true,
 });
@@ -321,6 +340,11 @@ const stateCaptureJobs = async (
     if (anchorId !== null) {
       push(longest.url_path, { width: 1440, height: 800, state: "anchor", anchor_id: anchorId });
     }
+  }
+  // Phone header captures at the review's phone widths (phone-chrome-fit):
+  // measured on the visible chrome, the header_fit value is the phone shape.
+  for (const width of [360, 390] as const) {
+    push(homePath, { width, height: 800, state: "header", anchor_id: null });
   }
   for (const width of [1024, 1440] as const) {
     push(homePath, { width, height: 800, state: "header", anchor_id: null });
@@ -457,7 +481,9 @@ const captureSitePages = async (
                 ? await captureScrolled(caseBrowser, url, job.width, job.height, pngPath)
                 : job.state === "anchor"
                   ? await captureAnchor(caseBrowser, url, job.anchor_id ?? "", job.width, job.height, pngPath)
-                  : await measureHeaderFit(caseBrowser, url, job.width, job.height, pngPath);
+                  : job.width < 1024
+                    ? await measurePhoneHeader(caseBrowser, url, job.width, job.height, pngPath)
+                    : await measureHeaderFit(caseBrowser, url, job.width, job.height, pngPath);
           merged = {
             url_path: urlPath,
             width: job.width,

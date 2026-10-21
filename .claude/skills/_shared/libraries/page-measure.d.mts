@@ -70,13 +70,30 @@ export function measurePage(browser: IsolatedBrowser | CaseBrowser, url: string,
 export function capturePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, pngPath: string, evidence?: MeasureEvidence): Promise<MeasuredPage>;
 
 // Nav-chrome capture ops (site-nav plan D8); pngPath null skips the PNG.
-export interface MenuOpenMeasure { open: boolean; controls: number; last_link_visible: boolean }
+export interface MenuOpenMeasure {
+  open: boolean;
+  controls: number;
+  last_link_visible: boolean;
+  // phone-chrome-fit: tap-close on the open toggle and the JS-off cycle.
+  closes: { tap: { closed: boolean; focus_on_toggle: boolean } };
+  js_off: { opens: boolean; closes: boolean };
+}
 export interface ScrolledMeasure { scroll_y: number; pinned_visible: boolean; anchor_covered: boolean }
 export interface AnchorMeasure { target_visible: boolean; covered_by_pinned: boolean }
 export interface HeaderFitMeasure { rows: number; overflow_px: number }
+// header_fit is width-polymorphic (phone-chrome-fit D7): this shape at
+// widths under 70rem, HeaderFitMeasure at 1024 and 1440.
+export interface PhoneHeaderMeasure {
+  brand_clipped: boolean;
+  brand_text: string;
+  clip_ancestors: string[];
+  overflow_x_px: number;
+  toggle_visible: boolean;
+}
 export function captureMenuOpen(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<MenuOpenMeasure>;
 export function captureScrolled(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<ScrolledMeasure>;
 export function captureAnchor(browser: IsolatedBrowser | CaseBrowser, url: string, anchorId: string, width: number, height: number, pngPath: string | null): Promise<AnchorMeasure>;
 export function measureHeaderFit(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<HeaderFitMeasure>;
+export function measurePhoneHeader(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<PhoneHeaderMeasure>;
 
 export function probeTransform(html: string): string;

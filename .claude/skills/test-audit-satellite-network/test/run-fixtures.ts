@@ -1821,10 +1821,20 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
       dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
       capture_manifest_hash: reviewSha256File(join(roots[siteId], '08-review', 'capture', 'manifest.json')),
       review_session_id: 'gap-' + siteId,
-      p1: [
-        { url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] },
-        { url_path: '/', width: 390, state: 'menu-open', result: 'pass', evidence: [] }
-      ],
+      // One pass P1 per captured (url_path, width, state): the manifest
+      // enumerates them so the staged review always matches the capture set
+      // the phone-chrome cross-check reads.
+      p1: (readJsonFile<{ pages: Array<{ url_path: string; captures: Array<{ width: number; state: string }> }> }>(
+        join(roots[siteId], '08-review', 'capture', 'manifest.json')
+      )).pages.flatMap((page) =>
+        page.captures.map((capture) => ({
+          url_path: page.url_path,
+          width: capture.width,
+          state: capture.state,
+          result: 'pass' as const,
+          evidence: []
+        }))
+      ),
       p2,
       result: (findingsBySite[siteId]?.length ?? 0) > 0 ? 'fail' : 'pass',
       findings: (findingsBySite[siteId] ?? []) as never[]
@@ -4288,6 +4298,121 @@ async function run(): Promise<CaseResult[]> {
         writeJson(peerReviewPath, peerReview);
         const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
         return envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass') ? 'pass' : fail("envelope.repairs.length === 0 && envelope.review_results.every((entry) => entry.result === 'pass')");
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
+
+  // ---------- phone-chrome-fit: measured-evidence cross-check ----------
+
+  results.push(await captureCase('phone header capture contract requires both home tuples', async () => {
+    for (const width of [360, 390]) {
+      const netId = 'gate-phone-tuples-2026-q2';
+      const result = await expectVerifyHalt('phone header capture contract requires ' + width, netId,
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', '/|' + width + '|header'], {},
+        async (root) => {
+          const manifestPath = join(root, 'site-1', '08-review', 'capture', 'manifest.json');
+          const manifest = readJsonFile<CaptureManifest>(manifestPath);
+          writeJson(manifestPath, {
+            ...manifest,
+            pages: manifest.pages.map((page) => ({
+              ...page,
+              captures: page.captures.filter((capture) => !(page.url_path === '/' && capture.state === 'header' && capture.width === width)),
+            })),
+          });
+          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
+          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        });
+      if (result.status !== 'pass') fail(JSON.stringify(result));
+    }
+  }));
+
+  results.push(await captureCase('phone header measured contract requires every phone field', async () => {
+    const cases: Array<{ headerFit: Record<string, unknown>; missing: string }> = [
+      { headerFit: { brand_clipped: false, clip_ancestors: [], overflow_x_px: 0, toggle_visible: true }, missing: 'brand_text' },
+      { headerFit: { brand_clipped: false, brand_text: 'Business Name', overflow_x_px: 0, toggle_visible: true }, missing: 'clip_ancestors' },
+      { headerFit: { rows: 1, overflow_px: 0 }, missing: 'brand_clipped' },
+    ];
+    for (const { headerFit, missing } of cases) {
+      const result = await expectVerifyHalt('phone header measured contract requires ' + missing, 'gate-phone-fields-2026-q2',
+        [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+        {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'home-360-header.json', missing], {},
+        (root) => {
+          writeJson(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
+            url_path: '/', width: 360, height: 800, state: 'header', header_fit: headerFit, failed_requests: [],
+          });
+        });
+      if (result.status !== 'pass') fail(JSON.stringify(result));
+    }
+  }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_MEASURED_UNJUDGED on a measured phone header failure', 'gate-measured-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_MEASURED_UNJUDGED', '/', '360', 'header'], {},
+    (root) => {
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
+        url_path: '/', width: 360, height: 800, state: 'header',
+        header_fit: { brand_clipped: true, brand_text: 'Long Business Name', clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
+        failed_requests: [],
+      });
+    }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_MEASURED_UNJUDGED on a measured menu close failure the review passed', 'gate-menufail-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_MEASURED_UNJUDGED', '/', '390', 'menu-open'], {},
+    (root) => {
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-390-menu-open.json'), {
+        url_path: '/', width: 390, height: 844, state: 'menu-open',
+        menu_open: {
+          open: true, controls: 2, last_link_visible: true,
+          closes: { tap: { closed: false, focus_on_toggle: true } },
+          js_off: { opens: true, closes: true },
+        },
+        failed_requests: [],
+      });
+    }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_CAPTURE_RECAPTURE when a phone header measured capture is missing', 'gate-missing-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1'], {},
+    (root) => {
+      rmSync(join(root, 'site-1', '08-review', 'capture', 'home-360-header.json'), { force: true });
+    }));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_CAPTURE_RECAPTURE when a new measured field is absent', 'gate-oldfield-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'closes'], {},
+    (root) => {
+      // Pre-leaf menu-open shape: no closes / js_off keys.
+      writeJson(join(root, 'site-1', '08-review', 'capture', 'home-390-menu-open.json'), {
+        url_path: '/', width: 390, height: 844, state: 'menu-open',
+        menu_open: { open: true, controls: 1, last_link_visible: true },
+        failed_requests: [],
+      });
+    }));
+
+  results.push(await captureCase('gate accepts a review that fails the measured defect', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-judged-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot,
+          [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+          { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'p2 chrome identical to site-2' }] } },
+          {});
+        writeJson(join(networkRoot, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
+          url_path: '/', width: 360, height: 800, state: 'header',
+          header_fit: { brand_clipped: true, brand_text: 'Long Business Name', clip_ancestors: ['A'], overflow_x_px: 0, toggle_visible: true },
+          failed_requests: [],
+        });
+        const reviewPath = join(networkRoot, 'site-1', '08-review', 'site-review.json');
+        const review = readJsonFile<SiteReview>(reviewPath);
+        const entry = review.p1.find((p) => p.url_path === '/' && p.width === 360 && p.state === 'header');
+        if (!entry) fail('no P1 header entry at (/,360,header)');
+        (entry as { result: string }).result = 'fail';
+        entry.evidence = [{ capture_path: '08-review/capture/home-360-header.json', selector: null, note: 'brand_clipped' }];
+        writeJson(reviewPath, review);
+        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        return envelope.repairs.length === 1 && envelope.repairs[0].kind === 'assignment' ? 'pass' : fail('envelope.repairs.length === 1 assignment');
       } finally {
         cleanupReviewNets();
       }

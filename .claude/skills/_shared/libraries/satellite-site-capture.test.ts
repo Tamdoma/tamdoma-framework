@@ -87,6 +87,8 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
       ["default", 360, 800],
       ["default", 1440, 800],
       ["menu-open", 390, 844],
+      ["header", 360, 800],
+      ["header", 390, 800],
       ["header", 1024, 800],
       ["header", 1440, 800],
     ]);
@@ -118,6 +120,8 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
       "home-360.png",
       "home-1440.png",
       "home-390-menu-open.png",
+      "home-360-header.png",
+      "home-390-header.png",
       "home-1024-header.png",
       "home-1440-header.png",
     ]);
@@ -137,8 +141,31 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
       open: true,
       controls: 1,
       last_link_visible: true,
+      closes: { tap: { closed: true, focus_on_toggle: true } },
+      js_off: { opens: true, closes: true },
     });
     expect(menuJson.stub).toBe(true);
+
+    const phoneHeader = JSON.parse(
+      (await readFile(join(captureDir, "home-360-header.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(phoneHeader.state).toBe("header");
+    expect(phoneHeader.width).toBe(360);
+    expect(phoneHeader.header_fit).toEqual({
+      brand_clipped: false,
+      brand_text: "stub",
+      clip_ancestors: [],
+      overflow_x_px: 0,
+      toggle_visible: true,
+    });
+    const phoneHeader390 = JSON.parse(
+      (await readFile(join(captureDir, "home-390-header.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(phoneHeader390.header_fit).toEqual(phoneHeader.header_fit);
+    const desktopHeader = JSON.parse(
+      (await readFile(join(captureDir, "home-1024-header.json"))).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(desktopHeader.header_fit).toEqual({ rows: 1, overflow_px: 0 });
 
     const anchorJson = JSON.parse(
       (await readFile(join(captureDir, "b-1440-anchor.json"))).toString("utf8"),

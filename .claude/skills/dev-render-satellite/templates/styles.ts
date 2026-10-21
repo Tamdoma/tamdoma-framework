@@ -58,7 +58,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   }
   lines.push('.text-role-link { text-decoration: underline; }');
   lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
-  lines.push('a:focus-visible, button:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
+  lines.push('a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
   lines.push('hr { border: 0; border-top: 1px solid var(--border-' + primary + '-default); }');
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');
   lines.push('body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }');
@@ -87,11 +87,16 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }');
   lines.push('.site-header nav li, .site-topbar nav li { flex-shrink: 1; min-width: 0; }');
   lines.push('.site-header nav li > a, .site-topbar nav li > a { display: block; overflow: hidden; text-overflow: ellipsis; }');
-  lines.push('.site-header > .container > a, .site-topbar > .container > a { white-space: nowrap; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }');
+  // The brand anchor wraps instead of ellipsizing: a clipped business name
+  // fails the rendered review at phone widths (phone-chrome-fit). flex-shrink
+  // 1 + min-width 0 let it take a second line beside the toggle.
+  lines.push('.site-header > .container > a, .site-topbar > .container > a { flex-shrink: 1; min-width: 0; overflow-wrap: break-word; }');
   lines.push('.site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }');
   lines.push('.site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
-  lines.push('.site-mark { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
+  // vertical-align: top puts the mark on the first brand line when the name
+  // wraps (phone-chrome-fit); margin uses logical end for wrapped rows.
+  lines.push('.site-mark { height: 2rem; width: auto; vertical-align: top; margin-right: 0.5rem; }');
   lines.push('.site-header.nav-minimal .site-mark, .site-topbar.nav-minimal .site-mark { height: 1.25rem; }');
   // brand-center sets align-items: center on the column container, which
   // makes this details content-sized at the ul's natural width; nothing
@@ -100,30 +105,47 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   // so the li shrink/ellipsis rules above can engage; min-width: 0 covers
   // the row-direction case.
   lines.push('.site-menu { position: relative; min-width: 0; max-width: 100%; }');
-  lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
+  // The summary is one touch-sized toggle carrying an icon and the label.
+  // position/z-index lift it above the open fixed panel inside the same
+  // stacking context, and details[open] swaps the glyph to a close mark with
+  // CSS alone so a JS-off page shows the affordance (phone-chrome-fit D1/D2).
+  lines.push('.site-menu > summary { list-style: none; cursor: pointer; position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; min-width: 2.75rem; }');
   lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
+  lines.push('.site-menu > summary .menu-icon { display: inline-block; width: 1.25rem; text-align: center; flex-shrink: 0; }');
+  lines.push('.site-menu > summary .menu-icon::before { content: "\\2630"; }');
+  lines.push('.site-menu[open] > summary .menu-icon::before { content: "\\00D7"; }');
   lines.push('.site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }');
   lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; row-gap: 0.25rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
   lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
   lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
   // Pinned offsets cover the tallest measured sticky chrome per variant plus
-  // a 16px margin (measured headless 1440px, strapline on/off maxima:
-  // nav-minimal 69.59px, brand-left 89.59px, brand-center 195.19px,
-  // pinned-bar 73.59px). The pinned-offset test re-measures and fails
-  // below height + margin.
-  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 6rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 5.5rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 7rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 7rem; }');
+  // a 16px margin (re-measured headless 1440px with the wrapping brand,
+  // longest fixture name, strapline on: nav-minimal 99.2px, brand-left/right
+  // 125.6px, brand-center 195.2px, pinned-bar 109.6px). The pinned-offset
+  // test re-measures and fails below height + margin.
+  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 8rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 7.5rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 9rem; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 9rem; }');
   lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 13.5rem; }');
   lines.push('h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }');
   // Below 70rem the menu presentation shows: the summary is the button and the
   // panel stays hidden until open. Above it the summary is hidden and the
   // panel is forced visible as the one-row desktop nav (::details-content
   // carries the UA hiding on closed details).
+  // Pinned offsets at phone widths: the brand wraps below 70rem, so the
+  // sticky chrome grows past the desktop-measured values (re-measured headless
+  // at 320-390, longest fixture brand, strapline on: pinned brand-center 316px,
+  // brand-left/right 276px, nav-minimal 250px; pinned-bar 260px). Each value
+  // clears that height + 16px; desktop keeps the values above unchanged.
   lines.push('@media (width < 70rem) {');
+  lines.push('  body[data-behaviour="pinned-bar"] { --pinned-offset: 17.5rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 17rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 18.5rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 18.5rem; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 21rem; }');
   lines.push('  .site-topbar + .site-header { display: none; }');
-  lines.push('  .site-menu > nav { position: fixed; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }');
+  lines.push('  .site-menu > nav { position: fixed; z-index: 1; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }');
   lines.push('  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }');
   lines.push('  .site-menu.menu-overlay > nav { inset: 0; }');
   lines.push('  .site-menu.menu-sheet > nav { top: 0; left: 0; right: 0; }');

@@ -237,7 +237,7 @@ describe("dev-render-satellite e2e", () => {
 				),
 			) as { business_name: string };
 			expect(html).toContain(
-				`<img class="site-mark" src="/favicon.png" alt="">${persona.business_name}`,
+				`<img class="site-mark" src="/favicon.png" alt=""><span class="brand-text">${persona.business_name}</span>`,
 			);
 			expect(html).not.toContain("site-logo");
 			expect(

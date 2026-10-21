@@ -195,6 +195,12 @@ const readStoredRequest = (
   };
 };
 
+// Capture contract version: bumped when the capture set or measured shapes
+// change so a stored request under the old contract recaptures instead of
+// resuming (phone-chrome-fit D8: 2 adds phone header captures and the
+// extended menu-open shape).
+const CAPTURE_CONTRACT_VERSION = "2";
+
 // The request fingerprint hashes the capture inputs: the affected site set
 // plus each site's build record bytes, dist tree, and sitemap bytes. A rerun
 // where all of these match resumes the request and never recaptures.
@@ -216,7 +222,7 @@ const requirementsFingerprint = async (
     })),
   );
   return sha256(
-    stableJsonForHash({ network_id: networkId, site_ids: siteIds, sites }),
+    stableJsonForHash({ network_id: networkId, site_ids: siteIds, capture_contract: CAPTURE_CONTRACT_VERSION, sites }),
   );
 };
 

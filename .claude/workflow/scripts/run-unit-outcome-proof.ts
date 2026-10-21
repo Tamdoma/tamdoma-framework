@@ -53,7 +53,7 @@ import {
 import { createAcceptanceConsumer, CONSUMER_ROOT } from './lib/context-acceptance-consumer';
 import { readJsonl } from './run-context-acceptance';
 import { contextFromHandoff, parseLogFacts, type LogFacts } from '../../hooks/infrastructure/log-facts';
-import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import { evaluateAttempt, type UnitOutcome } from '../../skills/_shared/scripts/unit-outcomes';
 import {
   parseMarkdownDocument,
@@ -881,10 +881,14 @@ async function main(): Promise<void> {
 
   const consumer = await createAcceptanceConsumer();
   try {
-    // Pin the repo root to the consumer before any evaluateAttempt/log-facts
+    // Bind the repo root to the consumer before any evaluateAttempt/log-facts
     // read so resolveRepoPathField and subroutine lookups resolve inside it.
-    process.env.CLAUDE_PROJECT_DIR = consumer.root;
+    // setRepoRootOverride, not env: the repo-paths guard throws when
+    // CLAUDE_PROJECT_DIR and cwd name different checkouts, and this driver
+    // always runs from its own checkout (the stub case's second recording
+    // hit exactly that, phone-chrome-fit U4).
     resetRepoRootCache();
+    setRepoRootOverride(consumer.root);
 
     const results: { kind: string; failures: string[]; evidenceDir: string; fixtureDir: string }[] = [];
     for (const spec of selected) {

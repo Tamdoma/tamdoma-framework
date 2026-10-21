@@ -3,7 +3,7 @@ name: dev-render-satellite
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Deterministic satellite-network site renderer. Converts upstream artifacts (persona, sitemap, schema, content markdown, link plan) into a static dist per site (zero-JS except one inline menu Escape handler), seeds variant assignments, emits tokens and image manifests, then hands off to the unmodified per-site audit. Records site-render and network-build ledger receipts.
+  Deterministic satellite-network site renderer. Converts upstream artifacts (persona, sitemap, schema, content markdown, link plan) into a static dist per site (zero-JS except one inline menu Escape/focus-leave handler), seeds variant assignments, emits tokens and image manifests, then hands off to the unmodified per-site audit. Records site-render and network-build ledger receipts.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -32,7 +32,7 @@ produces:
   - key: site_dist_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/dist"
     format: directory
-    description: "Rendered static site tree (zero-JS except one inline menu Escape handler)"
+    description: "Rendered static site tree (zero-JS except one inline menu Escape/focus-leave handler)"
   - key: build_record_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/build-record.json"
     format: json
@@ -69,7 +69,7 @@ routes:
 
 Render each affected satellite site into a semantic-carrier static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays compatible with the existing audit and deploy pipeline: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what it reads.
 
-Header behaviour and menu come from each site's `03-ia/chrome-plan.json` (`header_behaviour`: pinned | pinned-bar | static, `mobile_menu`: drawer | overlay | sheet), never from variant-assignment.json. Every header variant renders the full section-root nav through one `<details class="site-menu">`: pinned adds a sticky header, pinned-bar a sticky body-level topbar plus a static header nav row, static stays plain. The only script emitted besides JSON-LD is one inline Escape handler that closes the open menu; opening is native `<details>`, so pages still work with JS disabled.
+Header behaviour and menu come from each site's `03-ia/chrome-plan.json` (`header_behaviour`: pinned | pinned-bar | static, `mobile_menu`: drawer | overlay | sheet), never from variant-assignment.json. Every header variant renders the full section-root nav through one `<details class="site-menu">`: pinned adds a sticky header, pinned-bar a sticky body-level topbar plus a static header nav row, static stays plain. The only script emitted besides JSON-LD is one inline handler that closes the open menu on Escape (refocusing the toggle) and on focus leaving it; opening and toggle-closing are native `<details>`, so pages still work with JS disabled.
 
 ## Subroutines
 
@@ -135,7 +135,7 @@ The CLI writes the render report under the network artifact root and appends the
 ## Validation Checklist
 
 - [ ] Every emitted page carries exactly one bg-surface ancestor and one text-role class per text element.
-- [ ] Only JSON-LD script tags plus the single inline site-menu Escape handler are emitted.
+- [ ] Only JSON-LD script tags plus the single inline site-menu Escape/focus-leave handler are emitted.
 - [ ] Every referenced asset (css, svg) exists under dist/assets/ with content-hash naming.
 - [ ] variant-assignment.json is written before dist emission; fixture files are honored verbatim.
 - [ ] runPerSite is called unmodified with handoffs compatible with the audit and deploy pipeline.
