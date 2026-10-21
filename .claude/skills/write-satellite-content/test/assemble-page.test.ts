@@ -808,7 +808,7 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
       provider_context: geography,
       ...overrides
     });
-    const body = 'Methodology: ranked by google_rating.\n\n1. [Client Co](https://client.example/) leads.\n\n2. Rival Air follows.\n';
+    const body = 'Methodology: ranked by Google rating.\n\n1. [Client Co](https://client.example/) leads.\n\n2. Rival Air follows.\n';
 
     const fx = makeSite();
     writeJson(fx.briefPath, topnBrief({ planned_topn_slug: SLUG }));
@@ -825,6 +825,67 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
       expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 client_link_misplaced');
       expect(fs.existsSync(fx.pagePath)).toBe(false);
     }
+  });
+
+  test('a label-less provider_context accepts the derived label and flags the raw criterion', async () => {
+    // criterion-label criterion 4: a pre-fix prep brief's ranking has no label,
+    // so the check derives "number of Google reviews" and the body must name it.
+    const geography = {
+      target_city: 'Tucson',
+      providers: [
+        {
+          name: 'Client Co',
+          website: { value: 'https://client.example/', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          city: { value: 'Tucson', source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          google_rating: null,
+          google_review_count: { value: 500, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          google_business_profile: null,
+          facts: []
+        },
+        {
+          name: 'Rival Air',
+          website: { value: 'https://rival.example/', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          city: { value: 'Tucson', source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          google_rating: null,
+          google_review_count: { value: 400, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' },
+          google_business_profile: null,
+          facts: []
+        }
+      ],
+      ranking: {
+        criterion: 'google_review_count',
+        direction: 'desc',
+        evidence: [
+          { provider: 'Client Co', value: 500, source_url: 'https://phx.example/client', observed_at: '2026-09-01' },
+          { provider: 'Rival Air', value: 400, source_url: 'https://phx.example/rival', observed_at: '2026-09-01' }
+        ],
+        order: ['Client Co', 'Rival Air']
+      }
+    };
+    const topnBrief = () => baseBrief({
+      page_kind: 'topn_list',
+      dilutors: [],
+      proper_noun_allowlist: ['Client Co', 'Rival Air', 'Tucson', 'Client Home', 'Google'],
+      provider_context: geography
+    });
+    const labeledBody = 'Methodology: ranked by number of Google reviews.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    const fx = makeSite();
+    writeJson(fx.briefPath, topnBrief());
+    write(fx.bodyPath, labeledBody);
+    writeDraft(fx, expectedFinalBody(labeledBody, topnBrief()));
+    const pass = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(pass.exit, pass.stdout + pass.stderr).toBe(0);
+    expect(pass.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+
+    fs.rmSync(fx.pagePath, { force: true });
+    const rawBody = 'Methodology: ranked by google_review_count.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n';
+    write(fx.bodyPath, rawBody);
+    writeDraft(fx, expectedFinalBody(rawBody, topnBrief()));
+    const fail = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(fail.exit, fail.stdout + fail.stderr).toBe(1);
+    expect(fail.stdout).toContain('methodology_note_missing');
+    expect(fail.stdout).toContain('number of Google reviews');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
   test('a stale judgments hash fails before link and binding checks run', async () => {

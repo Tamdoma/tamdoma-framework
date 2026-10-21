@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
@@ -10,6 +10,7 @@ import { satelliteConfigFixture } from "../../../hooks/tests/harness/satellite-c
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 const SCHEMAS = join(import.meta.dir, "..", "schemas");
+const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..");
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
@@ -38,7 +39,7 @@ interface ProvidersFile {
   geographies: Array<{
     target_city: string;
     providers: Array<{ name: string; website: { value: string; source_url: string; observed_at: string }; google_business_profile: unknown }>;
-    ranking: { criterion: string; direction: string; evidence: Array<{ provider: string; value: number }>; order: string[] };
+    ranking: { criterion: string; label?: string; direction: string; evidence: Array<{ provider: string; value: number }>; order: string[] };
   }>;
 }
 
@@ -323,6 +324,72 @@ describe("google_business_profile (plan D9)", () => {
     } catch (error) {
       expect((error as HaltError).code).toBe("PROVIDERS_GBP_INVALID");
       expect((error as HaltError).message).toContain("Acme Plumbing");
+    }
+  });
+});
+
+describe("ranking label (criterion-label)", () => {
+  test("default build writes label 'Google rating' on every geography", () => {
+    const file = builtTwoCities();
+    for (const geography of file.geographies) {
+      expect(geography.ranking.label).toBe("Google rating");
+    }
+  });
+
+  test("operator_ranking with a nonblank label copies it into the dossier", () => {
+    const ranking = { ...fixture<Record<string, unknown>>("operator-ranking-valid.json"), label: "response time" };
+    const file = buildProviders(fixture("observations-two-cities.json"), fixture("config-two-review-cities.json"), { minProviders: 12, operatorRanking: ranking as never });
+    for (const geography of file.geographies) {
+      expect(geography.ranking.label).toBe("response time");
+    }
+  });
+
+  test.each([
+    ["absent", (ranking: Record<string, unknown>) => { delete ranking.label; }],
+    ["blank", (ranking: Record<string, unknown>) => { ranking.label = "   "; }]
+  ])("operator_ranking with %s label halts PROVIDERS_SCHEMA_INVALID before the inactive return and writes no file", (_name, strip) => {
+    const dir = tempDir();
+    try {
+      const ranking = { ...fixture<Record<string, unknown>>("operator-ranking-valid.json") };
+      strip(ranking);
+      const rankingPath = join(dir, "ranking.json");
+      writeFileSync(rankingPath, JSON.stringify(ranking));
+      const result = runCli([
+        "--network-config", join(FIXTURES, "config-no-review.json"),
+        "--observations", join(FIXTURES, "observations-two-cities.json"),
+        "--output-dir", join(dir, "out"),
+        "--operator-ranking", rankingPath
+      ]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: PROVIDERS_SCHEMA_INVALID:");
+      expect(result.stderr).toContain("label");
+      expect(existsSync(join(dir, "out", "providers.json"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ["fixture-network", ".claude/workspaces/seo/satellite-network/test/fixture-network"],
+    ["fixture-network-bookstore", ".claude/workspaces/seo/satellite-network/test/fixture-network-bookstore"]
+  ])("recorded operator ranking for %s carries a label the build accepts", (_name, rel) => {
+    const fixtureRoot = join(REPO_ROOT, rel);
+    const dir = tempDir();
+    try {
+      const result = runCli([
+        "--network-config", join(fixtureRoot, "control", "satellite-network-config.json"),
+        "--observations", join(fixtureRoot, "00-network", "provider-observations.json"),
+        "--output-dir", dir,
+        "--min-providers", "8",
+        "--operator-ranking", join(fixtureRoot, "00-network", "operator-ranking.json")
+      ]);
+      expect(result.code, result.stderr).toBe(0);
+      const file = readJson<ProvidersFile>(join(dir, "providers.json"));
+      for (const geography of file.geographies) {
+        expect(geography.ranking.label).toBe("Google rating");
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
