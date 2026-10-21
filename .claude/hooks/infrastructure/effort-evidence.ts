@@ -492,9 +492,9 @@ export interface HandbackOffer {
 
 // The transcript evidence the host writes when a worker is owed (or freed
 // from) a SubagentHandback: a `deferred_tools_delta` attachment listing it
-// in addedNames, the offer system-reminder, the enforcement reminder, a
-// worker SubagentHandback tool_use, its refusal result, and the countermand
-// reminder.
+// in addedNames or removedNames, the offer system-reminder, the enforcement
+// reminder, a worker SubagentHandback tool_use, its refusal result, and the
+// countermand reminder.
 const HANDBACK_OFFER_REMINDER = 'Your final report is delivered through SubagentHandback';
 const HANDBACK_ENFORCE_PREFIX = '[handback-send-enforce]';
 const HANDBACK_COUNTERMAND = 'SubagentHandback is not available in this run';
@@ -503,11 +503,11 @@ type OfferSignal = 'offered' | 'not-offered';
 
 // Whether an entry carries offer evidence and, when it does, the state it
 // sets. Only typed signals count: isMeta user text matching one of the
-// fixed strings, an own deferred_tools_delta adding SubagentHandback, the
-// worker's own SubagentHandback tool_use, or a refused result for one of
-// the worker's prior SubagentHandback calls — the harness's own evidence
-// that no handback can be recorded, read from toolUseResult's success
-// field, never the message wording.
+// fixed strings, an own deferred_tools_delta adding or removing
+// SubagentHandback, the worker's own SubagentHandback tool_use, or a refused
+// result for one of the worker's prior SubagentHandback calls — the
+// harness's own evidence that no handback can be recorded, read from
+// toolUseResult's success field, never the message wording.
 function offerSignal(entry: TranscriptEntry, priorHandbackCallIds: Set<string>): OfferSignal | null {
   if (entry.type === 'attachment') {
     const attachment = entry.attachment;
@@ -515,7 +515,9 @@ function offerSignal(entry: TranscriptEntry, priorHandbackCallIds: Set<string>):
     const record = attachment as Record<string, unknown>;
     if (record.type !== 'deferred_tools_delta') return null;
     const added = record.addedNames;
-    return Array.isArray(added) && added.includes('SubagentHandback') ? 'offered' : null;
+    if (Array.isArray(added) && added.includes('SubagentHandback')) return 'offered';
+    const removed = record.removedNames;
+    return Array.isArray(removed) && removed.includes('SubagentHandback') ? 'not-offered' : null;
   }
   if (entry.type === 'user') {
     if (entry.isMeta === true) {
@@ -551,8 +553,9 @@ function entryText(entry: TranscriptEntry): string | null {
 
 // Resolve whether this worker was offered the SubagentHandback contract
 // from its own transcript. `offered` when the latest own signal is an
-// offer, `not-offered` when the latest own signal is the countermand, a
-// refused SubagentHandback call, or no own signal exists, `unknown`
+// offer, `not-offered` when the latest own signal is the countermand, an
+// own tools-delta removal, a refused SubagentHandback call, or no own
+// signal exists, `unknown`
 // whenever the evidence cannot be trusted: no path, an unreadable file, an
 // unparseable line, or a signal-shaped entry whose sessionId/agentId does
 // not name this worker. A signal that cannot be attributed can never
