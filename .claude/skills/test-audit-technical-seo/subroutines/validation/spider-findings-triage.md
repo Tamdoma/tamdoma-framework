@@ -104,7 +104,8 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `canonical` | cross-canonical mismatch or AMP alternate relationship | `warning` | `review-needed` | Needs review but not always blocking. |
 | `directives` | accidental `noindex`, contradictory directives, or noindex plus sitemap/canonical conflict resolvable by clear metadata cleanup | `error` | `auto-fixable` | Direct indexation blocker. Deterministic meta/header change. |
 | `directives` | accidental `noindex` or directive conflict whose intent is unclear | `error` | `review-needed` | Direct indexation blocker. Needs business and traffic context. |
-| `directives` | non-critical directive observations such as `nofollow` or defunct directive usage | `info` | `auto-fixable` | Track without escalation. Deterministic meta/header cleanup applies when removal is intended. |
+| `directives` | non-critical `nofollow` observation | `info` | `review-needed` | Track without escalation. Whether to change the directive depends on intended crawl behavior. |
+| `directives` | defunct directive usage | `info` | `auto-fixable` | Track without escalation. Deterministic meta/header cleanup. |
 | `image-alt` | missing alt text | `warning` | `review-needed` | Accessibility and image-search issue. The CSV proves absence, not the correct page-specific wording. |
 | `image-alt` | very long alt text only | `info` | `review-needed` | Quality refinement. Alt wording is page-specific. |
 | `image-asset` | oversized image, missing dimensions, or asset-size warning | `info` | `auto-fixable` | Performance hygiene issue. Deterministic compression, dimensions and responsive-image plumbing. |
@@ -126,7 +127,8 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `security-header` | explicit missing `X-Frame-Options` or `Referrer-Policy` | `info` | `auto-fixable` | Useful defaults but not release blockers. Add recommended config defaults given explicit missing-header evidence. |
 | `url-hygiene` | uppercase URLs or repetitive path patterns | `warning` | `auto-fixable` | Crawl and consistency issue. Deterministic normalization such as lowercase or repeated-slash cleanup. |
 | `url-hygiene` | non-ASCII, underscores, parameters, or long URLs | `info` | `review-needed` | URL hygiene note. Parameter handling or slug choice requires intent and compatibility review. |
-| `content-quality` | soft 404 or lorem ipsum / obvious placeholder body copy | `error` | `auto-fixable` | Serious quality or indexation issue. Replace or noindex with `human_review_recommended` because the page intent may still need review. |
+| `content-quality` | soft 404 | `error` | `review-needed` | Serious quality or indexation issue. Review page intent before choosing restoration, consolidation, replacement, or noindex. |
+| `content-quality` | lorem ipsum / obvious placeholder body copy | `error` | `auto-fixable` | Serious quality or indexation issue. Replace or noindex with `human_review_recommended` because the page intent may still need review. |
 | `content-quality` | exact duplicate or near-duplicate content | `warning` | `review-needed` | Needs consolidation review. Content strategy, merge, expand or prune decision. |
 | `content-quality` | low word count, readability, spelling, or grammar only | `info` | `review-needed` | Content-quality improvement. Editorial call. |
 | `pagination` | broken chain, loop, or non-200 page in pagination sequence, fixable mechanically | `error` | `auto-fixable` | Broken pagination implementation. Deterministic rel-link or route fix. |
