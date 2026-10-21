@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "triage-rule-edges-ingest",
+  "skill": "test-audit-technical-seo",
+  "mode": "direct",
+  "route": "analysis",
+  "objective": "Run the analysis route for the crawl export in .temp/triage-rule-edges/staging/manifest.json: ingest the Screaming Frog bundle into findings.json and triage it into remediation-plan.md.",
+  "inputs": {
+    "scope": "analysis",
+    "manifest_path": ".temp/triage-rule-edges/staging/manifest.json",
+    "site_slug": "triage-edges-ref-test",
+    "deliverable_dir": ".temp/triage-rule-edges/deliverable/",
+    "findings_path": ".temp/triage-rule-edges/deliverable/findings.json"
+  },
+  "verified_inputs": [
+    "scope",
+    "manifest_path",
+    "site_slug",
+    "deliverable_dir",
+    "findings_path"
+  ],
+  "outputs": {
+    "deliverable_dir": ".temp/triage-rule-edges/deliverable/",
+    "log_path": ".temp/triage-rule-edges/logs/ingest.md"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
