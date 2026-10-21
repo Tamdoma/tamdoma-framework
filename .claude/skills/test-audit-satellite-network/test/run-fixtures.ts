@@ -4183,6 +4183,40 @@ async function run(): Promise<CaseResult[]> {
     {}, ['SITE_REVIEW_STALE', 'site-1'], {},
     (root) => appendFileSync(join(root, 'site-1', '08-review', 'capture', 'manifest.json'), ' ')));
 
+  // hash-only-freshness: a failed affected review drifting on capture must
+  // halt stale, not merge its findings (issue #349).
+  results.push(await expectVerifyHalt('gate halts SITE_REVIEW_STALE on capture drift for an affected site with a failed review', 'gate-stale-fail-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    { 'site-1': { result: 'fail', findings: [{ kind: 'page_content', url_path: '/', failure: 'rebuilt defect' }] } },
+    ['SITE_REVIEW_STALE', 'site-1'], {},
+    (root) => appendFileSync(join(root, 'site-1', '08-review', 'capture', 'manifest.json'), ' ')));
+
+  // hash-only-freshness: under an open cycle site-2 is an out-of-cycle peer;
+  // a current failed peer halts with the verdict word, a drifted failed peer
+  // with the freshness word. Site-1's review records only site-2's capture
+  // manifest, so site-2's build-record edit leaves site-1 fresh.
+  const failPeerCycle = { updateCycles: [{
+    cycle_id: 'cycle-1',
+    opened_at: '2026-05-10T00:00:00.000Z',
+    sites: [{ site_id: 'site-1', suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' }],
+    gate_intent: null
+  }] };
+  results.push(await expectVerifyHalt('peer with a current failed review halts PEER_REVIEW_STALE naming failed', 'cycle-peer-fail-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    { 'site-2': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'peer defect' }] } },
+    ['PEER_REVIEW_STALE', 'site-2', 'peer review failed'], failPeerCycle));
+
+  results.push(await expectVerifyHalt('peer with a stale failed review halts PEER_REVIEW_STALE naming stale', 'cycle-peer-stale-fail-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {
+      'site-1': { result: 'pass', findings: [], comparePeers: [] },
+      'site-2': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'peer defect' }] }
+    },
+    ['PEER_REVIEW_STALE', 'site-2', 'peer review stale'], failPeerCycle,
+    // site-1 records no peers, so drifting site-2's capture manifest leaves
+    // site-1 fresh while the failed peer's own hash comparison goes stale.
+    (root) => appendFileSync(join(root, 'site-2', '08-review', 'capture', 'manifest.json'), ' ')));
+
   results.push(await expectVerifyHalt('gate halts SITE_REVIEW_MISSING when the review file is absent', 'gate-missing-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
     {}, ['SITE_REVIEW_MISSING', 'site-1'], {},

@@ -80,6 +80,24 @@ const review: SiteReview = {
   findings: [],
 };
 
+// A failed review carries failed P1 evidence; its recorded hashes must still
+// be exercised by the freshness checks.
+const failedReview: SiteReview = {
+  ...review,
+  result: "fail",
+  p1: [
+    {
+      url_path: "/",
+      width: 360,
+      state: "default",
+      result: "fail",
+      evidence: [
+        { capture_path: "home-360.png", selector: null, note: "overflow" },
+      ],
+    },
+  ],
+};
+
 const currentResult = async (
   siteRoot: string,
   result: "pass" | "fail" = "pass",
@@ -287,28 +305,51 @@ test("reviewFreshness is missing on a null result or absent review file", async 
   expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe(
     "missing",
   );
-});
-
-test("reviewFreshness is failed on a fail result", async () => {
-  const siteRoot = makeSite();
-  await writeSiteReview(siteRoot, {
-    ...review,
-    result: "fail",
-    p1: [
-      {
-        url_path: "/",
-        width: 360,
-        state: "default",
-        result: "fail",
-        evidence: [
-          { capture_path: "home-360.png", selector: null, note: "overflow" },
-        ],
-      },
-    ],
-  });
   expect(
     await reviewFreshness(siteRoot, await currentResult(siteRoot, "fail")),
-  ).toBe("failed");
+  ).toBe("missing");
+  expect(reviewFreshnessSync(siteRoot, null)).toBe("missing");
+});
+
+test("reviewFreshness is fresh on a fail result whose hashes all match", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, failedReview);
+  const result = await currentResult(siteRoot, "fail");
+  expect(await reviewFreshness(siteRoot, result)).toBe("fresh");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("fresh");
+});
+
+test("reviewFreshness is stale on a fail result when the dist bytes change", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, failedReview);
+  const result = await currentResult(siteRoot, "fail");
+  appendFileSync(
+    join(siteRoot, "07-build", "dist", "index.html"),
+    "<!-- changed -->",
+  );
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
+});
+
+test("reviewFreshness is stale on a fail result when the build record changes", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, failedReview);
+  const result = await currentResult(siteRoot, "fail");
+  appendFileSync(buildRecordPath(siteRoot), " ");
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
+});
+
+test("reviewFreshness is stale on a fail result when the capture manifest changes", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, failedReview);
+  const result = await currentResult(siteRoot, "fail");
+  appendFileSync(
+    join(siteRoot, "08-review", "capture", "manifest.json"),
+    " ",
+  );
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
 });
 
 test("reviewFreshness is fresh when record, dist and capture hashes match", async () => {
@@ -380,6 +421,16 @@ const reviewComparing = (
   ],
 });
 
+const failedReviewComparing = (
+  networkRoot: string,
+  siteId: string,
+  peerIds: string[],
+): SiteReview => ({
+  ...reviewComparing(networkRoot, siteId, peerIds),
+  result: "fail",
+  p1: failedReview.p1,
+});
+
 test("reviewFreshness is fresh when compared peer manifest hashes match", async () => {
   const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
   const siteRoot = siteRoots.get("site-1")!;
@@ -408,6 +459,34 @@ test("reviewFreshness is stale when a compared peer manifest is missing", async 
   const result = await currentResult(siteRoot);
   rmSync(join(networkRoot, "site-2", "08-review", "capture", "manifest.json"));
   expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+});
+
+test("reviewFreshness is stale on a fail result when a compared peer manifest changes or is missing", async () => {
+  const { networkRoot, siteRoots } = makeNetwork(["site-1", "site-2"]);
+  const siteRoot = siteRoots.get("site-1")!;
+  await writeSiteReview(
+    siteRoot,
+    failedReviewComparing(networkRoot, "site-1", ["site-2"]),
+  );
+  const result = await currentResult(siteRoot, "fail");
+  appendFileSync(
+    join(networkRoot, "site-2", "08-review", "capture", "manifest.json"),
+    " ",
+  );
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
+  const peerManifest = join(
+    networkRoot,
+    "site-2",
+    "08-review",
+    "capture",
+    "manifest.json",
+  );
+  const bytes = readFileSync(peerManifest);
+  rmSync(peerManifest);
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+  expect(reviewFreshnessSync(siteRoot, result)).toBe("stale");
+  writeFileSync(peerManifest, bytes);
 });
 
 test("parseSiteReview defaults a missing p1 state to default", async () => {

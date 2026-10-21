@@ -1,0 +1,8 @@
+{
+  "expect": "review-failed",
+  "note": "hash-only-freshness: a review_results entry reporting fail with hashes still matching the files on disk",
+  "mutate": {
+    "kind": "review-result-fail",
+    "site": "site-1"
+  }
+}

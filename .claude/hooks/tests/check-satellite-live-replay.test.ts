@@ -427,6 +427,18 @@ function applyFixture(spec: FixtureSpec, e: Evidence): void {
       gate.repairs_sha256 = sha256File(gate.repairs_path);
       return;
     }
+    case 'review-result-fail': {
+      // The envelope bytes change, so gates[2].repairs_sha256 must refresh or
+      // checkGates rejects the edited envelope as shape-invalid before
+      // checkReview runs.
+      const gate = e.receipt.gates[2];
+      const doc = readJson(gate.repairs_path) as { review_results: { site_id?: unknown; result?: unknown }[] };
+      const hit = doc.review_results.find((r) => r.site_id === m.site)!;
+      hit.result = 'fail';
+      writeJson(gate.repairs_path, doc);
+      gate.repairs_sha256 = sha256File(gate.repairs_path);
+      return;
+    }
     case 'transcript-model': {
       const t = e.transcripts[Number(m.index)];
       const entries = fs.readFileSync(t, 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l) as Record<string, unknown>);
