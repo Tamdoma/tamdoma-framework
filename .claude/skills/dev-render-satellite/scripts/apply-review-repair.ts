@@ -26,11 +26,14 @@ import { renderSites, resolveRendererVersion } from "./render-sites";
 import {
   loadVariantModuleTable,
   parseVariantAssignment,
+  pickProfileForSite,
+  siteThemeMode,
   VARIANT_SLOTS,
   type VariantAssignment,
   type VariantSlot,
   variantAssignmentPath,
 } from "./variant-assignment";
+import { loadProfilePool } from "./profiles";
 
 class RepairHalt extends Error {
   constructor(
@@ -173,15 +176,32 @@ export async function applyReviewRepair(
       `site=${siteId}: no variant-assignment.json; repair applies to an already-built site`,
     );
   }
-  const current = (await parseVariantAssignment(siteRoot)).slots;
-  const slots = mergeRepairSlots({ siteId, items, base: current, modules });
+  const currentFile = await parseVariantAssignment(siteRoot);
+  const slots = mergeRepairSlots({ siteId, items, base: currentFile.slots, modules });
+
+  // A 1.0.0 record repaired under a pooled renderer gains its seeded profile
+  // now: 1.1.0 records require the field, and repair is the write that
+  // migrates the record.
+  const profilePool = loadProfilePool(rendererVersion);
+  const profile =
+    currentFile.profile ??
+    (profilePool.length > 0
+      ? pickProfileForSite({
+          siteId,
+          networkSeed: networkId + "|" + siteId + "|repair",
+          pool: profilePool,
+          occupied: new Set(),
+          mode: siteThemeMode(siteRoot),
+        })
+      : null);
 
   const assignment: VariantAssignment = {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     site_id: siteId,
     renderer_version: rendererVersion,
     source: "review",
     slots,
+    profile,
   };
   await writeFile(assignmentPath, `${JSON.stringify(assignment, null, 2)}\n`);
 

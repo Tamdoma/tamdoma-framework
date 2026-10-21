@@ -21,11 +21,17 @@ import {
 	type VariantModuleTable,
 } from "../scripts/variant-assignment";
 import { RENDERED_MODULES } from "../scripts/render-page";
+import { loadProfilePool } from "../scripts/profiles";
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Version of the renderer running these tests; fixture files must target it to resolve. */
 const CURRENT_VERSION = loadVariantModuleFile(ownModulesPath()).rendererVersion;
+
+// The running renderer's pool: files at CURRENT_VERSION carry a known profile
+// id so fixture/review records read as recorded profiled sites.
+const POOL = loadProfilePool();
+const POOL_PROFILE = (POOL[0] as { id: string }).id;
 
 const TABLE: VariantModuleTable = {
 	header_nav: ["brand-left", "brand-center", "nav-minimal"],
@@ -92,15 +98,17 @@ describe("variant assignment", () => {
 	test("fixture assignment is respected verbatim", async () => {
 		const root = siteRoot("site-9");
 		writeAssignment(root, {
-			_schema_version: "1.0.0",
+			_schema_version: "1.1.0",
 			site_id: "site-9",
 			renderer_version: CURRENT_VERSION,
 			source: "fixture",
+			profile: POOL_PROFILE,
 			slots: validSlots,
 		});
 		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s" });
 		expect(out.wroteAssignment).toBe(false);
 		expect(out.assignment.hero).toBe("hero-plain");
+		expect(out.profile?.id).toBe(POOL_PROFILE);
 	});
 
 	test("review-source assignment parses", async () => {
@@ -660,10 +668,11 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		const targets2 = [seedTargetAt("s-2")];
 		writeBuildRecord(targets2[0]!.siteRoot, "s-2", OLD);
 		writeAssignment(targets2[0]!.siteRoot, {
-			_schema_version: "1.0.0",
+			_schema_version: "1.1.0",
 			site_id: "s-2",
 			renderer_version: CURRENT,
 			source: "fixture",
+			profile: POOL_PROFILE,
 			slots: validSlots,
 		});
 		const before = readFileSync(variantAssignmentPath(targets2[0]!.siteRoot), "utf8");
@@ -745,16 +754,17 @@ describe("ensureNetworkAssignments pre-pass", () => {
 
 	test("duplicate unbuilt seeds release to the lowest site id; protected holders keep and win", async () => {
 		const targets = [seedTargetAt("s-1"), seedTargetAt("s-2"), seedTargetAt("s-3")];
-		const file = (siteId: string, source: string) => ({
-			_schema_version: "1.0.0",
+		const file = (siteId: string, source: string, index: number) => ({
+			_schema_version: "1.1.0",
 			site_id: siteId,
 			renderer_version: CURRENT,
 			source,
+			profile: POOL[index % POOL.length]?.id,
 			slots: { ...validSlots, hero: "hero-lede", columns: "single" },
 		});
-		writeAssignment(targets[0]!.siteRoot, file("s-1", "seed"));
-		writeAssignment(targets[1]!.siteRoot, file("s-2", "seed"));
-		writeAssignment(targets[2]!.siteRoot, file("s-3", "seed"));
+		writeAssignment(targets[0]!.siteRoot, file("s-1", "seed", 0));
+		writeAssignment(targets[1]!.siteRoot, file("s-2", "seed", 1));
+		writeAssignment(targets[2]!.siteRoot, file("s-3", "seed", 2));
 		const written = await runPrepass("net-pp-f", targets);
 		expect(written.sort()).toEqual(["s-2", "s-3"]);
 		const keeper = JSON.parse(readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8")) as { slots: Record<string, string> };
@@ -767,8 +777,8 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		}
 		// a protected holder wins: the seed releases to a different pair
 		const targets2 = [seedTargetAt("s-1"), seedTargetAt("s-2")];
-		writeAssignment(targets2[0]!.siteRoot, file("s-1", "seed"));
-		writeAssignment(targets2[1]!.siteRoot, file("s-2", "review"));
+		writeAssignment(targets2[0]!.siteRoot, file("s-1", "seed", 0));
+		writeAssignment(targets2[1]!.siteRoot, file("s-2", "review", 0));
 		const written2 = await runPrepass("net-pp-g", targets2);
 		expect(written2).toEqual(["s-1"]);
 		const released = JSON.parse(readFileSync(variantAssignmentPath(targets2[0]!.siteRoot), "utf8")) as { slots: Record<string, string> };
