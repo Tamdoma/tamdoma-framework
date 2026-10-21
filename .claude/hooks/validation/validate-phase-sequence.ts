@@ -14,10 +14,12 @@ import { contextFromHandoff, readLogFacts } from '../infrastructure/log-facts';
 import {
   computePhaseSlots,
   formatInvalidSelection,
+  formatPhaseSkillRefusal,
   getSlotForPhaseIndex,
   parseBlueprintVersion,
   parseEffectivePhases,
-  parseWorkspaceStateSnapshot
+  parseWorkspaceStateSnapshot,
+  phaseAdmitsSkill
 } from '../infrastructure/phase-actor';
 import type { ParsedPhase, PhaseSlot, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
 import type { ParsedHandoff } from '../types';
@@ -236,11 +238,11 @@ function resolveNamedPhase(request: NamedPhaseRequest): CanonicalPhaseTargetReso
     return unresolvedTarget(blueprintName, 'unknown-phase', `Unknown phase "${requestedPhaseName}"`);
   }
   const phase = phases[phaseIndex];
-  return requestedSkill && phase.skill !== requestedSkill
+  return requestedSkill && !phaseAdmitsSkill(phase, requestedSkill)
     ? unresolvedTarget(
         blueprintName,
         'phase-skill-mismatch',
-        `Phase "${requestedPhaseName}" uses ${phase.skill}, not ${requestedSkill}`
+        `Phase "${requestedPhaseName}" uses ${formatPhaseSkillRefusal(phase)}, not ${requestedSkill}`
       )
     : { kind: 'resolved', blueprint: blueprintName, phase, phaseIndex };
 }

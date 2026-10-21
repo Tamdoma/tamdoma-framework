@@ -55,6 +55,7 @@ beforeAll(() => {
   tempRoot = project.root;
   for (const subtree of [
     ['workspaces', 'global'],
+    ['workspaces', 'seo'],
     ['extensions'],
     ['schemas'],
     ['skills'],
@@ -240,6 +241,109 @@ blocked: false`);
     const result = validatePhaseSequence({ phaseName: 'approval' });
     expect(result.allowed, 'workspace validator should block skipped phases').toBe(false);
     expect(result.message, 'block message should mention the skipped phase').toContain('Skipped');
+  });
+});
+
+describe('repair-skill-admission', () => {
+  // seo/satellite-network-v2: content-verify repairs_with write-satellite-batch,
+  // whose own phase content-writing is earlier. A repair handoff naming the gate
+  // phase resolves the gate phase, not an unknown-phase or skill-mismatch refusal.
+
+  function activateSeoState(phase: string): void {
+    // resetRepo clears .claude per test; restore the seo package first.
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', 'workspaces', 'seo'),
+      path.join(tempRoot, '.claude', 'workspaces', 'seo'),
+      { recursive: true }
+    );
+    const phases = (require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor'))
+      .parseBlueprintPhases('seo/satellite-network-v2');
+    const index = phases?.findIndex((candidate) => candidate.name === phase) ?? -1;
+    fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+    fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: seo\n---\n', 'utf8');
+    const seoStatePath = path.join(tempRoot, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(seoStatePath), { recursive: true });
+    fs.writeFileSync(seoStatePath, `---
+mode: blueprint
+blueprint: seo/satellite-network-v2
+phase: ${phase}
+current_phase_index: ${index}
+selected_extension_ids: []
+---
+`, 'utf8');
+    resetCaches();
+  }
+
+  test('repairs_with skill resolves the named gate phase', () => {
+    activateSeoState('content-verify');
+    const { resolveCanonicalPhaseTarget } = require('../validation/validate-phase-sequence') as typeof import('../validation/validate-phase-sequence');
+    const target = resolveCanonicalPhaseTarget({
+      skillName: 'write-satellite-batch',
+      blueprintName: 'seo/satellite-network-v2',
+      phaseName: 'content-verify'
+    });
+    expect(target.kind === 'resolved' ? 'resolved' : `not resolved: ${(target as { message?: string }).message ?? target.kind}`).toBe('resolved');
+    if (target.kind !== 'resolved') return;
+    expect(target.phase.name).toBe('content-verify');
+  });
+
+  test('repairs_with repair dispatch to the gate phase validates at the gate phase', () => {
+    activateSeoState('content-verify');
+    const result = validatePhaseSequence({
+      skillName: 'write-satellite-batch',
+      blueprintName: 'seo/satellite-network-v2',
+      phaseName: 'content-verify'
+    });
+    expect(result.allowed, 'same-phase repair dispatch validates: ' + result.message).toBe(true);
+  });
+
+  test('the phase own skill stays admitted at the gate phase', () => {
+    activateSeoState('content-verify');
+    const result = validatePhaseSequence({
+      skillName: 'write-satellite-content',
+      blueprintName: 'seo/satellite-network-v2',
+      phaseName: 'content-verify'
+    });
+    expect(result.allowed, 'own-skill dispatch validates: ' + result.message).toBe(true);
+  });
+
+  test('a foreign skill naming the gate phase is refused naming both admitted skills', () => {
+    activateSeoState('content-verify');
+    const { resolveCanonicalPhaseTarget } = require('../validation/validate-phase-sequence') as typeof import('../validation/validate-phase-sequence');
+    const target = resolveCanonicalPhaseTarget({
+      skillName: 'write-content',
+      blueprintName: 'seo/satellite-network-v2',
+      phaseName: 'content-verify'
+    });
+    expect(target.kind === 'unresolved' ? 'unresolved' : `expected unresolved: ${target.kind}`).toBe('unresolved');
+    if (target.kind !== 'unresolved') return;
+    expect(target.message.includes('write-satellite-content'), 'refusal names the phase skill: ' + target.message).toBe(true);
+    expect(target.message.includes('write-satellite-batch'), 'refusal names the phase repairs_with: ' + target.message).toBe(true);
+  });
+
+  test('an unknown phase stays refused', () => {
+    activateSeoState('content-verify');
+    const { resolveCanonicalPhaseTarget } = require('../validation/validate-phase-sequence') as typeof import('../validation/validate-phase-sequence');
+    const target = resolveCanonicalPhaseTarget({
+      skillName: 'write-satellite-batch',
+      blueprintName: 'seo/satellite-network-v2',
+      phaseName: 'no-such-phase'
+    });
+    expect(target.kind === 'unresolved' ? 'unresolved' : `expected unresolved: ${target.kind}`).toBe('unresolved');
+    if (target.kind !== 'unresolved') return;
+    expect(target.message.includes('no-such-phase'), 'refusal names the unknown phase: ' + target.message).toBe(true);
+  });
+
+  test('phase-less skill-only resolution still picks the skill own phase, not the repairs_with gate', () => {
+    activateSeoState('content-writing');
+    const { resolveCanonicalPhaseTarget } = require('../validation/validate-phase-sequence') as typeof import('../validation/validate-phase-sequence');
+    const target = resolveCanonicalPhaseTarget({
+      skillName: 'write-satellite-batch',
+      blueprintName: 'seo/satellite-network-v2'
+    });
+    expect(target.kind === 'resolved' ? 'resolved' : `not resolved: ${target.kind}`).toBe('resolved');
+    if (target.kind !== 'resolved') return;
+    expect(target.phase.name, 'skill-only inference resolves content-writing').toBe('content-writing');
   });
 });
 

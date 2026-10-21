@@ -679,6 +679,72 @@ test('site review earlier dispatch rejects contradictory phase scope or skill', 
   }
 });
 
+test('explicit gate phase admits the repairs_with batch skill without copying the phase route (repair-skill-admission)', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'site-client-review');
+    const report = draft({
+      skillName: 'dev-assemble-batch',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'site-client-review',
+      scope: 'site-review',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    expect(report.draft_handoff.phase, 'Should preserve the gate phase').toBe('site-client-review');
+    expect(report.draft_handoff.skill, 'Should carry the batch skill').toBe('dev-assemble-batch');
+    expect(report.draft_handoff.route, 'A route-less gate phase gives no draft route').toBe(undefined);
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('phase route is not copied onto a repairs_with batch skill draft', () => {
+  try {
+    setBlueprintState('seo/satellite-network-v2', 'content-verify');
+    const report = draft({
+      skillName: 'write-satellite-batch',
+      mode: 'blueprint',
+      blueprint: 'satellite-network-v2',
+      phase: 'content-verify',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    expect(report.draft_handoff.phase, 'Should preserve the gate phase').toBe('content-verify');
+    expect(report.draft_handoff.route, 'The phase route belongs to write-satellite-content, not the batch skill').toBe(undefined);
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('phase route still copies onto the phase skill draft and an overlay route wins', () => {
+  try {
+    setBlueprintState('seo/satellite-network-v2', 'content-verify');
+    const copied = draft({
+      skillName: 'write-satellite-content',
+      mode: 'blueprint',
+      blueprint: 'satellite-network-v2',
+      phase: 'content-verify',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    expect(copied.draft_handoff.route, 'The phase skill keeps the phase route').toBe('verify');
+
+    const overlaid = draft({
+      skillName: 'write-satellite-content',
+      mode: 'blueprint',
+      blueprint: 'satellite-network-v2',
+      phase: 'content-verify',
+      manifest: { required: [] },
+      dependencyRegistry,
+      userOverlay: { route: 'prep' }
+    });
+    expect(overlaid.draft_handoff.route, 'An explicit overlay route overrides the phase route').toBe('prep');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
 test('explicit earlier scoped phase drives phase inputs and invariant selection', () => {
   const invariant: OperatorInvariantDeclaration = {
     id: 'INV-PREFLIGHT',

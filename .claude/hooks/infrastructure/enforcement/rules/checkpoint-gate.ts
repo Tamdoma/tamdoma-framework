@@ -32,6 +32,7 @@ import {
   computePhaseSlots,
   formatInvalidSelection,
   getSlotForPhaseIndex,
+  phaseAdmitsSkill,
   readEffectivePhases,
   type ParsedPhase
 } from '../../phase-actor';
@@ -116,30 +117,37 @@ const rule: Rule = {
       let requestedPhaseIndex = -1;
       let ambiguousMatch = false;
 
-      for (let i = 0; i < phases.length; i++) {
-        const phase = phases[i];
-
-        // PRIORITY 1: Match by explicit Phase discriminator
-        if (requestedPhase && phase.name === requestedPhase && phase.skill === spawnedSkill) {
-          requestedPhaseIndex = i;
-          break;
+      // PRIORITY 1: an explicit phase discriminator judges the named phase
+      // (which admits the phase skill or its repairs_with batch skill). It
+      // runs before the skill-only fallbacks so a batch skill's own earlier
+      // phase never preempts a named gate phase.
+      if (requestedPhase) {
+        const namedIndex = phases.findIndex(
+          (phase) => phase.name === requestedPhase && phaseAdmitsSkill(phase, spawnedSkill)
+        );
+        if (namedIndex >= 0) {
+          requestedPhaseIndex = namedIndex;
         }
+      } else {
+        for (let i = 0; i < phases.length; i++) {
+          const phase = phases[i];
 
-        // PRIORITY 2: For duplicate skills, match by scope
-        if (isDuplicateSkill && phase.skill === spawnedSkill) {
-          if (requestedScope && phase.scope === requestedScope) {
+          // PRIORITY 2: For duplicate skills, match by scope
+          if (isDuplicateSkill && phase.skill === spawnedSkill) {
+            if (requestedScope && phase.scope === requestedScope) {
+              requestedPhaseIndex = i;
+              break;
+            }
+            if (!requestedScope) {
+              ambiguousMatch = true;
+            }
+          }
+
+          // PRIORITY 3: Only if skill is unique, allow skill-only match
+          if (!isDuplicateSkill && phase.skill === spawnedSkill) {
             requestedPhaseIndex = i;
             break;
           }
-          if (!requestedScope && !requestedPhase) {
-            ambiguousMatch = true;
-          }
-        }
-
-        // PRIORITY 3: Only if skill is unique, allow skill-only match
-        if (!isDuplicateSkill && phase.skill === spawnedSkill) {
-          requestedPhaseIndex = i;
-          break;
         }
       }
 

@@ -4359,6 +4359,66 @@ test('blueprint phase assigned to another skill blocks with skill-not-allowed-in
   assertContains(result.errors, 'skill-not-allowed-in-phase', 'Should block a phase assigned to another skill');
 });
 
+test('repairs_with batch skill is admitted by the gate phase (repair-skill-admission)', () => {
+  seedWorkspaceState({
+    workspace: 'seo',
+    mode: 'blueprint',
+    blueprint: 'seo/satellite-network-v2',
+    phase: 'content-verify',
+    currentPhaseIndex: blueprintPhaseIndex('seo/satellite-network-v2', 'content-verify'),
+    selectedExtensionIds: []
+  });
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'repairs-with-gate-phase',
+    skill: 'write-satellite-batch',
+    mode: 'blueprint',
+    blueprint: 'seo/satellite-network-v2',
+    phase: 'content-verify',
+    objective: 'Repair the flagged units.',
+    inputs: { batch_id: 1, manifest_path: '.spec/testing/manifest.yaml', batch_assignments_path: '.spec/testing/batches.yaml', output_path: '.spec/testing/out/' },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/write-satellite-batch/repair.md'
+    },
+    work: { batchId: 'b1', parallel_max: 4, items: [{ unit_id: 'site-1', unit_type: 'article', path: 'site-1/04-content/pages/page-01.md' }] },
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'write-satellite-batch');
+  assertNotContains(result.errors, 'phase-not-in-blueprint', 'Gate phase must resolve for the repairs_with skill');
+  assertNotContains(result.errors, 'skill-not-allowed-in-phase', 'repairs_with admits the batch skill at the gate phase');
+});
+
+test('skill-not-allowed-in-phase refusal names both admitted skills', () => {
+  seedWorkspaceState({
+    workspace: 'website',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'content-writing-verify',
+    currentPhaseIndex: blueprintPhaseIndex('website/local-business-website', 'content-writing-verify'),
+    selectedExtensionIds: []
+  });
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'phase-skill-mismatch-both',
+    skill: 'dev-build-astro',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'content-writing-verify',
+    objective: 'Verify skill/phase binding.',
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/dev/',
+      log_path: '.spec/testing/logs/dev-skill-mismatch.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertContains(result.errors, 'skill-not-allowed-in-phase', 'Foreign skill must be refused');
+  assertContains(result.errors, 'test-verify', 'Refusal names the phase skill');
+  assertContains(result.errors, 'write-batch', 'Refusal names the phase repairs_with');
+});
+
 test('blueprint phase scope mismatch blocks with phase-scope-mismatch', () => {
   const handoff = {
     $schema: 'handoff-v1',

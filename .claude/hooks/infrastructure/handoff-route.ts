@@ -11,6 +11,7 @@
 
 import {
   formatInvalidSelection,
+  phaseAdmitsSkill,
   readEffectivePhases,
   type EffectivePhaseReadOptions,
   type ParsedPhase
@@ -74,7 +75,7 @@ export function resolveHandoffPhaseDetailed(
 
   const effectiveSkill = skill ?? handoff.skill;
   const matches = resolution.phases.filter(
-    (candidate) => candidate.name === handoff.phase && candidate.skill === effectiveSkill
+    (candidate) => candidate.name === handoff.phase && phaseAdmitsSkill(candidate, effectiveSkill ?? '')
   );
   const scoped = handoff.scope !== undefined
     ? matches.filter((candidate) => candidate.scope === handoff.scope)

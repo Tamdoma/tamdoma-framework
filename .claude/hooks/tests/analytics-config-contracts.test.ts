@@ -126,7 +126,7 @@ function assertApplyDefaultWiring(): void {
     expect(Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply', `${relPath} analytics-apply-execute must set inputs.mode: apply so programmatic apply is the reachable default`).toBe(true);
     expect(Boolean(execute!.inputs) && Boolean(execute!.inputs!.analytics_config_path), `${relPath} analytics-apply-execute must take analytics_config_path`).toBe(true);
     expect(execute!.route, `${relPath} analytics-apply-execute must stay on the programmatic route`).toBe('execute');
-    const executeEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'execute' }).entries;
+    const executeEntries = resolveRouteEntries('arch-create-analytics-config', null, 'execute').entries;
     expect(executeEntries, `${relPath} execute route must resolve to exactly [apply/execute-run]`).toEqual(['apply/execute-run']);
     for (const target of FORBIDDEN_EXECUTE_TARGETS) {
       expect(!executeEntries.includes(target), `${relPath} execute route must not resolve ${target} (declined-import owns the post-plan steps)`).toBe(true);
@@ -143,7 +143,7 @@ function assertApplyDefaultWiring(): void {
     expect(Boolean(preflight), `${relPath} must define an analytics-apply-preflight phase`).toBe(true);
     expect(Boolean(preflight!.inputs) && preflight!.inputs!.mode === 'apply', `${relPath} analytics-apply-preflight must set inputs.mode: apply`).toBe(true);
     expect(preflight!.route, `${relPath} analytics-apply-preflight must declare a bounded route`).toBe('preflight');
-    const preflightEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'preflight' }).entries;
+    const preflightEntries = resolveRouteEntries('arch-create-analytics-config', null, 'preflight').entries;
     expect(preflightEntries.length > 0, 'preflight route must resolve to a bounded entry list').toBe(true);
     for (const target of FORBIDDEN_PREFLIGHT_TARGETS) {
       expect(!preflightEntries.includes(target), `${relPath} analytics-apply-preflight must stay non-mutating: route must not resolve ${target}`).toBe(true);
@@ -158,7 +158,7 @@ function assertApplyDefaultWiring(): void {
     expect(Boolean(plan!.inputs) && plan!.inputs!.privacy_context_path === PRIVACY_CONTEXT_PATH, `${relPath} analytics-config must declare inputs.privacy_context_path: ${PRIVACY_CONTEXT_PATH}`).toBe(true);
   }
 
-  const targetedEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'targeted' }).entries;
+  const targetedEntries = resolveRouteEntries('arch-create-analytics-config', null, 'targeted').entries;
   expect(targetedEntries, 'targeted route must resolve to exactly [targeted/apply-change] so bounded edits never reach derivation').toEqual(['targeted/apply-change']);
 
   assertDeclinedImportStep();
@@ -207,7 +207,7 @@ function assertLandingOfferImportWiring(): void {
   expect(Boolean(preflight!.inputs) && preflight!.inputs!.mode === 'apply', `${relPath} analytics-apply-preflight must set inputs.mode: apply`).toBe(true);
   expect(preflight!.route, `${relPath} analytics-apply-preflight must use the offer-import route`).toBe('offer-import-preflight');
   expect(preflight!.checkpoint, `${relPath} analytics-apply-preflight must pause for the before-export checkpoint`).toBe(true);
-  const offerPreflightEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'offer-import-preflight' }).entries;
+  const offerPreflightEntries = resolveRouteEntries('arch-create-analytics-config', null, 'offer-import-preflight').entries;
   expect(offerPreflightEntries.length > 0, 'offer-import-preflight route must resolve to a bounded entry list').toBe(true);
   for (const target of FORBIDDEN_PREFLIGHT_TARGETS) {
     expect(!offerPreflightEntries.includes(target), `${relPath} analytics-apply-preflight must stay non-mutating: route must not resolve ${target}`).toBe(true);
@@ -218,7 +218,7 @@ function assertLandingOfferImportWiring(): void {
   expect(Boolean(execute!.inputs) && execute!.inputs!.mode === 'apply', `${relPath} analytics-apply-execute must set inputs.mode: apply`).toBe(true);
   expect(execute!.route, `${relPath} analytics-apply-execute must use the offer-import route`).toBe('offer-import');
   expect(execute!.checkpoint, `${relPath} analytics-apply-execute must pause for the import checkpoint`).toBe(true);
-  const offerImportEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'offer-import' }).entries;
+  const offerImportEntries = resolveRouteEntries('arch-create-analytics-config', null, 'offer-import').entries;
   expect(offerImportEntries.length > 0, 'offer-import route must resolve to a bounded entry list').toBe(true);
 
   const verify = findPhase(phases, 'analytics-apply-verify');
@@ -226,7 +226,7 @@ function assertLandingOfferImportWiring(): void {
   expect(Boolean(verify!.inputs) && verify!.inputs!.mode === 'apply', `${relPath} analytics-apply-verify must set inputs.mode: apply`).toBe(true);
   expect(verify!.route, `${relPath} analytics-apply-verify must use the offer-import-verify route`).toBe('offer-import-verify');
   expect(verify!.checkpoint, `${relPath} analytics-apply-verify must not add an operator checkpoint`).toBe(false);
-  const offerVerifyEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'offer-import-verify' }).entries;
+  const offerVerifyEntries = resolveRouteEntries('arch-create-analytics-config', null, 'offer-import-verify').entries;
   expect(offerVerifyEntries.length > 0, 'offer-import-verify route must resolve to a bounded entry list').toBe(true);
 
   const plan = findPhase(phases, 'analytics-config');

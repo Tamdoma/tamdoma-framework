@@ -196,6 +196,35 @@ export function resolvePhaseActor(phase: ParsedPhase): PhaseActor {
 }
 
 /**
+ * Named-phase admission: a handoff naming phase X may dispatch the phase's
+ * own skill or the phase's repairs_with batch skill. repairs_with never
+ * widens skill-only or scope-only inference; it only admits the named phase.
+ */
+export function phaseAdmitsSkill(phase: ParsedPhase, skill: string): boolean {
+  const normalized = skill.toLowerCase();
+  return normalized !== ''
+    && (phase.skill === normalized || (phase.repairs_with?.toLowerCase() ?? null) === normalized);
+}
+
+/**
+ * The phase's route belongs to the phase's own skill alone: a repairs_with
+ * batch skill resolving the gate phase reads no route from it.
+ */
+export function phaseRouteForSkill(phase: ParsedPhase, skill: string): string | undefined {
+  return phase.skill === skill.toLowerCase() ? phase.route : undefined;
+}
+
+/**
+ * Refusal fragment naming every skill a phase admits, for
+ * skill-not-admitted diagnostics.
+ */
+export function formatPhaseSkillRefusal(phase: ParsedPhase): string {
+  return phase.repairs_with
+    ? `${phase.skill} (repairs_with ${phase.repairs_with})`
+    : phase.skill;
+}
+
+/**
  * Parse phases from blueprint frontmatter content.
  * Follows the exact parsing pattern from checkpoint-gate.ts.
  */
@@ -286,7 +315,7 @@ function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
     parallel_with: nullableString(phase['parallel-with']),
     inputs: normalizedInputs(phase.inputs),
     route: optionalString(phase.route),
-    repairs_with: optionalString(phase.repairs_with),
+    repairs_with: optionalString(phase.repairs_with)?.toLowerCase(),
     browser_packs: optionalValues(browserPacks),
     invokes_blueprint: optionalString(phase.invokes_blueprint),
     approval_required: phase.approval_required === true
