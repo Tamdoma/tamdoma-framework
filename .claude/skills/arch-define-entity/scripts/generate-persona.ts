@@ -624,10 +624,7 @@ function renderNameCandidate(pool: NamePool, topics: string[], inputs: HandoffIn
 // name, so renderBusinessName cannot drift from the allocation list.
 export function businessNameCandidates(inputs: HandoffInputs, cell: Pick<ArchetypeCell, 'brand_archetype'>, deterministicSeed: string): string[] {
   const { pool, topics } = namePoolAndTopics(inputs, cell);
-  const drawn = renderNameCandidate(pool, topics, inputs, deterministicSeed);
-  if (!BUSINESS_NAME_PATTERN.test(drawn)) {
-    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered: drawn });
-  }
+  const drawn = drawnBusinessName(inputs, cell, pool, topics, deterministicSeed);
   const rendered = new Set<string>();
   for (const template of NAME_TEMPLATES[inputs.site_type]) {
     let prefixes = [''];
@@ -654,10 +651,28 @@ export function businessNameCandidates(inputs: HandoffInputs, cell: Pick<Archety
   return ordered;
 }
 
+// The drawn candidate: index 0 of businessNameCandidates, shared so the
+// generator's single render can never drift from the traversal the preview
+// allocates over. The single draw stays cheap; enumeration is preview-only.
+function drawnBusinessName(
+  inputs: HandoffInputs,
+  cell: Pick<ArchetypeCell, 'brand_archetype'>,
+  pool: NamePool,
+  topics: string[],
+  deterministicSeed: string
+): string {
+  const drawn = renderNameCandidate(pool, topics, inputs, deterministicSeed);
+  if (!BUSINESS_NAME_PATTERN.test(drawn)) {
+    halt('business_name_invalid', 'Generated business_name does not match the display-name contract.', { rendered: drawn });
+  }
+  return drawn;
+}
+
 function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
   if (inputs.business_name !== undefined) return inputs.business_name;
   if (inputs.business_name_override) return inputs.business_name_override;
-  return businessNameCandidates(inputs, cell, deterministicSeed)[0];
+  const { pool, topics } = namePoolAndTopics(inputs, cell);
+  return drawnBusinessName(inputs, cell, pool, topics, deterministicSeed);
 }
 
 function renderTemplate(template: string, inputs: HandoffInputs, cell: ArchetypeCell, businessName: string): string {
