@@ -1,4 +1,4 @@
-import { test } from 'bun:test';
+import { describe, test } from 'bun:test';
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -33,6 +33,7 @@ const {
   rankItems,
   refusalPolicyAction,
   renderRefusals,
+  runReviewPageChecks,
   serializeMarkdownDocument,
   sha256
 } = require("../scripts/content-weaver-contract.ts");
@@ -950,4 +951,98 @@ test("page proper-noun allowlist dedupes and skips blank geo fields", () => {
 
 test("page proper-noun allowlist sorts merged entries longest-first", () => {
   assert.deepEqual(buildPageProperNounAllowlist(["Acme", "Westside Heating and Cooling"], "Tucson Summers", {}), ["Westside Heating and Cooling", "Tucson Summers", "Acme"]);
+});
+
+// sourced-name-allowlist: the review allowlist gains the capitalized runs of
+// each provider fact claim and the ranking label, so verify's proper-noun leg
+// passes every written form of a sourced person and the printed label.
+describe("sourced-name-allowlist review checks", () => {
+  const geography = (ranking) => ({
+    target_city: "Tucson",
+    providers: [
+      {
+        name: "Client Co",
+        website: { value: "https://client.example/", source_url: "https://phx.example/client", observed_at: "2026-09-01" },
+        city: { value: "Tucson", source_url: "https://phx.example/client", observed_at: "2026-09-01" },
+        google_rating: { value: 5, source_url: "https://phx.example/client", observed_at: "2026-09-01" },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: [
+          { claim: "Founded by physician Dr. Vaidehi Patel, MD in 2019", source_url: "https://phx.example/client-facts", observed_at: "2026-09-01" }
+        ]
+      },
+      {
+        name: "Rival Air",
+        website: { value: "https://rival.example/", source_url: "https://phx.example/rival", observed_at: "2026-09-01" },
+        city: { value: "Tucson", source_url: "https://phx.example/rival", observed_at: "2026-09-01" },
+        google_rating: { value: 4, source_url: "https://phx.example/rival", observed_at: "2026-09-01" },
+        google_review_count: null,
+        google_business_profile: null,
+        facts: []
+      }
+    ],
+    ranking: {
+      criterion: "google_rating",
+      direction: "desc",
+      evidence: [
+        { provider: "Client Co", value: 5, source_url: "https://phx.example/client", observed_at: "2026-09-01" },
+        { provider: "Rival Air", value: 4, source_url: "https://phx.example/rival", observed_at: "2026-09-01" }
+      ],
+      order: ["Client Co", "Rival Air"],
+      ...ranking
+    }
+  });
+
+  const ctx = (geo) => ({
+    geography: geo,
+    allowlist: buildReviewProperNounAllowlist(geo, {}),
+    claim_bindings: [],
+    dilutor_urls: [],
+    client_url: "https://client.example/",
+    page_slug: "best-tucson-hvac",
+    planned_topn_slug: "best-tucson-hvac"
+  });
+
+  const check = (geo, body) => runReviewPageChecks(
+    { slug: "best-tucson-hvac", page_kind: "topn_list", cross_links: [] },
+    serializeMarkdownDocument({ slug: "best-tucson-hvac" }, body),
+    ctx(geo)
+  );
+
+  // criterion 1: each written form of a person named in a sourced fact claim
+  // passes the verify checker.
+  for (const [form, name] of [
+    ["full claim form", "Dr. Vaidehi Patel, MD"],
+    ["titled form", "Dr. Vaidehi Patel"],
+    ["bare name", "Vaidehi Patel"]
+  ]) {
+    test("a fact person named as " + form + " passes review checks", () => {
+      const failures = check(
+        geography({ label: "Google rating" }),
+        "Methodology: ranked by Google rating.\n\n" + name + " founded the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
+      );
+      assert.deepEqual(failures, []);
+    });
+  }
+
+  // criterion 2: an unsourced two-token name still fails the verify checker.
+  test("an unsourced name still fails review checks", () => {
+    const failures = check(
+      geography({ label: "Google rating" }),
+      "Methodology: ranked by Google rating.\n\nDr. John Smith reviewed the practice.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
+    );
+    const noun = failures.find((failure) => failure.reason === "unknown_proper_noun");
+    assert.ok(noun !== undefined);
+    assert.ok(noun.message.includes("Dr. John Smith"));
+  });
+
+  // criterion 3: a methodology note printing the stored label runs as plain
+  // text passes the verify checker.
+  test("a methodology note printing the GLP-1, IV label passes review checks", () => {
+    const failures = check(
+      geography({ label: "GLP-1, IV" }),
+      "Methodology: ranked by GLP-1, IV score.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
+    );
+    assert.deepEqual(failures, []);
+  });
 });

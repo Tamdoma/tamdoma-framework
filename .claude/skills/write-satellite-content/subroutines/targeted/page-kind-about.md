@@ -12,7 +12,7 @@ Inputs to splice:
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `editorial_identity`: `site_reason`, `topic_focus`, `research_method`, `voice`
 - `supplied_facts` (optional): `author_name`, `narrator_headcount`, `background`; splice each only when the brief carries it
-- `proper_noun_allowlist[]`: the brief's `proper_noun_allowlist` field of approved names, aliases, credentials, and affiliations (built from dossier geography, `supplied_facts.author_name`, persona credentials/affiliations, and the page's own subject entities (sitemap title and `city`/`geo_scope`))
+- `proper_noun_allowlist[]`: the brief's `proper_noun_allowlist` field of approved names, aliases, credentials, and affiliations (built from dossier geography, `supplied_facts.author_name`, persona credentials/affiliations, and the page's own subject entities (sitemap title and `city`/`geo_scope`)); names in the provider fact claims and ranking label of `provider_context` are also allowed
 
 Output structure:
 
