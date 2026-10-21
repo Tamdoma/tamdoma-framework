@@ -63,8 +63,8 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');
   lines.push('body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }');
   // Global cap: a placed photo wider than its container would widen the whole
-  // page (satellite-viewport-fit D1). Class rules like .site-logo still win on
-  // specificity, so logo height is unchanged.
+  // page (satellite-viewport-fit D1). Class rules like .site-mark still win on
+  // specificity, so mark height is unchanged.
   lines.push('img { max-width: 100%; height: auto; }');
   lines.push('.container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }');
   lines.push('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
@@ -91,8 +91,8 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }');
   lines.push('.site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
-  lines.push('.site-logo { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
-  lines.push('.site-header.nav-minimal .site-logo, .site-topbar.nav-minimal .site-logo { height: 1.25rem; }');
+  lines.push('.site-mark { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
+  lines.push('.site-header.nav-minimal .site-mark, .site-topbar.nav-minimal .site-mark { height: 1.25rem; }');
   // brand-center sets align-items: center on the column container, which
   // makes this details content-sized at the ul's natural width; nothing
   // inside ever shrinks and the last link overflows the container (site-4

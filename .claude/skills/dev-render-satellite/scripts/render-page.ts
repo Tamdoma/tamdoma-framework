@@ -218,8 +218,8 @@ function siteMenu(ctx: PageContext): string {
 
 function headerModule(ctx: PageContext): string {
   const brand =
-    '<a class="text-role-heading" href="/"><img class="site-logo" src="' +
-    escAttr(ctx.assets.logo) + '" alt="">' + esc(ctx.businessName) + '</a>';
+    '<a class="text-role-heading" href="/"><img class="site-mark" src="' +
+    escAttr(ctx.assets.favicon) + '" alt="">' + esc(ctx.businessName) + '</a>';
   const strapline = ctx.chrome.strapline === null
     ? ''
     : '<p class="brand-strapline text-role-muted">' + esc(ctx.chrome.strapline) + '</p>';
@@ -511,9 +511,7 @@ export function renderPage(
     '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
     (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
     '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
-    (ctx.assets.favicon === null
-      ? ''
-      : '<link rel="icon" type="image/png" sizes="' + FAVICON_SIZE + 'x' + FAVICON_SIZE + '" href="' + escAttr(ctx.assets.favicon) + '">') +
+    '<link rel="icon" type="image/png" sizes="' + FAVICON_SIZE + 'x' + FAVICON_SIZE + '" href="' + escAttr(ctx.assets.favicon) + '">' +
     (isNotFound ? '' : '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">') +
     '<meta property="og:title" content="' + escAttr(source.title) + '">' +
     '<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' +
