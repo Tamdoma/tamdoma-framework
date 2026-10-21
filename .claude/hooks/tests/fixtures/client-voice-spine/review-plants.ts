@@ -258,11 +258,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
   // No approved_defect: satellite copy carries no approved text (D6).
   satellite: {
     lane: 'satellite',
-    // Briefs are the review's inputs, never its edits; the spine test
-    // requires acceptable_file inside stage4Files, which now returns
-    // bodies and briefs. Every body in this lane's handoff can carry a
-    // legitimate review edit, so the untouched file is a brief.
-    acceptable_file: 'site-1/04-content/briefs/contact.json',
+    acceptable_file: 'site-1/04-content/bodies/contact.body.md',
     extra_files: {},
     plants: [
       {
