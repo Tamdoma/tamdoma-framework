@@ -1121,9 +1121,10 @@ function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
 
 
 // dilutor-liveness: every distinct pages[].dilutors[].url is probed once over
-// direct HTTP. Redirects are followed by hand so a loop or a deep chain is
-// evidence rather than a fetch error, and challenge detection is header-only.
-const DILUTOR_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+// direct HTTP with the runtime default request identity, the same request the
+// sourcing probe sends. Redirects are followed by hand so a loop or a deep
+// chain is evidence rather than a fetch error, and challenge detection is
+// header-only.
 const DILUTOR_TIMEOUT_MS = 20000;
 const DILUTOR_MAX_HOPS = 5;
 const DILUTOR_MAX_ATTEMPTS = 2;
@@ -1178,7 +1179,6 @@ async function fetchDilutorOnce(url: string): Promise<DilutorAttempt> {
     try {
       response = await fetch(current, {
         redirect: 'manual',
-        headers: { 'user-agent': DILUTOR_USER_AGENT },
         signal: AbortSignal.timeout(DILUTOR_TIMEOUT_MS)
       });
     } catch (error) {
