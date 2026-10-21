@@ -391,6 +391,56 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(stepCommits(), 'progression not applied twice').toEqual(commitsAfterFirst);
 });
 
+test('verified record-less pending rerun with a claimed dispatch clears the older same-handoff failure only', () => {
+  const label = 'pending-clear';
+  writeHandoff(label);
+  writeLog(label);
+  // The rerun's dispatch record: already claimed by its own completion,
+  // so the pending entry reconciles through the record-less path.
+  seedDispatch(label, { claimed_at: Date.now(), completed_at: Date.now() });
+  const start = 'tu-pc-old';
+  // Inline interval: tool_result opens it, a matching-effort assistant reply
+  // carries the observed effort, a Skill tool_use closes it -> verified.
+  const transcript = writeForkTranscript(label, AGENT, SESSION, [
+    { type: 'user', sessionId: SESSION, isSidechain: false, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: start, content: 'ok' }] } },
+    { type: 'assistant', sessionId: SESSION, isSidechain: false, version: '2.1.280', effort: EXPECTED.effort, message: { role: 'assistant', model: EXPECTED.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] } },
+    { type: 'assistant', sessionId: SESSION, isSidechain: false, version: '2.1.280', message: { role: 'assistant', model: EXPECTED.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'next', name: 'Skill', input: {} }] } }
+  ]);
+  const dispatchId = SESSION + ':' + start;
+  openPendingInlineCompletion(dispatchId, { session_id: SESSION, skill: SKILL, start_tool_use_id: start, transcript_path: transcript, expected: EXPECTED, ctx: { skillName: SKILL, argsPath: handoffRel(label) } });
+  setEffortFailure('sess-1:pc-older', { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel(label), status: 'mismatch', record_id: 'rec-older' });
+  setEffortFailure('sess-1:pc-other', { skill: SKILL, phase: 'other-phase', handoff_path: null, status: 'mismatch', record_id: 'rec-other' });
+
+  const result = runReconcile();
+  expect(result.status, result.stderr).toBe(0);
+  expect(reconcileSummary(result.stdout).results[dispatchId]).toBe('verified');
+  expect(Object.keys(hookState().effort_failures ?? {}), 'only the unmatched failure remains').toEqual(['sess-1:pc-other']);
+  expect(hookState().pending_inline_completions?.[dispatchId], 'pending entry consumed').toBeUndefined();
+});
+
+test('a verified deferred rebuild with a claimed dispatch clears the older same-handoff failure only', () => {
+  const dispatch = seedDispatch('defolder', { claimed_at: Date.now(), completed_at: Date.now() });
+  writeHandoff('defolder');
+  writeLog('defolder');
+  const truncated = writeForkTranscript('defolder', AGENT, SESSION, [
+    forkAssistant(AGENT, SESSION, {
+      message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_x', name: 'Read', input: {} }] }
+    })
+  ]);
+  seedUnverifiedForkRecord(dispatch, truncated);
+  const dispatchId = SESSION + ':tu-defolder';
+  putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('defolder'), handoff_path: handoffRel('defolder'), opened_at: dispatch.opened_at });
+  setEffortFailure('sess-1:df-older', { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel('defolder'), status: 'mismatch', record_id: 'rec-df-old' });
+  setEffortFailure('sess-1:df-other', { skill: SKILL, phase: 'other-phase', handoff_path: null, status: 'mismatch', record_id: 'rec-df-o' });
+  appendHandbackTail(truncated, AGENT, SESSION);
+
+  const result = runReconcile();
+  expect(result.status, result.stderr).toBe(0);
+  expect(reconcileSummary(result.stdout).results[dispatchId]).toBe('verified');
+  expect(Object.keys(hookState().effort_failures ?? {}), 'only the unmatched failure remains').toEqual(['sess-1:df-other']);
+  expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
+});
+
 test('deferred dispatch rebuilding to mismatch appends and writes the failure', () => {
   const dispatch = seedDispatch('mismatch');
   writeHandoff('mismatch');

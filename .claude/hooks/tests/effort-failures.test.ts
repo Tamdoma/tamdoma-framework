@@ -39,6 +39,7 @@ import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 const SESSION = 'sess-effort';
 const AGENT = 'agent-effort-1';
 const SKILL = 'test-effort-worker';
+const POS_SKILL = 'test-positional-pinned';
 const EXPECTED = { model: 'claude-opus-5-5', effort: 'medium' };
 const PINNED_SKILLS = ['dev-a', 'dev-b', 'dev-c'];
 
@@ -64,6 +65,14 @@ beforeAll(() => {
       '---\nname: ' + pinned + '\nversion: "1.0.0"\ndescription: "Pinned fixture skill for effort failure tests"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + pinned + '\n'
     );
   }
+  // Pinned positional fixture: the admin-* shape whose failures store raw
+  // args as handoff_path and whose reruns carry no handoff path at all.
+  const posDir = path.join(project.root, '.claude', 'skills', POS_SKILL);
+  fs.mkdirSync(posDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(posDir, 'SKILL.md'),
+    '---\nname: ' + POS_SKILL + '\nversion: "1.0.0"\ndescription: "Pinned positional fixture skill"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: positional\noutput-type: log\n---\n\n# ' + POS_SKILL + '\n'
+  );
   invalidateSkillRegistryCache();
 });
 
@@ -276,10 +285,44 @@ describe('verification-gate-failure effort failures', () => {
   });
 
   test('positional re-run with no handoff path matches a failure storing raw args', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '--partner acme', status: 'mismatch', record_id: 'r1' });
+    setEffortFailure('sess-1:t1', { skill: POS_SKILL, phase: 'direct-mode', handoff_path: '--partner acme', status: 'mismatch', record_id: 'r1' });
 
-    const result = rule.run(skillInvocation('dev-a'), PRE_CTX);
+    const result = rule.run(skillInvocation(POS_SKILL), PRE_CTX);
     expect(result.blocks.length).toBe(0);
+  });
+
+  test('a rerun of either of two same-skill failures is admitted while unmatched spawns list both', () => {
+    setEffortFailure('sess-1:ha', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'ra' });
+    setEffortFailure('sess-1:hb', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/b.md', status: 'mismatch', record_id: 'rb' });
+
+    expect(rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX).blocks.length, 'rerun of failure a admitted').toBe(0);
+    expect(rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/b.md' }), PRE_CTX).blocks.length, 'rerun of failure b admitted').toBe(0);
+
+    for (const invocation of [
+      skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/c.md' }),
+      skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }),
+      skillInvocation('dev-c'),
+    ]) {
+      const result = rule.run(invocation, PRE_CTX);
+      expect(result.blocks.length, 'unmatched spawn blocked').toBe(1);
+      expect(result.blocks[0].message).toContain('sess-1:ha');
+      expect(result.blocks[0].message).toContain('sess-1:hb');
+    }
+  });
+
+  test('a rerun of one failure is admitted when a different skill also failed', () => {
+    setEffortFailure('sess-1:ta', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'ra' });
+    setEffortFailure('sess-1:tb', { skill: 'dev-b', phase: 'test', handoff_path: '.spec/h/b.md', status: 'mismatch', record_id: 'rb' });
+
+    expect(rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX).blocks.length).toBe(0);
+  });
+
+  test('a rerun carrying no handoff path does not match a failure that recorded one', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'build' }), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+    expect(result.blocks[0].message).toContain('sess-1:t1');
   });
 
   test('re-run with a different phase is blocked', () => {
@@ -592,6 +635,53 @@ describe('completeDispatch effort evidence', () => {
 
     expect(evidenceRecords()[0].status).toBe('verified');
     expect(listEffortFailures()).toEqual({});
+  });
+
+  test('verified re-run clears only the same-handoff failure under a respelled path', () => {
+    // The rerun's dispatch carries the leading-slash spelling the hook
+    // writes; the failure stored the repo-relative form of the same file.
+    const dispatch = seedDispatch('spell', { tool_use_id: 'tu-spell-new' });
+    writeLog(dispatch.log_path);
+    setEffortFailure(SESSION + ':tu-spell-old', { skill: SKILL, phase: 'direct-mode', handoff_path: '/' + dispatch.handoff_path, status: 'mismatch', record_id: 'old-spell' });
+    setEffortFailure('sess-1:otherpath', { skill: SKILL, phase: 'direct-mode', handoff_path: '.spec/h/other.md', status: 'mismatch', record_id: 'old-other' });
+    const transcriptPath = writeForkTranscript([assistantEntry()]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    expect(evidenceRecords()[0].status).toBe('verified');
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:otherpath']);
+  });
+
+  test('a mismatch re-run clears no open failure and records its own', () => {
+    const dispatch = seedDispatch('mismatchrerun', { tool_use_id: 'tu-mr-new' });
+    writeLog(dispatch.log_path);
+    setEffortFailure(SESSION + ':tu-mr-old', { skill: SKILL, phase: 'direct-mode', handoff_path: dispatch.handoff_path, status: 'mismatch', record_id: 'old-mr' });
+    setEffortFailure('sess-1:mr-other', { skill: SKILL, phase: 'direct-mode', handoff_path: '.spec/h/other.md', status: 'mismatch', record_id: 'mr-o' });
+    const transcriptPath = writeForkTranscript([assistantEntry({ effort: 'high' })]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    expect(evidenceRecords()[0].status).toBe('mismatch');
+    expect(Object.keys(listEffortFailures()).sort()).toEqual(
+      [SESSION + ':tu-mr-new', SESSION + ':tu-mr-old', 'sess-1:mr-other'].sort()
+    );
+  });
+
+  test('a verified rerun carrying no handoff path clears its own failure only', () => {
+    const dispatch = seedDispatch('nopath', {
+      tool_use_id: 'tu-nopath-new',
+      handoff_path: '',
+      window_key: 'inline-nopath'
+    });
+    writeLog(dispatch.log_path);
+    setEffortFailure(SESSION + ':tu-nopath-new', { skill: SKILL, phase: 'direct-mode', handoff_path: null, status: 'mismatch', record_id: 'own' });
+    setEffortFailure('sess-1:oldpath', { skill: SKILL, phase: 'direct-mode', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'old-path' });
+    const transcriptPath = writeForkTranscript([assistantEntry()]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    expect(evidenceRecords()[0].status).toBe('verified');
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:oldpath']);
   });
 
   test('ordinary gate resolution cannot clear an effort failure', () => {

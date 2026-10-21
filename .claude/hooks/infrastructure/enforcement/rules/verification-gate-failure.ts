@@ -16,16 +16,16 @@
  * handoff's declared skill (live-replay run 8 deadlock).
  *
  * effort-failure: prevents later spawns after a dispatch ran a pinned skill at
- * an effort other than its pin. Accepts unverified effort entries, which hold
- * only their own dispatch.
+ * an effort other than its pin. Admits a spawn rerunning at least one open
+ * pinned mismatch under the shared rerun identity; unmatched spawns stay
+ * blocked listing every open failure. Accepts unverified effort entries, which
+ * hold only their own dispatch.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
-import { listEffortFailures, listPendingVerificationGates, readHookState } from '../../hook-state';
+import { effortFailureRerunMatch, listEffortFailures, listPendingVerificationGates, readHookState } from '../../hook-state';
 import { checkerProblemId, readResidueFreshness, residueDisposition } from '../../residue-triage';
-import type { EffortFailure } from '../../hook-state';
-import { normalizeRepoRelative } from '../../paths';
 import { getSkillEffortPin } from '../../skill-registry';
 
 const rule: Rule = {
@@ -103,8 +103,12 @@ const rule: Rule = {
     if (entries.length === 0) {
       return result;
     }
-    const unmatched = entries.filter(([, failure]) => !isEffortFailureRerun(invocation, failure));
-    if (unmatched.length === 0) {
+    const phase = invocation.handoff?.phase;
+    const invocationPhase = typeof phase === 'string' ? phase : 'direct-mode';
+    const skillName = invocation.skillName;
+    const rerun = skillName !== null && entries.some(([, failure]) =>
+      effortFailureRerunMatch(failure, skillName, invocationPhase, invocation.handoffPath));
+    if (rerun) {
       return result;
     }
 
@@ -119,26 +123,5 @@ const rule: Rule = {
     return result;
   }
 };
-
-// A Skill spawn re-runs an effort failure when it targets the same skill
-// (case-insensitive), the same phase, and the same handoff path when the
-// failure recorded one.
-function isEffortFailureRerun(invocation: NormalizedInvocation, failure: EffortFailure): boolean {
-  if (invocation.skillName === null
-    || invocation.skillName.toLowerCase() !== failure.skill.toLowerCase()) {
-    return false;
-  }
-  const phase = invocation.handoff?.phase;
-  const invocationPhase = typeof phase === 'string' ? phase : 'direct-mode';
-  if (invocationPhase !== failure.phase) {
-    return false;
-  }
-  if (failure.handoff_path !== null
-    && invocation.handoffPath !== null
-    && normalizeRepoRelative(invocation.handoffPath) !== normalizeRepoRelative(failure.handoff_path)) {
-    return false;
-  }
-  return true;
-}
 
 export default rule;

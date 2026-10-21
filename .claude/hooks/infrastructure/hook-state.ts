@@ -116,6 +116,8 @@ export {
   takePendingInlineCompletion,
   setEffortFailure,
   clearEffortFailure,
+  effortFailureRerunMatch,
+  clearMatchingEffortFailures,
   listEffortFailures,
   putDeferredProgression,
   takeDeferredProgression,

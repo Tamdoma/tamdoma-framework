@@ -23,7 +23,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, setCheckpointGate } = require('../infrastructure/hook-state');
+const { readHookState, setCheckpointGate, setEffortFailure } = require('../infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
 
@@ -873,6 +873,48 @@ test('effort: forked pinned dispatch defers progression until evidence verifies,
   const st = readState();
   expect(st.phase).toBe('p2');
   expect(st.currentPhaseIndex).toBe(1);
+}, 90000);
+
+test('effort: pinned mismatches on two handoffs close only after each verified rerun', () => {
+  resetAll();
+  blueprintState('test-adv-pin', 'p1', 0);
+  const m = writeManifest('m-rerun.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+
+  const a = phaseHandoff('test-pa-pinned', 'p1', 'test-adv-pin', { manifestPath: specRef(m), units: ['u1'] });
+  const b = phaseHandoff('test-pa-pinned', 'p1', 'test-adv-pin', { manifestPath: specRef(m), units: ['u1'] });
+  writeHandoff(a.abs, a.handoff);
+  writeHandoff(b.abs, b.handoff);
+  // The two open mismatches the phase waits on: one per handoff (#324).
+  setEffortFailure('sess-fail:tu-a', { skill: 'test-pa-pinned', phase: 'p1', handoff_path: handoffArg(a.abs), status: 'mismatch', record_id: 'rec-a' });
+  setEffortFailure('sess-fail:tu-b', { skill: 'test-pa-pinned', phase: 'p1', handoff_path: handoffArg(b.abs), status: 'mismatch', record_id: 'rec-b' });
+
+  // Rerun B while A stays open: its own failure identity admits the spawn.
+  const tuB = nextId('tu');
+  const agentB = nextId('agent');
+  admit('test-pa-pinned', b.abs, tuB, { transcript_path: mainTranscript(tuB) });
+  writeFactsLog(b.handoff);
+  expect(forkedReceipt(agentB, 'test-pa-pinned', b.abs, tuB).status).toBe(0);
+  expect(stopAgent(agentB).status).toBe(0);
+
+  const failuresAfterB = hookState().effort_failures ?? {};
+  expect(Object.keys(failuresAfterB)).toEqual(['sess-fail:tu-a']);
+
+  const blocked = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(blocked.status).toBe(1);
+  expect(blocked.stderr).toContain('sess-fail:tu-a');
+
+  // Rerun A the same way; its verified completion clears the last failure.
+  const tuA = nextId('tu');
+  const agentA = nextId('agent');
+  admit('test-pa-pinned', a.abs, tuA, { transcript_path: mainTranscript(tuA) });
+  writeFactsLog(a.handoff);
+  expect(forkedReceipt(agentA, 'test-pa-pinned', a.abs, tuA).status).toBe(0);
+  expect(stopAgent(agentA).status).toBe(0);
+
+  expect(Object.keys(hookState().effort_failures ?? {})).toEqual([]);
+  const close = advance(['--from', 'p1', '--manifest', specRef(m)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('p1 -> p2');
 }, 90000);
 
 // ============================================================================
