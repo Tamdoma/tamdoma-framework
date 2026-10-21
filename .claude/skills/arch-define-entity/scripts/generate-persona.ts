@@ -597,7 +597,7 @@ export function businessNamesClash(left: string, right: string): boolean {
   return prefix + suffix >= 2 && leftWords.length - prefix - suffix <= 2 && rightWords.length - prefix - suffix <= 2;
 }
 
-type NameInputs = Pick<HandoffInputs, 'geography' | 'site_type'>;
+export type NameInputs = Pick<HandoffInputs, 'geography' | 'site_type'>;
 
 export interface NamePoolData {
   pool: NamePool;
