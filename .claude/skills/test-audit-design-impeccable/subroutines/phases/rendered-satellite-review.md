@@ -91,7 +91,7 @@ For `chrome` the concrete overlap is the slot pair: a site pair fails only when 
 
 A fail without named capture evidence is never emitted: no named evidence means no P2 fail.
 
-Photos: when this site and a peer both hold a non-empty `06-images/photos.json`, compare the site-level placement mix (the set of `entries[].placement` values). An identical mix repeated across sites is concrete overlap: fail the kind-region pair the photo lands in (every placement is `main` content on its page's kind) and emit a `photo` finding naming the peer and the repeated mix.
+Photos: `06-images/photos.json` still enters the review so placed entries can be judged. Placement guidance is to choose each placement by page fit and vary placements across sites where the pages allow, with no required mix or rule to cover every placement type. A photo failure is per entry, judged during P1 on the entry's page PNG: emit a `photo` finding and fail that P1 entry only on a concrete defect visible in one placed entry, such as an `alt` derived from the filename, a photo marked decorative that clearly carries content, or a photo visibly broken on the rendered page. Two sites choosing the same placement-type set, mix or count is never a failure: no P2 pair fails and no `photo` finding names placement-type sameness.
 
 Menu state: home also carries a `menu-open` capture at 390 on every site. For the `chrome` region of the shared home kind, compare the open-menu presentations across peers the same way as the closed chrome; when the menu-open capture grounds the fail, cite its PNG (for example `home-390-menu-open.png`) in `evidence`.
 
@@ -106,7 +106,7 @@ Findings map:
 | P2 fail | `assignment` | `slots`: the proposed module ids for the divergent slots on this site; `failure` names the peer, kind, region, and evidence |
 | P2 chrome-region fail where the evidence is a near-repeated `04-content/chrome.json` string | `chrome` | `field`: the field in `04-content/chrome.json` (`nav_labels:<route>`, `menu_label`, `not_found.heading`, `not_found.body`, `not_found.return_link`, `footer_line`, `strapline`); `failure` names the peer, kind, region, and evidence |
 | P1 fail caused by one variant module | `module_defect` | `slot`, `module`, `url_path`, `failure` |
-| P2 fail: site-level photo placement mix repeated across sites | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of a duplicated placement), `failure` (names the peer and evidence) |
+| P1 fail: concrete defect in one photo entry | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of the defective entry), `failure` (names the capture or photos.json evidence) |
 | any other P1 fail | `page_content` | `url_path`, `failure` |
 
 `result` is `fail` when any P1 or P2 entry fails. Write the review through the records module (the writer validates the schema and writes atomically). Write the review JSON to a scratch file under the capture directory (for example `08-review/capture/.site-review.pending.json`), then:
