@@ -396,8 +396,10 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
 test('criterion 7: the change ships as a new frozen renderer version over 1.9.2', async () => {
   const { RENDERER_VERSION } = await import('../scripts/render-sites');
   const [major, minor, patch] = RENDERER_VERSION.split('.').map(Number);
+  const newer =
+    major > 1 || (major === 1 && minor > 9) || (major === 1 && minor === 9 && patch > 2);
   expect(
-    [major, minor, patch] > [1, 9, 2],
+    newer,
     'RENDERER_VERSION ' + RENDERER_VERSION + ' must be a new version over 1.9.2'
   ).toBe(true);
   const skillDir = resolve(__dirname, '..');
