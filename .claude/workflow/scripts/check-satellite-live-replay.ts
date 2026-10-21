@@ -385,8 +385,8 @@ async function checkReview(ctx: Ctx): Promise<CheckResult | null> {
     ) {
       return fail('review-hash-mismatch');
     }
-    if (result.result !== 'pass') return fail('review-failed');
     if (reviewFreshnessSync(siteRoot, result) !== 'fresh') return fail('review-hash-mismatch');
+    if (result.result !== 'pass') return fail('review-failed');
   }
   return null;
 }
