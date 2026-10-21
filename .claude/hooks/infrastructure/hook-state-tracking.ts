@@ -1731,29 +1731,6 @@ export function matchCreateOnlyBusinessOutput(normalizedPath: string, now: numbe
   return anyLiveDeclaredOutputWindow((window) => window.create_only_business_paths?.includes(normalizedPath) === true, now);
 }
 
-// Stamps the create an admitted lane Write stands for: the pretool allows the
-// write but nothing materializes the file, so the window records the claim and
-// a repeat Write to the still-absent path denies as an overwrite. Returns
-// false when no live window declared the path or a claim already stands.
-export function claimCreateOnlyBusinessOutput(normalizedPath: string, now: number = Date.now()): boolean {
-  let claimed: boolean = false;
-  mutateHookStateStrict((state) => {
-    const windows: Record<string, DeclaredOutputWindow> = state.active_declared_output_windows ?? {};
-    for (const window of Object.values(windows)) {
-      if (window.expires_at <= now || window.create_only_business_paths?.includes(normalizedPath) !== true) {
-        continue;
-      }
-      if (window.claimed_business_paths?.includes(normalizedPath) === true) {
-        return;
-      }
-      window.claimed_business_paths = [...(window.claimed_business_paths ?? []), normalizedPath];
-      claimed = true;
-      return;
-    }
-  });
-  return claimed;
-}
-
 export type BusinessReadDecision = 'unrestricted' | 'declared' | 'undeclared';
 
 export function businessReadDecision(normalizedPath: string, now: number = Date.now()): BusinessReadDecision {

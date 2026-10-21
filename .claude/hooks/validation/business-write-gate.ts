@@ -2,9 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { formatInvalidSelection, getCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { PhaseActorResult, PhaseActorResolution } from '../infrastructure/phase-actor';
-import { BUSINESS_RECORD_LANE_SKILL, claimCreateOnlyBusinessOutput, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
+import { BUSINESS_RECORD_LANE_SKILL, matchCreateOnlyBusinessOutput, matchDeclaredBusinessOutput } from '../infrastructure/hook-state';
 import { businessDir, normalizeRepoRelative, repoRoot, rootSpecDir } from '../infrastructure/paths';
-import { getSkillByName } from '../infrastructure/skill-registry';
 import type { ProducesEntry } from '../types/contracts';
 export type BusinessRealPathStatus = 'outside-root' | 'inside-root' | 'inside-from-client' | 'rejected';
 export interface BusinessRealPathResult {
@@ -240,7 +239,7 @@ export function classifyDeclaredBusinessPath(rawPath: string, produces: Produces
   if (skillName === BUSINESS_RECORD_LANE_SKILL) {
     return 'declared';
   }
-  const declared: boolean = (produces ?? (skillName === undefined ? null : getSkillByName(skillName)?.produces) ?? []).some(function (entry: ProducesEntry): boolean {
+  const declared: boolean = (produces ?? []).some(function (entry: ProducesEntry): boolean {
     return entry.output_path_pattern !== undefined && path.posix.normalize(normalizeRepoRelative(entry.output_path_pattern)) === pr.normalized;
   });
   return declared ? 'declared' : 'undeclared';
@@ -305,11 +304,11 @@ function isVideoIntakeWriteContext(): boolean {
 // or any Edit denies as a non-create.
 function decideRecordLaneWrite(input: DecideBusinessWriteInput, pr: BusinessRealPathResult, phase: BusinessPhasePermission): DecideBusinessWriteResult {
   const exists: boolean = pr.absolutePath !== null && fs.existsSync(pr.absolutePath);
-  if (input.operation === 'Write' && !exists && claimCreateOnlyBusinessOutput(pr.normalized)) {
+  if (input.operation === 'Write' && !exists) {
     return { allowed: true, reason: 'declared-business-output' };
   }
   const detail: string = input.operation === 'Write'
-    ? 'the record file already exists or this lane already admitted its create'
+    ? 'the record file already exists'
     : 'only a Write to a missing record file is a create';
   return {
     allowed: false,

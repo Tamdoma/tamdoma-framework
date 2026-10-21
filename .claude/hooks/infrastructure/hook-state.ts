@@ -70,7 +70,6 @@ export {
   matchDeclaredOutputWindow,
   matchDeclaredBusinessOutput,
   matchCreateOnlyBusinessOutput,
-  claimCreateOnlyBusinessOutput,
   businessReadDecision,
   listDeclaredOutputWindowHandoffPaths,
   bindDispatchAgent,
