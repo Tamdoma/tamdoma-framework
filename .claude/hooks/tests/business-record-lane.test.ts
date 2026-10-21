@@ -58,6 +58,7 @@ const LANE_HANDOFF = '/.spec/orchestrator/handoffs/add-business-records.json';
 const LANE_LOG = '/.spec/admin/logs/admin-add-business-records/2026-10-21-records.md';
 const TEAM = '/.spec/shared/business/team/overview.md';
 const PRODUCT_A = '/.spec/shared/business/products/sample-products/widget.md';
+const PREEXISTING = '/.spec/shared/business/products/sample-products/doohickey.md';
 const PRODUCER = 'test-business-research';
 const PRODUCER_HANDOFF = '/.spec/orchestrator/handoffs/producer.json';
 const PRODUCER_LOG = '/.spec/testing/logs/test-business-research/2026-10-21-research.md';
@@ -193,7 +194,8 @@ test('another skill declaring an undeclared business path still refuses', () => 
 // --------------------------------------------------- c2/c3: create-only writes
 
 function dispatchLane(): void {
-  writeTemp(LANE_HANDOFF.slice(1), handoffJson(LANE_SKILL, [TEAM, PRODUCT_A], LANE_LOG));
+  writeTemp(LANE_HANDOFF.slice(1), handoffJson(LANE_SKILL, [TEAM, PRODUCT_A, PREEXISTING], LANE_LOG));
+  writeTemp(PREEXISTING.slice(1), '# Doohickey\n\n## Facts\n- Already on disk before the halt (source: operator)\n');
   const result = dispatchHandoff(LANE_SKILL, LANE_HANDOFF);
   expect(result.exitCode, 'lane dispatch admitted: ' + result.stderr.slice(0, 400)).toBe(0);
 }
@@ -203,7 +205,9 @@ test('create-only lane: missing-file Writes pass, existing files and Edits refus
   expect(runWrite('.spec/shared/business/team/overview.md', '# Team\n\n## Facts\n- Two founders (source: operator)\n', 'lane-agent-1').exitCode, 'lane Write creates the missing record').toBe(0);
   expect(runWrite('.spec/shared/business/products/sample-products/widget.md', '# Widget\n', 'lane-agent-1').exitCode, 'lane Write creates the product record').toBe(0);
 
-  // Now both exist: a second Write to a declared path is denied.
+  // Now both exist: a second Write to a declared path is denied. A declared
+  // path that existed before the dispatch is never claimed at all.
+  expectDeny(runWrite('.spec/shared/business/products/sample-products/doohickey.md', '# overwrite\n', 'lane-agent-1'), 'already exists', 'pre-existing declared record denied');
   expectDeny(runWrite('.spec/shared/business/team/overview.md', '# overwrite\n', 'lane-agent-1'), 'already exists', 'lane overwrite denied');
   expectDeny(runEdit('.spec/shared/business/products/sample-products/widget.md', 'Widget', 'Gizmo', 'lane-agent-1'), 'create-only', 'lane Edit denied');
 
