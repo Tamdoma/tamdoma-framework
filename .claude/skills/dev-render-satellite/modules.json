@@ -1,15 +1,17 @@
 {
-  "renderer_version": "1.8.7",
+  "renderer_version": "1.9.0",
   "variant_modules": {
     "header_nav": [
       "brand-left",
       "brand-center",
-      "nav-minimal"
+      "nav-minimal",
+      "brand-right"
     ],
     "hero": [
       "hero-lede",
       "hero-split",
-      "hero-plain"
+      "hero-plain",
+      "hero-band"
     ],
     "hierarchy": [
       "standard",
@@ -17,11 +19,15 @@
     ],
     "columns": [
       "single",
-      "two-col"
+      "two-col",
+      "two-col-left",
+      "cards"
     ],
     "footer": [
       "single-line",
-      "grid"
+      "grid",
+      "centered",
+      "cta"
     ]
   }
 }

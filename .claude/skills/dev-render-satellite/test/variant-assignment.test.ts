@@ -56,7 +56,7 @@ const validSlots = {
 
 describe("variant assignment", () => {
 	test("modules.json loads all five slots and VARIANT_MODULES is that table", () => {
-		const table = loadVariantModuleTable("1.2.0");
+		const table = loadVariantModuleTable(CURRENT_VERSION);
 		for (const slot of VARIANT_SLOTS) {
 			expect(table[slot].length).toBeGreaterThan(0);
 		}
@@ -273,6 +273,32 @@ describe("assignNetworkPairs", () => {
 		const pairs = assignNetworkPairs(ids(4), "net|1.0.1", HEROS, COLS, occupied, "hero x columns");
 		for (const pair of pairs.values()) expect(occupied.has(pairKey(pair))).toBe(false);
 		expect(new Set([...pairs.values()].map(pairKey)).size).toBe(4);
+	});
+});
+
+describe("new-version table spreads 15 sites", () => {
+	// The table the proofs iterate is the skill-root modules.json file (the new
+	// version's), never loadVariantModuleTable — while renderer_version still
+	// names a shipped version, that API resolves the old frozen copy.
+	const table = loadVariantModuleFile(join(SKILL_DIR, "modules.json")).moduleTable;
+	const siteIds = Array.from({ length: 15 }, (_, i) => `site-${i + 1}`);
+
+	test("hero x columns and header_nav x footer pools each hold at least 16 pairs", () => {
+		const mainPool = table.hero.length * table.columns.length;
+		const chromePool = table.header_nav.length * table.footer.length;
+		expect(mainPool, `hero(${table.hero.length}) x columns(${table.columns.length})`).toBeGreaterThanOrEqual(16);
+		expect(chromePool, `header_nav(${table.header_nav.length}) x footer(${table.footer.length})`).toBeGreaterThanOrEqual(16);
+	});
+
+	test("assignNetworkPairs gives 15 sites distinct pairs on both axes without halting", () => {
+		const main = assignNetworkPairs(siteIds, "net-pool|main", table.hero, table.columns, new Set(), "hero x columns");
+		const chrome = assignNetworkPairs(siteIds, "net-pool|chrome", table.header_nav, table.footer, new Set(), "header_nav x footer");
+		expect(main.size).toBe(15);
+		expect(chrome.size).toBe(15);
+		expect(new Set([...main.values()].map(pairKey)).size).toBe(15);
+		expect(new Set([...chrome.values()].map(pairKey)).size).toBe(15);
+		expect([...main.keys()].sort()).toEqual([...siteIds].sort());
+		expect([...chrome.keys()].sort()).toEqual([...siteIds].sort());
 	});
 });
 

@@ -1,30 +1,40 @@
 /**
- * Geometry proof for header_nav x hero variants (plan D5, brief AC2). Renders
- * every header x hero combo through renderPage with a fixed fixture ctx, inlines
- * the generated stylesheet via page.setContent, and asserts pairwise >=24px
- * separation at 1440x900 plus no horizontal overflow at 360x800. Headless
- * Chromium, trace retained under a printed TAMDOMA_CAPTURE_DIR or os.tmpdir() dir, no video.
- * Hierarchy/columns/footer render in the same matrix with structural
- * assertions; those slots do not move header/title geometry.
+ * Geometry proof for every variant module in the new version's modules.json
+ * (variant-pool D6/D8, brief AC2). Renders every header x hero combo plus one
+ * render per columns, footer and hierarchy module through renderPage with a
+ * fixed fixture ctx, inlines the generated stylesheet via page.setContent, and
+ * asserts pairwise >=24px separation within each slot at 1440x900 plus no
+ * horizontal overflow at 360x800. Headless Chromium, trace retained under a
+ * printed TAMDOMA_CAPTURE_DIR or os.tmpdir() dir, no video.
+ * Slot lists come from the skill-root modules.json (the new version's table);
+ * ownModulesPath() would resolve the frozen copy while renderer_version still
+ * names a shipped version.
  *
  * The browser matrix runs once behind a module-level promise (not beforeAll)
- * because bun:test hooks time out at 5s while the 22-page sweep needs longer.
+ * because bun:test hooks time out at 5s while the sweep needs longer.
  */
 
 import { describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { renderPage, type PageSource } from '../scripts/render-page';
+import { loadVariantModuleFile } from '../scripts/variant-assignment';
 import { parseTokensYaml } from '../scripts/tokens-css';
 import type { PageContext } from '../templates/context';
 import { tokensToStylesheet } from '../templates/styles';
 
-const HEADERS = ['brand-left', 'brand-center', 'nav-minimal'] as const;
-const HEROS = ['hero-lede', 'hero-split', 'hero-plain'] as const;
+const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const MODULE_TABLE = loadVariantModuleFile(join(SKILL_DIR, 'modules.json')).moduleTable;
+const HEADERS = MODULE_TABLE.header_nav;
+const HEROS = MODULE_TABLE.hero;
+const COLUMNS = MODULE_TABLE.columns;
+const FOOTERS = MODULE_TABLE.footer;
+const HIERARCHIES = MODULE_TABLE.hierarchy;
 const MIN_SEPARATION_PX = 24;
 const TEST_TIMEOUT_MS = 120000;
 
@@ -41,9 +51,18 @@ const SOURCE: PageSource = {
   pageKind: 'service',
   depth: 2,
   parentUrlPath: '/services',
-  bodyMarkdown: 'Body copy for the geometry fixture page.\n',
+  bodyMarkdown: 'Body copy for the geometry fixture page.\n\nA second paragraph keeps card and column wrappers measurable.\n',
   schemaGraph: [],
   noindex: false
+};
+
+const EMPTY_META: PageSource = { ...SOURCE, metaDescription: '' };
+
+const DEPTH_ZERO: PageSource = {
+  ...SOURCE,
+  urlPath: '/',
+  depth: 0,
+  parentUrlPath: null
 };
 
 const TITLE_BY_PATH = new Map<string, string>([
@@ -85,8 +104,8 @@ function fixtureCtx(overrides: Partial<PageContext['assignment']>): PageContext 
   };
 }
 
-function htmlFor(overrides: Partial<PageContext['assignment']>): string {
-  const { page } = renderPage(fixtureCtx(overrides), SOURCE, TITLE_BY_PATH);
+function htmlFor(overrides: Partial<PageContext['assignment']>, source: PageSource = SOURCE): string {
+  const { page } = renderPage(fixtureCtx(overrides), source, TITLE_BY_PATH);
   return page.html.replace(
     '<link rel="stylesheet" href="/assets/site.css">',
     '<style>' + STYLESHEET + '</style>'
@@ -115,19 +134,19 @@ interface Metrics {
   heroText: Rect | null;
   heroSide: Rect | null;
   breadcrumbs: boolean;
-  aside: boolean;
+  aside: Rect | null;
+  firstP: Rect | null;
+  footer: Rect | null;
+  footerFirstP: Rect | null;
+  footerFirstLink: Rect | null;
   footerCols: boolean;
 }
 
 const comboKey = (header: string, hero: string, extra: string): string => header + '|' + hero + '|' + extra;
 
 const desktopMetrics = new Map<string, Metrics>();
+const desktopOverflow = new Map<string, { scrollWidth: number; clientWidth: number }>();
 const mobileOverflow = new Map<string, { scrollWidth: number; clientWidth: number }>();
-
-const STRUCTURAL_VARIANTS: { key: string; overrides: Partial<PageContext['assignment']> }[] = [
-  { key: 'deep-nav|two-col|grid', overrides: { hierarchy: 'deep-nav', columns: 'two-col', footer: 'grid' } },
-  { key: 'standard|single|single-line', overrides: { hierarchy: 'standard', columns: 'single', footer: 'single-line' } }
-];
 
 let browser: Browser | null = null;
 let context: BrowserContext | null = null;
@@ -153,34 +172,67 @@ async function runMatrix(): Promise<void> {
       heroText: await box('section.hero .hero-text'),
       heroSide: await box('section.hero .hero-side'),
       breadcrumbs: (await page.locator('nav.breadcrumbs').count()) > 0,
-      aside: (await page.locator('main aside').count()) > 0,
+      aside: await box('main aside'),
+      firstP: await box('main p'),
+      footer: await box('footer.site-footer'),
+      footerFirstP: await box('footer.site-footer .container p'),
+      footerFirstLink: await box('footer.site-footer .container a'),
       footerCols: (await page.locator('footer.site-footer .footer-cols').count()) > 0
     };
   };
+
+  const overflowOf = async (): Promise<{ scrollWidth: number; clientWidth: number }> =>
+    page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
 
   for (const header of HEADERS) {
     for (const hero of HEROS) {
       await page.setContent(htmlFor({ header_nav: header, hero }));
       desktopMetrics.set(comboKey(header, hero, 'base'), await measure());
+      desktopOverflow.set(comboKey(header, hero, 'base'), await overflowOf());
     }
   }
-  for (const variant of STRUCTURAL_VARIANTS) {
-    await page.setContent(htmlFor(variant.overrides));
-    desktopMetrics.set(comboKey('structural', 'structural', variant.key), await measure());
+  for (const columns of COLUMNS) {
+    await page.setContent(htmlFor({ columns }));
+    desktopMetrics.set(comboKey('columns', columns, 'base'), await measure());
+    desktopOverflow.set(comboKey('columns', columns, 'base'), await overflowOf());
+  }
+  for (const footer of FOOTERS) {
+    await page.setContent(htmlFor({ footer }));
+    desktopMetrics.set(comboKey('footer', footer, 'base'), await measure());
+    desktopOverflow.set(comboKey('footer', footer, 'base'), await overflowOf());
+  }
+  for (const hierarchy of HIERARCHIES) {
+    await page.setContent(htmlFor({ hierarchy }));
+    desktopMetrics.set(comboKey('hierarchy', hierarchy, 'base'), await measure());
+    desktopOverflow.set(comboKey('hierarchy', hierarchy, 'base'), await overflowOf());
+    await page.setContent(htmlFor({ hierarchy }, DEPTH_ZERO));
+    desktopMetrics.set(comboKey('hierarchy', hierarchy, 'depth0'), await measure());
+    desktopOverflow.set(comboKey('hierarchy', hierarchy, 'depth0'), await overflowOf());
+  }
+  for (const hero of HEROS) {
+    await page.setContent(htmlFor({ hero }, EMPTY_META));
+    desktopMetrics.set(comboKey('hero', hero, 'empty-meta'), await measure());
+    desktopOverflow.set(comboKey('hero', hero, 'empty-meta'), await overflowOf());
   }
 
   await page.setViewportSize({ width: 360, height: 800 });
-  const overflowOf = async (): Promise<{ scrollWidth: number; clientWidth: number }> =>
-    page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
   for (const header of HEADERS) {
     for (const hero of HEROS) {
       await page.setContent(htmlFor({ header_nav: header, hero }));
       mobileOverflow.set(comboKey(header, hero, 'base'), await overflowOf());
     }
   }
-  for (const variant of STRUCTURAL_VARIANTS) {
-    await page.setContent(htmlFor(variant.overrides));
-    mobileOverflow.set(comboKey('structural', 'structural', variant.key), await overflowOf());
+  for (const columns of COLUMNS) {
+    await page.setContent(htmlFor({ columns }));
+    mobileOverflow.set(comboKey('columns', columns, 'base'), await overflowOf());
+  }
+  for (const footer of FOOTERS) {
+    await page.setContent(htmlFor({ footer }));
+    mobileOverflow.set(comboKey('footer', footer, 'base'), await overflowOf());
+  }
+  for (const hierarchy of HIERARCHIES) {
+    await page.setContent(htmlFor({ hierarchy }, DEPTH_ZERO));
+    mobileOverflow.set(comboKey('hierarchy', hierarchy, 'depth0'), await overflowOf());
   }
 }
 
@@ -254,34 +306,126 @@ describe('hero geometry at 1440x900', () => {
   }, TEST_TIMEOUT_MS);
 });
 
-describe('mobile 360x800 smoke', () => {
-  test('no combo overflows horizontally', async () => {
+describe('hero separation with an empty meta description', () => {
+  for (let i = 0; i < HEROS.length; i++) {
+    for (let j = i + 1; j < HEROS.length; j++) {
+      const a = HEROS[i] as string;
+      const b = HEROS[j] as string;
+      test(a + ' vs ' + b + ' still differ by >=24px with no lede text', async () => {
+        await ready;
+        const ma = desktopMetrics.get(comboKey('hero', a, 'empty-meta'));
+        const mb = desktopMetrics.get(comboKey('hero', b, 'empty-meta'));
+        if (!ma || !mb) throw new Error('missing empty-meta metrics for ' + a + ' or ' + b);
+        const ok =
+          separated(ma.h1, mb.h1, (r) => r.x) ||
+          separated(ma.hero, mb.hero, (r) => r.height) ||
+          separated(ma.hero, mb.hero, (r) => r.y);
+        expect(ok, a + ' vs ' + b + ' (h1 ' + JSON.stringify(ma.h1) + ' vs ' + JSON.stringify(mb.h1) + ', hero ' + JSON.stringify(ma.hero) + ' vs ' + JSON.stringify(mb.hero) + ')').toBe(true);
+      }, TEST_TIMEOUT_MS);
+    }
+  }
+});
+
+describe('columns geometry at 1440x900', () => {
+  for (let i = 0; i < COLUMNS.length; i++) {
+    for (let j = i + 1; j < COLUMNS.length; j++) {
+      const a = COLUMNS[i] as string;
+      const b = COLUMNS[j] as string;
+      test(a + ' vs ' + b + ' differ by >=24px on aside presence/x or first paragraph rect', async () => {
+        await ready;
+        const ma = desktopMetrics.get(comboKey('columns', a, 'base'));
+        const mb = desktopMetrics.get(comboKey('columns', b, 'base'));
+        if (!ma || !mb) throw new Error('missing columns metrics for ' + a + ' or ' + b);
+        const ok =
+          separated(ma.aside, mb.aside, (r) => r.x) ||
+          separated(ma.firstP, mb.firstP, (r) => r.y) ||
+          separated(ma.firstP, mb.firstP, (r) => r.x) ||
+          separated(ma.firstP, mb.firstP, (r) => r.width);
+        expect(ok, a + ' vs ' + b + ' (aside ' + JSON.stringify(ma.aside) + ' vs ' + JSON.stringify(mb.aside) + ', firstP ' + JSON.stringify(ma.firstP) + ' vs ' + JSON.stringify(mb.firstP) + ')').toBe(true);
+      }, TEST_TIMEOUT_MS);
+    }
+  }
+});
+
+describe('footer geometry at 1440x900', () => {
+  for (let i = 0; i < FOOTERS.length; i++) {
+    for (let j = i + 1; j < FOOTERS.length; j++) {
+      const a = FOOTERS[i] as string;
+      const b = FOOTERS[j] as string;
+      test(a + ' vs ' + b + ' differ by >=24px on first copy line or first link rect', async () => {
+        await ready;
+        const ma = desktopMetrics.get(comboKey('footer', a, 'base'));
+        const mb = desktopMetrics.get(comboKey('footer', b, 'base'));
+        if (!ma || !mb) throw new Error('missing footer metrics for ' + a + ' or ' + b);
+        const ok =
+          separated(ma.footerFirstP, mb.footerFirstP, (r) => r.y) ||
+          separated(ma.footerFirstP, mb.footerFirstP, (r) => r.width) ||
+          separated(ma.footerFirstLink, mb.footerFirstLink, (r) => r.x);
+        expect(ok, a + ' vs ' + b + ' (firstP ' + JSON.stringify(ma.footerFirstP) + ' vs ' + JSON.stringify(mb.footerFirstP) + ', firstLink ' + JSON.stringify(ma.footerFirstLink) + ' vs ' + JSON.stringify(mb.footerFirstLink) + ')').toBe(true);
+      }, TEST_TIMEOUT_MS);
+    }
+  }
+});
+
+describe('hierarchy structural difference', () => {
+  for (let i = 0; i < HIERARCHIES.length; i++) {
+    for (let j = i + 1; j < HIERARCHIES.length; j++) {
+      const a = HIERARCHIES[i] as string;
+      const b = HIERARCHIES[j] as string;
+      test(a + ' vs ' + b + ' differ on breadcrumbs at depth 2', async () => {
+        await ready;
+        const ma = desktopMetrics.get(comboKey('hierarchy', a, 'base'));
+        const mb = desktopMetrics.get(comboKey('hierarchy', b, 'base'));
+        if (!ma || !mb) throw new Error('missing hierarchy metrics for ' + a + ' or ' + b);
+        expect(ma.breadcrumbs !== mb.breadcrumbs, a + ' breadcrumbs=' + String(ma.breadcrumbs) + ' vs ' + b + ' breadcrumbs=' + String(mb.breadcrumbs)).toBe(true);
+      }, TEST_TIMEOUT_MS);
+    }
+  }
+
+  test('no hierarchy module renders breadcrumbs at depth 0', async () => {
     await ready;
-    for (const [key, box] of mobileOverflow) {
-      expect(box.scrollWidth <= box.clientWidth + 1, key + ' scrollWidth ' + box.scrollWidth + ' > clientWidth ' + box.clientWidth).toBe(true);
+    for (const hierarchy of HIERARCHIES) {
+      const metrics = desktopMetrics.get(comboKey('hierarchy', hierarchy, 'depth0'));
+      if (!metrics) throw new Error('missing depth-0 metrics for ' + hierarchy);
+      expect(metrics.breadcrumbs, hierarchy + ' renders breadcrumbs at depth 0').toBe(false);
     }
   }, TEST_TIMEOUT_MS);
 });
 
-describe('hierarchy/columns/footer structural matrix', () => {
-  test('deep-nav + two-col + grid render breadcrumbs, aside, and footer cols', async () => {
+describe('no horizontal overflow at either viewport', () => {
+  test('no module render overflows horizontally at 1440x900', async () => {
     await ready;
-    const metrics = desktopMetrics.get(comboKey('structural', 'structural', 'deep-nav|two-col|grid')) as Metrics;
-    expect(metrics.breadcrumbs).toBe(true);
-    expect(metrics.aside).toBe(true);
-    expect(metrics.footerCols).toBe(true);
-    expect(metrics.header).not.toBeNull();
-    expect(metrics.h1).not.toBeNull();
+    for (const [key, box] of desktopOverflow) {
+      expect(box.scrollWidth <= box.clientWidth + 1, '1440 ' + key + ' scrollWidth ' + box.scrollWidth + ' > clientWidth ' + box.clientWidth).toBe(true);
+    }
   }, TEST_TIMEOUT_MS);
 
-  test('standard + single + single-line render none of the structural extras', async () => {
+  test('no module render overflows horizontally at 360x800', async () => {
     await ready;
-    const metrics = desktopMetrics.get(comboKey('structural', 'structural', 'standard|single|single-line')) as Metrics;
-    expect(metrics.breadcrumbs).toBe(false);
-    expect(metrics.aside).toBe(false);
-    expect(metrics.footerCols).toBe(false);
-    expect(metrics.header).not.toBeNull();
-    expect(metrics.h1).not.toBeNull();
+    for (const [key, box] of mobileOverflow) {
+      expect(box.scrollWidth <= box.clientWidth + 1, '360 ' + key + ' scrollWidth ' + box.scrollWidth + ' > clientWidth ' + box.clientWidth).toBe(true);
+    }
+  }, TEST_TIMEOUT_MS);
+});
+
+describe('structural extras stay on their own modules', () => {
+  test('aside appears only on two-column modules and footer cols only on grid', async () => {
+    await ready;
+    for (const columns of COLUMNS) {
+      const metrics = desktopMetrics.get(comboKey('columns', columns, 'base'));
+      if (!metrics) throw new Error('missing columns metrics for ' + columns);
+      const hasAside = metrics.aside !== null;
+      if (columns === 'single' || columns === 'cards') {
+        expect(hasAside, columns + ' renders an aside').toBe(false);
+      } else {
+        expect(hasAside, columns + ' renders no aside').toBe(true);
+      }
+    }
+    for (const footer of FOOTERS) {
+      const metrics = desktopMetrics.get(comboKey('footer', footer, 'base'));
+      if (!metrics) throw new Error('missing footer metrics for ' + footer);
+      expect(metrics.footerCols, footer + ' .footer-cols presence').toBe(footer === 'grid');
+    }
   }, TEST_TIMEOUT_MS);
 });
 
@@ -337,7 +481,7 @@ test('retains trace and closes browser', async () => {
     await context.close();
     writeFileSync(
       resolve(traceDir, 'boxes.json'),
-      JSON.stringify({ desktop: [...desktopMetrics], mobile: [...mobileOverflow] }, null, 1)
+      JSON.stringify({ desktop: [...desktopMetrics], desktopOverflow: [...desktopOverflow], mobile: [...mobileOverflow] }, null, 1)
     );
   }
   if (browser) await browser.close();

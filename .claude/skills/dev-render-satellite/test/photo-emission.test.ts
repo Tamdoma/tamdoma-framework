@@ -417,6 +417,27 @@ describe('photo emission', () => {
     expect(html).not.toContain('data-section="installations"');
   });
 
+  test('cards preserves section-background photos and inline figures', () => {
+    const html = renderPage(
+      {
+        ...ctx,
+        assignment: { ...ctx.assignment, columns: 'cards' },
+        photos: [
+          photo({ placement: 'section-background', target: 'repairs', href: '/assets/sec.abc.webp' }),
+          photo({ target: '2:before' })
+        ]
+      },
+      source,
+      new Map()
+    ).page.html;
+    expect(html).toContain("background-image: url('/assets/sec.abc.webp')");
+    expect(html).toContain('data-section="repairs"');
+    expect(html).toContain('body-card bg-surface-card');
+    expect(html).toContain('<figure class="photo-inline">');
+    expect(html).toContain('src="/assets/p.abc.jpg"');
+    expect(html).toContain('We fix leaks fast.');
+  });
+
   test('inline places a lazy figure before or after the named block', () => {
     const after = renderPage(
       { ...ctx, photos: [photo({ target: '0:after', alt: 'Intro photo.' })] },

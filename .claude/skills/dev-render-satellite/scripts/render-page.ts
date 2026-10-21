@@ -19,11 +19,11 @@ import { FAVICON_SIZE } from '../../../shared/favicon-marks/catalog';
  * be a subset of this table; assignment tests enforce it.
  */
 export const RENDERED_MODULES: Record<VariantSlot, readonly string[]> = {
-  header_nav: ['brand-left', 'brand-center', 'nav-minimal'],
-  hero: ['hero-lede', 'hero-split', 'hero-plain'],
+  header_nav: ['brand-left', 'brand-center', 'nav-minimal', 'brand-right'],
+  hero: ['hero-lede', 'hero-split', 'hero-plain', 'hero-band'],
   hierarchy: ['standard', 'deep-nav'],
-  columns: ['single', 'two-col'],
-  footer: ['single-line', 'grid'],
+  columns: ['single', 'two-col', 'two-col-left', 'cards'],
+  footer: ['single-line', 'grid', 'centered', 'cta'],
 };
 
 export class RenderPageHalt extends Error {
@@ -226,7 +226,7 @@ function headerModule(ctx: PageContext): string {
   const variant = ctx.assignment.header_nav;
   const headerClass =
     'site-header' +
-    (variant === 'brand-center' || variant === 'nav-minimal' ? ' ' + variant : '') +
+    (variant === 'brand-left' ? '' : ' ' + variant) +
     ' bg-surface-card';
   // pinned-bar: the sticky element must sit under <body> (a sticky child in a
   // short static header cannot stay pinned), so brand, strapline and the menu
@@ -235,7 +235,7 @@ function headerModule(ctx: PageContext): string {
   if (ctx.chromePlan.headerBehaviour === 'pinned-bar') {
     return (
       '<div class="site-topbar' +
-      (variant === 'brand-center' || variant === 'nav-minimal' ? ' ' + variant : '') +
+      (variant === 'brand-left' ? '' : ' ' + variant) +
       ' bg-surface-card"><div class="container">' + brand + strapline + siteMenu(ctx) + '</div></div>' +
       '<header class="' + headerClass + '"><div class="container">' + navList(ctx) + '</div></header>'
     );
@@ -298,6 +298,16 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
   if (variant === 'hero-plain') {
     return '<section class="hero hero-plain"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + '</div></section>';
   }
+  if (variant === 'hero-band') {
+    // Full-bleed elevated band: the h1 starts at the card's left padding (not
+    // the container's centred column), which separates it from every sibling
+    // even when the lede is empty.
+    return (
+      '<section class="hero hero-band bg-surface-elevated"' + backgroundAttr + '><div class="container">' +
+      '<div class="hero-band-card bg-surface-card">' + title + lede + '</div>' + imageHtml +
+      '</div></section>'
+    );
+  }
   if (variant === 'hero-lede') {
     return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + '</div></section>';
   }
@@ -333,7 +343,14 @@ interface InlinePhoto {
  * photos. Only blocks hit by a photo change shape; a page with no entries goes
  * through markdownBodyToHtml instead and stays byte-identical.
  */
-function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
+function bodyWithPhotos(
+  bodyMarkdown: string,
+  photos: PlacedPhoto[],
+  urlPath: string,
+  // Called once per contiguous run of blocks sharing one sectionId; cards
+  // groups each run so a section's heading and list stay in one card.
+  wrapBlock: (html: string, sectionId: string | null) => string = (html) => html
+): string {
   const blocks = parseBodyBlocks(bodyMarkdown);
   const sectionPhotos = new Map<string, PlacedPhoto>();
   const inlinePhotos: InlinePhoto[] = [];
@@ -352,6 +369,8 @@ function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: st
   const figure = (photo: PlacedPhoto): string =>
     '<figure class="photo-inline">' + photoImg(photo, '') + '</figure>';
   const out: string[] = [];
+  let run: string[] = [];
+  let runSectionId: string | null = null;
   let openSectionId: string | null = null;
   const closeSection = (): void => {
     if (openSectionId !== null) {
@@ -362,6 +381,11 @@ function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: st
   for (const block of blocks) {
     const sectionId = block.sectionId;
     const sectionPhoto = sectionId === null ? undefined : sectionPhotos.get(sectionId);
+    if (run.length > 0 && sectionId !== runSectionId) {
+      out.push(wrapBlock(run.join(''), runSectionId));
+      run = [];
+    }
+    runSectionId = sectionId;
     if (sectionId === null || sectionPhoto === undefined) {
       closeSection();
     } else {
@@ -378,24 +402,44 @@ function bodyWithPhotos(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: st
       }
     }
     for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'before') out.push(figure(inline.photo));
+      if (inline.index === block.index && inline.position === 'before') run.push(figure(inline.photo));
     }
-    out.push(block.html);
+    run.push(block.html);
     for (const inline of inlinePhotos) {
-      if (inline.index === block.index && inline.position === 'after') out.push(figure(inline.photo));
+      if (inline.index === block.index && inline.position === 'after') run.push(figure(inline.photo));
     }
   }
+  if (run.length > 0) out.push(wrapBlock(run.join(''), runSectionId));
   closeSection();
   return out.join('');
 }
 
+/**
+ * The 'cards' columns module: every contiguous run of blocks under one h2-led
+ * section becomes one card so the body reads as a stack of bounded panels
+ * instead of one column. Reuses the same block split as bodyWithPhotos, then
+ * adds inline figures inside their block's card.
+ */
+function bodyAsCards(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
+  return bodyWithPhotos(bodyMarkdown, photos, urlPath, (html, sectionId) => {
+    const sectionAttr = sectionId === null ? '' : ' data-section="' + escAttr(sectionId) + '"';
+    return '<section class="body-card bg-surface-card"' + sectionAttr + '>' + html + '</section>';
+  });
+}
+
 function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string): string {
-  if (ctx.assignment.columns === 'two-col') {
+  if (ctx.assignment.columns === 'two-col' || ctx.assignment.columns === 'two-col-left') {
     const aside =
       '<aside class="bg-surface-card"><nav aria-label="Section"><ul>' +
       ctx.nav.map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>').join('') +
       '</ul></nav></aside>';
+    if (ctx.assignment.columns === 'two-col-left') {
+      return '<div class="layout-two-col-left">' + aside + '<div>' + bodyHtml + '</div></div>';
+    }
     return '<div class="layout-two-col"><div>' + bodyHtml + '</div>' + aside + '</div>';
+  }
+  if (ctx.assignment.columns === 'cards') {
+    return '<div class="layout-cards">' + bodyHtml + '</div>';
   }
   return '<div class="layout-single">' + bodyHtml + '</div>';
 }
@@ -419,6 +463,21 @@ function footerModule(ctx: PageContext): string {
       '</div></div></div></footer>'
     );
   }
+  if (ctx.assignment.footer === 'centered') {
+    return (
+      '<footer class="site-footer centered bg-surface-card"><div class="container">' +
+      copyright + footerLine + contactLink + linkHtml +
+      '</div></footer>'
+    );
+  }
+  if (ctx.assignment.footer === 'cta') {
+    return (
+      '<footer class="site-footer cta bg-surface-card"><div class="container">' +
+      '<div class="footer-cta">' + contactLink + linkHtml + '</div>' +
+      copyright + footerLine +
+      '</div></footer>'
+    );
+  }
   return '<footer class="site-footer bg-surface-card"><div class="container">' + copyright + footerLine + contactLink + linkHtml + '</div></footer>';
 }
 
@@ -440,9 +499,11 @@ export function renderPage(
   assertNoRawHtml(source.bodyMarkdown, source.urlPath);
   const photos = (ctx.photos ?? []).filter((photo) => photo.page === source.urlPath);
   const bodyHtml =
-    photos.length === 0
-      ? markdownBodyToHtml(source.bodyMarkdown)
-      : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
+    ctx.assignment.columns === 'cards'
+      ? bodyAsCards(source.bodyMarkdown, photos, source.urlPath)
+      : photos.length === 0
+        ? markdownBodyToHtml(source.bodyMarkdown)
+        : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
   const isNotFound = source.pageKind === 'not_found';
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +

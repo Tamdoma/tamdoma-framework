@@ -222,7 +222,7 @@ describe("operator-photos e2e", () => {
 		expect(home1).toContain(
 			"background-image: url('" + href(fileOf("shop-front.jpg")) + "')",
 		);
-		expect(home1).toContain('<div class="bg-surface-card"><h1 class="text-role-heading">');
+		expect(home1).toContain('bg-surface-card"><h1 class="text-role-heading">');
 		// hero-image: eager img with non-empty alt
 		const founders = distPage(root, "site-2", "/licensed-bonded-and-insured");
 		expect(founders).toContain(
