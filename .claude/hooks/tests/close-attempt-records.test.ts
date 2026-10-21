@@ -374,7 +374,10 @@ test('one reconcile decides every record the way the per-record check did', () =
     resultEntry('tu-denied', 'user-rejected', SINGLE_SESSION),
     resultEntry('tu-unstamped', null, SINGLE_SESSION),
     resultEntry('tu-unstamped', 'permission-rule', SINGLE_SESSION),
-    resultEntry('tu-conflict', 'automode-blocked', SINGLE_SESSION)
+    resultEntry('tu-conflict', 'automode-blocked', SINGLE_SESSION),
+    // A stamped result in another session: only the candidate session filter
+    // keeps this record, so removing the filter turns the case red.
+    resultEntry('tu-other', 'permission-rule', 'sess-other')
   ]);
   const keys = {
     denied: '.spec/testing/handoffs/m-denied.json',
