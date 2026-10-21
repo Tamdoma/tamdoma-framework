@@ -246,6 +246,31 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
   });
 }
 
+// A failed units-path record is superseded by a clean completion of the same
+// worker, matched by the handoffs' skill, opened after the failed record
+// opened. The current-revision unit proof guards what the closed-after rule
+// protected on the other paths; a rerun through a different dispatch name
+// (meta-batch-slot-N vs a direct skill) still matches on worker identity.
+function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData): boolean {
+  const liveHit = records.some((other) =>
+    other.handoff.skill === entry.handoff.skill
+    && other.handoff.blueprint === entry.handoff.blueprint
+    && other.handoff.phase === entry.handoff.phase
+    && other.record.opened_at > entry.record.opened_at
+    && other.record.completed_at !== undefined
+    && other.record.failure_evidence === undefined);
+  if (liveHit) return true;
+  return Object.values(state.attempt_records ?? {}).some((attempt) => {
+    if (attempt.completed_at === undefined || attempt.opened_at <= entry.record.opened_at) return false;
+    if (attempt.failure_evidence !== undefined) return false;
+    const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
+    if (handoff === null) return false;
+    return handoff.skill === entry.handoff.skill
+      && handoff.blueprint === entry.handoff.blueprint
+      && handoff.phase === entry.handoff.phase;
+  });
+}
+
 // Close coverage comes from the shared unit-outcome evaluator, never from
 // file presence: a unit is done only with a complete, current disposition
 // on the live request. Returns the missing unit ids or a refusal string.
@@ -356,10 +381,10 @@ function dispatchClear(state: HookStateData, record: SkillDispatch, key: string,
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
   const units: string[] = handoffUnitIds(entry.handoff);
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
-  if (entry.record.failure_evidence !== undefined && !recordSuperseded(entry, records, state)) return false;
+  if (entry.record.failure_evidence !== undefined && !recordSupersededByRerun(entry, records, state)) return false;
   if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
   const replacements: Set<string> = new Set(records
-    .filter((other) => other.record.skill === entry.record.skill
+    .filter((other) => other.handoff.skill === entry.handoff.skill
       && other.record.opened_at > entry.record.opened_at
       && other.record.completed_at !== undefined
       && dispatchClear(state, other.record, other.key, fresh))
