@@ -1629,6 +1629,49 @@ test('kept site whose recorded persona does not parse halts naming the site', as
   expect(error.message.includes('PERSONA_INVALID') && error.message.includes('site-1'), 'the invalid recorded persona should halt naming the site, got: ' + error.message).toBe(true);
 });
 
+test('fresh collision retry excludes retired kept identity ids from the handoff', async () => {
+  const config: FullConfig = testConfig([
+    testSite('site-1', 'info_or_blog', 'Chicago'),
+    testSite('site-2', 'partner_business', 'Evanston'),
+    testSite('site-3', 'info_or_blog', 'Oak Park')
+  ]);
+  const configPath: string = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const identityPool: { records: EditorialIdentity[] } = JSON.parse(readFileSync(resolve(import.meta.dir, '../../arch-define-entity/data/editorial-identities.json'), 'utf8')) as { records: EditorialIdentity[] };
+  const retiredId: string = 'ed-99';
+  expect(identityPool.records.some((record: EditorialIdentity): boolean => record.identity_id === retiredId)).toBe(false);
+  const keptId: string = selectEditorialIdentity(identityPool.records, [], sha256([
+    config.client.industry,
+    'Chicago, ' + config.geography.region,
+    'info_or_blog',
+    siteSeed(sha256(readFileSync(configPath)), 'site-1'),
+    ''
+  ].join('|'))).identity_id;
+  const recordedBytes: Map<string, Buffer> = new Map();
+  for (const [siteId, identityId] of [['site-2', keptId], ['site-3', retiredId]]) {
+    const root: string = join(artifactRoot, siteId);
+    const personaPath: string = join(root, '01-persona', 'persona.json');
+    const recorded: Persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+    recorded.editorial_identity.identity_id = identityId;
+    writeJson(personaPath, recorded);
+    recordedBytes.set(siteId, readFileSync(personaPath));
+    await publishSnapshot(networkId, siteId, root, {
+      revision: 'rev-1-' + siteId,
+      dist_tree_hash: 'd'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+  }
+  await pushCycle('cycle-1', config.sites.map((site): { site_id: string; state: 'open'; ideas: CycleIdea[] } => ({ site_id: site.site_id, state: 'open', ideas: [] })));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const fresh: Persona = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  expect(fresh.editorial_identity.identity_id).not.toBe(keptId);
+  for (const [siteId, bytes] of recordedBytes) {
+    expect(readFileSync(join(artifactRoot, siteId, '01-persona', 'persona.json')).equals(bytes)).toBe(true);
+  }
+  expect(lastPlanEntry().status).toBe('completed');
+});
+
 test('kept site with a changed temperament halts naming that site', async () => {
   const configPath = await setupNetwork(twoCityConfig);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
