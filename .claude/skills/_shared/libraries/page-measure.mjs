@@ -213,6 +213,71 @@ const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
     && r.bottom > 0 && r.top < window.innerHeight;
 })())`;
 
+// Phone header fit on the visible chrome (topbar on pinned-bar else the
+// header): the brand text's line rects against every clipping ancestor up to
+// the chrome root, page-level horizontal overflow, and whether the menu
+// toggle is the topmost paint at its own centre (phone-chrome-fit D4).
+const EXPR_PHONE_HEADER = `JSON.stringify((() => {
+  const chrome = document.querySelector('.site-topbar') ?? document.querySelector('.site-header');
+  if (!chrome) return { brand_clipped: false, brand_text: '', clip_ancestors: [], overflow_x_px: 0, toggle_visible: false };
+  const anchor = chrome.querySelector('a');
+  const textNodes = anchor ? [...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))) : [];
+  const range = document.createRange();
+  const rects = [];
+  for (const node of textNodes) {
+    range.selectNodeContents(node);
+    rects.push(...[...range.getClientRects()]);
+  }
+  const union = rects.length === 0 ? null : {
+    top: Math.min(...rects.map((r) => r.top)),
+    bottom: Math.max(...rects.map((r) => r.bottom)),
+    left: Math.min(...rects.map((r) => r.left)),
+    right: Math.max(...rects.map((r) => r.right))
+  };
+  const clip_ancestors = [];
+  let clipped = false;
+  if (anchor && union) {
+    for (let node = anchor; node && node !== chrome.parentElement; node = node.parentElement) {
+      const cs = getComputedStyle(node);
+      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const r = node.getBoundingClientRect();
+      if (union.bottom > r.bottom + 1 || union.right > r.right + 1 || union.left < r.left - 1) {
+        clipped = true;
+        clip_ancestors.push(node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).replace(/\\s+/g, '.') : ''));
+      }
+    }
+  }
+  const summary = document.querySelector('details.site-menu > summary');
+  let toggle_visible = false;
+  if (summary && summary.checkVisibility({ checkVisibilityCSS: true })) {
+    const r = summary.getBoundingClientRect();
+    const cx = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
+    const cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
+    const hit = document.elementFromPoint(cx, cy);
+    toggle_visible = hit === summary || summary.contains(hit);
+  }
+  return {
+    brand_clipped: clipped,
+    brand_text: anchor ? anchor.textContent.trim() : '',
+    clip_ancestors,
+    overflow_x_px: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    toggle_visible
+  };
+})())`;
+
+const EXPR_MENU_CLOSED_FOCUS = `JSON.stringify((() => {
+  const menu = document.querySelector('details.site-menu');
+  const summary = menu && menu.querySelector('summary');
+  return { open: menu ? menu.open === true : false, focus_on_toggle: !!summary && document.activeElement === summary };
+})())`;
+
+const EXPR_SUMMARY_CENTER = `JSON.stringify((() => {
+  const summary = document.querySelector('details.site-menu > summary');
+  if (!summary) return null;
+  const r = summary.getBoundingClientRect();
+  return { x: Math.round(Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1)), y: Math.round(Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1)) };
+})())`;
+
 const EXPR_SCROLLED_STATE = `JSON.stringify((() => {
   ${JS_PINNED_COVER}
   const pr = pinned ? pinned.getBoundingClientRect() : null;
@@ -1045,7 +1110,11 @@ function evalVoid(browser, target, expr) {
 
 /**
  * Open the details menu at the given viewport and prove the last nav link is
- * reachable by a Tab-walk from the focused summary. Returns menu_open fields.
+ * reachable by a Tab-walk from the focused summary, then prove the toggle
+ * closes the open menu: a real input tap at the summary centre (click_xy
+ * also proves the summary is the topmost paint there) with focus landing on
+ * it. One more tab runs the same tap open and tap close with JavaScript
+ * disabled (phone-chrome-fit D6). Returns menu_open fields.
  */
 export async function captureMenuOpen(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);
@@ -1061,7 +1130,30 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
       reached = await evalOnPage(browser, target, EXPR_LAST_LINK_FOCUSED);
     }
     const lastLinkVisible = reached && (await evalOnPage(browser, target, EXPR_LAST_LINK_VISIBLE));
-    return { open: menuOpen.open, controls: menuOpen.controls, last_link_visible: lastLinkVisible };
+    const tapPoint = await evalOnPage(browser, target, EXPR_SUMMARY_CENTER);
+    await bcOk(browser.runtimeDir, ['click_xy', target, String(tapPoint.x), String(tapPoint.y)]);
+    const afterTap = await evalOnPage(browser, target, EXPR_MENU_CLOSED_FOCUS);
+    const closes = { tap: { closed: !afterTap.open, focus_on_toggle: afterTap.focus_on_toggle } };
+
+    let js_off = { opens: false, closes: false };
+    const offTab = await openPage(browser, url);
+    try {
+      await setViewport(browser, offTab, width, height);
+      await bcOk(browser.runtimeDir, ['set_script_enabled', offTab, 'false']);
+      await bcOk(browser.runtimeDir, ['reload', offTab]);
+      const point = await evalOnPage(browser, offTab, EXPR_SUMMARY_CENTER);
+      if (point) {
+        await bcOk(browser.runtimeDir, ['click_xy', offTab, String(point.x), String(point.y)]);
+        const opened = await evalOnPage(browser, offTab, EXPR_MENU_STATE);
+        const pointOpen = await evalOnPage(browser, offTab, EXPR_SUMMARY_CENTER);
+        await bcOk(browser.runtimeDir, ['click_xy', offTab, String(pointOpen.x), String(pointOpen.y)]);
+        const closed = await evalOnPage(browser, offTab, EXPR_MENU_STATE);
+        js_off = { opens: opened.open === true, closes: closed.open === false };
+      }
+    } finally {
+      await closePage(browser, offTab);
+    }
+    return { open: menuOpen.open, controls: menuOpen.controls, last_link_visible: lastLinkVisible, closes, js_off };
   } finally {
     await closePage(browser, target);
   }
@@ -1111,6 +1203,22 @@ export async function measureHeaderFit(browser, url, width, height, pngPath) {
     await setViewport(browser, target, width, height);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_HEADER_FIT);
+  } finally {
+    await closePage(browser, target);
+  }
+}
+
+/**
+ * Measure the phone header at width on the visible chrome: clipped brand
+ * text with its clipping ancestors, page overflow and toggle visibility
+ * (phone-chrome-fit D4). Returns header_fit fields for widths under 70rem.
+ */
+export async function measurePhoneHeader(browser, url, width, height, pngPath) {
+  const target = await openPage(browser, url);
+  try {
+    await setViewport(browser, target, width, height);
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    return await evalOnPage(browser, target, EXPR_PHONE_HEADER);
   } finally {
     await closePage(browser, target);
   }

@@ -838,9 +838,25 @@ const manifestHash = (siteId: string) => sha256(readFileSync(manifestPaths[siteI
 
 for (const siteId of ALL_SITES) {
   const planEntry = chromePlanOf(siteId);
-  const menu = measuredAt(siteId, "menu-open", 390).menu_open as { open: boolean; controls: number; last_link_visible: boolean };
+  const menu = measuredAt(siteId, "menu-open", 390).menu_open as {
+    open: boolean; controls: number; last_link_visible: boolean;
+    closes?: { tap: { closed: boolean; focus_on_toggle: boolean } };
+    js_off?: { opens: boolean; closes: boolean };
+  };
   check("cap.menu_open:" + siteId, menu.open === true && menu.controls > 0 && menu.last_link_visible === true,
     JSON.stringify(menu));
+  check("cap.menu_close:" + siteId,
+    menu.closes?.tap.closed === true && menu.closes.tap.focus_on_toggle === true &&
+    menu.js_off?.opens === true && menu.js_off.closes === true,
+    JSON.stringify({ closes: menu.closes, js_off: menu.js_off }));
+  for (const width of [360, 390] as const) {
+    const phoneFit = measuredAt(siteId, "header", width).header_fit as {
+      brand_clipped: boolean; overflow_x_px: number; toggle_visible: boolean;
+    };
+    check("cap.header_" + String(width) + ":" + siteId,
+      phoneFit.brand_clipped === false && phoneFit.overflow_x_px === 0 && phoneFit.toggle_visible === true,
+      JSON.stringify(phoneFit));
+  }
   const fit1440 = measuredAt(siteId, "header", 1440).header_fit as { rows: number; overflow_px: number };
   check("cap.header_1440:" + siteId, fit1440.rows === 1 && fit1440.overflow_px === 0, JSON.stringify(fit1440));
   check("cap.overflow_x:" + siteId, measuredAt(siteId, "header", 1440).overflow_x_px === 0,
