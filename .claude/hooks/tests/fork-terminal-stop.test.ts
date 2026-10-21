@@ -70,7 +70,7 @@ try {
 } catch {
   handleSubagentStart = () => { throw new Error('posttool/subagentstart-lifecycle.ts not implemented'); };
 }
-const { buildForkEvidence } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
+const { buildForkEvidence, resolveHandbackOffer } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
 const {
   invalidateCache,
   readHookState
@@ -676,6 +676,142 @@ test('each offer signal alone makes the handback owed (synthetic p11 variants)',
     expect(byIndex.get(7), 'countermanded offer owes no handback').toBe('completed');
   });
 }, { timeout: 300000 });
+
+// The recorded refusal pair: the worker's own SubagentHandback tool_use and
+// the harness's refusal result, copied verbatim from Claude Code session
+// b689b695-5ee7-422b-bbeb-ff7594f7056d's subagent recording
+// (~/.claude/projects/-home-ivan-Work-infra-tamdoma-framework/b689b695-5ee7-422b-bbeb-ff7594f7056d/subagents/agent-a73419208ec8e4b07.jsonl
+// lines 151-152, recorded 2026-10-06). Never hand-edited.
+const REFUSAL_AGENT = 'a73419208ec8e4b07';
+const REFUSAL_SESSION = 'b689b695-5ee7-422b-bbeb-ff7594f7056d';
+
+function refusalPair(): Array<Record<string, unknown>> {
+  return fs.readFileSync(path.join(FIXTURES, 'transcript-refusal.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+// A labelled synthetic variant of the recorded refusal transcript: the two
+// verbatim lines plus caller changes, written to a temp copy.
+function refusalVariant(mutate: (entries: Array<Record<string, unknown>>) => void): string {
+  const entries = refusalPair();
+  mutate(entries);
+  const abs = path.join(TEMP_ROOT, '.temp', 'variants', 'refusal-' + Math.random().toString(36).slice(2, 8) + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  return abs;
+}
+
+test('refusal: the recorded refused SubagentHandback resolves not-offered and the stop is terminal', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('refusal', REFUSAL_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    recordAgentStart(REFUSAL_SESSION, REFUSAL_AGENT);
+
+    // No dispatch binds this agent, so the judged stop is held; its frozen
+    // verdict is the real resolve->judge->ledger chain's answer.
+    const outcome = await handleSubagentStop({
+      session_id: REFUSAL_SESSION,
+      agent_id: REFUSAL_AGENT,
+      last_assistant_message: '',
+      agent_transcript_path: recordingCopy('transcript-refusal.jsonl'),
+      permission_mode: 'default'
+    }, 0);
+    expect(outcome, 'unbound judged stop is held').toBe('held');
+    const held = getPendingStops()[REFUSAL_SESSION + ':' + REFUSAL_AGENT];
+    expect(held?.rule_outcome, 'the refused call resolves not-offered: the stop is terminal').toBe('terminal');
+    const conditions = (held?.conditions ?? []) as Array<Record<string, any>>;
+    expect(conditions.every((c) => c.kind !== 'missing-handback'), 'a refused call owes no handback').toBe(true);
+    const events = (readState() as any).agent_lifecycle?.[REFUSAL_SESSION + ':' + REFUSAL_AGENT]?.events ?? [];
+    const stops = events.filter((e: any) => e.kind === 'stop');
+    expect(stops[stops.length - 1]?.offer?.state, 'stop event freezes the refusal resolution').toBe('not-offered');
+  });
+}, { timeout: 120000 });
+
+test('refusal: a later advert or call re-offers the handback (synthetic variants)', async () => {
+  // The recorded pair alone is the refusal resolution; at base it still
+  // resolves offered because the refusal result is not yet a signal.
+  const pairOnly = refusalVariant(() => {});
+  const resolved = resolveHandbackOffer(pairOnly, REFUSAL_AGENT, REFUSAL_SESSION);
+  expect(resolved.state, 'the recorded refusal resolves not-offered').toBe('not-offered');
+
+  // Synthetic: one re-offer signal appended after the verbatim refusal pair.
+  const variants: Array<{ name: string; entry: Record<string, unknown> }> = [
+    {
+      name: 'delta',
+      entry: offerEntry('delta', { agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION })
+    },
+    {
+      name: 'call',
+      entry: {
+        type: 'assistant', agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION,
+        message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_synth_reoffer', name: 'SubagentHandback', input: { message: 'retry report' } }] }
+      }
+    }
+  ];
+  for (const { name, entry } of variants) {
+    await inTempRoot(async () => {
+      const run = seedRun('reoffer-' + name, REFUSAL_SESSION);
+      await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+      recordAgentStart(REFUSAL_SESSION, REFUSAL_AGENT);
+      const file = refusalVariant((entries) => { entries.push(entry); });
+      const outcome = await handleSubagentStop({
+        session_id: REFUSAL_SESSION,
+        agent_id: REFUSAL_AGENT,
+        last_assistant_message: '',
+        agent_transcript_path: file,
+        permission_mode: 'default'
+      }, 0);
+      const reoffer = resolveHandbackOffer(file, REFUSAL_AGENT, REFUSAL_SESSION);
+      expect(reoffer.state, name + ': the later own signal resolves offered').toBe('offered');
+      expect(outcome, name + ': unbound judged stop is held').toBe('held');
+      const held = getPendingStops()[REFUSAL_SESSION + ':' + REFUSAL_AGENT];
+      expect(held?.rule_outcome, name + ': the later own signal wins').toBe('suspended');
+      const conditions = (held?.conditions ?? []) as Array<Record<string, any>>;
+      expect(conditions.some((c) => c.kind === 'missing-handback'), name + ': the re-offer owes the handback').toBe(true);
+      const events = (readState() as any).agent_lifecycle?.[REFUSAL_SESSION + ':' + REFUSAL_AGENT]?.events ?? [];
+      const stops = events.filter((e: any) => e.kind === 'stop');
+      expect(stops[stops.length - 1]?.offer?.state, name + ': stop event freezes the re-offer').toBe('offered');
+    });
+  }
+}, { timeout: 120000 });
+
+test('refusal: an unrelated refused tool result leaves the offer owed (synthetic variant)', async () => {
+  await inTempRoot(async () => {
+    const run = seedRun('refusal-unrelated', REFUSAL_SESSION);
+    await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+    recordAgentStart(REFUSAL_SESSION, REFUSAL_AGENT);
+    // Synthetic: the worker is offered, calls Bash, and that call is refused
+    // (success:false). Only a refused SubagentHandback withdraws the offer.
+    const file = refusalVariant((entries) => {
+      entries.splice(0, entries.length);
+      entries.push(
+        offerEntry('delta', { agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION }),
+        {
+          type: 'assistant', agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION,
+          message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_synth_bash', name: 'Bash', input: { command: 'ls' } }] }
+        },
+        {
+          type: 'user', agentId: REFUSAL_AGENT, sessionId: REFUSAL_SESSION,
+          toolUseResult: { success: false, message: 'command refused' },
+          message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_synth_bash', content: [{ type: 'text', text: '{"success":false,"message":"command refused"}' }] }] }
+        }
+      );
+    });
+    const outcome = await handleSubagentStop({
+      session_id: REFUSAL_SESSION,
+      agent_id: REFUSAL_AGENT,
+      last_assistant_message: '',
+      agent_transcript_path: file,
+      permission_mode: 'default'
+    }, 0);
+    expect(outcome, 'unbound judged stop is held').toBe('held');
+    const held = getPendingStops()[REFUSAL_SESSION + ':' + REFUSAL_AGENT];
+    expect(held?.rule_outcome, 'an unrelated refusal never withdraws the offer').toBe('suspended');
+    const conditions = (held?.conditions ?? []) as Array<Record<string, any>>;
+    expect(conditions.some((c) => c.kind === 'missing-handback'), 'the offer still owes the handback').toBe(true);
+  });
+}, { timeout: 120000 });
 
 test('only attributed isMeta entries are offer evidence (synthetic p11 variants)', async () => {
   // Offer text inside an assistant entry is not evidence.
