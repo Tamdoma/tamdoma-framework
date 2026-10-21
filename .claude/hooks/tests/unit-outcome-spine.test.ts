@@ -52,6 +52,25 @@ import { evaluateAttempt, readOutcomes, unfinishedUnits, unitStatus, type UnitOu
 const FIXTURE_ROOT = path.resolve(import.meta.dir, 'fixtures', 'unit-outcome');
 
 const RECORDED_KINDS: string[] = ['extraction-review', 'satellite-update', 'rendered-review'];
+
+// rendered-review keeps one recording per committed case at
+// <kind>/<name>/recording/ beside the case input at <kind>/<name>/case/;
+// other kinds keep the flat <kind>/ layout.
+const recordingDirOf = (kind: string): string => {
+  const flat = path.join(FIXTURE_ROOT, kind);
+  if (fs.existsSync(path.join(flat, 'evidence.json'))) return flat;
+  const cases = fs.readdirSync(flat, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(flat, entry.name, 'recording')))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (cases.length === 0) return flat;
+  return path.join(flat, cases[0].name, 'recording');
+};
+
+const caseDirOf = (kind: string): string | null => {
+  const dir = path.dirname(recordingDirOf(kind));
+  const caseDir = path.join(dir, 'case');
+  return fs.existsSync(caseDir) ? caseDir : null;
+};
 // hand-written stand-in until log-facts-reader's criterion-7 recording lands:
 // fixtures/log-facts-proof/ carries no manifest, so it cannot feed the
 // evaluator (verified before writing this fixture).
@@ -165,7 +184,7 @@ const replay = (
 ): Replay => {
   const cached = replays.get(kind);
   if (cached !== undefined) return cached;
-  const dir = path.join(FIXTURE_ROOT, kind);
+  const dir = recordingDirOf(kind);
   const seeded = loadSeededFiles(dir);
   const extraSources: Record<string, string> = {
     [logPath.replace(/^\/+/, '')]: path.join(dir, logFixture),
@@ -188,7 +207,7 @@ afterAll(() => {
 });
 
 const recordedEvidence = (kind: string): RecordedEvidence =>
-  loadJson(path.join(FIXTURE_ROOT, kind, 'evidence.json')) as RecordedEvidence;
+  loadJson(path.join(recordingDirOf(kind), 'evidence.json')) as RecordedEvidence;
 
 // ---------------------------------------------------------------------------
 // Stage 1 + 2, recorded existing-file kinds (owner: unit-outcome-evaluator /
@@ -205,6 +224,28 @@ describe.each(RECORDED_KINDS.map((kind) => [kind]))('recorded kind: %s', (kind) 
 
   test('stage 2: readLogFacts reproduces the recorded facts', () => {
     expect(run().facts).toEqual(evidence.facts as LogFacts);
+  });
+
+  test('stage 1: recorded review result matches the case expected result', async () => {
+    const caseDir = caseDirOf(kind as string);
+    if (caseDir === null) return;
+    const { root } = run();
+    const [caseLib, records] = await Promise.all([
+      import('../../workflow/scripts/lib/rendered-review-case'),
+      import('../../skills/_shared/libraries/satellite-review-records'),
+    ]);
+    const kase = caseLib.loadRenderedReviewCase(caseDir);
+    const reviewPath = path.join(
+      root,
+      'seo/satellite-network',
+      kase.network_id,
+      kase.reviewed,
+      '08-review/site-review.json',
+    );
+    const review = records.parseSiteReviewValue(
+      JSON.parse(fs.readFileSync(reviewPath, 'utf8')),
+    );
+    caseLib.assertCaseResult(kase, review);
   });
 });
 
