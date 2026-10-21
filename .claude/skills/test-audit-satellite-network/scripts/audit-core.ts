@@ -19,6 +19,7 @@ import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import type { DilutorsFile } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
+import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -1046,30 +1047,6 @@ function isDescendant(node: HTMLElement, ancestor: HTMLElement): boolean {
     current = current.parentNode;
   }
   return false;
-}
-
-function firstListItem(list: HTMLElement): HTMLElement | null {
-  return (list.childNodes.find((child) => child.nodeType === NodeType.ELEMENT_NODE && (child as HTMLElement).rawTagName === 'li') as HTMLElement | undefined) ?? null;
-}
-
-// The numbered ranked-list is the first <ol> after the h2 naming the
-// ranked-list section, before the next h1/h2; its first <li> is the client
-// item. Headings canonicalize the same way the renderer derives section ids
-// (lowercase alnum runs joined by '-'), so `Ranked list`, `ranked-list` and
-// `The ranked list` match alike.
-function firstRankedListItem(root: HTMLElement): HTMLElement | null {
-  const heading = root.querySelectorAll('h2').find((element) => /(^|-)ranked-list$/.test(element.text.trim().toLowerCase().match(/[a-z0-9]+/g)?.join('-') ?? ''));
-  if (heading === undefined) return null;
-  let node = heading.nextElementSibling;
-  while (node !== null) {
-    const tag = node.rawTagName;
-    if (tag === 'h1' || tag === 'h2') return null;
-    if (tag === 'ol') return firstListItem(node);
-    const nested = node.querySelector('ol');
-    if (nested !== null) return firstListItem(nested);
-    node = node.nextElementSibling;
-  }
-  return null;
 }
 
 // D10: per-route client-link counts for the site's 0.2.0 placement. Planned

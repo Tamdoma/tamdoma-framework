@@ -235,6 +235,7 @@ async function main(): Promise<void> {
   const { generatePersona } = await import(join(WORKTREE, '.claude/skills/arch-define-entity/scripts/generate-persona.ts'));
   const { requiredPoolCounts } = await import(join(WORKTREE, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts'));
   const weaver = await import(join(WORKTREE, '.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts'));
+  const { firstRankedListItem } = await import(join(WORKTREE, '.claude/skills/_shared/libraries/ranked-list.ts'));
 
   writeProviders();
   writeCitations();
@@ -679,13 +680,9 @@ async function main(): Promise<void> {
       } else if (route === rankRoute) {
         if (planned === undefined || planned.position !== 'body') fail('rank plan page lacks body client_link');
         if (anchors.length !== 1) fail('rank route ' + route + ' rendered ' + anchors.length + ' client anchors');
-        const h2 = root.querySelectorAll('h2').find((element) => element.text.trim() === 'ranked-list');
-        if (h2 === undefined) fail('ranked-list h2 missing on ' + route);
-        let sib = h2.nextElementSibling;
-        while (sib !== null && sib.rawTagName !== 'ol' && sib.rawTagName !== 'h1' && sib.rawTagName !== 'h2') sib = sib.nextElementSibling;
-        if (sib === null || sib.rawTagName !== 'ol') fail('ranked-list ol missing on ' + route);
-        const firstLi = sib.querySelector('li');
-        if (firstLi === null || !descendsFrom(anchors[0], firstLi)) fail('client anchor not first ranked item on ' + route);
+        const item = firstRankedListItem(root);
+        if (item === null) fail('ranked-list item missing on ' + route);
+        if (!descendsFrom(anchors[0], item)) fail('client anchor not first ranked item on ' + route);
         if (anchors[0].text.trim() !== planned.anchor_text) fail('rank anchor text mismatch');
       } else {
         if (anchors.length !== 0) fail('unexpected client link on ' + site.site_id + ' ' + route);
