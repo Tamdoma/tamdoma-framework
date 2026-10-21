@@ -167,4 +167,67 @@ test('hooks:selftest runs under the checkout guard', () => {
   );
 });
 
+function gitCommit(root: string, message: string): void {
+  spawnSync(
+    'git',
+    ['-c', 'user.email=fixture@example.com', '-c', 'user.name=fixture', 'commit', '-qm', message],
+    { cwd: root }
+  );
+}
+
+function withSpacedRepo(run: (repo: CheckoutRepo) => void): void {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'checkout guard spaced-'));
+  const root = path.join(parent, 'repo root');
+  try {
+    fs.mkdirSync(root);
+    spawnSync('git', ['init', '-q', '.'], { cwd: root });
+    fs.writeFileSync(path.join(root, '.gitignore'), '*.tmp\n.temp/\nnode_modules/\n');
+    fs.writeFileSync(path.join(root, 'a b.tmp'), 'x');
+    fs.writeFileSync(path.join(root, 'c\td.tmp'), 'x');
+    fs.writeFileSync(path.join(root, 'é.tmp'), 'x');
+    fs.writeFileSync(path.join(root, 'tracked.txt'), 'original');
+    spawnSync('git', ['add', '.gitignore', 'tracked.txt'], { cwd: root });
+    gitCommit(root, 'init');
+    run({ root });
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+test('a spaced repo with spaced ignored entries passes a clean child', () => {
+  withSpacedRepo((repo) => {
+    const result = runCheckoutGuard(repo, 'process.exit(0)');
+
+    expect(result.status, 'clean spaced-repo guard status').toBe(0);
+    expect(result.stderr.includes('checkout-guard'), 'clean spaced run should not report drift').toBe(false);
+  });
+});
+
+test('a new ignored file named with a space fails and names its path', () => {
+  withSpacedRepo((repo) => {
+    const result = runCheckoutGuard(
+      repo,
+      `require('fs').writeFileSync('notes a.tmp','x')`
+    );
+
+    expect(result.status, 'spaced ignored write guard status').toBe(1);
+    expect(result.stderr, 'spaced ignored file diagnostic').toContain('new ignored entries');
+    expect(result.stderr, 'spaced ignored file should be named').toContain('notes a.tmp');
+  });
+});
+
+test('a staged rename whose source begins "!! " passes a clean child', () => {
+  withCheckoutRepo((repo) => {
+    fs.writeFileSync(path.join(repo.root, '!! source.txt'), 'x');
+    spawnSync('git', ['add', '--', '!! source.txt'], { cwd: repo.root });
+    gitCommit(repo.root, 'bang file');
+    spawnSync('git', ['mv', '--', '!! source.txt', 'renamed.txt'], { cwd: repo.root });
+
+    const result = runCheckoutGuard(repo, 'process.exit(0)');
+
+    expect(result.status, 'staged rename guard status').toBe(0);
+    expect(result.stderr.includes('checkout-guard'), 'staged rename should not report drift').toBe(false);
+  });
+});
+
 });
