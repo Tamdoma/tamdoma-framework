@@ -303,7 +303,9 @@ const trustBlock = (lock: string): string => {
 // consumer added a registry dep plus a committed generated lock, and the
 // incoming release ships exactly those lock bytes. Rule 1 equality must
 // treat installed-absent vs incoming-present as unequal, so the merged
-// manifest rebuilds: exit 0 and "Built bun.lock" in the commit body.
+// manifest goes through staging: exit 0, the consumer lock survives with
+// both deps, and the commit claims no rebuild because the staged bytes
+// equal HEAD's lock.
 {
   const reg = await startRegistry({ "left-pad": ["1.0.0"], sharp: ["3.0.0"] });
   const installed = genRegistryManifest(baseManifest({ dependencies: { "left-pad": "1.0.0" } }), reg.url);
@@ -322,8 +324,8 @@ const trustBlock = (lock: string): string => {
     throw new Error("lock-adding divergent run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
   const body: string = git(dir, ["log", "-1", "--format=%B"]);
-  if (!body.includes("Built bun.lock with bun " + Bun.version)) {
-    throw new Error("lock-adding divergent commit body missing build line: " + JSON.stringify(body.slice(0, 300)));
+  if (body.includes("Built bun.lock")) {
+    throw new Error("lock-adding divergent commit body claims a rebuild though the lock is unchanged: " + JSON.stringify(body.slice(0, 300)));
   }
   const lock: string = readFileSync(path.join(dir, "bun.lock"), "utf8");
   if (!lock.includes("left-pad") || !lock.includes("sharp")) {

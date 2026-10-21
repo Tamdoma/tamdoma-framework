@@ -882,6 +882,13 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     return r;
   });
   const sharedOps: Operation[] = sharedResults.filter((r: SharedResult): boolean => r.kind !== "unchanged").map((r: SharedResult): Operation => ({ kind: r.kind === "remove" ? "remove" : "write", path: r.path }));
+  // A lock result marked for staged finishing counts as a write for the
+  // dirty-worktree refusal: bun may produce bytes that differ from HEAD's
+  // lock, so an uncommitted bun.lock must not be silently overwritten.
+  const lockStaged: boolean = sharedResults.some((r: SharedResult): boolean => r.note.startsWith("lock-staged:"));
+  if (lockStaged && !sharedOps.some((op: Operation): boolean => op.path === "bun.lock")) {
+    sharedOps.push({ kind: "write", path: "bun.lock" });
+  }
   const refusals: Refusal[] = refuseWorktreeClashes(plan.operations.concat(sharedOps), worktree);
   // Shared dir/symlink clashes (D7): HEAD dir entries or a mode-120000
   // entry, or an on-disk dir/symlink at a shared path, refuse; --overwrite
@@ -945,12 +952,16 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     outLine("Already at " + incoming + ", nothing to do.");
     process.exit(0);
   }
-  // Staging lock build (D6): before any write and before stop exits; a
-  // failure exits 1 with bun stderr and leaves tree/index/marker untouched.
-  let lockRebuilt: boolean = false;
+  // Staging lock build (D6): before any write and before stop exits;
+  // every lock result the planner marked lock-staged:* is finished by bun
+  // over the merged manifest and the rule's seed (HEAD's lock on the keep
+  // rule, the incoming lock otherwise). Built bytes equal to HEAD's land
+  // unchanged. A failure exits 1 with bun stderr and leaves
+  // tree/index/marker untouched.
+  let lockWritten: boolean = false;
   for (let i: number = 0; i < sharedResults.length; i++) {
     const r: SharedResult = sharedResults[i] as SharedResult;
-    if (r.kind !== "write" || r.note !== "lock-rebuilt") {
+    if (!r.note.startsWith("lock-staged:")) {
       continue;
     }
     // The merged manifest is the write result's content, or HEAD's text
@@ -961,7 +972,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     const mergedPkg: string = pkgResult !== undefined && pkgResult.kind === "write" ? pkgResult.content : headTexts.get("package.json") ?? "";
     const built = buildStagedLock({
       mergedPkg: mergedPkg,
-      incomingLock: incomingTexts.get("bun.lock") ?? "",
+      seedLock: r.note === "lock-staged:kept" ? headTexts.get("bun.lock") ?? "" : incomingTexts.get("bun.lock") ?? "",
       npmrc: diskText(cwd, ".npmrc"),
       bunfig: diskText(cwd, "bunfig.toml"),
     });
@@ -969,9 +980,9 @@ export const runUpdateWithGenesis = (genesis: string): void => {
       failBoth("bun staging install failed:" + NL + built.stderr, 1);
     }
     sharedResults[i] = built.lock === headTexts.get("bun.lock")
-      ? { kind: "unchanged", path: r.path, note: "lock-rebuilt" }
-      : { kind: "write", path: r.path, content: built.lock, note: "lock-rebuilt" };
-    lockRebuilt = true;
+      ? { kind: "unchanged", path: r.path, note: r.note }
+      : { kind: "write", path: r.path, content: built.lock, note: r.note };
+    lockWritten = (sharedResults[i] as SharedResult).kind === "write";
   }
   if (!args.overwrite && (plan.localEdits.length > 0 || shared.stops.length > 0)) {
     const stopLines: string[] = shared.stops.map((s: SharedStop): string => s.key === undefined ? s.path : s.path + " " + s.key).sort();
@@ -1037,7 +1048,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   // N2: overwritten shared keys join the local-edit list; a rebuilt lock
   // records the building Bun version.
   const editList: string[] = plan.localEdits.concat(overwrittenShared);
-  if (editList.length > 0 || lockRebuilt) {
+  if (editList.length > 0 || lockWritten) {
     // The edit list can exceed MAX_ARG_STRLEN on large adoptions (measured:
     // E2BIG at ~393KB), so the body travels via a temp file, not -m.
     const dir: string = mkdtempSync(path.join(tmpdir(), "factory-body-"));
@@ -1047,7 +1058,7 @@ export const runUpdateWithGenesis = (genesis: string): void => {
       if (editList.length > 0) {
         body += "Overwrote local edits:" + NL + editList.join(NL) + NL;
       }
-      if (lockRebuilt) {
+      if (lockWritten) {
         body += "Built bun.lock with bun " + Bun.version + NL;
       }
       writeFileSync(bodyFile, body, "utf8");
