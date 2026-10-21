@@ -28,6 +28,10 @@ for (const subtree of [
 for (const skill of ['admin-add-business-records', 'write-content']) {
   fs.cpSync(path.join(sourceRoot, '.claude', 'skills', skill), path.join(tempRoot, '.claude', 'skills', skill), { recursive: true });
 }
+// A real .spec/config.md keeps ensureSpecExists from reaching for the
+// .spec-template folder the temp root does not carry.
+fs.mkdirSync(path.join(tempRoot, '.spec'), { recursive: true });
+fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
 
 const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
 const { readHookState, invalidateCache } =

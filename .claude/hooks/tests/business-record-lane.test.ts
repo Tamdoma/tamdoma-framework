@@ -37,6 +37,10 @@ for (const skill of ['admin-add-business-records', 'write-research-voc']) {
     path.join(tempRoot, '.claude', 'skills', skill, 'SKILL.md')
   );
 }
+// A real .spec/config.md keeps ensureSpecExists from reaching for the
+// .spec-template folder the temp root does not carry.
+fs.mkdirSync(path.join(tempRoot, '.spec'), { recursive: true });
+fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
 
 const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
 const { closeDeclaredOutputWindow, openDeclaredOutputWindow } =
@@ -162,9 +166,11 @@ test('lane business paths classify declared without produces; invalid shapes sti
 });
 
 test('other skills keep exact-produces admission', () => {
-  expect(classifyDeclaredBusinessPath('/.spec/shared/business/voc/research.md', null, 'write-research-voc')).toBe('declared');
-  expect(classifyDeclaredBusinessPath(TEAM, null, 'write-research-voc')).toBe('undeclared');
-  expect(classifyDeclaredBusinessPath(TEAM, null, 'any-other-skill')).toBe('undeclared');
+  const voc = getSkillByName('write-research-voc');
+  const produces = voc && voc.produces ? voc.produces : null;
+  expect(classifyDeclaredBusinessPath('/.spec/shared/business/voc/research.md', produces, 'write-research-voc')).toBe('declared');
+  expect(classifyDeclaredBusinessPath(TEAM, produces, 'write-research-voc')).toBe('undeclared');
+  expect(classifyDeclaredBusinessPath(TEAM, [], 'any-other-skill')).toBe('undeclared');
 });
 
 test('a lane handoff declaring arbitrary record files passes schema; from-client refuses', () => {
