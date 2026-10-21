@@ -24,7 +24,7 @@ Only the operator's per-problem answer creates acceptance: `good enough` accepts
 
 Accepted residue is its own terminal outcome, scoped to the named obligations, the artifact revision, and the accepting operator. It never impersonates `Coverage: complete` and never skips unrelated gates. An accepted checker complaint is recorded as operator-accepted, never as passed. Skipped required checks run against the accepted revision before close. Acceptance is never recorded as retirement.
 
-In a blueprint phase with a known entry time, an acceptance without an entry stamp does not excuse a finding.
+An acceptance is scoped to its own entry's phase slot: an accepted problem keeps admitting after the walk advances, while re-entering the accepted phase or its cohort slot at a new entry time voids the acceptance, and an acceptance without an entry stamp never excuses a finding.
 
 ## Hard breaks are reported, never offered
 
