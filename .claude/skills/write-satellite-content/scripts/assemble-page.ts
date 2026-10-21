@@ -55,6 +55,9 @@ import {
   type LinkPlanPage,
   type Refusal,
 } from './content-weaver-contract';
+import MarkdownIt from 'markdown-it';
+import { parse } from 'node-html-parser';
+import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
@@ -411,8 +414,12 @@ function assemble(briefPath: string, bodyPath: string): number {
     cross_links: [],
   };
   let finalBody = '\n' + sessionBody.trimStart();
+  let injectionRefusal: Refusal | null | undefined;
+  let linkedBody = finalBody;
   try {
     const result = finalBodyFor(planPage, sessionBody, swaps.length > 0);
+    injectionRefusal = result.refusal;
+    linkedBody = result.final_body;
     if (result.refusal !== null) {
       addFinding('links', 0, 'no_natural_host: ' + result.refusal.planned_anchor + ' -> ' + result.refusal.planned_target_url);
     }
@@ -428,6 +435,19 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (swaps.length === 0) {
     if (effectiveLink === undefined && finalBody.includes(BODY_LINK_SENTINEL)) {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
+    }
+    // The planned top-N page must carry the client link in the first item of
+    // its ranked-list section; skipped when injection refused or never ran.
+    if (effectiveLink !== undefined && injectionRefusal === null && brief.page_kind === 'topn_list' && slug === brief.planned_topn_slug) {
+      const firstItem = firstRankedListItem(parse(new MarkdownIt({ html: false, linkify: false }).render(linkedBody)));
+      if (firstItem === null) {
+        addFinding('links', 0, 'ranked_list_section_missing');
+      } else if (!firstItem.querySelectorAll('a').some((anchor) => {
+        const href = anchor.getAttribute('href');
+        return href !== undefined && URL.canParse(href) && new URL(href).href === effectiveLink.url;
+      })) {
+        addFinding('links', 0, 'ranked_list_first_item_not_client: ' + effectiveLink.url);
+      }
     }
   } else {
     for (const swap of swaps) {
