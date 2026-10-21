@@ -61,12 +61,8 @@ import {
 import { renderSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
-	loadVariantModuleTable,
-	parseVariantAssignment,
 	readSiteSeed,
-	VARIANT_SLOTS,
 	VariantAssignmentHalt,
-	variantAssignmentPath,
 } from "./variant-assignment";
 
 export const RENDERER_VERSION = "1.9.0";
@@ -357,46 +353,6 @@ async function renderSiteRecorded(input: {
 	return { ...rendered, inputHashes, faviconCommitted };
 }
 
-/**
- * renderer_upgrade migration: a previously rendered site's assignment is
- * rewritten onto the target renderer_version before the target bundle runs.
- * Every slot is validated against the target version's frozen module table;
- * a module the target dropped halts VARIANT_ASSIGNMENT_INVALID naming the
- * site, slot and module. source is preserved.
- */
-export async function migrateVariantAssignment(input: {
-	siteId: string;
-	siteRoot: string;
-	toVersion: string;
-}): Promise<void> {
-	const filePath = variantAssignmentPath(input.siteRoot);
-	if (!existsSync(filePath)) return;
-	try {
-		const file = await parseVariantAssignment(input.siteRoot);
-		const table = loadVariantModuleTable(input.toVersion);
-		for (const slot of VARIANT_SLOTS) {
-			const module = file.slots[slot];
-			if (!(table[slot] as readonly string[]).includes(module)) {
-				throw new VariantAssignmentHalt(
-					"VARIANT_ASSIGNMENT_INVALID",
-					`site ${input.siteId} slot ${slot} module ${module} is not in renderer ${input.toVersion} modules.json (upgrade cannot migrate)`,
-				);
-			}
-		}
-		if (file.renderer_version !== input.toVersion) {
-			writeFileSync(
-				filePath,
-				`${JSON.stringify({ ...file, renderer_version: input.toVersion }, null, 2)}\n`,
-			);
-		}
-	} catch (error) {
-		if (error instanceof VariantAssignmentHalt) {
-			throw new RenderNetworkHalt(error.code, input.siteId, error.message);
-		}
-		throw error;
-	}
-}
-
 function evidencePaths(
 	options: RenderSitesOptions,
 	siteId: string,
@@ -529,6 +485,8 @@ export async function renderSites(
 					siteRoot: siteArtifactRoot(networkId, siteId),
 					rendererVersion: versionBySiteId.get(siteId) as string,
 				})),
+			upgrade: devSource ? undefined : upgrade,
+			currentVersion: RENDERER_VERSION,
 		});
 	} catch (error) {
 		// The pre-pass only handles resolvable versions; an unknown version
@@ -550,13 +508,6 @@ export async function renderSites(
 		const siteRoot = siteArtifactRoot(networkId, siteId);
 		const siteUrl = siteUrlFor(ledger, config, siteId);
 		const rendererVersion = versionBySiteId.get(siteId) as string;
-		if (!devSource && upgrade?.site_ids.includes(siteId) === true) {
-			await migrateVariantAssignment({
-				siteId,
-				siteRoot,
-				toVersion: rendererVersion,
-			});
-		}
 		const started = options.frozen_time_iso ?? new Date().toISOString();
 		let rendered: RenderedSite & {
 			inputHashes: BuildInputHashes | null;

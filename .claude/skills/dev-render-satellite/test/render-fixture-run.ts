@@ -831,8 +831,8 @@ async function runTwoVersionUpgrade(
 	// Target version != file version without an upgrade: pin the record to
 	// the current renderer while the assignment still says 0.9.0; the render must halt.
 	const recordPath = join(siteRoot, "07-build", "build-record.json");
-	const recordMut = readJson<Record<string, unknown>>(recordPath);
-	recordMut.renderer_version = CURRENT;
+	const recordBefore = readJson<Record<string, unknown>>(recordPath);
+	const recordMut = { ...recordBefore, renderer_version: CURRENT };
 	writeJson(recordPath, recordMut);
 	let noUpgrade: Record<string, unknown>;
 	try {
@@ -844,6 +844,9 @@ async function runTwoVersionUpgrade(
 	} catch (error) {
 		noUpgrade = outcome(error);
 	}
+	// Restore the record: the pre-pass requires an upgrade-listed built file
+	// to match the upgrade target or the record version (design step 1).
+	writeJson(recordPath, recordBefore);
 	const upgraded = await call(CURRENT);
 	const afterFile = readJson<{
 		renderer_version: string;
@@ -1430,6 +1433,12 @@ async function runStaleRecover(
 		join(siteRoot, "06-images", "photos.json"),
 	);
 	await writeToolEvidence(ctx, siteId, config);
+	// The audit consumes exiftool as an array of {SourceFile} rows like the
+	// photo lane, not writeToolEvidence's empty-images placeholder.
+	writeJson(
+		join(ctx.runRoot, ".fixture-evidence", siteId, "exiftool.json"),
+		exiftoolRecorded([join(dropDir, "crew.webp")]),
+	);
 	const rendered = await callRenderSafe(render, NETWORK_ID, [siteId], {
 		audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
 		frozen_time_iso: FROZEN,

@@ -19,9 +19,12 @@
  *
  * Usage:
  *   bun photo-gate.ts --network <id> [--sites a,b] [--reply done|skip]
- *                     [--placements <json-path>]
+ *                     [--placements <json-path>] [--upgrade <json-path>]
  *
  * --placements reads a JSON array of {site_id, entries: PhotoEntry[]}.
+ * --upgrade reads {to_version, site_ids[]} exactly like run-sites.ts: the
+ * listed sites resolve to to_version and their assignments migrate in the
+ * shared pre-pass before prepare runs.
  * Without --reply the gate prepares folders, the request and previews, prints
  * the operator message and exits 0.
  */
@@ -62,6 +65,10 @@ import {
 	resolveRendererVersion,
 	versionDirFor,
 } from "./render-sites";
+import {
+	ensureNetworkAssignments,
+	VariantAssignmentHalt,
+} from "./variant-assignment";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -94,6 +101,7 @@ export interface PhotoGateInput {
 	reply?: "done" | "skip";
 	placements?: PhotoGatePlacements[];
 	site_ids?: string[];
+	renderer_upgrade?: { to_version: string; site_ids: string[] };
 }
 
 interface SitemapPageRow {
@@ -371,7 +379,11 @@ export async function runPhotoGate(
 		const siteRoot = siteArtifactRoot(input.network_id, siteId);
 		let rendererVersion: string;
 		try {
-			rendererVersion = await resolveRendererVersion({ siteRoot, siteId });
+			rendererVersion = await resolveRendererVersion({
+				siteRoot,
+				siteId,
+				upgrade: input.renderer_upgrade,
+			});
 		} catch (error) {
 			if (error instanceof RenderNetworkHalt) {
 				throw new PhotoGateHalt(error.code, siteId, error.message);
@@ -396,6 +408,30 @@ export async function runPhotoGate(
 			slugs: eligible.map((row) => row.slug),
 			slugToUrlPath: new Map(rows.map((row) => [row.slug, row.url_path])),
 		});
+	}
+
+	// Shared network pre-pass before any folder or prepare write: variant
+	// assignments exist, migrate and release duplicates here, so the bundle's
+	// prepare mode only ever reads a version-correct file.
+	try {
+		await ensureNetworkAssignments({
+			networkId: input.network_id,
+			configSiteIds: config.sites.map((site) => site.site_id).sort(),
+			siteRootFor: (siteId: string): string =>
+				siteArtifactRoot(input.network_id, siteId),
+			targets: plans.map((plan) => ({
+				siteId: plan.siteId,
+				siteRoot: plan.siteRoot,
+				rendererVersion: plan.rendererVersion,
+			})),
+			upgrade: input.renderer_upgrade,
+			currentVersion: RENDERER_VERSION,
+		});
+	} catch (error) {
+		if (error instanceof VariantAssignmentHalt) {
+			throw new PhotoGateHalt(error.code, null, error.message);
+		}
+		throw error;
 	}
 
 	const folders: string[] = [];
@@ -433,6 +469,28 @@ export async function runPhotoGate(
 			);
 		}
 	}
+	// A done reply omitting a site that already holds placements would erase
+	// its photos.json, so halt before any doc is built or written.
+	if (input.reply === "done") {
+		for (const plan of plans) {
+			if (placements.some((group) => group.site_id === plan.siteId)) continue;
+			const photosPath = path.join(plan.siteRoot, "06-images", "photos.json");
+			if (!existsSync(photosPath)) continue;
+			let existing: { entries?: unknown };
+			try {
+				existing = JSON.parse(readFileSync(photosPath, "utf8")) as { entries?: unknown };
+			} catch {
+				continue; // a broken photos.json is replaced, not preserved
+			}
+			if (Array.isArray(existing.entries) && existing.entries.length > 0) {
+				throw new PhotoGateHalt(
+					"PHOTO_PLACEMENT_INVALID",
+					plan.siteId,
+					`site ${plan.siteId} has placed photos but no placements entry in this reply; include it or reply skip`,
+				);
+			}
+		}
+	}
 	const validate = photosSchemaValidator();
 	const docs: Array<{ plan: SitePlan; doc: PhotosDoc }> = [];
 	for (const plan of plans) {
@@ -455,12 +513,13 @@ interface CliArgs {
 	siteIds?: string[];
 	reply?: "done" | "skip";
 	placementsPath?: string;
+	upgrade?: { to_version: string; site_ids: string[] };
 }
 
 function usage(): never {
 	console.error(
 		"usage: photo-gate.ts --network <id> [--sites a,b] [--reply done|skip] " +
-			"[--placements placements.json]",
+			"[--placements placements.json] [--upgrade file.json]",
 	);
 	process.exit(2);
 }
@@ -485,7 +544,17 @@ function parseArgs(argv: string[]): CliArgs {
 			if (value !== "done" && value !== "skip") usage();
 			out.reply = value;
 		} else if (arg === "--placements") out.placementsPath = next();
-		else usage();
+		else if (arg === "--upgrade") {
+			const file = next();
+			if (!existsSync(file)) usage();
+			const raw = JSON.parse(readFileSync(file, "utf8")) as {
+				to_version?: string;
+				site_ids?: string[];
+			};
+			if (typeof raw.to_version !== "string" || !Array.isArray(raw.site_ids))
+				usage();
+			out.upgrade = { to_version: raw.to_version, site_ids: raw.site_ids };
+		} else usage();
 	}
 	if (out.networkId.length === 0) usage();
 	return out;
@@ -506,6 +575,7 @@ async function main(): Promise<number> {
 			reply: args.reply,
 			placements,
 			site_ids: args.siteIds,
+			renderer_upgrade: args.upgrade,
 		});
 		console.log(
 			`photo-gate ${result.status}: ${result.folders.length} folders, ` +

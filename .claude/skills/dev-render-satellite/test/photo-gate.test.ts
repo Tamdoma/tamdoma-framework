@@ -662,22 +662,30 @@ describe("network pre-pass through the photo gate", () => {
 		resetGateArtifacts(ALL5);
 		restrictAffected(["site-1", "site-2"]);
 		const slots = slotPick();
-		// Unprotected pair: site-1 (seed) vs site-2 (seed) — lowest id keeps.
+		// Unprotected-only tie: site-1 (seed) vs site-2 (seed) — lowest id keeps.
 		assignmentFile("site-1", "seed", slots);
 		assignmentFile("site-2", "seed", slots);
-		// Protected holder of the same pair: site-4 (review) — site-2 loses regardless of id order.
-		assignmentFile("site-4", "review", slots);
 		const keeperBefore = readFileSync(variantAssignmentPath(siteRoot("site-1")), "utf8");
-		const protectedBefore = readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8");
 		const gate = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
 		expect(gate.status).toBe("completed");
 		expect(readFileSync(variantAssignmentPath(siteRoot("site-1")), "utf8")).toBe(keeperBefore);
-		expect(readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8")).toBe(protectedBefore);
 		const released = assignmentOf("site-2");
 		expect(released.source).toBe("seed");
 		expect(mainPair(released)).not.toBe(mainPair(assignmentOf("site-1")));
-		const taken = new Set([mainPair(assignmentOf("site-1")), mainPair(assignmentOf("site-4"))]);
-		expect(taken.has(mainPair(released))).toBe(false);
+		// A protected holder of the same pair wins: every unprotected holder
+		// releases, the review file stays byte-identical.
+		assignmentFile("site-4", "review", slots);
+		const protectedBefore = readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8");
+		const second = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		expect(second.status).toBe("completed");
+		expect(readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8")).toBe(protectedBefore);
+		const taken = new Set([mainPair(assignmentOf("site-4"))]);
+		for (const id of ["site-1", "site-2"]) {
+			const out = assignmentOf(id);
+			expect(out.source).toBe("seed");
+			expect(taken.has(mainPair(out)), id).toBe(false);
+			taken.add(mainPair(out));
+		}
 		// Protected pair halt: two review/built files sharing a pair name both, write nothing.
 		resetGateArtifacts(ALL5);
 		restrictAffected(["site-1", "site-2"]);
