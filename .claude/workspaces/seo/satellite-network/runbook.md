@@ -103,7 +103,7 @@ One optional live step publishes and redeploys a single site on a real, already-
 
 ## Satellite Network v2 Route
 
-`.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `review-prep` for an existing network.
+`.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `content-review`, `network-photo-gate`, `network-build` or `review-prep` for an existing network.
 
 Networks already live on a recorded 0.3.0 ledger are frozen: they take only the shutdown commands (`/satellite-decommission`, `/satellite-decommission-stage2`, `/satellite-decommission-abort`). Resume cannot act on them (no halted site, no force-reset mode); republish, drip `--apply`, approve, audit, and content generation refuse a 0.3.0 ledger. Status refresh and shutdown run in direct mode for these networks.
 
