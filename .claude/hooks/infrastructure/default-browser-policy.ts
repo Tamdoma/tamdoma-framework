@@ -28,6 +28,7 @@ export interface DefaultBrowserPolicyScanOptions {
 export interface DefaultBrowserPolicyScanResult {
   violations: DefaultBrowserPolicyViolation[];
   migrationFindings: DefaultBrowserPolicyViolation[];
+  sanctioned: { filePath: string; doc: string }[];
   filesScanned: number;
   summary: string;
 }
@@ -56,7 +57,15 @@ const ALLOWLIST_PATHS = [
   // (browser-dies-with-run tags its launchOptions env); listing the specs
   // without their config left the lane unowned.
   '.claude/workflow/scripts/e2e/playwright.config.ts',
+  // Documented exception (.claude/docs/browser-default.md#documented-exceptions):
+  // the hero first-paint gate needs a pre-page init-script hook and animation
+  // playback control that the connector op surface does not yet expose.
+  '.claude/skills/dev-build-astro/scripts/verify-first-paint.js',
 ];
+
+const SANCTIONED_EXCEPTIONS = new Map<string, string>([
+  ['.claude/skills/dev-build-astro/scripts/verify-first-paint.js', '.claude/docs/browser-default.md#documented-exceptions'],
+]);
 const ALLOWLIST_PREFIXES = [
   '.claude/hooks/tests/fixtures/',
 ];
@@ -379,6 +388,12 @@ export function scanDefaultBrowserPolicy(
   };
   const files = [...new Set([...collectCandidateFiles(listings), ...forceScanPaths])].sort();
   const scannedFiles = files.filter(filePath => !shouldAllowlist(filePath, forceScanPaths));
+  const sanctioned = files
+    .filter(filePath => shouldAllowlist(filePath, forceScanPaths))
+    .flatMap(filePath => {
+      const doc = SANCTIONED_EXCEPTIONS.get(filePath);
+      return doc === undefined ? [] : [{ filePath, doc }];
+    });
   const violations = scannedFiles.flatMap(filePath => scanTextFile(filePath, readNormalized(rootDir, filePath)));
   const mcpViolations = scanMcpTools(rootDir);
   const allViolations = [...violations, ...mcpViolations];
@@ -399,7 +414,8 @@ export function scanDefaultBrowserPolicy(
   return {
     violations: blockingViolations,
     migrationFindings,
+    sanctioned,
     filesScanned,
-    summary: `default-browser-policy: ${blockingViolations.length} violations across ${filesScanned} files scanned, ${migrationFindings.length} migration findings`,
+    summary: `default-browser-policy: ${blockingViolations.length} violations across ${filesScanned} files scanned, ${migrationFindings.length} migration findings; ${sanctioned.length} sanctioned exceptions${sanctioned.length === 0 ? '' : ` (${sanctioned.map(entry => entry.filePath).join(', ')})`}, see .claude/docs/browser-default.md#documented-exceptions`,
   };
 }

@@ -92,6 +92,13 @@ quietly become a second standard.
 - return path: if Hyperframes upstream adds a CDP attachment mode, migrate pitch rendering through `blepsis` and retire this exception.
 - review date: annual, aligned to the Hyperframes release cadence.
 
+#### Hero first-paint gate
+
+- surface: `.claude/skills/dev-build-astro/scripts/verify-first-paint.js`.
+- reason: the `connectors/browser-automation` op surface has no pre-page-script hook and no animation playback control, and a server-injected stub is blocked by hashed page CSP.
+- return path: when blepsis offers an init-script op and animation playback control through the connector, the gate migrates and the exception retires.
+- review date: next blepsis connector release or 2027-10-21, whichever is first.
+
 ## Verifier Overview
 
 `bun run framework:verify` enforces the default path statically:
@@ -104,7 +111,8 @@ quietly become a second standard.
   choices; prohibition and historical-example context stay unscanned for
   mechanism patterns. On consumer checkouts the blocking verdict covers only
   release-owned files and every other hit is reported as a migration finding,
-  not a failure.
+  not a failure. Sanctioned allowlist exceptions are named in scan output with
+  their documented-exception entry.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
   flow and a shared development-check flow resolve to the `blepsis` CLI through
   the shared connector path. These are representative chain proofs, not the
