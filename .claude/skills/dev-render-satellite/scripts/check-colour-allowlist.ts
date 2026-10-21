@@ -30,6 +30,7 @@ import { generateSatelliteTokens } from "../../design-create-design-system/scrip
 import { SATELLITE_COLOUR_PAIRS } from "../../test-audit-satellite-network/scripts/contrast-core";
 import type { PageContext } from "../templates/context";
 import { tokensToStylesheet } from "../templates/styles";
+import { fontFacesFor, loadProfilePool } from "./profiles";
 import { type PageSource, render404, renderPage } from "./render-page";
 import { parseTokensYaml, type SchemePalette } from "./tokens-css";
 
@@ -856,7 +857,14 @@ const NEGATIVES: Array<{
 function selfTest(): number {
 	let failures = 0;
 	const tokensYamlText = sampleTokensYaml();
-	const css = tokensToStylesheet(parseTokensYaml(tokensYamlText));
+	// The shipped stylesheet always carries a drawn profile; checking the
+	// profiled emission proves the --profile-* and @font-face additions too.
+	const profile = loadProfilePool()[0];
+	const css = tokensToStylesheet(
+		parseTokensYaml(tokensYamlText),
+		profile,
+		fontFacesFor(profile).map((face) => ({ ...face, href: "/assets/fonts/" + face.file })),
+	);
 	const positive = checkStylesheet(css, tokensYamlText, "positive.css");
 	if (positive.length > 0) {
 		failures++;
@@ -901,13 +909,15 @@ async function main(): Promise<number> {
 		console.error(`HALT: COLOUR_FIXTURES_MISSING: ${PERSONA_DIR}`);
 		return 1;
 	}
+	const profile = loadProfilePool()[0];
+	const profileFaces = fontFacesFor(profile).map((face) => ({ ...face, href: "/assets/fonts/" + face.file }));
 	for (const name of personas) {
 		const yamlText = generateSatelliteTokens(
 			JSON.parse(readFileSync(join(PERSONA_DIR, name), "utf8")),
 		);
 		findings.push(
 			...checkStylesheet(
-				tokensToStylesheet(parseTokensYaml(yamlText)),
+				tokensToStylesheet(parseTokensYaml(yamlText), profile, profileFaces),
 				yamlText,
 				`stylesheet:${name}`,
 			),

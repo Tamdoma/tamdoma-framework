@@ -3,6 +3,8 @@
 import type { PhotoPlacement } from '../scripts/photo-image';
 import type { VariantSlot } from '../scripts/variant-assignment';
 
+import type { StylesheetFontFace } from './styles';
+
 export interface NavEntry {
   urlPath: string;
   title: string;
@@ -26,6 +28,7 @@ export interface SiteAssets {
   background: string;
   ogCard: string;
   favicon: string; // '/favicon.png' on dist pages, '../favicon.png' on photo-gate previews
+  fontPreload?: string[]; // dist-relative woff2 hrefs, one <link preload> each
 }
 
 export interface PlacedPhoto {
@@ -52,6 +55,7 @@ export interface PageContext {
   assignment: Record<VariantSlot, string>; // resolved slot -> module id map
   assets: SiteAssets;
   rendererVersion: string;
+  fonts?: StylesheetFontFace[]; // drawn profile faces; drive @font-face + preload links
   photos?: PlacedPhoto[]; // validated photos for this site; absent or [] renders the pre-photo markup
 }
 

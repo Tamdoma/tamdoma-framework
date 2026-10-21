@@ -10,6 +10,55 @@
  */
 
 import { assertSemanticCarrierPair, resolveHex, type ParsedTokens, type SchemeName, type SchemePalette } from '../scripts/tokens-css';
+import { loadHeaderMeasurements } from '../scripts/profiles';
+
+/** Profile slice the stylesheet consumes; the full record lives in scripts/profiles.ts. */
+export interface ProfileStyleAxes {
+  id: string;
+  fonts: { heading: { family: string }; body: { family: string } };
+  typeScale: { baseRem: string; ratio: string };
+  lineHeight: string;
+  spacingRem: { sm: string; md: string; lg: string; xl: string };
+  radiusRem: string;
+  border: { style: string; width: string };
+  shadow: string;
+  surfaceRhythm: 'card' | 'elevated' | 'flat';
+  section: { padYRem: string };
+  card: { padRem: string; borderStyle: string };
+  hero: { padYRem: string; align: 'left' | 'center' };
+}
+
+/** A single woff2 face the stylesheet links into the stylesheet itself. */
+export interface StylesheetFontFace {
+  family: string;
+  weight: number;
+  href: string;
+  unicodeRange?: string;
+}
+
+const SANS_FALLBACK: Record<string, 'serif' | 'sans-serif'> = {
+  'Libre Baskerville': 'serif',
+  Lora: 'serif',
+  Merriweather: 'serif',
+  'Playfair Display': 'serif',
+  'PT Serif': 'serif',
+  'Source Serif 4': 'serif'
+};
+
+function fontStack(family: string): string {
+  const fallback = SANS_FALLBACK[family] ?? 'sans-serif';
+  return "'" + family + "', " + fallback;
+}
+
+function fontFaceRules(faces: readonly StylesheetFontFace[]): string[] {
+  return faces.map((face) => {
+    const range = face.unicodeRange === undefined ? '' : ' unicode-range: ' + face.unicodeRange + ';';
+    return (
+      '@font-face { font-family: \'' + face.family + '\'; font-style: normal; font-weight: ' +
+      face.weight + '; font-display: swap; src: url("' + face.href + '") format("woff2");' + range + ' }'
+    );
+  });
+}
 
 const SURFACES = ['base', 'card', 'elevated'] as const;
 const ROLES = ['body', 'heading', 'muted', 'link', 'inverse'] as const;
@@ -31,22 +80,54 @@ function schemeDecls(scheme: SchemeName, palette: SchemePalette): string[] {
   lines.push('  --brand-' + scheme + '-on-accent: ' + palette.brand.onAccent + ';');
   lines.push('  --focus-' + scheme + '-ring: ' + palette.brand.accent + ';');
   lines.push('  --border-' + scheme + '-default: ' + palette.border.default + ';');
+  lines.push('  --border-' + scheme + '-subtle: ' + palette.border.subtle + ';');
   return lines;
 }
 
-export function tokensToStylesheet(tokens: ParsedTokens): string {
+export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleAxes, faces?: readonly StylesheetFontFace[]): string {
   const schemes: SchemeName[] =
     tokens.themeMode === 'both' ? ['light', 'dark'] : [tokens.themeMode];
   const primary: SchemeName = schemes[0] as SchemeName;
   const lines: string[] = [];
+  if (faces !== undefined && faces.length > 0) {
+    lines.push('/* embedded profile fonts (woff2, OFL-licensed, copied into dist/assets/fonts) */');
+    lines.push(...fontFaceRules(faces));
+  }
   lines.push('/* generated block: satellite design tokens (' + tokens.themeMode + ') */');
   for (const scheme of schemes) {
     const decls = schemeDecls(scheme, tokens.schemes[scheme]);
+    if (profile !== undefined) {
+      // Scheme-resolved profile surfaces: .flat cards fall back to the page
+      // base of the active scheme; card borders track the scheme's subtle
+      // border token so dark mode stays on-palette.
+      decls.push('  --profile-card-bg: var(--bg-' + scheme + '-' + (profile.surfaceRhythm === 'flat' ? 'base' : profile.surfaceRhythm) + ');');
+      decls.push('  --profile-border-color: var(--border-' + scheme + '-subtle);');
+    }
     if (scheme === 'dark' && tokens.themeMode === 'both') {
       lines.push('@media (prefers-color-scheme: dark) {', '  :root {', decls.map((l) => '  ' + l).join('\n'), '  }', '}');
     } else {
       lines.push(':root {', decls.join('\n'), '}');
     }
+  }
+  if (profile !== undefined) {
+    lines.push('/* profile block: --profile-* axes for the drawn design profile */');
+    lines.push(':root {');
+    lines.push('  --profile-type-scale: ' + profile.typeScale.ratio + ';');
+    lines.push('  --profile-type-base: ' + profile.typeScale.baseRem + 'rem;');
+    lines.push('  --profile-line-height: ' + profile.lineHeight + ';');
+    lines.push('  --profile-spacing: ' + profile.spacingRem.md + 'rem;');
+    lines.push('  --profile-radius: ' + profile.radiusRem + 'rem;');
+    lines.push('  --profile-border-width: ' + profile.border.width + ';');
+    lines.push('  --profile-card-border-style: ' + profile.card.borderStyle + ';');
+    lines.push('  --profile-card-pad: ' + profile.card.padRem + 'rem;');
+    lines.push('  --profile-shadow: ' + profile.shadow + ';');
+    lines.push('  --profile-surface-rhythm: ' + profile.surfaceRhythm + ';');
+    lines.push('  --profile-section-pad: ' + profile.section.padYRem + 'rem;');
+    lines.push('  --profile-hero-pad: ' + profile.spacingRem.lg + 'rem;');
+    lines.push('  --profile-hero-align: ' + profile.hero.align + ';');
+    lines.push('  --profile-font-body: ' + fontStack(profile.fonts.body.family) + ';');
+    lines.push('  --profile-font-heading: ' + fontStack(profile.fonts.heading.family) + ';');
+    lines.push('}');
   }
   lines.push('/* component rules: semantic carriers */');
   for (const surface of SURFACES) {
@@ -61,7 +142,9 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
   lines.push('hr { border: 0; border-top: 1px solid var(--border-' + primary + '-default); }');
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');
-  lines.push('body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }');
+  lines.push('body { margin: 0; font-family: var(--profile-font-body, system-ui, sans-serif); line-height: var(--profile-line-height, 1.6); font-size: var(--profile-type-base, 1rem); }');
+  lines.push('h1 { font-family: var(--profile-font-heading, inherit); font-size: calc(1em * var(--profile-type-scale, 2)); }');
+  lines.push('h2, h3 { font-family: var(--profile-font-heading, inherit); }');
   // Global cap: a placed photo wider than its container would widen the whole
   // page (satellite-viewport-fit D1). Class rules like .site-mark still win on
   // specificity, so mark height is unchanged.
@@ -70,7 +153,8 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
   lines.push('.layout-two-col-left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem; }');
   lines.push('.layout-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }');
-  lines.push('.body-card { padding: 1rem 1.25rem; border-radius: 0.5rem; }');
+  lines.push('.body-card { padding: var(--profile-spacing, 1.25rem) calc(var(--profile-spacing, 1.25rem) * 1.1); border-radius: var(--profile-radius, 0.5rem); margin-bottom: var(--profile-section-pad, 1.25rem); }');
+  lines.push('.body-card.bg-surface-card, .hero-side.bg-surface-card, .hero-band-card.bg-surface-card { background: var(--profile-card-bg, var(--bg-' + primary + '-card)); border: var(--profile-border-width, 0) var(--profile-card-border-style, none) var(--profile-border-color, transparent); box-shadow: var(--profile-shadow, none); }');
   lines.push('.site-header { padding: 1rem 0; }');
   lines.push('.site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }');
   // Row headers wrap: brand + menu fill line 1 and the strapline drops to
@@ -90,7 +174,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   // The brand anchor wraps instead of ellipsizing: a clipped business name
   // fails the rendered review at phone widths (phone-chrome-fit). flex-shrink
   // 1 + min-width 0 let it take a second line beside the toggle.
-  lines.push('.site-header > .container > a, .site-topbar > .container > a { flex-shrink: 1; min-width: 0; overflow-wrap: break-word; }');
+  lines.push('.site-header > .container > a, .site-topbar > .container > a { flex-shrink: 1; min-width: 0; overflow-wrap: break-word; line-height: 1.4; }');
   lines.push('.site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }');
   lines.push('.site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
@@ -118,32 +202,31 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; row-gap: 0.25rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
   lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
   lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
-  // Pinned offsets cover the tallest measured sticky chrome per variant plus
-  // a 16px margin (re-measured headless 1440px with the wrapping brand,
-  // longest fixture name, strapline on: nav-minimal 99.2px, brand-left/right
-  // 125.6px, brand-center 195.2px, pinned-bar 109.6px). The pinned-offset
-  // test re-measures and fails below height + margin.
-  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: 8rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 7.5rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 9rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 9rem; }');
-  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 13.5rem; }');
+  // Pinned offsets ship per profile from header-measurements.json
+  // (generated by test/measure-header-offsets.ts, headless Chromium, longest
+  // fixture brand, max header height + 16px, ceil to quarter-rem). Profiles
+  // drawn on the fallback row keep the hand-measured constants below.
+  const measured = profile === undefined ? undefined : loadHeaderMeasurements().profiles[profile.id];
+  const offsetFor = (band: 'desktop' | 'phone', key: string, fallback: string): string =>
+    measured?.[band]?.[key] ?? fallback;
+  lines.push('body[data-behaviour="pinned-bar"] { --pinned-offset: ' + offsetFor('desktop', 'pinned-bar', '8rem') + '; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: ' + offsetFor('desktop', 'pinned|nav-minimal', '7.5rem') + '; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: ' + offsetFor('desktop', 'pinned|brand-left', '9rem') + '; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: ' + offsetFor('desktop', 'pinned|brand-right', '9rem') + '; }');
+  lines.push('body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: ' + offsetFor('desktop', 'pinned|brand-center', '13.5rem') + '; }');
   lines.push('h1, h2, h3, [id] { scroll-margin-top: var(--pinned-offset, 6rem); }');
   // Below 70rem the menu presentation shows: the summary is the button and the
   // panel stays hidden until open. Above it the summary is hidden and the
   // panel is forced visible as the one-row desktop nav (::details-content
   // carries the UA hiding on closed details).
-  // Pinned offsets at phone widths: the brand wraps below 70rem, so the
-  // sticky chrome grows past the desktop-measured values (re-measured headless
-  // at 320-390, longest fixture brand, strapline on: pinned brand-center 316px,
-  // brand-left/right 276px, nav-minimal 250px; pinned-bar 260px). Each value
-  // clears that height + 16px; desktop keeps the values above unchanged.
+  // Pinned offsets at phone widths come from the same measurements file
+  // (phone band); fallbacks retain the last hand-measured values.
   lines.push('@media (width < 70rem) {');
-  lines.push('  body[data-behaviour="pinned-bar"] { --pinned-offset: 17.5rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: 17rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: 18.5rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: 18.5rem; }');
-  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: 21rem; }');
+  lines.push('  body[data-behaviour="pinned-bar"] { --pinned-offset: ' + offsetFor('phone', 'pinned-bar', '17.5rem') + '; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="nav-minimal"] { --pinned-offset: ' + offsetFor('phone', 'pinned|nav-minimal', '17rem') + '; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-left"] { --pinned-offset: ' + offsetFor('phone', 'pinned|brand-left', '18.5rem') + '; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: ' + offsetFor('phone', 'pinned|brand-right', '18.5rem') + '; }');
+  lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: ' + offsetFor('phone', 'pinned|brand-center', '21rem') + '; }');
   lines.push('  .site-topbar + .site-header { display: none; }');
   lines.push('  .site-menu > nav { position: fixed; z-index: 1; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }');
   lines.push('  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }');
@@ -158,7 +241,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('  .site-header .site-menu nav ul { display: flex; }');
   lines.push('}');
   lines.push('@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }');
-  lines.push('.hero { padding: 2rem 0; }');
+  lines.push('.hero { padding: var(--profile-hero-pad, 2rem) 0; text-align: var(--profile-hero-align, left); }');
   lines.push('.hero-split { border-radius: 0.5rem; padding: 3rem 0; }');
   // hero-band: full-bleed band with a left-aligned card so the h1 starts at
   // card padding, not the centred column edge (variant-pool D1).
@@ -180,7 +263,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-footer { margin-top: 3rem; padding: 1.5rem 0; }');
   lines.push('.site-footer.grid .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }');
   lines.push('.site-footer.centered > .container { text-align: center; }');
-  lines.push('.footer-cta { padding: 1rem 1.5rem; margin-bottom: 1.25rem; border: 1px solid var(--border-' + primary + '-default); border-radius: 0.5rem; }');
+  lines.push('.footer-cta { padding: 1rem 1.5rem; margin-bottom: 1.25rem; border: 1px solid var(--border-' + primary + '-default); border-radius: var(--profile-radius, 0.5rem); }');
   // A table wider than the container scrolls inside this wrapper instead of
   // widening the page (D4); the table keeps native display and semantics.
   lines.push('.table-scroll { max-width: 100%; overflow-x: auto; }');

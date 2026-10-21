@@ -224,11 +224,11 @@ describe("criterion 1: every profile renders its own fonts, spacing and radius",
 												.map((face) => ({ family: face.family, weight: String(face.weight), display: String((face as unknown as { display?: string }).display) })),
 										};
 									});
-									const norm = (value: string): string => value.replaceAll('"', "").replaceAll(", ", ",");
+									const norm = (value: string): string => value.replaceAll('"', "").split(",")[0]!.trim();
 									expect(norm(measured.bodyFont), label + " body family").toBe(norm(profile.fonts.body.family));
 									expect(norm(measured.headingFont), label + " heading family").toBe(norm(profile.fonts.heading.family));
 									expect(measured.bodySize, label + " body size").toBeCloseTo(remToPx(profile.typeScale.baseRem, measured.rootPx), 1);
-									expect(measured.headingSize / measured.bodySize, label + " type scale").toBeCloseTo(profile.typeScale.ratio, 1);
+									expect(measured.headingSize / measured.bodySize, label + " type scale").toBeCloseTo(parseFloat(profile.typeScale.ratio), 1);
 									expect(measured.cardRadius, label + " card radius").toBeCloseTo(remToPx(profile.radiusRem, measured.rootPx), 1);
 									expect(measured.cardPadding, label + " card padding").toBeCloseTo(remToPx(profile.spacingRem.md, measured.rootPx), 1);
 									expect(measured.ctaRadius, label + " footer radius").toBeCloseTo(remToPx(profile.radiusRem, measured.rootPx), 1);

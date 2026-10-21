@@ -46,6 +46,8 @@ export interface DesignProfile {
 	card: { padRem: string; borderStyle: string };
 	hero: { padYRem: string; align: "left" | "center" };
 	themeModes: ThemeMode[];
+	/** Manifest faces this profile's fonts resolve to; hydrated at load. */
+	fontFaces: FontFace[];
 }
 
 export interface FontFace {
@@ -201,6 +203,11 @@ export function loadProfilePool(version?: string): DesignProfile[] {
 		ids.add(profile.id);
 	}
 	assertPoolDistinct(pool);
+	// Hydrate the manifest faces each profile's fonts resolve to so callers
+	// never re-derive the mapping (loaded pools are self-describing).
+	for (const profile of pool) {
+		profile.fontFaces = fontFacesFor(profile, version ?? ownRendererVersion());
+	}
 	return pool;
 }
 
