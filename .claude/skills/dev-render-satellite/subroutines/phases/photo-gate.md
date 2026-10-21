@@ -18,9 +18,9 @@ inputs:
     - key: placements
       type: array
       description: Canned placement array [{site_id, entries[]}] for a done reply (agent-authored or recorded).
-    - key: renderer_upgrade
-      type: object
-      description: Optional {to_version, site_ids[]} upgrade intent; CLI takes it as `--upgrade <json-path>` exactly like run-sites. Listed sites resolve to to_version and their assignment files migrate in the pre-pass.
+    - key: renderer_upgrade_path
+      type: path
+      description: Optional path to a JSON {to_version, site_ids[]} upgrade pin file; the CLI takes it as `--upgrade <json-path>` exactly like run-sites. Listed sites resolve to to_version and their assignment files migrate in the pre-pass.
 ---
 
 # Subroutine: phases/photo-gate
@@ -31,7 +31,7 @@ Collect operator-supplied photos for every affected site before the network buil
 
 ## Procedure
 
-1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `reply`, `placements`.
+1. Read the parent handoff; resolve `network_id`, optional `site_ids`, `reply`, `placements`, `renderer_upgrade_path`.
 2. Shell the CLI:
    `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <network_id> [--sites a,b] [--reply done|skip] [--placements <json-path>] [--upgrade <json-path>]`
    - The gate resolves each affected site's renderer (recorded build version, else current; `--upgrade` listed sites resolve to `to_version`) and halts `PHOTO_RENDERER_UNSUPPORTED` naming the site and the required upgrade version when it predates photo support. It never writes a renderer pin.
