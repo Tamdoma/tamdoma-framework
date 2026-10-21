@@ -1,7 +1,7 @@
 /** Unit tests for seeded, fixture and review variant assignment. */
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -561,6 +561,41 @@ function writeBuildRecord(root: string, siteId: string, version: string): void {
 describe("ensureNetworkAssignments pre-pass", () => {
 	const CURRENT = CURRENT_VERSION;
 	const OLD = "1.7.0";
+
+	test("subset draw ignores capacity on a renderer held only by read-only peers", async () => {
+		const peerVersion = "1.8.4";
+		const table = loadVariantModuleTable(peerVersion);
+		const pairs = table.hero.flatMap((hero) => table.columns.map((columns) => ({ hero, columns })));
+		const peers: string[] = ["peer-1", "peer-2", "peer-3"];
+		const orphans: string[] = ["orphan-1", "orphan-2", "orphan-3", "orphan-4"];
+		const roots: Map<string, string> = new Map([...peers, ...orphans, "target"].map((id) => [id, siteRoot(id)]));
+		const rootFor = (id: string): string => roots.get(id) as string;
+		try {
+			for (const [index, id] of peers.entries()) {
+				writeAssignment(rootFor(id), {
+					_schema_version: "1.0.0",
+					site_id: id,
+					renderer_version: peerVersion,
+					source: "seed",
+					slots: pairs[index],
+				});
+			}
+			const before: string[] = peers.map((id) => readFileSync(variantAssignmentPath(rootFor(id)), "utf8"));
+			writeSitemapSeed(rootFor("target"), "subset-target");
+			const written: string[] = await ensureNetworkAssignments({
+				networkId: "net-read-only-capacity",
+				configSiteIds: [...roots.keys()],
+				targets: [{ siteId: "target", siteRoot: rootFor("target"), rendererVersion: CURRENT }],
+				siteRootFor: rootFor,
+			});
+			expect(written).toEqual(["target"]);
+			expect((await parseVariantAssignment(rootFor("target"))).renderer_version).toBe(CURRENT);
+			expect(peers.map((id) => readFileSync(variantAssignmentPath(rootFor(id)), "utf8"))).toEqual(before);
+			for (const id of orphans) expect(existsSync(variantAssignmentPath(rootFor(id)))).toBe(false);
+		} finally {
+			for (const root of roots.values()) rmSync(dirname(root), { recursive: true, force: true });
+		}
+	});
 
 	function seedTargetAt(siteId: string, resolvedVersion = CURRENT): { siteId: string; siteRoot: string; rendererVersion: string } {
 		const root = siteRoot(siteId);
