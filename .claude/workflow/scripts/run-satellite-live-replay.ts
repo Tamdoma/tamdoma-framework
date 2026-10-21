@@ -1009,7 +1009,10 @@ export function runGatePhase(
       fs.mkdirSync(path.dirname(receiptLogAbs), { recursive: true });
       fs.copyFileSync(scriptLogAbs, receiptLogAbs);
     }
-  } else {
+  } else if (!fs.existsSync(receiptLogAbs)) {
+    // A gate script that writes outputs.log_path itself (the rendered-review
+    // facts log) already lands the receipt here; only synthesize the stamp
+    // for scripts that write no log.
     writeJson(receiptLogAbs, {
       status: 'completed',
       gate: input.phaseName,

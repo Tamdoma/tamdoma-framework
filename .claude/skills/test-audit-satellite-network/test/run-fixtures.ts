@@ -56,6 +56,9 @@ import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-pa
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
 import { verifyRenderedReview } from '../scripts/verify-rendered-review';
+import { contextFromHandoff, parseLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
+import type { ParsedHandoff } from '../../../hooks/types';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
@@ -2046,6 +2049,10 @@ export function reviewGateHandoff(networkId: string, controlRoot: string): strin
   writeJson(gatePath, {
     $schema: 'handoff-v1',
     id: 'rendered-review-gate-' + networkId,
+    skill: 'test-audit-satellite-network',
+    mode: 'blueprint',
+    blueprint: 'satellite-network-v2',
+    phase: 'network-review-verify',
     inputs: {
       network_id: networkId,
       network_root: networkArtifactRoot(networkId)
@@ -4061,7 +4068,8 @@ async function run(): Promise<CaseResult[]> {
           'site-1': { result: 'fail', findings: [finding('site-1', 'hero-split')] },
           'site-2': { result: 'fail', findings: [finding('site-2', 'hero-plain')] }
         });
-        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const gatePath = reviewGateHandoff(networkId, controlRoot);
+        const envelope = await verifyRenderedReview(networkId, gatePath);
         if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
         if (envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)) fail("envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)");
         const byUnit = Object.fromEntries(envelope.repairs.map((entry) => [entry.unit_id, entry.items[0].slots?.hero]));
@@ -4070,8 +4078,17 @@ async function run(): Promise<CaseResult[]> {
         if (envelope.p2_coverage.length !== 4) fail('envelope.p2_coverage.length !== 4');
         if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail("!existsSync(join(networkRoot, '08-review', 'repairs.json'))");
         if (!existsSync(join(networkRoot, 'STATUS.html'))) fail("!existsSync(join(networkRoot, 'STATUS.html'))");
-        const gateLog = readJsonFile<{ status: string; gate: string; repairs: number }>(join(networkRoot, '08-review', 'logs', 'gate.log.json'));
-        if (gateLog.status !== 'completed' || gateLog.repairs !== 2) fail("gateLog.status !== 'completed' || gateLog.repairs !== 2");
+        const gateLogContent = readFileSync(join(networkRoot, '08-review', 'logs', 'gate.log.json'), 'utf8');
+        const gateHandoff = readJsonFile<ParsedHandoff>(gatePath);
+        // Brief criterion 1: the written log parses as DONE with complete
+        // coverage under the real dispatch context built from this handoff.
+        const facts = parseLogFacts(gateLogContent, contextFromHandoff(gateHandoff, gateHandoff.skill));
+        if (facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete') fail("facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete'");
+        // Brief criterion 2: the stamp line stays as the body carrying
+        // gate_handoff_id and the repairs count; no HALT or failed text.
+        const stamp = JSON.parse(removeFrontmatter(gateLogContent)) as { gate_handoff_id?: string; repairs?: number };
+        if (stamp.gate_handoff_id !== 'rendered-review-gate-' + networkId || stamp.repairs !== 2) fail("stamp.gate_handoff_id !== 'rendered-review-gate-' + networkId || stamp.repairs !== 2");
+        if (/HALT:|status:\s*failed/i.test(gateLogContent)) fail("/HALT:|status:\\s*failed/i.test(gateLogContent)");
         const written = readJsonFile<RenderedReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
         return written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2 ? 'pass' : fail("written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2");
       } finally {
