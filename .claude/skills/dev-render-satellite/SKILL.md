@@ -126,7 +126,7 @@ The CLI writes the render report under the network artifact root and appends the
 ## Output
 
 - `07-build/dist/` per rendered site (HTML, hashed assets, sitemap.xml, robots.txt, 404.html).
-- `07-build/build-record.json`, `07-build/variant-assignment.json` per site.
+- `07-build/build-record.json`, `07-build/variant-assignment.json` per site. The assignment record (schema 1.1.0) carries slots plus the seeded `profile` id drawn from `profiles.json`; 1.0.0 records upgrade in place.
 - `07-build/favicon-assignment.json` per site: the site's permanent mark (`<shape>:<accent>:<letter>` from `.claude/shared/favicon-marks/`) plus the full draw recipe. It is authoritative for re-renders; the PNG at `dist/favicon.png` is byte-derivable from it. Marks are unique across the live network and change only via `run-sites.ts --favicon-reassign <site-id>`.
 - `08-audit/` per site (produced by the audit skill during the run).
 - `09-network/` network comparison artifacts and `reports/<network>-render-sites.md`.
@@ -138,6 +138,7 @@ The CLI writes the render report under the network artifact root and appends the
 - [ ] Only JSON-LD script tags plus the single inline site-menu Escape/focus-leave handler are emitted.
 - [ ] Every referenced asset (css, svg) exists under dist/assets/ with content-hash naming.
 - [ ] variant-assignment.json is written before dist emission; fixture files are honored verbatim.
+- [ ] The recorded profile's woff2 faces land in dist/assets/fonts/ with licenses.json; each page emits exactly one font preload.
 - [ ] runPerSite is called unmodified with handoffs compatible with the audit and deploy pipeline.
 - [ ] site-render and network-build ledger entries exist with output hashes.
 - [ ] Failures write failed ledger entries and exit non-zero.

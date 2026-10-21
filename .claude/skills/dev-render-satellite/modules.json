@@ -1,33 +1,33 @@
 {
-  "renderer_version": "1.10.1",
-  "variant_modules": {
-    "header_nav": [
-      "brand-left",
-      "brand-center",
-      "nav-minimal",
-      "brand-right"
-    ],
-    "hero": [
-      "hero-lede",
-      "hero-split",
-      "hero-plain",
-      "hero-band"
-    ],
-    "hierarchy": [
-      "standard",
-      "deep-nav"
-    ],
-    "columns": [
-      "single",
-      "two-col",
-      "two-col-left",
-      "cards"
-    ],
-    "footer": [
-      "single-line",
-      "grid",
-      "centered",
-      "cta"
-    ]
-  }
+	"renderer_version": "1.10.2",
+	"variant_modules": {
+		"header_nav": [
+			"brand-left",
+			"brand-center",
+			"nav-minimal",
+			"brand-right"
+		],
+		"hero": [
+			"hero-lede",
+			"hero-split",
+			"hero-plain",
+			"hero-band"
+		],
+		"hierarchy": [
+			"standard",
+			"deep-nav"
+		],
+		"columns": [
+			"single",
+			"two-col",
+			"two-col-left",
+			"cards"
+		],
+		"footer": [
+			"single-line",
+			"grid",
+			"centered",
+			"cta"
+		]
+	}
 }
