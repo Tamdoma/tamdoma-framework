@@ -3555,18 +3555,22 @@ const readBackEmdashSiteUrl = async (
 ): Promise<string> => {
   const deadline = Date.now() + EMDASH_SITE_URL_POLL_BUDGET_MS;
   let observed: string | undefined;
-  for (;;) {
-    const settings = await client.workerSettings(workerName);
-    observed = settings.vars.EMDASH_SITE_URL;
-    if (observed === expected) return observed;
-    if (Date.now() >= deadline) {
-      halt("EMDASH_SITE_URL_MISMATCH", "worker settings did not report the expected EMDASH_SITE_URL within the poll budget", "validation/emdash-site-url", {
-        expected_site_url: expected,
-        observed_site_url: observed ?? null,
-        ...context,
-      });
+  try {
+    for (;;) {
+      const settings = await client.workerSettings(workerName);
+      observed = settings.vars.EMDASH_SITE_URL;
+      if (observed === expected) return observed;
+      if (Date.now() >= deadline) {
+        halt("EMDASH_SITE_URL_MISMATCH", "worker settings did not report the expected EMDASH_SITE_URL within the poll budget", "validation/emdash-site-url", {
+          expected_site_url: expected,
+          observed_site_url: observed ?? null,
+        });
+      }
+      await Bun.sleep(EMDASH_SITE_URL_POLL_INTERVAL_MS);
     }
-    await Bun.sleep(EMDASH_SITE_URL_POLL_INTERVAL_MS);
+  } catch (error) {
+    if (error instanceof DeployHalt) Object.assign(error.context, context);
+    throw error;
   }
 };
 
