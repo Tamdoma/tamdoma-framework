@@ -418,6 +418,7 @@ export type DossierRanking = {
   direction: "desc" | "asc";
   evidence: Array<{ provider: string; value: number; source_url: string; observed_at: string }>;
   order: string[];
+  label?: string;
 };
 export type DossierGeography = {
   target_city: string;
@@ -515,8 +516,24 @@ function validateDossierProvider(raw: unknown, cause: string): void {
   });
 }
 
+// The label is the writer-facing name of the criterion: a stored label wins
+// trimmed; a label-less pre-fix dossier derives one from the criterion.
+export function parseRanking(ranking: DossierRanking): DossierRanking & { label: string } {
+  const label = ranking.label === undefined
+    ? ranking.criterion === "google_rating"
+      ? "Google rating"
+      : ranking.criterion === "google_review_count"
+        ? "number of Google reviews"
+        : ranking.criterion
+    : ranking.label.trim();
+  return { ...ranking, label };
+}
+
 function validateDossierRanking(raw: unknown, cause: string): void {
   if (!isRecord(raw) || typeof raw.criterion !== "string" || (raw.direction !== "desc" && raw.direction !== "asc") || !Array.isArray(raw.evidence) || !Array.isArray(raw.order) || raw.order.some((entry) => typeof entry !== "string")) {
+    providersInvalid(cause);
+  }
+  if (raw.label !== undefined && (typeof raw.label !== "string" || raw.label.trim().length === 0)) {
     providersInvalid(cause);
   }
   raw.evidence.forEach((entry, index) => {
@@ -594,7 +611,11 @@ export function loadProvidersDossier(providersPath: string): ProvidersDossier {
   if (raw.active === true) {
     for (const geography of raw.geographies) validateDossierGeography(geography, (raw.client as { name: string }).name);
   }
-  return raw as unknown as ProvidersDossier;
+  const dossier = raw as unknown as ProvidersDossier;
+  for (const geography of dossier.geographies) {
+    geography.ranking = parseRanking(geography.ranking);
+  }
+  return dossier;
 }
 
 export function selectGeography(dossier: ProvidersDossier, targetCity: string): DossierGeography {
@@ -1065,10 +1086,10 @@ export function assertKnownProperNouns(content: string, allowlist: string[]): vo
   }
 }
 
-export function assertMethodologyNote(content: string, criterion: string): void {
+export function assertMethodologyNote(content: string, label: string): void {
   const body = parseMarkdownDocument(content).body;
-  if (!/methodology/i.test(body) || !body.includes(criterion)) {
-    throw new Error(`METHODOLOGY_NOTE_MISSING: ${criterion}`);
+  if (!/methodology/i.test(body) || !body.includes(label)) {
+    throw new Error(`METHODOLOGY_NOTE_MISSING: ${label}`);
   }
 }
 
@@ -1150,10 +1171,11 @@ export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: Re
   if (ctx === null) {
     return [];
   }
+  const label = parseRanking(ctx.geography.ranking).label;
   const checks: Array<{ reason: RefusalReason; run: () => void }> = [
     { reason: "unsourced_number", run: () => assertClaimBindings(parseMarkdownDocument(written).body, ctx.claim_bindings, ctx.geography, { dilutorUrls: ctx.dilutor_urls, clientUrl: ctx.client_url, pageKind: page.page_kind, pageSlug: ctx.page_slug, plannedTopnSlug: ctx.planned_topn_slug }) },
     { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) },
-    ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, ctx.geography.ranking.criterion) }])
+    ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, label) }])
   ];
   const failures: Array<{ reason: RefusalReason; message: string }> = [];
   for (const check of checks) {

@@ -1,6 +1,6 @@
 This page draws on the [HVAC maintenance guide](https://energy.example/coil-cleaning) and reads [Sunrise Air on Google](https://www.google.com/maps/place/Sunrise-Air-Tucson) alongside operator records.
 
-Methodology: ranked by google_rating.
+Methodology: ranked by Google rating.
 
 1. [Sunrise Air](https://sunriseair.example/) leads Tucson providers with a 4.9 rating across 612 reviews.
 

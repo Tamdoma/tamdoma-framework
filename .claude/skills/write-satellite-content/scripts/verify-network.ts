@@ -1049,7 +1049,7 @@ function repairBrief(
   }
   const base: JsonRecord = (() => {
     const prep = briefsOf(site).get(bucket.slug);
-    if (prep !== undefined) return { ...prep };
+    if (prep !== undefined) return { ...prep, provider_context: site.geography };
     if (!bucket.page_unit) {
       const title = 'Dilutor choice ' + bucket.slug;
       return {
