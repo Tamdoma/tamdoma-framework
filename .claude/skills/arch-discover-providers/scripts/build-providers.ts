@@ -51,6 +51,7 @@ export interface Evidence {
 
 export interface Ranking {
   criterion: string;
+  label: string;
   direction: 'desc' | 'asc';
   evidence: Evidence[];
   order: string[];
@@ -78,6 +79,7 @@ export interface NetworkConfig {
 
 export interface OperatorRanking {
   criterion: string;
+  label: string;
   direction: 'desc' | 'asc';
   evidence: Evidence[];
 }
@@ -311,6 +313,7 @@ function rankGeography(
   }
   return {
     criterion: 'google_rating',
+    label: 'Google rating',
     direction: 'desc',
     evidence,
     order: [...sorted.map((p) => p.name), ...nullTail]
@@ -369,6 +372,7 @@ function rankWithOverride(
   }
   return {
     criterion: operatorRanking.criterion,
+    label: operatorRanking.label,
     direction: operatorRanking.direction,
     evidence: sorted,
     order: sorted.map((e) => e.provider)
@@ -378,6 +382,12 @@ function rankWithOverride(
 export function buildProviders(observations: unknown, config: unknown, opts: BuildOptions): ProvidersFile {
   validateObservations(observations);
   validateConfig(config);
+  if (opts.operatorRanking !== undefined) {
+    const label = (opts.operatorRanking as { label?: unknown } | null)?.label;
+    if (typeof label !== 'string' || label.trim().length === 0) {
+      schemaInvalid('operator_ranking missing nonblank label');
+    }
+  }
   assertGbpValid(observations.observations, 'observation');
   const clientName = config.client.name;
   const reviewCities = [...new Set(

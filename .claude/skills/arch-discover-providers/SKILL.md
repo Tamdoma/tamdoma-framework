@@ -27,7 +27,7 @@ inputs:
       description: "Minimum providers per review city, counting the client."
     - key: operator_ranking
       type: object
-      description: "Operator-supplied ranking override: criterion, direction, and one evidence entry per provider in every geography"
+      description: "Operator-supplied ranking override: criterion, label, direction, and one evidence entry per provider in every geography"
 produces:
   - key: providers_path
     output_path_pattern: "/seo/satellite-network/[network_id]/00-network/providers.json"
