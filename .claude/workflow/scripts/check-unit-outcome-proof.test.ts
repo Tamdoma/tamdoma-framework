@@ -3,7 +3,10 @@
  * Replays each recorded batch run under
  * .claude/hooks/tests/fixtures/unit-outcome/<kind>/ — seeded-file snapshot,
  * handoff, worker log, child transcript copy, and outcome evidence — without
- * rerunning claude:
+ * rerunning claude. The rendered-review kind carries one recording per
+ * committed case at <kind>/<case>/recording/ beside the case at
+ * <kind>/<case>/case/, and its replay also checks the recorded
+ * site-review.json against the case's expected result.
  *
  *   1. materializes seeded-files.json + files/ into a temp repo root and
  *      verifies sha256 + byte length per entry,
@@ -34,6 +37,7 @@ import { contextFromHandoff, parseLogFacts, type LogFacts } from '../../hooks/in
 import type { ParsedHandoff } from '../../hooks/types';
 import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
 import { evaluateAttempt, type UnitOutcome } from '../../skills/_shared/scripts/unit-outcomes';
+import { renderedReviewCaseDirs } from './lib/rendered-review-case';
 
 const FIXTURE_ROOT = process.env.UNIT_OUTCOME_PROOF_DIR
   ?? path.resolve(__dirname, '../../hooks/tests/fixtures/unit-outcome');
@@ -49,6 +53,39 @@ const EXPECTED_WORKERS: Record<string, string> = {
   'satellite-update': 'write-satellite-batch',
   'rendered-review': 'test-rendered-satellite-batch',
 };
+
+const DRIVER = path.resolve(__dirname, 'run-unit-outcome-proof.ts');
+const STUB_CASE_DIR = path.join(FIXTURE_ROOT, 'rendered-review', 'stub', 'case');
+const STUB_RECORDING_DIR = path.join(FIXTURE_ROOT, 'rendered-review', 'stub', 'recording');
+
+// One replay target per kind, except rendered-review which carries one
+// recording per committed case under <kind>/<name>/recording/ beside the
+// case input under <kind>/<name>/case/.
+interface ReplayTarget {
+  kind: string;
+  label: string;
+  dir: string;
+  caseDir: string | null;
+}
+
+const replayTargets = (): ReplayTarget[] =>
+  EXPECTED_KINDS.flatMap((kind): ReplayTarget[] => {
+    const kindDir = path.join(FIXTURE_ROOT, kind);
+    if (fs.existsSync(path.join(kindDir, 'evidence.json'))) {
+      return [{ kind, label: kind, dir: kindDir, caseDir: null }];
+    }
+    // rendered-review: one recording per committed case, enumerated through
+    // the same helper the spine uses; an absent kind dir still yields a
+    // target so the evidence tests fail while no case is committed.
+    const cases = renderedReviewCaseDirs(kindDir);
+    if (cases.length === 0) return [{ kind, label: kind, dir: kindDir, caseDir: null }];
+    return cases.map((kase) => ({
+      kind,
+      label: kind + '/' + kase.name,
+      dir: kase.recordingDir,
+      caseDir: kase.caseDir,
+    }));
+  });
 
 interface SeededFile { path: string; sha256: string; bytes: number }
 
@@ -137,10 +174,14 @@ const materialize = (dir: string): string => {
   return root;
 };
 
-const replayDir = (kind: string): string => path.join(FIXTURE_ROOT, kind);
+const targetByLabel = (label: string): ReplayTarget => {
+  const target = replayTargets().find((t) => t.label === label);
+  if (target === undefined) throw new Error('no replay target ' + label);
+  return target;
+};
 
-describe.each(EXPECTED_KINDS.map((kind) => [kind]))('unit-outcome proof replay: %s', (kind) => {
-  const dir = replayDir(kind);
+describe.each(replayTargets().map((t) => [t.label]))('unit-outcome proof replay: %s', (label) => {
+  const { kind, dir, caseDir } = targetByLabel(label as string);
 
   test('fixture dir carries recorded evidence', () => {
     expect(fs.existsSync(path.join(dir, 'evidence.json'))).toBe(true);
@@ -193,7 +234,7 @@ describe.each(EXPECTED_KINDS.map((kind) => [kind]))('unit-outcome proof replay: 
     expect(digest).toBe(evidence.log_sha256);
   });
 
-  test('snapshot materializes and facts + dispositions replay identically', () => {
+  test('snapshot materializes and facts + dispositions replay identically', async () => {
     const evidence = loadEvidence(dir);
     const root = materialize(dir);
     // The driver pinned the consumer root the same way; restore afterwards so
@@ -218,6 +259,29 @@ describe.each(EXPECTED_KINDS.map((kind) => [kind]))('unit-outcome proof replay: 
       const outcomes = evaluateAttempt(handoffPath, evidence.log_path).map(stripRecordedAt);
       const recorded = (evidence.dispositions ?? []).map(stripRecordedAt);
       expect(outcomes).toEqual(recorded);
+
+      // Case kinds check the recorded review against the case's expected
+      // result on the same materialized snapshot (lazy import keeps the
+      // other kinds' tests untouched while the case lib is absent).
+      if (caseDir !== null) {
+        const reviewed = await Promise.all([
+          import('./lib/rendered-review-case'),
+          import('../../skills/_shared/libraries/satellite-review-records'),
+        ]);
+        const [caseLib, records] = reviewed;
+        const kase = caseLib.loadRenderedReviewCase(caseDir);
+        const reviewPath = path.join(
+          root,
+          'seo/satellite-network',
+          kase.network_id,
+          kase.reviewed,
+          '08-review/site-review.json',
+        );
+        const review = records.parseSiteReviewValue(
+          JSON.parse(fs.readFileSync(reviewPath, 'utf8')),
+        );
+        caseLib.assertCaseResult(kase, review);
+      }
     } finally {
       if (prevProjectDir === undefined) {
         delete process.env.CLAUDE_PROJECT_DIR;
@@ -231,6 +295,304 @@ describe.each(EXPECTED_KINDS.map((kind) => [kind]))('unit-outcome proof replay: 
       }
       resetRepoRootCache();
       fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// rendered-review case machinery (review-case-recorder leaf): the case
+// directory is the only seed source, stored hash fields are never trusted,
+// and the case's expected result is checked beside unit completion.
+// ---------------------------------------------------------------------------
+
+const copyTree = (src: string, dest: string): void => {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const from = path.join(src, entry.name);
+    const to = path.join(dest, entry.name);
+    if (entry.isDirectory()) copyTree(from, to);
+    else fs.copyFileSync(from, to);
+  }
+};
+
+const walkRel = (dir: string, prefix: string, out: string[]): string[] => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const abs = path.join(dir, entry.name);
+    const rel = prefix === '' ? entry.name : prefix + '/' + entry.name;
+    if (entry.isDirectory()) walkRel(abs, rel, out);
+    else out.push(rel);
+  }
+  return out;
+};
+
+// Clone the stub peer site as u7-peer-NN under a copied case dir and extend
+// network-config.json sites[] so the case reaches `total` peers.
+const clonePeerSites = (caseDir: string, total: number): void => {
+  const configPath = path.join(caseDir, 'network-config.json');
+  const config = loadJson(configPath) as { sites: Record<string, unknown>[] };
+  for (let i = 2; i <= total; i++) {
+    const peerId = 'u7-peer-' + String(i).padStart(2, '0');
+    copyTree(path.join(caseDir, 'sites/u7-peer'), path.join(caseDir, 'sites', peerId));
+    const source = config.sites[config.sites.length - 1] as Record<string, unknown>;
+    const entry: Record<string, unknown> = { ...source, site_id: peerId };
+    entry.domain = { ...(source.domain as Record<string, unknown>), preferred_name: peerId + '.example' };
+    config.sites.push(entry);
+  }
+  fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+};
+
+const caseUnder = (parent: string, mutate?: (dir: string) => void): string => {
+  const dir = path.join(parent, 'case');
+  copyTree(STUB_CASE_DIR, dir);
+  if (mutate !== undefined) mutate(dir);
+  return dir;
+};
+
+const dryRun = (args: string[]): { exitCode: number; stdout: string; stderr: string } => {
+  const result = Bun.spawnSync(['bun', DRIVER, ...args], { stdout: 'pipe', stderr: 'pipe' });
+  return {
+    exitCode: result.exitCode,
+    stdout: String(result.stdout ?? ''),
+    stderr: String(result.stderr ?? ''),
+  };
+};
+
+// Worker-written post-run paths in the recording mirror: everything else
+// under files/ is a seeded input whose bytes the case seeding must reproduce.
+const POST_RUN = new Set([
+  'seo/satellite-network/u7-review-net/08-review/unit-outcomes.json',
+  'seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json',
+]);
+
+const seededInputs = (): string[] =>
+  walkRel(path.join(STUB_RECORDING_DIR, 'files'), '', []).filter(
+    (rel) => !POST_RUN.has(rel) && !rel.startsWith('.spec/testing/logs/'),
+  );
+
+describe('rendered-review case machinery', () => {
+  // The stage-1 replay readers enumerate cases through the shared
+  // renderedReviewCaseDirs, so a copied fixture tree proves a second case is
+  // checked and its contradictory expectation refused — without respawning
+  // the spine test (the no-test-respawn guard forbids it).
+  test('a second case whose expected result contradicts its recording is refused', async () => {
+    const caseLib = await import('./lib/rendered-review-case');
+    const records = await import('../../skills/_shared/libraries/satellite-review-records');
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-spine-cases-'));
+    try {
+      const kindRoot = path.join(parent, 'rendered-review');
+      copyTree(path.join(FIXTURE_ROOT, 'rendered-review'), kindRoot);
+      copyTree(path.join(kindRoot, 'stub'), path.join(kindRoot, 'zz-second'));
+      fs.writeFileSync(path.join(kindRoot, 'zz-second/case/case.yaml'), [
+        'name: zz-second',
+        'network_id: u7-review-net',
+        'reviewed: u7-judge',
+        'expected:',
+        '  result: fail',
+        '  p2_fail: {peer: u7-peer, page_kind: home, region: main}',
+        '',
+      ].join('\n'));
+      const dirs = caseLib.renderedReviewCaseDirs(kindRoot);
+      expect(dirs.map((entry) => entry.name)).toEqual(['stub', 'zz-second']);
+      const second = dirs.find((entry) => entry.name === 'zz-second');
+      expect(second).toBeDefined();
+      const kase = caseLib.loadRenderedReviewCase((second as { caseDir: string }).caseDir);
+      const review = records.parseSiteReviewValue(JSON.parse(fs.readFileSync(
+        path.join(
+          (second as { recordingDir: string }).recordingDir,
+          'files/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json',
+        ),
+        'utf8',
+      )));
+      let message = '';
+      try {
+        caseLib.assertCaseResult(kase, review);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toContain('expected fail p2[u7-peer,home,main]');
+      expect(message).toContain('recorded result=pass');
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  test('missing case directories and review manifest are refused with named errors before launch', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-missing-input-'));
+    try {
+      for (const missing of ['sites', 'sites/u7-judge', 'review-manifest.yaml']) {
+        const caseDir = caseUnder(path.join(parent, missing.replaceAll('/', '-')), (dir) => {
+          fs.rmSync(path.join(dir, missing), { recursive: true });
+        });
+        const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr).toContain('refused: ' + missing);
+      }
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  test('dry-run prints handoff and argv for the committed stub case', () => {
+    const result = dryRun(['--kind', 'rendered-review', '--case', STUB_CASE_DIR, '--dry-run']);
+    expect(result.exitCode).toBe(0);
+    const out = result.stdout;
+    expect(out).toContain('=== rendered-review ===');
+    expect(out).toContain('"id": "unit-outcome-rendered-review-r1-b1"');
+    expect(out).toContain('seo/satellite-network/u7-review-net/u7-judge/08-review/capture/manifest.json');
+    expect(out).toContain('argv:');
+  });
+
+  test('dry-run prints handoff and argv for a fourteen-peer case built from the stub peer', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-case14-'));
+    try {
+      const caseDir = caseUnder(parent, (dir) => clonePeerSites(dir, 14));
+      const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
+      expect(result.exitCode).toBe(0);
+      const out = result.stdout;
+      expect(out).toContain('=== rendered-review ===');
+      expect(out).toContain('argv:');
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  test('stub case seeds byte-identical pre-launch inputs', async () => {
+    const caseLib = await import('./lib/rendered-review-case');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-seed-'));
+    try {
+      caseLib.seedRenderedReviewCase(root, caseLib.loadRenderedReviewCase(STUB_CASE_DIR));
+      const mirror = path.join(STUB_RECORDING_DIR, 'files');
+      const expected = seededInputs();
+      const seeded = walkRel(root, '', []).filter(
+        (rel) => rel !== 'seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json',
+      );
+      expect(seeded).toEqual(expected);
+      for (const rel of expected) {
+        expect(fs.readFileSync(path.join(root, rel))).toEqual(fs.readFileSync(path.join(mirror, rel)));
+      }
+      // The seeded prior review is the case's prior-review.json, not the
+      // worker's overwritten site-review.json.
+      const seededReview = path.join(root, 'seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json');
+      expect(fs.readFileSync(seededReview)).toEqual(
+        fs.readFileSync(path.join(STUB_CASE_DIR, 'sites/u7-judge/08-review/prior-review.json')),
+      );
+      expect(fs.readFileSync(seededReview)).not.toEqual(
+        fs.readFileSync(path.join(mirror, 'seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json')),
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('expected fail makes the replay refuse naming expected and recorded', async () => {
+    const caseLib = await import('./lib/rendered-review-case');
+    const records = await import('../../skills/_shared/libraries/satellite-review-records');
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-expect-'));
+    try {
+      const caseDir = caseUnder(parent, (dir) => {
+        fs.writeFileSync(path.join(dir, 'case.yaml'), [
+          'name: stub-fail',
+          'network_id: u7-review-net',
+          'reviewed: u7-judge',
+          'expected:',
+          '  result: fail',
+          '  p2_fail:',
+          '    peer: u7-peer',
+          '    page_kind: home',
+          '    region: main',
+          '',
+        ].join('\n'));
+      });
+      const recorded = records.parseSiteReviewValue(JSON.parse(fs.readFileSync(
+        path.join(STUB_RECORDING_DIR, 'files/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json'),
+        'utf8',
+      )));
+      const kase = caseLib.loadRenderedReviewCase(caseDir);
+      try {
+        caseLib.assertCaseResult(kase, recorded);
+        throw new Error('assertCaseResult accepted a recorded pass against expected fail');
+      } catch (error) {
+        const message = (error as Error).message;
+        expect(message).toContain('fail');
+        expect(message).toContain('u7-peer');
+        expect(message).toContain('home');
+        expect(message).toContain('main');
+        expect(message).toContain('recorded');
+        expect(message).toContain('pass');
+      }
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  test('changed capture PNG rebinds the seeded manifest hash and prior review together', async () => {
+    const caseLib = await import('./lib/rendered-review-case');
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-rebind-'));
+    const rel = (site: string, file: string): string =>
+      'seo/satellite-network/u7-review-net/' + site + '/' + file;
+    const manifestSha = (root: string, site: string): string =>
+      sha256Hex(fs.readFileSync(path.join(root, rel(site, '08-review/capture/manifest.json'))));
+    const reviewOf = (root: string): { capture_manifest_hash: string; p2: { compared_with: { capture_manifest_hash: string }[] }[] } =>
+      JSON.parse(fs.readFileSync(path.join(root, rel('u7-judge', '08-review/site-review.json')), 'utf8'));
+    const seedTo = (suffix: string, mutate?: (dir: string) => void): string => {
+      const caseDir = caseUnder(path.join(parent, suffix), mutate);
+      const root = path.join(parent, suffix + '-root');
+      caseLib.seedRenderedReviewCase(root, caseLib.loadRenderedReviewCase(caseDir));
+      return root;
+    };
+    const flipPng = (site: string, name: string) => (dir: string): void => {
+      const png = path.join(dir, 'sites', site, '08-review/capture', name);
+      const bytes = fs.readFileSync(png);
+      bytes[0] = bytes[0] ^ 0xff;
+      fs.writeFileSync(png, bytes);
+    };
+    try {
+      const base = seedTo('base');
+      const flipReviewed = seedTo('flip-reviewed', flipPng('u7-judge', 'home-360.png'));
+      // Changed PNG changes the recomputed manifest hash, and the seeded
+      // prior review binds to the new hash, not the stored one.
+      expect(manifestSha(flipReviewed, 'u7-judge')).not.toBe(manifestSha(base, 'u7-judge'));
+      const reviewAfter = reviewOf(flipReviewed);
+      expect(reviewAfter.capture_manifest_hash).toBe(manifestSha(flipReviewed, 'u7-judge'));
+      expect(reviewAfter.capture_manifest_hash).not.toBe(reviewOf(base).capture_manifest_hash);
+      // Same for a peer PNG: peer manifest hash and compared_with move.
+      const flipPeer = seedTo('flip-peer', flipPng('u7-peer', 'home-360.png'));
+      expect(manifestSha(flipPeer, 'u7-peer')).not.toBe(manifestSha(base, 'u7-peer'));
+      expect(reviewOf(flipPeer).p2[0].compared_with[0].capture_manifest_hash).toBe(
+        manifestSha(flipPeer, 'u7-peer'),
+      );
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  test('a fifteen-peer case is refused before any launch with a named error', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-15peer-'));
+    try {
+      const caseDir = caseUnder(parent, (dir) => clonePeerSites(dir, 15));
+      const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
+      expect(result.exitCode).not.toBe(0);
+      const err = result.stderr;
+      expect(err).toContain('refused');
+      expect(err).toContain('15');
+      expect(err).toContain('14');
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  test('a case lacking the reviewed site captures is refused before any launch', () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-outcome-nocapture-'));
+    try {
+      const caseDir = caseUnder(parent, (dir) => {
+        fs.rmSync(path.join(dir, 'sites/u7-judge/08-review/capture'), { recursive: true, force: true });
+      });
+      const result = dryRun(['--kind', 'rendered-review', '--case', caseDir, '--dry-run']);
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr).toContain('refused');
+      expect(result.stderr).toContain('u7-judge');
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
     }
   });
 });

@@ -1,0 +1,12 @@
+{
+  "url_path": "/service",
+  "width": 1440,
+  "height": 800,
+  "state": "scrolled",
+  "scrolled": {
+    "scroll_y": 0,
+    "pinned_visible": false
+  },
+  "failed_requests": [],
+  "stub": true
+}
