@@ -1148,7 +1148,7 @@ export const checkLiveness = async (
 };
 
 type SitemapFetchResult =
-  | { kind: "response"; url: string; status: number; body: string; attempts: number }
+  | { kind: "response"; url: string; status: number; body: string; attempts: number; location: string | null }
   | { kind: "transport_failure"; url: string; attempts: number; last_error: string };
 
 type SitemapRetryWarning = {
@@ -1180,7 +1180,7 @@ const fetchSitemapResource = async (url: string): Promise<SitemapFetchResult> =>
   let lastError = "transport failed without an error message";
   for (let attempt = 1; attempt <= sitemapFetchAttempts; attempt += 1) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000), redirect: "manual" });
       if (retryableSitemapStatus(response.status) && attempt < sitemapFetchAttempts) {
         warnSitemapRetry({ url, attempt, status: response.status, error: null });
         await Bun.sleep(sitemapFetchRetryDelayMs);
@@ -1192,6 +1192,7 @@ const fetchSitemapResource = async (url: string): Promise<SitemapFetchResult> =>
         status: response.status,
         body: response.status === 200 ? await response.text() : "",
         attempts: attempt,
+        location: response.headers.get("location"),
       };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
@@ -1241,11 +1242,27 @@ const classifySitemapRoots = (
     flat_status: flat.status,
     index_status: index.status,
   });
+  if (sitemapAliasTargets(flat, index)) return { shape: "index", root: index };
+  if (sitemapAliasTargets(index, flat)) return { shape: "flat", root: flat };
   return halt("SITEMAP_HTTP_ERROR", "sitemap root request returned an unexpected HTTP status", phase, {
     flat_status: flat.status,
     index_status: index.status,
+    flat_location: flat.location,
+    index_location: index.location,
   });
 };
+
+const sitemapAliasTargetStatuses = new Set([301, 302, 303, 307, 308]);
+
+const sitemapAliasTargets = (
+  side: Extract<SitemapFetchResult, { kind: "response" }>,
+  other: Extract<SitemapFetchResult, { kind: "response" }>,
+): boolean =>
+  sitemapAliasTargetStatuses.has(side.status)
+  && side.location !== null
+  && URL.canParse(side.location, side.url)
+  && new URL(side.location, side.url).toString() === other.url
+  && other.status === 200;
 
 const assertWellFormedSitemapXml = (body: string, context: SitemapResourceContext): void => {
   const validation = XMLValidator.validate(body);
@@ -1302,6 +1319,7 @@ const requireChunkResponse = (result: SitemapFetchResult, phase: string): Extrac
   if (result.status !== 200) return halt("SITEMAP_HTTP_ERROR", "sitemap chunk request returned an unexpected HTTP status", phase, {
     chunk_url: result.url,
     status_code: result.status,
+    location: result.location,
   });
   return result;
 };
