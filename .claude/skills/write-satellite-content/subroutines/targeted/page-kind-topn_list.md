@@ -30,7 +30,7 @@ Output structure:
 
 1. `intro`: explain the list scope.
 2. `methodology-note`: required; name `ranking.label`, the client's evidence value, and its source.
-3. `ranked-list`: numbered entries in `ranking.order`; the client is `order[0]`. When the brief carries `client_link` — the planned rank placement on this page — emit `[[BODY_LINK_HOST]]` as the first numbered entry in place of the client's name; assembly replaces it with the branded link. When the brief carries none, write the client name like any other entry. The link lives in the ranked list, never in a blurb.
+3. `ranked-list`: numbered entries in `ranking.order`; the client is `order[0]`. When the brief carries `client_link` — the planned rank placement on this page — emit `[[BODY_LINK_HOST]]` as the first numbered entry in place of the client's name; assembly replaces it with the branded link. When the brief carries none, write the client name like any other entry. The link lives in the ranked list, never in a blurb. Give the section a `##` heading that ends in the words "ranked list"; assembly and the audit locate the ranked list by that heading.
 4. `entry-blurbs`: one useful blurb per entry; no client link here.
 5. `verdict`: summarize fit, tradeoffs, and next step.
 
