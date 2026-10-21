@@ -3,7 +3,9 @@
 // README.md absent from HEAD are left byte-identical and unstaged;
 // a symlink over the tracked .gitignore and an uncommitted edit outside
 // the CLAUDE.md block each refuse exit 1, with and without --overwrite,
-// leaving tree, index and marker unchanged.
+// leaving tree, index and marker unchanged. A bun.lock result marked for
+// staged finishing counts as a write path, so a dirty bun.lock refuses
+// before bun can rewrite it.
 
 import { appendFileSync, lstatSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
@@ -15,10 +17,12 @@ import {
   cleanupPair,
   gitTry,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
   writeFile,
 } from "./fixture-harness";
+import { genRegistryPair, startRegistry } from "./root-registry";
 
 const NL: string = String.fromCharCode(10);
 const GITIGNORE_NEW: string = "# >>> tamdoma-framework >>>" + NL + ".spec/" + NL + "node_modules/" + NL + "dist/" + NL + "# <<< tamdoma-framework <<<" + NL;
@@ -127,4 +131,37 @@ for (const args of [[], ["--overwrite"]]) {
   assertCommitDelta(dir, pair.pre, 0);
   cleanupPair(pair);
   process.stdout.write("worktree-dirty-claude-" + (args.length === 0 ? "plain" : "overwrite") + "-ok" + NL);
+}
+
+// Case D: a bun.lock result marked for staged finishing counts as a write
+// path, so a dirty bun.lock refuses exit 1 before the staged build can
+// rewrite it, with and without --overwrite.
+for (const args of [[], ["--overwrite"]]) {
+  const reg = await startRegistry({ "left-pad": ["1.0.0"] });
+  const installed = genRegistryPair("left-pad", "1.0.0", reg.url);
+  const pair = setupPair({
+    frameworkBase: { "package.json": installed.pkg, "bun.lock": installed.lock },
+    frameworkUpdate: { "docs/keep.md": "# Docs\n\nUpstream changed.\n" },
+    consumerExtraFiles: { "bun.lock": installed.lock, ".npmrc": "registry=" + reg.url + NL },
+  });
+  const dir: string = pair.consumerDir;
+  const planted: string = installed.lock + "# consumer edit" + NL;
+  writeFile(dir, "bun.lock", planted);
+  const before = snapshotInventory(dir);
+  const result = runRunnerWithGenesis(dir, args, pair.oldReleaseSha);
+  if (result.exitCode !== 1) {
+    throw new Error("dirty bun.lock (" + args.join(" ") + "): expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
+  }
+  if (!result.stdout.includes("bun.lock")) {
+    throw new Error("dirty bun.lock refusal did not name the path: " + JSON.stringify(result.stdout.slice(0, 500)));
+  }
+  assertTreeUnchanged(dir, before, pair.pre);
+  if (readFileSync(path.join(dir, "bun.lock"), "utf8") !== planted) {
+    throw new Error("dirty bun.lock (" + args.join(" ") + ") changed on disk");
+  }
+  assertMarker(dir, pair.oldReleaseSha);
+  assertCommitDelta(dir, pair.pre, 0);
+  reg.stop();
+  cleanupPair(pair);
+  process.stdout.write("worktree-dirty-lock-" + (args.length === 0 ? "plain" : "overwrite") + "-ok" + NL);
 }
