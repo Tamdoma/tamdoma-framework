@@ -1629,6 +1629,20 @@ test('kept site whose recorded persona does not parse halts naming the site', as
   expect(error.message.includes('PERSONA_INVALID') && error.message.includes('site-1'), 'the invalid recorded persona should halt naming the site, got: ' + error.message).toBe(true);
 });
 
+test('kept site with a changed temperament halts naming that site', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const personaPath = join(artifactRoot, 'site-2', '01-persona', 'persona.json');
+  const recorded: Persona = JSON.parse(readFileSync(personaPath, 'utf8')) as Persona;
+  recorded.temperament = recorded.temperament === 'warm' ? 'neutral' : 'warm';
+  writeJson(personaPath, recorded);
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-2', state: 'open', ideas: [] }]);
+  const error: Error = await planError(configPath, NOW_RERUN);
+  expect(error.message).toContain('PLAN_DRAW_MISMATCH');
+  expect(error.message).toContain('site-2');
+});
+
 afterAll(() => {
   resetRoots();
   rmSync(join(project.root, 'config.json'), { force: true });
