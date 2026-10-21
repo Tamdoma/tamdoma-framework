@@ -140,7 +140,7 @@ describe('owned surfaces spawn no test files, lanes or self-test runs', () => {
 
 describe('each named script keeps one real CLI run (criterion 3)', () => {
   const CASES: { script: string; file: string }[] = [
-    { script: 'prepare-briefs' + '.ts', file: '.claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts' },
+    { script: 'prepare-briefs' + '.ts', file: '.claude/skills/write-satellite-content/test/live-plan-run.ts' },
     { script: 'finalize-network' + '.ts', file: '.claude/skills/write-satellite-content/test/finalize-network.test.ts' },
     { script: 'verify-network' + '.ts', file: '.claude/skills/write-satellite-content/test/verify-network.test.ts' },
     { script: 'assemble-page' + '.ts', file: '.claude/skills/write-satellite-content/test/assemble-page.test.ts' },
