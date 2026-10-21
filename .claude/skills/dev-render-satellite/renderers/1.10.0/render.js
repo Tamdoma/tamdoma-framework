@@ -18296,7 +18296,7 @@ async function runPipeline(input) {
     rendererVersion
   };
   const sources = collectSources(loaded, siteId);
-  const bodyH1s = sources.flatMap((source) => findBodyH1s(source.bodyMarkdown.replace(/^\s*\n/, "")).map((h1) => `${source.urlPath} body line ${h1.line}: ${h1.text}`));
+  const bodyH1s = sources.flatMap((source) => findBodyH1s(source.bodyMarkdown).map((h1) => `${source.urlPath} body line ${h1.line}: ${h1.text}`));
   if (bodyH1s.length > 0)
     halt4(siteId, "BODY_H1_PRESENT", `site ${siteId}: page bodies contain an h1, but the hero prints the only h1 from the planned title.
 ${bodyH1s.join(`
