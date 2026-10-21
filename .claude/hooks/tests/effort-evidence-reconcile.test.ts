@@ -391,10 +391,13 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(stepCommits(), 'progression not applied twice').toEqual(commitsAfterFirst);
 });
 
-test('verified record-less pending rerun clears the older same-handoff failure only', () => {
+test('verified record-less pending rerun with a claimed dispatch clears the older same-handoff failure only', () => {
   const label = 'pending-clear';
   writeHandoff(label);
   writeLog(label);
+  // The rerun's dispatch record: already claimed by its own completion,
+  // so the pending entry reconciles through the record-less path.
+  seedDispatch(label, { claimed_at: Date.now(), completed_at: Date.now() });
   const start = 'tu-pc-old';
   // Inline interval: tool_result opens it, a matching-effort assistant reply
   // carries the observed effort, a Skill tool_use closes it -> verified.
@@ -415,8 +418,8 @@ test('verified record-less pending rerun clears the older same-handoff failure o
   expect(hookState().pending_inline_completions?.[dispatchId], 'pending entry consumed').toBeUndefined();
 });
 
-test('a verified deferred rebuild clears the older same-handoff failure only', () => {
-  const dispatch = seedDispatch('defolder');
+test('a verified deferred rebuild with a claimed dispatch clears the older same-handoff failure only', () => {
+  const dispatch = seedDispatch('defolder', { claimed_at: Date.now(), completed_at: Date.now() });
   writeHandoff('defolder');
   writeLog('defolder');
   const truncated = writeForkTranscript('defolder', AGENT, SESSION, [

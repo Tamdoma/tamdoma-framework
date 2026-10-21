@@ -1217,6 +1217,93 @@ output-type: log
     expect(Object.keys(after.pending_inline_completions ?? {}), 'pending entry consumed').toEqual([]);
   });
 
+  test('a verified record-less inline rerun of a handoff skill with a claimed dispatch clears the older matching failure only', () => {
+    writeWorkspaceState('ready');
+    const SKILL_NAME = 'test-resume-gate';
+    const sessionId = 'sess-hclaim';
+    const handoffRel = '.spec/workspaces/website/orchestrator/handoffs/next-phase.json';
+    const otherRel = '.spec/workspaces/website/orchestrator/handoffs/other-handoff.json';
+    // The completed handoff run's transcript: its tool_result opens the
+    // interval, a matching-effort assistant reply carries the observed
+    // effort, and a Skill tool_use closes it.
+    const transcriptRel = '.temp/transcripts/hclaim-old.jsonl';
+    writeFile(transcriptRel, [
+      JSON.stringify({
+        type: 'user', sessionId, isSidechain: false,
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-hc-old', content: 'ok' }] }
+      }),
+      JSON.stringify({
+        type: 'assistant', sessionId, version: '2.1.280', effort: 'medium',
+        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
+      }),
+      JSON.stringify({
+        type: 'assistant', sessionId, version: '2.1.280',
+        message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu-hc-close', name: 'Skill', input: {} }] }
+      })
+    ].join('\n') + '\n');
+    const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
+    writeFile(hookStateRel, `${JSON.stringify({
+      skill_dispatches: {
+        // The rerun's dispatch record: already claimed by its own
+        // completion, so the pending entry reconciles record-less.
+        [handoffRel]: {
+          session_id: sessionId,
+          tool_use_id: 'tu-hc-old',
+          skill: SKILL_NAME,
+          handoff_path: handoffRel,
+          window_key: handoffRel,
+          claimed_at: Date.now(),
+          completed_at: Date.now()
+        }
+      },
+      effort_failures: {
+        'sess-hclaim:tu-older': {
+          skill: SKILL_NAME,
+          phase: 'direct-mode',
+          handoff_path: handoffRel,
+          status: 'mismatch',
+          record_id: 'rec-hc-older'
+        },
+        'sess-hclaim:tu-other': {
+          skill: SKILL_NAME,
+          phase: 'direct-mode',
+          handoff_path: otherRel,
+          status: 'mismatch',
+          record_id: 'rec-hc-other'
+        }
+      },
+      pending_inline_completions: {
+        'sess-hclaim:tu-hc-old': {
+          session_id: sessionId,
+          skill: SKILL_NAME,
+          start_tool_use_id: 'tu-hc-old',
+          transcript_path: path.join(tempRoot, transcriptRel),
+          expected: { model: 'claude-opus-5-5', effort: 'medium' },
+          ctx: { skillName: SKILL_NAME, argsPath: handoffRel, toolOutput: 'done' }
+        }
+      }
+    }, null, 2)}\n`);
+    // The next Skill call reconciles the pending entry first (record-less
+    // verified clear), and the still-open unrelated failure then blocks
+    // the call itself.
+    const callTranscript = '.temp/transcripts/hclaim-next.jsonl';
+    writeTranscriptFixture(callTranscript, sessionId, 'tu-hc-next', '2.1.280');
+    const result = runGuardedSkill(SKILL_NAME, handoffRel, {
+      sessionId,
+      toolUseId: 'tu-hc-next',
+      transcriptPath: path.join(tempRoot, callTranscript)
+    });
+
+    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+    expect(result.stderr, 'the remaining unmatched failure blocks the spawn').toContain('sess-hclaim:tu-other');
+    const after = JSON.parse(fs.readFileSync(path.join(tempRoot, hookStateRel), 'utf8')) as {
+      effort_failures?: Record<string, unknown>;
+      pending_inline_completions?: Record<string, unknown>;
+    };
+    expect(Object.keys(after.effort_failures ?? {}), 'only the unmatched failure remains').toEqual(['sess-hclaim:tu-other']);
+    expect(Object.keys(after.pending_inline_completions ?? {}), 'pending entry consumed').toEqual([]);
+  });
+
   describe('declared output directories after admission', () => {
     const OUT_HANDOFF_REL = '.spec/workspaces/website/orchestrator/handoffs/output-dirs.json';
     const OUT_ROOT = '.spec/workspaces/website/output-dirs';
