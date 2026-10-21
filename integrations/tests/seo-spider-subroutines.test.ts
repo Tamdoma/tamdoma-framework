@@ -371,6 +371,22 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     ).toBe(true);
   });
 
+  test('soft 404 and nofollow observations retain review-needed fixability', () => {
+    const rows: RuleRow[] = ruleTableRows(fs.readFileSync(triagePath, 'utf8'));
+    const cases: readonly { category: string; pattern: RegExp; severity: string }[] = [
+      { category: 'content-quality', pattern: /soft[ -]404/i, severity: 'error' },
+      { category: 'directives', pattern: /nofollow/i, severity: 'info' },
+    ];
+    for (const { category, pattern, severity } of cases) {
+      const matches: RuleRow[] = rows.filter((row) => row.category === category && pattern.test(row.pattern));
+      expect(matches.length).toBeGreaterThan(0);
+      for (const row of matches) {
+        expect(row.severity).toBe(severity);
+        expect(row.fixability).toBe('review-needed');
+      }
+    }
+  });
+
   test('a sitemap-only orphan indexable URL is one warning sitemap-membership item', () => {
     const ingest = fs.readFileSync(ingestPath, 'utf8');
     const triage = fs.readFileSync(triagePath, 'utf8');
