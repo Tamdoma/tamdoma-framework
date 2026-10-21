@@ -2414,3 +2414,133 @@ test('replay: decide names the replay command on deferred progression and effort
   expect(outcome.message).toContain('recheck-completion.ts');
   expect(outcome.message).toContain('--opened_at ' + record.opened_at);
 });
+
+// ============================================================================
+// Late-failure supersession on the units path (late-failure-supersede): a
+// failed record carrying units is superseded by a clean same-worker rerun
+// opened after it opened — matched by the handoffs' skill — once every unit
+// proves complete at the current revision. Records without units keep the
+// opened-after-closed rule. Slot dispatches record record.skill as the
+// invoked meta-batch-slot-N while handoff.skill carries the worker name.
+// ============================================================================
+
+test('a failed slot-dispatched units record is superseded by a same-worker rerun opened before it closed', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-late-supersede.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  // #314: the round-1 slot worker handed back after the round-2 rerun had
+  // already opened; its completion was stamped with failure_evidence.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { skill: 'meta-batch-slot-6', failure_evidence: 'LOG_FACTS_UNRESOLVED', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  // Round 2 reran the same worker through a different slot, opening before
+  // the round-1 record closed.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-7', opened_at: enteredAt + 10, completed_at: enteredAt + 11 }
+  });
+
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+test('worker identity is handoff.skill, so a same-slot rerun of another worker never supersedes', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-worker-identity.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { skill: 'meta-batch-slot-6', failure_evidence: 'LOG_FACTS_UNRESOLVED', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  // A peer worker's clean record in the same slot is no supersession even
+  // though it covered the same units.
+  seedRecord('test-pa-peer', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-6', opened_at: enteredAt + 10, completed_at: enteredAt + 11 }
+  });
+
+  const refused = runDecide({ from: 'units', manifest: manifestRef });
+  expect(refused.status).toBe('refused');
+  expect(refused.message).toContain('not superseded');
+
+  // The same worker rerunning through a third slot supersedes: identity is
+  // the handoff's skill, not the slot name.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-8', opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+});
+
+test('a failed record whose unit is not complete at the current revision still blocks', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  // The round-2 manifest dropped u2, so the round-1 request is dead and u2
+  // can never prove complete at the current revision.
+  writeManifest('m-dropped-unit.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]);
+  const m = path.join(TEST_SPEC_ROOT, 'testing', 'manifests', 'm-dropped-unit.json');
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1', 'u2'],
+    facts: [{ unit_id: 'u1', result: 'failed' }, { unit_id: 'u2', result: 'failed' }],
+    record: { skill: 'meta-batch-slot-6', failure_evidence: 'LOG_FACTS_UNRESOLVED', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  writeManifest('m-dropped-unit.json', [{ unit_id: 'u1', path: 'u1.txt' }], false);
+  // A same-worker rerun completing u1 alone covers the live manifest but
+  // leaves the failed record's u2 unproven.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-7', opened_at: enteredAt + 10, completed_at: enteredAt + 11 }
+  });
+
+  const outcome = runDecide({ from: 'units', manifest: manifestRef });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('u2');
+});
+
+test('a failed gate record keeps the opened-after-closed supersede rule', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const enteredAt = readState().phaseEnteredAt;
+  seedRecord('test-pa-worker', 'review', 'test-adv-par', {
+    record: { failure_evidence: 'gate crashed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  // The clean run opened before the failed record closed: no supersession.
+  const g2 = seedRecord('test-pa-worker', 'review', 'test-adv-par', {
+    record: { opened_at: enteredAt + 10, completed_at: enteredAt + 11 }
+  });
+  const logsDir = path.dirname(specRel(g2.handoff.outputs.log_path));
+  writeRepairs(path.join(logsDir, g2.handoff.id), g2.handoff.id, []);
+
+  const refused = runDecide({ from: 'review', gateHandoff: specRef(g2.abs) });
+  expect(refused.status).toBe('refused');
+  expect(refused.message).toContain('failure_evidence');
+
+  // Opened after the failed record closed, the same record supersedes.
+  setHookField((s) => {
+    s.skill_dispatches[g2.key].opened_at = enteredAt + 30;
+  });
+  const close = runDecide({ from: 'review', gateHandoff: specRef(g2.abs) });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('done');
+});
