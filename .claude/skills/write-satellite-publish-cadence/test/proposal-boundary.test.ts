@@ -462,3 +462,207 @@ describe("proposal boundary (criteria 2-6)", () => {
     expect(JSON.stringify(entry)).not.toContain("last_curated_at");
   });
 });
+
+// Criterion 6: every refusal the caller may retry leaves ledger.json and
+// drip-cadence.log.jsonl byte-unchanged. The log is pre-seeded by a non-apply
+// engine run so the assertions cover an existing file, not only absence.
+describe("producer-fixable refusals write nothing (criterion 6)", () => {
+  const hashBoth = (p: ReturnType<typeof pathsFor>): { ledger: string; log: string | null } => ({
+    ledger: hashFile(p.ledgerPath),
+    log: existsSync(p.logPath) ? hashFile(p.logPath) : null
+  });
+
+  // Seed the log with one successful non-apply run, then refuse.
+  const seededFixture = (): { root: string; p: ReturnType<typeof pathsFor> } => {
+    const root = buildFixture();
+    const p = pathsFor(root);
+    writeProposal(root, validProposal(root));
+    expect(runEngine(root, []).exitCode).toBe(0);
+    expect(existsSync(p.logPath)).toBe(true);
+    return { root, p };
+  };
+
+  const expectRefusalWritesNothing = (
+    root: string,
+    p: ReturnType<typeof pathsFor>,
+    code: string,
+    detail: string
+  ): void => {
+    const before = hashBoth(p);
+    const run = runEngine(root, ["--apply"]);
+    expect(run.exitCode, run.output).not.toBe(0);
+    expect(run.output).toContain(code);
+    if (detail !== "") expect(run.output).toContain(detail);
+    expect(hashBoth(p)).toEqual(before);
+  };
+
+  test("MISSING_INPUT naming drip-proposal.json leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    rmSync(p.proposalPath);
+    expectRefusalWritesNothing(root, p, "MISSING_INPUT", "drip-proposal.json");
+  });
+
+  test("PROPOSAL_INVALID (parse and schema) leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    writeFileSync(p.proposalPath, "not json{");
+    expectRefusalWritesNothing(root, p, "PROPOSAL_INVALID", "drip-proposal.json");
+    writeProposal(root, { _schema_version: "1.0.0", network_id: NETWORK_ID });
+    expectRefusalWritesNothing(root, p, "PROPOSAL_INVALID", "");
+  });
+
+  test("NETWORK_ID_MISMATCH (proposal) leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    writeProposal(root, { ...validProposal(root), network_id: "other-network" });
+    expectRefusalWritesNothing(root, p, "NETWORK_ID_MISMATCH", "proposal network_id");
+  });
+
+  test("PROPOSAL_BINDING_MISMATCH leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    const proposal = validProposal(root);
+    proposal.input_binding = { config_hash: "deadbeef", ledger_updated_at: "2020-01-01T00:00:00Z" };
+    writeProposal(root, proposal);
+    expectRefusalWritesNothing(root, p, "PROPOSAL_BINDING_MISMATCH", "");
+  });
+
+  test("PROPOSAL_SITE_MISMATCH leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    const proposal = validProposal(root);
+    proposal.sites = proposal.sites.filter((site) => site.site_id !== "site-2");
+    writeProposal(root, proposal);
+    expectRefusalWritesNothing(root, p, "PROPOSAL_SITE_MISMATCH", "site-2");
+    const wrong = validProposal(root);
+    wrong.sites = wrong.sites.map((site) =>
+      site.site_id === "site-3" ? { ...site, output_mode: "full" as const } : site
+    );
+    writeProposal(root, wrong);
+    expectRefusalWritesNothing(root, p, "PROPOSAL_SITE_MISMATCH", "output_mode");
+  });
+
+  test("PROPOSAL_PERSONA_MISMATCH leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    for (const mutate of [
+      (site: ProposalSite): ProposalSite => ({ ...site, persona_id: "wrong-persona" }),
+      (site: ProposalSite): ProposalSite => ({ ...site, persona_schema_version: "9.9.9" })
+    ] as const) {
+      writeProposal(root, mutateSite(validProposal(root), "site-1", mutate));
+      expectRefusalWritesNothing(root, p, "PROPOSAL_PERSONA_MISMATCH", "site-1");
+    }
+  });
+
+  test("PROPOSAL_PAGE_UNKNOWN leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      refresh_without_rewrite: [{ idea_id: "r-1", page_id: "no-such-page", angle: "x", rationale: "x" }]
+    })));
+    expectRefusalWritesNothing(root, p, "PROPOSAL_PAGE_UNKNOWN", "no-such-page");
+  });
+
+  test("SELF_TARGET_INTERNAL_LINK leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      internal_links: [{ idea_id: "self-1", source_page_id: "home", target_page_id: "home", anchor_text_options: ["x"], topical_authority_rationale: "x" }]
+    })));
+    expectRefusalWritesNothing(root, p, "SELF_TARGET_INTERNAL_LINK", "home");
+  });
+
+  test("BANNED_DOMAIN_TARGET, SATELLITE_SIBLING_TARGET and UNKNOWN_CANDIDATE leave both files unchanged", () => {
+    const { root, p } = seededFixture();
+    const cases: readonly { url: string; code: string }[] = [
+      { url: "https://banned.example/x", code: "BANNED_DOMAIN_TARGET" },
+      { url: "https://site-2.example/x", code: "SATELLITE_SIBLING_TARGET" },
+      { url: "https://not-a-citation.example/x", code: "UNKNOWN_CANDIDATE" }
+    ];
+    for (const { url, code } of cases) {
+      writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+        ...site,
+        outbound_authority_links: site.outbound_authority_links.map((idea) => ({ ...idea, target_url: url }))
+      })));
+      expectRefusalWritesNothing(root, p, code, "");
+    }
+  });
+
+  test("SELF_REPLACEMENT_DILUTOR leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      dilutor_refreshes: [{
+        idea_id: "self-2",
+        replace_url: "https://weather.gov/example",
+        candidates: [{ url: "https://weather.gov/example", title: "x", source_url: "https://x.example", rationale: "x" }],
+        rationale: "x"
+      }]
+    })));
+    expectRefusalWritesNothing(root, p, "SELF_REPLACEMENT_DILUTOR", "");
+  });
+
+  test("RECENCY_VIOLATION after a closed cycle leaves both files unchanged", () => {
+    const root = buildFixture();
+    const p = pathsFor(root);
+    writeProposal(root, validProposal(root));
+    expect(runEngine(root, ["--apply"]).exitCode).toBe(0);
+    const ledger = readJson<LedgerDoc & Record<string, unknown>>(p.ledgerPath);
+    for (const site of ledger.update_cycles![0].sites) site.state = "deployed";
+    writeJson(p.ledgerPath, ledger);
+    writeProposal(root, { ...validProposal(root), generated_at: "2026-05-25T00:00:00.000Z" });
+    const before = hashBoth(p);
+    const env = { ...envFor(root), DRIP_CADENCE_FIXTURE_NOW: "2026-05-25T00:00:00.000Z" };
+    const run = spawnSync(["bun", ENGINE, "--network-id", NETWORK_ID, "--apply"], { cwd: REPO, env, stdout: "pipe", stderr: "pipe" });
+    const output = `${run.stdout.toString()}\n${run.stderr.toString()}`;
+    expect(run.exitCode, output).not.toBe(0);
+    expect(output).toContain("RECENCY_VIOLATION");
+    expect(hashBoth(p)).toEqual(before);
+  });
+
+  test("CAP_OVERFLOW leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    const config = readJson<NetworkConfig>(p.configPath);
+    const bounded: NetworkConfig & { readonly dilutor_count_range: { readonly min: number; readonly max: number } } = {
+      ...config,
+      dilutor_count_range: { min: 2, max: 2 }
+    };
+    writeJson(p.configPath, bounded);
+    const ledger = readJson<LedgerDoc>(p.ledgerPath);
+    writeJson(p.ledgerPath, { ...ledger, config_hash: sha256(stableJsonForHash(bounded as never)) });
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      new_articles: site.new_articles.map((idea) => ({
+        ...idea,
+        dilutor_fit: [{ url: "https://weather.gov/example", title: "x", source_url: "https://x.example", rationale: "x" }]
+      }))
+    })));
+    expectRefusalWritesNothing(root, p, "CAP_OVERFLOW", "dilutor_fit");
+    const overflowLinks = Array.from({ length: 31 }, (_, index) => ({
+      idea_id: `site-1-internal-${index}`,
+      source_page_id: "home",
+      target_page_id: "repair",
+      anchor_text_options: ["repair"],
+      topical_authority_rationale: "x"
+    }));
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      internal_links: overflowLinks
+    })));
+    expectRefusalWritesNothing(root, p, "CAP_OVERFLOW", "internal_links");
+  });
+
+  test("TITLE_COLLISION leaves both files unchanged", () => {
+    const { root, p } = seededFixture();
+    writeProposal(root, mutateSite(validProposal(root), "site-1", (site) => ({
+      ...site,
+      new_articles: [...site.new_articles, {
+        idea_id: "site-1-new-2",
+        subject: "Duplicate",
+        title: "site-1 seasonal planning guide",
+        slug: "site-1-different-slug",
+        page_kind: "article",
+        group: "hvac maintenance",
+        topic_tags: ["hvac"],
+        rationale: "Duplicate title.",
+        dilutor_fit: FIT_URLS.map((url) => ({ url, title: "fit", source_url: "https://research.example/fit", rationale: "x" }))
+      }]
+    })));
+    expectRefusalWritesNothing(root, p, "TITLE_COLLISION", "site-1-new-2");
+  });
+});
