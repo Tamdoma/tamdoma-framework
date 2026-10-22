@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { resetRepoRootCache, setRepoRootOverride } from "../../_shared/libraries/repo-paths";
+import { loadProfilePool, ownRendererVersion } from "../scripts/profiles";
 import { applyReviewRepair } from "../scripts/apply-review-repair";
-import { loadVariantModuleTable, parseVariantAssignment, type VariantSlot } from "../scripts/variant-assignment";
+import { loadVariantModuleTable, parseVariantAssignment, pickProfileForSite, resolveVariantAssignment, type VariantSlot } from "../scripts/variant-assignment";
 
 function writeJson(file: string, value: object): void {
 	mkdirSync(dirname(file), { recursive: true });
@@ -46,5 +47,33 @@ test("regression F3: an old-pin assignment repair remains parseable by its rende
 	} finally {
 		resetRepoRootCache();
 		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("regression A-F2: resolve and repair draws reserve offline peer profiles", async () => {
+	const version: string = ownRendererVersion();
+	for (const action of ["fresh", "legacy", "repair"] as const) {
+		const root: string = mkdtempSync(join(tmpdir(), "profile-occupancy-"));
+		setRepoRootOverride(root);
+		try {
+			const siteRoot: string = stageRepair(root, version);
+			const networkSeed: string = action === "repair" ? "profile-repair|site-1|repair" : "occupancy-seed|resolve";
+			const held: string = pickProfileForSite({ siteId: "site-1", networkSeed, pool: loadProfilePool(version), occupied: new Set<string>(), mode: null });
+			writeJson(join(dirname(siteRoot), "offline-peer/07-build/variant-assignment.json"), {
+				_schema_version: "1.1.0", site_id: "offline-peer", renderer_version: version, source: "review", profile: held, slots: {},
+			});
+			if (action === "fresh") rmSync(join(siteRoot, "07-build/variant-assignment.json"));
+			if (action === "repair") {
+				await expect(applyReviewRepair("profile-repair", "site-1")).rejects.toThrow("satellite-network-config.json");
+			} else {
+				await resolveVariantAssignment({ siteId: "site-1", siteRoot, seed: "occupancy-seed" });
+			}
+			const assignment = await parseVariantAssignment(siteRoot);
+			expect(assignment.profile, action + " must preserve the offline holder's seat").not.toBe(held);
+			expect(assignment.profile).not.toBeNull();
+		} finally {
+			resetRepoRootCache();
+			rmSync(root, { recursive: true, force: true });
+		}
 	}
 });
