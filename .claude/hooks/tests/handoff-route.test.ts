@@ -303,6 +303,51 @@ describe('repair-skill-admission route ownership', () => {
   });
 });
 
+describe('blueprint identity at the route check', () => {
+  // resolveBlueprint reads the ambient repo root, so the synthetic blueprint
+  // needs setRepoRootOverride even though phase resolution uses DUP_OPTS.
+  afterEach(() => {
+    resetRepoRootCache();
+  });
+
+  function detailed(fields: Omit<HandoffRouteCarrier, 'mode' | 'blueprint'> & { blueprint: string }) {
+    setRepoRootOverride(DUP_OPTS.repoRoot);
+    return resolveHandoffPhaseDetailed(
+      { mode: 'blueprint', ...fields },
+      fields.skill ?? 'test-verify',
+      DUP_OPTS
+    );
+  }
+
+  test('qualified carrier against bare state resolves', () => {
+    writeDupProofState();
+    const resolution = detailed({ blueprint: 'global/' + BLUEPRINT, phase: 'dup2', skill: 'test-verify' });
+    expect(resolution.status).toBe('resolved');
+  });
+
+  test('repo-path carrier against bare state resolves', () => {
+    writeDupProofState();
+    const resolution = detailed({
+      blueprint: '.claude/workspaces/global/blueprints/' + BLUEPRINT + '.md',
+      phase: 'dup2',
+      skill: 'test-verify'
+    });
+    expect(resolution.status).toBe('resolved');
+  });
+
+  test('bare carrier against qualified state resolves', () => {
+    writeState('mode: blueprint\nblueprint: global/' + BLUEPRINT);
+    const resolution = detailed({ blueprint: BLUEPRINT, phase: 'dup2', skill: 'test-verify' });
+    expect(resolution.status).toBe('resolved');
+  });
+
+  test('an unresolvable carrier stays blueprint-mismatch', () => {
+    writeDupProofState();
+    const resolution = detailed({ blueprint: 'global/no-such-blueprint', phase: 'dup2', skill: 'test-verify' });
+    expect(resolution.status).toBe('blueprint-mismatch');
+  });
+});
+
 describe('explicit-root isolation', () => {
   test('synthetic blueprint resolves with the temp root and is unavailable without it', () => {
     writeDupProofState();

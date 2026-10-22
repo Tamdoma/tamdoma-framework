@@ -2172,6 +2172,81 @@ describe('project-binding', () => {
     }
   });
 
+  test('qualified request matches a bare workspace-state blueprint', () => {
+    const phaseIndex = (parseBlueprintPhases('local-business-website') ?? []).findIndex((phase) => phase.name === 'development-component-build');
+    try {
+      writeActiveWorkspaceState(STATE_PATH, 'website');
+      fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
+      const workspaceStatePath = rootSpecPath('workspaces', 'website', 'orchestrator', 'state.md');
+      fs.mkdirSync(path.dirname(workspaceStatePath), { recursive: true });
+      fs.writeFileSync(workspaceStatePath, [
+        '---',
+        'mode: blueprint',
+        'blueprint: local-business-website',
+        'phase: development-component-build',
+        `current_phase_index: ${phaseIndex}`,
+        'selected_extension_ids: []',
+        '---'
+      ].join('\n'), 'utf8');
+      const report = draft({
+        skillName: 'dev-build-astro',
+        mode: 'blueprint',
+        blueprint: 'website/local-business-website',
+        phase: 'development-component-build',
+        scope: 'component-build',
+        workspace: 'website',
+        project: 'acme-plumbing',
+        manifest: { required: [{ key: 'ia_path', type: 'path', description: 'IA' }] },
+        dependencyRegistry,
+        fileExists: existsFromSet(['.spec/workspaces/website/deliverables/architecture/ia/acme-plumbing.md']),
+        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+      });
+      expect(report.status, 'Qualified handoff name must match the bare state value').toBe('RESOLVED');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('repo-path request matches a qualified workspace-state blueprint', () => {
+    try {
+      setBlueprintState('website/local-business-website', 'development-component-build');
+      const report = draft({
+        skillName: 'dev-build-astro',
+        mode: 'blueprint',
+        blueprint: '.claude/workspaces/website/blueprints/local-business-website.md',
+        phase: 'development-component-build',
+        scope: 'component-build',
+        workspace: 'website',
+        project: 'acme-plumbing',
+        manifest: { required: [{ key: 'ia_path', type: 'path', description: 'IA' }] },
+        dependencyRegistry,
+        fileExists: existsFromSet(['.spec/workspaces/website/deliverables/architecture/ia/acme-plumbing.md']),
+        userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md' } }
+      });
+      expect(report.status, 'Repo-path handoff name must match the qualified state value').toBe('RESOLVED');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
+  test('an unresolvable blueprint value still throws the mismatch', () => {
+    try {
+      setBlueprintState('website/local-business-website', 'development-component-build');
+      assertThrowsWith(() => draft({
+        skillName: 'dev-build-astro',
+        mode: 'blueprint',
+        blueprint: 'website/no-such-blueprint',
+        phase: 'development-component-build',
+        scope: 'component-build',
+        workspace: 'website',
+        manifest: { required: [] },
+        dependencyRegistry
+      }), 'Handoff blueprint mismatch', 'An unresolvable requested blueprint stays a mismatch');
+    } finally {
+      restoreWorkspace();
+    }
+  });
+
   test('bound project keys resolve from project_binding ahead of agreeing sources', () => {
     const manifest: InputManifest = {
       required: [
