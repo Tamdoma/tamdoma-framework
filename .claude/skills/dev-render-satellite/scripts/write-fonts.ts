@@ -40,43 +40,45 @@ for (const profile of pool.profiles) {
 	}
 }
 
-mkdirSync(FONTS_DIR, { recursive: true });
-mkdirSync(join(FONTS_DIR, "licenses"), { recursive: true });
+if (import.meta.main) {
+	mkdirSync(FONTS_DIR, { recursive: true });
+	mkdirSync(join(FONTS_DIR, "licenses"), { recursive: true });
 
-const faces: Array<Record<string, unknown>> = [];
-for (const [family, pkg] of [...used.entries()].sort()) {
-	const pkgName = pkg.replace(/^@fontsource\//, "").replace(/@[\d.]+$/, "");
-	const pkgDir = join(REPO, "node_modules", pkg);
-	const pkgJson = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as {
-		version: string;
-		license?: string;
-	};
-	if (pkgJson.license !== "OFL-1.1") {
-		throw new Error(`font package ${pkg} license is ${String(pkgJson.license)}, expected OFL-1.1`);
+	const faces: Array<Record<string, unknown>> = [];
+	for (const [family, pkg] of [...used.entries()].sort()) {
+		const pkgName = pkg.replace(/^@fontsource\//, "").replace(/@[\d.]+$/, "");
+		const pkgDir = join(REPO, "node_modules", pkg);
+		const pkgJson = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as {
+			version: string;
+			license?: string;
+		};
+		if (pkgJson.license !== "OFL-1.1") {
+			throw new Error(`font package ${pkg} license is ${String(pkgJson.license)}, expected OFL-1.1`);
+		}
+		const licenseSrc = join(pkgDir, "LICENSE");
+		copyFileSync(licenseSrc, join(FONTS_DIR, "licenses", pkgName + ".txt"));
+		for (const weight of WEIGHTS) {
+			const fileName = `${pkgName}-latin-${weight}-normal.woff2`;
+			const src = join(pkgDir, "files", fileName);
+			const bytes = readFileSync(src);
+			copyFileSync(src, join(FONTS_DIR, fileName));
+			faces.push({
+				family,
+				package: `${pkg}@${pkgJson.version}`,
+				weight,
+				file: fileName,
+				license: "OFL-1.1",
+				licenseFile: `licenses/${pkgName}.txt`,
+				subset: "latin",
+				unicodeRange: LATIN_RANGE,
+				sha256: sha256(bytes),
+			});
+		}
 	}
-	const licenseSrc = join(pkgDir, "LICENSE");
-	copyFileSync(licenseSrc, join(FONTS_DIR, "licenses", pkgName + ".txt"));
-	for (const weight of WEIGHTS) {
-		const fileName = `${pkgName}-latin-${weight}-normal.woff2`;
-		const src = join(pkgDir, "files", fileName);
-		const bytes = readFileSync(src);
-		copyFileSync(src, join(FONTS_DIR, fileName));
-		faces.push({
-			family,
-			package: `${pkg}@${pkgJson.version}`,
-			weight,
-			file: fileName,
-			license: "OFL-1.1",
-			licenseFile: `licenses/${pkgName}.txt`,
-			subset: "latin",
-			unicodeRange: LATIN_RANGE,
-			sha256: sha256(bytes),
-		});
-	}
+
+	writeFileSync(
+		join(SKILL_DIR, "fonts.json"),
+		JSON.stringify({ _schema_version: "1.0.0", faces }, null, 2) + "\n",
+	);
+	console.log(`wrote fonts.json with ${faces.length} faces for ${used.size} families`);
 }
-
-writeFileSync(
-	join(SKILL_DIR, "fonts.json"),
-	JSON.stringify({ _schema_version: "1.0.0", faces }, null, 2) + "\n",
-);
-console.log(`wrote fonts.json with ${faces.length} faces for ${used.size} families`);

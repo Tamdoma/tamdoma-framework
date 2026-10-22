@@ -12,13 +12,12 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Browser, type BrowserContext } from "@playwright/test";
 import { launchTestBrowser } from "../../_shared/libraries/browser-owner/index.mjs";
 import { serveStatic } from "../../_shared/libraries/static-http.mjs";
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
-import { renderPage, type PageSource } from "../scripts/render-page";
-import { fontsDirFor, fontFacesFor, loadProfilePool } from "../scripts/profiles";
-import { parseTokensYaml } from "../scripts/tokens-css";
+import { renderPage, type PageSource } from "./render-page";
+import { fontsDirFor, fontFacesFor, loadProfilePool } from "./profiles";
+import { parseTokensYaml } from "./tokens-css";
 import type { PageContext } from "../templates/context";
 import { tokensToStylesheet } from "../templates/styles";
 
@@ -102,28 +101,57 @@ const htmlFor = (ctx: PageContext, css: string): string =>
 const toOffsetRem = (heightPx: number, rootPx: number): string =>
 	(Math.ceil(((heightPx + MARGIN_PX) / rootPx) * 4) / 4).toString() + "rem";
 
-const pool = loadProfilePool();
-const fontsDir = fontsDirFor();
-if (fontsDir === null) {
-	console.error("HALT: FONT_MANIFEST_MISSING: fonts/ dir not found beside the running renderer");
-	process.exit(1);
-}
-const server = await serveStatic(fontsDir, null);
-const browser: Browser = await launchTestBrowser(chromium);
-try {
-	const context: BrowserContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
-	const page = await context.newPage();
-	const profiles: Record<string, Record<"phone" | "desktop", Record<string, string>>> = {};
-	for (const profile of pool) {
-		const faces = fontFacesFor(profile).map((face) => ({
-			...face,
-			href: server.origin + "/" + face.file,
-		}));
-		const css = tokensToStylesheet(TOKENS, profile, faces);
-		const phone: Record<string, string> = {};
-		const desktop: Record<string, string> = {};
-		for (const variant of HEADER_VARIANTS) {
-			const html = htmlFor(ctxFor({ headerNav: variant, behaviour: "pinned" }), css);
+if (import.meta.main) {
+	const pool = loadProfilePool();
+	const fontsDir = fontsDirFor();
+	if (fontsDir === null) {
+		console.error("HALT: FONT_MANIFEST_MISSING: fonts/ dir not found beside the running renderer");
+		process.exit(1);
+	}
+	const server = await serveStatic(fontsDir, null);
+	// Dynamic import: the default-browser policy bars a static @playwright/test
+	// import outside test/ (same precedent as verify-offer-tracking.ts).
+	const { chromium } = await import("@playwright/test");
+	const browser = await launchTestBrowser(chromium);
+	try {
+		const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+		const page = await context.newPage();
+		const profiles: Record<string, Record<"phone" | "desktop", Record<string, string>>> = {};
+		for (const profile of pool) {
+			const faces = fontFacesFor(profile).map((face) => ({
+				...face,
+				href: server.origin + "/" + face.file,
+			}));
+			const css = tokensToStylesheet(TOKENS, profile, faces);
+			const phone: Record<string, string> = {};
+			const desktop: Record<string, string> = {};
+			for (const variant of HEADER_VARIANTS) {
+				const html = htmlFor(ctxFor({ headerNav: variant, behaviour: "pinned" }), css);
+				for (const [band, widths] of [
+					["phone", PHONE_WIDTHS],
+					["desktop", DESKTOP_WIDTHS],
+				] as const) {
+					let maxHeight = 0;
+					let rootPx = 16;
+					for (const width of widths) {
+						await page.setViewportSize({ width, height: 800 });
+						await page.setContent(html, { waitUntil: "networkidle" });
+						await page.evaluate(() => document.fonts.ready.then(() => undefined));
+						const measured = await page.evaluate(() => {
+							const header = document.querySelector("header.site-header") as HTMLElement;
+							return {
+								height: header.getBoundingClientRect().height,
+								rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+							};
+						});
+						maxHeight = Math.max(maxHeight, measured.height);
+						rootPx = measured.rootPx;
+					}
+					(band === "phone" ? phone : desktop)["pinned|" + variant] = toOffsetRem(maxHeight, rootPx);
+				}
+			}
+			// The pinned bar is the same chrome for every header variant; measure once.
+			const barHtml = htmlFor(ctxFor({ headerNav: "brand-left", behaviour: "pinned-bar" }), css);
 			for (const [band, widths] of [
 				["phone", PHONE_WIDTHS],
 				["desktop", DESKTOP_WIDTHS],
@@ -132,54 +160,30 @@ try {
 				let rootPx = 16;
 				for (const width of widths) {
 					await page.setViewportSize({ width, height: 800 });
-					await page.setContent(html, { waitUntil: "networkidle" });
+					await page.setContent(barHtml, { waitUntil: "networkidle" });
 					await page.evaluate(() => document.fonts.ready.then(() => undefined));
 					const measured = await page.evaluate(() => {
-						const header = document.querySelector("header.site-header") as HTMLElement;
+						const bar = document.querySelector(".site-topbar") as HTMLElement;
 						return {
-							height: header.getBoundingClientRect().height,
+							height: bar.getBoundingClientRect().height,
 							rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
 						};
 					});
 					maxHeight = Math.max(maxHeight, measured.height);
 					rootPx = measured.rootPx;
 				}
-				(band === "phone" ? phone : desktop)["pinned|" + variant] = toOffsetRem(maxHeight, rootPx);
+				(band === "phone" ? phone : desktop)["pinned-bar"] = toOffsetRem(maxHeight, rootPx);
 			}
+			profiles[profile.id] = { phone, desktop };
+			console.log(profile.id + " measured");
 		}
-		// The pinned bar is the same chrome for every header variant; measure once.
-		const barHtml = htmlFor(ctxFor({ headerNav: "brand-left", behaviour: "pinned-bar" }), css);
-		for (const [band, widths] of [
-			["phone", PHONE_WIDTHS],
-			["desktop", DESKTOP_WIDTHS],
-		] as const) {
-			let maxHeight = 0;
-			let rootPx = 16;
-			for (const width of widths) {
-				await page.setViewportSize({ width, height: 800 });
-				await page.setContent(barHtml, { waitUntil: "networkidle" });
-				await page.evaluate(() => document.fonts.ready.then(() => undefined));
-				const measured = await page.evaluate(() => {
-					const bar = document.querySelector(".site-topbar") as HTMLElement;
-					return {
-						height: bar.getBoundingClientRect().height,
-						rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
-					};
-				});
-				maxHeight = Math.max(maxHeight, measured.height);
-				rootPx = measured.rootPx;
-			}
-			(band === "phone" ? phone : desktop)["pinned-bar"] = toOffsetRem(maxHeight, rootPx);
-		}
-		profiles[profile.id] = { phone, desktop };
-		console.log(profile.id + " measured");
+		writeFileSync(
+			OUT,
+			JSON.stringify({ _schema_version: "1.0.0", profiles }, null, "\t") + "\n",
+		);
+		console.log("wrote " + OUT + " (" + String(pool.length) + " profiles)");
+	} finally {
+		await browser.close();
+		await server.close();
 	}
-	writeFileSync(
-		OUT,
-		JSON.stringify({ _schema_version: "1.0.0", profiles }, null, "\t") + "\n",
-	);
-	console.log("wrote " + OUT + " (" + String(pool.length) + " profiles)");
-} finally {
-	await browser.close();
-	await server.close();
 }
