@@ -224,7 +224,7 @@ test("sender name and admin siteName fill from the site title, including $&, acr
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
   const layout = readFileSync(layoutPath, "utf8");
-  await writeFile(layoutPath, layout.replace("const siteTitle = 'Fixture Site';", "const siteTitle = 'R&R $& Fixture';"));
+  await writeFile(layoutPath, layout.replace("const siteTitle = 'Fixture Site';", () => "const siteTitle = 'R&R $& Fixture';"));
 
   const first = runStdout(baseArgs(projectDir));
   expect(first.stderr).toBe("");
