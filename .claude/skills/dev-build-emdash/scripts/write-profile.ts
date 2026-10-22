@@ -341,11 +341,11 @@ async function main(): Promise<void> {
   };
 
   const astroConfig = kit("pattern-emdash-astro-config.mjs")
-    .replace("[EMAIL_FROM]", escapeJsString(emailFrom))
-    .replace("[SITE_NAME]", escapeJsString(siteTitle))
-    .replace("[LOGO_PATH]", escapeJsString(logoSrc))
-    .replace("[FAVICON_PATH]", escapeJsString(faviconSrc))
-    .replace("[FOOTER_LABEL]", escapeJsString(footerLabel));
+    .replaceAll("[EMAIL_FROM]", () => escapeJsString(emailFrom))
+    .replaceAll("[SITE_NAME]", () => escapeJsString(siteTitle))
+    .replaceAll("[LOGO_PATH]", () => escapeJsString(logoSrc))
+    .replaceAll("[FAVICON_PATH]", () => escapeJsString(faviconSrc))
+    .replaceAll("[FOOTER_LABEL]", () => escapeJsString(footerLabel));
   put("astro.config.mjs", astroConfig);
 
   put(path.join("src", "worker.ts"), kit("pattern-emdash-worker.ts"));

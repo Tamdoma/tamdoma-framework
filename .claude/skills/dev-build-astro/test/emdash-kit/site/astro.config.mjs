@@ -71,7 +71,7 @@ export default defineConfig({
       toolbar: false,
       updateCheck: false,
       authProviders: [github()],
-      plugins: [cloudflareEmail({ from: 'fixture@example.com' })],
+      plugins: [cloudflareEmail({ from: { email: 'fixture@example.com', name: 'Fixture Site' } })],
       admin: {
         siteName: 'Fixture Site',
         logo: '/images/brand/logo.svg',
