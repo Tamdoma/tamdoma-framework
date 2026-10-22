@@ -66,7 +66,7 @@ export default defineConfig({
       toolbar: false,
       updateCheck: false,
       authProviders: [github()],
-      plugins: [cloudflareEmail({ from: '[EMAIL_FROM]' })],
+      plugins: [cloudflareEmail({ from: { email: '[EMAIL_FROM]', name: '[SITE_NAME]' } })],
       admin: {
         siteName: '[SITE_NAME]',
         logo: '[LOGO_PATH]',
