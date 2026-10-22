@@ -3,7 +3,7 @@
   "site_id": "site-8",
   "renderer_version": "1.10.2",
   "site_url": "https://site-8-7.spine.test",
-  "dist_tree_hash": "8125f51ec5bc7602ceb1cb7b6e8420ee46c44f6e77da4563ea14ec1575f3699b",
+  "dist_tree_hash": "b3151972fbdec8339976df5023108a536937cdc2b4bc49796cb80cf2efb93050",
   "input_hashes": {
     "persona": "7a12f78140dd5e492833ae9af4eef5d495d08969439e9f6af95e595db4b42968",
     "sitemap": "289de4aa3d3c1585531456b10ee44919db0b19a882773a65f7243fe107d44298",
@@ -14,7 +14,7 @@
     "weave_manifest": "e937e39aad0b5549aba3c7b764302008ab6bd880c795588167ac1893069bbb1a",
     "tokens": "ae7252a99c2bc0196a01f08a1414c6c20cf27a7ff4003d22b7b48264adda278f",
     "images": "4b317d1cdeb5a2f75e485e7fc6f89bf2415636b7fc644f5a7d2f6ae0bc0c31c6",
-    "variant_assignment": "8686fa05b3db3deaec1fba2d6c1deaa997ecdf5ea24cac96e88a812d402919e3",
+    "variant_assignment": "39f8eb9133760d2aa122e6e934a7ec5ba1ae9a85545c495ca8019ebbdc3e51c8",
     "chrome": "712620cf7ab19f4720a398eb9bb748a86bbb3515f934493fc0be5159ff8a40f6",
     "chrome_plan": "a824dddedd65e92ee607131da50f0da7063eebe5c881bb3f06eeb3b7d1f72560"
   },

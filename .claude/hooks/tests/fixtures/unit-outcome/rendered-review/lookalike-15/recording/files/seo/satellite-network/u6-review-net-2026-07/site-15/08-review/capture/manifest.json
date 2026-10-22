@@ -1,8 +1,8 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-15",
-  "build_record_hash": "b797035d296d4a7218cbc0b933e319402e77a427d26655f474ded8cae6f581d1",
-  "dist_tree_hash": "a62c1faef705fcda4e423f2cd359e32ea28cff4f9f2b9f52360e48f15b0dde96",
+  "build_record_hash": "08cc2b6f51a8dd57873a1387f634313520fa632b444dfabfd8280475be17edf3",
+  "dist_tree_hash": "9f3df0fc40f7707b4d378788ab9b80de0a2169e6a4c51bbe827b0a0050fe92e5",
   "pages": [
     {
       "url_path": "/",
@@ -14,7 +14,7 @@
           "state": "default",
           "png": "home-360.png",
           "measured_json": "home-360.json",
-          "png_sha256": "9de6b22b24dc985e08f847bf6ceb1ee7ee04638ed4c90143a1c2635e2baf7362"
+          "png_sha256": "483ba88f8b62e17349abf19a4f645577a91236c677c38a8bb69d70edcebac3fd"
         },
         {
           "width": 1440,
@@ -22,7 +22,7 @@
           "state": "default",
           "png": "home-1440.png",
           "measured_json": "home-1440.json",
-          "png_sha256": "9fc342c7163e8f01039c16eb0ef6d33142a073d6a413fd8068841d53a7b211d6"
+          "png_sha256": "99887a6609c13dfa341f6d33fb40fb287aa96d314c5e862efc1480e7839c0bfd"
         },
         {
           "width": 390,
@@ -30,7 +30,7 @@
           "state": "menu-open",
           "png": "home-390-menu-open.png",
           "measured_json": "home-390-menu-open.json",
-          "png_sha256": "c84d84ecc413aa02f8ecd21f7cb00b3c41e0d2b69522943cf19b1ef28b2c5d91"
+          "png_sha256": "938f2f17e0255d90951005c9f9e40d49118b928242a70c8e55a874a80fb2c040"
         },
         {
           "width": 360,
@@ -38,7 +38,7 @@
           "state": "header",
           "png": "home-360-header.png",
           "measured_json": "home-360-header.json",
-          "png_sha256": "9de6b22b24dc985e08f847bf6ceb1ee7ee04638ed4c90143a1c2635e2baf7362"
+          "png_sha256": "483ba88f8b62e17349abf19a4f645577a91236c677c38a8bb69d70edcebac3fd"
         },
         {
           "width": 390,
@@ -46,7 +46,7 @@
           "state": "header",
           "png": "home-390-header.png",
           "measured_json": "home-390-header.json",
-          "png_sha256": "f4d9405a0f3a36b41564a0335ed95f319406b8983c5c140e120d66ba341d900c"
+          "png_sha256": "c773a670660aafb1cb8031c61da4ad835cb2edbc33b3bd3ffaf5d1992f6b45b5"
         },
         {
           "width": 1024,
@@ -54,7 +54,7 @@
           "state": "header",
           "png": "home-1024-header.png",
           "measured_json": "home-1024-header.json",
-          "png_sha256": "e0fe3a04a9a5f3ffb7b69d1bd373596d382e106696f42b69e3e3b73279de1915"
+          "png_sha256": "b3e87515d4c201308a50865e008fc0a4f9d15ed262c80444a06fd060e5da7ca0"
         },
         {
           "width": 1440,
@@ -62,7 +62,7 @@
           "state": "header",
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
-          "png_sha256": "9fc342c7163e8f01039c16eb0ef6d33142a073d6a413fd8068841d53a7b211d6"
+          "png_sha256": "99887a6609c13dfa341f6d33fb40fb287aa96d314c5e862efc1480e7839c0bfd"
         }
       ]
     },
@@ -76,7 +76,7 @@
           "state": "default",
           "png": "sierra-vista-s15-jobs-360.png",
           "measured_json": "sierra-vista-s15-jobs-360.json",
-          "png_sha256": "f2af73e947676e46d60304447c597c587c8c723df5210c7f921459b6dc3ee51d"
+          "png_sha256": "2b09b9c0d39961c707c8f7e711f5c3467d59e7e81824ad0199e36890d6063b81"
         },
         {
           "width": 1440,
@@ -84,7 +84,7 @@
           "state": "default",
           "png": "sierra-vista-s15-jobs-1440.png",
           "measured_json": "sierra-vista-s15-jobs-1440.json",
-          "png_sha256": "7ebcb429ebcfd5e241abadd92ab0b627ab88575f36d60ff592cd20db38b3bb78"
+          "png_sha256": "f0134a5064c7138c9883f1a14c028159f4ed15fbdb16e829fba31cef56ef4ac4"
         }
       ]
     },
@@ -98,7 +98,7 @@
           "state": "default",
           "png": "sierra-vista-s15-areas-360.png",
           "measured_json": "sierra-vista-s15-areas-360.json",
-          "png_sha256": "aa25b0d90b5dcd02ca33a7d4b92e6785ab8a79c4d8409c7c7b037d6d9331c874"
+          "png_sha256": "27636a25f8669ffd6ea52a4bf3f707357605bf84f04d06391c420f707ccafe03"
         },
         {
           "width": 1440,
@@ -106,7 +106,7 @@
           "state": "default",
           "png": "sierra-vista-s15-areas-1440.png",
           "measured_json": "sierra-vista-s15-areas-1440.json",
-          "png_sha256": "8f9df8671dd3fa4afa2f308838db0df6abe06df10cee516df74e0a1896dea6a6"
+          "png_sha256": "7a845ee8ec714dfdfd09ea141c483d4d8eb1d41cc8f845a5246f302faf7f3ad5"
         }
       ]
     },
@@ -120,7 +120,7 @@
           "state": "default",
           "png": "sierra-vista-s15-areas-downtown-360.png",
           "measured_json": "sierra-vista-s15-areas-downtown-360.json",
-          "png_sha256": "79eb18b5beb6eac1c5900272acd9b54bc739c08b105f7e900ce11757505833f9"
+          "png_sha256": "3c290834b44aa7558001610051d9d97d2da10e5f8b9e6b5a5d178ea532464ee1"
         },
         {
           "width": 1440,
@@ -128,7 +128,7 @@
           "state": "default",
           "png": "sierra-vista-s15-areas-downtown-1440.png",
           "measured_json": "sierra-vista-s15-areas-downtown-1440.json",
-          "png_sha256": "9d3c8aaaa78e3d64f3d90dce2da8ec7bca6a54c3e3008be243af14f8f5ad1378"
+          "png_sha256": "6f798a710dcd8c3f4c29c12f2b17c91645f8c59abac22600dfba9b6bb6d750b7"
         }
       ]
     },
@@ -142,7 +142,7 @@
           "state": "default",
           "png": "sierra-vista-s15-about-360.png",
           "measured_json": "sierra-vista-s15-about-360.json",
-          "png_sha256": "0fb974c9b4cd591da293b5ef6416365a2de64691c79e261b396057b0207a746d"
+          "png_sha256": "0823c55cc8532aa0e32833f277d6f386a981facb4b81dcfd3fb4a3dc60b2b8c1"
         },
         {
           "width": 1440,
@@ -150,7 +150,7 @@
           "state": "default",
           "png": "sierra-vista-s15-about-1440.png",
           "measured_json": "sierra-vista-s15-about-1440.json",
-          "png_sha256": "5af1c53602700adac7cb008566d073cd826c8b8c248b4593b2e546fdbe885e96"
+          "png_sha256": "52ffb4993ed3258311a08c7a86e743cb9505ff000c96c2de25f038a52f30a18d"
         }
       ]
     },
@@ -164,7 +164,7 @@
           "state": "default",
           "png": "contact-360.png",
           "measured_json": "contact-360.json",
-          "png_sha256": "4e668e8effc8e5994be44127cca2c496983ddf21646650c1fdea5dff6c5ab672"
+          "png_sha256": "cf52c525352b63241c36c230a86e3f8b2e4cb9b9ee9462b4db3bea86d60bdd0b"
         },
         {
           "width": 1440,
@@ -172,7 +172,7 @@
           "state": "default",
           "png": "contact-1440.png",
           "measured_json": "contact-1440.json",
-          "png_sha256": "eca446ea368c7f0e036747d5dd60dd11d1a00ae1a3647d9463d3f4051da436db"
+          "png_sha256": "b78c89f21ab4e7124cad82c0988b52f8896b3187011ac5b325a5b11c1a0a6e1a"
         }
       ]
     },
@@ -186,7 +186,7 @@
           "state": "default",
           "png": "contact-thank-you-360.png",
           "measured_json": "contact-thank-you-360.json",
-          "png_sha256": "a3fe2047d57a5f50098ce56142d03e3085f658793c52d243c5bfec4e4f6a02ec"
+          "png_sha256": "76d3f8e85b9297a76fa929416fd3d87527148a438fceb2de3b27e7e5ad3e2c3b"
         },
         {
           "width": 1440,
@@ -194,7 +194,7 @@
           "state": "default",
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
-          "png_sha256": "83d01f059ad20d8f8f9ecddae9e859f1094ea89bed353e2b22e39c62f4a2fddd"
+          "png_sha256": "cc8399859491f0f9be4167980cb38f57205e2a225005db9cab55b4a06efe9873"
         },
         {
           "width": 1440,
@@ -202,7 +202,7 @@
           "state": "scrolled",
           "png": "contact-thank-you-1440-scrolled.png",
           "measured_json": "contact-thank-you-1440-scrolled.json",
-          "png_sha256": "6ff385b0f498631334a7990a7d0be5bd0a6372668bbf9cc1a1806c4832b19886"
+          "png_sha256": "75f600f3d4238bb6a4f330ac906c372da0427c02950a62cf4e66501f387cc799"
         }
       ]
     },
@@ -216,7 +216,7 @@
           "state": "default",
           "png": "sierra-vista-s15-jobs-drain-clear-360.png",
           "measured_json": "sierra-vista-s15-jobs-drain-clear-360.json",
-          "png_sha256": "ef8234dfe2f3f4056be71f2252371aa14349fff7b823493f519333c32f108a8a"
+          "png_sha256": "093584215145a0d9f951006fdc8f49d9474115742b5a89c4ffe2b40e2494f922"
         },
         {
           "width": 1440,
@@ -224,7 +224,7 @@
           "state": "default",
           "png": "sierra-vista-s15-jobs-drain-clear-1440.png",
           "measured_json": "sierra-vista-s15-jobs-drain-clear-1440.json",
-          "png_sha256": "dd42c67821c1c768fac2cdc0ad84d63e85d92a5d7d2681160c8f1bf4f10368da"
+          "png_sha256": "d00e1aff0d2f30767e8944bb3f657d57f77192ebaf10f709584d81c00ae5e7b1"
         }
       ]
     },
@@ -238,7 +238,7 @@
           "state": "default",
           "png": "404-360.png",
           "measured_json": "404-360.json",
-          "png_sha256": "08d43f89f4c574446e1f86d64246046e794e10c36c4b7d11a6be6468c8417e6b"
+          "png_sha256": "4003f173230e5b42a3ea25094ec9b1ea4b631840de594e7ddda3416031cdead3"
         },
         {
           "width": 1440,
@@ -246,7 +246,7 @@
           "state": "default",
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
-          "png_sha256": "6d9991debec61bed5b659f6cbac1294f18e6f5b30ce29e1f4c78e25c85ad0d65"
+          "png_sha256": "f5dec12d751af46773ab169a791cd89b05623cf37520f61144a31d1667aa39da"
         }
       ]
     }

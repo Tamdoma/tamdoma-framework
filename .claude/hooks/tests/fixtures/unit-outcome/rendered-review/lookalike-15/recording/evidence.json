@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.307",
-  "session_id": "cb50e0ce-8a45-4b78-9178-8b1acbfc2812",
-  "started_at": "2026-10-22T03:57:22.114Z",
-  "finished_at": "2026-10-22T04:00:22.408Z",
-  "wall_seconds": 180.29,
+  "claude_version": "2.1.308",
+  "session_id": "3527a745-29b9-4fb3-9877-43ebcb430c80",
+  "started_at": "2026-10-22T07:53:11.008Z",
+  "finished_at": "2026-10-22T07:56:14.286Z",
+  "wall_seconds": 183.28,
   "dispatch": {
-    "session_id": "cb50e0ce-8a45-4b78-9178-8b1acbfc2812",
+    "session_id": "3527a745-29b9-4fb3-9877-43ebcb430c80",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_013ToeoJW4m71DGnxT4UUhsz",
-    "agent_id": "a62585cfeb2672e43",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/cb50e0ce-8a45-4b78-9178-8b1acbfc2812/subagents/agent-a62585cfeb2672e43.jsonl",
-    "dispatched_at": "2026-10-22T03:57:25.153Z",
-    "stopped_at": "2026-10-22T04:00:19.453Z"
+    "tool_use_id": "toolu_01FVFj6h6aR4qRxydCWY8hVj",
+    "agent_id": "a31fff7b2338cf585",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/3527a745-29b9-4fb3-9877-43ebcb430c80/subagents/agent-a31fff7b2338cf585.jsonl",
+    "dispatched_at": "2026-10-22T07:53:13.668Z",
+    "stopped_at": "2026-10-22T07:56:12.158Z"
   },
   "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "fd3a9c4556976cd9bd131ee055422de40eaff347ea37178373849bc069b21a4b",
+  "log_sha256": "a12a25a3bb50304849abf5a3d5a512e52d3e10fa95f46eaa4a8c101a45c15964",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -47,8 +47,7 @@
           "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "P2 fail: site-1 looks like the same site as site-2 on chrome and main for all 7 shared kinds (home, service, service_city, geo_cluster, about, contact, thank_you); 14 assignment findings with slots {} and look-alike profiles",
-          "P1: all 24 captures pass"
+          "assignment: P2 chrome fail vs site-7 on all 7 shared kinds (brand-left header and stacked left-aligned footer both shared); proposed header_nav nav-minimal"
         ]
       }
     ],
@@ -66,10 +65,10 @@
       "request_id": "sha256:d9263caa10939be9586fcf9fce32e780a4a02b097453e765a58788fe6e17a62e",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "bfc65b7db3e538502d371c3f0c64d9c9314cb30390d9c1b2426b588f79d7c3f3",
-        "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "bfc65b7db3e538502d371c3f0c64d9c9314cb30390d9c1b2426b588f79d7c3f3"
+        "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "06c1140d4b9178afe90cd9baa8861f37c92523df365aa03ff8f24acde4854c16",
+        "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "06c1140d4b9178afe90cd9baa8861f37c92523df365aa03ff8f24acde4854c16"
       },
-      "input_revision": "sha256:eb3b60b37897155d2d91f114042989e92b1b1b78274af2f8da72ab14891e311c",
+      "input_revision": "sha256:ffc8cb1c34260ad52db5a08fb1f38c6e6d713166506a83ff38cba5b76f896d2a",
       "evidence": {
         "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
@@ -77,12 +76,11 @@
           "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "P2 fail: site-1 looks like the same site as site-2 on chrome and main for all 7 shared kinds (home, service, service_city, geo_cluster, about, contact, thank_you); 14 assignment findings with slots {} and look-alike profiles",
-          "P1: all 24 captures pass"
+          "assignment: P2 chrome fail vs site-7 on all 7 shared kinds (brand-left header and stacked left-aligned footer both shared); proposed header_nav nav-minimal"
         ]
       },
-      "recorded_at": "2026-10-22T04:00:22.328Z",
-      "log_fingerprint": "fd3a9c4556976cd9bd131ee055422de40eaff347ea37178373849bc069b21a4b"
+      "recorded_at": "2026-10-22T07:56:14.207Z",
+      "log_fingerprint": "a12a25a3bb50304849abf5a3d5a512e52d3e10fa95f46eaa4a8c101a45c15964"
     }
   ],
   "eval_error": null,
@@ -90,5 +88,5 @@
   "effort": "medium",
   "date": "2026-10-22",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/review-profile-teeth/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/lookalike-15/case",
-  "source_revision": "53ebf76464959e8653d6e50fb8d7de04db941e85"
+  "source_revision": "89166c7df7eb96fea1953e0c30de4c46e29a3809"
 }

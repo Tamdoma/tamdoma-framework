@@ -9,21 +9,22 @@ units:
     outputs:
       - seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json
     findings:
-      - "P2 fail: site-1 looks like the same site as site-2 on chrome and main for all 7 shared kinds (home, service, service_city, geo_cluster, about, contact, thank_you); 14 assignment findings with slots {} and look-alike profiles"
-      - "P1: all 24 captures pass"
+      - "assignment: P2 chrome fail vs site-7 on all 7 shared kinds (brand-left header and stacked left-aligned footer both shared); proposed header_nav nav-minimal"
 inventory:
   - seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json
 local_plans: []
 ---
 
-# test-rendered-satellite-batch b1
+# Rendered satellite review, batch b1
 
-Handoff `unit-outcome-rendered-review-r1-b1`, one review unit (site-1), re-judged fresh and the previous review overwritten.
+Handoff `unit-outcome-rendered-review-r1-b1`, one review unit (site-1), 14 peers (site-2 to site-15).
 
-Bindings unchanged from the prior review: capture manifest, build record and dist tree hashes match.
+Bindings match the capture manifest: build record, dist tree, and capture manifest hashes recomputed and unchanged.
 
-P1: all 24 captures pass. No overflow, console errors or failed requests. Minimum contrast 5.23. Focus order reaches every control. No JS-off or reduced-motion loss. Header fit, menu-open (controls 3, tap close keeps focus, JS-off opens and closes) and scrolled (pinned header visible, chrome plan says pinned) all pass. The `unloaded` font faces (Inter 700, Playfair 400) are faces the page never requests, not stuck loads. There is no `06-images/photos.json`, so no photo entries were judged.
+P1: all 24 captures pass. No overflow, console errors, or failed requests. Contrast min 5.23. Focus order reaches controls. No JS-off or reduced-motion loss. Menu-open, header, and scrolled states pass (header is pinned per chrome plan, so pinned_visible true is expected). No photos.json, so no photo checks.
 
-P2: compared against all 14 peers. Site-2 renders as a near clone of site-1 on every shared kind. Both have a brand-left header with a centered strapline and right nav, the same open-menu layout, the same stacked left footer, the same left hero-lede and the same single-column paragraph stack. Only colour, font and a small breadcrumb on site-2 differ. Result: 14 kind/region fails against site-2. Site-9 shares the closed header and footer but its open menu puts the toggle on the left, so chrome passes. No other peer shares both slots in either region.
+P2 main: pass for all kinds. site-1 renders a left hero with lede over a single column. site-13 shares the hero but uses two columns. site-3 shares single columns but has a heading-only hero.
 
-Previous verdict (all pass) was not reused.
+P2 chrome: fail for all 7 shared kinds against site-7. Both render the brand-left header and the same stacked left-aligned footer, including the open-menu presentation. The finding proposes header_nav nav-minimal because every footer option collides with some brand-left peer.
+
+Result: fail.

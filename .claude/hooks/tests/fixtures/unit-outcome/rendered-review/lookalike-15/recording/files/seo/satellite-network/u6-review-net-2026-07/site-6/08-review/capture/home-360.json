@@ -168,18 +168,6 @@
       "ratio": 9.69
     },
     {
-      "text": "© Mesa Prickly Plumbing",
-      "fg": "rgba(107,104,85,1)",
-      "bg": "rgba(251,251,252,1)",
-      "ratio": 5.43
-    },
-    {
-      "text": "Mesa Prickly Plumbing calls local Peoria",
-      "fg": "rgba(107,104,85,1)",
-      "bg": "rgba(251,251,252,1)",
-      "ratio": 5.43
-    },
-    {
       "text": "Contact",
       "fg": "rgba(87,25,226,1)",
       "bg": "rgba(251,251,252,1)",
@@ -190,6 +178,18 @@
       "fg": "rgba(87,25,226,1)",
       "bg": "rgba(251,251,252,1)",
       "ratio": 7.68
+    },
+    {
+      "text": "© Mesa Prickly Plumbing",
+      "fg": "rgba(107,104,85,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 5.43
+    },
+    {
+      "text": "Mesa Prickly Plumbing calls local Peoria",
+      "fg": "rgba(107,104,85,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 5.43
     }
   ],
   "reduced_motion_visibility": {

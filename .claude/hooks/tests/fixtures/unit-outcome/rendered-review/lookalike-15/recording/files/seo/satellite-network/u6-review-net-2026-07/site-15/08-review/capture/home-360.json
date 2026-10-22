@@ -53,6 +53,16 @@
     {
       "tag": "a",
       "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
       "text": "Contact"
     },
     {
@@ -106,38 +116,50 @@
     {
       "text": "Plumbers",
       "fg": "rgba(57,64,79,1)",
-      "bg": "rgba(255,255,255,1)",
-      "ratio": 10.39
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 9.72
     },
     {
       "text": "Mesa Thunderbird Plumbing jobs meters Si",
       "fg": "rgba(92,104,128,1)",
-      "bg": "rgba(255,255,255,1)",
-      "ratio": 5.6
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 5.24
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 7.04
+    },
+    {
+      "text": "About",
+      "fg": "rgba(165,34,62,1)",
+      "bg": "rgba(250,252,252,1)",
+      "ratio": 7.04
     },
     {
       "text": "Mesa Thunderbird Plumbing field steady S",
       "fg": "rgba(57,64,79,1)",
-      "bg": "rgba(255,255,255,1)",
-      "ratio": 10.39
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 9.72
     },
     {
       "text": "Mesa Thunderbird Plumbing books schedule",
       "fg": "rgba(57,64,79,1)",
-      "bg": "rgba(255,255,255,1)",
-      "ratio": 10.39
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 9.72
     },
     {
       "text": "Mesa Thunderbird Plumbing crews stocked ",
       "fg": "rgba(57,64,79,1)",
-      "bg": "rgba(255,255,255,1)",
-      "ratio": 10.39
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 9.72
     },
     {
       "text": "Mesa Thunderbird Plumbing vans licensed ",
       "fg": "rgba(57,64,79,1)",
-      "bg": "rgba(255,255,255,1)",
-      "ratio": 10.39
+      "bg": "rgba(244,248,248,1)",
+      "ratio": 9.72
     },
     {
       "text": "Contact",
@@ -169,7 +191,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 724,
+    "text_chars": 739,
     "text_chars_delta": 0
   },
   "motion_observed": [
@@ -200,6 +222,16 @@
       "tag": "img",
       "attr": "src",
       "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/sierra-vista-s15-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/sierra-vista-s15-about"
     },
     {
       "tag": "a",
