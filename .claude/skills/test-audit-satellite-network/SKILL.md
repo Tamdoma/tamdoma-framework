@@ -66,8 +66,6 @@ routes:
 | `validation/network-dom-structural-pairwise` | Compare DOM structural digest similarity. | Network-comparison mode checks DOM uniqueness. | yes | per-site payloads | network-comparison.json |
 | `validation/network-content-overlap-pairwise` | Compare page-content shingle overlap. | Network-comparison mode checks content uniqueness. | yes | per-site payloads | network-comparison.json |
 | `validation/network-url-slug-jaccard` | Compare URL slug set overlap. | Network-comparison mode checks slug overlap. | yes | per-site payloads | network-comparison.json |
-| `validation/post-audit` | Validate emitted artifacts and ledger fit. | A mode has finished checks. | ordered-only | output paths, ledger | log |
-| `validation/preflight` | Halt before audit work when inputs or tools are invalid. | Every audit invocation. | ordered-only | handoff, config, ledger | preflight evidence |
 
 When the resolved route carries no entries, use `handoff.objective`, `handoff.inputs.mode`, and resolved input paths to choose `phases/per-site`, `phases/network-comparison`, or the ordered set needed for that mode. Halt with `NEEDS_CLARIFICATION` when the request cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
@@ -105,25 +103,9 @@ Required outputs:
 3. Extract `handoff.inputs.*` and `handoff.outputs.*`.
 4. Halt with `INVALID_HANDOFF` if required fields are missing.
 
-### Step 1: Run Preflight
+### Step 1: Dispatch Mode
 
-Run:
-
-```bash
-bun .claude/skills/test-audit-satellite-network/scripts/preflight.ts "$ARGUMENTS"
-```
-
-### Step 2: Dispatch Mode
-
-For `mode: per-site`, run `phases/per-site`. For `mode: network-comparison`, run `phases/network-comparison`.
-
-### Step 3: Post-Audit Verification
-
-Run:
-
-```bash
-bun .claude/skills/test-audit-satellite-network/scripts/post-audit.ts "$ARGUMENTS"
-```
+Run only the phase subroutine the resolved route names: `phases/per-site` for `mode: per-site`, `phases/network-comparison` for `mode: network-comparison`, and the review-prep or review-verify phase for its route. Each runner script executes preflight before checks and post-audit validation after them inside its own process; there is no separate preflight or post-audit step.
 
 ### Final Step: Return
 
@@ -137,7 +119,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] Handoff JSON was read before any audit work.
-- [ ] Preflight halts on uncalibrated thresholds, missing inputs, and unsupported tool versions.
+- [ ] The audit halts on uncalibrated thresholds, missing inputs, and unsupported tool versions.
 - [ ] Per-site mode writes `08-audit/audit-report.md`, `08-audit/deploy-readiness.json`, and `08-audit/per-site-comparison-payload.json`.
 - [ ] Network-comparison mode writes `09-network/network-comparison.json` and `09-network/network-deploy-readiness.json`.
 - [ ] Runtime artifacts that the orchestrator polls contain no wall-clock timestamps.

@@ -4112,8 +4112,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-audit-satellite-network', entry: 'validation/network-design-system-uniqueness', required: ['network_config_path'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/network-dom-structural-pairwise', required: ['network_config_path'] },
   { skill: 'test-audit-satellite-network', entry: 'validation/network-url-slug-jaccard', required: ['network_config_path'] },
-  { skill: 'test-audit-satellite-network', entry: 'validation/post-audit', optional: ['network_root', 'ledger_path'], variants: [{ when: { mode: 'per-site' }, required: ['site_root'] }] },
-  { skill: 'test-audit-satellite-network', entry: 'validation/preflight', required: ['network_config_path'], variants: [{ when: { mode: 'per-site' }, required: ['site_root'] }] },
   { skill: 'test-audit-technical-seo', entry: 'phases/whole-skill-planning', required: ['scope'], variants: [{ when: { scope: 'planning' }, required: ['ia_path'] }] },
   { skill: 'test-audit-technical-seo', entry: 'phases/whole-skill-validation', optional: ['prior_meta_mapping', 'dist_root'] },
   { skill: 'test-audit-technical-seo', entry: 'planning/content-cluster-mapping', required: ['ia_path'] },
