@@ -483,15 +483,48 @@ function prunePendingSkillStops(state: HookStateData, now: number): void {
 }
 
 // Ledger entries expire on the dispatch horizon alongside the other
-// session-scoped state; pruneSkillDispatches owns the call site.
+// session-scoped state, but an expired entry is retained while a kept
+// record still references it: a surviving skill_dispatches record's
+// agent_id or caller_agent_id, or a retained entry's launched_agents,
+// transitively (a kept parent keeps its children). pruneSkillDispatches
+// owns the call site and runs first, so only surviving dispatches root
+// retention.
 function pruneAgentLifecycle(state: HookStateData, now: number): void {
   if (!state.agent_lifecycle) return;
-  for (const [key, entry] of Object.entries(state.agent_lifecycle)) {
-    if (entry.updated_at + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
-      delete state.agent_lifecycle[key];
+  const lifecycle = state.agent_lifecycle;
+  const retained = new Set<string>();
+  for (const [key, entry] of Object.entries(lifecycle)) {
+    if (entry.updated_at + DECLARED_OUTPUT_WINDOW_TTL_MS > now) {
+      retained.add(key);
     }
   }
-  if (Object.keys(state.agent_lifecycle).length === 0) {
+  for (const record of Object.values(state.skill_dispatches ?? {})) {
+    for (const agentId of [record.agent_id, record.caller_agent_id]) {
+      if (agentId !== undefined) {
+        retained.add(lifecycleKey(record.session_id, agentId));
+      }
+    }
+  }
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [key, entry] of Object.entries(lifecycle)) {
+      if (!retained.has(key)) continue;
+      for (const child of entry.launched_agents) {
+        const childKey = lifecycleKey(entry.session_id, child);
+        if (lifecycle[childKey] !== undefined && !retained.has(childKey)) {
+          retained.add(childKey);
+          grew = true;
+        }
+      }
+    }
+  }
+  for (const key of Object.keys(lifecycle)) {
+    if (!retained.has(key)) {
+      delete lifecycle[key];
+    }
+  }
+  if (Object.keys(lifecycle).length === 0) {
     delete state.agent_lifecycle;
   }
 }
