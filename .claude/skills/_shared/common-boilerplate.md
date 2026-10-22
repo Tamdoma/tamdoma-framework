@@ -88,6 +88,7 @@ Required behavior:
 - A resolved route entry may end itself through its own written guard; when it does, the run must log the guard's result.
 - Resolved route with no entries: read `handoff.objective` plus resolved `handoff.inputs.*`, choose one subroutine or an ordered set from the advertised `## Subroutines` catalog, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION` when no safe plan exists. Record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill path is chosen.
 - `handoff.mode` governs workspace, log path, deliverable path, checkpoint policy, and other non-dispatch concerns. It does not gate mandatory versus delegated dispatch.
+- A failing check on agent-produced output follows the repair rule at `#halt-protocol`.
 
 The handoff carries no `subroutines` field; handoffs carrying one are blocked. A phase without `route:` resolves the `default` route.
 
@@ -229,6 +230,22 @@ Before completing:
 
 ## HALT Protocol {#halt-protocol}
 
+Repair before HALT when ALL four hold:
+1. The defect is in an artifact produced by an agent of this blueprint, in this or an earlier phase.
+2. The inputs that fix its meaning are on disk and authoritative.
+3. The repair needs no new fact or decision.
+4. The repair is safe: it runs before any outside change or is an established resumable step.
+
+HALT naming the producer when the repair would void an accepted, closed phase, or when it is unknown whether the operator edited the artifact.
+
+At most 2 repair rounds per check per artifact; one budget is shared by the skill's own rounds and the orchestrator's re-dispatches. A returning identical finding ends the rounds early.
+
+The recheck reruns the same check on the repaired artifact, plus every freshness or binding check the repair invalidates. A producer's assurance or an old receipt is not a recheck.
+
+Each round is recorded in the execution log.
+
+Exhaustion is `HALT: INCOMPLETE` carrying each round's findings plus the operator-supplied input still missing, or "none". Exhaustion never counts as acceptance.
+
 When to HALT:
 - Missing required inputs after search
 - Blocking error preventing completion
@@ -241,10 +258,10 @@ HALT: [REASON_CODE]: [details]
 
 Reason codes:
 - `MISSING_INPUT` - Required input not found
-- `BLOCKING_ERROR` - Cannot proceed due to error
+- `BLOCKING_ERROR` - A cause the agent cannot supply
 - `NEEDS_CLARIFICATION` - Ambiguous requirements
 
-Incomplete output that pretends to be complete is worse than an honest HALT. When in doubt, HALT.
+Incomplete output that pretends to be complete is worse than an honest HALT.
 
 ---
 
@@ -270,7 +287,7 @@ Deliverable is COMPLETE when ALL true:
    - Dependencies documented
    - No blocking questions
 
-If ANY criterion fails: `HALT: INCOMPLETE` with failures.
+If a criterion fails on agent-produced output, follow the repair rule at `#halt-protocol` before any HALT; any other failure is `HALT: INCOMPLETE` with failures.
 
 ---
 

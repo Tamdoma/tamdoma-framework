@@ -5,7 +5,7 @@ aliases:
   - admin-pbn-drip
   - pbn-drip
 description: |
-  Runs the publish cadence for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, dispatches write-satellite-publish-cadence to write the network's drip-proposal.json, runs the cadence engine once over that proposal, and regenerates STATUS.html. The engine owns drip_history writes. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
+  Runs the publish cadence for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, dispatches write-satellite-publish-cadence to write the network's drip-proposal.json, runs the cadence engine over that proposal, and regenerates STATUS.html. The engine owns drip_history writes. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -31,8 +31,13 @@ This command takes no arguments; `$ARGUMENTS` is empty.
 1. Resolve the active network ledger at `.spec/workspaces/seo/satellite-network/<network_id>/ledger.json`.
 2. Require at least one site in `live` or `handed_off`.
 3. Produce the network proposal. Cross to `write-satellite-publish-cadence` through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` using `--mode direct` and invoke through the `Skill` tool with the handoff path as the argument. The producer writes `<networkControlRoot>/drip-proposal.json` and nothing else. A missing proposal, or one whose `input_binding` disagrees with the ledger, fails by name when the engine reads it; there is no template fallback.
-4. Run the engine over Bash exactly once, after the producer returns: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id> --apply`. The engine resolves that network's control-root `satellite-network-config.json`, `ledger.json`, and `drip-proposal.json` through `lib/network-paths.ts`.
-5. Build the receipt `{network_id, cycle_id, sites, status}` from the engine exit code, the last `drip-cadence.log.jsonl` line, and the ledger:
+4. Run the engine over Bash after the producer returns: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id> --apply`. The engine resolves that network's control-root `satellite-network-config.json`, `ledger.json`, and `drip-proposal.json` through `lib/network-paths.ts`. A refusal lands on stderr as a code-and-detail pair (`CODE: detail`); every refusal is raised before the engine's first write, so a rerun starts from the producer's files untouched. Retry on these producer-fixable pairs only:
+   - `MISSING_INPUT` only when the detail names `drip-proposal.json`
+   - `NETWORK_ID_MISMATCH` only when the detail starts `proposal network_id`
+   - `PROPOSAL_INVALID`, `PROPOSAL_BINDING_MISMATCH`, `PROPOSAL_SITE_MISMATCH`, `PROPOSAL_PERSONA_MISMATCH`, `PROPOSAL_PAGE_UNKNOWN`, `SELF_TARGET_INTERNAL_LINK`, `SELF_REPLACEMENT_DILUTOR`, `BANNED_DOMAIN_TARGET`, `SATELLITE_SIBLING_TARGET`, `UNKNOWN_CANDIDATE`, `RECENCY_VIOLATION`, `CAP_OVERFLOW`, `TITLE_COLLISION`
+
+   On a retried refusal, re-dispatch `write-satellite-publish-cadence` through the canonical lane with a fresh handoff carrying the refusal line and a fresh `outputs.log_path` (a DONE log at a handoff's `log_path` blocks re-dispatch), then run the engine again after the producer returns. The retry shares the 2-round-per-check-per-artifact bound of `common-boilerplate.md#halt-protocol`: a returning identical code-and-detail pair ends the rounds. Every other failure falls through to step 5.
+5. Build exactly one receipt `{network_id, cycle_id, sites, status}`, from the final engine run: its exit code, the last `drip-cadence.log.jsonl` line, and the ledger:
    - exit 0 with the log entry's `cycle_id` set: `status` `opened`; `cycle_id` is that id; `sites` is the committed site ids.
    - `UPDATE_CYCLE_OPEN` on stderr: `status` `open_exists`; `cycle_id` and `sites` come from the ledger's open cycle (the open site ids).
    - exit 0 with `cycle_id` `null` (no committed cycle, or a 0.3.0 ledger): `status` `none`; `cycle_id` `null`; `sites` `[]`.
@@ -52,5 +57,5 @@ No `--at`: entry lands on the blueprint's first phase. The parent skips entry wh
 
 - Run drip suggestions for non-live networks
 - Mutate deploy or teardown state
-- Run the cadence engine before the producer returns, or more than once per invocation
+- Run the cadence engine before the producer returns
 - Substitute a template or a hand-edited proposal when the producer fails

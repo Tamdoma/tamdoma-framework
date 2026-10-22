@@ -118,9 +118,14 @@ Derive each form's fields:
   or to two forms, are unclear input collected with the other problems
   below.
 
-Collect every malformed key, missing or unclear purpose, missing-recipients
-case, and unclear attachment-field declaration and report ALL of them in
-one halt — before any provision call:
+A malformed `key` or `owner` problem that prep derives itself
+(`invalid-key`, `invalid-owner`, `duplicate-key`) is repaired and
+revalidated against `integrations/formspark/input.ts`'s rules under the
+repair rule (`common-boilerplate.md#halt-protocol`) before any halt.
+Every remaining problem — a malformed key or owner surviving the bound, a
+missing or unclear purpose, a missing-recipients case, an unclear
+attachment-field declaration — is collected and reported ALL at once in
+one halt, before any provision call:
 
 ```
 HALT: FORMSPARK_INPUT_PROBLEMS
@@ -128,7 +133,7 @@ HALT: FORMSPARK_INPUT_PROBLEMS
 - <problem 2>
 ```
 
-The operator fixes the briefs and reruns; no partial creates ever happen.
+The halt fires before any provision call, and no partial creates ever happen.
 
 ### Step 2: Provision
 

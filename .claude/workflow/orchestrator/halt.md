@@ -2,8 +2,22 @@
 
 ## Scope
 
-**Read this when:** A skill returns a HALT signal with missing inputs.
+**Read this when:** A skill returns a HALT signal, or an in-phase step fails.
 **Skip this when:** Normal task completion, no HALT signal received.
+
+## Producer-Defect HALT
+
+Applies to every HALT and every failed in-phase step, including a `MISSING_INPUT` that names an agent-produced artifact.
+
+**STEP 1** - Read the repair-round records already in the failed dispatch's log. A `HALT: INCOMPLETE` raised from the rule is already exhausted: go to Step 4.
+
+**STEP 2** - When rounds remain and the rule's repair test holds, re-dispatch the producer with the finding on a fresh handoff and a fresh `log_path`. When the producer is the halted skill, that re-dispatch is the repair. Re-dispatch the halted skill only when it is a different, unfinished operation.
+
+**STEP 3** - A producer-defect re-dispatch needs no superseding record: supersession is same-skill only, and when the producer is the halted skill the re-dispatch is the superseding dispatch.
+
+**STEP 4** - On exhaustion, enter the missing-input steps below only for a named missing input; otherwise report the exhausted failure with its rounds through residue triage.
+
+The repair test, bound and exhaustion are defined by the repair rule in `/.claude/skills/_shared/common-boilerplate.md#halt-protocol`; this section restates none of them.
 
 ## Missing-Input HALT
 
@@ -112,8 +126,17 @@ The lane is create-only: it refuses to write a file that already exists. A batch
 ### HALT Handling Flow
 
 ```
-SKILL RETURNS → HALT: MISSING_INPUT: [list]
+SKILL RETURNS → HALT
        ↓
+PRODUCER-DEFECT CHECK → defect in an agent-produced artifact with
+    rounds remaining and the repair test holding?
+    yes → RE-DISPATCH PRODUCER → fresh handoff, fresh log_path,
+          the finding carried → rerun the check
+    no  → continue below
+       ↓
+MISSING INPUT NAMED? → no → report exhausted failure with its
+    rounds through residue triage
+       ↓ yes
 ORCHESTRATOR READS → Extract missing input list and reason
        ↓
 PRESENT TO USER → Clear explanation of what's needed

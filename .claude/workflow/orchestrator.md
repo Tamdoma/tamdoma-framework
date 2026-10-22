@@ -90,9 +90,9 @@ Read the relevant runbook when these situations appear:
 | Gathering skill inputs | [input-resolution.md](./orchestrator/input-resolution.md) | Mode-based resolution, prerequisite suggestion |
 | Writing or auditing handoff JSON | [handoff-schema.md](./orchestrator/handoff-schema.md) | Field tiers, schema examples, delta and subroutine cases |
 | User checkpoint needed | [interaction-checkpoints.md](./orchestrator/interaction-checkpoints.md) | Pre/mid/post phase checkpoints |
-| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-invocation |
+| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Producer-defect repair first, then missing-input gathering and re-invocation |
 | After a skill worker completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
-| Step ends with problems | [residue-triage.md](./orchestrator/residue-triage.md) | Plain-words triage report, per-problem operator answers |
+| Step ends with problems | [halt.md](./orchestrator/halt.md), [residue-triage.md](./orchestrator/residue-triage.md) | Producer-defect step first when the failed artifact is agent-produced; plain-words triage report, per-problem operator answers |
 | Parallel work (`parallelizable: true` or `work.items.length >= 3`) | [parallel.md](./orchestrator/parallel.md) | MUST enter the parallel-batch lane on parallel-execution-declared skills; refusal at PreToolUse via `PARALLEL_EXECUTION_MANDATE_VIOLATION` |
 | Large deliverable (>25K) | [batching.md](./orchestrator/batching.md) | Batch handling and continuation |
 | State transitions | [state-and-modes.md](./orchestrator/state-and-modes.md) | Valid transitions and phase enforcement |

@@ -45,7 +45,7 @@ This subroutine returns `RunDiff` per `.claude/skills/test-audit-backlink-portfo
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT: manifest_path`.
 2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/diff-vs-prior-run.ts --manifest <manifest_path>`.
-3. A non-zero exit propagates the script's refusal (`CODE: <detail>` on stderr) unchanged; do not retry by editing run files or the prior pack.
+3. A non-zero exit propagates the script's refusal (`CODE: <detail>` on stderr) unchanged; hand-editing pulled run files or the prior pack stays forbidden.
 4. The script writes `analysis/diff.json` under the run root and prints the same `RunDiff` on stdout; return that value as `run_diff`.
 
 ## Hard-fail Behavior

@@ -92,7 +92,7 @@ The builder reads `.claude/skills/test-audit-backlink-portfolio/kit/disavow-rule
    - `absent`: ask the operator ONCE — last uploaded list, last reviewed draft, or "none" — then record the answer with `bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-list.ts --manifest <manifest_path> --status uploaded|draft-not-submitted|none [--file <path>] --source <s> --date <iso>`. An uploaded or draft answer supplies `--file` pointing at that list.
    - `present` or `none`: no question; the recorded answer stands.
 5. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>`.
-6. A non-zero exit propagates the builder's `HALT:`/refusal line unchanged; do not retry by editing run files.
+6. A non-zero exit propagates the builder's `HALT:`/refusal line unchanged, except a refusal caused by an artifact this route's agent wrote (`legit-marks-malformed` is the concrete case): the producing step and the builder invocation rerun under the repair rule (`_shared/common-boilerplate.md#halt-protocol`) before the refusal propagates. Hand-editing pulled run files stays forbidden.
 7. Read back `manifest.disavow_summary` as this subroutine's return value.
 
 ## What the Builder Owns
