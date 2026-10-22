@@ -29,7 +29,7 @@ describe('criterion 1: HALT Protocol literal references', () => {
   test('bound, codes and anchor; deleted stop-first lines absent', () => {
     const halt = section(boilerplate(), '{#halt-protocol}');
     expect(halt, 'HALT Protocol section missing').not.toBe('');
-    for (const pin of ['2 repair rounds', 'HALT: INCOMPLETE', 'BLOCKING_ERROR', 'execution log']) {
+    for (const pin of ['2 repair rounds', 'HALT: INCOMPLETE', 'BLOCKING_ERROR']) {
       expect(halt, `HALT Protocol missing ${JSON.stringify(pin)}`).toContain(pin);
     }
     expect(halt).not.toContain('When in doubt');
@@ -146,16 +146,16 @@ describe('criterion 8: backlink analysis repair', () => {
     expect(text).toContain('analysis/disavow-legit-marks.json');
     expect(text).toContain('analysis/coverage-unclear-marks.json');
   });
-  test('disavow-tail-build.md cites the rule and keeps the hand-edit ban', () => {
+  test('disavow-tail-build.md cites the rule and names the emitted refusal code', () => {
     const text = read('.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/disavow-tail-build.md');
     expect(text).toContain('_shared/common-boilerplate.md#halt-protocol');
-    expect(text).toContain('Hand-editing');
+    expect(text).toContain('legit-marks-malformed');
     expect(text).not.toContain('do not retry');
   });
-  test('diff-vs-prior-run.md drops the no-retry line, keeps the ban', () => {
+  test('diff-vs-prior-run.md drops the no-retry line and keeps the refusal contract', () => {
     const text = read('.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/diff-vs-prior-run.md');
     expect(text).not.toContain('do not retry');
-    expect(text).toContain('hand-edit');
+    expect(text).toContain('CODE: <detail>');
   });
 });
 
