@@ -560,7 +560,7 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 	);
 	const stylesSrc = readFileSync(stylesPath, "utf8");
 	const stylesMutated = stylesSrc.replace(
-		".hero-plain { padding: 3.5rem 0 3rem; }",
+		".hero-plain { padding: var(--profile-hero-pad, 3.5rem) 0 var(--profile-hero-pad, 3rem); }",
 		".hero-plain { padding: 9rem 0; }",
 	);
 	if (stylesMutated === stylesSrc)
