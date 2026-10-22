@@ -14,12 +14,14 @@
  *   | 3. Judged review: the case's recorded site-review.json is the reviewed site's review | replay |
  *   | 4. network-review-verify: real rerunComparison payloads, real verifyRenderedReview; profile-bound and measured-defect halts run real on any fail case present | real |
  *
- * Distinct expects an empty repair envelope. Lookalike expects one
- * assignment repair carrying the judged profile tuple, proves the real
- * spreader redraw lands an unheld profile through applyReviewRepair, then
- * proves the second judged fail in the same cycle halts
- * REVIEW_PROFILE_BOUND keeping the failed review, and a corrupted
- * design_profile halts RENDERED_PROFILE_DEFECT.
+ * Every profiled case gets two stage-4 proofs: the recorded review's
+ * verify (empty envelope for the committed pass cases), and a
+ * deterministic judged-fail review planted over the staged copy — one
+ * assignment repair carrying the profile tuple, the real spreader redraw
+ * landing an unheld profile through applyReviewRepair, the second judged
+ * fail in the same cycle halting REVIEW_PROFILE_BOUND keeping the failed
+ * review, a corrupted design_profile halting RENDERED_PROFILE_DEFECT, and
+ * a fresh pass review verifying empty afterward.
  *
  * Run: bun test --timeout=30000 .claude/hooks/tests/satellite-review-spine.test.ts
  */
@@ -357,12 +359,43 @@ for (const spec of specCases) {
       });
     });
 
+    // Judged fail planted deterministically: the recorded case proves the
+    // pass path; this review proves the profile repair/apply/bound path
+    // without depending on any committed fail case.
+    const plantJudgedFail = (root: string): { peer: string; page_kind: string; region: string } => {
+      const reviewedRel = 'seo/satellite-network/' + kase.network_id + '/' + kase.reviewed;
+      const reviewPath = path.join(root, reviewedRel, '08-review', 'site-review.json');
+      const review = loadJson(reviewPath);
+      const expected = { peer: kase.peers[0]!, page_kind: 'home', region: 'main' };
+      review.result = 'fail';
+      review.p2 = (review.p2 as Array<Record<string, unknown>>).map((entry) =>
+        entry.page_kind === expected.page_kind && entry.region === expected.region
+          ? {
+              ...entry,
+              result: 'fail',
+              evidence: [{ capture_path: kase.reviewed + '/08-review/capture/home-1440.png', selector: null, note: 'identical main vs ' + expected.peer }],
+            }
+          : entry);
+      review.findings = [{
+        kind: 'assignment',
+        slots: {},
+        failure: 'home main identical to ' + expected.peer,
+        profile: {
+          peer: expected.peer,
+          page_kind: expected.page_kind,
+          region: expected.region,
+          capture_path: kase.reviewed + '/08-review/capture/home-1440.png',
+          peer_capture_path: expected.peer + '/08-review/capture/home-1440.png',
+        },
+      }];
+      fs.writeFileSync(reviewPath, JSON.stringify(review, null, 2) + '\n');
+      return expected;
+    };
+
     test('stage 4: verify emits the profile repair, real apply redraws, bound and defect halt', async () => {
-      if (!failCase) return;
       const { root, networkRoot, reviewedRoot } = await staged();
       await withPinnedRoot(root, async () => {
-        const expected = kase.expected.p2_fail;
-        expect(expected).not.toBeNull();
+        const expected = plantJudgedFail(root);
         await verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id));
         const envelope = loadJson(path.join(networkRoot, '08-review', 'repairs.json')) as {
           repairs?: Array<{ unit_id: string; kind: string; items: Array<Record<string, unknown>> }>;
@@ -373,7 +406,7 @@ for (const spec of specCases) {
         const profiles = entry!.items.map((item) => item.profile as Record<string, unknown> | undefined).filter((p) => p !== undefined);
         expect(profiles.length, 'at least one profile repair item').toBeGreaterThan(0);
         const profile = profiles.find(
-          (p) => p.peer === expected!.peer && p.page_kind === expected!.page_kind && p.region === expected!.region,
+          (p) => p.peer === expected.peer && p.page_kind === expected.page_kind && p.region === expected.region,
         );
         expect(profile, 'a profile repair item naming the expected tuple').toBeDefined();
 
@@ -420,11 +453,11 @@ for (const spec of specCases) {
         second.findings = [{
           kind: 'assignment',
           slots: {},
-          failure: 'home still identical to ' + expected!.peer,
+          failure: 'home still identical to ' + expected.peer,
           profile: {
-            peer: expected!.peer,
-            page_kind: expected!.page_kind,
-            region: expected!.region,
+            peer: expected.peer,
+            page_kind: expected.page_kind,
+            region: expected.region,
             capture_path: '08-review/capture/home-1440.png',
             peer_capture_path: 'site-peer/08-review/capture/home-1440.png',
           },
@@ -449,7 +482,7 @@ for (const spec of specCases) {
           fs.writeFileSync(peerReviewPath, JSON.stringify(peerReview, null, 2) + '\n');
         }
         const message = await haltMessage(() => verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id)));
-        for (const detail of ['REVIEW_PROFILE_BOUND', kase.reviewed, expected!.peer, expected!.page_kind, expected!.region]) {
+        for (const detail of ['REVIEW_PROFILE_BOUND', kase.reviewed, expected.peer, expected.page_kind, expected.region]) {
           expect(message).toContain(detail);
         }
         expect((await parseSiteReview(reviewedRoot)).result).toBe('fail');
@@ -466,6 +499,34 @@ for (const spec of specCases) {
         for (const detail of ['RENDERED_PROFILE_DEFECT', kase.reviewed, 'url_path=/', 'heading_family']) {
           expect(defect).toContain(detail);
         }
+
+        // Planned subsequent verification after a completed apply: stub
+        // recapture rewrites the (corrupted) measured block to match the
+        // redrawn profile, a fresh pass review is planted, and verify
+        // accepts it with an empty envelope.
+        process.env.SATELLITE_REVIEW_CAPTURE_STUB = '1';
+        const clean = await parseSiteReview(reviewedRoot);
+        clean.result = 'pass';
+        clean.findings = [];
+        clean.p2 = clean.p2.map((entry) => ({ ...entry, result: 'pass' }));
+        fs.writeFileSync(path.join(reviewedRoot, '08-review', 'site-review.json'), JSON.stringify(clean, null, 2) + '\n');
+        await captureSite(reviewedRoot, null);
+        rebindReview(JSON.parse(fs.readFileSync(path.join(reviewedRoot, '08-review', 'site-review.json'), 'utf8')) as Record<string, unknown>, root, kase);
+        const manifestHashAfter = sha256File(path.join(reviewedRoot, '08-review', 'capture', 'manifest.json'));
+        for (const peerId of kase.peers) {
+          const peerReviewPath = path.join(siteArtifactRoot(kase.network_id, peerId), '08-review', 'site-review.json');
+          if (!fs.existsSync(peerReviewPath)) continue;
+          const peerReview = JSON.parse(fs.readFileSync(peerReviewPath, 'utf8')) as Record<string, unknown>;
+          peerReview.p2 = (peerReview.p2 as Array<Record<string, unknown>>).map((entry) => ({
+            ...entry,
+            compared_with: ((entry.compared_with as Array<Record<string, unknown>>) ?? []).map((compared) =>
+              compared.site_id === kase.reviewed ? { ...compared, capture_manifest_hash: manifestHashAfter } : compared),
+          }));
+          fs.writeFileSync(peerReviewPath, JSON.stringify(peerReview, null, 2) + '\n');
+        }
+        await verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id));
+        const finalEnvelope = loadJson(path.join(networkRoot, '08-review', 'repairs.json')) as { repairs?: unknown[] };
+        expect(finalEnvelope.repairs ?? []).toEqual([]);
       });
     });
   });
