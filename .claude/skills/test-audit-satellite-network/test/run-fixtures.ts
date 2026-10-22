@@ -41,7 +41,7 @@ import { readFileTolerant, walkFiles } from './transient-fs';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { repoRoot } from '../../../hooks/infrastructure/paths';
+import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { parseReviewEnvelopeValue, parseSiteReview, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
@@ -55,7 +55,8 @@ import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-pa
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
 import { verifyRenderedReview } from '../scripts/verify-rendered-review';
-import { contextFromHandoff, parseLogFacts } from '../../../hooks/infrastructure/log-facts';
+import { contextFromHandoff, parseLogFacts, renderLogFactsContract } from '../../../hooks/infrastructure/log-facts';
+import { obligationSatisfied } from '../../../hooks/infrastructure/deliverable-verification';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { ParsedHandoff } from '../../../hooks/types';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -2079,6 +2080,29 @@ export function reviewGateHandoff(networkId: string, controlRoot: string): strin
   return gatePath;
 }
 
+// The review-prep handoff a rendered-review-prep dispatch carries:
+// outputs.log_path is repo-relative and the script writes it itself.
+export function reviewPrepHandoff(networkId: string, controlRoot: string): string {
+const prepPath = join(controlRoot, '08-review-prep.json');
+writeJson(prepPath, {
+$schema: 'handoff-v1',
+id: 'review-prep-' + networkId,
+skill: 'test-audit-satellite-network',
+mode: 'blueprint',
+blueprint: 'satellite-network-v2',
+phase: 'review-prep',
+route: 'rendered-review-prep',
+inputs: {
+network_id: networkId,
+network_root: networkArtifactRoot(networkId)
+},
+outputs: {
+log_path: join('seo', 'satellite-network', networkId, '08-review', 'logs', 'prep.log.md')
+}
+});
+return prepPath;
+}
+
 interface ReviewSpec { result: 'pass' | 'fail'; findings: ReviewFinding[]; comparePeers?: string[] }
 
 async function writeFreshSiteReview(networkId: string, siteId: string, peers: string[], spec: ReviewSpec): Promise<void> {
@@ -4082,6 +4106,170 @@ async function run(): Promise<CaseResult[]> {
         cleanupReviewNets();
       }
   })));
+
+  // Criterion 1: a dispatched prep run writes the handoff's outputs.log_path
+  // itself as a DONE log whose inventory is literal repo paths, each accepted
+  // by obligationSatisfied. Red on main: prepareRenderedReview takes no
+  // handoff argument and writes no log.
+  results.push(await captureCase('rendered-review prep writes the handoff log-facts log with literal-path inventory', () => withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('preplog-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ]);
+        const handoffPath = reviewPrepHandoff(networkId, controlRoot);
+        const outcome = await prepareRenderedReview(networkId, handoffPath);
+        if (outcome.units !== 2 || outcome.handoffs.length !== 1) fail('outcome.units !== 2 || outcome.handoffs.length !== 1');
+        const logField = (readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path;
+        const logAbs = resolveRepoPathField(logField);
+        if (!existsSync(logAbs)) fail('prep log missing at ' + logField);
+        const facts = parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network'));
+        if (facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete') fail("facts.outcome !== 'DONE' || facts.coverage.kind !== 'complete'");
+        if (facts.inventory.some((entry) => !entry.startsWith('/') || entry.includes('*'))) fail('inventory entries must be literal repo paths: ' + facts.inventory.join(','));
+        const expected = [
+          '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
+          '/seo/satellite-network/' + networkId + '/site-2/08-review/capture/manifest.json',
+          '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
+          '/seo/satellite-network/' + networkId + '/08-review/request.json',
+          '/seo/satellite-network/' + networkId + '/08-review/_batch-assignments.yaml',
+          '/seo/satellite-network/' + networkId + '/08-review/review-objective.md',
+          ...outcome.handoffs.map((file) => file.replace(scratchRoot + '/', '/'))
+        ].sort();
+        if (JSON.stringify([...facts.inventory].sort()) !== JSON.stringify(expected)) fail('inventory mismatch: ' + JSON.stringify(facts.inventory));
+        for (const entry of facts.inventory) {
+          if (!obligationSatisfied({ path: entry, source: 'log inventory', directory: false })) fail('obligationSatisfied refused ' + entry);
+        }
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
+  // Criterion 2: resumed preps write the same log; the all-finished early
+  // return lists the existing request artifacts and no new handoff, while a
+  // re-opened unit's run lists the narrowed dispatch manifest it produced.
+  results.push(await captureCase('rendered-review prep resume logs cover the finished, partial and drained states', () => withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('preplog-resume-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ]);
+        await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
+        const logPath = join(networkRoot, '08-review', 'logs', 'prep.log.md');
+        const doneLogFor = (unitIds: string[]): string => [
+          '---', 'skill: test-rendered-satellite-batch', 'result: DONE', 'coverage: complete', 'units:',
+          ...unitIds.flatMap((unitId) => [
+            '  - unit_id: ' + unitId,
+            '    result: done',
+            '    outputs: ["/seo/satellite-network/' + networkId + '/' + unitId + '/08-review/site-review.json"]',
+            '    findings: []'
+          ]),
+          '---', '', '# log body'
+        ].join('\n');
+        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        const log1 = join(networkRoot, '08-review', 'resume-log-1.md');
+        writeText(log1, [
+          '---', 'skill: test-rendered-satellite-batch', 'result: PARTIAL', 'coverage:',
+          '  residue:', '    - unfinished units remain', 'units:',
+          '  - unit_id: site-1',
+          '    result: done',
+          '    outputs: ["/seo/satellite-network/' + networkId + '/site-1/08-review/site-review.json"]',
+          '    findings: []',
+          '  - unit_id: site-2',
+          '    result: not_run',
+          '    outputs: []',
+          '    findings: []',
+          '---', '', '# log body'
+        ].join('\n'));
+        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json'), log1);
+
+        // Partial resume: site-2 re-dispatches under r2; the log names every
+        // existing artifact including the narrowed _dispatch-manifest.yaml.
+        const second = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
+        if (second.units !== 1 || second.handoffs.length !== 1) fail('second.units !== 1 || second.handoffs.length !== 1');
+        const facts2 = parseLogFacts(readFileSync(logPath, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
+        if (facts2.outcome !== 'DONE' || facts2.coverage.kind !== 'complete') fail('resume log not DONE/complete');
+        for (const needed of [
+          '/seo/satellite-network/' + networkId + '/08-review/_dispatch-manifest.yaml',
+          second.handoffs[0].replace(scratchRoot + '/', '/')
+        ]) {
+          if (!facts2.inventory.includes(needed)) fail('resume inventory missing ' + needed);
+        }
+        if (facts2.inventory.some((entry) => entry.includes('*') || !existsSync(join(repoRoot(), entry.replace(/^\/+/, ''))))) fail('resume inventory names a pattern or a missing path');
+
+        // Drained resume: every unit complete, emitUnits empty, log still DONE
+        // with the surviving request artifacts and no handoff entry.
+        const log2 = join(networkRoot, '08-review', 'resume-log-2.md');
+        writeText(log2, doneLogFor(['site-2']));
+        evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json'), log2);
+        const third = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
+        if (third.units !== 0 || third.handoffs.length !== 0) fail('third.units !== 0 || third.handoffs.length !== 0');
+        const facts3 = parseLogFacts(readFileSync(logPath, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
+        if (facts3.outcome !== 'DONE' || facts3.coverage.kind !== 'complete') fail('drained log not DONE/complete');
+        const expected3 = [
+          '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
+          '/seo/satellite-network/' + networkId + '/site-2/08-review/capture/manifest.json',
+          '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
+          '/seo/satellite-network/' + networkId + '/08-review/request.json',
+          '/seo/satellite-network/' + networkId + '/08-review/_batch-assignments.yaml',
+          '/seo/satellite-network/' + networkId + '/08-review/review-objective.md'
+        ].sort();
+        if (JSON.stringify([...facts3.inventory].sort()) !== JSON.stringify(expected3)) fail('drained inventory mismatch: ' + JSON.stringify(facts3.inventory));
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
+  // Criterion 3: a halted run writes no DONE log; a bare <network_id> call
+  // (the replay harnesses' shape) writes no log at all and prints the same
+  // units/handoffs line main prints today.
+  results.push(await captureCase('rendered-review prep writes no DONE log on halt and no log without a handoff', () => withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('preplog-halt-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [{
+          siteId: 'site-1',
+          pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
+        }]);
+        rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        const handoffPath = reviewPrepHandoff(networkId, controlRoot);
+        try {
+          await prepareRenderedReview(networkId, handoffPath);
+          fail('prepareRenderedReview did not halt');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (!message.includes('SITEMAP_PAGE_MISSING')) throw error;
+        }
+        const logAbs = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
+        if (existsSync(logAbs) && /result:\s*DONE/.test(readFileSync(logAbs, 'utf8'))) fail('halted run wrote a DONE log');
+
+        const { networkId: bareId, controlRoot: bareControl } = reviewNet('preplog-bare-2026-q2');
+        await writeReviewNetwork(bareId, bareControl, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
+        const run = spawnSync(process.execPath, [
+          resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'),
+          bareId
+        ], { encoding: 'utf8', env: { ...process.env, SATELLITE_REVIEW_CAPTURE_STUB: '1', TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT } });
+        if (run.status !== 0 || !/^units=1 handoffs=1\n\S+rendered-review-r1-b1\.json\n$/.test(run.stdout)) fail('bare run shape changed: status=' + String(run.status) + ' stdout=' + JSON.stringify(run.stdout));
+        const bareLog = join(networkArtifactRoot(bareId), '08-review', 'logs');
+        if (existsSync(bareLog) && readdirSync(bareLog).length !== 0) fail('bare run wrote a log');
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
+  // Criterion 4: the inventory contract names literal repo paths in the
+  // renderer and in both committed copies.
+  results.push(await captureCase('log-facts inventory contract requires literal repo paths in every copy', () => {
+    const sentence = 'literal repo path';
+    if (!renderLogFactsContract().includes(sentence)) fail('renderLogFactsContract lacks the literal-path rule');
+    if (!readFileSync(resolve(repoRoot(), '.claude/skills/_shared/log-facts-contract.md'), 'utf8').includes(sentence)) fail('log-facts-contract.md lacks the literal-path rule');
+    if (!readFileSync(resolve(repoRoot(), '.claude/workflow/templates/skill-log-template.md'), 'utf8').includes(sentence)) fail('skill-log-template.md lacks the literal-path rule');
+    return 'pass' as const;
+  }));
 
   results.push(await captureCase('rendered-review prep halts BROWSER_UNAVAILABLE with no browser', async () => {
       const { networkId, controlRoot } = reviewNet('nobrowser-2026-q2');
