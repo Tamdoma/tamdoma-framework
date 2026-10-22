@@ -2,8 +2,10 @@
 // Reads <captureDir>/pretool-<id>.json (every Skill call) and
 // posttool-<id>.json (admitted calls only), the block ledger (one JSONL line
 // per hook refusal) and the segment-guard log (one JSONL line per Skill call,
-// carrying the phase at decision time). buildLedger links each attempt to the
-// earlier refused/failed attempt it answers; countRounds counts repair rounds.
+// in call order, carrying the phase at decision time). Attempts order by their
+// call's first guard-log position; file age is not order. buildLedger links
+// each attempt to the earlier refused/failed attempt it answers; countRounds
+// counts repair rounds.
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -16,7 +18,7 @@ interface RequestScope { key: string; phase: string; output_dir: string; unit_pa
 export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[]; findings: Finding[]; scope?: RequestScope }
 export interface Attempt { tool_use_id: string; session: string; skill: string; phase: string | null; handoff_path: string | null; at: string; admitted: boolean; outcome: 'ok' | 'failed' | 'refused' | 'loader-stop' | 'cut-off'; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; links: AttemptLinks }
 export interface LedgerLine { skill: string; phase: string | null; session: string; attempt: string; tool_use_id: string; admitted: boolean; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; retries: number; kind: 'dispatch' | 'loader-stop' | 'setup-stop' | 'trial-stop'; outcome: Attempt['outcome'] | null; cause: null; answers: string | null; findings: Finding[] }
-export interface IncompleteEvidence { tool_use_id: string; reason: 'no-block-line' | 'multiple-block-lines' }
+export interface IncompleteEvidence { tool_use_id: string; reason: 'no-block-line' | 'multiple-block-lines' | 'no-guard-line' }
 
 type Json = Record<string, unknown>;
 
@@ -183,6 +185,13 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
   const sessions: Set<string> = new Set(input.sessionIds);
   const blockLines: Json[] = readJsonl(input.blockLedgerPath);
   const guardLines: Json[] = readJsonl(input.guardLogPath);
+  // First line per call: the guard appends one line per Skill call at the call,
+  // so its position is the call order and capture mtime is never consulted.
+  const guardIndex: Map<string, number> = new Map();
+  guardLines.forEach((line: Json, i: number): void => {
+    const id: unknown = line.tool_use_id;
+    if (typeof id === 'string' && !guardIndex.has(id)) guardIndex.set(id, i);
+  });
   const started: Json[] = input.interruptedSessionJsonl === undefined ? [] : readJsonlLines(input.interruptedSessionJsonl)
     .filter((line: Json) => line.type === 'system' && line.subtype === 'task_started');
   const captures = fs.readdirSync(input.captureDir)
@@ -195,7 +204,13 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
       const toolInput: Json = isRecord(c.raw.tool_input) ? c.raw.tool_input : {};
       return sessions.has(String(c.raw.session_id)) && str(toolInput.skill) !== null;
     })
-    .sort((a, b) => a.mtimeMs - b.mtimeMs);
+    // Guardless captures carry no call order: they sort after every guarded
+    // call by file name for a deterministic placement and report no-guard-line.
+    .map((c) => ({ ...c, guardPos: guardIndex.get(String(c.raw.tool_use_id)) }))
+    .sort((a, b) =>
+      a.guardPos === undefined
+        ? b.guardPos === undefined ? (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) : 1
+        : b.guardPos === undefined ? -1 : a.guardPos - b.guardPos);
 
   const incomplete: IncompleteEvidence[] = [];
   const attempts: Attempt[] = captures.map((c): Attempt => {
@@ -207,6 +222,7 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
     const handoff: Json | null = handoffAbs !== null && fs.existsSync(handoffAbs) && fs.statSync(handoffAbs).isFile() ? parseJsonFile(handoffAbs) : null;
     const links: AttemptLinks = linksOf(input.consumerRoot, input.captureDir, handoff);
     const guardForCall: Json[] = guardLines.filter((g: Json) => g.tool_use_id === id);
+    if (c.guardPos === undefined) incomplete.push({ tool_use_id: id, reason: 'no-guard-line' });
     const phase: string | null = guardForCall.length > 0 ? str(guardForCall[guardForCall.length - 1].phase) : null;
     const admitted: boolean = fs.existsSync(path.join(input.captureDir, 'posttool-' + id + '.json'));
     const base = { tool_use_id: id, session, skill: String(toolInput.skill), phase, handoff_path: handoffRel, at: new Date(c.mtimeMs).toISOString(), admitted, links };

@@ -58,6 +58,12 @@ function blockLine(s: Scratch, attempt: string, code: string, file: string): voi
   }) + '\n');
 }
 
+// The trial guard appends one line per Skill call, in call order; that order,
+// not capture mtime, is what collectAttempts sorts by.
+function guardLine(s: Scratch, id: string, skill: string, decision: 'allow' | 'deny' = 'allow', session: string = SESSION): void {
+  fs.appendFileSync(s.guardLogPath, JSON.stringify({ tool_use_id: id, session_id: session, skill, phase: 'content-verify', decision }) + '\n');
+}
+
 function collect(s: Scratch): ReturnType<typeof collectAttempts> {
   return collectAttempts({
     consumerRoot: path.join(s.root, 'consumer'),
@@ -74,8 +80,10 @@ test('admitted and hook-refused calls both appear; refused fields come from the 
   writeHandoff(s, 'h/plan-1.json', { id: 'plan-1' });
   pretool(s, 'tu-1', 'arch-plan-satellite-network', 'h/plan-1.json', 1000);
   posttool(s, 'tu-1', 'agent-1');
+  guardLine(s, 'tu-1', 'arch-plan-satellite-network');
   pretool(s, 'tu-2', 'write-satellite-content', 'h/prep-1.json', 1010);
   blockLine(s, 'tu-2', 'HANDOFF_SCHEMA_INVALID', 'h/prep-1.json');
+  guardLine(s, 'tu-2', 'write-satellite-content');
   pretool(s, 'tu-x', 'write-satellite-content', 'h/prep-1.json', 1005, 'other-session');
 
   const { attempts, incomplete } = collect(s);
@@ -91,8 +99,10 @@ test('admitted and hook-refused calls both appear; refused fields come from the 
 test('a session whose every call is refused still yields one line per call, in captured order', () => {
   const s = scratch();
   writeHandoff(s, 'h/a.json', { id: 'a' });
-  pretool(s, 'tu-b', 'write-satellite-content', 'h/a.json', 2000);
   pretool(s, 'tu-a', 'write-satellite-content', 'h/a.json', 1000);
+  guardLine(s, 'tu-a', 'write-satellite-content');
+  pretool(s, 'tu-b', 'write-satellite-content', 'h/a.json', 2000);
+  guardLine(s, 'tu-b', 'write-satellite-content');
   blockLine(s, 'tu-a', 'MISSING_INPUT_FIELD', 'h/a.json');
   blockLine(s, 'tu-b', 'MISSING_INPUT_FIELD', 'h/a.json');
   const { attempts } = collect(s);
@@ -117,7 +127,9 @@ test('a refused call with no block line, or two, marks the evidence incomplete a
   const s = scratch();
   writeHandoff(s, 'h/a.json', { id: 'a' });
   pretool(s, 'tu-none', 'write-satellite-content', 'h/a.json', 1000);
+  guardLine(s, 'tu-none', 'write-satellite-content');
   pretool(s, 'tu-two', 'write-satellite-content', 'h/a.json', 1001);
+  guardLine(s, 'tu-two', 'write-satellite-content');
   blockLine(s, 'tu-two', 'X', 'h/a.json');
   blockLine(s, 'tu-two', 'Y', 'h/a.json');
   const { incomplete } = collect(s);
@@ -136,6 +148,7 @@ test('the recorded grace-killed fork is admitted and cut off, while a missing re
   pretool(s, id, 'write-satellite-content', handoff, 1792179938, session);
   pretool(s, 'missing-block', 'write-satellite-content', handoff, 1792179939, session);
   fs.writeFileSync(s.guardLogPath, JSON.stringify({ tool_use_id: id, session_id: session, skill: 'write-satellite-content', phase: 'content-verify', decision: 'allow' }) + '\n');
+  fs.appendFileSync(s.guardLogPath, JSON.stringify({ tool_use_id: 'missing-block', session_id: session, skill: 'write-satellite-content', phase: 'content-verify', decision: 'allow' }) + '\n');
   const transcript: string = path.join(s.root, 'session.jsonl');
   fs.writeFileSync(transcript, JSON.stringify({ type: 'system', subtype: 'task_started', task_id: 'a1f0c152a3c28107d', tool_use_id: id, session_id: session }) + '\n');
   const { attempts, incomplete } = collectAttempts({ consumerRoot: path.join(s.root, 'consumer'), captureDir: s.captureDir, blockLedgerPath: s.blockLedgerPath, guardLogPath: s.guardLogPath, sessionIds: [session], interruptedSessionJsonl: transcript });
@@ -265,4 +278,33 @@ test('a trial-setup stop is a line of its own kind and never a round', () => {
   const line = setupStopLine({ input: 'snapshot/.spec/workspaces/seo/orchestrator/state.md', code: 'SNAPSHOT_SHA_MISMATCH', diagnostic: 'sha differs' });
   expect(line).toMatchObject({ kind: 'setup-stop', admitted: false, code: 'SNAPSHOT_SHA_MISMATCH', file: 'snapshot/.spec/workspaces/seo/orchestrator/state.md', cause: null });
   expect(countRounds([line])).toBe(0);
+});
+
+test('attempts order by guard-log position on tied and inverted capture mtimes, keeping each capture mtime as at', () => {
+  const s: Scratch = scratch();
+  writeHandoff(s, 'h/a.json', { id: 'a' });
+  // Guard-log order tu-2, tu-3, tu-1 against capture mtimes 1000, 1000, 500:
+  // a tie, then a later call whose capture is older.
+  pretool(s, 'tu-2', 'write-satellite-content', 'h/a.json', 1000);
+  posttool(s, 'tu-2', 'agent-1');
+  guardLine(s, 'tu-2', 'write-satellite-content');
+  pretool(s, 'tu-3', 'write-satellite-content', 'h/a.json', 1000);
+  posttool(s, 'tu-3', 'agent-2');
+  guardLine(s, 'tu-3', 'write-satellite-content');
+  pretool(s, 'tu-1', 'write-satellite-content', 'h/a.json', 500);
+  posttool(s, 'tu-1', 'agent-3');
+  guardLine(s, 'tu-1', 'write-satellite-content');
+  pretool(s, 'tu-9', 'write-satellite-content', 'h/a.json', 3000);
+  posttool(s, 'tu-9', 'agent-4');
+
+  const { attempts, incomplete } = collect(s);
+  expect(attempts.map((a: Attempt) => a.tool_use_id)).toEqual(['tu-2', 'tu-3', 'tu-1', 'tu-9']);
+  expect(attempts.map((a: Attempt) => a.at)).toEqual([
+    new Date(1000_000).toISOString(),
+    new Date(1000_000).toISOString(),
+    new Date(500_000).toISOString(),
+    new Date(3000_000).toISOString(),
+  ]);
+  expect(buildLedger(attempts, null).map((l) => l.tool_use_id)).toEqual(['tu-2', 'tu-3', 'tu-1', 'tu-9']);
+  expect(incomplete).toEqual([{ tool_use_id: 'tu-9', reason: 'no-guard-line' }]);
 });
