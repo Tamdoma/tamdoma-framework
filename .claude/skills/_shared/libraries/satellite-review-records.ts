@@ -59,11 +59,23 @@ export interface PairCoverage {
   covered_by: string; // the site whose fresh review holds the covering P2 result
 }
 
+// review-profile-teeth: a judged look-alike fail names the peer capture the
+// page was compared with; every profile must name a failed p2 entry that
+// compared against that peer at the same kind/region.
+export interface FindingProfile {
+  peer: string;
+  page_kind: PageKind;
+  region: ReviewRegion;
+  capture_path: string;
+  peer_capture_path: string;
+}
+
 export type ReviewFinding =
   | {
       kind: "assignment";
       slots: Partial<Record<VariantSlot, string>>;
       failure: string;
+      profile?: FindingProfile;
     }
   | {
       kind: "module_defect";
@@ -379,6 +391,79 @@ const parseP2 = (value: unknown): P2Result[] => {
   });
 };
 
+const parseFindingProfile = (
+  value: unknown,
+  field: string,
+): FindingProfile => {
+  if (!isRecord(value)) {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      field,
+      `expected object, got ${JSON.stringify(value)}`,
+    );
+  }
+  const pageKind = value.page_kind;
+  if (
+    typeof pageKind !== "string" ||
+    !(PAGE_KINDS as readonly string[]).includes(pageKind)
+  ) {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      `${field}.page_kind`,
+      pageKind === undefined
+        ? "missing"
+        : `unknown kind ${JSON.stringify(pageKind)}`,
+    );
+  }
+  const region = value.region;
+  if (region !== "chrome" && region !== "main") {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      `${field}.region`,
+      region === undefined
+        ? "missing"
+        : `expected chrome|main, got ${JSON.stringify(region)}`,
+    );
+  }
+  return {
+    peer: requireString(value, "peer", `${field}.peer`),
+    page_kind: pageKind as PageKind,
+    region,
+    capture_path: requireString(value, "capture_path", `${field}.capture_path`),
+    peer_capture_path: requireString(
+      value,
+      "peer_capture_path",
+      `${field}.peer_capture_path`,
+    ),
+  };
+};
+
+// A profile finding is the record of a judged fail: the p2 entry it names
+// must exist, have failed, and have compared against that peer.
+const requireProfileP2Entry = (
+  findings: ReviewFinding[],
+  p2: P2Result[],
+): void => {
+  findings.forEach((finding, index) => {
+    if (finding.kind !== "assignment" || finding.profile === undefined) return;
+    const profile = finding.profile;
+    const match = p2.some(
+      (entry) =>
+        entry.page_kind === profile.page_kind &&
+        entry.region === profile.region &&
+        entry.result === "fail" &&
+        entry.compared_with.some((peer) => peer.site_id === profile.peer),
+    );
+    if (!match) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `findings[${index}].profile`,
+        `no failed p2 entry at ${profile.page_kind}/${profile.region} compared with ${profile.peer}`,
+      );
+    }
+  });
+};
+
 const parseFinding = (entry: unknown, index: number): ReviewFinding => {
   const field = `findings[${index}]`;
   if (!isRecord(entry))
@@ -414,6 +499,9 @@ const parseFinding = (entry: unknown, index: number): ReviewFinding => {
       kind: "assignment",
       slots: parsed,
       failure: requireString(entry, "failure", `${field}.failure`),
+      ...(entry.profile === undefined
+        ? {}
+        : { profile: parseFindingProfile(entry.profile, `${field}.profile`) }),
     };
   }
   if (kind === "module_defect") {
@@ -522,6 +610,11 @@ export function parseSiteReviewValue(value: unknown): SiteReview {
       "findings",
       "expected array",
     );
+  const p2 = parseP2(value.p2);
+  const parsedFindings = findings.map((entry, index) =>
+    parseFinding(entry, index),
+  );
+  requireProfileP2Entry(parsedFindings, p2);
   return {
     _schema_version: REVIEW_RECORD_SCHEMA_VERSION,
     site_id: requireString(value, "site_id", "site_id"),
@@ -542,9 +635,9 @@ export function parseSiteReviewValue(value: unknown): SiteReview {
       "review_session_id",
     ),
     p1: parseP1(value.p1),
-    p2: parseP2(value.p2),
+    p2,
     result: requireResult(value, "result", "result"),
-    findings: findings.map((entry, index) => parseFinding(entry, index)),
+    findings: parsedFindings,
   };
 }
 

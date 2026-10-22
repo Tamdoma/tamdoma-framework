@@ -198,8 +198,9 @@ const readStoredRequest = (
 // Capture contract version: bumped when the capture set or measured shapes
 // change so a stored request under the old contract recaptures instead of
 // resuming (phone-chrome-fit D8: 2 adds phone header captures and the
-// extended menu-open shape).
-const CAPTURE_CONTRACT_VERSION = "2";
+// extended menu-open shape; review-profile-teeth: 3 adds the measured
+// design_profile block on default captures).
+const CAPTURE_CONTRACT_VERSION = "3";
 
 // The request fingerprint hashes the capture inputs: the affected site set
 // plus each site's build record bytes, dist tree, and sitemap bytes. A rerun

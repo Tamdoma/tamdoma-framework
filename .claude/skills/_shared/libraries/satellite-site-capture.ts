@@ -7,9 +7,11 @@
 // <slug>-<width>.png/.json per captured page.
 
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { loadProfilePool } from "../../dev-render-satellite/scripts/profiles";
+import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { writeJsonAtomic } from "./atomic-write";
 import { buildRecordPath } from "./build-record";
 import {
@@ -216,9 +218,44 @@ const longestSitemapPage = async (
 const firstHeadingId = async (file: string): Promise<string | null> =>
   /<h2[^>]*\sid="([^"]+)"/.exec(await readFile(file, "utf8"))?.[1] ?? null;
 
+// The stub's design_profile is the expectation, not a measurement: the
+// block the site's own variant-assignment record points at, computed the
+// same way the renderer wrote it. No record, no recorded profile, or a
+// profile unknown to its version's pool means no expectation exists, so the
+// field is null (a stale record never crashes the stub).
+const stubDesignProfile = (siteRoot: string): Record<string, unknown> | null => {
+  const filePath = path.join(siteRoot, "07-build", "variant-assignment.json");
+  if (!existsSync(filePath)) return null;
+  let record: unknown;
+  try {
+    record = JSON.parse(readFileSync(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+  if (record === null || typeof record !== "object" || Array.isArray(record)) {
+    return null;
+  }
+  const { renderer_version: version, profile: profileId } = record as {
+    renderer_version?: unknown;
+    profile?: unknown;
+  };
+  if (typeof version !== "string" || typeof profileId !== "string") return null;
+  const profile = loadProfilePool(version).find(
+    (entry) => entry.id === profileId,
+  );
+  if (profile === undefined) return null;
+  return {
+    heading_family: fontStack(profile.fonts.heading.family),
+    body_family: fontStack(profile.fonts.body.family),
+    spacing: profile.spacingRem.md + "rem",
+    radius: profile.radiusRem + "rem",
+  };
+};
+
 const stubMeasuredJson = (
   urlPath: string,
   width: number,
+  siteRoot: string,
 ): Record<string, unknown> => ({
   url_path: urlPath,
   width,
@@ -234,6 +271,7 @@ const stubMeasuredJson = (
   motion_observed: [],
   root_absolute_refs: [],
   structure_signature: { section_order: [], sections: [] },
+  design_profile: stubDesignProfile(siteRoot),
   stub: true,
 });
 
@@ -410,7 +448,7 @@ const captureSitePages = async (
         const measuredJson = `${stem}.json`;
         const measured =
           job.state === "default"
-            ? stubMeasuredJson(urlPath, job.width)
+            ? stubMeasuredJson(urlPath, job.width, siteRoot)
             : stubStateJson(job);
         await writeFile(path.join(captureDir, png), STUB_PNG);
         await writeFile(

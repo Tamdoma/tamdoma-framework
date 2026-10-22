@@ -45,7 +45,7 @@ const SANS_FALLBACK: Record<string, 'serif' | 'sans-serif'> = {
   'Source Serif 4': 'serif'
 };
 
-function fontStack(family: string): string {
+export function fontStack(family: string): string {
   const fallback = SANS_FALLBACK[family] ?? 'sans-serif';
   return "'" + family + "', " + fallback;
 }

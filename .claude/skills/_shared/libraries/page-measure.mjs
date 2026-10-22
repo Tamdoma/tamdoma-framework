@@ -136,6 +136,24 @@ const EXPR_HIDDEN = `JSON.stringify([...document.querySelectorAll('body *')].fil
 
 const EXPR_TEXT_CHARS = `JSON.stringify(document.body ? document.body.innerText.replace(/\\s+/g, ' ').trim().length : 0)`;
 
+// Design-profile axes as the page computed them (review-profile-teeth):
+// heading family from the first heading else body, body family from body,
+// spacing/radius from the :root profile vars the renderer declares. All four
+// empty reads as null: an unprofiled page carries no expectation.
+const EXPR_DESIGN_PROFILE = `JSON.stringify((() => {
+  const body = document.body;
+  const heading = body ? body.querySelector('h1, h2, h3') : null;
+  const vars = getComputedStyle(document.documentElement);
+  const profile = {
+    heading_family: (heading || body) ? getComputedStyle(heading || body).fontFamily : '',
+    body_family: body ? getComputedStyle(body).fontFamily : '',
+    spacing: vars.getPropertyValue('--profile-spacing').trim(),
+    radius: vars.getPropertyValue('--profile-radius').trim(),
+  };
+  return profile.heading_family === '' && profile.body_family === ''
+    && profile.spacing === '' && profile.radius === '' ? null : profile;
+})())`;
+
 const EXPR_MOTION = `JSON.stringify((() => {
   const names = new Set();
   for (const a of document.getAnimations()) {
@@ -1092,6 +1110,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
     const structure = await evalOnPage(browser, target, EXPR_STRUCTURE);
     const charsBefore = await evalOnPage(browser, target, EXPR_TEXT_CHARS);
     const hiddenBefore = await evalOnPage(browser, target, EXPR_HIDDEN);
+    const designProfile = await evalOnPage(browser, target, EXPR_DESIGN_PROFILE);
 
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'reduced-motion']);
     const hiddenReduced = await evalOnPage(browser, target, EXPR_HIDDEN);
@@ -1121,6 +1140,7 @@ async function measureOnce(browser, url, width, pngPath, evidence) {
       motion_observed: motionObserved,
       root_absolute_refs: rootAbsRefs,
       structure_signature: structure,
+      design_profile: designProfile,
       ...evidenceFields,
       ...(evidence ? { timings: { core_ms: coreMs, evidence_ms: evidenceMs } } : {}),
     };
