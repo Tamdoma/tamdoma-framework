@@ -301,7 +301,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         file: SAT_BODY,
         find: '\n\n## A next step\n\nTake your questions to the person treating you, and let them set the pace.',
         replace: '\n',
-        expect: { kind: 'present', text: 'Before your next visit' },
+        expect: { kind: 'present', text: 'Before your next walk' },
       },
     ],
   },

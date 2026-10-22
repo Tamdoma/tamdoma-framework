@@ -1,27 +1,20 @@
+I reviewed all 4 site-1 pages of summit-notes-2026-q4 and made 14 edits. All 4 pages print `ASSEMBLY_OK`, `finalize-network.ts` exits 0, and `check-review-edit.ts check` exits 0. There are no approved-text conflicts.
+
+**The article had the main defects:**
+1. It said "hip surgery", but the record says knee surgery.
+2. It had a line in a clinic's voice: "Our clinical team will determine the optimal threshold...". I removed it.
+3. "Walking through mild pain makes a knee heal faster" is not backed by any record and could be harmful advice. I removed it.
+4. "Weigh the knee after each walk" made no sense. It now says "note how the knee feels".
+5. The parks-pages sentence was repeated, an anecdote and a general claim had no record behind them, and the required conclusion section was missing. I fixed all of these and added the conclusion.
+
+**The other pages had repeats and wording problems:**
+- Home repeated the about page's site reason, scope, background and research method sentences. I reworded or removed them on home and kept them on about, because the about page kind requires them.
+- Contact repeated the same list of topics. I removed it.
+- About had a sentence fragment and a "site is a ... site" sentence. I fixed both.
+
+For each edited page I updated the evidence draft with this session's id and the new body hash. The article's CDC link judgment also changed because its sentence changed. Two style remarks are left under Handoff Notes: the calls to action on three pages sound alike, and the contact page quotes the voice description word for word.
+
 DONE
-Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-21-summit-notes-2026-q4-content-review.md
+Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-22-summit-notes-2026-q4-content-review.md
 
-I reviewed all 4 site-1 pages (home, about, the knee-injury article, contact) and made 14 edits in the body files. All 4 pages print `ASSEMBLY_OK`, `finalize-network.ts` exited 0 and updated the hashes in `weave-manifest.json`, and `check-review-edit.ts check` exited 0. I did not change any titles, the home link placeholder or the two outside links.
-
-**Article (`walking-back-after-a-knee-injury`)**
-- It said "hip surgery". The brief says knee surgery, so I fixed it.
-- I removed the sentence about reading parks pages, which appeared twice.
-- "Our clinical team will determine the optimal threshold…" sounded like a clinic, not the retired-teacher author. I rewrote it in her voice.
-- "Weigh the knee" made no sense. It now says to write down how the knee feels after each walk.
-- "Walking through mild pain makes a knee heal faster.." had no record behind it. It is now framed as a question for the reader's clinician.
-- The article had no conclusion section, which its page type requires. I added one: "Before your next visit".
-
-**Repeats across pages**
-- Home was copying the about page's site description, its research-method sentence and its call to action almost word for word. I reworded home and kept the wording on about, because the about page type requires those fields.
-- Contact repeated the site's coverage list. I replaced it with a pointer to the article.
-- About and contact pasted in the brief's voice description as a sentence fragment or in third person. I rewrote both in the author's first person.
-- On about, "This site is a local editorial site" said "site" twice, so I fixed it.
-
-**Evidence files:** they now carry this review session's ids and the new body hashes, and the article's link note was updated because its sentence changed.
-
-**Left open in the log:**
-- "Every knee injury is different" is a mild unbacked general claim. I left it as written.
-- The contact page puts its no-reply note under a heading, but the page type asks for plain text only. I kept the heading because it reads naturally.
-- `finalize-network.ts` printed "4 pending". I did not find where that comes from, and it did not block anything.
-
-There are no approved-text conflicts.
+Edited bodies are in `/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/` and evidence drafts in `.../04-content/evidence/`.

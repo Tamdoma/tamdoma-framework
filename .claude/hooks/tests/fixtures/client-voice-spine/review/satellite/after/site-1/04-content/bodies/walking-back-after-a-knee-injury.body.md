@@ -1,10 +1,10 @@
-Since my own knee surgery I have read a lot about how people get back to walking after an injury.
+I walk in Summit every morning, and since my own knee surgery I have read a lot about how people get back to it after an injury.
 
 This note is about the walking-back stage: what to think about, and what to ask. I am a retired science teacher, not a clinician. I cannot tell you how your knee will heal, how fast, or how far to go. Your clinician can, and the questions below are meant to help you have that conversation.
 
 ## Start with the person who examined you
 
-Every knee injury is different, and I do not know yours. Before you plan a route, ask whoever treated you what walking is safe right now, and what would tell you to stop. Write the answers down. I have found that I forget half of what I am told in the room.
+I do not know your knee. Before you plan a route, ask whoever treated you what walking is safe right now, and what would tell you to stop. Write the answers down so you have them after the appointment.
 
 ## Questions worth bringing to an appointment
 
@@ -20,12 +20,12 @@ I have no answers to these for you. They belong to the person who has seen your 
 
 ## Choosing where to walk
 
-I read the town or county parks page for a route before I send anyone out on it. For a knee, I would look at the path surface, how steep it is, and whether there is a place to sit. Check the park's own page for current conditions before you go, because I cannot promise a path is open or clear on the day you read this.
+I walk the routes I write about, and I read town and county parks pages before I send anyone out. For a knee, I would look at the path surface, how steep it is, and whether there is a place to sit. Check the park's own page for current conditions before you go, because I cannot promise a path is open or clear on the day you read this.
 
 ## Balance and falls
 
-Balance is worth asking about too. I am not the one to judge yours, so I send readers to the [CDC page on preventing falls among older adults](https://www.cdc.gov/falls/) and then to their own clinician.
+Balance keeps coming up in what I read about walking back after an injury. I cannot judge yours, so I send readers to the [CDC page on preventing falls among older adults](https://www.cdc.gov/falls/) and then to their own clinician.
 
-## Before your next visit
+## Before your next walk
 
-Once you are walking, write down how the knee feels after each walk, so you have something specific to report at your next visit. Whether to walk through any pain is a question for your clinician, not for me.
+Take the questions above to the person who examined you before you plan a route. Once you are walking, note how the knee feels after each walk so you have something specific to report at your next visit.

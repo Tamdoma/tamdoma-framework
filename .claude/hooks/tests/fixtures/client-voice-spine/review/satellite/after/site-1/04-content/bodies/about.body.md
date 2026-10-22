@@ -14,7 +14,7 @@ I walk the routes I write about, read town and county parks pages, and quote cli
 
 ## What it stands for
 
-I try to stay curious, be specific about places, and be honest about what I do not know. If a note cannot back up a claim, it says what I did or what you could ask instead of stating it as fact.
+The notes try to be curious, specific about places, and honest about what it does not know. If a note cannot back up a claim, it says what I did or what you could ask instead of stating it as fact.
 
 ## The community connection
 

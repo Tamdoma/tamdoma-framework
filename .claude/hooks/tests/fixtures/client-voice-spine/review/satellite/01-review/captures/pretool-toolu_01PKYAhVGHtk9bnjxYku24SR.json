@@ -1,0 +1,17 @@
+{
+  "session_id": "65c1a8eb-b7c1-4fcf-a957-91879179e388",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-3f50e313-run-VWnCvo-copy-review-step-3Unl24-record-opus55-medium-consumer/65c1a8eb-b7c1-4fcf-a957-91879179e388.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "11677f82-0e4e-49ab-a84e-d1218929d1e2",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-review-copy",
+    "args": "/.spec/workspaces/seo/orchestrator/handoffs/review-satellite-001.json"
+  },
+  "tool_use_id": "toolu_01PKYAhVGHtk9bnjxYku24SR"
+}
