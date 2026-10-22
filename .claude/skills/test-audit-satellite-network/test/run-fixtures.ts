@@ -4262,6 +4262,31 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
+  results.push(await captureCase('rendered-review prep clears an earlier DONE log when a rerun halts', () => withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('preplog-retry-halt-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [{
+          siteId: 'site-1',
+          pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
+        }]);
+        const handoffPath: string = reviewPrepHandoff(networkId, controlRoot);
+        await prepareRenderedReview(networkId, handoffPath);
+        const logAbs: string = resolveRepoPathField((readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path);
+        if (parseLogFacts(readFileSync(logAbs, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(handoffPath), 'test-audit-satellite-network')).outcome !== 'DONE') fail('initial run did not write DONE');
+        rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        try {
+          await prepareRenderedReview(networkId, handoffPath);
+          fail('rerun did not halt');
+        } catch (error) {
+          if (!(error instanceof Error) || !error.message.includes('SITEMAP_PAGE_MISSING')) throw error;
+        }
+        if (existsSync(logAbs)) fail('halted rerun retained the previous DONE log');
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
   // Criterion 4: the inventory contract names literal repo paths in the
   // renderer and in both committed copies.
   results.push(await captureCase('log-facts inventory contract requires literal repo paths in every copy', () => {
