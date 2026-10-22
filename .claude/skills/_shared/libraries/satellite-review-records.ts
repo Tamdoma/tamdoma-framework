@@ -391,7 +391,7 @@ const parseP2 = (value: unknown): P2Result[] => {
   });
 };
 
-const parseFindingProfile = (
+export const parseFindingProfile = (
   value: unknown,
   field: string,
 ): FindingProfile => {
