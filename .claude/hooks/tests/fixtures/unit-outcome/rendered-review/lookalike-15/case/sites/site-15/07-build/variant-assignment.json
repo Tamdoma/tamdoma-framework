@@ -5,9 +5,9 @@
   "source": "seed",
   "slots": {
     "header_nav": "nav-minimal",
-    "hero": "hero-band",
+    "hero": "hero-lede",
     "hierarchy": "deep-nav",
-    "columns": "cards",
+    "columns": "two-col-left",
     "footer": "cta"
   },
   "profile": "prof-warm"

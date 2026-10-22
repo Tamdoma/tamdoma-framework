@@ -3,7 +3,7 @@
   "site_id": "site-3",
   "renderer_version": "1.10.2",
   "site_url": "https://site-3-2.spine.test",
-  "dist_tree_hash": "d4969311c753afa35d293c5f82332da45fd0c3dcd6b5de13e5e519f3e0008281",
+  "dist_tree_hash": "6fdd2c8d9072b60c289b2905496bc23e0ee20b7b2b0f3106c33cf98b9edfc6db",
   "input_hashes": {
     "persona": "178f580c4d35e536834aa76effde7717d15e91db4a051638e7b3125df50782a3",
     "sitemap": "575bf702e852ceba9638fbb7089ccc73b45b1149c0b8478683ba1323dc131143",
@@ -14,7 +14,7 @@
     "weave_manifest": "c22ae369a67ce7d6afee9004500660ad940d251a8fa9a0e7f88bac06860f4145",
     "tokens": "3934a2b0ded2da2d6dd16fab87f1a0809dce26136b6ee2861cc785ee66ebaefd",
     "images": "487fabbe35421de72676a490ec11d019a7659aafb6caa92ad758ba4695b7f0ba",
-    "variant_assignment": "833b893743f0ed8a6a854aacdb2bd540766b4ef706803a0cdf50a616e5606094",
+    "variant_assignment": "ce1ace205a8e62f089b15462f1fc661258aa50cb8cc03551bd090e251cbc8926",
     "chrome": "a7ab83239afaaeb5ad4e31e248417ac8ec168512271b246079650b031a01ec6c",
     "chrome_plan": "3dc6f82a65f84fcec4eadc6ef208dd7a9d1a12a115c180294be50eb3f97e0ca7"
   },

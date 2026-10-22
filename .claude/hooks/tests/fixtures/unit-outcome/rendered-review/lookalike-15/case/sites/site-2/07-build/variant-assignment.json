@@ -2,13 +2,13 @@
   "_schema_version": "1.1.0",
   "site_id": "site-2",
   "renderer_version": "1.10.2",
-  "source": "fixture",
+  "source": "seed",
   "slots": {
-    "header_nav": "brand-left",
-    "hero": "hero-lede",
-    "hierarchy": "deep-nav",
-    "columns": "single",
-    "footer": "single-line"
+    "header_nav": "brand-right",
+    "hero": "hero-band",
+    "hierarchy": "standard",
+    "columns": "cards",
+    "footer": "centered"
   },
   "profile": "prof-display-slab"
 }

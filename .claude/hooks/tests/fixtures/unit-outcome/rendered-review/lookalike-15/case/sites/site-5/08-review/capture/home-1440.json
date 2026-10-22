@@ -58,16 +58,6 @@
     {
       "tag": "a",
       "id": null,
-      "text": "Services"
-    },
-    {
-      "tag": "a",
-      "id": null,
-      "text": "About"
-    },
-    {
-      "tag": "a",
-      "id": null,
       "text": "Contact"
     },
     {
@@ -125,52 +115,28 @@
       "ratio": 5.28
     },
     {
-      "text": "Services",
-      "fg": "rgba(41,40,217,1)",
-      "bg": "rgba(252,251,251,1)",
-      "ratio": 8.47
-    },
-    {
-      "text": "About",
-      "fg": "rgba(41,40,217,1)",
-      "bg": "rgba(252,251,251,1)",
-      "ratio": 8.47
-    },
-    {
       "text": "Mesa Cholla Plumbing teams prompt Tempe ",
       "fg": "rgba(56,64,71,1)",
-      "bg": "rgba(247,245,245,1)",
-      "ratio": 9.7
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.54
     },
     {
       "text": "Mesa Cholla Plumbing plumbers written Te",
       "fg": "rgba(56,64,71,1)",
-      "bg": "rgba(247,245,245,1)",
-      "ratio": 9.7
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.54
     },
     {
       "text": "Mesa Cholla Plumbing dispatch insured Te",
       "fg": "rgba(56,64,71,1)",
-      "bg": "rgba(247,245,245,1)",
-      "ratio": 9.7
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.54
     },
     {
       "text": "Mesa Cholla Plumbing routes careful Temp",
       "fg": "rgba(56,64,71,1)",
-      "bg": "rgba(247,245,245,1)",
-      "ratio": 9.7
-    },
-    {
-      "text": "Contact",
-      "fg": "rgba(41,40,217,1)",
-      "bg": "rgba(252,251,251,1)",
-      "ratio": 8.47
-    },
-    {
-      "text": "the Mesa Cholla Plumbing leading plumbin",
-      "fg": "rgba(41,40,217,1)",
-      "bg": "rgba(252,251,251,1)",
-      "ratio": 8.47
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.54
     },
     {
       "text": "© Mesa Cholla Plumbing",
@@ -183,6 +149,18 @@
       "fg": "rgba(90,104,115,1)",
       "bg": "rgba(252,251,251,1)",
       "ratio": 5.55
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(41,40,217,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 8.47
+    },
+    {
+      "text": "the Mesa Cholla Plumbing leading plumbin",
+      "fg": "rgba(41,40,217,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 8.47
     }
   ],
   "reduced_motion_visibility": {
@@ -190,7 +168,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 682,
+    "text_chars": 667,
     "text_chars_delta": 0
   },
   "motion_observed": [],
@@ -219,16 +197,6 @@
       "tag": "img",
       "attr": "src",
       "value": "/favicon.png"
-    },
-    {
-      "tag": "a",
-      "attr": "href",
-      "value": "/tempe-s5-jobs"
-    },
-    {
-      "tag": "a",
-      "attr": "href",
-      "value": "/tempe-s5-about"
     },
     {
       "tag": "a",

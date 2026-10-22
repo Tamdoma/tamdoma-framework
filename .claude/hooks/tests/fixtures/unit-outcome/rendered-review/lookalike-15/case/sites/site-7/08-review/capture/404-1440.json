@@ -58,6 +58,26 @@
     {
       "tag": "a",
       "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
       "text": "Back to Mesa Bighorn Plumbing home"
     },
     {
@@ -110,32 +130,50 @@
     {
       "text": "Page not found",
       "fg": "rgba(68,61,74,1)",
-      "bg": "rgba(247,246,245,1)",
-      "ratio": 9.67
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.44
     },
     {
-      "text": "This Mesa Bighorn Plumbing staff page ve",
+      "text": "Explore",
       "fg": "rgba(68,61,74,1)",
       "bg": "rgba(255,255,255,1)",
       "ratio": 10.44
     },
     {
-      "text": "Back to Mesa Bighorn Plumbing home",
+      "text": "Services",
       "fg": "rgba(136,68,9,1)",
       "bg": "rgba(255,255,255,1)",
       "ratio": 7.3
     },
     {
-      "text": "Contact",
+      "text": "About",
+      "fg": "rgba(136,68,9,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.3
+    },
+    {
+      "text": "Services",
       "fg": "rgba(136,68,9,1)",
       "bg": "rgba(251,251,251,1)",
       "ratio": 7.05
     },
     {
-      "text": "the Mesa Bighorn Plumbing reliable plumb",
+      "text": "About",
       "fg": "rgba(136,68,9,1)",
       "bg": "rgba(251,251,251,1)",
       "ratio": 7.05
+    },
+    {
+      "text": "This Mesa Bighorn Plumbing staff page ve",
+      "fg": "rgba(68,61,74,1)",
+      "bg": "rgba(247,246,245,1)",
+      "ratio": 9.67
+    },
+    {
+      "text": "Back to Mesa Bighorn Plumbing home",
+      "fg": "rgba(136,68,9,1)",
+      "bg": "rgba(247,246,245,1)",
+      "ratio": 6.76
     },
     {
       "text": "© Mesa Bighorn Plumbing",
@@ -148,6 +186,18 @@
       "fg": "rgba(110,99,120,1)",
       "bg": "rgba(251,251,251,1)",
       "ratio": 5.46
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(136,68,9,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.05
+    },
+    {
+      "text": "the Mesa Bighorn Plumbing reliable plumb",
+      "fg": "rgba(136,68,9,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.05
     }
   ],
   "reduced_motion_visibility": {
@@ -155,7 +205,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 378,
+    "text_chars": 416,
     "text_chars_delta": 0
   },
   "motion_observed": [],
@@ -184,6 +234,26 @@
       "tag": "img",
       "attr": "src",
       "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/surprise-s7-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/surprise-s7-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/surprise-s7-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/surprise-s7-about"
     },
     {
       "tag": "a",
