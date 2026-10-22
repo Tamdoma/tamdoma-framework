@@ -18541,6 +18541,37 @@ function loadPhotos(loaded, siteId) {
     };
   });
 }
+function copyProfileFonts(siteId, rendererVersion, profileFaces, outFonts) {
+  const fontsDir = fontsDirFor(rendererVersion);
+  if (fontsDir === null) {
+    halt5(siteId, "FONT_MANIFEST_MISSING", `renderer ${rendererVersion} has no fonts/ payload`);
+  }
+  mkdirSync2(outFonts, { recursive: true });
+  for (const face of profileFaces) {
+    const bytes = readFileSync8(path11.join(fontsDir, face.file));
+    if (sha256(bytes) !== face.sha256) {
+      halt5(siteId, "FONT_MANIFEST_MISSING", `fonts/${face.file} sha256 drifted from the manifest for ${face.family} ${face.weight}`);
+    }
+    writeFileSync3(path11.join(outFonts, face.file), bytes);
+  }
+  const licenseRecords = {};
+  for (const face of profileFaces) {
+    licenseRecords[face.file] = {
+      family: face.family,
+      weight: face.weight,
+      license: face.license,
+      licenseFile: face.licenseFile,
+      sha256: face.sha256
+    };
+  }
+  writeFileSync3(path11.join(outFonts, "licenses.json"), `${JSON.stringify(licenseRecords, null, 2)}
+`);
+  const outLicenses = path11.join(outFonts, "licenses");
+  mkdirSync2(outLicenses, { recursive: true });
+  for (const face of profileFaces) {
+    copyFileSync(path11.join(fontsDir, face.licenseFile), path11.join(outFonts, face.licenseFile));
+  }
+}
 async function runPipeline(input) {
   const siteId = input.siteId;
   const loaded = loadSiteInputs(input.siteRoot, siteId, input.siteUrl, input.seed);
@@ -18588,7 +18619,7 @@ async function runPipeline(input) {
   });
   if (wroteAssignment)
     written.push("07-build/variant-assignment.json");
-  const profileFaces = profile === null ? [] : fontFacesFor(profile, rendererVersion).map((face) => ({ ...face, href: "/assets/fonts/" + face.file }));
+  const profileFaces = profile === null ? [] : fontFacesFor(profile, rendererVersion).map((face) => ({ ...face, href: (input.prepare ? "fonts/" : "/assets/fonts/") + face.file }));
   const stylesheet = tokensToStylesheet(tokens, profile ?? undefined, profileFaces);
   const ctx = {
     siteId,
@@ -18616,6 +18647,7 @@ async function runPipeline(input) {
     fonts: profileFaces,
     assets: input.prepare ? {
       stylesheet: "preview.css",
+      fontPreload: profileFaces.length > 0 ? [profileFaces[0].href] : undefined,
       background: "../background.svg",
       ogCard: "../og-card-template.svg",
       favicon: "../favicon.png"
@@ -18639,6 +18671,9 @@ Repair those bodies through write-satellite-content: assemble-page.ts refuses a 
     const previewDir = path11.join(imagesDir, "preview");
     rmSync2(previewDir, { recursive: true, force: true });
     mkdirSync2(previewDir, { recursive: true });
+    if (profileFaces.length > 0) {
+      copyProfileFonts(siteId, rendererVersion, profileFaces, path11.join(previewDir, "fonts"));
+    }
     writeFileSync3(path11.join(previewDir, "preview.css"), stylesheet);
     for (const source of sources) {
       const slug = loaded.sitemapPages.find((page) => page.url_path === source.urlPath)?.slug ?? source.urlPath.replaceAll("/", "");
@@ -18662,36 +18697,7 @@ Repair those bodies through write-satellite-content: assemble-page.ts refuses a 
     fontPreload: profileFaces.length > 0 ? [profileFaces[0].href] : undefined
   };
   if (profileFaces.length > 0) {
-    const fontsDir = fontsDirFor(rendererVersion);
-    if (fontsDir === null) {
-      halt5(siteId, "FONT_MANIFEST_MISSING", `renderer ${rendererVersion} has no fonts/ payload for profile ${profile?.id}`);
-    }
-    const outFonts = path11.join(assetsDir, "fonts");
-    mkdirSync2(outFonts, { recursive: true });
-    for (const face of profileFaces) {
-      const bytes = readFileSync8(path11.join(fontsDir, face.file));
-      if (sha256(bytes) !== face.sha256) {
-        halt5(siteId, "FONT_MANIFEST_MISSING", `fonts/${face.file} sha256 drifted from the manifest for ${face.family} ${face.weight}`);
-      }
-      writeFileSync3(path11.join(outFonts, face.file), bytes);
-    }
-    const licenseRecords = {};
-    for (const face of profileFaces) {
-      licenseRecords[face.file] = {
-        family: face.family,
-        weight: face.weight,
-        license: face.license,
-        licenseFile: face.licenseFile,
-        sha256: face.sha256
-      };
-    }
-    writeFileSync3(path11.join(outFonts, "licenses.json"), `${JSON.stringify(licenseRecords, null, 2)}
-`);
-    const outLicenses = path11.join(outFonts, "licenses");
-    mkdirSync2(outLicenses, { recursive: true });
-    for (const face of profileFaces) {
-      copyFileSync(path11.join(fontsDir, face.licenseFile), path11.join(outFonts, face.licenseFile));
-    }
+    copyProfileFonts(siteId, rendererVersion, profileFaces, path11.join(assetsDir, "fonts"));
   }
   ctx.photos = photos.map(({ filePath, ext, ...photo }) => ({
     ...photo,

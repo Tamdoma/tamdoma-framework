@@ -684,6 +684,41 @@ interface PipelineResult {
 	rendererVersion: string;
 }
 
+function copyProfileFonts(siteId: string, rendererVersion: string, profileFaces: readonly FontFaceSrc[], outFonts: string): void {
+	const fontsDir = fontsDirFor(rendererVersion);
+	if (fontsDir === null) {
+		halt(siteId, "FONT_MANIFEST_MISSING", `renderer ${rendererVersion} has no fonts/ payload`);
+	}
+	mkdirSync(outFonts, { recursive: true });
+	for (const face of profileFaces) {
+		const bytes = readFileSync(path.join(fontsDir, face.file));
+		if (sha256Hex(bytes) !== face.sha256) {
+			halt(siteId, "FONT_MANIFEST_MISSING", `fonts/${face.file} sha256 drifted from the manifest for ${face.family} ${face.weight}`);
+		}
+		writeFileSync(path.join(outFonts, face.file), bytes);
+	}
+	const licenseRecords: Record<string, { family: string; weight: number; license: string; licenseFile: string; sha256: string }> = {};
+	for (const face of profileFaces) {
+		licenseRecords[face.file] = {
+			family: face.family,
+			weight: face.weight,
+			license: face.license,
+			licenseFile: face.licenseFile,
+			sha256: face.sha256,
+		};
+	}
+	writeFileSync(
+		path.join(outFonts, "licenses.json"),
+		`${JSON.stringify(licenseRecords, null, 2)}\n`,
+	);
+	// License texts copy verbatim beside the manifest that references them.
+	const outLicenses = path.join(outFonts, "licenses");
+	mkdirSync(outLicenses, { recursive: true });
+	for (const face of profileFaces) {
+		copyFileSync(path.join(fontsDir, face.licenseFile), path.join(outFonts, face.licenseFile));
+	}
+}
+
 async function runPipeline(input: {
 	siteId: string;
 	siteRoot: string;
@@ -763,7 +798,7 @@ async function runPipeline(input: {
 		profile === null
 			? []
 			: fontFacesFor(profile, rendererVersion).map(
-				(face): FontFaceSrc => ({ ...face, href: "/assets/fonts/" + face.file }),
+				(face): FontFaceSrc => ({ ...face, href: (input.prepare ? "fonts/" : "/assets/fonts/") + face.file }),
 			);
 	const stylesheet = tokensToStylesheet(tokens, profile ?? undefined, profileFaces);
 	const ctx: PageContext = {
@@ -795,6 +830,7 @@ async function runPipeline(input: {
 		assets: input.prepare
 			? {
 					stylesheet: "preview.css",
+					fontPreload: profileFaces.length > 0 ? [profileFaces[0]!.href] : undefined,
 					background: "../background.svg",
 					ogCard: "../og-card-template.svg",
 					favicon: "../favicon.png",
@@ -828,6 +864,9 @@ async function runPipeline(input: {
 		const previewDir = path.join(imagesDir, "preview");
 		rmSync(previewDir, { recursive: true, force: true });
 		mkdirSync(previewDir, { recursive: true });
+		if (profileFaces.length > 0) {
+			copyProfileFonts(siteId, rendererVersion, profileFaces, path.join(previewDir, "fonts"));
+		}
 		writeFileSync(path.join(previewDir, "preview.css"), stylesheet);
 		for (const source of sources) {
 			const slug =
@@ -864,42 +903,7 @@ async function runPipeline(input: {
 		fontPreload: profileFaces.length > 0 ? [profileFaces[0]!.href] : undefined,
 	};
 	if (profileFaces.length > 0) {
-		// Only the drawn faces ship; sha256-pinned sources live in the frozen
-		// renderer's fonts/ dir, and the license record lands beside them so
-		// the site's OFL obligations travel with the payload.
-		const fontsDir = fontsDirFor(rendererVersion);
-		if (fontsDir === null) {
-			halt(siteId, "FONT_MANIFEST_MISSING", `renderer ${rendererVersion} has no fonts/ payload for profile ${profile?.id}`);
-		}
-		const outFonts = path.join(assetsDir, "fonts");
-		mkdirSync(outFonts, { recursive: true });
-		for (const face of profileFaces) {
-			const bytes = readFileSync(path.join(fontsDir, face.file));
-			if (sha256Hex(bytes) !== face.sha256) {
-				halt(siteId, "FONT_MANIFEST_MISSING", `fonts/${face.file} sha256 drifted from the manifest for ${face.family} ${face.weight}`);
-			}
-			writeFileSync(path.join(outFonts, face.file), bytes);
-		}
-		const licenseRecords: Record<string, { family: string; weight: number; license: string; licenseFile: string; sha256: string }> = {};
-		for (const face of profileFaces) {
-			licenseRecords[face.file] = {
-				family: face.family,
-				weight: face.weight,
-				license: face.license,
-				licenseFile: face.licenseFile,
-				sha256: face.sha256,
-			};
-		}
-		writeFileSync(
-			path.join(outFonts, "licenses.json"),
-			`${JSON.stringify(licenseRecords, null, 2)}\n`,
-		);
-		// License texts copy verbatim beside the manifest that references them.
-		const outLicenses = path.join(outFonts, "licenses");
-		mkdirSync(outLicenses, { recursive: true });
-		for (const face of profileFaces) {
-			copyFileSync(path.join(fontsDir, face.licenseFile), path.join(outFonts, face.licenseFile));
-		}
+		copyProfileFonts(siteId, rendererVersion, profileFaces, path.join(assetsDir, "fonts"));
 	}
 	ctx.photos = photos.map(({ filePath, ext, ...photo }) => ({
 		...photo,
