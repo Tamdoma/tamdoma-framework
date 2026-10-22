@@ -16,7 +16,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 as sha256Hex } from '../../../hooks/infrastructure/hash-canonical';
-import { satelliteThemeMode } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import type { ThemeMode } from '../../test-audit-satellite-network/scripts/contrast-core';
 import { loadProfilePool, type DesignProfile } from './profiles';
 
@@ -300,6 +299,13 @@ export function siteThemeMode(siteRoot: string): ThemeMode | null {
   try {
     const raw = JSON.parse(readFileSync(personaPath, 'utf8')) as unknown;
     const personaId = isRecord(raw) ? raw.persona_id : undefined;
+    // Untyped require: generate-satellite-tokens lives outside this skill's
+    // folder; a static import would break tests that copy this script alone
+    // into a sandbox, and would pull a CWD-relative schema read into hook
+    // module graphs (same precedent as skill-completion.ts).
+    const { satelliteThemeMode } = require('../../design-create-design-system/scripts/generate-satellite-tokens') as {
+      satelliteThemeMode: (personaId: string) => ThemeMode;
+    };
     return typeof personaId === 'string' && personaId.length > 0 ? satelliteThemeMode(personaId) : null;
   } catch {
     return null;

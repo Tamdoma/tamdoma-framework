@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import Ajv2020 from 'ajv/dist/2020';
 import yaml from 'js-yaml';
 
-const schemaPath = '.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json';
+const schemaPath = fileURLToPath(new URL('../schemas/satellite-tokens.schema.json', import.meta.url));
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validate = ajv.compile(schema);
