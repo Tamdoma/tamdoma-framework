@@ -379,9 +379,20 @@ describe("favicon e2e", () => {
 		"exhausted upgrade leaves the ledger and all artifacts unchanged",
 		() => {
 			const upgradePath: string = join(RUNS, "exhausted-upgrade.json");
+			// The upgraded site must stay a current-renderer target: the favicon
+			// plan only covers sites resolving to the live renderer version, so
+			// the upgrade names modules.json's current version, not a pin.
+			const current = (
+				JSON.parse(
+					readFileSync(
+						join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
+						"utf8",
+					),
+				) as { renderer_version: string }
+			).renderer_version;
 			writeFileSync(
 				upgradePath,
-				JSON.stringify({ to_version: "1.10.1", site_ids: ["site-1"] }),
+				JSON.stringify({ to_version: current, site_ids: ["site-1"] }),
 			);
 			const { result } = runChild("fav-exhausted-upgrade", [
 				"--sites",
