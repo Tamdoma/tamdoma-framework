@@ -1,0 +1,13 @@
+{
+  "slug": "mesa-s2-areas",
+  "weaver_seed": "site-2-mesa-s2-areas",
+  "run_id": "u6-weave-run",
+  "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-2-mesa-s2-areas",
+    "body_sha256": "acb9318259998d863c05d646ff9d8d32219c30153de610034f5672062daa1f76"
+  },
+  "anchor_judgments_body_sha256": "acb9318259998d863c05d646ff9d8d32219c30153de610034f5672062daa1f76",
+  "anchor_judgments": []
+}

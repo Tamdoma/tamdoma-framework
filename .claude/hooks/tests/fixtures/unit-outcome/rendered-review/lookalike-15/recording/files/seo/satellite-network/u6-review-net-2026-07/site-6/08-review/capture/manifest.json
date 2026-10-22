@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-6",
+  "build_record_hash": "2ea0ffa9b6e143fcd24d1820298fc65fe1e9cf73ea92375036be37e8424a408c",
+  "dist_tree_hash": "167067803ee9fd48b1e16e61006aab9b3c95e55e830f73e3402d5cb47379619c",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "b9239a95ba116c8af9c15d56feba2460f7b305b62ea4cfa08957dd688f7ffb97"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "15eae7c25f506b3baef0a4e1a7e38faa782ce2d8b7d2051a1701982d99c9139b"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "77c5b285e324b5bd73c9bf3de8f283d63f6a3306a61c27489284fdcc80847f86"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "home-1440-scrolled.png",
+          "measured_json": "home-1440-scrolled.json",
+          "png_sha256": "1235a74eede8799752ea21e403ca7c5c4ed8dcccc748427c638a9b514adea1e4"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "b9239a95ba116c8af9c15d56feba2460f7b305b62ea4cfa08957dd688f7ffb97"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "b4c578ce427d7ff70e3bd2d1ac9842de87544f01663dff8e72c7633c712b07d0"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "d2a728bbfb992f73b1c2144f6e4cee72d8104cce43e18208a9c78a077349748a"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "15eae7c25f506b3baef0a4e1a7e38faa782ce2d8b7d2051a1701982d99c9139b"
+        }
+      ]
+    },
+    {
+      "url_path": "/peoria-s6-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-jobs-360.png",
+          "measured_json": "peoria-s6-jobs-360.json",
+          "png_sha256": "d9f8e4d8153d1b017930538f94fdd30eeb3532cde5b9b50195f710f4aed4640a"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-jobs-1440.png",
+          "measured_json": "peoria-s6-jobs-1440.json",
+          "png_sha256": "5adc49cf4ccdf5bdc81f5cc7241029358523934913d775dd21423a6e0436fd4a"
+        }
+      ]
+    },
+    {
+      "url_path": "/peoria-s6-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-360.png",
+          "measured_json": "peoria-s6-areas-360.json",
+          "png_sha256": "585d2b5c175cbdd696e0e0465a40a1c58221cd7f688b27d9965c378aacfcf742"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-1440.png",
+          "measured_json": "peoria-s6-areas-1440.json",
+          "png_sha256": "b0f38e38c410e7ba5b9adab00ea3c25235666fee92a0da8fa5b95352e97d2f89"
+        }
+      ]
+    },
+    {
+      "url_path": "/peoria-s6-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-downtown-360.png",
+          "measured_json": "peoria-s6-areas-downtown-360.json",
+          "png_sha256": "e92615c73d7d73ec3b0b8b29061a53e437663a9614a9bbf9479530a4b94b6be8"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-areas-downtown-1440.png",
+          "measured_json": "peoria-s6-areas-downtown-1440.json",
+          "png_sha256": "8caddeea3b8405ae1cfe109c83a313da05fd6f77faf149826b5aae51f22b3052"
+        }
+      ]
+    },
+    {
+      "url_path": "/peoria-s6-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-about-360.png",
+          "measured_json": "peoria-s6-about-360.json",
+          "png_sha256": "03641a62d9a2751d89e569863bb743712e2412f8eec89451611a27254632a634"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-about-1440.png",
+          "measured_json": "peoria-s6-about-1440.json",
+          "png_sha256": "0969fd05cd425dc899f1e690771eb5d9c043afcba41f90d898b263334e5beed0"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "5c4c249519254c29eca835721362e6f154f41e2204357ef573f3cfae79eab77e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "73dd825029f7a4cfda079c90291208a977a4323cd23594610ba6ca4fa3aeda5b"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "3edfdb35301f678c3e0734286824e3409bce6b2706f4a863bd80cc82901dd0cd"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "4bfca33beaccab47f9f9a8bc9b0ecff454322b21e296fab6f05be05207d11aca"
+        }
+      ]
+    },
+    {
+      "url_path": "/peoria-s6-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-jobs-drain-clear-360.png",
+          "measured_json": "peoria-s6-jobs-drain-clear-360.json",
+          "png_sha256": "60a5bae83dad599456a2b761b5f5fa2ee17f4e83748370e988d54173bf56d875"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "peoria-s6-jobs-drain-clear-1440.png",
+          "measured_json": "peoria-s6-jobs-drain-clear-1440.json",
+          "png_sha256": "ec339d38db51d238274a524f4741fe2401d1d716ea97a045bb6daba4d0a86568"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "721c8c69510091a9361afa1118b2253e75220e51fe4de9fe954d226272a70f7b"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "1bd8c0a01436984dfe0d9e2c0b6a2cae11f333406d93341ebf31de6b73373408"
+        }
+      ]
+    }
+  ]
+}

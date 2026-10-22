@@ -1,0 +1,192 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-1",
+  "site_type": "partner_business",
+  "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7",
+  "pages": {
+    "index": {
+      "page_kind": "home",
+      "template_id": "partner-business-home",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/",
+          "name": "Plumbers - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "tucson-s1-jobs": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-jobs",
+          "name": "Plumbing Services - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "tucson-s1-jobs/drain-clear": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-jobs/drain-clear",
+          "name": "Drain Clearing - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "tucson-s1-areas": {
+      "page_kind": "geo_cluster",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-areas",
+          "name": "Service Areas - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "tucson-s1-areas/downtown": {
+      "page_kind": "service_city",
+      "template_id": "partner-business-service-city",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-areas/downtown",
+          "name": "Downtown Area - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "tucson-s1-about": {
+      "page_kind": "about",
+      "template_id": "partner-business-about",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/tucson-s1-about",
+          "name": "About Us - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "contact": {
+      "page_kind": "contact",
+      "template_id": "partner-business-contact",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/contact",
+          "name": "Contact - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    },
+    "contact/thank-you": {
+      "page_kind": "thank_you",
+      "template_id": "partner-business-thank-you",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Copperline Plumbing",
+          "telephone": "520-555-0001",
+          "areaServed": "Tucson",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-1-0.spine.test/contact/thank-you",
+          "name": "Thank You - Copperline Plumbing",
+          "_identity_binding_hash": "fb774e7cd9fd7cca781924fe5515425e744ded8a6b6c5b2adfac3bf4fe479cd7"
+        }
+      ]
+    }
+  }
+}
