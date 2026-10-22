@@ -198,6 +198,27 @@ describe('pruneAgentLifecycle retention', () => {
       'a referenced id with no entry is never terminal evidence').toBe(true);
   });
 
+  test('C2f: retention is transitive — an expired grandchild survives through an expired child of a fresh root', () => {
+    const t0 = Date.now() - TTL - 60_000;
+    const t1 = Date.now();
+    // Descendants are inserted before the root so no single traversal in
+    // insertion order can carry retention to the grandchild.
+    seedEntry(SESSION, 'a-grandch1', {
+      events: [{ kind: 'stop', at: t0, outcome: 'terminal' }],
+      updated_at: t0
+    });
+    seedEntry(SESSION, 'a-child005', {
+      launched_agents: ['a-grandch1'],
+      events: [{ kind: 'stop', at: t0, outcome: 'terminal' }],
+      updated_at: t0
+    });
+    recordAgentLaunch(SESSION, 'a-grandpa1', 'a-child005', t0);
+    recordAgentStart(SESSION, 'a-grandpa1', t1); // only the root is fresh
+    pruneAt(t1);
+    expect(lifecycleOf('a-child005'), 'expired child of the fresh root is retained').not.toBeUndefined();
+    expect(lifecycleOf('a-grandch1'), 'expired grandchild is retained transitively').not.toBeUndefined();
+  });
+
   test('C3: TTL constant is unchanged and the prune comment states the retention rule', () => {
     expect(DECLARED_OUTPUT_WINDOW_TTL_MS).toBe(3_600_000);
     const source = fs.readFileSync(
