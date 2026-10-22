@@ -17590,7 +17590,7 @@ function tokensToStylesheet(tokens, profile, faces) {
     lines.push("  --profile-shadow: " + profile.shadow + ";");
     lines.push("  --profile-surface-rhythm: " + profile.surfaceRhythm + ";");
     lines.push("  --profile-section-pad: " + profile.section.padYRem + "rem;");
-    lines.push("  --profile-hero-pad: " + profile.spacingRem.lg + "rem;");
+    lines.push("  --profile-hero-pad: " + profile.hero.padYRem + "rem;");
     lines.push("  --profile-hero-align: " + profile.hero.align + ";");
     lines.push("  --profile-font-body: " + fontStack(profile.fonts.body.family) + ";");
     lines.push("  --profile-font-heading: " + fontStack(profile.fonts.heading.family) + ";");
@@ -17674,14 +17674,14 @@ function tokensToStylesheet(tokens, profile, faces) {
   lines.push("}");
   lines.push("@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }");
   lines.push(".hero { padding: var(--profile-hero-pad, 2rem) 0; text-align: var(--profile-hero-align, left); }");
-  lines.push(".hero-split { border-radius: 0.5rem; padding: 3rem 0; }");
-  lines.push(".hero-band { padding: 3rem 0; }");
+  lines.push(".hero-split { border-radius: 0.5rem; padding: var(--profile-hero-pad, 3rem) 0; }");
+  lines.push(".hero-band { padding: var(--profile-hero-pad, 3rem) 0; }");
   lines.push(".hero-band-card { padding: 1.5rem 2rem; border-radius: 0.5rem; }");
   lines.push(".hero-split .hero-split-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }");
   lines.push("@media (max-width: 48rem) { .hero-split .hero-split-grid, .layout-two-col, .layout-two-col-left { grid-template-columns: minmax(0, 1fr); } }");
   lines.push(".hero-side { padding: 1rem; border-radius: 0.5rem; }");
   lines.push(".hero-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }");
-  lines.push(".hero-plain { padding: 3.5rem 0 3rem; }");
+  lines.push(".hero-plain { padding: var(--profile-hero-pad, 3.5rem) 0 var(--profile-hero-pad, 3rem); }");
   lines.push(".hero-plain > .container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 1rem; row-gap: 1rem; }");
   lines.push(".hero-plain > .container > * { min-width: 0; flex: 1 1 30rem; }");
   lines.push(".breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }");
