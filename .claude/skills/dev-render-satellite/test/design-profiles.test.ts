@@ -346,6 +346,41 @@ describe("criterion 8: the change ships as a new frozen renderer version", () =>
 	});
 });
 
+test("regression F1: shipped hero variants use the recorded profile padding", async () => {
+	await ready;
+	for (const profile of loadProfilePool(CURRENT_VERSION)) {
+		const siteId: string = "dp-hero-" + profile.id;
+		const siteRoot: string = makeSiteRoot(siteId, "light", profile);
+		try {
+			for (const hero of ["hero-lede", "hero-split", "hero-plain", "hero-band"]) {
+				const assignmentPath: string = join(siteRoot, "07-build/variant-assignment.json");
+				const assignment: { slots: { hero: string } } = JSON.parse(readFileSync(assignmentPath, "utf8"));
+				assignment.slots.hero = hero;
+				writeFileSync(assignmentPath, JSON.stringify(assignment));
+				const { distDir } = await renderSiteDist({ siteId, siteRoot, siteUrl: "https://" + siteId + ".test", seed: siteId });
+				const server = await serveStatic(distDir, null);
+				try {
+					for (const width of [360, 1440]) {
+						await withPage(server.origin + "/", { width, height: 800 }, "light", async (page) => {
+							const measured = await page.locator(".hero").evaluate((element) => ({
+								top: parseFloat(getComputedStyle(element).paddingTop),
+								bottom: parseFloat(getComputedStyle(element).paddingBottom),
+								rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+							}));
+							expect(measured.top, profile.id + "/" + hero + "@" + width).toBeCloseTo(remToPx(profile.hero.padYRem, measured.rem), 1);
+							expect(measured.bottom).toBeCloseTo(remToPx(profile.hero.padYRem, measured.rem), 1);
+						});
+					}
+				} finally {
+					await server.close();
+				}
+			}
+		} finally {
+			rmSync(dirname(siteRoot), { recursive: true, force: true });
+		}
+	}
+}, TEST_TIMEOUT_MS);
+
 test("retains evidence and closes the browser", async () => {
 	await ready.catch(() => {});
 	if (browser) await browser.close();
