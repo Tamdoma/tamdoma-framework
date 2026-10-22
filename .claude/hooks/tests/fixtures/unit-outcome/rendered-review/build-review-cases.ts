@@ -106,7 +106,10 @@ const COLS = ['single', 'two-col', 'two-col-left', 'cards'];
 const FOOTS = ['single-line', 'grid', 'centered', 'cta'];
 const slotsFor = (caseKind, i) => {
   if (caseKind === 'lookalike-15' && i <= 2) {
-    return { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' };
+    // Identical hero×columns main pair (kept verbatim via fixture source);
+    // header_nav differs so the chrome pair is unique, every page's DOM
+    // shape differs, and the judged distinction lands in main, not chrome.
+    return { header_nav: i === 1 ? 'brand-left' : 'brand-right', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' };
   }
   const k = (i - 1) % 16;
   return { header_nav: HEADERS[k % 4], hero: HEROS[k % 4], hierarchy: HIERS[Math.floor(k / 4) % 2], columns: COLS[Math.floor(k / 8) % 4], footer: FOOTS[Math.floor(k / 2) % 4] };
