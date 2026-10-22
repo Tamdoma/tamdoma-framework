@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-9",
+  "build_record_hash": "c913c466bb32faf82e48d8b3afd542884a0e34501282016b3f3ca491fb2a5c54",
+  "dist_tree_hash": "68b6e28807048f1511db7edce6a84720303a756a55fe2de75881baf33ec9145f",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "71977eb9fb883b7bdfcaa1d771b005789b5fad5043de282c84a562b491287ef4"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "7b33998863a82214eda2ea640dc2f4defcbd6205e73948a59178f8bea1ae0213"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "5a3123f6442693997c86186bbdb5519c1954c5cd16f941abc97e0398fd55e512"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "71977eb9fb883b7bdfcaa1d771b005789b5fad5043de282c84a562b491287ef4"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "8c71e6231c71ca8b9fe3de24c8988c8b19cb68cf5141b9e5d9c2e1aec92dfd04"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "451c5d786c0d36f10db9210de7e42dae2fec191146303cd7a49ed0e36f84935e"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "7b33998863a82214eda2ea640dc2f4defcbd6205e73948a59178f8bea1ae0213"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-jobs-360.png",
+          "measured_json": "avondale-s9-jobs-360.json",
+          "png_sha256": "4aa51654fa492f379bdfe6969a7312ebe049f11a264ea6abd0741287377e8b68"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-jobs-1440.png",
+          "measured_json": "avondale-s9-jobs-1440.json",
+          "png_sha256": "44e0e9bb915b1463480be56fa6ac1072162368183f7c1ee727ea793560eff5b0"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-360.png",
+          "measured_json": "avondale-s9-areas-360.json",
+          "png_sha256": "75d917215fec9fe6505dbcce716c354c1e4cdbaa34a0352b3eae67f4b08b7c45"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-1440.png",
+          "measured_json": "avondale-s9-areas-1440.json",
+          "png_sha256": "c9f7601812e3ef8874ce1766146e1dad0496aa78737b7d12e96517dd87227f3f"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-downtown-360.png",
+          "measured_json": "avondale-s9-areas-downtown-360.json",
+          "png_sha256": "9985b5afedc80b5aa6c3a5b300202038ac674865259bc85cdc38ee0b5b5b48c2"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-areas-downtown-1440.png",
+          "measured_json": "avondale-s9-areas-downtown-1440.json",
+          "png_sha256": "daf1c1a1e94262044b41fc973d8fdb48e9a2cbb6575078c999391e991ea1bdfc"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "avondale-s9-areas-downtown-1440-scrolled.png",
+          "measured_json": "avondale-s9-areas-downtown-1440-scrolled.json",
+          "png_sha256": "daf1c1a1e94262044b41fc973d8fdb48e9a2cbb6575078c999391e991ea1bdfc"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-about-360.png",
+          "measured_json": "avondale-s9-about-360.json",
+          "png_sha256": "dd5a7d9816d20a5998ec67b28532a888552ef9a341a856eadeb4aecf136fb5d7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-about-1440.png",
+          "measured_json": "avondale-s9-about-1440.json",
+          "png_sha256": "312bd4538bf937c42f71f64c07a951bd018290c267c45fee64b9dc77b623c7e8"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "a038908036afdcce94f03c08c35e4ec768d81f5f1a8d21d440dff9223294389c"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "dfd4f45cae83f5db4d8704ecbb0bccff7fe402b3aae934cbebce5285f8ee400f"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "3bc568c7bc7115f21e129b7597c4606573b982fa15dfd569bb76f08f4c7e1018"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "3cfa29edfd7f82dbee28ccfc38166766ef9e0786461822a93db5a1dfa4a51f74"
+        }
+      ]
+    },
+    {
+      "url_path": "/avondale-s9-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-jobs-drain-clear-360.png",
+          "measured_json": "avondale-s9-jobs-drain-clear-360.json",
+          "png_sha256": "cc94e812f72441086562061a49d569e793265a598f7e7d765889619c718b5c18"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "avondale-s9-jobs-drain-clear-1440.png",
+          "measured_json": "avondale-s9-jobs-drain-clear-1440.json",
+          "png_sha256": "cc639cdf1c7474f2a84e0909ceb55721d82a5ce5ce585eca01aae6f4af1787d3"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "5269b01218265ce16737cdb903c4a7c67059e90554f0a948eb07e1f4539f86e4"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "227dee3f9841d127b2f3bb90c0a35996c42731c73db7911f22d3ebafccaeac00"
+        }
+      ]
+    }
+  ]
+}

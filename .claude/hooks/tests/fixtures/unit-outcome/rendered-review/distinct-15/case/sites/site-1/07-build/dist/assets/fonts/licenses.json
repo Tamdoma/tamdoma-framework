@@ -1,0 +1,30 @@
+{
+  "inter-latin-400-normal.woff2": {
+    "family": "Inter",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/inter.txt",
+    "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+  },
+  "inter-latin-700-normal.woff2": {
+    "family": "Inter",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/inter.txt",
+    "sha256": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+  },
+  "playfair-display-latin-400-normal.woff2": {
+    "family": "Playfair Display",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/playfair-display.txt",
+    "sha256": "1fe9ad5d8b2ebd8ecb8fbd05bed1e3fdfa52dae3f1a04e1c219918442fe9394d"
+  },
+  "playfair-display-latin-700-normal.woff2": {
+    "family": "Playfair Display",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/playfair-display.txt",
+    "sha256": "28453852ea165c47b5a941be00e418402e1407002ed87507f062a1e316328fe6"
+  }
+}

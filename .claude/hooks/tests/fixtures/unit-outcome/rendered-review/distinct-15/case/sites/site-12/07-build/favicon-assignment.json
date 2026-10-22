@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "site_id": "site-12",
+  "shape": "hexagon",
+  "accent": "tick",
+  "letter": "M",
+  "mark_id": "hexagon:tick:M",
+  "recipe": {
+    "catalog_version": "1.0.0",
+    "library_version": "1.0.0",
+    "size": 96,
+    "colors": {
+      "bg": "#f5f7f7",
+      "ink": "#43402f",
+      "accent": "#0a6436"
+    },
+    "font_file": ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+    "font_sha256": "ba0e0dc3f7aca5b0afbc31e800531ee43be3aa79ae35b2ef1f6470a9547765c4",
+    "sharp_version": "0.35.4",
+    "libvips_version": "8.18.6"
+  },
+  "svg_sha256": "9cc76e0f38afb6c7409d2ee4abe8a2e9a31e2a86e6622811d51eb09864a59b3a",
+  "png_href": "/favicon.png",
+  "png_sha256": "f86de0974bdde693eba9b90108719139104b768db2b55260025c0f2369d6f138",
+  "png_size": 96
+}

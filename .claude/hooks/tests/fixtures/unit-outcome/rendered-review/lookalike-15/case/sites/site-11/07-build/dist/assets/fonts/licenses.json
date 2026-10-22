@@ -1,0 +1,30 @@
+{
+  "libre-baskerville-latin-400-normal.woff2": {
+    "family": "Libre Baskerville",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/libre-baskerville.txt",
+    "sha256": "3eb80fbca70498126925ce16ff5c20b2fa35e67ae7123ddb46302d2778dfbf0e"
+  },
+  "libre-baskerville-latin-700-normal.woff2": {
+    "family": "Libre Baskerville",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/libre-baskerville.txt",
+    "sha256": "96fa63376eed93029fa2514a02f5cb80276b016e239426858787de6e794d8619"
+  },
+  "open-sans-latin-400-normal.woff2": {
+    "family": "Open Sans",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/open-sans.txt",
+    "sha256": "0e44026ad31376af1b56593cd4acb4f353f8e8789c51759e18f64578e4ef296a"
+  },
+  "open-sans-latin-700-normal.woff2": {
+    "family": "Open Sans",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/open-sans.txt",
+    "sha256": "594a622208d1dad5d1dd58aef74f212ce7132d8f0aa5bacea6cfeb86d308c17a"
+  }
+}

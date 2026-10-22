@@ -1,0 +1,30 @@
+{
+  "lora-latin-400-normal.woff2": {
+    "family": "Lora",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/lora.txt",
+    "sha256": "ac079950fd9885261c0f73d9e87233f31b5427333ce0eb20e26c119458493c40"
+  },
+  "lora-latin-700-normal.woff2": {
+    "family": "Lora",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/lora.txt",
+    "sha256": "c05fd5289492ed310ed882259b944ca5287e76e572a65d92d3941f9f44f0342a"
+  },
+  "nunito-latin-400-normal.woff2": {
+    "family": "Nunito",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/nunito.txt",
+    "sha256": "a5906e15ceb68f73d3b2c2076b4057c3f6ed401186d56283b45ce12944ca0735"
+  },
+  "nunito-latin-700-normal.woff2": {
+    "family": "Nunito",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/nunito.txt",
+    "sha256": "fa89300b9bbb3bd0f60d6991aa055965d98e2ccca27bf8688fe0c39cdc796846"
+  }
+}

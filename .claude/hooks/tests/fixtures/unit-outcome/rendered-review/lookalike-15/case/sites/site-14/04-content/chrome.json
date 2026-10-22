@@ -1,0 +1,16 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-14",
+  "nav_labels": {
+    "/maricopa-s14-jobs": "Services",
+    "/maricopa-s14-about": "About"
+  },
+  "menu_label": "Menu",
+  "strapline": "Mesa Sonoran Plumbing - Maricopa",
+  "not_found": {
+    "heading": "Page not found",
+    "body": "This Mesa Sonoran Plumbing plumbers page written valves photographed inside Maricopa.",
+    "return_link": "Back to Mesa Sonoran Plumbing home"
+  },
+  "footer_line": "Mesa Sonoran Plumbing vans licensed Maricopa drains tested after the visit ends."
+}

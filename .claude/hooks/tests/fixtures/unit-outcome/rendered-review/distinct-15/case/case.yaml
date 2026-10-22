@@ -1,0 +1,5 @@
+name: distinct-15
+network_id: u6-review-net-2026-07
+reviewed: site-1
+expected:
+  result: pass

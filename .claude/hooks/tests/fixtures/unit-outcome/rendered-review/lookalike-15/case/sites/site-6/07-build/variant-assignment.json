@@ -1,0 +1,14 @@
+{
+  "_schema_version": "1.1.0",
+  "site_id": "site-6",
+  "renderer_version": "1.10.2",
+  "source": "seed",
+  "slots": {
+    "header_nav": "brand-center",
+    "hero": "hero-split",
+    "hierarchy": "deep-nav",
+    "columns": "single",
+    "footer": "cta"
+  },
+  "profile": "prof-worksans"
+}

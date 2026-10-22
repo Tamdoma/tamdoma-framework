@@ -1,0 +1,30 @@
+{
+  "playfair-display-latin-400-normal.woff2": {
+    "family": "Playfair Display",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/playfair-display.txt",
+    "sha256": "1fe9ad5d8b2ebd8ecb8fbd05bed1e3fdfa52dae3f1a04e1c219918442fe9394d"
+  },
+  "playfair-display-latin-700-normal.woff2": {
+    "family": "Playfair Display",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/playfair-display.txt",
+    "sha256": "28453852ea165c47b5a941be00e418402e1407002ed87507f062a1e316328fe6"
+  },
+  "source-sans-3-latin-400-normal.woff2": {
+    "family": "Source Sans 3",
+    "weight": 400,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/source-sans-3.txt",
+    "sha256": "0f73f35e08cde0a2f10c109c6e01d71459d97e4099ecd9a50f1b6c0209e4de2b"
+  },
+  "source-sans-3-latin-700-normal.woff2": {
+    "family": "Source Sans 3",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "licenseFile": "licenses/source-sans-3.txt",
+    "sha256": "ae35266f2ab0d5314ff9a04127931eb26c793e4f1269bb240046d4d2db4b7bb1"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-6",
+  "renderer_version": "1.10.2",
+  "site_url": "https://site-6-5.spine.test",
+  "dist_tree_hash": "e40abbca855969ab7b78c18dc01b96de7a0a712517d4a6ae87ad9d33761d1ea1",
+  "input_hashes": {
+    "persona": "aac5e32c512b41a09b7bcd66c2ab62ec8c87b9d1675eafa4f29bbe0465d7955f",
+    "sitemap": "ee8b9d60dd89148c4ae2ce1acf48080dab1ff11fbb2d95af056333275bf20e7b",
+    "page_schema": "f80b6265d6db7f14fff87645bd38c1722c3ec3887e57952b937a860cce235a44",
+    "link_plan": "0d1f08ebf5d38d8f8070ad4cb40b38c43b3ac34c7a8b6896e1824f3f6cb1e060",
+    "dilutors": "bd4e608cb2257a6f5d5ea35477ca1a7d62c167f50a45d6e82f50106719c236b0",
+    "content": "b9f3adb98cfc16beacaffee5ba7357596efea62f2c996d374a661b3876c64a84",
+    "weave_manifest": "8fc3b48c37bda3b7f4711fac3245b685008c555b60da9155ecb52d310393b494",
+    "tokens": "24af254160a9c0c92c6a49046d37022f3e5983e6964e1278cf3871ca3e353bc3",
+    "images": "2a4f07e5ee60978bfbe58d1fdbe254c4b84c7420c0a0f3a60db205cf4220c72c",
+    "variant_assignment": "80cda7675579f7371279cf46b3166c4ef2bd268b11e0184de01ff36adf634bff",
+    "chrome": "5825915a4633e27f2fae477f9ffb5f7d34a961e7d643307000a26351c06f7ceb",
+    "chrome_plan": "373f8a51dc3fe7a56278a2d9da2def6679c1cd70c057873e09269c41f49f46c7"
+  },
+  "built_at": "2026-07-20T00:00:00.000Z"
+}

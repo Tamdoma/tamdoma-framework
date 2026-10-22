@@ -35,6 +35,8 @@ import { treeHash } from '../../skills/_shared/libraries/tree-hash';
 import { parseSiteReview } from '../../skills/_shared/libraries/satellite-review-records';
 import { loadRenderedReviewCase, seedRenderedReviewCase, type RenderedReviewCase } from '../../workflow/scripts/lib/rendered-review-case';
 import { verifyRenderedReview } from '../../skills/test-audit-satellite-network/scripts/verify-rendered-review';
+import { ensureDilutorLivenessStub } from '../../skills/test-audit-satellite-network/test/dilutor-liveness-stub';
+import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { applyReviewRepair } from '../../skills/dev-render-satellite/scripts/apply-review-repair';
 import { renderSites } from '../../skills/dev-render-satellite/scripts/render-sites';
 import { ensureNetworkAssignments, occupiedProfilesForSite } from '../../skills/dev-render-satellite/scripts/variant-assignment';
@@ -45,6 +47,11 @@ import { networkArtifactRoot, networkControlRoot, siteArtifactRoot } from '../..
 
 const KIND_ROOT = path.resolve(import.meta.dir, 'fixtures', 'unit-outcome', 'rendered-review');
 const FROZEN = '2026-09-30T00:00:00.000Z';
+
+// The real per-site audit runs inside renderSites; its external probes are
+// staged the same way run-fixtures stages them: tool versions come from envs
+// and dilutor liveness from the loopback fetch stub (no live binaries).
+ensureDilutorLivenessStub();
 
 const sha256Hex = (bytes: Buffer | string): string =>
   crypto.createHash('sha256').update(bytes).digest('hex');
@@ -91,7 +98,11 @@ const withPinnedRoot = async <T>(root: string, fn: () => Promise<T>): Promise<T>
   const prevProjectDir = process.env.CLAUDE_PROJECT_DIR;
   const prevSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
   const prevStub = process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+  const prevLh = process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  const prevExif = process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
   process.env.CLAUDE_PROJECT_DIR = root;
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
   const restoreSpec = setTestSpecRoot(path.join(root, '.spec'));
   resetRepoRootCache();
   resetWorkspaceCache();
@@ -105,6 +116,10 @@ const withPinnedRoot = async <T>(root: string, fn: () => Promise<T>): Promise<T>
     else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpecRoot;
     if (prevStub === undefined) delete process.env.SATELLITE_REVIEW_CAPTURE_STUB;
     else process.env.SATELLITE_REVIEW_CAPTURE_STUB = prevStub;
+    if (prevLh === undefined) delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+    else process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = prevLh;
+    if (prevExif === undefined) delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+    else process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = prevExif;
     resetRepoRootCache();
     resetWorkspaceCache();
   }
@@ -188,7 +203,7 @@ const payloadFavicon = async (siteRoot: string): Promise<Record<string, unknown>
 // verify's rerunComparison reads a schema-3.2.0 payload per held site: build
 // each one real and hang the favicon triple off it like the fixture seam.
 const writePayloads = async (kase: RenderedReviewCase): Promise<void> => {
-  const config = readSatelliteConfig(kase.network_id);
+  const config = await readSatelliteConfig(kase.network_id);
   for (const site of config.sites) {
     const siteRoot = siteArtifactRoot(kase.network_id, site.site_id);
     const payload = await buildPayload(siteRoot, site.site_id, sha256Hex('spine|' + kase.network_id + '|' + site.site_id));
@@ -266,9 +281,40 @@ for (const spec of specCases) {
           expect(sha256File(path.join(siteRootFor(siteId), '07-build', 'variant-assignment.json')), siteId + ' assignment drifted').toBe(hash);
         }
 
+        // Payload order fix: renderSites' own network-comparison gate reads
+        // a payload per held site, so every site's payload must exist before
+        // the reviewed site's render, not after it. verify's rerunComparison
+        // reuses these same payload files.
+        await writePayloads(kase);
+
+        // The real audit inside renderSites consumes recorded lighthouse and
+        // contrast output per site, keyed to the sampled page set.
+        const evidenceDir = path.join(root, 'audit-evidence');
+        for (const siteId of allSiteIds) {
+          const siteRoot = siteRootFor(siteId);
+          const slugs = sampledPageFiles(siteRoot, config).map((filePath) => {
+            const relative = filePath.slice(path.join(siteRoot, '07-build', 'dist').length + 1).replace(/\\/g, '/');
+            const slug = relative.replace(/\/index\.html$/, '').replace(/\.html$/, '');
+            return slug === '' ? 'index' : slug;
+          });
+          const dir = path.join(evidenceDir, siteId);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, 'lighthouse.json'), JSON.stringify({
+            pages: slugs.map((slug) => ({ path: slug, scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 } })),
+          }, null, 2));
+          fs.writeFileSync(path.join(dir, 'contrast.json'), JSON.stringify({
+            pages: slugs.map((slug) => ({
+              path: slug,
+              scheme: 'light',
+              records: [{ selector: '.text-role-body', excerpt: 'sample text', foreground: '#1F2937', fontSizePx: 16, fontWeight: 400, opacity: 1, backgrounds: [{ selector: 'body', color: '#FAF6EF', image: 'none', opacity: 1 }] }],
+            })),
+          }, null, 2));
+          fs.writeFileSync(path.join(dir, 'exiftool.json'), '[]');
+        }
+
         // Real render of the reviewed site must reproduce the committed dist.
         const committedDistHash = (loadJson(path.join(reviewedRoot, '07-build', 'build-record.json')) as { dist_tree_hash: string }).dist_tree_hash;
-        await renderSites(kase.network_id, [kase.reviewed], { frozen_time_iso: FROZEN });
+        await renderSites(kase.network_id, [kase.reviewed], { frozen_time_iso: FROZEN, audit_evidence_dir: evidenceDir });
         expect(await treeHash(path.join(reviewedRoot, '07-build', 'dist'), []), 'renderSites must reproduce the committed dist').toBe(committedDistHash);
 
         // Stage 3 replay: the recorded review is the reviewed site's review,
@@ -279,7 +325,6 @@ for (const spec of specCases) {
           throw new Error(kase.name + ': recording missing at ' + recordedPath);
         }
         rebindReview(JSON.parse(fs.readFileSync(recordedPath, 'utf8')) as Record<string, unknown>, root, kase);
-        await writePayloads(kase);
       });
       return { root, networkRoot, reviewedRoot };
     };
@@ -287,6 +332,7 @@ for (const spec of specCases) {
     const rebindReview = (review: Record<string, unknown>, root: string, k: RenderedReviewCase): void => {
       const reviewedRel = 'seo/satellite-network/' + k.network_id + '/' + k.reviewed;
       review.build_record_hash = sha256File(path.join(root, reviewedRel, '07-build', 'build-record.json'));
+      review.dist_tree_hash = (loadJson(path.join(root, reviewedRel, '08-review', 'capture', 'manifest.json')) as { dist_tree_hash: string }).dist_tree_hash;
       review.capture_manifest_hash = sha256File(path.join(root, reviewedRel, '08-review', 'capture', 'manifest.json'));
       review.p2 = (review.p2 as Array<Record<string, unknown>>).map((entry) => ({
         ...entry,
@@ -335,13 +381,26 @@ for (const spec of specCases) {
         const priorRecord = loadJson(path.join(reviewedRoot, '07-build', 'variant-assignment.json')) as { profile: string | null; renderer_version: string };
         const priorProfile = priorRecord.profile;
         const occupied = occupiedProfilesForSite(reviewedRoot, priorRecord.renderer_version);
+        // applyReviewRepair re-renders through renderSites({}) — the audit
+        // env fallbacks feed it the same recorded evidence the staged render
+        // consumed (only the reviewed site audits, so single files suffice).
+        const siteEvidence = path.join(root, 'audit-evidence', kase.reviewed);
+        const prevLhOut = process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
+        const prevContrastOut = process.env.CONTRAST_TEST_RECORDED_OUTPUT;
         process.env.SATELLITE_REVIEW_CAPTURE_STUB = '1';
+        process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT = path.join(siteEvidence, 'lighthouse.json');
+        process.env.CONTRAST_TEST_RECORDED_OUTPUT = path.join(siteEvidence, 'contrast.json');
         try {
           await applyReviewRepair(kase.network_id, kase.reviewed);
         } catch (error) {
           // The seeded network may lack full render inputs; the write must
           // still have landed before any halt.
           if (!fs.existsSync(path.join(reviewedRoot, '07-build', 'variant-assignment.json'))) throw error;
+        } finally {
+          if (prevLhOut === undefined) delete process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
+          else process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT = prevLhOut;
+          if (prevContrastOut === undefined) delete process.env.CONTRAST_TEST_RECORDED_OUTPUT;
+          else process.env.CONTRAST_TEST_RECORDED_OUTPUT = prevContrastOut;
         }
         const written = loadJson(path.join(reviewedRoot, '07-build', 'variant-assignment.json')) as { profile: string | null; _schema_version: string };
         expect(written._schema_version).toBe('1.1.0');
@@ -361,7 +420,6 @@ for (const spec of specCases) {
         await captureSite(reviewedRoot, null);
         const second = await parseSiteReview(reviewedRoot);
         second.result = 'fail';
-        second.p2 = second.p2.map((entry) => ({ ...entry, result: 'fail' as const }));
         second.findings = [{
           kind: 'assignment',
           slots: {},
@@ -375,6 +433,24 @@ for (const spec of specCases) {
           },
         }] as never;
         fs.writeFileSync(path.join(reviewedRoot, '08-review', 'site-review.json'), JSON.stringify(second, null, 2) + '\n');
+        // Bound-review rebind fix: the repair's stub recapture rewrote the
+        // capture manifest and build record, so the second review's stored
+        // hashes are stale; rebind before verify reads them. The same
+        // recapture invalidates every peer's compared_with entry naming the
+        // reviewed site's manifest, so peer reviews rebind too.
+        rebindReview(JSON.parse(fs.readFileSync(path.join(reviewedRoot, '08-review', 'site-review.json'), 'utf8')) as Record<string, unknown>, root, kase);
+        const freshManifestHash = sha256File(path.join(reviewedRoot, '08-review', 'capture', 'manifest.json'));
+        for (const peerId of kase.peers) {
+          const peerReviewPath = path.join(siteArtifactRoot(kase.network_id, peerId), '08-review', 'site-review.json');
+          if (!fs.existsSync(peerReviewPath)) continue;
+          const peerReview = JSON.parse(fs.readFileSync(peerReviewPath, 'utf8')) as Record<string, unknown>;
+          peerReview.p2 = (peerReview.p2 as Array<Record<string, unknown>>).map((entry) => ({
+            ...entry,
+            compared_with: ((entry.compared_with as Array<Record<string, unknown>>) ?? []).map((compared) =>
+              compared.site_id === kase.reviewed ? { ...compared, capture_manifest_hash: freshManifestHash } : compared),
+          }));
+          fs.writeFileSync(peerReviewPath, JSON.stringify(peerReview, null, 2) + '\n');
+        }
         const message = await haltMessage(() => verifyRenderedReview(kase.network_id, gateHandoff(kase.network_id)));
         for (const detail of ['REVIEW_PROFILE_BOUND', kase.reviewed, expected!.peer, expected!.page_kind, expected!.region]) {
           expect(message).toContain(detail);

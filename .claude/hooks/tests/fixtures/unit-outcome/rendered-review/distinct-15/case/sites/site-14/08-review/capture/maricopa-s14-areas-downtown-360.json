@@ -1,0 +1,302 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Open Sans",
+        "status": "loaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Open Sans",
+        "status": "unloaded",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "family": "Work Sans",
+        "status": "unloaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Work Sans",
+        "status": "loaded",
+        "weight": "700",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Skip to content"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Mesa Sonoran Plumbing"
+    },
+    {
+      "tag": "summary",
+      "id": null,
+      "text": "Menu"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Home"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Service Areas"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "the Mesa Sonoran Plumbing seasoned plumbing partner"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Skip to content\nMesa Sonoran Plumbing\n\nMesa Sonoran Plumbing"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Skip to content",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 6.72
+    },
+    {
+      "text": "Mesa Sonoran Plumbing",
+      "fg": "rgba(42,67,70,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 10.22
+    },
+    {
+      "text": "Mesa Sonoran Plumbing - Maricopa",
+      "fg": "rgba(68,109,113,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 5.54
+    },
+    {
+      "text": "Menu",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    },
+    {
+      "text": "About",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    },
+    {
+      "text": "Downtown Area",
+      "fg": "rgba(42,67,70,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 9.72
+    },
+    {
+      "text": "Mesa Sonoran Plumbing routes leaks Maric",
+      "fg": "rgba(68,109,113,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 5.27
+    },
+    {
+      "text": "Home",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 6.72
+    },
+    {
+      "text": "Service Areas",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 6.72
+    },
+    {
+      "text": "Downtown Area",
+      "fg": "rgba(68,109,113,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 5.27
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    },
+    {
+      "text": "About",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    },
+    {
+      "text": "Mesa Sonoran Plumbing vans licensed Mari",
+      "fg": "rgba(42,67,70,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 9.72
+    },
+    {
+      "text": "Mesa Sonoran Plumbing techs itemized Mar",
+      "fg": "rgba(42,67,70,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 9.72
+    },
+    {
+      "text": "Mesa Sonoran Plumbing dispatch insured M",
+      "fg": "rgba(42,67,70,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 9.72
+    },
+    {
+      "text": "Mesa Sonoran Plumbing shifts same-day Ma",
+      "fg": "rgba(42,67,70,1)",
+      "bg": "rgba(247,245,245,1)",
+      "ratio": 9.72
+    },
+    {
+      "text": "© Mesa Sonoran Plumbing",
+      "fg": "rgba(68,109,113,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 5.54
+    },
+    {
+      "text": "Mesa Sonoran Plumbing vans licensed Mari",
+      "fg": "rgba(68,109,113,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 5.54
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    },
+    {
+      "text": "the Mesa Sonoran Plumbing seasoned plumb",
+      "fg": "rgba(9,93,126,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 7.06
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 1,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 726,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [
+    "transition:transform"
+  ],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/site.ed13e28705c3272d.css"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/fonts/open-sans-latin-400-normal.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/maricopa-s14-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/maricopa-s14-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/maricopa-s14-areas"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/maricopa-s14-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/maricopa-s14-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/contact"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "\"Work Sans\", sans-serif",
+    "body_family": "\"Open Sans\", sans-serif",
+    "spacing": "1rem",
+    "radius": "0rem"
+  },
+  "url_path": "/maricopa-s14-areas/downtown",
+  "width": 360
+}

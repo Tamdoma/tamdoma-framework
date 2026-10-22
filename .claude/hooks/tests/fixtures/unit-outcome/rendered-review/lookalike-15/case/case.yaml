@@ -1,0 +1,9 @@
+name: lookalike-15
+network_id: u6-review-net-2026-07
+reviewed: site-1
+expected:
+  result: fail
+  p2_fail:
+    peer: site-2
+    page_kind: home
+    region: main

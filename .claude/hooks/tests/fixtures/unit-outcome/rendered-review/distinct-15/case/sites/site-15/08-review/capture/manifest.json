@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-15",
+  "build_record_hash": "c572774bc7edd5537d01f9d42edd7e97ce82326c1d7ab6e6fd671b4a1ab2acac",
+  "dist_tree_hash": "00c8c3c833a28e2a2632814058eb005f72eb16151b227bc7b6452ee4f4a7902a",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "811359f34fabd5510849e98b819263f6f0e4b041c1ef3562816448a551417d72"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "0fdc2811159d92011082f6c413b55b013f5538781deb3b46e51e918551973059"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "c84d84ecc413aa02f8ecd21f7cb00b3c41e0d2b69522943cf19b1ef28b2c5d91"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "811359f34fabd5510849e98b819263f6f0e4b041c1ef3562816448a551417d72"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "ef3180970c58f3e2a9d17c50a45881582674b803c641a115af7c2f6c2c2bed41"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "b463ffda8165cb6c76a523ad8c329cca89f0b6d7a04637b654c701bc01364496"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "0fdc2811159d92011082f6c413b55b013f5538781deb3b46e51e918551973059"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-jobs-360.png",
+          "measured_json": "sierra-vista-s15-jobs-360.json",
+          "png_sha256": "4ed3e3e4aad94c3c9ff639601a3e680bafa9dd793834d95f0290db457832deda"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-jobs-1440.png",
+          "measured_json": "sierra-vista-s15-jobs-1440.json",
+          "png_sha256": "c451182bca19f3882e2b2c961f17c3d55de1903641247a72ff67a2d36dc0a9fc"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-360.png",
+          "measured_json": "sierra-vista-s15-areas-360.json",
+          "png_sha256": "715c399dffe3dc09827a6169496a7de9a32a1895d0a91e9b98a5660d975681f1"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-1440.png",
+          "measured_json": "sierra-vista-s15-areas-1440.json",
+          "png_sha256": "f16babd81777cba9ad5d10b280da7955a89707c6be01dc526bdb4cd787c53010"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-downtown-360.png",
+          "measured_json": "sierra-vista-s15-areas-downtown-360.json",
+          "png_sha256": "f10701952610708c7462509ff481a7f9c454e4e7839e94da6c3b6054ac3bf0a8"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-areas-downtown-1440.png",
+          "measured_json": "sierra-vista-s15-areas-downtown-1440.json",
+          "png_sha256": "ed13bd7b542fa54571b9239ced1fcdb8f6c9d43a6073e6a4430da67186faca01"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-about-360.png",
+          "measured_json": "sierra-vista-s15-about-360.json",
+          "png_sha256": "77eacbd8f94acb5de9223c4a58432e3fbf2864b2085ca992612e8ef8af72d657"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-about-1440.png",
+          "measured_json": "sierra-vista-s15-about-1440.json",
+          "png_sha256": "497573cf1702bf6dbe6e134cee200288e38abf589ac2d5d31821d8a3aedd73e8"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "0fdd99622aef7480d1f8d1b69459829f334a9d88e96e086c43a3339d749ec971"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "0ca1b169f48a9bfad602b688a7de0f7bd602061ec8f13b59200cfda9d536dd84"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "7ca1bcbf331e292696d0e9bdbf68096495828f1d1e9a50a321e1ed98be1b3c58"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "2873267f759ad1194bb602a0537c9917213f673cab252b12464e43098306dca9"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "3898a9ebfba41e0bf43432a67fb6821e245cfa078e14a32ae069f63f4ea169f4"
+        }
+      ]
+    },
+    {
+      "url_path": "/sierra-vista-s15-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-jobs-drain-clear-360.png",
+          "measured_json": "sierra-vista-s15-jobs-drain-clear-360.json",
+          "png_sha256": "e11d04a54e6321073247eee98eb63a6861d771ecc19b0fdfd23f5161c81965c8"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "sierra-vista-s15-jobs-drain-clear-1440.png",
+          "measured_json": "sierra-vista-s15-jobs-drain-clear-1440.json",
+          "png_sha256": "4816ccaaa349e803a4bce1029a6d447103cfb578f260340aef5ef0fa63721943"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "cec2d92b7099e1e1bc4ca1ec1f57785d32d15e185f3bf8b1bfeba384ab1bce7a"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "ed508b2030d158b8c3fcac105dddbbd701ab05b3e0b91201268ae0afa736baee"
+        }
+      ]
+    }
+  ]
+}
