@@ -196,7 +196,7 @@ export async function applyReviewRepair(
       : null);
 
   const assignment: VariantAssignment = {
-    _schema_version: "1.1.0",
+    _schema_version: profile === null ? "1.0.0" : "1.1.0",
     site_id: siteId,
     renderer_version: rendererVersion,
     source: "review",
