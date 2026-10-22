@@ -13,6 +13,7 @@
 
 import * as path from 'path';
 import { parseHandoffFile } from './handoff';
+import { sameBlueprintIdentity } from './blueprint-resolution';
 import type { HookStateData, SkillDispatch } from './hook-state-core';
 import type { WorkspaceStateSnapshot } from './phase-actor';
 import type { ParsedHandoff } from '../types';
@@ -54,7 +55,7 @@ export function latestCompletedPhaseDispatch(
       continue;
     }
     const handoff = blueprintHandoffForRecord(record);
-    if (handoff === null || handoff.blueprint !== blueprint || handoff.phase !== phase) {
+    if (handoff === null || handoff.blueprint === undefined || !sameBlueprintIdentity(handoff.blueprint, blueprint) || handoff.phase !== phase) {
       continue;
     }
     if (latest === null || record.opened_at > latest.openedAt) {

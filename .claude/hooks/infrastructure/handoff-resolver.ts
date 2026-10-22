@@ -9,6 +9,7 @@ import { activeWorkspace, repoRoot, resolveRepoPathField, specPath } from './pat
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
 import { formatInvalidSelection, phaseAdmitsSkill, phaseRouteForSkill, readEffectivePhaseSnapshot, parseBlueprintProjectBinding, PROJECT_BINDING_VALUE_PATTERN, type ParsedPhase } from './phase-actor';
+import { sameBlueprintIdentity } from './blueprint-resolution';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
 import { getRequiredOutputKeys } from '../validation/validate-handoff-schema';
@@ -60,10 +61,6 @@ interface EffectiveBlueprintContext {
   activePhase: ParsedPhase | null;
   blueprintBindings: Record<string, string>;
   projectBinding: string | null;
-}
-
-function blueprintNamesMatch(requested: string, resolved: string): boolean {
-  return requested === resolved || (!requested.includes('/') && resolved.endsWith(`/${requested}`));
 }
 
 export interface ResolverInput {
@@ -623,7 +620,7 @@ function resolveDraftBlueprintContext(input: ResolverInput): EffectiveBlueprintC
   const context = input.blueprintPhases
     ? { blueprint: input.blueprint || '', phases: input.blueprintPhases, activePhase: null, blueprintBindings: input.blueprintBindings ?? {}, projectBinding: null }
     : loadEffectiveBlueprintContext();
-  if (context && input.blueprint && !blueprintNamesMatch(input.blueprint, context.blueprint)) {
+  if (context && input.blueprint && !sameBlueprintIdentity(input.blueprint, context.blueprint)) {
     throw new Error(`Handoff blueprint mismatch: requested "${input.blueprint}" but active workspace resolves "${context.blueprint}"`);
   }
   if (context) {

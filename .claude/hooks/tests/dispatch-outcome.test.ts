@@ -304,6 +304,68 @@ describe('completeDispatch outcome evaluator', () => {
     expect(stored?.completed_at, 'clean run finalized after progression').not.toBeUndefined();
   });
 
+  test('qualified blueprint handoff passes progression and records units resolved', () => {
+    // #357: batch-lane emits the qualified name (global/test-bp) while the
+    // workspace state holds the bare name (test-bp). Both name the same
+    // blueprint file, so the identity rule must let progression pass.
+    const manifestDir = path.join(project.root, '.temp', 'identity-batch');
+    fs.mkdirSync(manifestDir, { recursive: true });
+    const artifactAbs = path.join(manifestDir, 'u1.md');
+    const artifactRel = '.temp/identity-batch/u1.md';
+    fs.writeFileSync(artifactAbs, 'unit one output\n');
+    const manifestAbs = path.join(manifestDir, 'manifest.yaml');
+    fs.writeFileSync(manifestAbs, [
+      'blueprint: ' + BLUEPRINT,
+      'output_dir: out',
+      'units:',
+      '  - unit_id: u1',
+      '    path: ' + artifactRel,
+    ].join('\n') + '\n');
+    writeBlueprintState(0);
+    const dispatch = seedDispatch('identity-batch', { expected_pin: undefined });
+    handoffOnDisk(dispatch.handoff_path, {
+      id: 'identity-batch',
+      skill: SKILL,
+      mode: 'blueprint',
+      blueprint: 'global/' + BLUEPRINT,
+      phase: 'phase-a',
+      inputs: { manifest_path: manifestAbs },
+      outputs: { log_path: dispatch.log_path },
+      work: { batchId: 'b1', items: [{ unit_id: 'u1', path: artifactAbs }] },
+      user_confirmation: { proceed: true }
+    });
+    const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(project.root, dispatch.handoff_path), 'utf8'));
+    fs.mkdirSync(path.dirname(path.join(project.root, dispatch.log_path)), { recursive: true });
+    fs.writeFileSync(path.join(project.root, dispatch.log_path), [
+      '---',
+      'skill: ' + SKILL,
+      'result: DONE',
+      'coverage: complete',
+      'units:',
+      '  - unit_id: u1',
+      '    result: done',
+      '    outputs: [' + JSON.stringify(artifactRel) + ']',
+      '    findings: []',
+      '---',
+      '',
+      '# identity batch log',
+      '',
+    ].join('\n'));
+    fs.mkdirSync(path.dirname(leasePath()), { recursive: true });
+    fs.writeFileSync(leasePath(), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
+
+    const line: string | null = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    expect(line, 'qualified-vs-bare must not land PROGRESSION_BLOCKED: ' + line).not.toContain('PROGRESSION_BLOCKED');
+    expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8')).toContain('phase: phase-b');
+    const store = JSON.parse(fs.readFileSync(path.join(manifestDir, 'unit-outcomes.json'), 'utf8')) as {
+      requests: Record<string, { units: Record<string, { disposition: string }> }>
+    };
+    const dispositions = Object.values(store.requests).flatMap((request) => Object.values(request.units).map((unit) => unit.disposition));
+    expect(dispositions).toContain('complete');
+    expect(dispositions).not.toContain('unresolved');
+  });
+
   test('unverified effort with failed delivery records its failure without deferred progression', () => {
     const dispatch = seedDispatch('deferral');
     writeLog(dispatch.log_path, 'complete');
