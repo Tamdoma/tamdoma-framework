@@ -43,7 +43,7 @@ import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/o
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { repoRoot } from '../../../hooks/infrastructure/paths';
-import { parseReviewEnvelopeValue, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { parseReviewEnvelopeValue, parseSiteReview, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
 import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -4878,15 +4878,15 @@ async function run(): Promise<CaseResult[]> {
   };
 
   const PROFILED_SITE = { siteId: 'site-1', rendererVersion: '1.10.2', profile: 'prof-serif-led', pages: [{ url_path: '/', page_kind: 'home' }] };
-  const PEER_SITE = { siteId: 'site-2', rendererVersion: '1.10.2', profile: 'prof-sans-modern', pages: [{ url_path: '/', page_kind: 'home' }] };
+  const PEER_SITE = { siteId: 'site-2', rendererVersion: '1.10.2', profile: 'prof-editorial', pages: [{ url_path: '/', page_kind: 'home' }] };
   const updateCycle = {
     cycle_id: '2026-q2',
     opened_at: '2026-05-10T00:00:00.000Z',
     sites: [{
       site_id: 'site-1',
-      suggestions_sha256: 'f'.repeat(64),
-      baseline_revision: 'fixture',
-      baseline_dist_tree_hash: 'g'.repeat(64),
+      suggestions_sha256: sha256('profile-s'),
+      baseline_revision: sha256('profile-r'),
+      baseline_dist_tree_hash: sha256('profile-d'),
       ideas: [],
       state: 'open'
     }],
@@ -4978,7 +4978,7 @@ async function run(): Promise<CaseResult[]> {
         const written = readJsonFile<{ source: string; slots: Record<string, string>; profile: string | null; renderer_version: string; _schema_version: string }>(join(networkRoot, 'site-1', '07-build', 'variant-assignment.json'));
         if (written._schema_version !== '1.1.0') fail('written._schema_version !== 1.1.0');
         if (written.profile === null || written.profile === 'prof-serif-led') fail('profile was not redrawn');
-        if (written.profile === 'prof-sans-modern') fail('redraw reused a peer-held profile');
+        if (written.profile === 'prof-editorial') fail('redraw reused a peer-held profile');
         const pool = (await import('../../dev-render-satellite/scripts/profiles')).loadProfilePool('1.10.2');
         if (!pool.some((entry) => entry.id === written.profile)) fail('redrawn profile not in the 1.10.2 pool');
         if (written.source !== 'review') fail('written.source !== review');

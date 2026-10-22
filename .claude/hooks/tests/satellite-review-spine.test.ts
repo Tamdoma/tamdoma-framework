@@ -144,8 +144,8 @@ const writeLedger = async (kase: RenderedReviewCase, affected: string[]): Promis
       sites: affected.map((siteId) => ({
         site_id: siteId,
         suggestions_sha256: '0'.repeat(64),
-        baseline_revision: 'spine',
-        baseline_dist_tree_hash: '1'.repeat(64),
+        baseline_revision: '1'.repeat(64),
+        baseline_dist_tree_hash: '2'.repeat(64),
         ideas: [],
         state: 'open',
       })),
