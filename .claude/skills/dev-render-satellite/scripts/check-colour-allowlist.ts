@@ -52,6 +52,8 @@ interface TokenIndex {
 	varToToken: Map<string, string>;
 	/** token ref -> literal hex from tokens.yaml */
 	tokenToHex: Map<string, string>;
+	/** --profile-* vars declared inside generated :root blocks (design-profiles) */
+	profileDecls: Set<string>;
 	/** scheme the component rules reference (first scheme in tokens.yaml) */
 	primaryScheme: string;
 }
@@ -298,6 +300,13 @@ function checkVarRef(
 	findings: Finding[],
 	prop: string,
 ): void {
+	if (/^--profile-[a-z0-9-]+$/i.test(varName) && tokens.profileDecls.has(varName)) {
+		// A --profile-* reference is legal when the stylesheet declares it in a
+		// generated :root block: the profile block is generator output like the
+		// token decls, and its colour-carrying vars chain to --bg-*/--border-*
+		// generated tokens, so the pair-table surface check stays inherited.
+		return;
+	}
 	const known =
 		tokens.varToToken.has(varName) ||
 		/^--fg-(body|heading|muted|link|inverse)$/.test(varName);
@@ -374,6 +383,7 @@ function checkColourDecl(
 		(gen.generated || alias !== null || tokens.varToToken.has(prop))
 	) {
 		if (gen.generated) {
+			if (tokens.profileDecls.has(prop)) return;
 			const token = tokens.varToToken.get(prop);
 			if (token === undefined) {
 				findings.push({
@@ -595,6 +605,7 @@ function buildTokenIndex(yamlText: string): TokenIndex {
 	const index: TokenIndex = {
 		varToToken: new Map(),
 		tokenToHex: new Map(),
+		profileDecls: new Set(),
 		primaryScheme: Object.keys(tokens.schemes)[0] ?? "light",
 	};
 	const register = (token: string, hex: string): void => {
@@ -675,6 +686,15 @@ export function checkStylesheet(
 	const tokens = buildTokenIndex(tokensYamlText);
 	const findings: Finding[] = [];
 	const root = postcss.parse(css);
+	// First pass: profile vars declared inside generated :root blocks count as
+	// generated tokens; the same prop declared elsewhere still hits the
+	// redefinition rule below.
+	root.walkDecls((decl) => {
+		const d = decl as postcss.Declaration;
+		const prop = d.prop.toLowerCase();
+		if (/^--profile-[a-z0-9-]+$/.test(prop) && generatedContext(d).generated)
+			tokens.profileDecls.add(prop);
+	});
 	root.walkDecls((decl) =>
 		checkColourDecl(decl as postcss.Declaration, file, tokens, findings),
 	);
