@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contactPairs } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { loadProfilePool } from '../scripts/profiles';
 import { loadVariantModuleFile } from '../scripts/variant-assignment';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
@@ -30,6 +31,11 @@ const maxSize = Math.max(...schema.properties.package.properties.size.enum);
 const pairs = contactPairs();
 const identityCount = identities.records.length;
 
+// The profile pool ships with the same freeze as the variant table: same
+// coverage rule, counted against every theme mode a site may derive.
+const profilePool = loadProfilePool();
+const profilePoolSize = profilePool.length;
+
 const sizeFits = (
   maxSize: number,
   pairCount: number,
@@ -43,13 +49,19 @@ const sizeFits = (
   maxSize <= chromePoolSize;
 
 describe('package size fits pools', () => {
-  const numbers = `maxSize=${maxSize} pairCount=${pairs.length} identityCount=${identityCount} mainPool=${mainPool} chromePool=${chromePool}`;
+  const numbers = `maxSize=${maxSize} pairCount=${pairs.length} identityCount=${identityCount} mainPool=${mainPool} chromePool=${chromePool} profilePool=${profilePoolSize}`;
 
-  test('largest package.size fits the contact pair pool, the identity pool and both variant pair pools', () => {
+  test('largest package.size fits the contact pair pool, the identity pool, both variant pair pools and the profile pool', () => {
     expect(maxSize <= pairs.length, numbers).toBe(true);
     expect(maxSize <= identityCount, numbers).toBe(true);
     expect(maxSize <= mainPool, numbers).toBe(true);
     expect(maxSize <= chromePool, numbers).toBe(true);
+    expect(maxSize <= profilePoolSize, numbers).toBe(true);
+    // Per-mode capacity: a mode the pool cannot cover for every site halts.
+    for (const mode of ['light', 'dark'] as const) {
+      const supporting = profilePool.filter((profile) => profile.themeModes.includes(mode)).length;
+      expect(maxSize <= supporting, `mode ${mode} supports ${supporting} ${numbers}`).toBe(true);
+    }
     expect(sizeFits(maxSize, pairs.length, identityCount), numbers).toBe(true);
   });
 
@@ -66,5 +78,10 @@ describe('package size fits pools', () => {
   test('a variant pair pool one below the largest package.size fails the check', () => {
     expect(sizeFits(maxSize, pairs.length, identityCount, maxSize - 1), `mainPool=${maxSize - 1} ${numbers}`).toBe(false);
     expect(sizeFits(maxSize, pairs.length, identityCount, mainPool, maxSize - 1), `chromePool=${maxSize - 1} ${numbers}`).toBe(false);
+  });
+
+  test('a profile pool one below the largest package.size fails the check', () => {
+    const profileFits = (poolSize: number): boolean => maxSize <= poolSize;
+    expect(profileFits(maxSize - 1), `profilePool=${maxSize - 1} ${numbers}`).toBe(false);
   });
 });

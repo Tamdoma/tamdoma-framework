@@ -523,6 +523,9 @@ export function renderPage(
     '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
     (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
     '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
+    (ctx.assets.fontPreload ?? []).map(
+      (href) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + escAttr(href) + '">'
+    ).join('') +
     '<link rel="icon" type="image/png" sizes="' + FAVICON_SIZE + 'x' + FAVICON_SIZE + '" href="' + escAttr(ctx.assets.favicon) + '">' +
     (isNotFound ? '' : '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">') +
     '<meta property="og:title" content="' + escAttr(source.title) + '">' +

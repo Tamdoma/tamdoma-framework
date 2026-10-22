@@ -126,6 +126,27 @@ async function main(): Promise<number> {
 		path.join(SKILL_DIR, "modules.json"),
 		path.join(versionDir, "modules.json"),
 	);
+	// Profile closure (design-profiles): the pool, font manifest, woff2 faces
+	// and header measurements freeze with the renderer so a site pinned on
+	// this version resolves identical data forever.
+	const PROFILE_FILES = ["profiles.json", "fonts.json", "header-measurements.json"];
+	for (const rel of PROFILE_FILES) {
+		const src = path.join(SKILL_DIR, rel);
+		if (!existsSync(src)) {
+			rmSync(versionDir, { recursive: true, force: true });
+			console.error(`HALT: FREEZE_ASSET_MISSING: ${src}`);
+			return 1;
+		}
+		copyFileSync(src, path.join(versionDir, rel));
+	}
+	const fontsSrc = path.join(SKILL_DIR, "fonts");
+	if (existsSync(fontsSrc)) {
+		for (const rel of walkFiles(fontsSrc)) {
+			const dest = path.join(versionDir, "fonts", rel);
+			mkdirSync(path.dirname(dest), { recursive: true });
+			copyFileSync(path.join(fontsSrc, rel), dest);
+		}
+	}
 	const assetsRoot = path.join(versionDir, "assets");
 	for (const rel of ASSET_FILES) {
 		const src = path.join(REPO_ROOT, rel);

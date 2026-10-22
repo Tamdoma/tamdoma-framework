@@ -560,8 +560,8 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 	);
 	const stylesSrc = readFileSync(stylesPath, "utf8");
 	const stylesMutated = stylesSrc.replace(
-		".hero { padding: 2rem 0; }",
-		".hero { padding: 9rem 0; }",
+		".hero-plain { padding: var(--profile-hero-pad, 3.5rem) 0 var(--profile-hero-pad, 3rem); }",
+		".hero-plain { padding: 9rem 0; }",
 	);
 	if (stylesMutated === stylesSrc)
 		throw new Error("old-pin: styles mutation did not apply");

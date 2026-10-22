@@ -12,21 +12,24 @@
  * renderer's table, so an old site's assignment is judged by its own version.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 as sha256Hex } from '../../../hooks/infrastructure/hash-canonical';
+import type { ThemeMode } from '../../test-audit-satellite-network/scripts/contrast-core';
+import { loadProfilePool, type DesignProfile } from './profiles';
 
 export const VARIANT_SLOTS = ['header_nav', 'hero', 'hierarchy', 'columns', 'footer'] as const;
 export type VariantSlot = typeof VARIANT_SLOTS[number];
 export type VariantModuleTable = Record<VariantSlot, readonly string[]>;
 
 export interface VariantAssignment {
-  _schema_version: '1.0.0';
+  _schema_version: '1.0.0' | '1.1.0';
   site_id: string;
   renderer_version: string;
   source: 'seed' | 'fixture' | 'review';
   slots: Record<VariantSlot, string>;
+  profile: string | null; // design profile id; null only on 1.0.0 records
 }
 
 export class VariantAssignmentHalt extends Error {
@@ -39,7 +42,8 @@ export class VariantAssignmentHalt extends Error {
   }
 }
 
-const SCHEMA_VERSION = '1.0.0';
+const SCHEMA_VERSION = '1.1.0';
+const LEGACY_SCHEMA_VERSION = '1.0.0';
 const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 function halt(code: string, message: string): never {
@@ -143,7 +147,7 @@ export function readSiteSeed(siteRoot: string, siteId: string): string {
 }
 
 /** Deterministic per-slot pick: sha256(site_id|seed|slot|version) mod module count. */
-export function seededAssignment(siteId: string, seed: string, rendererVersion: string): VariantAssignment {
+export function seededAssignment(siteId: string, seed: string, rendererVersion: string, profile: string | null = null): VariantAssignment {
   const moduleTable = loadVariantModuleTable(rendererVersion);
   const slots = {} as Record<VariantSlot, string>;
   for (const slot of VARIANT_SLOTS) {
@@ -152,11 +156,12 @@ export function seededAssignment(siteId: string, seed: string, rendererVersion: 
     slots[slot] = modules[Number.parseInt(digest.slice(0, 8), 16) % modules.length] as string;
   }
   return {
-    _schema_version: SCHEMA_VERSION,
+    _schema_version: profile === null ? LEGACY_SCHEMA_VERSION : SCHEMA_VERSION,
     site_id: siteId,
     renderer_version: rendererVersion,
     source: 'seed',
-    slots
+    slots,
+    profile
   };
 }
 
@@ -175,7 +180,7 @@ export async function parseVariantAssignment(siteRoot: string): Promise<VariantA
   }
   if (!isRecord(raw)) halt('VARIANT_ASSIGNMENT_INVALID', filePath + ': assignment file is not a JSON object');
   const file = raw as Record<string, unknown>;
-  if (file._schema_version !== SCHEMA_VERSION) halt('VARIANT_ASSIGNMENT_INVALID', '_schema_version must be ' + SCHEMA_VERSION);
+  if (file._schema_version !== SCHEMA_VERSION && file._schema_version !== LEGACY_SCHEMA_VERSION) halt('VARIANT_ASSIGNMENT_INVALID', '_schema_version must be ' + SCHEMA_VERSION + ' or ' + LEGACY_SCHEMA_VERSION);
   const siteName = path.basename(siteRoot);
   if (file.site_id !== siteName) halt('VARIANT_ASSIGNMENT_INVALID', 'site_id ' + String(file.site_id) + ' does not match site root ' + siteName);
   if (typeof file.renderer_version !== 'string' || file.renderer_version.length === 0) {
@@ -198,7 +203,24 @@ export async function parseVariantAssignment(siteRoot: string): Promise<VariantA
       halt('VARIANT_ASSIGNMENT_INVALID', 'slot ' + slot + ' module ' + String(picked) + ' is not in renderer ' + rendererVersion + ' modules.json');
     }
   }
-  return file as unknown as VariantAssignment;
+  const profile = file.profile;
+  if (file._schema_version === SCHEMA_VERSION) {
+    if (typeof profile !== 'string' || profile.length === 0) {
+      halt('VARIANT_ASSIGNMENT_INVALID', '_schema_version ' + SCHEMA_VERSION + ' requires a non-empty profile');
+    }
+  }
+  if (typeof profile === 'string' && profile.length > 0) {
+    const pool = loadProfilePool(rendererVersion);
+    if (!pool.some((entry) => entry.id === profile)) {
+      halt(
+        'VARIANT_PROFILE_UNKNOWN',
+        'profile ' + profile + ' is unknown to renderer ' + rendererVersion + ' (site ' + file.site_id + ')'
+      );
+    }
+  } else if (profile !== undefined && profile !== null) {
+    halt('VARIANT_ASSIGNMENT_INVALID', 'profile must be a non-empty string when present');
+  }
+  return { ...(file as unknown as VariantAssignment), profile: typeof profile === 'string' ? profile : null };
 }
 
 /**
@@ -210,9 +232,18 @@ export async function resolveVariantAssignment(input: {
   siteId: string;
   siteRoot: string;
   seed: string;
-}): Promise<{ assignment: Record<VariantSlot, string>; wroteAssignment: boolean }> {
+}): Promise<{ assignment: Record<VariantSlot, string>; profile: DesignProfile | null; wroteAssignment: boolean }> {
   const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
   const filePath = variantAssignmentPath(input.siteRoot);
+  const mode = siteThemeMode(input.siteRoot);
+  const pool = loadProfilePool(rendererVersion);
+  const profileOf = (id: string): DesignProfile => {
+    const found = pool.find((entry) => entry.id === id);
+    if (found === undefined) {
+      halt('VARIANT_PROFILE_UNKNOWN', 'profile ' + id + ' is unknown to renderer ' + rendererVersion + ' (site ' + input.siteId + ')');
+    }
+    return found;
+  };
   if (existsSync(filePath)) {
     const file = await parseVariantAssignment(input.siteRoot);
     if (file.site_id !== input.siteId) {
@@ -224,12 +255,149 @@ export async function resolveVariantAssignment(input: {
         'variant-assignment.json renderer_version ' + file.renderer_version + ' does not match renderer ' + rendererVersion + ' for site ' + input.siteId + ' (pin the old renderer or request renderer_upgrade)'
       );
     }
-    return { assignment: file.slots, wroteAssignment: false };
+    if (file.profile === null && pool.length > 0) {
+      // A 1.0.0 record naming a pooled version predates the profile field:
+      // draw the seeded pick and persist it so the file matches 1.1.0.
+      const drawn = pickProfileForSite({
+        siteId: input.siteId,
+        networkSeed: input.seed + '|resolve',
+        pool,
+        occupied: occupiedProfilesForSite(input.siteRoot, rendererVersion),
+        mode
+      });
+      const upgraded: VariantAssignment = {
+        ...file,
+        _schema_version: SCHEMA_VERSION,
+        profile: drawn
+      };
+      writeFileSync(filePath, JSON.stringify(upgraded, null, 2) + '\n');
+      return { assignment: file.slots, profile: profileOf(drawn), wroteAssignment: true };
+    }
+    const recorded = file.profile === null ? null : profileOf(file.profile);
+    if (recorded !== null && !profileSupportsMode(recorded, mode)) {
+      halt(
+        'VARIANT_PROFILE_MODE_UNSUPPORTED',
+        'site ' + input.siteId + ' recorded profile ' + recorded.id + ' does not support theme mode ' + String(mode)
+      );
+    }
+    return { assignment: file.slots, profile: recorded, wroteAssignment: false };
   }
-  const seeded = seededAssignment(input.siteId, input.seed, rendererVersion);
+  const profile =
+    pool.length === 0
+      ? null
+      : pickProfileForSite({ siteId: input.siteId, networkSeed: input.seed + '|resolve', pool, occupied: occupiedProfilesForSite(input.siteRoot, rendererVersion), mode });
+  const seeded = seededAssignment(input.siteId, input.seed, rendererVersion, profile);
   mkdirSync(path.dirname(filePath), { recursive: true });
   writeFileSync(filePath, JSON.stringify(seeded, null, 2) + '\n');
-  return { assignment: seeded.slots, wroteAssignment: true };
+  return { assignment: seeded.slots, profile: profile === null ? null : profileOf(profile), wroteAssignment: true };
+}
+
+/**
+ * Persona theme mode. Byte 14 of sha256('satellite-tokens|mode|' + persona_id)
+ * picks a third of the byte range, matching satelliteThemeMode in
+ * design-create-design-system/scripts/generate-satellite-tokens.ts. The
+ * derivation is inlined so this module stays self-contained: hooks load it
+ * through satellite-review-records, sandbox tests copy it alone, and the
+ * frozen bundle inlines it; any cross-skill import edges on
+ * generate-satellite-tokens break all three.
+ */
+export function siteThemeModeForId(personaId: string): ThemeMode {
+  const digest = sha256Hex('satellite-tokens|mode|' + personaId);
+  const third = Math.min(2, Math.floor(Number.parseInt(digest.slice(28, 30), 16) * 3 / 256));
+  const modes: ThemeMode[] = ['dark', 'both', 'light'];
+  return modes[third];
+}
+
+/** The site's persona-derived theme mode; null when the persona is unreadable or absent. */
+export function siteThemeMode(siteRoot: string): ThemeMode | null {
+  const personaPath = path.join(siteRoot, '01-persona', 'persona.json');
+  if (!existsSync(personaPath)) return null;
+  try {
+    const raw = JSON.parse(readFileSync(personaPath, 'utf8')) as unknown;
+    const personaId = isRecord(raw) ? raw.persona_id : undefined;
+    return typeof personaId === 'string' && personaId.length > 0 ? siteThemeModeForId(personaId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A profile serves a site only when it declares the site's mode; null mode never restricts. */
+export function profileSupportsMode(profile: DesignProfile, mode: ThemeMode | null): boolean {
+  return mode === null || profile.themeModes.includes(mode);
+}
+
+/**
+ * Profile spread for a network (design Q3 / brief §3): every site gets a
+ * different profile; candidates are the pool filtered to ids supporting the
+ * site's persona theme mode; the pick is sha256(networkSeed|profile|siteId)
+ * mod candidates probing forward past occupied ids, matching the pair
+ * spreader's draw-then-skip. A mode no pool profile supports halts
+ * VARIANT_PROFILE_MODE_UNSUPPORTED; candidates exhausted by occupancy halt
+ * VARIANT_PROFILE_SPREAD_EXHAUSTED, the profile analogue of
+ * VARIANT_SPREAD_EXHAUSTED.
+ */
+export function assignProfiles(input: {
+  siteIds: readonly string[];
+  networkSeed: string;
+  pool: readonly DesignProfile[];
+  occupied: ReadonlySet<string>;
+  modeFor: (siteId: string) => ThemeMode | null;
+}): Map<string, string> {
+  const usage = new Map<string, number>();
+  for (const key of input.occupied) usage.set(key, (usage.get(key) ?? 0) + 1);
+  const assigned = new Map<string, string>();
+  for (const siteId of [...input.siteIds].sort()) {
+    const mode = input.modeFor(siteId);
+    const candidates = input.pool.filter((profile) => profileSupportsMode(profile, mode));
+    if (candidates.length === 0) {
+      halt(
+        'VARIANT_PROFILE_MODE_UNSUPPORTED',
+        'no profile in the pool supports theme mode ' + String(mode) + ' (site ' + siteId + ')'
+      );
+    }
+    const start =
+      Number.parseInt(sha256Hex(input.networkSeed + '|profile|' + siteId).slice(0, 8), 16) %
+      candidates.length;
+    let chosen: string | null = null;
+    for (let step = 0; step < candidates.length; step += 1) {
+      const candidate = candidates[(start + step) % candidates.length] as DesignProfile;
+      if ((usage.get(candidate.id) ?? 0) === 0) {
+        chosen = candidate.id;
+        break;
+      }
+    }
+    if (chosen === null) {
+      halt(
+        'VARIANT_PROFILE_SPREAD_EXHAUSTED',
+        'profile pool ' + String(input.pool.length) + ' cannot cover ' + String(input.siteIds.length) +
+          ' sites on this seed (site ' + siteId + ' sees ' + String(candidates.length) + ' candidate(s), all recorded)'
+      );
+    }
+    usage.set(chosen, (usage.get(chosen) ?? 0) + 1);
+    assigned.set(siteId, chosen);
+  }
+  return assigned;
+}
+
+/**
+ * One free profile for one site given the network's recorded holders — the
+ * occupancy-aware spreader review-profile-teeth calls for a repair draw.
+ */
+export function pickProfileForSite(input: {
+  siteId: string;
+  networkSeed: string;
+  pool: readonly DesignProfile[];
+  occupied: ReadonlySet<string>;
+  mode: ThemeMode | null;
+}): string {
+  const draw = assignProfiles({
+    siteIds: [input.siteId],
+    networkSeed: input.networkSeed,
+    pool: input.pool,
+    occupied: input.occupied,
+    modeFor: () => input.mode
+  });
+  return draw.get(input.siteId) as string;
 }
 
 /**
@@ -294,7 +462,7 @@ export function assignNetworkPairs(
  * sites: the pair slots needed for occupancy, or null when the file is
  * missing or broken. Never validated, never written.
  */
-function rawAssignmentSlots(siteRoot: string): { rendererVersion: string; source: string; slots: Record<string, unknown> } | null {
+function rawAssignmentSlots(siteRoot: string): { rendererVersion: string; source: string; profile: string | null; slots: Record<string, unknown> } | null {
   const filePath = variantAssignmentPath(siteRoot);
   if (!existsSync(filePath)) return null;
   let raw: unknown;
@@ -307,8 +475,22 @@ function rawAssignmentSlots(siteRoot: string): { rendererVersion: string; source
   return {
     rendererVersion: raw.renderer_version,
     source: typeof raw.source === 'string' ? raw.source : 'seed',
+    profile: typeof raw.profile === 'string' && raw.profile.length > 0 ? raw.profile : null,
     slots: raw.slots as Record<string, unknown>
   };
+}
+
+export function occupiedProfilesForSite(siteRoot: string, rendererVersion: string): ReadonlySet<string> {
+  const networkRoot: string = path.dirname(siteRoot);
+  const occupied: Set<string> = new Set<string>();
+  for (const entry of readdirSync(networkRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === path.basename(siteRoot)) continue;
+    const record = rawAssignmentSlots(path.join(networkRoot, entry.name));
+    if (record !== null && record.rendererVersion === rendererVersion && record.profile !== null) {
+      occupied.add(record.profile);
+    }
+  }
+  return occupied;
 }
 
 /** (hero|columns) and (header_nav|footer) pair keys out of a slot record; null when a slot is absent. */
@@ -351,6 +533,7 @@ interface SitePlan {
   respread: boolean;
   releasedMain: boolean;
   releasedChrome: boolean;
+  releasedProfile: boolean;
 }
 
 /**
@@ -420,7 +603,8 @@ export async function ensureNetworkAssignments(input: {
       migrated: false,
       respread: false,
       releasedMain: false,
-      releasedChrome: false
+      releasedChrome: false,
+      releasedProfile: false
     };
     if (!isTarget) {
       const raw = rawAssignmentSlots(siteRoot);
@@ -436,7 +620,8 @@ export async function ensureNetworkAssignments(input: {
           site_id: siteId,
           renderer_version: raw.rendererVersion,
           source: raw.source === 'fixture' || raw.source === 'review' ? raw.source : 'seed',
-          slots: raw.slots as Record<VariantSlot, string>
+          slots: raw.slots as Record<VariantSlot, string>,
+          profile: raw.profile
         };
       }
       sites.set(siteId, plan);
@@ -484,6 +669,21 @@ export async function ensureNetworkAssignments(input: {
   // Step 2: migrate and validate against the planned version's frozen table.
   for (const plan of sites.values()) {
     if (!plan.isTarget || plan.file === null || plan.plannedVersion === null) continue;
+    const plannedPool = loadProfilePool(plan.plannedVersion);
+    // A recorded profile must still exist in the planned version's pool: an
+    // unknown id halts VARIANT_PROFILE_UNKNOWN (brief §3) for built,
+    // review or fixture records; an unprotected unbuilt seed record drops it
+    // and re-draws, mirroring the dropped-module respread.
+    if (plan.file.profile !== null && plannedPool.length > 0 && !plannedPool.some((p) => p.id === (plan.file as VariantAssignment).profile)) {
+      if (plan.built || plan.file.source !== 'seed') {
+        halt(
+          'VARIANT_PROFILE_UNKNOWN',
+          'profile ' + plan.file.profile + ' is unknown to renderer ' + plan.plannedVersion + ' (site ' + plan.siteId + ')'
+        );
+      }
+      plan.file = { ...plan.file, profile: null };
+      plan.releasedProfile = true;
+    }
     if (plan.file.renderer_version === plan.plannedVersion) continue;
     const table = loadVariantModuleTable(plan.plannedVersion);
     const dropped = VARIANT_SLOTS.filter(
@@ -506,6 +706,29 @@ export async function ensureNetworkAssignments(input: {
     );
   }
 
+  // Step 2b: recorded profiles on targets must support the site's persona
+  // theme mode (brief §3); non-targets occupy without the check since their
+  // persona may be unavailable and their file is never rewritten.
+  for (const plan of sites.values()) {
+    if (!plan.isTarget || plan.file === null || plan.file.profile === null || plan.releasedProfile) continue;
+    const pool = loadProfilePool(plan.plannedVersion as string);
+    if (pool.length === 0) continue;
+    const recorded = pool.find((profile) => profile.id === (plan.file as VariantAssignment).profile);
+    if (recorded === undefined) {
+      halt(
+        'VARIANT_PROFILE_UNKNOWN',
+        'profile ' + String(plan.file.profile) + ' is unknown to renderer ' + String(plan.plannedVersion) + ' (site ' + plan.siteId + ')'
+      );
+    }
+    const mode = siteThemeMode(plan.siteRoot);
+    if (mode !== null && !profileSupportsMode(recorded, mode)) {
+      halt(
+        'VARIANT_PROFILE_MODE_UNSUPPORTED',
+        'site ' + plan.siteId + ' recorded profile ' + recorded.id + ' does not support theme mode ' + mode
+      );
+    }
+  }
+
   // Step 3+4: duplicate release, then capacity and spread per planned-version group.
   const plannedVersions = [...new Set(
     [...sites.values()]
@@ -513,6 +736,15 @@ export async function ensureNetworkAssignments(input: {
       .filter((version): version is string => version !== null)
   )];
   const spreadDraws = new Map<string, { version: string; main: { first: string; second: string } | null; chrome: { first: string; second: string } | null }>();
+  const profileDraws = new Map<string, string>();
+  const pooledVersions = new Map<string, DesignProfile[]>();
+  const poolFor = (version: string): DesignProfile[] => {
+    const cached = pooledVersions.get(version);
+    if (cached !== undefined) return cached;
+    const pool = loadProfilePool(version);
+    pooledVersions.set(version, pool);
+    return pool;
+  };
   for (const version of plannedVersions) {
     const group = [...sites.values()].filter((plan) => plan.plannedVersion === version);
     for (const dimension of ['main', 'chrome'] as const) {
@@ -612,6 +844,89 @@ export async function ensureNetworkAssignments(input: {
         spreadDraws.set(plan.siteId, entry);
       }
     }
+
+    // Profile dimension (design Q3): recorded holders — offline sites
+    // included — reserve their profile first; duplicate profile holders
+    // follow the pair release rule; uncovered config sites draw from the
+    // mode-eligible pool and exhaustion halts like the pair pools.
+    const profilePool = poolFor(version);
+    if (profilePool.length > 0) {
+      const profileOfPlan = (plan: SitePlan): string | null =>
+        plan.file === null || plan.respread || plan.releasedProfile ? null : plan.file.profile;
+      const protectedFlag = (plan: SitePlan): boolean =>
+        plan.built || plan.file?.source === 'review' || plan.file?.source === 'fixture';
+      const holders = new Map<string, SitePlan[]>();
+      for (const plan of group) {
+        const held = profileOfPlan(plan);
+        if (held === null) continue;
+        const list = holders.get(held) ?? [];
+        list.push(plan);
+        holders.set(held, list);
+      }
+      const occupiedProfiles = new Set<string>();
+      for (const [held, list] of holders) {
+        const protectedHolders = list.filter(protectedFlag);
+        if (protectedHolders.length >= 2) {
+          halt(
+            'VARIANT_ASSIGNMENT_INVALID',
+            'protected sites ' + protectedHolders[0]!.siteId + ' and ' + protectedHolders[1]!.siteId +
+              ' share profile ' + held + ' on renderer ' + version
+          );
+        }
+        occupiedProfiles.add(held);
+        if (list.length === 1) continue;
+        const keeper = protectedHolders[0] ?? list.slice().sort((a, b) => (a.siteId < b.siteId ? -1 : 1))[0];
+        for (const plan of list) {
+          if (plan !== keeper && plan.isTarget) plan.releasedProfile = true;
+        }
+      }
+      for (const plan of group) {
+        const held = profileOfPlan(plan);
+        if (held !== null && !plan.releasedProfile) occupiedProfiles.add(held);
+      }
+      const uncoveredProfiles: string[] = [];
+      for (const plan of group) {
+        const held = profileOfPlan(plan);
+        if ((held === null || plan.releasedProfile) && configSiteIds.has(plan.siteId)) {
+          uncoveredProfiles.push(plan.siteId);
+        }
+      }
+      for (const plan of sites.values()) {
+        if (plan.plannedVersion === null && configSiteIds.has(plan.siteId)) {
+          uncoveredProfiles.push(plan.siteId);
+        }
+      }
+      if (
+        uncoveredProfiles.length > 0 &&
+        uncoveredProfiles.some((siteId) => targetBySiteId.has(siteId))
+      ) {
+        if (uncoveredProfiles.length > profilePool.length - occupiedProfiles.size) {
+          halt(
+            'VARIANT_PROFILE_SPREAD_EXHAUSTED',
+            'profile pool ' + String(profilePool.length) + ' cannot cover ' +
+              String(uncoveredProfiles.length) + ' sites on renderer ' + version +
+              ' (' + String(occupiedProfiles.size) + ' profile(s) already recorded)'
+          );
+        }
+        const draws = assignProfiles({
+          siteIds: uncoveredProfiles.sort(),
+          networkSeed: input.networkId + '|' + version + '|profile',
+          pool: profilePool,
+          occupied: occupiedProfiles,
+          modeFor: (siteId: string): ThemeMode | null => {
+            const target = targetBySiteId.get(siteId);
+            const plan = sites.get(siteId);
+            const root = target?.siteRoot ?? plan?.siteRoot;
+            return root === undefined ? null : siteThemeMode(root);
+          }
+        });
+        for (const plan of group) {
+          if (!plan.isTarget) continue;
+          const draw = draws.get(plan.siteId);
+          if (draw !== undefined) profileDraws.set(plan.siteId, draw);
+        }
+      }
+    }
   }
 
   // Step 5: writes, targets only. Migrated files first, then uncovered or
@@ -626,15 +941,28 @@ export async function ensureNetworkAssignments(input: {
   const pending = [...sites.values()].filter((plan) => plan.isTarget);
   for (const plan of pending) {
     if (!plan.migrated) continue;
-    if (plan.releasedMain || plan.releasedChrome) continue;
+    if (plan.releasedMain || plan.releasedChrome || plan.releasedProfile) continue;
+    // A migrated record that still lacks a profile re-enters the draw loop
+    // below instead of being written profileless against a pooled version.
+    if (
+      plan.plannedVersion !== null &&
+      poolFor(plan.plannedVersion).length > 0 &&
+      (plan.file === null || plan.file.profile === null)
+    ) {
+      continue;
+    }
     writeAssignment(plan, { ...plan.file as VariantAssignment, renderer_version: plan.plannedVersion as string });
   }
   for (const plan of pending) {
     const draws = spreadDraws.get(plan.siteId);
+    const pooled = plan.plannedVersion !== null && poolFor(plan.plannedVersion).length > 0;
+    const heldProfile = plan.file === null || plan.respread ? null : plan.file.profile;
+    const needsProfile = pooled && (heldProfile === null || plan.releasedProfile);
     const needsMain = plan.file === null || plan.respread || plan.releasedMain;
     const needsChrome = plan.file === null || plan.respread || plan.releasedChrome;
-    const needsWrite = plan.file === null || plan.respread || plan.migrated || plan.releasedMain || plan.releasedChrome;
-    if (!needsWrite || (plan.migrated && !plan.releasedMain && !plan.releasedChrome)) continue;
+    const needsWrite =
+      plan.file === null || plan.respread || plan.migrated || plan.releasedMain || plan.releasedChrome || needsProfile;
+    if (!needsWrite || (plan.migrated && !plan.releasedMain && !plan.releasedChrome && !needsProfile)) continue;
     const version = plan.plannedVersion as string;
     const seeded = seededAssignment(plan.siteId, readSiteSeed(plan.siteRoot, plan.siteId), version);
     const base = plan.file === null || plan.respread
@@ -645,16 +973,23 @@ export async function ensureNetworkAssignments(input: {
     if ((needsMain && main === null) || (needsChrome && chrome === null)) {
       halt('VARIANT_ASSIGNMENT_INVALID', 'no network pair for site ' + plan.siteId + ' (not in config site list)');
     }
+    const profile = needsProfile ? profileDraws.get(plan.siteId) ?? null : heldProfile;
+    if (needsProfile && profile === null) {
+      halt('VARIANT_ASSIGNMENT_INVALID', 'no profile draw for site ' + plan.siteId + ' (not in config site list)');
+    }
     const file: VariantAssignment = {
-      _schema_version: SCHEMA_VERSION,
+      _schema_version: profile === null ? LEGACY_SCHEMA_VERSION : SCHEMA_VERSION,
       site_id: plan.siteId,
       renderer_version: version,
-      source: 'seed',
+      // a migrated record keeps its source; only fresh or respread files
+      // are seed-authored
+      source: plan.file === null || plan.respread ? 'seed' : plan.file.source,
       slots: {
         ...base,
         ...(main !== null ? { hero: main.first, columns: main.second } : {}),
         ...(chrome !== null ? { header_nav: chrome.first, footer: chrome.second } : {})
-      } as Record<VariantSlot, string>
+      } as Record<VariantSlot, string>,
+      profile
     };
     writeAssignment(plan, file);
   }

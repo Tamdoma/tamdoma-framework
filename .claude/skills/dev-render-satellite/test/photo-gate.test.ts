@@ -47,8 +47,11 @@ import { RENDERER_VERSION, renderSites } from "../scripts/render-sites";
 import {
 	assignNetworkPairs,
 	loadVariantModuleTable,
+	profileSupportsMode,
+	siteThemeMode,
 	variantAssignmentPath,
 } from "../scripts/variant-assignment";
+import { loadProfilePool } from "../scripts/profiles";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -532,14 +535,28 @@ const chromePair = (file: Record<string, unknown>): string => {
 	const slots = file.slots as Record<string, string>;
 	return slots.header_nav + "|" + slots.footer;
 };
-const assignmentFile = (id: string, source: string, slots: Record<string, string>, version = RENDERER_VERSION): void =>
+const assignmentFile = (id: string, source: string, slots: Record<string, string>, version = RENDERER_VERSION): void => {
+	// Files at the current (pooled) renderer use the 1.1.0 record with a
+	// mode-eligible profile; older-renderer files keep the 1.0.0 shape.
+	let profile: string | undefined;
+	if (version === RENDERER_VERSION) {
+		const mode = siteThemeMode(siteRoot(id));
+		const eligible = loadProfilePool().filter((p) => profileSupportsMode(p, mode));
+		if (eligible.length === 0) throw new Error(`fixture: no pool profile supports ${id}'s theme mode`);
+		// Distinct profile per site digit keeps profile-pair duplicates out of
+		// fixtures that exercise the pair dimensions.
+		const digit = id.charCodeAt(5) ?? 0;
+		profile = (eligible[digit % eligible.length] as { id: string }).id;
+	}
 	writeJson(variantAssignmentPath(siteRoot(id)), {
-		_schema_version: "1.0.0",
+		_schema_version: version === RENDERER_VERSION ? "1.1.0" : "1.0.0",
 		site_id: id,
 		renderer_version: version,
 		source,
 		slots,
+		...(profile === undefined ? {} : { profile }),
 	});
+};
 const buildRecordFor = (id: string, version: string): void =>
 	writeJson(join(siteRoot(id), "07-build", "build-record.json"), {
 		_schema_version: "1.0.0",
