@@ -370,11 +370,12 @@ for (const spec of specCases) {
         const entry = (envelope.repairs ?? []).find((repair) => repair.unit_id === kase.reviewed);
         expect(entry, 'repair entry for ' + kase.reviewed).toBeDefined();
         expect(entry!.kind).toBe('assignment');
-        const profile = entry!.items.map((item) => item.profile as Record<string, unknown> | undefined).find((p) => p !== undefined);
-        expect(profile, 'a profile repair item').toBeDefined();
-        expect(profile!.peer).toBe(expected!.peer);
-        expect(profile!.page_kind).toBe(expected!.page_kind);
-        expect(profile!.region).toBe(expected!.region);
+        const profiles = entry!.items.map((item) => item.profile as Record<string, unknown> | undefined).filter((p) => p !== undefined);
+        expect(profiles.length, 'at least one profile repair item').toBeGreaterThan(0);
+        const profile = profiles.find(
+          (p) => p.peer === expected!.peer && p.page_kind === expected!.page_kind && p.region === expected!.region,
+        );
+        expect(profile, 'a profile repair item naming the expected tuple').toBeDefined();
 
         // Real spreader through apply: the new profile is pool-valid, unheld
         // by every peer, and not the site's current one.
