@@ -16,6 +16,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { forkPromptEntry } from './harness/paged-prompt';
 import { test, expect, beforeAll, afterAll } from 'bun:test';
+import { latestCompletedPhaseDispatch } from '../infrastructure/walk-receipt';
+import { reconcileChecked } from '../infrastructure/hook-state-checkpoint';
+import type { HookStateData } from '../infrastructure/hook-state-core';
+import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
 
 const SOURCE_ROOT = process.cwd();
 const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'checkpoint-skip-'));
@@ -437,6 +441,50 @@ test('SKIP advances the gated phase once, records skipped, and the next phase is
 // ============================================================================
 // C3/C7: refusals leave state unchanged
 // ============================================================================
+
+test('qualified batch handoff stays visible through checkpoint approval and retirement', () => {
+  resetAll();
+  blueprintState(BP, 'worker_gate', 0);
+  const completed: ReturnType<typeof completeDispatch> = completeDispatch(SKILL, 'worker_gate', 'global/' + BP);
+  const key: string = dispatchKey(completed.abs);
+  const state: HookStateData = readHookState(true);
+  const latest: ReturnType<typeof latestCompletedPhaseDispatch> = latestCompletedPhaseDispatch(state, BP, 'worker_gate');
+  const content: string = fs.readFileSync(statePath(), 'utf8');
+  const snapshot: WorkspaceStateSnapshot = parseWorkspaceStateSnapshot(content, statePath());
+  const record = state.skill_dispatches![key];
+  const { completed_at, ...unfinished } = record;
+  const reconciled: ReturnType<typeof reconcileChecked> = reconcileChecked(
+    { ...state, skill_dispatches: { [key]: unfinished } },
+    { ...snapshot, phaseEnteredAt: null },
+    content
+  );
+
+  runPrompt('continue');
+  const approval: ReturnType<typeof runPrompt> = runPrompt('APPROVE');
+  const committed: ReturnType<typeof spawnSync> = spawnSync('git', [
+    'cat-file', '-e', 'HEAD:.spec/' + path.relative(TEST_SPEC_ROOT, specRel(completed.handoff.outputs.log_path))
+  ], { cwd: TEMP_ROOT, encoding: 'utf8' });
+  const after: HookStateData = readHookState(true);
+  const current: WorkspaceStateSnapshot = parseWorkspaceStateSnapshot(fs.readFileSync(statePath(), 'utf8'), statePath());
+
+  expect({
+    completed: completed_at !== undefined,
+    latest: latest?.windowKey,
+    reconcile: reconciled.result.status,
+    approval: approval.status,
+    phase: current.phase,
+    committed: committed.status,
+    retired: after.skill_dispatches?.[key] === undefined
+  }).toEqual({
+    completed: true,
+    latest: key,
+    reconcile: 'refused',
+    approval: 0,
+    phase: 'manual_gate',
+    committed: 0,
+    retired: true
+  });
+});
 
 test('SKIP with no live gate refuses with a reason and changes nothing', () => {
   resetAll();
