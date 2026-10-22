@@ -4215,7 +4215,8 @@ async function run(): Promise<CaseResult[]> {
           '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
           '/seo/satellite-network/' + networkId + '/08-review/request.json',
           '/seo/satellite-network/' + networkId + '/08-review/_batch-assignments.yaml',
-          '/seo/satellite-network/' + networkId + '/08-review/review-objective.md'
+          '/seo/satellite-network/' + networkId + '/08-review/review-objective.md',
+          '/seo/satellite-network/' + networkId + '/08-review/_dispatch-manifest.yaml'
         ].sort();
         if (JSON.stringify([...facts3.inventory].sort()) !== JSON.stringify(expected3)) fail('drained inventory mismatch: ' + JSON.stringify(facts3.inventory));
         return 'pass' as const;

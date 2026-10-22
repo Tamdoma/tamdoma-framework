@@ -7,7 +7,7 @@ status: success | partial | failed
 result: DONE | PARTIAL | FAILED  # terminal outcome; coverage residue => PARTIAL
 coverage: complete  # or { residue: [obligation, ...] } naming each skipped obligation
 units: []  # one entry per dispatched unit: { unit_id, result, outputs?, findings? }
-inventory: []  # dynamic output paths this run produced
+inventory: []  # literal repo paths this run produced or reused — never patterns
 local_plans: []  # subroutine ids actually used, if any
 written: <n>
 failed: <n>
