@@ -23,7 +23,7 @@ import { satelliteThemeMode } from "../../design-create-design-system/scripts/ge
 import type { ThemeMode } from "../../test-audit-satellite-network/scripts/contrast-core";
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
-import { bootstrapStamp, renderSiteDist } from "../scripts/site-dist";
+import { bootstrapStamp, prepareSiteDist, renderSiteDist } from "../scripts/site-dist";
 import { loadVariantModuleFile, ownModulesPath } from "../scripts/variant-assignment";
 import { loadFontsManifest, loadProfilePool, type DesignProfile } from "../scripts/profiles";
 import { RENDERER_VERSION } from "../scripts/render-sites";
@@ -378,6 +378,26 @@ test("regression F1: shipped hero variants use the recorded profile padding", as
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}
+	}
+}, TEST_TIMEOUT_MS);
+
+test("regression F2: photo-gate previews load their own profile fonts", async () => {
+	await ready;
+	const profile: DesignProfile = loadProfilePool(CURRENT_VERSION)[0]!;
+	const siteId: string = "dp-preview";
+	const siteRoot: string = makeSiteRoot(siteId, "light", profile);
+	try {
+		const { distDir } = await prepareSiteDist({ siteId, siteRoot });
+		await withPage("file://" + join(distDir, "home.html"), { width: 360, height: 800 }, "light", async (page) => {
+			await page.evaluate(() => document.fonts.ready);
+			const loaded: string[] = await page.evaluate(() => [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family));
+			expect(loaded).toContain(profile.fonts.heading.family);
+			expect(loaded).toContain(profile.fonts.body.family);
+		});
+		const expected: string[] = profile.fontFaces.map((face) => face.file).sort();
+		expect(readdirSync(join(distDir, "fonts")).filter((file) => file.endsWith(".woff2")).sort()).toEqual(expected);
+	} finally {
+		rmSync(dirname(siteRoot), { recursive: true, force: true });
 	}
 }, TEST_TIMEOUT_MS);
 
