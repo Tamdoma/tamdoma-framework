@@ -348,7 +348,7 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 **Purpose:** EmDash Astro config: `output: 'server'` on Cloudflare Workers, edge route caching via `cacheCloudflare()` and `routeRules`, the `emdash()` integration (d1, r2, github auth, cloudflare email, admin branding); no `@astrojs/sitemap`, no sitemap finalizer.
 
-**Usage:** Copy to `./astro.config.mjs`; fill `[EMAIL_FROM]`, `[SITE_NAME]`, `[LOGO_PATH]`, `[FAVICON_PATH]`, `[FOOTER_LABEL]` and add one `routeRules` entry per routable collection URL pattern.
+**Usage:** Copy to `./astro.config.mjs`; fill `[EMAIL_FROM]`, `[SITE_NAME]`, `[LOGO_PATH]`, `[FAVICON_PATH]`, `[FOOTER_LABEL]` and add one `routeRules` entry per routable collection URL pattern. [SITE_NAME] fills both the sender name (cloudflareEmail from.name) and the admin siteName.
 
 **When to use:** EmDash conversion setup, once per project.
 
