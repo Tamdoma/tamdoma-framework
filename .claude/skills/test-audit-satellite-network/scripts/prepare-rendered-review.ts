@@ -244,6 +244,9 @@ export async function prepareRenderedReview(
   networkId: string,
   handoffPath?: string,
 ): Promise<{ units: number; handoffs: string[]; siteIds: string[] }> {
+  const prepLog: PrepLogTarget | null = handoffPath === undefined
+    ? null
+    : initializePrepLog(handoffPath);
   const networkRoot = networkArtifactRoot(networkId);
   const [ledger, config] = await Promise.all([
     readNetworkLedger(networkId),
@@ -352,8 +355,8 @@ export async function prepareRenderedReview(
     units: number,
     handoffs: string[],
   ): Promise<{ units: number; handoffs: string[]; siteIds: string[] }> => {
-    if (handoffPath !== undefined) {
-      await writePrepLog(handoffPath, networkId, { units, handoffs, siteIds });
+    if (prepLog !== null) {
+      await writePrepLog(prepLog, networkId, { units, handoffs, siteIds });
     }
     return { units, handoffs, siteIds };
   };
@@ -461,16 +464,13 @@ export async function prepareRenderedReview(
   return finish(emitUnits.length, handoffs);
 }
 
-// The script-side review-prep log: written only on a successful run, at the
-// handoff's outputs.log_path, as a log-facts contract log (skill/result/
-// coverage/inventory frontmatter over a JSON stamp line) so the worker writes
-// no second log. Same shape as verify-rendered-review's gate log; the skill
-// name comes from the handoff so the dispatch-context skill check passes.
-const writePrepLog = async (
-  handoffPath: string,
-  networkId: string,
-  outcome: { units: number; handoffs: string[]; siteIds: string[] },
-): Promise<void> => {
+interface PrepLogTarget {
+  skill: string;
+  logPath: string;
+  handoffId: string | null;
+}
+
+const initializePrepLog = (handoffPath: string): PrepLogTarget | null => {
   let handoff: unknown;
   try {
     handoff = JSON.parse(readFileSync(resolveRepoPathField(handoffPath), "utf8"));
@@ -480,6 +480,16 @@ const writePrepLog = async (
       `${handoffPath}: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
+  const logField =
+    isRecord(handoff) && isRecord(handoff.outputs)
+      ? handoff.outputs.log_path
+      : undefined;
+  const logPath: string | null = typeof logField === "string" && logField !== ""
+    ? resolveRepoPathField(logField)
+    : null;
+  if (logPath !== null) {
+    rmSync(logPath, { force: true });
+  }
   const skill =
     isRecord(handoff) && typeof handoff.skill === "string" && handoff.skill !== ""
       ? handoff.skill
@@ -487,13 +497,23 @@ const writePrepLog = async (
   if (skill === null) {
     throw new PrepHalt("INVALID_PREP_HANDOFF", `${handoffPath}: missing skill`);
   }
-  const logField =
-    isRecord(handoff) && isRecord(handoff.outputs)
-      ? handoff.outputs.log_path
-      : undefined;
-  if (typeof logField !== "string" || logField === "") {
-    return;
-  }
+  return logPath === null ? null : {
+    skill,
+    logPath,
+    handoffId: isRecord(handoff) && typeof handoff.id === "string" ? handoff.id : null,
+  };
+};
+
+// The script-side review-prep log: written only on a successful run, at the
+// handoff's outputs.log_path, as a log-facts contract log (skill/result/
+// coverage/inventory frontmatter over a JSON stamp line) so the worker writes
+// no second log. Same shape as verify-rendered-review's gate log; the skill
+// name comes from the handoff so the dispatch-context skill check passes.
+const writePrepLog = async (
+  { skill, logPath, handoffId }: PrepLogTarget,
+  networkId: string,
+  outcome: { units: number; handoffs: string[]; siteIds: string[] },
+): Promise<void> => {
   const networkRoot = networkArtifactRoot(networkId);
   const reviewDir = path.join(networkRoot, REVIEW_DIR);
   // The surviving request surface: each affected site's capture manifest,
@@ -515,7 +535,6 @@ const writePrepLog = async (
     .filter((filePath) => existsSync(filePath))
     .map((filePath) => repoRooted(filePath))
     .concat(outcome.handoffs.map((filePath) => repoRooted(filePath)));
-  const logPath = resolveRepoPathField(logField);
   await mkdir(path.dirname(logPath), { recursive: true });
   await writeFile(
     logPath,
@@ -529,7 +548,7 @@ const writePrepLog = async (
       + JSON.stringify({
         status: "completed",
         phase: "review-prep",
-        handoff_id: isRecord(handoff) && typeof handoff.id === "string" ? handoff.id : null,
+        handoff_id: handoffId,
         units: outcome.units,
         handoffs: outcome.handoffs.length,
       }) + "\n",
