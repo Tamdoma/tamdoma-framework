@@ -3509,6 +3509,58 @@ async function run(): Promise<CaseResult[]> {
       fail('runNetworkComparison did not halt');
   }));
 
+  // audit-route-steps criterion 3 (review F1): the same emitted-artifact schema
+  // refusal must hold through the network-comparison runner. Its runner writes
+  // outputs.log_path after network-comparison.json and before validatePostAudit,
+  // so colliding log_path leaves a schema-invalid comparison document.
+  results.push(await expectHalt('POST_AUDIT_VALIDATION_FAILED network-comparison', 'POST_AUDIT_VALIDATION_FAILED', async () => {
+    reset();
+    const site1 = makeSite('site-1');
+    const site2 = makeSite('site-2', { pages: 2 });
+    await faviconize(site1, 'site-1');
+    await faviconize(site2, 'site-2');
+    await runPerSite(perSiteHandoff('site-1', site1));
+    await runPerSite(perSiteHandoff('site-2', site2));
+    const handoff = networkHandoff([
+      join(site1, '08-audit', 'per-site-comparison-payload.json'),
+      join(site2, '08-audit', 'per-site-comparison-payload.json')
+    ], 'post-audit-collision');
+    handoff.outputs.log_path = join(tempRoot, 'network-post-audit-collision', 'network-comparison.json');
+    await runNetworkComparison(handoff);
+  }));
+
+  // audit-route-steps criterion 3 (review F1): an uncalibrated threshold halts
+  // through each public runner before any check runs. Per-site proves it with
+  // the archived failure readiness carrying zero check results; the network
+  // runner proves it with no network-comparison.json emitted.
+  results.push(await captureCase('THRESHOLDS_NOT_CALIBRATED before checks (per-site)', async () => {
+      reset();
+      writeBaseConfig({ url_slug_jaccard_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
+      const site = makeSite('site-1');
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'THRESHOLDS_NOT_CALIBRATED') throw error;
+        const readiness = readJsonFile<{ overall_status?: string; checks?: unknown[] }>(join(site, '08-audit.failed.event-0', 'deploy-readiness.json'));
+        return readiness.overall_status === 'fail' && Array.isArray(readiness.checks) && readiness.checks.length === 0 ? 'pass' : fail("readiness.overall_status === 'fail' && checks === []");
+      }
+      fail('runPerSite did not halt');
+  }));
+
+  results.push(await captureCase('THRESHOLDS_NOT_CALIBRATED before checks (network-comparison)', async () => {
+      reset();
+      writeBaseConfig({ url_slug_jaccard_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
+      const handoff = networkHandoff([], 'uncalibrated');
+      try {
+        await runNetworkComparison(handoff);
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'THRESHOLDS_NOT_CALIBRATED') throw error;
+        const log = readJsonFile<{ status?: string; halt_code?: string }>(join(tempRoot, 'network-uncalibrated.log.json'));
+        return log.status === 'failed' && log.halt_code === 'THRESHOLDS_NOT_CALIBRATED' && !existsSync(join(tempRoot, 'network-uncalibrated', 'network-comparison.json')) ? 'pass' : fail('failed log halt_code and no emitted comparison');
+      }
+      fail('runNetworkComparison did not halt');
+  }));
+
   // D8: a frozen 0.3.0 ledger is refused before any check runs.
   results.push(await expectHalt('AUDIT_CONTRACT_REFUSED on a frozen 0.3.0 ledger', 'AUDIT_CONTRACT_REFUSED', async () => {
     reset();
