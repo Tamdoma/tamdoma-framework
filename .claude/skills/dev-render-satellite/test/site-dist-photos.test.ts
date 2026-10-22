@@ -40,6 +40,8 @@ import type { PhotoEntry } from "../scripts/photo-image";
 import { listPhotoTargets } from "../scripts/photo-targets";
 import { renderSiteDist } from "../scripts/site-dist";
 import { RENDERER_VERSION } from "../scripts/render-sites";
+import { loadProfilePool } from "../scripts/profiles";
+import { profileSupportsMode, siteThemeMode } from "../scripts/variant-assignment";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -370,11 +372,15 @@ describe("design-input reuse", () => {
 		try {
 			const assignmentPath = join(siteRoot, "07-build", "variant-assignment.json");
 			mkdirSync(dirname(assignmentPath), { recursive: true });
+			const mode = siteThemeMode(siteRoot);
+			const profile = loadProfilePool().find((p) => profileSupportsMode(p, mode));
+			if (profile === undefined) throw new Error("fixture: no pool profile supports this site's theme mode");
 			const assignment = {
-				_schema_version: "1.0.0",
+				_schema_version: "1.1.0",
 				site_id: "site-1",
 				renderer_version: RENDERER_VERSION,
 				source: "fixture",
+				profile: profile.id,
 				slots: {
 					header_nav: "brand-center",
 					hero: "hero-plain",
