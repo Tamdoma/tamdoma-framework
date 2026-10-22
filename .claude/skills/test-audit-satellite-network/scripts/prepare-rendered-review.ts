@@ -41,7 +41,7 @@ import {
   type IsolatedBrowser,
   launchIsolatedBrowser,
 } from "../../_shared/libraries/page-measure.mjs";
-import { repoRoot } from "../../_shared/libraries/repo-paths/index";
+import { repoRoot, resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import { buildRecordPath } from "../../_shared/libraries/build-record";
 import {
   hashFileBytes,
@@ -242,7 +242,11 @@ const nextRound = (handoffDir: string): string => {
 
 export async function prepareRenderedReview(
   networkId: string,
-): Promise<{ units: number; handoffs: string[] }> {
+  handoffPath?: string,
+): Promise<{ units: number; handoffs: string[]; siteIds: string[] }> {
+  const prepLog: PrepLogTarget | null = handoffPath === undefined
+    ? null
+    : initializePrepLog(handoffPath);
   const networkRoot = networkArtifactRoot(networkId);
   const [ledger, config] = await Promise.all([
     readNetworkLedger(networkId),
@@ -343,8 +347,22 @@ export async function prepareRenderedReview(
     )}\n`,
   );
 
+  // finish writes the dispatch log at the handoff's outputs.log_path on every
+  // successful return — including the early zero-work return — as a log-facts
+  // contract log. Its inventory is the surviving request surface: the
+  // candidate artifact set filtered by existsSync, all literal repo paths.
+  const finish = async (
+    units: number,
+    handoffs: string[],
+  ): Promise<{ units: number; handoffs: string[]; siteIds: string[] }> => {
+    if (prepLog !== null) {
+      await writePrepLog(prepLog, networkId, { units, handoffs, siteIds });
+    }
+    return { units, handoffs, siteIds };
+  };
+
   if (emitUnits.length === 0) {
-    return { units: 0, handoffs: [] };
+    return finish(0, []);
   }
 
   // create consumes the narrowest honest manifest: when the emit set differs
@@ -443,16 +461,107 @@ export async function prepareRenderedReview(
     .map((line) => line.trim())
     .filter((line) => line.endsWith(".json"));
 
-  return { units: emitUnits.length, handoffs };
+  return finish(emitUnits.length, handoffs);
 }
 
+interface PrepLogTarget {
+  skill: string;
+  logPath: string;
+  handoffId: string | null;
+}
+
+const initializePrepLog = (handoffPath: string): PrepLogTarget | null => {
+  let handoff: unknown;
+  try {
+    handoff = JSON.parse(readFileSync(resolveRepoPathField(handoffPath), "utf8"));
+  } catch (error) {
+    throw new PrepHalt(
+      "INVALID_PREP_HANDOFF",
+      `${handoffPath}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const logField =
+    isRecord(handoff) && isRecord(handoff.outputs)
+      ? handoff.outputs.log_path
+      : undefined;
+  const logPath: string | null = typeof logField === "string" && logField !== ""
+    ? resolveRepoPathField(logField)
+    : null;
+  if (logPath !== null) {
+    rmSync(logPath, { force: true });
+  }
+  const skill =
+    isRecord(handoff) && typeof handoff.skill === "string" && handoff.skill !== ""
+      ? handoff.skill
+      : null;
+  if (skill === null) {
+    throw new PrepHalt("INVALID_PREP_HANDOFF", `${handoffPath}: missing skill`);
+  }
+  return logPath === null ? null : {
+    skill,
+    logPath,
+    handoffId: isRecord(handoff) && typeof handoff.id === "string" ? handoff.id : null,
+  };
+};
+
+// The script-side review-prep log: written only on a successful run, at the
+// handoff's outputs.log_path, as a log-facts contract log (skill/result/
+// coverage/inventory frontmatter over a JSON stamp line) so the worker writes
+// no second log. Same shape as verify-rendered-review's gate log; the skill
+// name comes from the handoff so the dispatch-context skill check passes.
+const writePrepLog = async (
+  { skill, logPath, handoffId }: PrepLogTarget,
+  networkId: string,
+  outcome: { units: number; handoffs: string[]; siteIds: string[] },
+): Promise<void> => {
+  const networkRoot = networkArtifactRoot(networkId);
+  const reviewDir = path.join(networkRoot, REVIEW_DIR);
+  // The surviving request surface: each affected site's capture manifest,
+  // the request record and its emitted artifacts, then this run's handoffs.
+  // existsSync keeps only what is on disk after the run (a drained resume
+  // emits nothing and lists only the existing artifacts); every entry is a
+  // literal repo-rooted path, never a pattern, because obligationSatisfied
+  // checks each entry with fs.existsSync.
+  const inventory = [
+    ...outcome.siteIds.map((siteId) =>
+      path.join(networkRoot, siteId, REVIEW_DIR, "capture", "manifest.json"),
+    ),
+    path.join(reviewDir, "review-manifest.yaml"),
+    path.join(reviewDir, "request.json"),
+    path.join(reviewDir, "_batch-assignments.yaml"),
+    path.join(reviewDir, "review-objective.md"),
+    path.join(reviewDir, "_dispatch-manifest.yaml"),
+  ]
+    .filter((filePath) => existsSync(filePath))
+    .map((filePath) => repoRooted(filePath))
+    .concat(outcome.handoffs.map((filePath) => repoRooted(filePath)));
+  await mkdir(path.dirname(logPath), { recursive: true });
+  await writeFile(
+    logPath,
+    "---\n"
+      + "skill: " + skill + "\n"
+      + "result: DONE\n"
+      + "coverage: complete\n"
+      + "inventory:\n"
+      + inventory.map((entry) => "  - " + JSON.stringify(entry) + "\n").join("")
+      + "---\n"
+      + JSON.stringify({
+        status: "completed",
+        phase: "review-prep",
+        handoff_id: handoffId,
+        units: outcome.units,
+        handoffs: outcome.handoffs.length,
+      }) + "\n",
+  );
+};
+
 const main = async (): Promise<void> => {
-  const [networkId] = process.argv.slice(2);
+  const [networkId, handoffPath] = process.argv.slice(2);
   if (!networkId) {
-    process.stderr.write("usage: prepare-rendered-review.ts <network_id>\n");
+    process.stderr.write("usage: prepare-rendered-review.ts <network_id> [<handoff_path>]\n");
     process.exit(2);
   }
-  const { units, handoffs } = await prepareRenderedReview(networkId);
+  const { units, handoffs } = await prepareRenderedReview(networkId, handoffPath);
   process.stdout.write(`units=${units} handoffs=${handoffs.length}\n`);
   for (const handoff of handoffs) process.stdout.write(`${handoff}\n`);
 };

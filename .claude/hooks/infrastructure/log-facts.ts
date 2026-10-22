@@ -459,7 +459,7 @@ export function renderLogFactsContract(): string {
     '- \`' + FACT_KEY_RESULT + '\` (required): terminal outcome, one of \`' + OUTCOME_VALUES.join('|') + '\`, case-insensitive and trimmed on read.',
     '- \`' + FACT_KEY_COVERAGE + '\` (required): \`complete\`, or a mapping \`{ residue: [<obligation>, ...] }\` naming each obligation the run did not execute. The obligations list must be non-empty.',
     '- \`' + FACT_KEY_UNITS + '\` (optional, default []): one entry per dispatched unit, \`{ unit_id, result, outputs?, findings? }\`. \`result\` is exactly one of \`' + UNIT_RESULT_VALUES.join('|') + '\`. \`outputs\` and \`findings\` are string lists, default []. A dispatch with units must list every dispatched unit_id exactly once: \`done\` means performed and reported (including a review with a negative judgment), \`failed\` means attempted and not finished, \`not_run\` means not performed. The \`units\` key must match the dispatched unit set exactly: a dispatch whose handoff carries no \`work.items\` lists \`units: []\` or omits the key; invented ids fail \`log-facts unresolved\`.',
-    '- \`' + FACT_KEY_INVENTORY + '\` (optional, default []): string list of dynamic output paths the run produced.',
+    '- \`' + FACT_KEY_INVENTORY + '\` (optional, default []): string list of dynamic output paths the run produced — each entry is a literal repo path, never a pattern.',
     '- \`' + FACT_KEY_LOCAL_PLANS + '\` (optional, default []): string list of subroutine ids actually used; each id must resolve to \`.claude/skills/<skill>/subroutines/<id>.md\` or \`.claude/skills/<skill>/subroutines/<id>/SKILL.md\`.',
     '',
     '## Contradiction rules',
