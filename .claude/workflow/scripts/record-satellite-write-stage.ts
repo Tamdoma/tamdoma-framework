@@ -60,7 +60,7 @@ let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
 const SLOT = 'meta-batch-slot-6';
 const EXPECTED_TIER: Tier = { model: 'claude-sonnet-5-5', effort: 'high' };
-const GRANT = '2026-10-07 operator grant, client-voice-writing';
+const GRANT = '2026-10-21 operator grant, satellite-page-structure writer-page-headings';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-satellite-write-stage.ts'];
 const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
@@ -252,6 +252,11 @@ function writeRecording(input: {
   copyRewritten(input.repairsAbs, path.join(RECORDING_ROOT, 'verify', 'repairs.json'), consumer.root);
 
   const captureDir: string = path.join(consumer.root, '.temp', 'hook-capture');
+  const sessionCostUsd = (session: SessionRecord): number => {
+    const result: { total_cost_usd?: unknown } = readJson<{ total_cost_usd?: unknown }>(path.join(captureDir, 'result-' + session.session_id + '.json'));
+    if (typeof result.total_cost_usd !== 'number') fail('result file for session ' + session.session_id + ' carries no numeric total_cost_usd');
+    return result.total_cost_usd;
+  };
   const dispatches: SkillDispatchRecord[] = sessions.flatMap((session) => session.dispatches.filter((d) => d.skill === SLOT));
   dispatches.forEach((dispatch, i) => {
     const session: SessionRecord = sessions.find((s) => s.session_id === dispatch.session_id) as SessionRecord;
@@ -278,12 +283,13 @@ function writeRecording(input: {
     kind: 'writer',
     capture_command: CAPTURE_COMMAND,
     claude_version: claudeVersion(),
-    source_revision: consumer.revision,
+    source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     recorded_at_utc: new Date().toISOString(),
     launch: { consumer: consumer.root, slot: SLOT, model: EXPECTED_TIER.model, effort: EXPECTED_TIER.effort },
     child: EXPECTED_TIER,
     tier_checks: tierChecks,
     grant: GRANT,
+    total_cost_usd: sessions.reduce((sum, session) => sum + sessionCostUsd(session), 0),
     network_id: NETWORK_ID,
     site_id: SITE_ID,
     unit_ids: units,

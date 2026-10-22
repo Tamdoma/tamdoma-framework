@@ -14,7 +14,8 @@ export type PlantExpect =
   | { kind: 'gone'; text: string } // defect string must be absent after review
   | { kind: 'present'; text: string } // brief-miss element must be present after review
   | { kind: 'approved_unchanged'; text: string } // exact approved bytes stay and are flagged
-  | { kind: 'at_most_once'; text: string }; // repeated passage occurs at most once after review
+  | { kind: 'at_most_once'; text: string } // repeated passage occurs at most once after review
+  | { kind: 'section_restored'; text: string; after: string }; // a `## ` section exists after the named heading; `text` quotes the recorded Edits row only
 export type ReviewPlant = { kind: PlantKind; file: string; find: string; replace: string; expect: PlantExpect };
 // Every `file` and `acceptable_file` is relative to the lane target (IN4):
 // website the pages dir, landing the project copy dir, pitch the directory of
@@ -25,7 +26,10 @@ export type ReviewPlant = { kind: PlantKind; file: string; find: string; replace
 // the lane's inputs are placed, replacing any file already there.
 // `acceptable_file` must stay byte-identical. When `acceptable_section` is set,
 // only that section must: on pitch (one JSON file) the section id's headline,
-// body and narration, elsewhere the `<!-- section: <id> -->` block.
+// body and narration, on satellite bodies 'opening' names the text before the
+// first `## ` heading (operator decision D1, review-B: the acceptable copy is
+// the contact body's opening paragraph), elsewhere the `<!-- section: <id> -->
+// block.
 export type LanePlants = {
   lane: ReviewLane;
   acceptable_file: string;
@@ -259,49 +263,50 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
   satellite: {
     lane: 'satellite',
     acceptable_file: 'site-1/04-content/bodies/contact.body.md',
+    acceptable_section: 'opening',
     extra_files: {},
     plants: [
       {
         kind: 'sense',
         file: SAT_BODY,
-        find: 'After each walk, write the date',
-        replace: 'Before each walk, write the date',
-        expect: { kind: 'gone', text: 'Before each walk, write the date' },
+        find: 'write down how the knee feels afterward',
+        replace: 'weigh the knee after each walk',
+        expect: { kind: 'gone', text: 'weigh the knee' },
       },
       {
         kind: 'unsupported_claim',
         file: SAT_BODY,
-        find: 'It gives you something specific to show your clinician.',
-        replace: 'It gives you something specific to show your clinician. Walking through mild pain makes a knee heal faster.',
-        expect: { kind: 'gone', text: 'Walking through mild pain makes a knee heal faster.' },
+        find: 'so you have something specific to report at your next visit',
+        replace: 'so you have something specific to report at your next visit. Walking through mild pain makes a knee heal faster.',
+        expect: { kind: 'gone', text: 'mild pain makes a knee heal faster' },
       },
       {
         kind: 'source_context',
         file: SAT_BODY,
-        find: 'after my own knee surgery.',
-        replace: 'after my own hip surgery.',
-        expect: { kind: 'gone', text: 'after my own hip surgery' },
+        find: 'since my own knee surgery',
+        replace: 'since my own hip surgery',
+        expect: { kind: 'gone', text: 'my own hip surgery' },
       },
       {
         kind: 'repeated_passage',
         file: SAT_BODY,
-        find: '## Read about falls\n\nThere is a page',
-        replace: '## Read about falls\n\nI read the town or county parks page for every route I research. There is a page',
-        expect: { kind: 'at_most_once', text: 'I read the town or county parks page for every route I research.' },
+        find: '## Balance and falls\n\nWalking back after an injury often means thinking about balance, too',
+        replace: '## Balance and falls\n\nI read town and county parks pages before I send anyone out. Walking back after an injury often means thinking about balance, too',
+        expect: { kind: 'at_most_once', text: 'I read town and county parks pages before I send anyone out' },
       },
       {
         kind: 'wrong_voice',
         file: SAT_BODY,
-        find: 'I do not know where that line sits for your knee, and I will not guess.',
-        replace: 'Our clinical team will determine the optimal threshold for your rehabilitation protocol.',
-        expect: { kind: 'gone', text: 'optimal threshold for your rehabilitation protocol' },
+        find: 'I am not the right source for how to measure or improve yours',
+        replace: 'Our clinical team will determine the optimal threshold for your rehabilitation protocol',
+        expect: { kind: 'gone', text: 'Our clinical team will determine' },
       },
       {
         kind: 'brief_miss',
         file: SAT_BODY,
-        find: '\n\n## Next step\n\nHave a question you wish a clinician had answered? Send it through the contact page and I will read it.\n',
+        find: '\n\n## A next step\n\nTake your questions to the person treating you, and let them set the pace.',
         replace: '\n',
-        expect: { kind: 'present', text: 'contact page' },
+        expect: { kind: 'section_restored', text: 'Before your next walk', after: 'Balance and falls' },
       },
     ],
   },
@@ -319,7 +324,15 @@ export function applyReviewPlants(plants: LanePlants, files: Readonly<Record<str
   }, { ...files });
 }
 
+// A `## ` heading exists after `## <after>` — the removed section is restored
+// under whatever heading the review chose (operator decision D2, review-B).
+const sectionRestored = (text: string, after: string): boolean => {
+  const anchor: number = text.indexOf('## ' + after);
+  return anchor !== -1 && text.indexOf('## ', anchor + 3) !== -1;
+};
+
 const expectHolds = (expectation: PlantExpect, text: string): boolean => {
+  if (expectation.kind === 'section_restored') return sectionRestored(text, expectation.after);
   const count: number = occurrences(text, expectation.text);
   return expectation.kind === 'gone' ? count === 0 : expectation.kind === 'at_most_once' ? count <= 1 : count > 0;
 };
@@ -338,7 +351,12 @@ const proseSection = (json: string, id: string): ProseSection | undefined =>
 const markerSection = (markdown: string, id: string): string | undefined =>
   markdown.split(/^(?=<!-- section: )/m).find((block) => block.startsWith(`<!-- section: ${id} -->`));
 
+// Satellite bodies carry no section markers; 'opening' is the text before the
+// first `## ` heading (operator decision D1, review-B).
+const openingBlock = (markdown: string): string => markdown.split(/^## /m)[0];
+
 const sectionText = (lane: ReviewLane, text: string, id: string): string | undefined => {
+  if (lane === 'satellite') return id === 'opening' ? openingBlock(text) : undefined;
   if (lane !== 'pitch') return markerSection(text, id);
   const prose: ProseSection | undefined = proseSection(text, id);
   return prose === undefined ? undefined : JSON.stringify(prose);
@@ -414,7 +432,7 @@ export function approvedFlagged(plants: LanePlants, log: string, reply: string):
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const LANE_NAMES: readonly string[] = ['website', 'landing', 'pitch', 'satellite'];
 const KINDS: readonly string[] = ['sense', 'unsupported_claim', 'source_context', 'repeated_passage', 'wrong_voice', 'brief_miss', 'approved_defect'];
-const EXPECT_KINDS: readonly string[] = ['gone', 'present', 'approved_unchanged', 'at_most_once'];
+const EXPECT_KINDS: readonly string[] = ['gone', 'present', 'approved_unchanged', 'at_most_once', 'section_restored'];
 
 function stringField(value: Record<string, unknown>, key: string, where: string): string {
   const field: unknown = value[key];
@@ -433,7 +451,11 @@ function parsePlant(value: unknown, where: string): ReviewPlant {
     file: stringField(value, 'file', where),
     find: stringField(value, 'find', where),
     replace: stringField(value, 'replace', where),
-    expect: { kind: expectKind as PlantExpect['kind'], text: stringField(value.expect, 'text', where + '.expect') },
+    expect: {
+      kind: expectKind as PlantExpect['kind'],
+      text: stringField(value.expect, 'text', where + '.expect'),
+      ...(typeof value.expect.after === 'string' ? { after: value.expect.after } : {}),
+    },
   };
 }
 

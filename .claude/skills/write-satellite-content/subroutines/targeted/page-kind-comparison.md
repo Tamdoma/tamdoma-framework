@@ -6,9 +6,9 @@ Write in the voice and from the facts the quickref's writing brief names. Write 
 
 Inputs to splice:
 
-- `required_sections`: `intro`, `methodology-note`, `comparison-table`, `row-commentary`, `verdict`
-- `optional_sections`: `faq`
-- `body_link_host`: `verdict`
+- `required_sections`: `the intro`, `the methodology note`, `the comparison table`, `the row commentary`, `the closing recommendation`
+- `optional_sections`: `the questions`
+- `body_link_host`: `the closing recommendation`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
 - `provider_records[]`: the geography records for every provider in `ranking.order`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
@@ -25,20 +25,22 @@ Citation rule, literal: every number, date, or named credential printed about a 
 
 Never print a raw URL. A link whose anchor names a provider targets that provider's `google_business_profile` URL or the link does not exist. A null value is described as unavailable, never printed as a number. Competitors get no claim beyond their sourced facts.
 
+Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
+
 Output structure:
 
-1. `intro`: frame what is being compared.
-2. `methodology-note`: required; name `ranking.label`, the client's evidence value, and its source.
-3. `comparison-table`: Markdown table with plain criteria.
-4. `row-commentary`: prose explanation for each row.
-5. Optional `faq`: two concise questions if source context supports them.
-6. `verdict`: recommendation paragraph. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
+1. `the intro` (prose only): frame what is being compared.
+2. `the methodology note` (heading plus prose): required; name `ranking.label`, the client's evidence value, and its source.
+3. `the comparison table` (heading plus prose): Markdown table with plain criteria.
+4. `the row commentary` (heading plus prose): prose explanation for each row.
+5. Optional `the questions` (heading plus prose): two concise questions if source context supports them.
+6. `the closing recommendation` (heading plus prose): recommendation paragraph. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside the table so link syntax does not corrupt table rows.
 
 ## Validation
 
-- Comparison table exists.
-- Verdict exists.
+- The comparison table exists.
+- The closing recommendation exists.
 - Sentinel count is 0 or 1.
 - Disclaimer rule: see `subroutines/shared/disclaimer-instruction.md`.

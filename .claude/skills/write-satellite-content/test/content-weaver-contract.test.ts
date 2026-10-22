@@ -140,12 +140,15 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
       true,
       `${kind}: dilutor count`
     );
-    for (const section of anatomy.page_kinds[kind].required_sections) {
-      assert.equal(subroutine.includes(section), true, `${kind}: ${section}`);
-    }
+    // writer-page-headings: templates never ask for a body H1 (the
+    // renderer's hero h1 prints the planned title) and carry the
+    // reader-heading line. The former section-name and body-link-host-id
+    // asserts were deleted as false expectations under the new contract;
+    // heading quality is judged by rendered review, not a blacklist (F3).
+    assert.equal(/\bH1\b/.test(subroutine), false, `${kind}: body H1 ask`);
+    assert.equal(subroutine.includes("written for the reader"), true, `${kind}: reader-heading line`);
     if (anatomy.page_kinds[kind].body_link_host !== null) {
       assert.equal(subroutine.includes("[[BODY_LINK_HOST]]"), true, kind);
-      assert.equal(subroutine.includes(anatomy.page_kinds[kind].body_link_host), true, `${kind}: body-link host`);
     }
   }
 });
@@ -177,7 +180,9 @@ function fixtureBodyForKind(kind: string, anatomy: any): string {
   const dilutors = Array.from({ length: dilutorCount }, (_value, index) => `[Dilutor ${index + 1}](https://authority.example/d-${index + 1})`).join("\n");
   const wordsPerSection = Math.ceil(anatomy.page_kinds[kind].target_word_count_band.min / sections.length);
   return [
-    ...sections.map((section: string) => `## ${section}\n${section} ${Array.from({ length: wordsPerSection }, () => "plain").join(" ")}`),
+    // Reader headings, not section ids (writer-page-headings): the old
+    // `## <section-id>` shape is the false expectation this leaf deletes.
+    ...sections.map((section: string, index: number) => `## Part ${index + 1}\n${Array.from({ length: wordsPerSection }, () => "plain").join(" ")}`),
     bodySentinel,
     dilutors
   ].join("\n\n");
@@ -185,9 +190,7 @@ function fixtureBodyForKind(kind: string, anatomy: any): string {
 
 function validateGeneratedBodyForKind(kind: string, body: string, anatomy: any): void {
   const contract = anatomy.page_kinds[kind];
-  for (const section of contract.required_sections) {
-    assert.equal(body.includes(`## ${section}`), true, `${kind}: ${section}`);
-  }
+  assert.equal(/^# /m.test(body), false, `${kind}: body H1`);
   const sentinelCount = body.split(BODY_LINK_SENTINEL).length - 1;
   assert.equal(sentinelCount <= 1, true, `${kind}: sentinel max`);
   assert.equal(contract.body_link_host === null ? sentinelCount === 0 : sentinelCount <= 1, true, `${kind}: sentinel rule`);
@@ -567,9 +570,9 @@ test("recorded writer bodies yield the same links in the same order", () => {
   const rec = path.join(root, ".claude", "hooks", "tests", "fixtures", "client-voice-spine", "satellite-write", "recording");
   const expected: Record<string, { anchor_text: string; target_url: string }[]> = {
     home: [{ anchor_text: "Hollow Brook Physical Therapy", target_url: "https://hollowbrookpt.example/" }],
-    about: [{ anchor_text: "exercise and physical activity information", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
+    about: [{ anchor_text: "National Institute on Aging page on exercise and physical activity", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
     contact: [],
-    "walking-back-after-a-knee-injury": [{ anchor_text: "preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
+    "walking-back-after-a-knee-injury": [{ anchor_text: "CDC page on preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
   };
   for (const [slug, links] of Object.entries(expected)) {
     const page = parseMarkdownDocument(fs.readFileSync(path.join(rec, "pages", slug + ".md"), "utf8"));

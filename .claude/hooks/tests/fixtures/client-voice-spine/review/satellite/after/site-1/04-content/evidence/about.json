@@ -1,27 +1,27 @@
 {
   "_schema_version": "1.0.0",
   "slug": "about",
-  "meta_description": "Why Summit Movement Notes exists, what it covers, and how Mara Ellison researches walking routes and recovery after injury in Summit.",
+  "meta_description": "About Summit Movement Notes, a local site by Mara Ellison on walking routes, injury recovery and balance for adults in Union and Morris counties.",
   "applied_ideas": [],
-  "session_id": "content-summit-notes-2026-q4-r1-b1",
-  "tool_use_id": "write-satellite-batch:about",
+  "session_id": "65c1a8eb-b7c1-4fcf-a957-91879179e388",
+  "tool_use_id": "review-about",
   "claim_bindings": [],
   "anchor_judgments": [
     {
-      "anchor_text": "exercise and physical activity information",
+      "anchor_text": "National Institute on Aging page on exercise and physical activity",
       "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
       "verdict": "YES",
-      "rationale": "Anchor describes the NIA page the sentence introduces as a general starting point on staying active with age.",
-      "session_id": "content-summit-notes-2026-q4-r1-b1",
-      "tool_use_id": "write-satellite-batch:about"
+      "rationale": "General reading on staying active in the research paragraph, described only by its title.",
+      "session_id": "write-satellite-batch-b1",
+      "tool_use_id": "about-create"
     }
   ],
-  "anchor_judgments_body_sha256": "8027b92b3d026d17278d4dd736b15865ede8a38f0fe4ff453ca059129d6fd417",
+  "anchor_judgments_body_sha256": "41c067df8f532eff0eef53da3373f8bd44bafcde32356c694c2ffe9a87a0cc73",
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "content-summit-notes-2026-q4-r1-b1",
-    "tool_use_id": "write-satellite-batch:about",
-    "body_sha256": "8027b92b3d026d17278d4dd736b15865ede8a38f0fe4ff453ca059129d6fd417"
+    "session_id": "65c1a8eb-b7c1-4fcf-a957-91879179e388",
+    "tool_use_id": "review-about",
+    "body_sha256": "41c067df8f532eff0eef53da3373f8bd44bafcde32356c694c2ffe9a87a0cc73"
   }
 }

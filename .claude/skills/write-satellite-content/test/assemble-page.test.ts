@@ -7,13 +7,16 @@ import {
   assertClaimBindings,
   BODY_LINK_SENTINEL,
   bodyLinks,
+  CANONICAL_PAGE_KINDS,
   injectClientLink,
+  isReviewPageKind,
   parseMarkdownDocument,
   serializeMarkdownDocument,
   sha256,
   validateAnchorJudgments,
   type AnchorJudgment,
   type Dilutor,
+  type DossierGeography,
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
 import { EMPTY_GEOGRAPHY, main as assembleMain } from '../scripts/assemble-page';
@@ -170,6 +173,53 @@ function seedClean(fx: Fixture, body = CLEAN_BODY): { finalBody: string; judgedH
   const judgedHash = writeDraft(fx, finalBody);
   return { finalBody, judgedHash };
 }
+
+// A body h1 is a second title channel: the renderer prints the planned title
+// as the hero h1, so assembly reports one `body_h1` finding per h1 the
+// detector sees, under the `paragraphs` kind with page scope (paragraph-0).
+// The check runs on the session body before link injection, so a page with an
+// h1 never reaches hash or link checks.
+describe('body h1 findings refuse with the body line and text', () => {
+  test('an ATX h1 reports its body line and text, once per heading', async () => {
+    const fx = makeSite();
+    const body = '# Why Pipes Burst\n\nCold mornings strain old pipe joints in Tucson homes.\n\n# Second Title\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    seedClean(fx, body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0 body_h1: body line 1 Why Pipes Burst');
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0 body_h1: body line 5 Second Title');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a setext h1 reports its body line and text', async () => {
+    const fx = makeSite();
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\nFrozen Pipes\n===\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    seedClean(fx, body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0 body_h1: body line 3 Frozen Pipes');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('the same body without the h1 lines assembles clean', async () => {
+    const fx = makeSite();
+    seedClean(fx);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(res.stdout).not.toContain('body_h1');
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
+  });
+
+  test('h2 headings and an h1 inside a fenced block are not findings', async () => {
+    const fx = makeSite();
+    const body = CLEAN_BODY + '## a second heading\n\n```\n# not a heading\n```\n';
+    seedClean(fx, body);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).not.toContain('body_h1');
+  });
+});
 
 describe('AC5.1 findings refuse with page and paragraph', () => {
   test('off-allowlist proper noun reports the paragraph', async () => {
@@ -1577,5 +1627,76 @@ describe('ranked-list rule on the planned top-N page', () => {
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('no_natural_host');
     expect(res.stdout).not.toContain('ranked_list_');
+  });
+});
+
+// writer-page-headings criterion 3: every canonical fixture body is what a
+// writer hands assembly — reader headings in place of section ids, no h1 —
+// so each one must run the real gate end to end with no body_h1 finding.
+describe('fixture bodies assemble with no body-h1 finding', () => {
+  const FIXTURE_BODIES = path.join(WORKTREE, '.claude/skills/write-satellite-content/test/fixtures/bodies');
+  // Hosts null in the anatomy: these kinds never carry a body client link.
+  const HOSTLESS = new Set(['contact', 'thank_you', 'topic_cluster', 'geo_cluster']);
+  const FIXTURE_GEOGRAPHY: DossierGeography = {
+    target_city: 'Tucson',
+    providers: [],
+    ranking: { criterion: 'google_review_count', direction: 'desc', evidence: [], order: [] },
+  };
+  const REVIEW_GEOGRAPHY: DossierGeography = {
+    ...FIXTURE_GEOGRAPHY,
+    ranking: { ...FIXTURE_GEOGRAPHY.ranking, label: 'Google reviews' },
+  };
+
+  const fixtureSlug = (kind: string): string => 'fixture-' + kind.replace(/_/g, '-');
+
+  const fixtureBrief = (kind: string): Record<string, unknown> => baseBrief({
+    page_kind: kind,
+    slug: fixtureSlug(kind),
+    dilutors: [],
+    provider_context: isReviewPageKind(kind) ? REVIEW_GEOGRAPHY : null,
+    ...(HOSTLESS.has(kind) ? {} : { client_link: { ...CLIENT, position: 'body' } }),
+    ...(kind === 'topn_list' ? { planned_topn_slug: fixtureSlug(kind) } : {}),
+  });
+
+  const expectedBody = (sessionBody: string, brief: Record<string, unknown>): string => {
+    const clientLink = brief.client_link as LinkPlanPage['client_link'] | undefined;
+    const page: LinkPlanPage = {
+      slug: brief.slug as string,
+      page_kind: brief.page_kind as string,
+      ...(clientLink === undefined ? {} : { client_link: clientLink }),
+      cross_links: [],
+    };
+    const linked = injectClientLink(sessionBody, page);
+    if (linked.refusal !== null) throw new Error('fixture must place the client link: ' + (brief.slug as string));
+    return parseMarkdownDocument(serializeMarkdownDocument({ slug: brief.slug as string }, linked.body)).body;
+  };
+
+  test('each canonical fixture body reaches ASSEMBLY_OK', async () => {
+    for (const kind of CANONICAL_PAGE_KINDS) {
+      const fx = makeSite();
+      const brief = fixtureBrief(kind);
+      const sessionBody = fs.readFileSync(path.join(FIXTURE_BODIES, kind + '.body.md'), 'utf8');
+      const dilutorUrls = [...sessionBody.matchAll(/\]\((https:\/\/authority\.example\/[^)]+)\)/g)].map((match) => match[1]);
+      const finalBrief = { ...brief, dilutors: dilutorUrls.map((url, index) => ({ url, title: 'Dilutor ' + (index + 1) })) };
+      const slug = fixtureSlug(kind);
+      const bodyPath = path.join(fx.contentDir, 'bodies', slug + '.body.md');
+      writeJson(path.join(fx.contentDir, 'briefs', slug + '.json'), finalBrief);
+      write(bodyPath, sessionBody);
+      const finalBody = expectedBody(sessionBody, finalBrief);
+      writeJson(path.join(fx.contentDir, 'evidence', slug + '.json'), {
+        _schema_version: '1.0.0',
+        slug,
+        meta_description: 'Fixture assembly check for ' + kind + '.',
+        anchor_judgments_body_sha256: sha256(finalBody),
+        anchor_judgments: judgmentsFor(finalBody),
+        claim_bindings: [],
+        applied_ideas: [],
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1',
+      });
+      const res = await assemble(fx.root, path.join(fx.contentDir, 'briefs', slug + '.json'), bodyPath);
+      expect(res.exit, kind + ': ' + res.stdout + res.stderr).toBe(0);
+      expect(res.stdout, kind).not.toContain('body_h1');
+    }
   });
 });

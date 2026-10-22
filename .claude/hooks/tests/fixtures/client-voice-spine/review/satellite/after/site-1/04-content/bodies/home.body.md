@@ -1,21 +1,15 @@
-# Summit Movement Notes
-
-I walk in Summit every morning and write down what I notice. This site holds those notes: walking routes, recovery after injury, and the questions worth bringing to a clinician.
+I walk in Summit every morning, and most of what ends up on this site starts there: a route I tried, a question that came up on the way, a half-remembered paper I went home to look up.
 
 ## What you will find here
 
-- Walking routes in Summit and nearby towns in Union and Morris counties. I walk a route before I write about it.
-- Notes on recovering from injury, written as what I did and what I read, not as medical advice.
-- Questions to ask a clinician. A clinician is quoted only from published material.
+Summit Movement Notes follows three threads: where to walk, how to get moving again after an injury, and which questions to take to a clinician. It is written for adults in Summit and the nearby towns of Union and Morris counties, and it covers balance too.
 
-## About the author
+## Who writes it
 
-I am Mara Ellison, a retired middle-school science teacher. After my own knee surgery I started reading physical therapy research, and I have not stopped. I do not know everything about knees, and I say so when I reach the edge of what I know. If you want to see how one physical therapy practice describes itself, look at [[BODY_LINK_HOST]].
+I am Mara Ellison. I am not a clinician, and nothing here replaces one. When a note raises a question about your own recovery, the right place for it is a conversation with someone who has examined you. [[BODY_LINK_HOST]] is one physical therapy practice a reader could ask. I say so when I do not know something.
 
 ## Where to start
 
-Read the latest note, Walking back after a knee injury. If you have a question or a route you would like me to know about, use the contact page.
+Read the article on walking back after a knee injury, then take your questions to your own clinician. If you want to know more about the person behind the notes, the about page explains how the site works.
 
-## Footer
-
-Summit Movement Notes, written by Mara Ellison. These notes are not medical advice.
+Thanks for reading, and enjoy the walk.

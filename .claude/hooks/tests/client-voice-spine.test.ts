@@ -103,6 +103,7 @@ import {
   LATE_PLACE,
 } from './fixtures/client-voice-spine/scripts/capture-local';
 import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts } from '../../skills/write-research-voc/scripts/check-local-facts';
+import { findBodyH1s } from '../../shared/satellite-markdown/body-h1';
 import { checkWritingPages, readWritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
 import { readLandingCensus } from '../../skills/_shared/libraries/landing-census';
 
@@ -139,6 +140,10 @@ interface RecordingMeta {
   launch: { slot: string; model: string; effort: string };
   child: { model: string; effort: string };
   tier_checks: { pass: boolean }[];
+  grant: string;
+  total_cost_usd: number;
+  source_revision: string;
+  session_ids: string[];
 }
 
 interface StoredSession {
@@ -1527,6 +1532,46 @@ describe('stage 4: write', () => {
         );
         expect(verdict, dir + ' tier check').toEqual({ pass: true, failure: null });
       }
+    });
+
+    // writer-page-headings criterion 4: the recording was re-recorded once on
+    // committed final model-facing inputs under the leaf's grant, with the
+    // writer session's cost kept in meta.
+    test('(d2) meta names the leaf grant, the source revision and the writer session total_cost_usd', () => {
+      const meta: RecordingMeta = readJson<RecordingMeta>(recorded('meta.json'));
+      expect(meta.grant).toBe('2026-10-21 operator grant, satellite-page-structure writer-page-headings');
+      expect(meta.total_cost_usd).toBeGreaterThan(0);
+      expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
+      // No git-object check: a check.fix rebase rewrites the branch, so a
+      // revision recorded on a pre-rebase head is unreferenced and resolvable
+      // only in the local object database — it fails in a fresh clone (F4).
+      // The 40-hex format plus the grant and cost fields carry the
+      // provenance this test can honestly keep.
+      expect(meta.session_ids.length).toBeGreaterThan(0);
+    });
+
+    // writer-page-headings criterion 4: each unit's injected page-kind
+    // subroutine matches its page kind (batch.units maps unit_type to
+    // targeted/page-kind-<type>); no recorded body carries a second h1; the
+    // home body's opening and closing parts carry no heading.
+    test('(f) injected page-kind subroutines match unit types and recorded bodies carry no h1', () => {
+      const handoffName: string = recordedNames('handoffs', 'round-1').find((name) => name.endsWith('.json')) as string;
+      const handoffs: { work: { items: { unit_type: string }[] } } = readJson<{ work: { items: { unit_type: string }[] } }>(recorded('handoffs', 'round-1', handoffName));
+      const types: string[] = [...new Set(handoffs.work.items.map((item) => item.unit_type))].sort();
+      const transcriptText: string = [...dispatchTranscripts().keys()]
+        .map((dir) => fs.readFileSync(recorded(dir, 'transcript.jsonl'), 'utf8'))
+        .join('\n');
+      for (const unitType of types) {
+        expect(transcriptText, 'unit_type ' + unitType).toContain('## Subroutine: targeted/page-kind-' + unitType);
+      }
+      for (const name of recordedNames('bodies')) {
+        const body: string = fs.readFileSync(recorded('bodies', name), 'utf8');
+        expect(findBodyH1s(body), name).toEqual([]);
+      }
+      const homeLines: string[] = fs.readFileSync(recorded('bodies', 'home.body.md'), 'utf8').split('\n');
+      const nonEmpty: string[] = homeLines.filter((line) => line.trim() !== '');
+      expect(nonEmpty[0], 'home opening part carries no heading').not.toMatch(/^#{1,6} /);
+      expect(nonEmpty[nonEmpty.length - 1], 'home closing part carries no heading').not.toMatch(/^#{1,6} /);
     });
 
     test('(e) recorded bodies and evidence assemble, finalize and verify with links and allowlist intact', () => {

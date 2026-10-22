@@ -1,21 +1,17 @@
-# Summit Movement Notes
-
-I walk in Summit every morning and write down what I notice. This site holds those notes: walking routes, recovery after injury, and the questions worth bringing to a clinician.
+I walk in Summit every morning, and most of what ends up on this site starts there: a route I tried, a question that came up on the way, a half-remembered paper I went home to look up.
 
 ## What you will find here
 
-- Walking routes in Summit and nearby towns in Union and Morris counties. I walk a route before I write about it.
-- Notes on recovering from injury, written as what I did and what I read, not as medical advice.
-- Questions to ask a clinician. A clinician is quoted only from published material.
+Summit Movement Notes is for people in Summit and nearby towns who want to keep moving as they age. The notes cover three things: walking routes, recovery after injury, and what to ask a clinician. The scope is everyday movement, injury recovery and balance for adults in Union and Morris counties.
 
-## About the author
+## Who writes it
 
-I am Mara Ellison, a retired middle-school science teacher. After my own knee surgery I started reading physical therapy research, and I have not stopped. I do not know everything about knees, and I say so when I reach the edge of what I know. If you want to see how one physical therapy practice describes itself, look at [[BODY_LINK_HOST]].
+I am Mara Ellison. I am a retired middle-school science teacher, and I began reading physical therapy research after my own knee surgery. I am not a clinician, and nothing here replaces one. When a note raises a question about your own recovery, the right place for it is a conversation with someone who has examined you. [[BODY_LINK_HOST]] is one physical therapy practice a reader could ask.
+
+I walk the routes I write about, read town and county parks pages, and quote clinicians only from their published material. I say so when I do not know something.
 
 ## Where to start
 
-Read the latest note, Walking back after a knee injury. If you have a question or a route you would like me to know about, use the contact page.
+Read the article on walking back after a knee injury, then take your questions to your own clinician. If you want to know more about the person behind the notes, the about page explains how the site works.
 
-## Footer
-
-Summit Movement Notes, written by Mara Ellison. These notes are not medical advice.
+Thanks for reading, and enjoy the walk.

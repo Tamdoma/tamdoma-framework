@@ -22,7 +22,7 @@ Used by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 4, satellite lan
 
 ## Recapture
 
-Needs a clean committed tree, the operator's Claude Code login, and `claude-sonnet-5-5` access (grant 2026-10-07, once per final commit).
+Needs a clean committed tree, the operator's Claude Code login, and `claude-sonnet-5-5` access (grant named in `recording/meta.json`, once per final commit).
 
 ```sh
 bun .claude/workflow/scripts/record-satellite-write-stage.ts
@@ -38,6 +38,8 @@ jq -r '.projects | keys[]' ~/.claude.json | grep -c '<scratch>'   # 0
 A failed attempt exits 1 with its error after removing its scratch folder and trust keys. If cleanup also fails, both errors are reported. A scratch folder present before invocation is refused and preserved.
 
 Re-record after any change to the writer prompt surface (batch SKILL, write-satellite-content docs, quickref, prep script) or to the seed.
+
+The satellite lane's `recording/` is a spine recording made under the readiness grant named in `meta.json`'s `grant`; `source_revision` pins the recorder's repo revision and `total_cost_usd`/`session_ids` summarize the paid runs. Regenerating it uses the same two commands granted in `readiness.yaml` (`bun .claude/workflow/scripts/record-satellite-write-stage.ts` and `bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes satellite`) and reuses the committed `seed/` unchanged.
 
 ## Recording
 
