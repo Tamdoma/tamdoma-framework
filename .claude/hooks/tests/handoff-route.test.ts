@@ -304,46 +304,42 @@ describe('repair-skill-admission route ownership', () => {
 });
 
 describe('blueprint identity at the route check', () => {
-  // resolveBlueprint reads the ambient repo root, so the synthetic blueprint
-  // needs setRepoRootOverride even though phase resolution uses DUP_OPTS.
-  afterEach(() => {
-    resetRepoRootCache();
-  });
+  // The identity rule resolves through the ambient repo root, so these use
+  // the real fixture-extension-proof blueprint, not the temp-root synthetic.
+  const FX = 'fixture-extension-proof';
 
   function detailed(fields: Omit<HandoffRouteCarrier, 'mode' | 'blueprint'> & { blueprint: string }) {
-    setRepoRootOverride(DUP_OPTS.repoRoot);
     return resolveHandoffPhaseDetailed(
       { mode: 'blueprint', ...fields },
-      fields.skill ?? 'test-verify',
-      DUP_OPTS
+      fields.skill ?? 'test-verify'
     );
   }
 
   test('qualified carrier against bare state resolves', () => {
-    writeDupProofState();
-    const resolution = detailed({ blueprint: 'global/' + BLUEPRINT, phase: 'dup2', skill: 'test-verify' });
+    writeState('mode: blueprint\nblueprint: ' + FX);
+    const resolution = detailed({ blueprint: 'global/' + FX, phase: 'fixture-final-check', skill: 'test-verify' });
     expect(resolution.status).toBe('resolved');
   });
 
   test('repo-path carrier against bare state resolves', () => {
-    writeDupProofState();
+    writeState('mode: blueprint\nblueprint: ' + FX);
     const resolution = detailed({
-      blueprint: '.claude/workspaces/global/blueprints/' + BLUEPRINT + '.md',
-      phase: 'dup2',
+      blueprint: '.claude/workspaces/global/blueprints/' + FX + '.md',
+      phase: 'fixture-final-check',
       skill: 'test-verify'
     });
     expect(resolution.status).toBe('resolved');
   });
 
   test('bare carrier against qualified state resolves', () => {
-    writeState('mode: blueprint\nblueprint: global/' + BLUEPRINT);
-    const resolution = detailed({ blueprint: BLUEPRINT, phase: 'dup2', skill: 'test-verify' });
+    writeState('mode: blueprint\nblueprint: global/' + FX);
+    const resolution = detailed({ blueprint: FX, phase: 'fixture-final-check', skill: 'test-verify' });
     expect(resolution.status).toBe('resolved');
   });
 
   test('an unresolvable carrier stays blueprint-mismatch', () => {
-    writeDupProofState();
-    const resolution = detailed({ blueprint: 'global/no-such-blueprint', phase: 'dup2', skill: 'test-verify' });
+    writeState('mode: blueprint\nblueprint: ' + FX);
+    const resolution = detailed({ blueprint: 'global/no-such-blueprint', phase: 'fixture-final-check', skill: 'test-verify' });
     expect(resolution.status).toBe('blueprint-mismatch');
   });
 });

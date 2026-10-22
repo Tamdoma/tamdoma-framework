@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError, parseYamlObject } from './frontmatter-utils';
-import { activeWorkspace, resolveInClaude, resolveInWorkspacePackage } from './paths';
+import { activeWorkspace, resolveInClaude, resolveInWorkspacePackage, resolveRepoPathField } from './paths';
 
 const GLOBAL_PACKAGE = 'global';
 
@@ -342,6 +342,29 @@ export function readBlueprint(name: string): ReadableBlueprint | null {
   } catch {
     return null;
   }
+}
+
+// Blueprint identity is canonical, not textual. A handoff may name the active
+// blueprint by bare name, qualified package/name, or the repo path batch-lane
+// copies from the plan manifest; all forms pass only when they resolve to the
+// same blueprint file. Anything else, including an unresolvable handoff value,
+// is a mismatch.
+function blueprintFileKey(ref: string): string | null {
+  const resolved = resolveBlueprint(ref);
+  if (resolved !== null) return resolved.path;
+  const trimmed = ref.trim().replace(/^\/+/, '');
+  if (!trimmed.endsWith('.md') || trimmed.includes('..')) return null;
+  const abs = resolveRepoPathField('/' + trimmed);
+  return fs.existsSync(abs) ? abs : null;
+}
+
+export function sameBlueprintIdentity(handoffBlueprint: string, resolvedBlueprint: string): boolean {
+  if (handoffBlueprint === resolvedBlueprint) return true;
+  const handoffPath = blueprintFileKey(handoffBlueprint);
+  if (handoffPath === null) return false;
+  const resolvedPath = blueprintFileKey(resolvedBlueprint);
+  if (resolvedPath === null) return false;
+  return handoffPath === resolvedPath;
 }
 
 export function listAvailableBlueprints(): ListedBlueprint[] {

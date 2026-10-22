@@ -17,6 +17,7 @@ import {
   type ParsedPhase
 } from './phase-actor';
 import { resolveRouteEntries } from './subroutine-registry';
+import { sameBlueprintIdentity } from './blueprint-resolution';
 
 export interface HandoffRouteCarrier {
   mode?: string;
@@ -59,7 +60,7 @@ export function resolveHandoffPhaseDetailed(
   if (resolution.status === 'invalid-selection') {
     return { status: 'unavailable', reason: formatInvalidSelection(resolution) };
   }
-  if (resolution.blueprint !== handoff.blueprint) {
+  if (!sameBlueprintIdentity(handoff.blueprint, resolution.blueprint)) {
     return {
       status: 'blueprint-mismatch',
       reason: `handoff blueprint "${handoff.blueprint}" does not match state blueprint "${resolution.blueprint}"`

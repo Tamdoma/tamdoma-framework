@@ -15,6 +15,7 @@ import type { HeldLease } from '../infrastructure/session-lease';
 import { recordDeliverableOutcome, runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import type { DeliverableVerificationResult } from '../infrastructure/deliverable-verification';
 import { normalizeRepoRelative } from '../infrastructure/paths';
+import { sameBlueprintIdentity } from '../infrastructure/blueprint-resolution';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -144,7 +145,7 @@ function blueprintMismatch(
   declaredBlueprint: string | undefined,
   resolution: EffectivePhasesResult
 ): string | null {
-  return declaredBlueprint && resolution.status === 'resolved' && declaredBlueprint !== resolution.blueprint
+  return declaredBlueprint && resolution.status === 'resolved' && !sameBlueprintIdentity(declaredBlueprint, resolution.blueprint)
     ? `Handoff blueprint mismatch: handoff declares "${declaredBlueprint}" but active workspace resolves "${resolution.blueprint}"`
     : null;
 }
