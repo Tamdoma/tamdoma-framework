@@ -23,7 +23,7 @@ process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
 
-const { readHookState, setCheckpointGate, setEffortFailure } = require('../infrastructure/hook-state');
+const { readHookState, setCheckpointGate, setEffortFailure, claimDispatch, recordAgentLaunch, recordAgentStart, recordAgentStop, recordHandback, DECLARED_OUTPUT_WINDOW_TTL_MS } = require('../infrastructure/hook-state');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
 
@@ -2020,4 +2020,80 @@ test('replay: an async Agent launch stays unresolved even with a completed notic
   expect(out).toContain('unresolved');
   expect(out).toContain('Agent child ' + launchId);
   expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+}, 90000);
+
+// lifecycle-prune-references criterion 4: the #361 sequence. The parent's
+// children stopped terminal, then more than one TTL passed with other hook
+// writes before the parent was resumed, reprompted by handback-send-enforce
+// and stopped again after delivering the handback. On main the prune deletes
+// the still-referenced children, the resumed stop records suspended, and the
+// replay refuses at ledgerRefusal; with retention the children survive the
+// prune and the deferred progression drains.
+test('replay: lifecycle-prune keeps referenced children so a deferred record replays (#361 shape)', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const PRUNE_SESSION = 'sess-prune-361';
+  const PRUNE_PARENT = 'agent-361parent';
+  const PRUNE_CHILDREN = ['agent-361child1', 'agent-361child2', 'agent-361child3'];
+  const TTL = DECLARED_OUTPUT_WINDOW_TTL_MS;
+
+  // The worker transcript ends on the second SubagentHandback after the
+  // host's enforce reprompt: the earlier stop's evidence was recorded
+  // incomplete-transcript because the reprompt was the last entry then, and
+  // this tail is what buildForkEvidence rebuilds against on replay.
+  const hb1 = nextId('toolu-hb1');
+  const hb2 = nextId('toolu-hb2');
+  const transcript = writeTranscriptVariant([
+    forkPromptEntry(PRUNE_PARENT, PRUNE_SESSION) as TranscriptLine,
+    { type: 'assistant', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION, version: '2.1.280', effort: 'medium',
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: hb1, name: 'SubagentHandback', input: { message: 'review report' } }] } },
+    { type: 'user', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION,
+      toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb1, content: 'Report delivered to your caller.' }] } },
+    { type: 'user', isMeta: true, agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION,
+      message: { role: 'user', content: '[handback-send-enforce] Your report has not been delivered. Call SubagentHandback({message: <your full report>}) now; the call ends your run.' } },
+    { type: 'assistant', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION, version: '2.1.280', effort: 'medium',
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: hb2, name: 'SubagentHandback', input: { message: 'review report' } }] } },
+    { type: 'user', agentId: PRUNE_PARENT, sessionId: PRUNE_SESSION,
+      toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: hb2, content: 'Report delivered to your caller.' }] } }
+  ]);
+
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: PRUNE_SESSION, agent_id: PRUNE_PARENT, transcript_path: transcript });
+  writeLogFor(rec.handoff);
+  // The record's last suspension carried the worker transcript, as a real
+  // pre-completion suspended stop does; workerTranscript reads it first.
+  setHookField((s: any) => {
+    s.skill_dispatches[rec.key].suspended_stop = {
+      at: rec.opened + 4,
+      agent_transcript_path: transcript,
+      last_assistant_message: 'waiting on children',
+      conditions: [{ kind: 'child-not-terminal', id: PRUNE_CHILDREN[0], detail: 'background child not yet terminal' }]
+    };
+  });
+
+  // Children stopped terminal more than one TTL before the parent's resume.
+  const t0 = Date.now() - TTL - 60_000;
+  for (const child of PRUNE_CHILDREN) {
+    recordAgentLaunch(PRUNE_SESSION, PRUNE_PARENT, child, t0);
+    recordAgentStart(PRUNE_SESSION, child, t0);
+    recordAgentStop(PRUNE_SESSION, child, { offer: { state: 'not-offered', detail: null }, last_assistant_message: 'child done' }, t0 + 1);
+  }
+  const t1 = Date.now();
+  recordAgentStart(PRUNE_SESSION, PRUNE_PARENT, t1);
+  recordHandback(PRUNE_SESSION, PRUNE_PARENT, hb2, 'review report', t1 + 1);
+  // A pruning write after the resume: the children are past their TTL.
+  claimDispatch('nonexistent-window', t1 + 1);
+  const stop = recordAgentStop(PRUNE_SESSION, PRUNE_PARENT, { offer: { state: 'offered', detail: 'offered' }, last_assistant_message: 'review report' }, t1 + 2);
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  if (r.status !== 0) console.log('recheck output:', r.stdout + r.stderr, '| parent stop outcome:', stop.outcome);
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[rec.key].completion_outcome).toBe('passed');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+  const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
+  expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
 }, 90000);
