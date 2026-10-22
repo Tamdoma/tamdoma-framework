@@ -438,8 +438,8 @@ export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedRevie
   const networkRel = 'seo/satellite-network/' + kase.network_id;
   const reviewDirRel = networkRel + '/08-review';
 
-  fs.writeFileSync(path.join(consumerRoot, '.spec/config.md'), CONFIG_MD);
   fs.mkdirSync(path.join(consumerRoot, '.spec/orchestrator'), { recursive: true });
+  fs.writeFileSync(path.join(consumerRoot, '.spec/config.md'), CONFIG_MD);
   fs.writeFileSync(path.join(consumerRoot, '.spec/orchestrator/state.md'), STATE_MD);
   fs.mkdirSync(path.join(consumerRoot, '.spec/workspaces/seo/orchestrator'), { recursive: true });
   fs.writeFileSync(path.join(consumerRoot, '.spec/workspaces/seo/orchestrator/state.md'), SEO_STATE_MD);
