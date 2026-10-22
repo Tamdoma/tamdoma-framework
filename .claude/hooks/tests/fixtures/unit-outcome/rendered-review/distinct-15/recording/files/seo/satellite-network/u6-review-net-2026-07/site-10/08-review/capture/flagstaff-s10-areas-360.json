@@ -1,0 +1,302 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Merriweather",
+        "status": "unloaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Merriweather",
+        "status": "loaded",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "family": "Roboto",
+        "status": "loaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Roboto",
+        "status": "unloaded",
+        "weight": "700",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Skip to content"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Mesa Juniper Plumbing"
+    },
+    {
+      "tag": "summary",
+      "id": null,
+      "text": "Menu"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "the Mesa Juniper Plumbing notable plumbing partner"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Skip to content\nMesa Juniper Plumbing\n\nMesa Juniper Plumbing"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Skip to content",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(246,244,248,1)",
+      "ratio": 6.69
+    },
+    {
+      "text": "Mesa Juniper Plumbing",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 10.09
+    },
+    {
+      "text": "Mesa Juniper Plumbing - Flagstaff",
+      "fg": "rgba(79,108,99,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 5.52
+    },
+    {
+      "text": "Menu",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "About",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "Service Areas",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.5
+    },
+    {
+      "text": "Mesa Juniper Plumbing techs lines Flagst",
+      "fg": "rgba(79,108,99,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 5.74
+    },
+    {
+      "text": "Explore",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 10.09
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "About",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "Mesa Juniper Plumbing shifts same-day Fl",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(246,244,248,1)",
+      "ratio": 9.6
+    },
+    {
+      "text": "Mesa Juniper Plumbing crews trained Flag",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(246,244,248,1)",
+      "ratio": 9.6
+    },
+    {
+      "text": "Mesa Juniper Plumbing field steady Flags",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(246,244,248,1)",
+      "ratio": 9.6
+    },
+    {
+      "text": "Mesa Juniper Plumbing vans licensed Flag",
+      "fg": "rgba(49,67,61,1)",
+      "bg": "rgba(246,244,248,1)",
+      "ratio": 9.6
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "About",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "© Mesa Juniper Plumbing",
+      "fg": "rgba(79,108,99,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 5.52
+    },
+    {
+      "text": "Mesa Juniper Plumbing staff vetted Flags",
+      "fg": "rgba(79,108,99,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 5.52
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    },
+    {
+      "text": "the Mesa Juniper Plumbing notable plumbi",
+      "fg": "rgba(149,57,20,1)",
+      "bg": "rgba(251,250,252,1)",
+      "ratio": 7.02
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 1,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 719,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [
+    "transition:transform"
+  ],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/site.80f8e6b88dc787e5.css"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/fonts/merriweather-latin-400-normal.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/flagstaff-s10-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/flagstaff-s10-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/flagstaff-s10-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/flagstaff-s10-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/flagstaff-s10-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/flagstaff-s10-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/contact"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "Merriweather, serif",
+    "body_family": "Roboto, sans-serif",
+    "spacing": "1.5rem",
+    "radius": "0.25rem"
+  },
+  "url_path": "/flagstaff-s10-areas",
+  "width": 360
+}

@@ -1,0 +1,255 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Inter",
+        "status": "unloaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Inter",
+        "status": "loaded",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "family": "Source Serif 4",
+        "status": "loaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Source Serif 4",
+        "status": "unloaded",
+        "weight": "700",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Skip to content"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Mesa Ironwood Plumbing"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "the Mesa Ironwood Plumbing esteemed plumbing partner"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Skip to content\nMesa Ironwood Plumbing\n\nMesa Ironwood Plumbi"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Skip to content",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 6.77
+    },
+    {
+      "text": "Mesa Ironwood Plumbing",
+      "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 10.08
+    },
+    {
+      "text": "Mesa Ironwood Plumbing - Avondale",
+      "fg": "rgba(71,111,90,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 5.5
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "About",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "Service Areas",
+      "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "About",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "Mesa Ironwood Plumbing visits weekly Avo",
+      "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Ironwood Plumbing shifts same-day A",
+      "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Ironwood Plumbing staff vetted Avon",
+      "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "Mesa Ironwood Plumbing crews stocked Avo",
+      "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 9.63
+    },
+    {
+      "text": "© Mesa Ironwood Plumbing",
+      "fg": "rgba(71,111,90,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 5.5
+    },
+    {
+      "text": "Mesa Ironwood Plumbing crews trained Avo",
+      "fg": "rgba(71,111,90,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 5.5
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "the Mesa Ironwood Plumbing esteemed plum",
+      "fg": "rgba(173,8,54,1)",
+      "bg": "rgba(251,251,252,1)",
+      "ratio": 7.09
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 2,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 628,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/site.e94b3612b8ccda04.css"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/fonts/inter-latin-400-normal.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/avondale-s9-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/avondale-s9-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/avondale-s9-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/avondale-s9-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/contact"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "Inter, sans-serif",
+    "body_family": "\"Source Serif 4\", serif",
+    "spacing": "1rem",
+    "radius": "0.25rem"
+  },
+  "url_path": "/avondale-s9-areas",
+  "width": 1440
+}

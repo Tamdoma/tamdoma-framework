@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "site_id": "site-9",
+  "shape": "hexagon",
+  "accent": "ring",
+  "letter": "M",
+  "mark_id": "hexagon:ring:M",
+  "recipe": {
+    "catalog_version": "1.0.0",
+    "library_version": "1.0.0",
+    "size": 96,
+    "colors": {
+      "bg": "#f5f6f7",
+      "ink": "#2c4538",
+      "accent": "#ad0836"
+    },
+    "font_file": ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+    "font_sha256": "ba0e0dc3f7aca5b0afbc31e800531ee43be3aa79ae35b2ef1f6470a9547765c4",
+    "sharp_version": "0.35.4",
+    "libvips_version": "8.18.6"
+  },
+  "svg_sha256": "41f1258b7c19f7ed52b22035ca511c8c0c0d6746226687f0a7738d307367bf5d",
+  "png_href": "/favicon.png",
+  "png_sha256": "e56873ee8f997635fb106af4af37c51bc6f6a720e253512c6f6cdd5ff7c8558e",
+  "png_size": 96
+}

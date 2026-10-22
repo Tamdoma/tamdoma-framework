@@ -1,0 +1,192 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-12",
+  "site_type": "partner_business",
+  "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6",
+  "pages": {
+    "index": {
+      "page_kind": "home",
+      "template_id": "partner-business-home",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/",
+          "name": "Plumbers - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "yuma-s12-jobs": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/yuma-s12-jobs",
+          "name": "Plumbing Services - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "yuma-s12-jobs/drain-clear": {
+      "page_kind": "service",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/yuma-s12-jobs/drain-clear",
+          "name": "Drain Clearing - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "yuma-s12-areas": {
+      "page_kind": "geo_cluster",
+      "template_id": "partner-business-service",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/yuma-s12-areas",
+          "name": "Service Areas - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "yuma-s12-areas/downtown": {
+      "page_kind": "service_city",
+      "template_id": "partner-business-service-city",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/yuma-s12-areas/downtown",
+          "name": "Downtown Area - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "yuma-s12-about": {
+      "page_kind": "about",
+      "template_id": "partner-business-about",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/yuma-s12-about",
+          "name": "About Us - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "contact": {
+      "page_kind": "contact",
+      "template_id": "partner-business-contact",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/contact",
+          "name": "Contact - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    },
+    "contact/thank-you": {
+      "page_kind": "thank_you",
+      "template_id": "partner-business-thank-you",
+      "entities": [
+        "LocalBusiness",
+        "WebPage"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Mesa Palo Verde Plumbing",
+          "telephone": "520-555-0012",
+          "areaServed": "Yuma",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        },
+        {
+          "@type": "WebPage",
+          "url": "https://site-12-11.spine.test/contact/thank-you",
+          "name": "Thank You - Mesa Palo Verde Plumbing",
+          "_identity_binding_hash": "cae9b4261fb94e851d459c1424d43e734319ee67c9865d7b878314fea8ccb4d6"
+        }
+      ]
+    }
+  }
+}

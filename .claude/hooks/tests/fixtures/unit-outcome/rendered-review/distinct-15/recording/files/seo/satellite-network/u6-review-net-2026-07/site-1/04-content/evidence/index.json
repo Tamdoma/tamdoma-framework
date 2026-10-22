@@ -1,0 +1,13 @@
+{
+  "slug": "index",
+  "weaver_seed": "site-1-index",
+  "run_id": "u6-weave-run",
+  "generation": {
+    "source": "session",
+    "session_id": "u6-session",
+    "tool_use_id": "u6-site-1-index",
+    "body_sha256": "5531392af89566695ec254b9fdbc61f09ccc9fe444b1f95020e8b4807f2982a2"
+  },
+  "anchor_judgments_body_sha256": "5531392af89566695ec254b9fdbc61f09ccc9fe444b1f95020e8b4807f2982a2",
+  "anchor_judgments": []
+}

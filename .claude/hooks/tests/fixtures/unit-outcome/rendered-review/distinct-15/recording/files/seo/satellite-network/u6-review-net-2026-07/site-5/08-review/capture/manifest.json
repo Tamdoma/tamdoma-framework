@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-5",
+  "build_record_hash": "85527c6e94de44a4808548f177824d5aced90ee6503b38264dcb136a4a5574ce",
+  "dist_tree_hash": "7c6386a5549a452533687c24850f2e476922a63b6bc0c31e36e8f473ad982b54",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "3976285705da69e94c349f40cd9705ed023da5fde0118c89dd5902eecaa1987c"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "d4051625ed875928c0e3ce7d4d2e0283139105e58ab669f2d2054c3305931fac"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "a450a3f6cd8355dac114d4e5dfe06f5f5205b210b7db7aefd212d6684d2488ed"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "home-1440-scrolled.png",
+          "measured_json": "home-1440-scrolled.json",
+          "png_sha256": "5cd6302e1dca47366acaf3bf66339294b7a5b28fc36e0ed58975e8e9c55c3ed3"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "3976285705da69e94c349f40cd9705ed023da5fde0118c89dd5902eecaa1987c"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "16781522a6334dd4cea5f196536135f01e82d052c12e9b53b61fb93f78ecac64"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "47790caeba928b6c2330ed77089ed6711ed9bd869c071f80558babb6e72596ca"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "d4051625ed875928c0e3ce7d4d2e0283139105e58ab669f2d2054c3305931fac"
+        }
+      ]
+    },
+    {
+      "url_path": "/tempe-s5-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-jobs-360.png",
+          "measured_json": "tempe-s5-jobs-360.json",
+          "png_sha256": "4e1cb568becbf41f7882fad6b45a044f62cefb17f9fd6ed70920409a69d58dee"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-jobs-1440.png",
+          "measured_json": "tempe-s5-jobs-1440.json",
+          "png_sha256": "4f59f79d9652d9d8a4cb85145de0e51f9d9e67b58ed6b1b84e81cde79e609e91"
+        }
+      ]
+    },
+    {
+      "url_path": "/tempe-s5-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-360.png",
+          "measured_json": "tempe-s5-areas-360.json",
+          "png_sha256": "b12e113efba0a21a1617001d924cd70dca2514c6fbb02d5ee289783ab9dfa6cb"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-1440.png",
+          "measured_json": "tempe-s5-areas-1440.json",
+          "png_sha256": "273ca2a3ba70154c003e7087bffb002390a609c26638a75f823a28f1940b080d"
+        }
+      ]
+    },
+    {
+      "url_path": "/tempe-s5-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-downtown-360.png",
+          "measured_json": "tempe-s5-areas-downtown-360.json",
+          "png_sha256": "438c6c323ad7b82f5af9e29b8c0a0e5569517a8c86dfe0297bc10b530bf56482"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-areas-downtown-1440.png",
+          "measured_json": "tempe-s5-areas-downtown-1440.json",
+          "png_sha256": "76e07186c795ef33d008d19f7349c712933a9e02ebc80d445914fab4cdf1cc08"
+        }
+      ]
+    },
+    {
+      "url_path": "/tempe-s5-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-about-360.png",
+          "measured_json": "tempe-s5-about-360.json",
+          "png_sha256": "7a40baa91f8270c5a04b82571109c1d563ec3e0097aa056eda44a01d8c37a5cd"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-about-1440.png",
+          "measured_json": "tempe-s5-about-1440.json",
+          "png_sha256": "6f9316cf185831364f24f27da0563c3ba0a54c5f432ac890173aeef11ee5c255"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "e68f02735b2ece33d3c56ef5e1b8562dae4dcfbdb52aec5ea16c3587fd0e8859"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "f246c35ab67cb5a0e1399bbfce12aa56194d863a40ff1ca3a8d2f8a087273baa"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "7b7e41a06c0cdb807f2a3f951bf7d74613ae83a3a2058f944e7295a4288f39b2"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "4f2fd3aeb370740b68e04731a2100e298c34432f611d2cb18e35f601e51fbaa2"
+        }
+      ]
+    },
+    {
+      "url_path": "/tempe-s5-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-jobs-drain-clear-360.png",
+          "measured_json": "tempe-s5-jobs-drain-clear-360.json",
+          "png_sha256": "2e716933f3902de001a97aff0d893421cd173dffb82f0785df3246fd0b6c9982"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tempe-s5-jobs-drain-clear-1440.png",
+          "measured_json": "tempe-s5-jobs-drain-clear-1440.json",
+          "png_sha256": "a82a41004c4cb6c1f1f7d503840da43421e1460d09c5f1725e920b51dfd873c2"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "c4d671aaaa8d168a22738163cb9db4784c059afd5ff12af93a7e235f8af8129d"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "5be19bcec429915055ca14dc91e1a6b2a56551b29cc3e246064b4f496eabf707"
+        }
+      ]
+    }
+  ]
+}

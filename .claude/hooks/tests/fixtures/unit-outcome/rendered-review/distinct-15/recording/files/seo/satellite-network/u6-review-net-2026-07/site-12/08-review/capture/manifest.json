@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-12",
+  "build_record_hash": "41de8333b496c1588d4db0a66b83833cfbc36966cce3c1c725d36246d02fa15b",
+  "dist_tree_hash": "b5899d8f4db28aa39a5582170f8326e47432f9d33baa2df3c7a0a726fca3e7b8",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "7313f433862b5b10dca4e6c2ae0426273c109adbbf56a914ea870665f89d30e2"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "de12d94d207c291bb08f496cc6a2b0c13d4e7e8e49a3bbf49e89a8fe64ec2543"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "af00485e630c2fc037978d117cedecec09c3ebfc69a9c35766ac2deb7bc2e011"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "home-1440-scrolled.png",
+          "measured_json": "home-1440-scrolled.json",
+          "png_sha256": "de12d94d207c291bb08f496cc6a2b0c13d4e7e8e49a3bbf49e89a8fe64ec2543"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "7313f433862b5b10dca4e6c2ae0426273c109adbbf56a914ea870665f89d30e2"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "75d2aaa53d62801649252619a6f588219abfdb1925ef144fbff961ea04158ebb"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "cf416f092fd208a7ab11c55a643a4716fb96c8ce5320facba543b259a95fa103"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "de12d94d207c291bb08f496cc6a2b0c13d4e7e8e49a3bbf49e89a8fe64ec2543"
+        }
+      ]
+    },
+    {
+      "url_path": "/yuma-s12-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-jobs-360.png",
+          "measured_json": "yuma-s12-jobs-360.json",
+          "png_sha256": "620cc8e7a7165c64157e283348426d7b65f668514c39344dcbd776900a5d83c7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-jobs-1440.png",
+          "measured_json": "yuma-s12-jobs-1440.json",
+          "png_sha256": "dc3406a71a0a434a4377e83085b3b28e00cc0aadb0ed3fe613152d728f23ebb7"
+        }
+      ]
+    },
+    {
+      "url_path": "/yuma-s12-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-360.png",
+          "measured_json": "yuma-s12-areas-360.json",
+          "png_sha256": "d0d5f704e5b0a51e7ed6118e4fc0138ad8137da99ed6159ec058b4246daf7b96"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-1440.png",
+          "measured_json": "yuma-s12-areas-1440.json",
+          "png_sha256": "a4c0b579f664fc7fdf129638100ad8ac12b0a11daf729be45de0f908fc30f7dd"
+        }
+      ]
+    },
+    {
+      "url_path": "/yuma-s12-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-downtown-360.png",
+          "measured_json": "yuma-s12-areas-downtown-360.json",
+          "png_sha256": "3139c610b7fd21b9412c3eb22fc8e5a44ccd69e5eec6fafa20e562350c402ad4"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-areas-downtown-1440.png",
+          "measured_json": "yuma-s12-areas-downtown-1440.json",
+          "png_sha256": "a264bbf64d634ee17b54ecc7483539e16657981d731705ae658d01c497835252"
+        }
+      ]
+    },
+    {
+      "url_path": "/yuma-s12-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-about-360.png",
+          "measured_json": "yuma-s12-about-360.json",
+          "png_sha256": "c6e87fd56b84bcaf9f81006fa85e1efbd9ff15a84f1295c88e55311de5878ed6"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-about-1440.png",
+          "measured_json": "yuma-s12-about-1440.json",
+          "png_sha256": "d829ec3e3d6cb35c3dae8deb5587fa85021f87e4bc9ce823d6d3eb9cf8e80f5e"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "342420faea9234f43c75b1751a619c14fd8d965bc1ccf8205fd6a0e864f2ae25"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "c81b4db8b89a283f84a1d2bd31661f412ed0064c70f11ed2284e5e30d9eb145d"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "15989253b7f2fe25c25be17dba9229964252a7107fae2dc3750e60b925bfb489"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "93df0a449c18fc99423b9564302afd4a270b672c223f1e055a46bdbc2bb446ff"
+        }
+      ]
+    },
+    {
+      "url_path": "/yuma-s12-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-jobs-drain-clear-360.png",
+          "measured_json": "yuma-s12-jobs-drain-clear-360.json",
+          "png_sha256": "28ac9d7d34d2ac1fe869beb4a2f711468a01292960c7eda08d515b3333981a88"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "yuma-s12-jobs-drain-clear-1440.png",
+          "measured_json": "yuma-s12-jobs-drain-clear-1440.json",
+          "png_sha256": "63379c636d6f87bd94e867f1d452ee6e62b5047d5b14804ce16d3fd715b154f5"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "53c0ee586612e277af557733cade5b383eb450b5e4ace162382698503354c87d"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "bb714796bc38d770dd93855f648586f167ef260e822979a7475719e3f28c0df9"
+        }
+      ]
+    }
+  ]
+}

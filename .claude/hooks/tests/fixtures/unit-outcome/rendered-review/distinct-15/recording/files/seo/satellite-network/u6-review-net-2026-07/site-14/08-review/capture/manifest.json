@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-14",
+  "build_record_hash": "9d8c9f22e0f24504447f9aa87595492f317803ba1265c946c1d6a031485604e1",
+  "dist_tree_hash": "10c0124f67734e54741b3ee88f99d25f0039c194a395d1243868d54dc55f7ed1",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "40ce7225f94a3cf69f282d05f965027d5a5ac9002a02155444b40a55beb5a1f7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "77965c7a4baad35d9081b34d9040bdb67538e0ff310d0007d0062ee557fefc67"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "f66499d42e73df9851d3a9d15b9e3ac8a0f10bb7713adc52aae5ba13751c2c3e"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "40ce7225f94a3cf69f282d05f965027d5a5ac9002a02155444b40a55beb5a1f7"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "6c586a53e9a7c15c1949180719d279b14324bf902b06c65e732bde145b2048d8"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "530f37e070b8c94d44c67907832c40cac4f3185c3c52cb161dce29c324840523"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "77965c7a4baad35d9081b34d9040bdb67538e0ff310d0007d0062ee557fefc67"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-jobs-360.png",
+          "measured_json": "maricopa-s14-jobs-360.json",
+          "png_sha256": "66f78bdfd425e3774c308c68ebfe01f4a6d884c2ba13c1da541730fb973826f8"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-jobs-1440.png",
+          "measured_json": "maricopa-s14-jobs-1440.json",
+          "png_sha256": "05d32950cc4d0fadf9dc3d40e753cf10d5ba5ce38fd982d1d76c70fa845e0c7c"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-360.png",
+          "measured_json": "maricopa-s14-areas-360.json",
+          "png_sha256": "799100e41bcfa529f1fc333857dad679aa0437d1eadfccfe366629a03d531dd7"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-1440.png",
+          "measured_json": "maricopa-s14-areas-1440.json",
+          "png_sha256": "9c2dd5be8fa144f4400dfd336002faa5d96ee2bfc5d415d7dce47320c73306b2"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-downtown-360.png",
+          "measured_json": "maricopa-s14-areas-downtown-360.json",
+          "png_sha256": "6c6fca9a6b07c7a01da8f5e4a3239c6a1439d391e3249560eb507bf9aa882326"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-areas-downtown-1440.png",
+          "measured_json": "maricopa-s14-areas-downtown-1440.json",
+          "png_sha256": "593fc0903fc2ba0d5fcda13fd79289c26079a72be5640400af0d8050d712f520"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-about-360.png",
+          "measured_json": "maricopa-s14-about-360.json",
+          "png_sha256": "706c76adc1eac60257d30bc0dd1a327c8a6b4f8298aa496e4a22ed84cd394819"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-about-1440.png",
+          "measured_json": "maricopa-s14-about-1440.json",
+          "png_sha256": "3ac2bc72e42011bebe6bd0e7f149af525036e8c81b95a8736cd9a0cf494dca54"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "132c55eca70dd3ea8842a8f61570d4e3126272720e503484bb5039ce0598cd80"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "f1b16a7dbdeacbd63d159891a1562643c4dda7431a57147367aa9c1d73209b77"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "f3ea65d046eaa7de541a8842a74dc6276b06d3568f2616d260a5459813d84b4b"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "e033a5af69750b2f085f064f5bc44675e4676a276ed95479a6a4a579f64536af"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "aa0ae34a196bd9ce71cf26fb2b718318eaf1117a9cdc6c93beddf1d854575326"
+        }
+      ]
+    },
+    {
+      "url_path": "/maricopa-s14-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-jobs-drain-clear-360.png",
+          "measured_json": "maricopa-s14-jobs-drain-clear-360.json",
+          "png_sha256": "4806bd5eae5ee74d8a71f06838b83084cc5f021247d0912866854e0a6d828dc4"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "maricopa-s14-jobs-drain-clear-1440.png",
+          "measured_json": "maricopa-s14-jobs-drain-clear-1440.json",
+          "png_sha256": "3d3348512194f1ec3624bab6c29511282c25e51e259915cb3c56ecff2ac1a058"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "d2a37090365710d47236493ee5e48b473a8af804203370333d9d0318aeb25c7d"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "7c3058d6d02dd92c14ba28528be6fa692c1a134a3bf8d57f6d5fc855df903e6c"
+        }
+      ]
+    }
+  ]
+}
