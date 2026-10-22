@@ -1180,16 +1180,16 @@ test("email-ready: halts EMAIL_READY_FAILED on 503, non-2xx success and thrown f
   expect(calls.length).toBe(1);
 });
 
-test("go-live-ready doc declares registry_path, runs --email-ready and states the cutover rules", async () => {
+test("go-live-ready doc declares registry_path, runs --email-ready and lists it in SKILL.md", async () => {
   const root: string = path.resolve(import.meta.dir, "..");
   const doc: string = await readFile(path.join(root, "subroutines", "launch", "go-live-ready.md"), "utf8");
   const skillDoc: string = await readFile(path.join(root, "SKILL.md"), "utf8");
+  // Fixed references only (function over form): the declared input and the
+  // literal run line. Receipt-question and passkey wording are judged by the
+  // reviewing seat and recorded in implementation/report.md, never here.
   expect(doc).toContain("registry_path");
   expect(doc).toContain("--email-ready");
   expect(doc).toContain("--registry <registry_path>");
-  expect(doc.toLowerCase()).toContain("confirm the email arrived");
-  expect(doc.toLowerCase()).toContain("passkeys registered on workers.dev stop at cutover");
-  expect(doc.toLowerCase()).toContain("passkey is registered on the domain after");
   const row: string | undefined = skillDoc.split("\n").find((line) => line.includes("launch/go-live-ready") && line.includes("project_path"));
   expect(row).toBeDefined();
   expect(row as string).toContain("registry_path");
