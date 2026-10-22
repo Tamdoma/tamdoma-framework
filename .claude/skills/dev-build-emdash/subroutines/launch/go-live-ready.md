@@ -17,6 +17,9 @@ inputs:
     - key: deploy_config_path
       type: path
       description: Deploy config with the workers.dev URL.
+    - key: registry_path
+      type: path
+      description: Deploy accounts registry with the emdash block.
 outputs:
   - key: launch_path
     type: path
@@ -32,4 +35,12 @@ Resolve the evidence dir once:
 
 `<repo_root>` is the repository root from `git rev-parse --show-toplevel` in the checkout holding `.spec`.
 
-Read `launch.json` in the evidence dir written by `scripts/launch-core.ts` and confirm the operator added the domain callback to the per-site GitHub OAuth app. This checkpoint runs no verifier itself; the follow-on `go-live-checks` route runs `scripts/verify-go-live.ts` after the baseline go-live switches the site. Halt when the callback is unconfirmed. Never print env values, tokens, or header values; names only in errors.
+Send the admin test email from `scripts/launch-core.ts`:
+
+```bash
+bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --email-ready --project <project_path> --registry <registry_path> --deploy-config <deploy_config_path>
+```
+
+Halt on non-zero with its code and detail. Ask the operator to confirm the email arrived in the admin inbox; halt when it did not. Two passkey facts to state to the operator: passkeys registered on workers.dev stop at cutover; a passkey is registered on the domain after `go-live-checks`. Never print env values, tokens, or header values; names only in errors.
+
+Read `launch.json` in the evidence dir written by `scripts/launch-core.ts` and confirm the operator added the domain callback to the per-site GitHub OAuth app. The follow-on `go-live-checks` route runs `scripts/verify-go-live.ts` after the baseline go-live switches the site. Halt when the callback is unconfirmed.
