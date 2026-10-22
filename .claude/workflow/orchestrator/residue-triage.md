@@ -2,7 +2,7 @@
 
 ## Scope
 
-**Read this when:** a step ends with problems (worker leftovers, failed checker complaints, unrun checks, hard breaks).
+**Read this when:** a step ends with problems (worker leftovers, failed checker complaints, unrun checks, hard breaks), after `halt.md`'s producer-defect step has run; it reports only what remains, with its repair rounds.
 **Skip this when:** the step is clean.
 
 ## Report every problem in plain words
