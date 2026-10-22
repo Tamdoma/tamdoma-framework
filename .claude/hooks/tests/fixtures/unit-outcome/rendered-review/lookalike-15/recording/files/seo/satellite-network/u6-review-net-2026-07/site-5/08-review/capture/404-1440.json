@@ -126,18 +126,6 @@
       "ratio": 8.75
     },
     {
-      "text": "© Mesa Cholla Plumbing",
-      "fg": "rgba(90,104,115,1)",
-      "bg": "rgba(252,251,251,1)",
-      "ratio": 5.55
-    },
-    {
-      "text": "Mesa Cholla Plumbing jobs seasoned Tempe",
-      "fg": "rgba(90,104,115,1)",
-      "bg": "rgba(252,251,251,1)",
-      "ratio": 5.55
-    },
-    {
       "text": "Contact",
       "fg": "rgba(41,40,217,1)",
       "bg": "rgba(252,251,251,1)",
@@ -148,6 +136,18 @@
       "fg": "rgba(41,40,217,1)",
       "bg": "rgba(252,251,251,1)",
       "ratio": 8.47
+    },
+    {
+      "text": "© Mesa Cholla Plumbing",
+      "fg": "rgba(90,104,115,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 5.55
+    },
+    {
+      "text": "Mesa Cholla Plumbing jobs seasoned Tempe",
+      "fg": "rgba(90,104,115,1)",
+      "bg": "rgba(252,251,251,1)",
+      "ratio": 5.55
     }
   ],
   "reduced_motion_visibility": {

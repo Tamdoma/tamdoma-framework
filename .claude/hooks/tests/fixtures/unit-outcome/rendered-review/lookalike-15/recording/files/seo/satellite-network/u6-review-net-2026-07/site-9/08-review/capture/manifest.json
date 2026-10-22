@@ -1,8 +1,8 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-9",
-  "build_record_hash": "c913c466bb32faf82e48d8b3afd542884a0e34501282016b3f3ca491fb2a5c54",
-  "dist_tree_hash": "68b6e28807048f1511db7edce6a84720303a756a55fe2de75881baf33ec9145f",
+  "build_record_hash": "93ff8f0a1414473a281cd85e580fce326d9bc3864d3f54877106d0b841236d88",
+  "dist_tree_hash": "c850c2f72d8dd6dcc61ee9db8aa541b3a1f6ace9042d540d591c1228843f5845",
   "pages": [
     {
       "url_path": "/",
@@ -22,7 +22,7 @@
           "state": "default",
           "png": "home-1440.png",
           "measured_json": "home-1440.json",
-          "png_sha256": "7b33998863a82214eda2ea640dc2f4defcbd6205e73948a59178f8bea1ae0213"
+          "png_sha256": "7e1d8ed86309b9b4ec35c24b8830539301995a1b243f7789664c1ac9f5c660f3"
         },
         {
           "width": 390,
@@ -46,7 +46,7 @@
           "state": "header",
           "png": "home-390-header.png",
           "measured_json": "home-390-header.json",
-          "png_sha256": "8c71e6231c71ca8b9fe3de24c8988c8b19cb68cf5141b9e5d9c2e1aec92dfd04"
+          "png_sha256": "d6028d41e9ac3102546139891183684670233767e123529d8b22cfec8b93cc68"
         },
         {
           "width": 1024,
@@ -54,7 +54,7 @@
           "state": "header",
           "png": "home-1024-header.png",
           "measured_json": "home-1024-header.json",
-          "png_sha256": "451c5d786c0d36f10db9210de7e42dae2fec191146303cd7a49ed0e36f84935e"
+          "png_sha256": "0afc1b4d444b437c5e5acade88845a046b63a31698e03f58f6dc4c09908c4132"
         },
         {
           "width": 1440,
@@ -62,7 +62,7 @@
           "state": "header",
           "png": "home-1440-header.png",
           "measured_json": "home-1440-header.json",
-          "png_sha256": "7b33998863a82214eda2ea640dc2f4defcbd6205e73948a59178f8bea1ae0213"
+          "png_sha256": "7e1d8ed86309b9b4ec35c24b8830539301995a1b243f7789664c1ac9f5c660f3"
         }
       ]
     },
@@ -84,7 +84,7 @@
           "state": "default",
           "png": "avondale-s9-jobs-1440.png",
           "measured_json": "avondale-s9-jobs-1440.json",
-          "png_sha256": "44e0e9bb915b1463480be56fa6ac1072162368183f7c1ee727ea793560eff5b0"
+          "png_sha256": "320d34c843e78b9d78092e9ed7dcb3431c72abb44df593cb2bb13e376658f7a1"
         }
       ]
     },
@@ -106,7 +106,7 @@
           "state": "default",
           "png": "avondale-s9-areas-1440.png",
           "measured_json": "avondale-s9-areas-1440.json",
-          "png_sha256": "c9f7601812e3ef8874ce1766146e1dad0496aa78737b7d12e96517dd87227f3f"
+          "png_sha256": "c53a19d599e2fc4bdf63a51bdf7a173c88dd096022318aab373e308c61307229"
         }
       ]
     },
@@ -128,7 +128,7 @@
           "state": "default",
           "png": "avondale-s9-areas-downtown-1440.png",
           "measured_json": "avondale-s9-areas-downtown-1440.json",
-          "png_sha256": "daf1c1a1e94262044b41fc973d8fdb48e9a2cbb6575078c999391e991ea1bdfc"
+          "png_sha256": "e234a2fc15bc06f605740342f02bacdc1d425839b1a5ebc48b49472727a1fb33"
         },
         {
           "width": 1440,
@@ -136,7 +136,7 @@
           "state": "scrolled",
           "png": "avondale-s9-areas-downtown-1440-scrolled.png",
           "measured_json": "avondale-s9-areas-downtown-1440-scrolled.json",
-          "png_sha256": "daf1c1a1e94262044b41fc973d8fdb48e9a2cbb6575078c999391e991ea1bdfc"
+          "png_sha256": "e234a2fc15bc06f605740342f02bacdc1d425839b1a5ebc48b49472727a1fb33"
         }
       ]
     },
@@ -158,7 +158,7 @@
           "state": "default",
           "png": "avondale-s9-about-1440.png",
           "measured_json": "avondale-s9-about-1440.json",
-          "png_sha256": "312bd4538bf937c42f71f64c07a951bd018290c267c45fee64b9dc77b623c7e8"
+          "png_sha256": "32e1bc35822e0aaf073977f156bc39eef2d2192d61e843a5c4b359cce98e002c"
         }
       ]
     },
@@ -180,7 +180,7 @@
           "state": "default",
           "png": "contact-1440.png",
           "measured_json": "contact-1440.json",
-          "png_sha256": "dfd4f45cae83f5db4d8704ecbb0bccff7fe402b3aae934cbebce5285f8ee400f"
+          "png_sha256": "6c1c5bca3168efb3f279bb76b9b9dadc2d27a9897ecf61ec45abc116971dec0f"
         }
       ]
     },
@@ -202,7 +202,7 @@
           "state": "default",
           "png": "contact-thank-you-1440.png",
           "measured_json": "contact-thank-you-1440.json",
-          "png_sha256": "3cfa29edfd7f82dbee28ccfc38166766ef9e0786461822a93db5a1dfa4a51f74"
+          "png_sha256": "3350269d5db23f20c32ff9618d86d003e22029c4262a06be3ccf49e7e7fecb89"
         }
       ]
     },
@@ -224,7 +224,7 @@
           "state": "default",
           "png": "avondale-s9-jobs-drain-clear-1440.png",
           "measured_json": "avondale-s9-jobs-drain-clear-1440.json",
-          "png_sha256": "cc639cdf1c7474f2a84e0909ceb55721d82a5ce5ce585eca01aae6f4af1787d3"
+          "png_sha256": "2208784997446d11043c01fbb735bbcf56b37402a2017cee859dc279e7c3a56b"
         }
       ]
     },
@@ -238,7 +238,7 @@
           "state": "default",
           "png": "404-360.png",
           "measured_json": "404-360.json",
-          "png_sha256": "5269b01218265ce16737cdb903c4a7c67059e90554f0a948eb07e1f4539f86e4"
+          "png_sha256": "78b166fc1a23a765b578483037fdfaa3e08c7f2e9cc3b0bf2cc63367f75250de"
         },
         {
           "width": 1440,
@@ -246,7 +246,7 @@
           "state": "default",
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
-          "png_sha256": "227dee3f9841d127b2f3bb90c0a35996c42731c73db7911f22d3ebafccaeac00"
+          "png_sha256": "cdefcd7a1078fb682f3261155fa032d23d0d15b20522c7553b932cf1c76ffdce"
         }
       ]
     }

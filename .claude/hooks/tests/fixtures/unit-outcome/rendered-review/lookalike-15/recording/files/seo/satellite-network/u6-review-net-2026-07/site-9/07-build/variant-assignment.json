@@ -8,7 +8,7 @@
     "hero": "hero-plain",
     "hierarchy": "standard",
     "columns": "two-col-left",
-    "footer": "centered"
+    "footer": "single-line"
   },
   "profile": "prof-quiet-sans"
 }

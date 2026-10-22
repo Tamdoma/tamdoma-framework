@@ -4,11 +4,11 @@
   "renderer_version": "1.10.2",
   "source": "seed",
   "slots": {
-    "header_nav": "nav-minimal",
+    "header_nav": "brand-center",
     "hero": "hero-split",
     "hierarchy": "deep-nav",
     "columns": "two-col-left",
-    "footer": "single-line"
+    "footer": "cta"
   },
   "profile": "prof-softline"
 }

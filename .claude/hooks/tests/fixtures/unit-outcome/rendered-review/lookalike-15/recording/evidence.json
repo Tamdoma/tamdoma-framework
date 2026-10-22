@@ -17,22 +17,22 @@
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
   "claude_version": "2.1.308",
-  "session_id": "3527a745-29b9-4fb3-9877-43ebcb430c80",
-  "started_at": "2026-10-22T07:53:11.008Z",
-  "finished_at": "2026-10-22T07:56:14.286Z",
-  "wall_seconds": 183.28,
+  "session_id": "4d741643-85b6-470f-9295-f64fc88828f3",
+  "started_at": "2026-10-22T08:14:36.295Z",
+  "finished_at": "2026-10-22T08:17:00.541Z",
+  "wall_seconds": 144.25,
   "dispatch": {
-    "session_id": "3527a745-29b9-4fb3-9877-43ebcb430c80",
+    "session_id": "4d741643-85b6-470f-9295-f64fc88828f3",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01FVFj6h6aR4qRxydCWY8hVj",
-    "agent_id": "a31fff7b2338cf585",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/3527a745-29b9-4fb3-9877-43ebcb430c80/subagents/agent-a31fff7b2338cf585.jsonl",
-    "dispatched_at": "2026-10-22T07:53:13.668Z",
-    "stopped_at": "2026-10-22T07:56:12.158Z"
+    "tool_use_id": "toolu_01KM8EoXtkqMxcTGZuHkpE1P",
+    "agent_id": "ac15d3054f7baf146",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/4d741643-85b6-470f-9295-f64fc88828f3/subagents/agent-ac15d3054f7baf146.jsonl",
+    "dispatched_at": "2026-10-22T08:14:41.885Z",
+    "stopped_at": "2026-10-22T08:16:56.580Z"
   },
   "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "a12a25a3bb50304849abf5a3d5a512e52d3e10fa95f46eaa4a8c101a45c15964",
+  "log_sha256": "ca54c0905dff38444bb60a0539b8c7aedfa5bdf3b7cc0efad079ffcf945b815b",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -47,7 +47,7 @@
           "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "assignment: P2 chrome fail vs site-7 on all 7 shared kinds (brand-left header and stacked left-aligned footer both shared); proposed header_nav nav-minimal"
+          "P2 chrome fail on 7 shared kinds: site-1 shares header_nav (brand-left) and footer (single-line) with site-9; assignment finding proposes header_nav nav-minimal"
         ]
       }
     ],
@@ -65,10 +65,10 @@
       "request_id": "sha256:d9263caa10939be9586fcf9fce32e780a4a02b097453e765a58788fe6e17a62e",
       "attempt_id": "unit-outcome-rendered-review-r1-b1",
       "artifact_revision": {
-        "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "06c1140d4b9178afe90cd9baa8861f37c92523df365aa03ff8f24acde4854c16",
-        "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "06c1140d4b9178afe90cd9baa8861f37c92523df365aa03ff8f24acde4854c16"
+        "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "794c7c95363b4c9163023c3a06d71069ebe55ad7284f50f1c3d8b8a56e2a1a07",
+        "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "794c7c95363b4c9163023c3a06d71069ebe55ad7284f50f1c3d8b8a56e2a1a07"
       },
-      "input_revision": "sha256:ffc8cb1c34260ad52db5a08fb1f38c6e6d713166506a83ff38cba5b76f896d2a",
+      "input_revision": "sha256:bc279ca65cc4c957be75769d77ad9464cb93c57dc7048f0d99ebc2ff56756162",
       "evidence": {
         "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
         "result": "done",
@@ -76,11 +76,11 @@
           "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
         ],
         "findings": [
-          "assignment: P2 chrome fail vs site-7 on all 7 shared kinds (brand-left header and stacked left-aligned footer both shared); proposed header_nav nav-minimal"
+          "P2 chrome fail on 7 shared kinds: site-1 shares header_nav (brand-left) and footer (single-line) with site-9; assignment finding proposes header_nav nav-minimal"
         ]
       },
-      "recorded_at": "2026-10-22T07:56:14.207Z",
-      "log_fingerprint": "a12a25a3bb50304849abf5a3d5a512e52d3e10fa95f46eaa4a8c101a45c15964"
+      "recorded_at": "2026-10-22T08:17:00.457Z",
+      "log_fingerprint": "ca54c0905dff38444bb60a0539b8c7aedfa5bdf3b7cc0efad079ffcf945b815b"
     }
   ],
   "eval_error": null,
@@ -88,5 +88,5 @@
   "effort": "medium",
   "date": "2026-10-22",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/review-profile-teeth/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/lookalike-15/case",
-  "source_revision": "89166c7df7eb96fea1953e0c30de4c46e29a3809"
+  "source_revision": "31901615bbe8f0c9edb46fb515360d59239efd3d"
 }

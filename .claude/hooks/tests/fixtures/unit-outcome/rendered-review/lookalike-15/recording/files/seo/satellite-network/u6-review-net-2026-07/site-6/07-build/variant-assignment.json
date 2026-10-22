@@ -8,7 +8,7 @@
     "hero": "hero-split",
     "hierarchy": "deep-nav",
     "columns": "single",
-    "footer": "cta"
+    "footer": "grid"
   },
   "profile": "prof-worksans"
 }

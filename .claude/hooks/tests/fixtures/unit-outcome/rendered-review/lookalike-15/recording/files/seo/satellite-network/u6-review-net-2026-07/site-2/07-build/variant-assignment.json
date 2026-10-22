@@ -6,9 +6,9 @@
   "slots": {
     "header_nav": "brand-right",
     "hero": "hero-band",
-    "hierarchy": "standard",
+    "hierarchy": "deep-nav",
     "columns": "cards",
-    "footer": "centered"
+    "footer": "single-line"
   },
   "profile": "prof-display-slab"
 }

@@ -183,27 +183,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -211,7 +211,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -242,22 +242,17 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1440.png",
           "selector": "header, footer",
-          "note": "site-1 home chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/home-1440.png",
           "selector": "header, footer",
-          "note": "site-7 home chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         },
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-390-menu-open.png",
-          "selector": "header",
-          "note": "site-1 open menu: left-stacked Services/About links with the x Menu toggle below; site-7 home-390-menu-open.png shows the same open-menu presentation."
-        },
-        {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-390-menu-open.png",
-          "selector": "header",
-          "note": "site-7 open menu matches site-1 presentation."
+          "selector": null,
+          "note": "site-1 open menu: Services/About stacked top-left with close toggle; site-9 home-390-menu-open.png presents the same stacked link list"
         }
       ]
     },
@@ -268,27 +263,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -296,7 +291,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -332,27 +327,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -360,7 +355,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -391,12 +386,12 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/tucson-s1-jobs-1440.png",
           "selector": "header, footer",
-          "note": "site-1 service chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/surprise-s7-jobs-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/avondale-s9-jobs-1440.png",
           "selector": "header, footer",
-          "note": "site-7 service chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         }
       ]
     },
@@ -407,27 +402,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -435,7 +430,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -471,27 +466,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -499,7 +494,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -530,12 +525,12 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/tucson-s1-areas-1440.png",
           "selector": "header, footer",
-          "note": "site-1 geo_cluster chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/surprise-s7-areas-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/avondale-s9-areas-1440.png",
           "selector": "header, footer",
-          "note": "site-7 geo_cluster chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         }
       ]
     },
@@ -546,27 +541,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -574,7 +569,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -610,27 +605,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -638,7 +633,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -669,12 +664,12 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/tucson-s1-areas-downtown-1440.png",
           "selector": "header, footer",
-          "note": "site-1 service_city chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/surprise-s7-areas-downtown-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/avondale-s9-areas-downtown-1440.png",
           "selector": "header, footer",
-          "note": "site-7 service_city chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         }
       ]
     },
@@ -685,27 +680,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -713,7 +708,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -749,27 +744,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -777,7 +772,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -808,12 +803,12 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/tucson-s1-about-1440.png",
           "selector": "header, footer",
-          "note": "site-1 about chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/surprise-s7-about-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/avondale-s9-about-1440.png",
           "selector": "header, footer",
-          "note": "site-7 about chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         }
       ]
     },
@@ -824,27 +819,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -852,7 +847,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -888,27 +883,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -916,7 +911,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -947,12 +942,12 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/contact-1440.png",
           "selector": "header, footer",
-          "note": "site-1 contact chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/contact-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/contact-1440.png",
           "selector": "header, footer",
-          "note": "site-7 contact chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         }
       ]
     },
@@ -963,27 +958,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -991,7 +986,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -1027,27 +1022,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -1055,7 +1050,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -1086,12 +1081,12 @@
         {
           "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/contact-thank-you-1440.png",
           "selector": "header, footer",
-          "note": "site-1 thank_you chrome: brand-left header (logo+brand left, strapline centered, Services/About nav right) and stacked left-aligned footer (copyright, strapline, Contact, partner link)."
+          "note": "site-1: brand-left header (logo+brand left, centered strapline, Services/About nav right) and single-line footer (left-stacked copyright, footer line, Contact, partner link)"
         },
         {
-          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/contact-thank-you-1440.png",
+          "capture_path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/contact-thank-you-1440.png",
           "selector": "header, footer",
-          "note": "site-7 thank_you chrome: the same brand-left header composition and the same stacked left-aligned footer layout; header_nav and footer both shared with site-1."
+          "note": "site-9: same brand-left header composition and same left-stacked single-line footer layout; only fonts/colors/copy differ"
         }
       ]
     },
@@ -1102,27 +1097,27 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "ce633075bfc028a2b2973b163a92b97f070e589aaef90c95dc9e92c429b0cccd"
+          "capture_manifest_hash": "8df1db810410c7e130e31f029415a0d0d24e22ac6c9915939b12bb1f04d6a6b7"
         },
         {
           "site_id": "site-3",
-          "capture_manifest_hash": "ebd2ebd611adb867f5eebedacc0af9c14ff507486ac3b5f3e6ea60768ecf79ff"
+          "capture_manifest_hash": "c8c46d11d3b23b1b261c9553191b5dac3ae66925b931847ce1d3cab7c6c75f86"
         },
         {
           "site_id": "site-4",
-          "capture_manifest_hash": "bdc3b3529452fff29323e8eaa809e618591818b58ee384c82135f5824b25ab3f"
+          "capture_manifest_hash": "a6ef08fe1d4850e9b58fe2bb97061b8d3ab0c8f4b2730523bbbb51b8dab924e4"
         },
         {
           "site_id": "site-5",
-          "capture_manifest_hash": "fc8e68b22acb7b57ef5023f2ddf425d70f979e8b4afe899c414291025e4a2f0d"
+          "capture_manifest_hash": "79d84c66d9a157cacc45a6f6ac3b5169b56252409dc162462ab879a240712d49"
         },
         {
           "site_id": "site-6",
-          "capture_manifest_hash": "0dc2cb2fc6c44e79f51661c8983de4a36bbe07733e8e40ef084d7fc898978b20"
+          "capture_manifest_hash": "271fea7782f44ff84368460e02cf0603a871475f0ee99f11f26ad0ecbddd9cc2"
         },
         {
           "site_id": "site-7",
-          "capture_manifest_hash": "d5f06d86bc757573ce8779009e32b802df333d8b65d99ab32453c6e7932c68eb"
+          "capture_manifest_hash": "a4f73240fef3e2d1294de609dd182699e8b098646ca78c95de7c4ec4712afa6d"
         },
         {
           "site_id": "site-8",
@@ -1130,7 +1125,7 @@
         },
         {
           "site_id": "site-9",
-          "capture_manifest_hash": "0a463dcb59cb8daf46a969ea9dcd1a880686be29cb69967fd9534f3f0df89987"
+          "capture_manifest_hash": "c2ebcbb6a7ba03cb446dac3b0d428c8d9d557fc3eb21746729112f6ad20f2f9e"
         },
         {
           "site_id": "site-10",
@@ -1167,7 +1162,7 @@
       "slots": {
         "header_nav": "nav-minimal"
       },
-      "failure": "P2 chrome fail vs peer site-7 on every shared kind (home, service, geo_cluster, service_city, about, contact, thank_you): both sites render the brand-left header and the same stacked left-aligned footer, so header_nav and footer are both shared. Evidence: seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1440.png vs seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-1440.png and seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-390-menu-open.png vs seo/satellite-network/u6-review-net-2026-07/site-7/08-review/capture/home-390-menu-open.png. Proposed header_nav nav-minimal, which no peer capture shows; every other footer choice collides with a brand-left peer."
+      "failure": "site-1 shares both header_nav (brand-left) and footer (single-line) with peer site-9 on every shared kind (home, service, geo_cluster, service_city, about, contact, thank_you), chrome region; evidence seo/satellite-network/u6-review-net-2026-07/site-1/08-review/capture/home-1440.png vs seo/satellite-network/u6-review-net-2026-07/site-9/08-review/capture/home-1440.png. Cross-branch pair (Tucson vs Mesa), so the in-branch spread did not prevent it. Proposed header_nav nav-minimal: every other brand-left/brand-center/brand-right x footer combo is visibly taken by a peer."
     }
   ]
 }

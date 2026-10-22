@@ -127,18 +127,6 @@
       "ratio": 7.11
     },
     {
-      "text": "Contact",
-      "fg": "rgba(20,64,216,1)",
-      "bg": "rgba(250,252,251,1)",
-      "ratio": 7.4
-    },
-    {
-      "text": "the Mesa Saguaro Plumbing chosen plumbin",
-      "fg": "rgba(20,64,216,1)",
-      "bg": "rgba(250,252,251,1)",
-      "ratio": 7.4
-    },
-    {
       "text": "© Mesa Saguaro Plumbing",
       "fg": "rgba(119,94,139,1)",
       "bg": "rgba(250,252,251,1)",
@@ -149,6 +137,18 @@
       "fg": "rgba(119,94,139,1)",
       "bg": "rgba(250,252,251,1)",
       "ratio": 5.42
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(20,64,216,1)",
+      "bg": "rgba(250,252,251,1)",
+      "ratio": 7.4
+    },
+    {
+      "text": "the Mesa Saguaro Plumbing chosen plumbin",
+      "fg": "rgba(20,64,216,1)",
+      "bg": "rgba(250,252,251,1)",
+      "ratio": 7.4
     }
   ],
   "reduced_motion_visibility": {
