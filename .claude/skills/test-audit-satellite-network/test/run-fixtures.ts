@@ -12,7 +12,6 @@ import {
   CheckResultHalt,
   assertRuntimePackageMajor,
   buildPayload,
-  postAudit,
   preflight,
   runNetworkComparison,
   runNamedCheck,
@@ -3464,13 +3463,50 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
+  // audit-route-steps: validatePostAudit runs after the runner writes
+  // outputs.log_path, so a log_path colliding with deploy-readiness.json
+  // leaves a schema-invalid emitted artifact and the real run halts
+  // POST_AUDIT_VALIDATION_FAILED without any removed entry point.
   results.push(await expectHalt('POST_AUDIT_VALIDATION_FAILED', 'POST_AUDIT_VALIDATION_FAILED', async () => {
     reset();
     const site = makeSite('site-1');
     const handoff = perSiteHandoff('site-1', site);
+    handoff.outputs.site_audit_dir = join(site, '08-audit');
+    handoff.outputs.log_path = join(site, '08-audit', 'deploy-readiness.json');
     await runPerSite(handoff);
-    writeJson(join(site, '08-audit', 'deploy-readiness.json'), {});
-    postAudit(handoff);
+  }));
+
+  // audit-route-steps criterion 2: an absent network_config_path must halt
+  // MISSING_INPUTS naming the field, not resolve to the repo root and crash
+  // EISDIR inside readConfig; the runner still writes its failure log at
+  // outputs.log_path.
+  results.push(await captureCase('MISSING_INPUTS when network_config_path absent (per-site)', async () => {
+      reset();
+      const site = makeSite('site-1');
+      const handoff = perSiteHandoff('site-1', site);
+      delete (handoff.inputs as { network_config_path?: string }).network_config_path;
+      try {
+        await runPerSite(handoff);
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'MISSING_INPUTS' || !error.message.includes('network_config_path')) throw error;
+        const log = readJsonFile<{ status?: string; halt_code?: string }>(join(site, '08-audit.log.json'));
+        return log.status === 'failed' && log.halt_code === 'MISSING_INPUTS' ? 'pass' : fail("log.status === 'failed' && log.halt_code === 'MISSING_INPUTS'");
+      }
+      fail('runPerSite did not halt');
+  }));
+
+  results.push(await captureCase('MISSING_INPUTS when network_config_path absent (network-comparison)', async () => {
+      reset();
+      const handoff = networkHandoff([], 'missing-config');
+      delete (handoff.inputs as { network_config_path?: string }).network_config_path;
+      try {
+        await runNetworkComparison(handoff);
+      } catch (error) {
+        if (!(error instanceof AuditHalt) || error.code !== 'MISSING_INPUTS' || !error.message.includes('network_config_path')) throw error;
+        const log = readJsonFile<{ status?: string; halt_code?: string }>(join(tempRoot, 'network-missing-config.log.json'));
+        return log.status === 'failed' && log.halt_code === 'MISSING_INPUTS' ? 'pass' : fail("log.status === 'failed' && log.halt_code === 'MISSING_INPUTS'");
+      }
+      fail('runNetworkComparison did not halt');
   }));
 
   // D8: a frozen 0.3.0 ledger is refused before any check runs.
