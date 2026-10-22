@@ -8,8 +8,8 @@
     },
     {
       "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
-      "sha256": "cc4b77a88d1ed8b3c08251513b9d3de7e1db7416d499ccf20edd3b541d760c32",
-      "bytes": 1070
+      "sha256": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e",
+      "bytes": 760
     },
     {
       "path": ".spec/workspaces/seo/orchestrator/state.md",
@@ -33,8 +33,13 @@
     },
     {
       "path": "seo/satellite-network/u7-review-net/08-review/unit-outcomes.json",
-      "sha256": "70975c3d9b2493a366cc1b8aaccb895a75f001664d6270adae4a567aa60b6af4",
+      "sha256": "b6e06c0bccfbea7633a92f65e207abb653f5b4df6c3e36423e59709baf7cda30",
       "bytes": 2779
+    },
+    {
+      "path": "seo/satellite-network/u7-review-net/08-review/unit-outcomes.json.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
     },
     {
       "path": "seo/satellite-network/u7-review-net/u7-judge/07-build/build-record.json",

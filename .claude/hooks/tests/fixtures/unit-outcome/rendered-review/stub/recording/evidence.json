@@ -16,23 +16,23 @@
     "Skill"
   ],
   "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
-  "claude_version": "2.1.306",
-  "session_id": "0465e997-e9c7-4958-b474-0bd3f39bdb62",
-  "started_at": "2026-10-21T22:16:20.841Z",
-  "finished_at": "2026-10-21T22:17:11.919Z",
-  "wall_seconds": 51.08,
+  "claude_version": "2.1.307",
+  "session_id": "2c582d9f-dae2-4fd3-b208-d20130dbfe51",
+  "started_at": "2026-10-22T03:33:09.129Z",
+  "finished_at": "2026-10-22T03:33:56.211Z",
+  "wall_seconds": 47.08,
   "dispatch": {
-    "session_id": "0465e997-e9c7-4958-b474-0bd3f39bdb62",
+    "session_id": "2c582d9f-dae2-4fd3-b208-d20130dbfe51",
     "skill": "meta-batch-slot-1",
     "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
-    "tool_use_id": "toolu_01LThNCAa3vJi1DnXsM2EwkL",
-    "agent_id": "abe98bea7ea4d4465",
-    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/0465e997-e9c7-4958-b474-0bd3f39bdb62/subagents/agent-abe98bea7ea4d4465.jsonl",
-    "dispatched_at": "2026-10-21T22:16:25.554Z",
-    "stopped_at": "2026-10-21T22:17:09.374Z"
+    "tool_use_id": "toolu_01DG4VmyrNErbJCUk6yBigdF",
+    "agent_id": "ab545a70d3b731fd2",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/2c582d9f-dae2-4fd3-b208-d20130dbfe51/subagents/agent-ab545a70d3b731fd2.jsonl",
+    "dispatched_at": "2026-10-22T03:33:22.630Z",
+    "stopped_at": "2026-10-22T03:33:53.016Z"
   },
   "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
-  "log_sha256": "cc4b77a88d1ed8b3c08251513b9d3de7e1db7416d499ccf20edd3b541d760c32",
+  "log_sha256": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e",
   "facts": {
     "skill": "test-rendered-satellite-batch",
     "outcome": "DONE",
@@ -75,14 +75,14 @@
         ],
         "findings": []
       },
-      "recorded_at": "2026-10-21T22:17:11.903Z",
-      "log_fingerprint": "cc4b77a88d1ed8b3c08251513b9d3de7e1db7416d499ccf20edd3b541d760c32"
+      "recorded_at": "2026-10-22T03:33:56.194Z",
+      "log_fingerprint": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e"
     }
   ],
   "eval_error": null,
   "model": "claude-opus-5-5",
   "effort": "medium",
-  "date": "2026-10-21",
-  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/phone-chrome-fit/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case",
-  "source_revision": "7781eb9b67e3a15dbd249f6da0280c6d26eb30e7"
+  "date": "2026-10-22",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/review-profile-teeth/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case",
+  "source_revision": "31130fd492ace1a799007adac6b8d69f65b35cd4"
 }

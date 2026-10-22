@@ -24,8 +24,8 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-21T22:17:09.459Z",
-          "log_fingerprint": "cc4b77a88d1ed8b3c08251513b9d3de7e1db7416d499ccf20edd3b541d760c32",
+          "recorded_at": "2026-10-22T03:33:53.103Z",
+          "log_fingerprint": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e",
           "attempts": [
             {
               "kind": "rendered-review",
@@ -44,8 +44,8 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-21T22:17:09.459Z",
-              "log_fingerprint": "cc4b77a88d1ed8b3c08251513b9d3de7e1db7416d499ccf20edd3b541d760c32"
+              "recorded_at": "2026-10-22T03:33:53.103Z",
+              "log_fingerprint": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e"
             }
           ]
         }
