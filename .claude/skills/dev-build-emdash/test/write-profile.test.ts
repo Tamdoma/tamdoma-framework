@@ -140,7 +140,7 @@ test("happy path converts the fixture", async () => {
   expect(config).toContain("logo: '/images/brand/logo.svg'");
   expect(config).toContain("favicon: '/images/brand/favicon.svg'");
   expect(config).toContain("footerLabel: '" + FOOTER_VALUE + "'");
-  expect(config).toContain("from: 'cms@" + SENDER_VALUE + "'");
+  expect(config).toContain("from: { email: 'cms@" + SENDER_VALUE + "', name: 'Fixture Site' }");
   expect(config).toContain("'/locations/[slug]'");
 
   for (const rel of [
@@ -218,6 +218,28 @@ test("happy path converts the fixture", async () => {
   expect(productRoute).toContain("data/shared/navigation.json");
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   expect(layout).toContain('lang = "hr"');
+}, 120000);
+
+test("sender name and admin siteName fill from the site title, including $&, across reruns", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  const layout = readFileSync(layoutPath, "utf8");
+  await writeFile(layoutPath, layout.replace("const siteTitle = 'Fixture Site';", "const siteTitle = 'R&R $& Fixture';"));
+
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.stderr).toBe("");
+  expect(first.exitCode).toBe(0);
+  const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
+  expect(config).toContain("from: { email: 'cms@" + SENDER_VALUE + "', name: 'R&R $& Fixture' }");
+  expect(config).toContain("siteName: 'R&R $& Fixture'");
+  expect(config).not.toContain("[SITE_NAME]");
+
+  const second = runStdout(baseArgs(projectDir));
+  expect(second.stderr).toBe("");
+  expect(second.exitCode).toBe(0);
+  const rerun = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
+  expect(rerun).toContain("from: { email: 'cms@" + SENDER_VALUE + "', name: 'R&R $& Fixture' }");
+  expect(rerun).toContain("siteName: 'R&R $& Fixture'");
 }, 120000);
 
 test("unfit fixture refuses once with every finding and writes nothing", async () => {
