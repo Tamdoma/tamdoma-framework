@@ -292,6 +292,22 @@ export async function resolveVariantAssignment(input: {
   return { assignment: seeded.slots, profile: profile === null ? null : profileOf(profile), wroteAssignment: true };
 }
 
+/**
+ * Persona theme mode. Byte 14 of sha256('satellite-tokens|mode|' + persona_id)
+ * picks a third of the byte range, matching satelliteThemeMode in
+ * design-create-design-system/scripts/generate-satellite-tokens.ts. The
+ * derivation is inlined so this module stays self-contained: hooks load it
+ * through satellite-review-records, sandbox tests copy it alone, and the
+ * frozen bundle inlines it; any cross-skill import edges on
+ * generate-satellite-tokens break all three.
+ */
+export function siteThemeModeForId(personaId: string): ThemeMode {
+  const digest = sha256Hex('satellite-tokens|mode|' + personaId);
+  const third = Math.min(2, Math.floor(Number.parseInt(digest.slice(28, 30), 16) * 3 / 256));
+  const modes: ThemeMode[] = ['dark', 'both', 'light'];
+  return modes[third];
+}
+
 /** The site's persona-derived theme mode; null when the persona is unreadable or absent. */
 export function siteThemeMode(siteRoot: string): ThemeMode | null {
   const personaPath = path.join(siteRoot, '01-persona', 'persona.json');
@@ -299,14 +315,7 @@ export function siteThemeMode(siteRoot: string): ThemeMode | null {
   try {
     const raw = JSON.parse(readFileSync(personaPath, 'utf8')) as unknown;
     const personaId = isRecord(raw) ? raw.persona_id : undefined;
-    // Untyped require: generate-satellite-tokens lives outside this skill's
-    // folder; a static import would break tests that copy this script alone
-    // into a sandbox, and would pull a CWD-relative schema read into hook
-    // module graphs (same precedent as skill-completion.ts).
-    const { satelliteThemeMode } = require('../../design-create-design-system/scripts/generate-satellite-tokens') as {
-      satelliteThemeMode: (personaId: string) => ThemeMode;
-    };
-    return typeof personaId === 'string' && personaId.length > 0 ? satelliteThemeMode(personaId) : null;
+    return typeof personaId === 'string' && personaId.length > 0 ? siteThemeModeForId(personaId) : null;
   } catch {
     return null;
   }

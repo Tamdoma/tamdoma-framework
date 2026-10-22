@@ -20,6 +20,7 @@ import {
 	loadVariantModuleFile,
 	ownModulesPath,
 	parseVariantAssignment,
+	siteThemeModeForId,
 	VariantAssignmentHalt,
 	variantAssignmentPath,
 } from "../scripts/variant-assignment";
@@ -262,6 +263,18 @@ describe("profile halts (criterion 3)", () => {
 			expect(error).toBeInstanceOf(VariantAssignmentHalt);
 			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_PROFILE_MODE_UNSUPPORTED");
 			expect((error as Error).message).toContain(lightOnly.id);
+		}
+	});
+});
+
+describe("site theme mode (criterion 3)", () => {
+	// variant-assignment.ts inlines the persona-mode derivation so the module
+	// stays self-contained for sandboxed copies and the frozen bundle; this
+	// test is the drift guard against the canonical implementation.
+	test("siteThemeModeForId matches satelliteThemeMode for every persona id", () => {
+		for (let index = 0; index < 100; index += 1) {
+			const id = `mode-drift-${String(index)}`;
+			expect(siteThemeModeForId(id)).toBe(satelliteThemeMode(id));
 		}
 	});
 });
