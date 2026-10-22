@@ -106,7 +106,7 @@ const COLS = ['single', 'two-col', 'two-col-left', 'cards'];
 const FOOTS = ['single-line', 'grid', 'centered', 'cta'];
 const slotsFor = (caseKind, i) => {
   if (caseKind === 'lookalike-15' && i <= 2) {
-    return { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: i === 1 ? 'single-line' : 'grid' };
+    return { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' };
   }
   const k = (i - 1) % 16;
   return { header_nav: HEADERS[k % 4], hero: HEROS[k % 4], hierarchy: HIERS[Math.floor(k / 4) % 2], columns: COLS[Math.floor(k / 8) % 4], footer: FOOTS[Math.floor(k / 2) % 4] };
@@ -449,7 +449,10 @@ function authorSite(caseKind, i, config) {
   });
   writeJson(join(root, '07-build', 'variant-assignment.json'), {
     _schema_version: '1.1.0', site_id: siteId, renderer_version: '1.10.2',
-    source: 'seed', slots: slotsFor(caseKind, i), profile: profileFor(caseKind, i),
+    // Fixture source on the lookalike pair: authored fixtures are verbatim
+    // for the spread, which is the only way two sites may hold one pair.
+    source: caseKind === 'lookalike-15' && i <= 2 ? 'fixture' : 'seed',
+    slots: slotsFor(caseKind, i), profile: profileFor(caseKind, i),
   });
   const manifestPages = [];
   for (const p of pages) {
@@ -506,23 +509,16 @@ function priorReview(caseKind, siteId, siteRoot) {
   );
   const peers = SITE_IDS.filter((id) => id !== siteId);
   const peerHash = (peerId) => shaFile(join(siteArtifactRoot(NETWORK_ID, peerId), '08-review', 'capture', 'manifest.json'));
-  const failPair = caseKind === 'lookalike-15' && siteId === REVIEWED
-    ? { peer: LOOKALIKE_PEER, page_kind: 'home', region: 'main' }
-    : null;
+  // Every seeded prior is a pass: the lookalike fail must come from the
+  // recorded review's own judgment, not a prior that already fails it.
   const p2 = PAGE_KINDS_SHARED.flatMap((kind) =>
-    ['chrome', 'main'].map((region) => {
-      const isFail = failPair !== null && failPair.page_kind === kind && failPair.region === region;
-      const named = isFail ? [failPair.peer] : peers;
-      return {
-        page_kind: kind,
-        region,
-        result: isFail ? 'fail' : 'pass',
-        compared_with: named.map((id) => ({ site_id: id, capture_manifest_hash: peerHash(id) })),
-        evidence: isFail
-          ? [{ capture_path: '08-review/capture/home-1440.png', selector: null, note: 'home main region visually identical to ' + failPair.peer }]
-          : [],
-      };
-    }),
+    ['chrome', 'main'].map((region) => ({
+      page_kind: kind,
+      region,
+      result: 'pass',
+      compared_with: peers.map((id) => ({ site_id: id, capture_manifest_hash: peerHash(id) })),
+      evidence: [],
+    })),
   );
   return {
     _schema_version: '1.0.0',
@@ -533,21 +529,8 @@ function priorReview(caseKind, siteId, siteRoot) {
     review_session_id: 'u6-review-' + siteId,
     p1,
     p2,
-    result: failPair ? 'fail' : 'pass',
-    findings: failPair
-      ? [{
-          kind: 'assignment',
-          slots: {},
-          failure: 'home page ' + failPair.region + ' region is visually indistinguishable from ' + failPair.peer,
-          profile: {
-            peer: failPair.peer,
-            page_kind: failPair.page_kind,
-            region: failPair.region,
-            capture_path: 'sites/' + REVIEWED + '/08-review/capture/home-1440.png',
-            peer_capture_path: 'sites/' + failPair.peer + '/08-review/capture/home-1440.png',
-          },
-        }]
-      : [],
+    result: 'pass',
+    findings: [],
   };
 }
 
@@ -638,12 +621,6 @@ async function buildCase(caseKind) {
     '',
   ].join('\n'));
   writeText(join(caseDir, '_batch-assignments.yaml'), ['batches:', '  - batch_id: 1', '    unit_ids:', '      - ' + REVIEWED, ''].join('\n'));
-
-  const reviewRel = join('seo', 'satellite-network', NETWORK_ID, REVIEWED, '08-review');
-  const recordingDir = join(FIXTURE_ROOT, caseKind, 'recording', 'files', reviewRel);
-  rmSync(join(FIXTURE_ROOT, caseKind, 'recording'), { recursive: true, force: true });
-  mkdirSync(recordingDir, { recursive: true });
-  writeJson(join(recordingDir, 'site-review.json'), priorReview(caseKind, REVIEWED, siteArtifactRoot(NETWORK_ID, REVIEWED)));
 
   console.log(caseKind + ': built ' + caseDir);
 }
