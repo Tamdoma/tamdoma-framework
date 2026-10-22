@@ -1,0 +1,264 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Inter",
+        "status": "loaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Inter",
+        "status": "unloaded",
+        "weight": "700",
+        "style": "normal"
+      },
+      {
+        "family": "Montserrat",
+        "status": "unloaded",
+        "weight": "400",
+        "style": "normal"
+      },
+      {
+        "family": "Montserrat",
+        "status": "loaded",
+        "weight": "700",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Skip to content"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Mesa Palo Verde Plumbing"
+    },
+    {
+      "tag": "summary",
+      "id": null,
+      "text": "Menu"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Contact"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "the Mesa Palo Verde Plumbing well-known plumbing partner"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Skip to content\nMesa Palo Verde Plumbing\n\nMesa Palo Verde Pl"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Skip to content",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 6.76
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing",
+      "fg": "rgba(67,64,47,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 10.15
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing - Yuma",
+      "fg": "rgba(109,104,76,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 5.47
+    },
+    {
+      "text": "Menu",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    },
+    {
+      "text": "About",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    },
+    {
+      "text": "Downtown Area",
+      "fg": "rgba(67,64,47,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.43
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing plumbers valves",
+      "fg": "rgba(109,104,76,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 5.62
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing books scheduled",
+      "fg": "rgba(67,64,47,1)",
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 9.7
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing crews stocked Y",
+      "fg": "rgba(67,64,47,1)",
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 9.7
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing teams prompt Yu",
+      "fg": "rgba(67,64,47,1)",
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 9.7
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing calls local Yum",
+      "fg": "rgba(67,64,47,1)",
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 9.7
+    },
+    {
+      "text": "Services",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    },
+    {
+      "text": "About",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    },
+    {
+      "text": "© Mesa Palo Verde Plumbing",
+      "fg": "rgba(109,104,76,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 5.47
+    },
+    {
+      "text": "Mesa Palo Verde Plumbing books scheduled",
+      "fg": "rgba(109,104,76,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 5.47
+    },
+    {
+      "text": "Contact",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    },
+    {
+      "text": "the Mesa Palo Verde Plumbing well-known ",
+      "fg": "rgba(10,100,54,1)",
+      "bg": "rgba(251,252,252,1)",
+      "ratio": 7.07
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 1,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 694,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [
+    "transition:transform"
+  ],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/site.6d89372f0f7255b9.css"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/assets/fonts/inter-latin-400-normal.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/yuma-s12-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/yuma-s12-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/yuma-s12-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/yuma-s12-about"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/contact"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "design_profile": {
+    "heading_family": "Montserrat, sans-serif",
+    "body_family": "Inter, sans-serif",
+    "spacing": "1.75rem",
+    "radius": "0.875rem"
+  },
+  "url_path": "/yuma-s12-areas/downtown",
+  "width": 360
+}

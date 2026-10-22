@@ -29,6 +29,14 @@ export interface MeasuredPage {
   motion_observed: string[];
   root_absolute_refs: unknown[];
   structure_signature: { section_order: (string | null)[]; sections: unknown[] };
+  // Computed design-profile axes (review-profile-teeth); null when the page
+  // exposes none of the four. Default-state captures only.
+  design_profile: {
+    heading_family: string;
+    body_family: string;
+    spacing: string;
+    radius: string;
+  } | null;
   timings?: { core_ms: number; evidence_ms: number };
   [key: string]: unknown; // caller evidence fields merged in via MeasureEvidence
 }

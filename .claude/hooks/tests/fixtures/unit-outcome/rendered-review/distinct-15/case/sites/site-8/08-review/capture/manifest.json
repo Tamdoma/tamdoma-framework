@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-8",
+  "build_record_hash": "f94ac4639e2c838487b4db6b16d9dc6739c71ee0dd22d60d28028f0faf908ca1",
+  "dist_tree_hash": "3c85db41c84095e303e9be3bdf927df6fa058506c7c8cf65feb04feba4ae1fed",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "3e5701279a970db5eaabc6ed7353a0caccc047c4d266cbfaf79a1dc6df8ae8cc"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "fdbdf41b26426f0938e3170b9168c5391a32958884a97f0d72eab9bf240e7e06"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "1d715abbf5573f0806374ea45b7b085b12ee265f9c2146adecbfc8878086110d"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "3e5701279a970db5eaabc6ed7353a0caccc047c4d266cbfaf79a1dc6df8ae8cc"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "513b9d21de6e92dfb495f2320379f0a514f3f0d9ce0404a5bde017f94a06a5b0"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "40b7bf385a9ddd1bdf6212ba2d669a4e93c36081066f2e640e1480ae31940183"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "fdbdf41b26426f0938e3170b9168c5391a32958884a97f0d72eab9bf240e7e06"
+        }
+      ]
+    },
+    {
+      "url_path": "/goodyear-s8-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-jobs-360.png",
+          "measured_json": "goodyear-s8-jobs-360.json",
+          "png_sha256": "ed102f22252fc9555308d14b39590e8c3d6c8b6dc3bca8bdc070c075c0c0ec91"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-jobs-1440.png",
+          "measured_json": "goodyear-s8-jobs-1440.json",
+          "png_sha256": "2ae08170c384bd189c872b9bb11b81c3229380bbc30350551851434188d8ebb5"
+        }
+      ]
+    },
+    {
+      "url_path": "/goodyear-s8-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-360.png",
+          "measured_json": "goodyear-s8-areas-360.json",
+          "png_sha256": "57166263c7b8baca6e2eb6492cbc04f65265938cf8d5bfd3cbe34eacf321af97"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-1440.png",
+          "measured_json": "goodyear-s8-areas-1440.json",
+          "png_sha256": "c5d222a178be34a9b8a815edce7528c326ed536774c4fdbca215ab7afb488e14"
+        }
+      ]
+    },
+    {
+      "url_path": "/goodyear-s8-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-downtown-360.png",
+          "measured_json": "goodyear-s8-areas-downtown-360.json",
+          "png_sha256": "35be9eb8d55bbb071bb2ae3410f63f81c0b87ccf027d6e49361a27851ffe20ff"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-areas-downtown-1440.png",
+          "measured_json": "goodyear-s8-areas-downtown-1440.json",
+          "png_sha256": "5cf6b55a1724abb5c10c4b58af169d233219c3f28eadf1882e3a4e729fec8030"
+        }
+      ]
+    },
+    {
+      "url_path": "/goodyear-s8-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-about-360.png",
+          "measured_json": "goodyear-s8-about-360.json",
+          "png_sha256": "5987cb9a15fb72df86bf98e7d3a5b177c8d3054dc663e7470a1573be66cf305f"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-about-1440.png",
+          "measured_json": "goodyear-s8-about-1440.json",
+          "png_sha256": "65ac46137f4a9557f60b0aa38b759d6e512f1a62585c1b9310fe9ad5149aa773"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "14db26ef4e7160ef837498a3635f3717dd70f7553a0207720f25b2890df8bf59"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "d34c701b4f2c27d4b5276706e83277d01e80ad44d33239d6de6793a72f1d6746"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "b7df1134a74d5d10d1d8d54f7dfd4165beaf0efd2e20c9d098c9ca6d4e720170"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "6c7d7131d082602ff2bd4c8e75dbce388553278d0e136ba4392fa9e33a940467"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "94a20ebe4e8b2e25180eedceb23b261f2ea114b3bdf5560532a8dbacb6829e42"
+        }
+      ]
+    },
+    {
+      "url_path": "/goodyear-s8-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-jobs-drain-clear-360.png",
+          "measured_json": "goodyear-s8-jobs-drain-clear-360.json",
+          "png_sha256": "b6781b42d3c6ac9167d596a8bcaeecb8715b87c8732cdb1ccfddd4cdb98d1362"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "goodyear-s8-jobs-drain-clear-1440.png",
+          "measured_json": "goodyear-s8-jobs-drain-clear-1440.json",
+          "png_sha256": "25d3ec6a268b987264f59d470aae7479f158047af6dfacf9f55b558c807b7903"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "25592559e052f18bdf801719ff3ff04d449b748fe4279535c4a89b08ce658e43"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "9b4db103271499e459813dae6ab69078b4e2a3e0c206abc38f10b32c77d67b92"
+        }
+      ]
+    }
+  ]
+}

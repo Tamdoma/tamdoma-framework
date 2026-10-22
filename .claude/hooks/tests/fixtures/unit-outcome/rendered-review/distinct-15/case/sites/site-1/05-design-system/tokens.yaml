@@ -1,0 +1,171 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:d7ede5d799d33682ec35b455ba5a255bbd1cfe59226bc47610ceae6568520236"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-39fae990ec514ece
+  project: Mesa Verde Plumbing
+  scale: single
+  theme_mode: light
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#e2f9ee'
+        '200': '#c4f2dd'
+        '300': '#9ae9c4'
+        '400': '#68dea7'
+        '50': '#f2fcf8'
+        '500': '#36d38a'
+        '600': '#28b875'
+        '700': '#21975f'
+        '800': '#19754a'
+        '900': '#125435'
+        '950': '#0b3220'
+      primary:
+        '100': '#f6ede5'
+        '200': '#ecdcca'
+        '300': '#dfc3a5'
+        '400': '#cfa577'
+        '50': '#fbf7f4'
+        '500': '#bf864a'
+        '600': '#a6723b'
+        '700': '#885d30'
+        '800': '#694825'
+        '900': '#4b341b'
+        '950': '#2d1f10'
+      secondary:
+        '100': '#ede2f8'
+        '200': '#dbc5f1'
+        '300': '#c29ce7'
+        '400': '#a36bdc'
+        '50': '#f7f3fc'
+        '500': '#8539d0'
+        '600': '#702bb5'
+        '700': '#5c2394'
+        '800': '#471c73'
+        '900': '#331452'
+        '950': '#1f0c31'
+    neutral:
+      '100': '#eeecef'
+      '200': '#ddd9de'
+      '300': '#c5bdc6'
+      '400': '#a89caa'
+      '50': '#f8f7f8'
+      '500': '#8c7b8e'
+      '600': '#776879'
+      '700': '#615563'
+      '800': '#4b424d'
+      '900': '#362f37'
+      '950': '#201c21'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#f6f0f7'
+        subtle: '#fbf8fb'
+      brand:
+        accent: '#d3f5e5'
+        accentHover: '#9deac6'
+        onAccent: '#332a30'
+      surface:
+        base: '#181519'
+        card: '#231e24'
+        elevated: '#2e282f'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#d9d9c9'
+        muted: '#fdfbfc'
+        primary: '#e4d0dc'
+        secondary: '#f2e8ee'
+    light:
+      border:
+        default: '#9b5ca4'
+        subtle: '#864f8e'
+      brand:
+        accent: '#15633f'
+        accentHover: '#10482e'
+        onAccent: '#ede9ec'
+      surface:
+        base: '#f7f5f7'
+        card: '#fbfbfb'
+        elevated: '#ffffff'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#454430'
+        muted: '#915379'
+        primary: '#5a334b'
+        secondary: '#784463'

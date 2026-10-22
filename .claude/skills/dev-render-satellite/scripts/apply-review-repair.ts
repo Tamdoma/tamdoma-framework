@@ -20,7 +20,12 @@ import {
   type IsolatedBrowser,
   launchIsolatedBrowser,
 } from "../../_shared/libraries/page-measure.mjs";
-import { parseReviewEnvelope } from "../../_shared/libraries/satellite-review-records";
+import {
+  parseFindingProfile,
+  parseReviewEnvelope,
+  ReviewRecordHalt,
+  type FindingProfile,
+} from "../../_shared/libraries/satellite-review-records";
 import { captureSite } from "../../_shared/libraries/satellite-site-capture";
 import { renderSites, resolveRendererVersion } from "./render-sites";
 import {
@@ -50,6 +55,7 @@ type AssignmentFinding = {
   kind: "assignment";
   slots: Partial<Record<VariantSlot, string>>;
   failure: string;
+  profile?: FindingProfile;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -93,7 +99,30 @@ const parseAssignmentItems = (
       parsed[slot as VariantSlot] = module;
     }
     const failure = typeof entry.failure === "string" ? entry.failure : "";
-    return { kind: "assignment", slots: parsed, failure };
+    // The envelope carries the judged tuple untyped; the records parser's
+    // halt names items[i].profile.<field> and is re-raised as a repair halt.
+    const profile =
+      entry.profile === undefined
+        ? undefined
+        : (() => {
+            try {
+              return parseFindingProfile(entry.profile, `${field}.profile`);
+            } catch (error) {
+              if (error instanceof ReviewRecordHalt) {
+                throw new RepairHalt(
+                  "REVIEW_REPAIR_INVALID",
+                  `site=${unitId} ${error.message.slice(error.code.length + 2)}`,
+                );
+              }
+              throw error;
+            }
+          })();
+    return {
+      kind: "assignment",
+      slots: parsed,
+      failure,
+      ...(profile === undefined ? {} : { profile }),
+    };
   });
 
 /**
@@ -180,21 +209,41 @@ export async function applyReviewRepair(
   const currentFile = await parseVariantAssignment(siteRoot);
   const slots = mergeRepairSlots({ siteId, items, base: currentFile.slots, modules });
 
-  // A 1.0.0 record repaired under a pooled renderer gains its seeded profile
-  // now: 1.1.0 records require the field, and repair is the write that
-  // migrates the record.
+  // A judged profile tuple redraws the profile through the real spreader:
+  // the current one is recorded as a look-alike, so it joins occupancy to
+  // keep the draw from returning it, and the redraw requires a pool. When no
+  // item carries one, a 1.0.0 record repaired under a pooled renderer still
+  // gains its seeded profile now: 1.1.0 records require the field, and
+  // repair is the write that migrates the record.
   const profilePool = loadProfilePool(rendererVersion);
-  const profile =
-    currentFile.profile ??
-    (profilePool.length > 0
-      ? pickProfileForSite({
-          siteId,
-          networkSeed: networkId + "|" + siteId + "|repair",
-          pool: profilePool,
-          occupied: occupiedProfilesForSite(siteRoot, rendererVersion),
-          mode: siteThemeMode(siteRoot),
-        })
-      : null);
+  const redraw = items.some((item) => item.profile !== undefined);
+  if (redraw && profilePool.length === 0) {
+    throw new RepairHalt(
+      "REVIEW_PROFILE_UNAVAILABLE",
+      `site=${siteId}: renderer ${rendererVersion} ships no profile pool; upgrade the site's pinned renderer to a pooled version`,
+    );
+  }
+  const profile = redraw
+    ? pickProfileForSite({
+        siteId,
+        networkSeed: networkId + "|" + siteId + "|profile-repair",
+        pool: profilePool,
+        occupied: new Set([
+          ...occupiedProfilesForSite(siteRoot, rendererVersion),
+          ...(currentFile.profile === null ? [] : [currentFile.profile]),
+        ]),
+        mode: siteThemeMode(siteRoot),
+      })
+    : (currentFile.profile ??
+      (profilePool.length > 0
+        ? pickProfileForSite({
+            siteId,
+            networkSeed: networkId + "|" + siteId + "|repair",
+            pool: profilePool,
+            occupied: occupiedProfilesForSite(siteRoot, rendererVersion),
+            mode: siteThemeMode(siteRoot),
+          })
+        : null));
 
   const assignment: VariantAssignment = {
     _schema_version: profile === null ? "1.0.0" : "1.1.0",

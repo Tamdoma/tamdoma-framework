@@ -1,0 +1,171 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:672b8a551791d71319efc8e69b916e29f767bdfc78a5ed3d90e84a0646acf965"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-7c1fa116f10e2486
+  project: Mesa Agave Plumbing
+  scale: single
+  theme_mode: light
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#f8e2f1'
+        '200': '#f1c5e3'
+        '300': '#e79ccf'
+        '400': '#dc6bb7'
+        '50': '#fcf3f9'
+        '500': '#d039a0'
+        '600': '#b52b89'
+        '700': '#942370'
+        '800': '#731c57'
+        '900': '#52143e'
+        '950': '#310c25'
+      primary:
+        '100': '#f8e3e3'
+        '200': '#f0c7c7'
+        '300': '#e59e9e'
+        '400': '#d96e6e'
+        '50': '#fcf3f3'
+        '500': '#cc3d3d'
+        '600': '#b22f2f'
+        '700': '#912626'
+        '800': '#711e1e'
+        '900': '#511515'
+        '950': '#300d0d'
+      secondary:
+        '100': '#f5e7e6'
+        '200': '#ead0cc'
+        '300': '#dbaea8'
+        '400': '#ca867d'
+        '50': '#fbf5f4'
+        '500': '#b85d51'
+        '600': '#9f4c41'
+        '700': '#823e35'
+        '800': '#653029'
+        '900': '#48231e'
+        '950': '#2b1512'
+    neutral:
+      '100': '#eaebf0'
+      '200': '#d6d8e1'
+      '300': '#b8bccb'
+      '400': '#959ab1'
+      '50': '#f6f7f9'
+      '500': '#727997'
+      '600': '#5f6581'
+      '700': '#4e536a'
+      '800': '#3c4052'
+      '900': '#2b2e3b'
+      '950': '#1a1c23'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#f1f2f6'
+        subtle: '#f7f8fa'
+      brand:
+        accent: '#f9e6f3'
+        accentHover: '#f2c7e4'
+        onAccent: '#2f2a27'
+      surface:
+        base: '#151619'
+        card: '#1f2024'
+        elevated: '#28292f'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#d6ccc2'
+        muted: '#fcfcfc'
+        primary: '#dad5d2'
+        secondary: '#eceae9'
+    light:
+      border:
+        default: '#6570a3'
+        subtle: '#4b547d'
+      brand:
+        accent: '#9a2574'
+        accentHover: '#701b55'
+        onAccent: '#edeae9'
+      surface:
+        base: '#f5f6f7'
+        card: '#fbfbfb'
+        elevated: '#ffffff'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#40352b'
+        muted: '#71645e'
+        primary: '#463e3a'
+        secondary: '#5d534d'

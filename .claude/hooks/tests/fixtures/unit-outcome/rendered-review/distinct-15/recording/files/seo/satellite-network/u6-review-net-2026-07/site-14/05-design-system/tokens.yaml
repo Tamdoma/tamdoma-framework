@@ -1,0 +1,171 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:5baa268eb780dca9a8daab9c6ecd1c91a805478ca1933ccfa8bad9c3d37938d8"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-2ced518963529423
+  project: Mesa Sonoran Plumbing
+  scale: single
+  theme_mode: light
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#def4fd'
+        '200': '#bce9fa'
+        '300': '#8dd9f7'
+        '400': '#53c6f3'
+        '50': '#f1fafe'
+        '500': '#1ab3ef'
+        '600': '#0f9bd2'
+        '700': '#0c7fac'
+        '800': '#096385'
+        '900': '#07465f'
+        '950': '#042a39'
+      primary:
+        '100': '#f5e5ea'
+        '200': '#ebcbd6'
+        '300': '#dea6b8'
+        '400': '#cd7a95'
+        '50': '#fbf4f6'
+        '500': '#bc4d72'
+        '600': '#a33d5f'
+        '700': '#85324d'
+        '800': '#68273c'
+        '900': '#4a1c2b'
+        '950': '#2c111a'
+      secondary:
+        '100': '#f3e7f3'
+        '200': '#e7cfe7'
+        '300': '#d6add6'
+        '400': '#c184c2'
+        '50': '#faf5fa'
+        '500': '#ad5cae'
+        '600': '#954b96'
+        '700': '#7a3d7b'
+        '800': '#5f305f'
+        '900': '#442244'
+        '950': '#291429'
+    neutral:
+      '100': '#f0eaec'
+      '200': '#e2d5d8'
+      '300': '#cdb7bc'
+      '400': '#b4939b'
+      '50': '#f9f6f7'
+      '500': '#9a6f7a'
+      '600': '#845c66'
+      '700': '#6c4b54'
+      '800': '#543b41'
+      '900': '#3c2a2f'
+      '950': '#24191c'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#f5f1f2'
+        subtle: '#f9f7f7'
+      brand:
+        accent: '#d0f0fc'
+        accentHover: '#97ddf8'
+        onAccent: '#242c2d'
+      surface:
+        base: '#1b1315'
+        card: '#261c1f'
+        elevated: '#322428'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#c3cfb7'
+        muted: '#fafcfc'
+        primary: '#c3d9db'
+        secondary: '#e1eced'
+    light:
+      border:
+        default: '#926974'
+        subtle: '#664a51'
+      brand:
+        accent: '#095d7e'
+        accentHover: '#06445c'
+        onAccent: '#e7ebec'
+      surface:
+        base: '#f7f5f5'
+        card: '#fcfbfb'
+        elevated: '#ffffff'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#2f3826'
+        muted: '#446d71'
+        primary: '#2a4346'
+        secondary: '#385a5d'

@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-3",
+  "build_record_hash": "0d331184ee048cc21398f9803f2da2c5b469c738380b1359e2a1c996e18ad951",
+  "dist_tree_hash": "9267a840c60e170db139c59e2c9748f08cbfceb29ffdf3c704ed6c937ef80507",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "be19b8eeaa5082fef6379302766b7cbd3904146e77e115f4eb0a35df7dc8ba4b"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "3fa09303ef4f635b0b8ae09def0a518b36fd388543387e3c3a66fb64567ffe29"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "c187782fc643907effaca00c723d469dc35792f256f895b939a0f19c7f8b60e8"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "home-1440-scrolled.png",
+          "measured_json": "home-1440-scrolled.json",
+          "png_sha256": "3fa09303ef4f635b0b8ae09def0a518b36fd388543387e3c3a66fb64567ffe29"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "be19b8eeaa5082fef6379302766b7cbd3904146e77e115f4eb0a35df7dc8ba4b"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "91fa9c22844537aafd52a2633ddd6e7f2434db586c520634687af8659ca91ce0"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "61f0bce5ece66faad366175d891d3c6c5699dab79e13032d9d58c65c61d1f781"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "3fa09303ef4f635b0b8ae09def0a518b36fd388543387e3c3a66fb64567ffe29"
+        }
+      ]
+    },
+    {
+      "url_path": "/chandler-s3-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-jobs-360.png",
+          "measured_json": "chandler-s3-jobs-360.json",
+          "png_sha256": "999bbac92f08cd29710faa08ebd870f3bdca1ea366b8966eb44c3c7d00eb999d"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-jobs-1440.png",
+          "measured_json": "chandler-s3-jobs-1440.json",
+          "png_sha256": "65f36b89e0f30dd3283594844210ce156fa82eb82a8af27200a521dbcb665714"
+        }
+      ]
+    },
+    {
+      "url_path": "/chandler-s3-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-360.png",
+          "measured_json": "chandler-s3-areas-360.json",
+          "png_sha256": "48c24578ca66f9585b2a3e020ab006b89b2b73583038b9432fd436039f01e72b"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-1440.png",
+          "measured_json": "chandler-s3-areas-1440.json",
+          "png_sha256": "850d542b1b1cf544b7dd0f8aa251d19fe5cc73f2da10b98730500f5f39491107"
+        }
+      ]
+    },
+    {
+      "url_path": "/chandler-s3-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-downtown-360.png",
+          "measured_json": "chandler-s3-areas-downtown-360.json",
+          "png_sha256": "27227146dfd65949bfe761557447108feeca1bc6a47787e4b4020430a20793b0"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-areas-downtown-1440.png",
+          "measured_json": "chandler-s3-areas-downtown-1440.json",
+          "png_sha256": "be074e66842a5d49c4a38e9b55e8109c9dfe725eb948cb14a09abf8306dcabbc"
+        }
+      ]
+    },
+    {
+      "url_path": "/chandler-s3-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-about-360.png",
+          "measured_json": "chandler-s3-about-360.json",
+          "png_sha256": "65c69b9c8b1bb6b4b4efa8facee1aacd7c032061a47f7c83201f1c554fe23b82"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-about-1440.png",
+          "measured_json": "chandler-s3-about-1440.json",
+          "png_sha256": "c8aa152a2481a2f17ea602ba92c069fd6ee23b17103e741a3b7138648a916f2d"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "11a61313b84d20fe34942584c01f243bdfe0ea18748ef05f7b462c7d421fc499"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "55e25656c176d5801357c33f250d26bc0af0a748145bdc37b2522e79e44538b0"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "8d16274d797982affc69275d1d39890e08318abd9f8cb85344e8c9a3dab5d762"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "481b885ca4e94e5293d8e343b5231757621ea87b0b554cb0fcdfeaf8afa3e0b4"
+        }
+      ]
+    },
+    {
+      "url_path": "/chandler-s3-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-jobs-drain-clear-360.png",
+          "measured_json": "chandler-s3-jobs-drain-clear-360.json",
+          "png_sha256": "7538cfbb35acfc99ea3b1a1207e9f9799740460d19f847879ec2125ced785168"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "chandler-s3-jobs-drain-clear-1440.png",
+          "measured_json": "chandler-s3-jobs-drain-clear-1440.json",
+          "png_sha256": "d961ec8ac509f6181ec7ce552ed16b39d5dee5e3b56692207e5f3211baa803e5"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "87cd6bcc8846f1e9ffaed2e76c9820001cfc2a27b6f3311402497c9ec408a940"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "2216975d5cbb7c16573385e1664a4cc0bf7d1cd533f5bb4c87c853cd90e21b21"
+        }
+      ]
+    }
+  ]
+}

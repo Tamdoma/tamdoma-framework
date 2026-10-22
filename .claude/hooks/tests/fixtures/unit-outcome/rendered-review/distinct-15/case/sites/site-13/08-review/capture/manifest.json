@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-13",
+  "build_record_hash": "0a8e89cbc7fb7f2819e73040de8d8c5c61cd93b3af65419d9d3ff5f0947d42cf",
+  "dist_tree_hash": "25a317abaa9082d60b8722786fecaeeb3971118638d935d22b0505c3daccfcc0",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "9dd5be2909cb0dc45b76acdc82930c9a958d4cb55514c809bec4b90b9430d274"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "e7b62de8efe5cb3252b75056fae71f5606cf77b56490f94b3b911cdb08998eda"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "8e9172dddedcf9cfcf3227e2fc114d41e46db7b2bddcc1a4be894ffd59584af4"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "9dd5be2909cb0dc45b76acdc82930c9a958d4cb55514c809bec4b90b9430d274"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "badad0bce52fbb87570af53efd84207adacf85e2acc76177da900698af545022"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "8ccf1ba65cdd485826b2612532e7e06a9eda2f7f462f22ec7cf242f0624f2b6f"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "e7b62de8efe5cb3252b75056fae71f5606cf77b56490f94b3b911cdb08998eda"
+        }
+      ]
+    },
+    {
+      "url_path": "/casa-grande-s13-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-jobs-360.png",
+          "measured_json": "casa-grande-s13-jobs-360.json",
+          "png_sha256": "c8a679047a9ad13a5a562794649697e92406a9f6939d3ef34747eaac61311c85"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-jobs-1440.png",
+          "measured_json": "casa-grande-s13-jobs-1440.json",
+          "png_sha256": "6a925e93c4c2754631ae51dbeec4df67a8de7ee355f9778714bb4be81ed69367"
+        }
+      ]
+    },
+    {
+      "url_path": "/casa-grande-s13-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-360.png",
+          "measured_json": "casa-grande-s13-areas-360.json",
+          "png_sha256": "785c62e861e3d1b13f1e93a3ceb0bebfb5b3637e881ac25f7c9258d54169a5ee"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-1440.png",
+          "measured_json": "casa-grande-s13-areas-1440.json",
+          "png_sha256": "7431557ac7242d4e0171582f4aa5eb6b234701da52b25e50109890f6d412c91c"
+        }
+      ]
+    },
+    {
+      "url_path": "/casa-grande-s13-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-downtown-360.png",
+          "measured_json": "casa-grande-s13-areas-downtown-360.json",
+          "png_sha256": "d5b68332bc11dd64ad75c63474854ff264726f3c751e66efe329b1d8b5d6bdd1"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-areas-downtown-1440.png",
+          "measured_json": "casa-grande-s13-areas-downtown-1440.json",
+          "png_sha256": "408287dcad86e210c3ecc364f68cf419054ebd052a1aad1ae418afd4a16d3c9d"
+        }
+      ]
+    },
+    {
+      "url_path": "/casa-grande-s13-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-about-360.png",
+          "measured_json": "casa-grande-s13-about-360.json",
+          "png_sha256": "2f148c888285b9f75fc037772652b3f9e36d8d4b83a61d150d946152ec138a23"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-about-1440.png",
+          "measured_json": "casa-grande-s13-about-1440.json",
+          "png_sha256": "e2af9dabf81e89bf5add1abd6f5ffef8c98f63278db7520ed30aa982030081cc"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "casa-grande-s13-about-1440-scrolled.png",
+          "measured_json": "casa-grande-s13-about-1440-scrolled.json",
+          "png_sha256": "9c9df93c1481e37794f22187e8ab81e02026c2240a9eb25a0dcff8ab8a237928"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "dd255991deb46428f392e7206dc328172c7a7e78fc04fc1c851dcabfa27d0114"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "cc4b6ef2e56b2a7bda195552f9d2acf45a002edb05a0e5725b7621c2cc92ee21"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "3c49148188d60869383f00a58486f931e42ee3408637d06079d1a1a0f7a6abd1"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "8daa9df21dea27432d2ce3d44871674261be98dd0047c54a3c4dc2ccf905a615"
+        }
+      ]
+    },
+    {
+      "url_path": "/casa-grande-s13-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-jobs-drain-clear-360.png",
+          "measured_json": "casa-grande-s13-jobs-drain-clear-360.json",
+          "png_sha256": "57713c885206466e3764b21d36ced366d3e233a88f57fb87527c6bd7509e6951"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "casa-grande-s13-jobs-drain-clear-1440.png",
+          "measured_json": "casa-grande-s13-jobs-drain-clear-1440.json",
+          "png_sha256": "f08ea14080a66ad11307477c2b0cfa631f83aa706fac98a50a5823867928db2b"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "a33a06b077c82ed938f9bdabadaeb73b82d9c61d798e126b0fbba01304e34513"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "1546307f16676e561f22c509d16a91cad8e8931198876b9cb486320c6d461534"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-10",
+  "build_record_hash": "1fcd630038a648d76475dce79b83bdbbc7d5a6d7240034215ab17973661f2b47",
+  "dist_tree_hash": "8f448738e7408b79c6db449537247b25dcd1e9b6b4ee2224cbf6c858c7ee89d1",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "551a4df9d0d82964b9163407981301943ed3d1143449e1097196ad5c1212b309"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "c8b92e7635afa0e40cf652692a5171c0df894e0d33371760b9bf1c335d7926d3"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "35e0953fa07046703b9d9886df273f189ada6266fffa23f99041b75bb93e41ee"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "551a4df9d0d82964b9163407981301943ed3d1143449e1097196ad5c1212b309"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "b029c20c39be6d6837156ee9ba563dc2f5f72b57ab82cd9503dba281f8f56cf3"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "a23dae6d7045978cf338c2d93bfc1ddc4a55416f56b7029b3d8344acbc2ddb65"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "c8b92e7635afa0e40cf652692a5171c0df894e0d33371760b9bf1c335d7926d3"
+        }
+      ]
+    },
+    {
+      "url_path": "/flagstaff-s10-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-jobs-360.png",
+          "measured_json": "flagstaff-s10-jobs-360.json",
+          "png_sha256": "a5960fb81b589a125bc4a94326f6d3aa9bab8274ebf36c13da41c011e63ec2bb"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-jobs-1440.png",
+          "measured_json": "flagstaff-s10-jobs-1440.json",
+          "png_sha256": "f217fd7af6efdae6d6eb07a089841fb063eff9c1d1516d646d11ed9494e88584"
+        }
+      ]
+    },
+    {
+      "url_path": "/flagstaff-s10-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-360.png",
+          "measured_json": "flagstaff-s10-areas-360.json",
+          "png_sha256": "536c97e20ca56243c026dee578ae5d1423dad9648c94f95eb87706b565843a26"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-1440.png",
+          "measured_json": "flagstaff-s10-areas-1440.json",
+          "png_sha256": "0245f51cd7b732021ff6ffe5f6681fd3fb4c7fb7b209f0c31fa572f0366e24da"
+        }
+      ]
+    },
+    {
+      "url_path": "/flagstaff-s10-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-downtown-360.png",
+          "measured_json": "flagstaff-s10-areas-downtown-360.json",
+          "png_sha256": "b6803f065ac0c7320844b9b3e519cbd5681b9ebc0ac2b6edac85a587db8d5481"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-areas-downtown-1440.png",
+          "measured_json": "flagstaff-s10-areas-downtown-1440.json",
+          "png_sha256": "bdb58681652cd3ae9d1b856e4b91258c4a91460c4aa770e3f475ad8db285bbba"
+        }
+      ]
+    },
+    {
+      "url_path": "/flagstaff-s10-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-about-360.png",
+          "measured_json": "flagstaff-s10-about-360.json",
+          "png_sha256": "ebf988a930d1e7db2ba409597cdd293637459b40e991996f9c58384a3ddeb5d1"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-about-1440.png",
+          "measured_json": "flagstaff-s10-about-1440.json",
+          "png_sha256": "aeec5698e548deba48cb11889da4cb078a0851bceb06a02d9eafcdaf29502703"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "be99b2233b85ebb82c08cb9139a6abd0a94f83bd4ae1790968129c36dcf75c2f"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "6fc8a7dff67da7ae52806a5d962f6ddbc00c64aa494e6ae827d8df969d93993a"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-1440-scrolled.png",
+          "measured_json": "contact-1440-scrolled.json",
+          "png_sha256": "718b128e843223092af2e8703d7687e74ff4a5c57a349fb80fc728a63bd618bd"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "2720d5b6e389f4cc047d026d298f00b8643bf2d0c4b1b9f201352b8da6bee714"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "3280c5d13848afc7e699a117f7ca4f9e1ce037b8c3dec2951a307b9a28b2939b"
+        }
+      ]
+    },
+    {
+      "url_path": "/flagstaff-s10-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-jobs-drain-clear-360.png",
+          "measured_json": "flagstaff-s10-jobs-drain-clear-360.json",
+          "png_sha256": "e81e72a10b844593825690404089e88378edc2ad62249d981269acd8560210c2"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "flagstaff-s10-jobs-drain-clear-1440.png",
+          "measured_json": "flagstaff-s10-jobs-drain-clear-1440.json",
+          "png_sha256": "61a039fbed14aa3643235f981a01ac9a14c4dfb78c2ab0cafc16d43529ebbef9"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "2f008f78117dd709ce876084342481ec0cceebc20225c4bafbce1e0c900be5f0"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "7b745e0d6c4ba76e952b29c2099ac2c95bf17c4dcf2ee1bceeece62960181413"
+        }
+      ]
+    }
+  ]
+}

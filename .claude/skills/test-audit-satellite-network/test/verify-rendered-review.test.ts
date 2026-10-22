@@ -7,6 +7,7 @@ import type {
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
 import {
+  measuredProfileFailures,
   measuredStateFailures,
   mergeReviewFindings,
   requireMenuOpenEvidence,
@@ -177,9 +178,69 @@ test("the rubric names every field the cross-check judges", () => {
     "toggle_visible",
     "rows",
     "overflow_px",
+    "peer_capture_path",
+    "design_profile",
   ]) {
     expect(rubric, "rubric must name " + token).toContain(token);
   }
+});
+
+// review-profile-teeth: the measured design-profile cross-check. profilePool
+// null means the site's renderer ships no pool; a null design_profile on a
+// profiled site means the capture predates the field ('missing').
+
+const PROFILE = {
+  heading_family: "'Fraunces', Georgia, serif",
+  body_family: "'IBM Plex Sans', system-ui, sans-serif",
+  spacing: "1.6rem",
+  radius: "0.2rem",
+};
+
+test("measuredProfileFailures passes a matching measured block", () => {
+  expect(measuredProfileFailures({ design_profile: { ...PROFILE } }, PROFILE)).toEqual([]);
+});
+
+test("measuredProfileFailures reports 'missing' when the field is absent or null", () => {
+  for (const measured of [{}, { design_profile: null }]) {
+    const failures = measuredProfileFailures(measured, PROFILE);
+    expect(failures.length).toBe(1);
+    expect(failures[0]).toContain("missing");
+  }
+});
+
+test.each(["heading_family", "body_family", "spacing", "radius"])(
+  "measuredProfileFailures names the differing field %s",
+  (field) => {
+    const block = { ...PROFILE, [field]: "wrong" };
+    const failures = measuredProfileFailures({ design_profile: block }, PROFILE);
+    expect(failures.some((failure) => failure.includes(field))).toBe(true);
+  },
+);
+
+test("measuredProfileFailures compares all four fields together", () => {
+  const failures = measuredProfileFailures(
+    { design_profile: { heading_family: "a", body_family: "b", spacing: "c", radius: "d" } },
+    PROFILE,
+  );
+  expect(failures.length).toBe(4);
+});
+
+test("mergeReviewFindings passes an assignment finding's profile tuple through verbatim", () => {
+  const profile = {
+    peer: "site-2",
+    page_kind: "home",
+    region: "main" as const,
+    capture_path: "site-1/08-review/capture/home-1440.png",
+    peer_capture_path: "site-2/08-review/capture/home-1440.png",
+  };
+  const finding = {
+    kind: "assignment" as const,
+    slots: {},
+    failure: "home identical to site-2",
+    profile,
+  };
+  const repairs = mergeReviewFindings("net-1", ["site-1"], reviewsWith([finding]));
+  expect(repairs[0].items).toEqual([finding]);
 });
 
 test("mergeReviewFindings still merges assignment findings into one repair entry", () => {

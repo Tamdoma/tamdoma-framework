@@ -1,0 +1,16 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-9",
+  "nav_labels": {
+    "/avondale-s9-jobs": "Services",
+    "/avondale-s9-about": "About"
+  },
+  "menu_label": "Menu",
+  "strapline": "Mesa Ironwood Plumbing - Avondale",
+  "not_found": {
+    "heading": "Page not found",
+    "body": "This Mesa Ironwood Plumbing books page scheduled repairs priced before Avondale.",
+    "return_link": "Back to Mesa Ironwood Plumbing home"
+  },
+  "footer_line": "Mesa Ironwood Plumbing crews trained Avondale backflows covered beneath the shift ends."
+}

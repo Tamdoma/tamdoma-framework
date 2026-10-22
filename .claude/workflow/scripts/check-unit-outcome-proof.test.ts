@@ -55,6 +55,9 @@ const EXPECTED_WORKERS: Record<string, string> = {
 };
 
 const DRIVER = path.resolve(__dirname, 'run-unit-outcome-proof.ts');
+// The real checkout: recordings pin revisions inside this repo, not a
+// materialized temp root, so git lookups need the working tree root.
+const REPO = path.resolve(__dirname, '../../..');
 const STUB_CASE_DIR = path.join(FIXTURE_ROOT, 'rendered-review', 'stub', 'case');
 const STUB_RECORDING_DIR = path.join(FIXTURE_ROOT, 'rendered-review', 'stub', 'recording');
 
@@ -370,6 +373,37 @@ const seededInputs = (): string[] =>
   );
 
 describe('rendered-review case machinery', () => {
+  // review-profile-teeth: the committed case set is two 15-site proofs plus
+  // the stub seed. Directory names are the contract — the spine test and the
+  // readiness grant both address cases by name.
+  test('rendered-review case set', () => {
+    const kindRoot = path.join(FIXTURE_ROOT, 'rendered-review');
+    const names = fs.existsSync(kindRoot)
+      ? fs.readdirSync(kindRoot, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(kindRoot, entry.name, 'case')))
+          .map((entry) => entry.name)
+          .sort()
+      : [];
+    expect(names).toEqual(['distinct-15', 'stub']);
+  });
+
+  // A recording made before a rubric change replays a stale judgment input.
+  // Each rendered-review recording's source_revision must contain the
+  // worktree's current rubric bytes; re-recording under the same bound is
+  // how the pin is satisfied after an intentional rubric edit.
+  test('recording revisions pin the current rubric', () => {
+    const rubricRel = '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md';
+    const rubricBytes = fs.readFileSync(path.join(REPO, rubricRel));
+    for (const dir of renderedReviewCaseDirs(path.join(FIXTURE_ROOT, 'rendered-review'))) {
+      const meta = loadJson(path.join(dir.recordingDir, 'evidence.json')) as { source_revision: string };
+      const shown = Bun.spawnSync(['git', '-C', REPO, 'show', meta.source_revision + ':' + rubricRel], { stdout: 'pipe' });
+      expect(
+        shown.exitCode === 0 && Buffer.from(shown.stdout).equals(rubricBytes),
+        dir.name + ' recording at ' + meta.source_revision.slice(0, 12) + ' does not contain the current rubric; re-record it',
+      ).toBe(true);
+    }
+  });
+
   // phone-chrome-fit criterion 8: the committed stub case is updated to the
   // new capture contract before its re-record — phone header captures at
   // 360 and 390 plus the extended menu_open fields, on judge and peer alike.
@@ -423,7 +457,7 @@ describe('rendered-review case machinery', () => {
         '',
       ].join('\n'));
       const dirs = caseLib.renderedReviewCaseDirs(kindRoot);
-      expect(dirs.map((entry) => entry.name)).toEqual(['stub', 'zz-second']);
+      expect(dirs.map((entry) => entry.name)).toEqual(['distinct-15', 'stub', 'zz-second']);
       const second = dirs.find((entry) => entry.name === 'zz-second');
       expect(second).toBeDefined();
       const kase = caseLib.loadRenderedReviewCase((second as { caseDir: string }).caseDir);

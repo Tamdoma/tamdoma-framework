@@ -13,9 +13,12 @@
 //   review-manifest.yaml units[0].unit_id must equal reviewed
 //   _batch-assignments.yaml
 //   network-config.json  sites[] verbatim; network_id + ledger path rewritten at seed
-//   sites/<id>/07-build/{dist/**,build-record.json}  optional, both or neither
+//   sites/<id>/07-build/  optional whole dir; dist/ + build-record.json both
+//                          or neither, other files copied verbatim
+//   sites/<id>/{01-persona,02-schema,03-ia,04-content,05-design-system,06-images}/
+//                          optional, copied verbatim
 //   sites/<id>/08-review/capture/{manifest.json,*.png,*.json}
-//   sites/<reviewed>/08-review/prior-review.json      optional; seeds site-review.json
+//   sites/<id>/08-review/prior-review.json           optional; seeds site-review.json
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
@@ -33,6 +36,21 @@ export const MAX_PEERS = 14;
 const EMPTY_SHA256 = crypto.createHash('sha256').update('').digest('hex');
 const STATE_MD = ['---', 'workspace: seo', '---', ''].join('\n');
 const SEO_STATE_MD = ['---', 'workflow_state: ready', '---', ''].join('\n');
+// .spec/config.md must exist before the slot session's first hook call:
+// without it ensureSpecExists copies the spec-template over the seeded
+// workspace marker, isWorkspaceScoped flips, and the dispatch record the
+// log-route gate resolves lands under the wrong .hook-state.json
+// (log-facts-context-missing). Same bytes as the workflow template so the
+// ensure pass finds its own shape already in place.
+const CONFIG_MD = [
+  '---',
+  '_schema_version: "1.1.0"',
+  '_created_with: "tamdoma-framework/1.0.0"',
+  'mode: direct',
+  'started: null',
+  '---',
+  '',
+].join('\n');
 
 type JsonRecord = Record<string, unknown>;
 
@@ -291,12 +309,15 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
     }
   }
 
-  const priorRel = 'sites/' + reviewed + '/08-review/prior-review.json';
-  const priorPath = path.join(siteCaseDir(absDir, reviewed), '08-review/prior-review.json');
-  if (fs.existsSync(priorPath)) {
+  // Every site's prior-review.json gets the same checks: parsed record,
+  // site_id match, and compared_with restricted to the case's other sites.
+  for (const siteId of siteIds) {
+    const priorRel = `sites/${siteId}/08-review/prior-review.json`;
+    const priorPath = path.join(siteCaseDir(absDir, siteId), '08-review/prior-review.json');
+    if (!fs.existsSync(priorPath)) continue;
     const prior = readJsonRecord(priorPath, priorRel);
-    if (prior.site_id !== reviewed) {
-      throw new RenderedReviewCaseError(priorRel + '.site_id', `expected ${JSON.stringify(reviewed)}, got ${JSON.stringify(prior.site_id)}`);
+    if (prior.site_id !== siteId) {
+      throw new RenderedReviewCaseError(priorRel + '.site_id', `expected ${JSON.stringify(siteId)}, got ${JSON.stringify(prior.site_id)}`);
     }
     const p2 = prior.p2;
     if (!Array.isArray(p2)) {
@@ -310,8 +331,8 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
       for (const [cIndex, comparedRaw] of entry.compared_with.entries()) {
         const compared = requireRecord(comparedRaw, `${priorRel}.p2[${index}].compared_with[${cIndex}]`);
         const peerId = requireString(compared.site_id, `${priorRel}.p2[${index}].compared_with[${cIndex}].site_id`);
-        if (!peers.includes(peerId)) {
-          throw new RenderedReviewCaseError(`${priorRel}.p2[${index}].compared_with`, `${JSON.stringify(peerId)} is not a case peer`);
+        if (peerId === siteId || !siteIds.includes(peerId)) {
+          throw new RenderedReviewCaseError(`${priorRel}.p2[${index}].compared_with`, `${JSON.stringify(peerId)} is not another case site`);
         }
       }
     }
@@ -327,16 +348,24 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
   };
 }
 
-// Seeds one site's 07-build + 08-review/capture tree inside consumerRoot and
-// returns its seeded capture-manifest sha256 for prior-review binding.
+// Input directories a case may carry beside 07-build and 08-review; each is
+// copied verbatim when present.
+const SITE_INPUT_DIRS = ['01-persona', '02-schema', '03-ia', '04-content', '05-design-system', '06-images'];
+
+// Seeds one site's input dirs, 07-build and 08-review/capture tree inside
+// consumerRoot and returns its seeded capture-manifest sha256 for
+// prior-review binding.
 const seedSite = (consumerRoot: string, siteRel: string, siteId: string, caseDir: string): string => {
   const siteCase = siteCaseDir(caseDir, siteId);
+  for (const dir of SITE_INPUT_DIRS) {
+    const src = path.join(siteCase, dir);
+    if (fs.existsSync(src)) copyTree(src, path.join(consumerRoot, siteRel, dir));
+  }
   const buildCase = path.join(siteCase, '07-build');
   const buildRel = siteRel + '/07-build';
   if (fs.existsSync(buildCase)) {
-    const distCase = path.join(buildCase, 'dist');
+    copyTree(buildCase, path.join(consumerRoot, buildRel));
     const distRel = path.join(consumerRoot, buildRel, 'dist');
-    copyTree(distCase, distRel);
     const record = readJsonRecord(path.join(buildCase, 'build-record.json'), `sites/${siteId}/07-build/build-record.json`);
     record.site_id = siteId;
     record.dist_tree_hash = treeHashSync(distRel, []);
@@ -374,14 +403,43 @@ const seedSite = (consumerRoot: string, siteRel: string, siteId: string, caseDir
   return sha256File(manifestAbs);
 };
 
+// Seeds one site's prior-review.json as its 08-review/site-review.json with
+// every stored hash rebound to the seeded values; absent prior stays absent.
+const seedPriorReview = (
+  consumerRoot: string,
+  siteRel: string,
+  siteId: string,
+  priorPath: string,
+  peerHashes: Map<string, string>,
+): void => {
+  const prior = readJsonRecord(priorPath, `sites/${siteId}/08-review/prior-review.json`);
+  const buildRecordPath = path.join(consumerRoot, siteRel, '07-build/build-record.json');
+  const distPath = path.join(consumerRoot, siteRel, '07-build/dist');
+  prior.build_record_hash = sha256File(buildRecordPath);
+  prior.dist_tree_hash = fs.existsSync(distPath) ? treeHashSync(distPath, []) : EMPTY_SHA256;
+  prior.capture_manifest_hash = peerHashes.get(siteId) as string;
+  prior.p2 = (prior.p2 as JsonRecord[]).map((entry) => ({
+    ...entry,
+    compared_with: (entry.compared_with as JsonRecord[]).map((compared) => ({
+      ...compared,
+      capture_manifest_hash: peerHashes.get(compared.site_id as string) as string,
+    })),
+  }));
+  // The records module's own parser is the schema check; it throws on a
+  // seeded review the writer would refuse.
+  const parsed: SiteReview = parseSiteReviewValue(JSON.parse(JSON.stringify(prior)));
+  writeJson(path.join(consumerRoot, siteRel, '08-review/site-review.json'), parsed);
+};
+
 // Writes the network config, both state files, every site tree, the batch
-// manifest files and the reviewed site's prior review (rebound to the seeded
+// manifest files and every site's prior review (rebound to the seeded
 // hashes) inside consumerRoot. Validation already ran in load.
 export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedReviewCase): RenderedCaseSeed {
   const networkRel = 'seo/satellite-network/' + kase.network_id;
   const reviewDirRel = networkRel + '/08-review';
 
   fs.mkdirSync(path.join(consumerRoot, '.spec/orchestrator'), { recursive: true });
+  fs.writeFileSync(path.join(consumerRoot, '.spec/config.md'), CONFIG_MD);
   fs.writeFileSync(path.join(consumerRoot, '.spec/orchestrator/state.md'), STATE_MD);
   fs.mkdirSync(path.join(consumerRoot, '.spec/workspaces/seo/orchestrator'), { recursive: true });
   fs.writeFileSync(path.join(consumerRoot, '.spec/workspaces/seo/orchestrator/state.md'), SEO_STATE_MD);
@@ -403,24 +461,11 @@ export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedRevie
   fs.copyFileSync(path.join(kase.dir, 'review-manifest.yaml'), path.join(consumerRoot, reviewDirRel, 'review-manifest.yaml'));
   fs.copyFileSync(path.join(kase.dir, '_batch-assignments.yaml'), path.join(consumerRoot, reviewDirRel, '_batch-assignments.yaml'));
 
-  const priorPath = path.join(siteCaseDir(kase.dir, kase.reviewed), '08-review/prior-review.json');
-  if (fs.existsSync(priorPath)) {
-    const prior = readJsonRecord(priorPath, 'prior-review.json');
-    const reviewedRel = `${networkRel}/${kase.reviewed}`;
-    prior.build_record_hash = sha256File(path.join(consumerRoot, reviewedRel, '07-build/build-record.json'));
-    prior.dist_tree_hash = treeHashSync(path.join(consumerRoot, reviewedRel, '07-build/dist'), []);
-    prior.capture_manifest_hash = peerHashes.get(kase.reviewed) as string;
-    prior.p2 = (prior.p2 as JsonRecord[]).map((entry) => ({
-      ...entry,
-      compared_with: (entry.compared_with as JsonRecord[]).map((compared) => ({
-        ...compared,
-        capture_manifest_hash: peerHashes.get(compared.site_id as string) as string,
-      })),
-    }));
-    // The records module's own parser is the schema check; it throws on a
-    // seeded review the writer would refuse.
-    const parsed: SiteReview = parseSiteReviewValue(JSON.parse(JSON.stringify(prior)));
-    writeJson(path.join(consumerRoot, reviewedRel, '08-review/site-review.json'), parsed);
+  for (const siteId of [kase.reviewed, ...kase.peers]) {
+    const priorPath = path.join(siteCaseDir(kase.dir, siteId), '08-review/prior-review.json');
+    if (fs.existsSync(priorPath)) {
+      seedPriorReview(consumerRoot, `${networkRel}/${siteId}`, siteId, priorPath, peerHashes);
+    }
   }
 
   return { networkRel, reviewDirRel, reviewedRel: `${networkRel}/${kase.reviewed}` };
@@ -463,5 +508,22 @@ export function assertCaseResult(kase: RenderedReviewCase, review: SiteReview): 
       'expected',
       `${label}: expected fail ${named(expect)} recorded ${compared ? 'peer absent from evidence/findings' : 'peer absent from compared_with'}`,
     );
+  }
+  const profileFound = review.findings.some(
+    (finding) =>
+      finding.kind === 'assignment'
+      && finding.profile !== undefined
+      && finding.profile.peer === expect.peer
+      && finding.profile.page_kind === expect.page_kind
+      && finding.profile.region === expect.region,
+  );
+  if (!profileFound) {
+    throw new RenderedReviewCaseError(
+      'expected',
+      `${label}: expected profile finding [${expect.peer},${expect.page_kind},${expect.region}]`,
+    );
+  }
+  if (!review.p1.every((p1) => p1.result === 'pass')) {
+    throw new RenderedReviewCaseError('expected', `${label}: expected all p1 pass`);
   }
 }

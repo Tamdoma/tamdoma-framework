@@ -18,14 +18,20 @@ import {
   networkLedgerPath,
   siteArtifactRoot,
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
-import { affectedSites } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import {
+  affectedSites,
+  type UpdateCycle,
+} from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import {
   readNetworkLedger,
   readSatelliteConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
+import { loadProfilePool, profileById } from "../../dev-render-satellite/scripts/profiles";
+import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import {
+  type FindingProfile,
   type PairCoverage,
   parseSiteReview,
   type RenderedReviewEnvelope,
@@ -250,6 +256,106 @@ export function measuredStateFailures(
   return failures;
 }
 
+// review-profile-teeth D2: the measured design_profile block on a
+// default-state capture must equal the expectation the site's
+// variant-assignment implies. A missing block is a recapture condition, each
+// differing field a rendered defect; comparisons ignore wrapping quotes.
+export function measuredProfileFailures(
+  measured: Record<string, unknown>,
+  expected: {
+    heading_family: string;
+    body_family: string;
+    spacing: string;
+    radius: string;
+  },
+): string[] {
+  const block = measured.design_profile;
+  if (!isRecord(block)) return ["design_profile missing"];
+  const unquote = (value: unknown): string =>
+    String(value).replace(/["']/g, "");
+  const fields = [
+    "heading_family",
+    "body_family",
+    "spacing",
+    "radius",
+  ] as const;
+  return fields
+    .filter(
+      (field) => unquote(block[field]) !== unquote(expected[field]),
+    )
+    .map((field) => `design_profile field ${field} differs`);
+}
+
+// D2 wiring: for a site whose variant-assignment binds a profile (absent
+// record, absent renderer_version, null/non-string profile, or an empty
+// version pool all skip — a no-profile renderer carries no expectation),
+// every default-state capture's measured_json must carry a matching
+// design_profile block, for affected and peer sites alike.
+const requireProfileMeasured = (siteRoot: string, siteId: string): void => {
+  const assignmentPath = path.join(siteRoot, "07-build", "variant-assignment.json");
+  if (!existsSync(assignmentPath)) return;
+  let record: unknown;
+  try {
+    record = JSON.parse(readFileSync(assignmentPath, "utf8"));
+  } catch {
+    return;
+  }
+  if (!isRecord(record)) return;
+  const { renderer_version: version, profile: profileId } = record;
+  if (typeof version !== "string" || typeof profileId !== "string") return;
+  if (loadProfilePool(version).length === 0) return;
+  const profile = profileById(version, profileId);
+  const expected = {
+    heading_family: fontStack(profile.fonts.heading.family),
+    body_family: fontStack(profile.fonts.body.family),
+    spacing: profile.spacingRem.md + "rem",
+    radius: profile.radiusRem + "rem",
+  };
+  const captureDir = path.join(siteRoot, "08-review", "capture");
+  const manifestPath = path.join(captureDir, "manifest.json");
+  if (!existsSync(manifestPath)) return;
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    pages?: Array<{
+      url_path?: string;
+      captures?: Array<{ state?: string; measured_json?: string }>;
+    }>;
+  };
+  for (const page of manifest.pages ?? []) {
+    for (const capture of page.captures ?? []) {
+      if (capture.state !== "default") continue;
+      const measuredPath = path.join(captureDir, String(capture.measured_json));
+      if (
+        typeof capture.measured_json !== "string" ||
+        !existsSync(measuredPath)
+      ) {
+        throw new GateHalt(
+          "REVIEW_CAPTURE_RECAPTURE",
+          `site=${siteId}: missing measured ${String(capture.measured_json)}`,
+        );
+      }
+      const measured = JSON.parse(
+        readFileSync(measuredPath, "utf8"),
+      ) as Record<string, unknown>;
+      const failures = measuredProfileFailures(measured, expected);
+      if (failures.length === 0) continue;
+      if (failures.some((failure) => failure.includes("missing"))) {
+        throw new GateHalt(
+          "REVIEW_CAPTURE_RECAPTURE",
+          `site=${siteId}: ${String(capture.measured_json)}: design_profile missing`,
+        );
+      }
+      const field =
+        (Object.keys(expected) as Array<keyof typeof expected>).find(
+          (name) => failures.some((failure) => failure.includes(name)),
+        ) ?? "design_profile";
+      throw new GateHalt(
+        "RENDERED_PROFILE_DEFECT",
+        `site=${siteId} url_path=${String(page.url_path)} field=${field}`,
+      );
+    }
+  }
+};
+
 // The capture states the cross-check judges: every menu-open and every
 // phone header capture on an affected site must either measure clean or be
 // failed by the review on the exact (url_path, width, state). Peers are
@@ -348,6 +454,53 @@ const requireMeasuredJudged = (
       }
     }
   }
+};
+
+// review-profile-teeth D4: one judged profile repair per update cycle.
+// judged-repairs.json records each emitted round; a corrupt or absent record
+// reads as zero rounds.
+interface JudgedRepairRound {
+  cycle_key: string | null;
+  gate_handoff_id: string;
+  peer: string;
+  page_kind: string;
+  region: string;
+  recorded_at: string;
+}
+
+const JUDGED_REPAIRS_SCHEMA = {
+  type: "object",
+  required: ["schema", "rounds"],
+  properties: {
+    schema: { const: "1.0.0" },
+    rounds: { type: "array" },
+  },
+};
+
+const judgedRepairsPath = (siteRoot: string): string =>
+  path.join(siteRoot, "08-review", "judged-repairs.json");
+
+const readJudgedRepairRounds = (siteRoot: string): JudgedRepairRound[] => {
+  const filePath = judgedRepairsPath(siteRoot);
+  if (!existsSync(filePath)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, "utf8")) as {
+      rounds?: JudgedRepairRound[];
+    };
+    return parsed?.rounds ?? [];
+  } catch {
+    return [];
+  }
+};
+
+// A failed review's first profile-carrying assignment finding is the judged
+// repair this verify emits for the site.
+const profileFinding = (review: SiteReview): FindingProfile | undefined => {
+  if (review.result !== "fail") return undefined;
+  return review.findings.find(
+    (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
+      finding.kind === "assignment" && finding.profile !== undefined,
+  )?.profile;
 };
 
 // Merge (D13): all assignment findings for a site give one repair entry with
@@ -534,7 +687,37 @@ export async function verifyRenderedReview(
       requireMenuOpenEvidence(siteId, review);
       requireMeasuredJudged(siteRoot, siteId, review);
     }
+    // review-profile-teeth D2: every profiled site's default-state captures
+    // must carry the expected design_profile, affected and peers alike.
+    requireProfileMeasured(siteRoot, siteId);
     reviews.set(siteId, { siteRoot, review });
+  }
+
+  // review-profile-teeth D4: a site that already emitted a judged profile
+  // repair this update cycle gets no second round.
+  const cycleList = (ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const cycleKey =
+    cycleList.length === 0 ? null : cycleList[cycleList.length - 1].cycle_id;
+  const profileRepairs: Array<{
+    siteId: string;
+    siteRoot: string;
+    profile: FindingProfile;
+  }> = [];
+  for (const siteId of siteIds) {
+    const entry = reviews.get(siteId)!;
+    const profile = profileFinding(entry.review);
+    if (profile === undefined) continue;
+    profileRepairs.push({ siteId, siteRoot: entry.siteRoot, profile });
+    if (
+      readJudgedRepairRounds(entry.siteRoot).some(
+        (round) => round.cycle_key === cycleKey,
+      )
+    ) {
+      throw new GateHalt(
+        "REVIEW_PROFILE_BOUND",
+        `site=${siteId}: second judged profile repair in cycle ${String(cycleKey)} (peer=${profile.peer} kind=${profile.page_kind} region=${profile.region})`,
+      );
+    }
   }
 
   // Pair coverage (D12): every pair of sites sharing a sitemap page kind, per
@@ -636,6 +819,25 @@ export async function verifyRenderedReview(
     "repairs.json",
   );
   await writeJsonAtomic(envelopePath, envelope, ENVELOPE_SCHEMA);
+
+  // D4: the bound record lands only after the envelope — a pre-envelope halt
+  // records nothing, and the record proves a repair was emitted.
+  for (const { siteRoot, profile } of profileRepairs) {
+    const rounds = readJudgedRepairRounds(siteRoot);
+    rounds.push({
+      cycle_key: cycleKey,
+      gate_handoff_id: gateId,
+      peer: profile.peer,
+      page_kind: profile.page_kind,
+      region: profile.region,
+      recorded_at: new Date().toISOString(),
+    });
+    await writeJsonAtomic(
+      judgedRepairsPath(siteRoot),
+      { schema: "1.0.0", rounds },
+      JUDGED_REPAIRS_SCHEMA,
+    );
+  }
 
   // Pre-gate STATUS through the status skill's own runner (D11); the report
   // ships its own stylesheet and reads no operator DS input.

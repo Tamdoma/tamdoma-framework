@@ -1,0 +1,88 @@
+{
+  "kind": "rendered-review",
+  "worker": "test-rendered-satellite-batch",
+  "slot": "meta-batch-slot-1",
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "low",
+    "Invoke the Skill tool with skill \"meta-batch-slot-1\" and args \".temp/unit-outcome-proof/handoffs/rendered-review.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer",
+  "claude_version": "2.1.307",
+  "session_id": "9cb7273a-363a-4b6f-8112-810fddb615aa",
+  "started_at": "2026-10-22T03:40:32.724Z",
+  "finished_at": "2026-10-22T03:42:40.954Z",
+  "wall_seconds": 128.23,
+  "dispatch": {
+    "session_id": "9cb7273a-363a-4b6f-8112-810fddb615aa",
+    "skill": "meta-batch-slot-1",
+    "handoff_path": ".temp/unit-outcome-proof/handoffs/rendered-review.json",
+    "tool_use_id": "toolu_01DNQU8gZSCYJdP1fCLvhrmb",
+    "agent_id": "a0653c63f154a38bf",
+    "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer/9cb7273a-363a-4b6f-8112-810fddb615aa/subagents/agent-a0653c63f154a38bf.jsonl",
+    "dispatched_at": "2026-10-22T03:40:36.146Z",
+    "stopped_at": "2026-10-22T03:42:38.546Z"
+  },
+  "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
+  "log_sha256": "05ae5501f1eac320a2c03988425401aac5a0c6c4e091b03c881493367f7f3bd8",
+  "facts": {
+    "skill": "test-rendered-satellite-batch",
+    "outcome": "DONE",
+    "coverage": {
+      "kind": "complete"
+    },
+    "units": [
+      {
+        "unit_id": "site-1",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
+        ],
+        "findings": []
+      }
+    ],
+    "inventory": [
+      "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
+    ],
+    "local_plans": []
+  },
+  "facts_error": null,
+  "dispositions": [
+    {
+      "unit_id": "site-1",
+      "kind": "rendered-review",
+      "disposition": "complete",
+      "request_id": "sha256:d9263caa10939be9586fcf9fce32e780a4a02b097453e765a58788fe6e17a62e",
+      "attempt_id": "unit-outcome-rendered-review-r1-b1",
+      "artifact_revision": {
+        "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "a1770a058a885461b3eff17529f1861efa527e9efed18798ffe84203a8b60613",
+        "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "a1770a058a885461b3eff17529f1861efa527e9efed18798ffe84203a8b60613"
+      },
+      "input_revision": "sha256:f15e9d0d6f33ef7887e4db81f7e977e7702b7f1bf24974a6c603c878c25e7f60",
+      "evidence": {
+        "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
+        "result": "done",
+        "outputs": [
+          "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json"
+        ],
+        "findings": []
+      },
+      "recorded_at": "2026-10-22T03:42:40.876Z",
+      "log_fingerprint": "05ae5501f1eac320a2c03988425401aac5a0c6c4e091b03c881493367f7f3bd8"
+    }
+  ],
+  "eval_error": null,
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "date": "2026-10-22",
+  "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/review-profile-teeth/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case",
+  "source_revision": "d8a1a8770d49b5296e413f277401208d4c35eabf"
+}

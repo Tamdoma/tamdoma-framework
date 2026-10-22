@@ -1,0 +1,254 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-1",
+  "build_record_hash": "42522a7a3b1f50be00494919296d7e7b1f11c4fec6eec8993b18932596b2a1e6",
+  "dist_tree_hash": "cca49177e54f3b49eedb526cdbf66ba036d003c0aa44a3e1e00b67beb9ee9152",
+  "pages": [
+    {
+      "url_path": "/",
+      "page_kind": "home",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "47485f764c42edba29ddb6bbd31302842dca1c9346ab17d318f14210e90395ee"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "af3b41b4fb3a89058cd4f1d981f8a015c1c3307557610f59131061adef9b8f41"
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "state": "menu-open",
+          "png": "home-390-menu-open.png",
+          "measured_json": "home-390-menu-open.json",
+          "png_sha256": "1cdcc039daad03eaed841defd893230cdc2a78675bf7bb3e0af16ebc04808c07"
+        },
+        {
+          "width": 360,
+          "height": 800,
+          "state": "header",
+          "png": "home-360-header.png",
+          "measured_json": "home-360-header.json",
+          "png_sha256": "47485f764c42edba29ddb6bbd31302842dca1c9346ab17d318f14210e90395ee"
+        },
+        {
+          "width": 390,
+          "height": 800,
+          "state": "header",
+          "png": "home-390-header.png",
+          "measured_json": "home-390-header.json",
+          "png_sha256": "afd7d7ad9ce8ed322f5693e78514ad6a0584d0d25ae7f8f5d391e2ee0bb99295"
+        },
+        {
+          "width": 1024,
+          "height": 800,
+          "state": "header",
+          "png": "home-1024-header.png",
+          "measured_json": "home-1024-header.json",
+          "png_sha256": "7c521bebfaf19d49bfe9175b082924d1e3dc454bc49bd22723e21ee502d835db"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "header",
+          "png": "home-1440-header.png",
+          "measured_json": "home-1440-header.json",
+          "png_sha256": "af3b41b4fb3a89058cd4f1d981f8a015c1c3307557610f59131061adef9b8f41"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-jobs",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-jobs-360.png",
+          "measured_json": "tucson-s1-jobs-360.json",
+          "png_sha256": "c3fead00a3b5c0433fc25283bfb3c94d6ca9bc2c460f6ed276169290b19ab9ec"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-jobs-1440.png",
+          "measured_json": "tucson-s1-jobs-1440.json",
+          "png_sha256": "841add4742a288fdc3c79d7e06a3f306b42c7229e674d17f2c98c1efa0c71a81"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-areas",
+      "page_kind": "geo_cluster",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-360.png",
+          "measured_json": "tucson-s1-areas-360.json",
+          "png_sha256": "a8a4478956c997d7ffe8e4d62e4e15a9d85d7414e0b9d7a91d8e39ff4c0f87ce"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-1440.png",
+          "measured_json": "tucson-s1-areas-1440.json",
+          "png_sha256": "19a3a330cbcff8bd1d070828b2c1a3ac8e6043f725b6c160d4b3a9baf2c5f193"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-areas/downtown",
+      "page_kind": "service_city",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-downtown-360.png",
+          "measured_json": "tucson-s1-areas-downtown-360.json",
+          "png_sha256": "80e84c063460253e9ac96cc392d4f2a37639f898ddac3dce71685af181c2ca20"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-areas-downtown-1440.png",
+          "measured_json": "tucson-s1-areas-downtown-1440.json",
+          "png_sha256": "1196bae4c481c29e92e854895e64f5c1051e941a7fea9a92d87653c3d24c8782"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-about",
+      "page_kind": "about",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-about-360.png",
+          "measured_json": "tucson-s1-about-360.json",
+          "png_sha256": "ce8b157c28b2cf3ec73407478c7d6045a7130fa064d62e7f5585a15c00892b34"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-about-1440.png",
+          "measured_json": "tucson-s1-about-1440.json",
+          "png_sha256": "0c6ab9238f8626f54bddc6ced479187b66d4635e62f49fc34b0e4b14623beb06"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact",
+      "page_kind": "contact",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-360.png",
+          "measured_json": "contact-360.json",
+          "png_sha256": "d5e713c0fbe486dc725087d14fd7dd820e7b6c41d1c2c8aa5b4b9de77280c53b"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-1440.png",
+          "measured_json": "contact-1440.json",
+          "png_sha256": "9ecbdf0221b773abe5e98c9066cc95856a5eee2bf152c7a985fb9e03d3e82817"
+        }
+      ]
+    },
+    {
+      "url_path": "/contact/thank-you",
+      "page_kind": "thank_you",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-360.png",
+          "measured_json": "contact-thank-you-360.json",
+          "png_sha256": "438fd38702195b1a0ba04db1228ce51c920cd93a736ff74cd639da2c3f281f27"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "contact-thank-you-1440.png",
+          "measured_json": "contact-thank-you-1440.json",
+          "png_sha256": "afe9128bc28c39b61c8b98941c6237b4746d895b7f4dc7ec10cf0e07cbde2108"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "scrolled",
+          "png": "contact-thank-you-1440-scrolled.png",
+          "measured_json": "contact-thank-you-1440-scrolled.json",
+          "png_sha256": "afe9128bc28c39b61c8b98941c6237b4746d895b7f4dc7ec10cf0e07cbde2108"
+        }
+      ]
+    },
+    {
+      "url_path": "/tucson-s1-jobs/drain-clear",
+      "page_kind": "service",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-jobs-drain-clear-360.png",
+          "measured_json": "tucson-s1-jobs-drain-clear-360.json",
+          "png_sha256": "0ae853b7e99d636b346a1c986c1ac395e5dd24b01c0dd1ee3cbecf0e8f855e9a"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "tucson-s1-jobs-drain-clear-1440.png",
+          "measured_json": "tucson-s1-jobs-drain-clear-1440.json",
+          "png_sha256": "94c1f0a0d4e9a197e523b60fb7b4fe9e4f2c4f6e66e10b007cdd79165cbb4680"
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "page_kind": "not_found",
+      "captures": [
+        {
+          "width": 360,
+          "height": 800,
+          "state": "default",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "b64f97b7c063d4e0ef4c5e1622c626b496bb38ad777c63d1bcd99c032a9c24ca"
+        },
+        {
+          "width": 1440,
+          "height": 800,
+          "state": "default",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "5b3de06d0cdd8e4fe9f4d10dc8b827d9dca70ec75485953a16fb2a4a366764a3"
+        }
+      ]
+    }
+  ]
+}
