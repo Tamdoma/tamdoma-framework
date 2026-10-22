@@ -461,7 +461,10 @@ test('qualified batch handoff stays visible through checkpoint approval and reti
 
   runPrompt('continue');
   const approval: ReturnType<typeof runPrompt> = runPrompt('APPROVE');
-  const committed: ReturnType<typeof spawnSync> = spawnSync('git', [
+  // step-baseline BLOCKLIST_PATTERNS excludes every .spec/-rooted output and
+  // resolveStepOutputs never includes log_path, so this dispatch declares no
+  // committable file and its log must stay uncommitted.
+  const logCommitted: ReturnType<typeof spawnSync> = spawnSync('git', [
     'cat-file', '-e', 'HEAD:.spec/' + path.relative(TEST_SPEC_ROOT, specRel(completed.handoff.outputs.log_path))
   ], { cwd: TEMP_ROOT, encoding: 'utf8' });
   const after: HookStateData = readHookState(true);
@@ -473,7 +476,7 @@ test('qualified batch handoff stays visible through checkpoint approval and reti
     reconcile: reconciled.result.status,
     approval: approval.status,
     phase: current.phase,
-    committed: committed.status,
+    log_uncommitted: logCommitted.status !== 0,
     retired: after.skill_dispatches?.[key] === undefined
   }).toEqual({
     completed: true,
@@ -481,7 +484,7 @@ test('qualified batch handoff stays visible through checkpoint approval and reti
     reconcile: 'refused',
     approval: 0,
     phase: 'manual_gate',
-    committed: 0,
+    log_uncommitted: true,
     retired: true
   });
 });
