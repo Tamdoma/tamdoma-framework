@@ -36,6 +36,21 @@ export const MAX_PEERS = 14;
 const EMPTY_SHA256 = crypto.createHash('sha256').update('').digest('hex');
 const STATE_MD = ['---', 'workspace: seo', '---', ''].join('\n');
 const SEO_STATE_MD = ['---', 'workflow_state: ready', '---', ''].join('\n');
+// .spec/config.md must exist before the slot session's first hook call:
+// without it ensureSpecExists copies the spec-template over the seeded
+// workspace marker, isWorkspaceScoped flips, and the dispatch record the
+// log-route gate resolves lands under the wrong .hook-state.json
+// (log-facts-context-missing). Same bytes as the workflow template so the
+// ensure pass finds its own shape already in place.
+const CONFIG_MD = [
+  '---',
+  '_schema_version: "1.1.0"',
+  '_created_with: "tamdoma-framework/1.0.0"',
+  'mode: direct',
+  'started: null',
+  '---',
+  '',
+].join('\n');
 
 type JsonRecord = Record<string, unknown>;
 
@@ -423,6 +438,7 @@ export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedRevie
   const networkRel = 'seo/satellite-network/' + kase.network_id;
   const reviewDirRel = networkRel + '/08-review';
 
+  fs.writeFileSync(path.join(consumerRoot, '.spec/config.md'), CONFIG_MD);
   fs.mkdirSync(path.join(consumerRoot, '.spec/orchestrator'), { recursive: true });
   fs.writeFileSync(path.join(consumerRoot, '.spec/orchestrator/state.md'), STATE_MD);
   fs.mkdirSync(path.join(consumerRoot, '.spec/workspaces/seo/orchestrator'), { recursive: true });
