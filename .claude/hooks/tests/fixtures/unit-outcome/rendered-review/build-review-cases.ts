@@ -106,11 +106,18 @@ const COLS = ['single', 'two-col', 'two-col-left', 'cards'];
 const FOOTS = ['single-line', 'grid', 'centered', 'cta'];
 const slotsFor = (caseKind, i) => {
   if (caseKind === 'lookalike-15' && i <= 2) {
-    // Identical hero×columns main pair (kept verbatim via fixture source);
-    // hierarchy deep-nav adds nested menu markup on every page so the DOM
-    // gate sees different tag shapes while the main region renders
-    // identically — the judged distinction lands on main, not chrome.
-    return { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: i === 1 ? 'standard' : 'deep-nav', columns: 'single', footer: 'single-line' };
+    // Different hero/columns and header/footer pairs: the spread contract
+    // holds, the DOM gate sees different markup, yet hero-band's card on a
+    // band reads like hero-lede's text on a band, cards wrap like a single
+    // column at this copy volume, and brand-right mirrors brand-left — the
+    // pair looks like the same site without sharing a module pair.
+    return {
+      header_nav: i === 1 ? 'brand-left' : 'brand-right',
+      hero: i === 1 ? 'hero-lede' : 'hero-band',
+      hierarchy: 'standard',
+      columns: i === 1 ? 'single' : 'cards',
+      footer: i === 1 ? 'single-line' : 'centered',
+    };
   }
   const k = (i - 1) % 16;
   return { header_nav: HEADERS[k % 4], hero: HEROS[k % 4], hierarchy: HIERS[Math.floor(k / 4) % 2], columns: COLS[Math.floor(k / 8) % 4], footer: FOOTS[Math.floor(k / 2) % 4] };
@@ -453,9 +460,7 @@ function authorSite(caseKind, i, config) {
   });
   writeJson(join(root, '07-build', 'variant-assignment.json'), {
     _schema_version: '1.1.0', site_id: siteId, renderer_version: '1.10.2',
-    // Fixture source on the lookalike pair: authored fixtures are verbatim
-    // for the spread, which is the only way two sites may hold one pair.
-    source: caseKind === 'lookalike-15' && i <= 2 ? 'fixture' : 'seed',
+    source: 'seed',
     slots: slotsFor(caseKind, i), profile: profileFor(caseKind, i),
   });
   const manifestPages = [];

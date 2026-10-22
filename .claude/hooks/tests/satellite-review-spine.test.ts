@@ -393,10 +393,6 @@ for (const spec of specCases) {
         process.env.CONTRAST_TEST_RECORDED_OUTPUT = path.join(siteEvidence, 'contrast.json');
         try {
           await applyReviewRepair(kase.network_id, kase.reviewed);
-        } catch (error) {
-          // The seeded network may lack full render inputs; the write must
-          // still have landed before any halt.
-          if (!fs.existsSync(path.join(reviewedRoot, '07-build', 'variant-assignment.json'))) throw error;
         } finally {
           if (prevLhOut === undefined) delete process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
           else process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT = prevLhOut;

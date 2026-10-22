@@ -767,10 +767,7 @@ export async function ensureNetworkAssignments(input: {
       const uncovered: string[] = [];
       for (const [pair, list] of holders) {
         const protectedHolders = list.filter(protectedFlag);
-        // Fixture records are authored fixtures: a fixture twin pair is the
-        // committed state by definition, so the halt applies only when a
-        // built or review holder is involved.
-        if (protectedHolders.length >= 2 && protectedHolders.some((holder) => holder.file?.source !== 'fixture')) {
+        if (protectedHolders.length >= 2) {
           halt(
             'VARIANT_ASSIGNMENT_INVALID',
             'protected sites ' + protectedHolders[0]!.siteId + ' and ' + protectedHolders[1]!.siteId +
@@ -785,8 +782,7 @@ export async function ensureNetworkAssignments(input: {
         const keeper = protectedHolders[0] ?? list.slice().sort((a, b) => (a.siteId < b.siteId ? -1 : 1))[0];
         occupied.add(pair);
         for (const plan of list) {
-          // Fixture holders are verbatim: never redrawn off a pair.
-          if (plan !== keeper && plan.isTarget && plan.file?.source !== 'fixture') {
+          if (plan !== keeper && plan.isTarget) {
             if (dimension === 'main') plan.releasedMain = true;
             else plan.releasedChrome = true;
           }
@@ -870,7 +866,7 @@ export async function ensureNetworkAssignments(input: {
       const occupiedProfiles = new Set<string>();
       for (const [held, list] of holders) {
         const protectedHolders = list.filter(protectedFlag);
-        if (protectedHolders.length >= 2 && protectedHolders.some((holder) => holder.file?.source !== 'fixture')) {
+        if (protectedHolders.length >= 2) {
           halt(
             'VARIANT_ASSIGNMENT_INVALID',
             'protected sites ' + protectedHolders[0]!.siteId + ' and ' + protectedHolders[1]!.siteId +
@@ -881,7 +877,7 @@ export async function ensureNetworkAssignments(input: {
         if (list.length === 1) continue;
         const keeper = protectedHolders[0] ?? list.slice().sort((a, b) => (a.siteId < b.siteId ? -1 : 1))[0];
         for (const plan of list) {
-          if (plan !== keeper && plan.isTarget && plan.file?.source !== 'fixture') plan.releasedProfile = true;
+          if (plan !== keeper && plan.isTarget) plan.releasedProfile = true;
         }
       }
       for (const plan of group) {
