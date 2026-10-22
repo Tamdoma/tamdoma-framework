@@ -19,7 +19,7 @@ bun scripts/dilutor-fit.ts --preview \
   --out <output_path>/fit-input.json
 ```
 
-Exit code 0 writes `fit-input.json` with `binding`, one `pages` entry per planned page (`site_id`, `slug`, `display_title`, `page_kind`, `subject`, `count`) and every citation as `{url, title}`. Exit code 1 is `HALT: DILUTOR_FIT_PREVIEW_FAILED` naming the uncertified input or the site whose draw failed; fix the pools or providers, never the fit. Surface it verbatim and stop.
+Exit code 0 writes `fit-input.json` with `binding`, one `pages` entry per planned page (`site_id`, `slug`, `display_title`, `page_kind`, `subject`, `count`) and every citation as `{url, title}`. Exit code 1 is `HALT: DILUTOR_FIT_PREVIEW_FAILED` naming the uncertified input or the site whose draw failed; fix the pools or providers, never the fit itself. A refusal whose remedy is a corrected pool or provider record returns to the step of this skill that wrote that record under the repair rule at `common-boilerplate.md#halt-protocol`, then the preview reruns; after the bound is spent it still surfaces verbatim.
 
 2. Judge every page in `fit-input.json` against every citation in it, applying the fit rule above, and write `<output_path>/fit-judgments.json`:
 
