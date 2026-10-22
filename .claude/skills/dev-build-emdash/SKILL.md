@@ -140,7 +140,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `launch/launch` | Open the gate, deploy, claim setup, import once, prove post-import liveness before gate close, and close the gate. | The converted package needs gated launch to workers.dev. | no | project_path, workspace, project | launch_path |
 | `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no | site_url, workspace, project | first_boot_path |
 | `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no | site_url, workspace, project | acceptance_path |
-| `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no | project_path, workspace, project | launch_path |
+| `launch/go-live-ready` | Confirm the domain callback before baseline go-live. | The accepted site is about to switch domains. | no | project_path, workspace, project, registry_path | launch_path |
 | `launch/gate-close-recovery` | Close a gate left open by a crash, after the placeholder-and-quiescence proof. | A launch crashed with the gate record open. | no | workspace, project | launch_path |
 | `launch/go-live-checks` | Verify the domain after go-live. | Go-live just switched the domain. | no | domain, workspace, project | go_live_checks_path |
 | `launch/client-acceptance` | Send the client invite and verify its acceptance. | The client needs to accept on the domain. | no | site_url, workspace, project | client_acceptance_path |

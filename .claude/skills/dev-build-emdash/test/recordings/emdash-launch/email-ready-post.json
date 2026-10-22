@@ -1,0 +1,7 @@
+{
+  "at": "2026-10-22T07:44:26.824Z",
+  "method": "POST",
+  "url": "https://cliniquelaroya.com/_emdash/api/settings/email",
+  "status": 200,
+  "body": "{\"success\":true,\"data\":{\"success\":true,\"message\":\"Test email sent to hello@tamdoma.ai\"}}"
+}

@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
-import { CodedError, recoverGateClose, runLaunch, runLaunchPreflight, toRepoRelativePath } from "../scripts/launch-core";
+import { CodedError, cliMain, recoverGateClose, runLaunch, runLaunchPreflight, toRepoRelativePath } from "../scripts/launch-core";
 import type { LaunchDeps, LaunchJson } from "../scripts/launch-core";
 import { checkLiveness as checkLivenessReal, runBringUp as runBringUpReal, runPrep as runPrepReal } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
@@ -1066,4 +1066,131 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   const rerunWritten = loadYaml(await readFile(specConfigPath, "utf8")) as ProjectDeployConfig;
   expect(rerunWritten.worker.emdash?.location).toBe("wnam");
   expect(wranglerCalls.some((args) => args[0] === "d1" && args[1] === "create")).toBe(false);
+});
+
+// ---------- email-ready (go-live-email-gate leaf) ----------
+
+interface EmailReadyCall {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: unknown;
+}
+
+const setupEmailReadyFixture = async (sequence: SequenceFixture): Promise<void> => {
+  await writeFile(path.join(sequence.projectRoot, ".env"), "EMDASH_TOKEN=" + TEST_TOKEN + "\n");
+};
+
+const stubEmailReadyFetch = (calls: EmailReadyCall[], answer: { status: number; body: string } | "throw"): typeof globalThis.fetch => {
+  const impl = async (input: unknown, init?: { method?: string; headers?: unknown; body?: unknown }): Promise<Response> => {
+    const urlStr = typeof input === "string" ? input : input instanceof URL ? input.href : "";
+    const method: string = init?.method ?? "GET";
+    const headers: Record<string, string> = { ...(init?.headers as Record<string, string> | undefined) };
+    calls.push({ url: urlStr, method, headers, body: init?.body });
+    if (answer === "throw") throw new Error("email-ready-fetch-throw");
+    return new Response(answer.body, { status: answer.status });
+  };
+  return impl as unknown as typeof globalThis.fetch;
+};
+
+const emailReadyArgv = (fixture: SequenceFixture): string[] => [
+  "--email-ready",
+  "--project", fixture.projectRoot,
+  "--registry", fixture.registryPath,
+  "--deploy-config", fixture.deployConfigPath,
+];
+
+const RECORDINGS_DIR: string = path.resolve(import.meta.dir, "recordings", "emdash-launch");
+// Chart-recorded 200 body and EmDash 1.0.1's literal 503 body, served verbatim
+// (design: the leaf commits the recorded bodies as fixture input).
+const readRecordingBody = async (name: string): Promise<string> => {
+  const record = JSON.parse(await readFile(path.join(RECORDINGS_DIR, name), "utf8")) as { body: string };
+  return record.body;
+};
+
+test("email-ready: posts one authenticated test-email request and prints ok", async () => {
+  const fixture = await setupFixture();
+  await setupEmailReadyFixture(fixture);
+  const successBody: string = await readRecordingBody("email-ready-post.json");
+  const calls: EmailReadyCall[] = [];
+  const logs: string[] = [];
+  const realLog = console.log;
+  console.log = ((...args: unknown[]): void => {
+    logs.push(args.map(String).join(" "));
+  }) as typeof console.log;
+  try {
+    await cliMain(emailReadyArgv(fixture), { fetch: stubEmailReadyFetch(calls, { status: 200, body: successBody }) });
+  } finally {
+    console.log = realLog;
+  }
+  let base: string = fixture.baseUrl;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  expect(calls.length).toBe(1);
+  const call = calls[0] as EmailReadyCall;
+  expect(call.method).toBe("POST");
+  expect(call.url).toBe(base + "/_emdash/api/settings/email");
+  expect(call.headers["Authorization"]).toBe("Bearer " + TEST_TOKEN);
+  expect(call.headers["X-EmDash-Request"]).toBe("1");
+  expect(call.headers["Content-Type"]).toBe("application/json");
+  expect(JSON.parse(call.body as string)).toEqual({ to: ADMIN_EMAIL });
+  const out: string = logs.join("\n");
+  expect(out).toContain("email-ready: ok");
+  expect(out).not.toContain(TEST_TOKEN);
+});
+
+test("email-ready: halts EMAIL_READY_FAILED on 503, non-2xx success and thrown fetch", async () => {
+  for (const answer of [
+    { status: 503, body: await readRecordingBody("email-ready-503.json") },
+    { status: 500, body: await readRecordingBody("email-ready-post.json") },
+  ] as Array<{ status: number; body: string }>) {
+    const fixture = await setupFixture();
+    await setupEmailReadyFixture(fixture);
+    const calls: EmailReadyCall[] = [];
+    const logs: string[] = [];
+    const realLog = console.log;
+    console.log = ((...args: unknown[]): void => {
+      logs.push(args.map(String).join(" "));
+    }) as typeof console.log;
+    let error: CodedError;
+    try {
+      error = await captureCoded(() => cliMain(emailReadyArgv(fixture), { fetch: stubEmailReadyFetch(calls, answer) }));
+    } finally {
+      console.log = realLog;
+    }
+    expect(error.code).toBe("EMAIL_READY_FAILED");
+    expect(error.message).toContain("POST");
+    let base: string = fixture.baseUrl;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    expect(error.message).toContain(base + "/_emdash/api/settings/email");
+    expect(error.message).toContain("status=" + String(answer.status));
+    expect(error.message).toContain(answer.body.slice(0, 20));
+    expect(error.message).not.toContain(TEST_TOKEN);
+    expect(logs.join("\n")).not.toContain(TEST_TOKEN);
+    expect(calls.length).toBe(1);
+  }
+  const fixture = await setupFixture();
+  await setupEmailReadyFixture(fixture);
+  const calls: EmailReadyCall[] = [];
+  const error = await captureCoded(() => cliMain(emailReadyArgv(fixture), { fetch: stubEmailReadyFetch(calls, "throw") }));
+  expect(error.code).toBe("EMAIL_READY_FAILED");
+  expect(error.message).toContain("POST");
+  expect(error.message).toContain("status=none");
+  expect(error.message).toContain("email-ready-fetch-throw");
+  expect(error.message).not.toContain(TEST_TOKEN);
+  expect(calls.length).toBe(1);
+});
+
+test("go-live-ready doc declares registry_path, runs --email-ready and lists it in SKILL.md", async () => {
+  const root: string = path.resolve(import.meta.dir, "..");
+  const doc: string = await readFile(path.join(root, "subroutines", "launch", "go-live-ready.md"), "utf8");
+  const skillDoc: string = await readFile(path.join(root, "SKILL.md"), "utf8");
+  // Fixed references only (function over form): the declared input and the
+  // literal run line. Receipt-question and passkey wording are judged by the
+  // reviewing seat and recorded in implementation/report.md, never here.
+  expect(doc).toContain("registry_path");
+  expect(doc).toContain("--email-ready");
+  expect(doc).toContain("--registry <registry_path>");
+  const row: string | undefined = skillDoc.split("\n").find((line) => line.includes("launch/go-live-ready") && line.includes("project_path"));
+  expect(row).toBeDefined();
+  expect(row as string).toContain("registry_path");
 });

@@ -584,6 +584,25 @@ const parseConversionReceipt = (receiptRaw: string, projectRoot: string): { writ
   return { writtenPaths, packagePath, removedPaths };
 };
 
+const resolveLaunchAdmin = (registry: DeployAccountsRegistry, config: ProjectDeployConfig): { adminEmail: string } => {
+  const accountEntry = registry.accounts.find((entry) => entry.label === config.account_label);
+  const adminEnvName: unknown = accountEntry?.emdash?.admin_email_env;
+  if (typeof adminEnvName !== "string" || adminEnvName === "") {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "gate:admin-email registry account " + JSON.stringify(config.account_label) + " has no emdash.admin_email_env");
+  }
+  const adminSecret = readSecret(adminEnvName);
+  if (!adminSecret.ok) {
+    throw new CodedError("LAUNCH_GUARD_FAILED", "gate:admin-email env var " + adminEnvName + " is not set");
+  }
+  return { adminEmail: adminSecret.value };
+};
+
+const launchBaseUrl = (config: ProjectDeployConfig): string => {
+  let base: string = config.worker.workers_dev_url;
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  return base;
+};
+
 export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promise<RunLaunchResult> {
   const projectRoot: string = path.resolve(input.projectRoot);
   const registryPath: string = path.resolve(input.registryPath);
@@ -609,19 +628,8 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   preflightJson.preflight = { at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, preflightJson);
   const workerTag: string = workerTagForLaunch(await client.listWorkerScripts(), config.worker.name);
-  const accountEntry = registry.accounts.find((entry) => entry.label === config.account_label);
-  const adminEnvName: unknown = accountEntry?.emdash?.admin_email_env;
-  if (typeof adminEnvName !== "string" || adminEnvName === "") {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "gate:admin-email registry account " + JSON.stringify(config.account_label) + " has no emdash.admin_email_env");
-  }
-  const adminSecret = readSecret(adminEnvName);
-  if (!adminSecret.ok) {
-    throw new CodedError("LAUNCH_GUARD_FAILED", "gate:admin-email env var " + adminEnvName + " is not set");
-  }
-  const adminEmail: string = adminSecret.value;
-  const baseUrl: string = config.worker.workers_dev_url;
-  let base: string = baseUrl;
-  while (base.endsWith("/")) base = base.slice(0, -1);
+  const { adminEmail } = resolveLaunchAdmin(registry, config);
+  const base: string = launchBaseUrl(config);
   const prepHandoffPath: string = path.join(handoffDir, PREP_HANDOFF_NAME);
   const prepLogPath: string = path.join(evidenceDir, "prep.log");
   const prepHandoff: PrepHandoff = {
@@ -665,7 +673,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   assertImportPackageExists(packagePath);
   const trackedRemovals: string[] = removedPaths.length === 0 ? [] : await listHeadFilesImpl({ project_root: projectRoot, files: removedPaths });
   const recordPath: string = path.join(path.dirname(deployConfigPath), "access-gate.json");
-  const plan: GatePlan = workerGatePlan(workerTag, adminEmail, baseUrl);
+  const plan: GatePlan = workerGatePlan(workerTag, adminEmail, config.worker.workers_dev_url);
   const opened = await deps.openGate(client, plan, recordPath);
   const record: GateRecord = opened.record;
   const credentials: AccessCredentials = opened.credentials;
@@ -1147,8 +1155,57 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   return { closed: true, recovered: true };
 }
 
+export interface RunEmailReadyInput {
+  projectRoot: string;
+  registryPath: string;
+  deployConfigPath: string;
+}
+
+export interface RunEmailReadyDeps {
+  fetch?: typeof globalThis.fetch;
+}
+
+export async function runEmailReady(input: RunEmailReadyInput, deps?: RunEmailReadyDeps): Promise<void> {
+  const projectRoot: string = path.resolve(input.projectRoot);
+  const registryPath: string = path.resolve(input.registryPath);
+  const deployConfigPath: string = path.resolve(input.deployConfigPath);
+  const fetchImpl: typeof globalThis.fetch = deps?.fetch ?? globalThis.fetch;
+  const registry = validateRegistry(parseYamlFile(await readFile(registryPath, "utf8"), registryPath));
+  const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
+  const { adminEmail } = resolveLaunchAdmin(registry, config);
+  const url: string = launchBaseUrl(config) + "/_emdash/api/settings/email";
+  const envPath: string = path.join(projectRoot, CLIENT_ENV_NAME);
+  const token: string | null = readEnvFileValue(envPath, "EMDASH_TOKEN");
+  if (token === null || token === "") {
+    throw new CodedError("EMAIL_READY_FAILED", "method=POST url=" + url + " status=none body=EMDASH_TOKEN missing in " + envPath);
+  }
+  registerSecret(token);
+  let res: Response;
+  try {
+    res = await fetchImpl(url, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "X-EmDash-Request": "1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ to: adminEmail }),
+    });
+  } catch (error: unknown) {
+    const message: string = error instanceof Error ? error.message : String(error);
+    throw new CodedError("EMAIL_READY_FAILED", "method=POST url=" + url + " status=none body=" + message);
+  }
+  const text: string = await res.text();
+  const data: Record<string, unknown> | null = envelopeData(parseJsonBody(text));
+  if (!res.ok || data === null || data["success"] !== true) {
+    throw new CodedError("EMAIL_READY_FAILED", "method=POST url=" + url + " status=" + String(res.status) + " body=" + text.slice(0, 400));
+  }
+  console.log("email-ready: ok");
+}
+
 // ---------------------------------------------------------------------------
-// CLI (R1): --preflight | --launch | --recover-gate-close. Appended without
+// CLI (R1): --preflight | --launch | --recover-gate-close | --email-ready.
+// Appended without
 // touching module logic above. The setup-claim driver loads through a
 // dynamic import, keeping the default-browser-policy gate green.
 // ---------------------------------------------------------------------------
@@ -1161,7 +1218,7 @@ import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-c
 import { redact as redactCli } from "../../_shared/libraries/secret-env";
 import { runSiteImport as runSiteImportReal } from "./import";
 
-export type LaunchCliMode = "preflight" | "launch" | "recover";
+export type LaunchCliMode = "preflight" | "launch" | "recover" | "email-ready";
 
 export interface LaunchCliArgs {
   mode: LaunchCliMode;
@@ -1200,6 +1257,7 @@ export function parseArgs(argv: string[]): LaunchCliArgs {
     if (flag === "--preflight") takeMode("preflight");
     else if (flag === "--launch") takeMode("launch");
     else if (flag === "--recover-gate-close") takeMode("recover");
+    else if (flag === "--email-ready") takeMode("email-ready");
     else if (flag === "--project") args.project = take();
     else if (flag === "--registry") args.registry = take();
     else if (flag === "--deploy-config") args.deployConfig = take();
@@ -1216,7 +1274,7 @@ export function parseArgs(argv: string[]): LaunchCliArgs {
     else if (flag.startsWith("--composition-maps=")) args.compositionMaps = flag.slice("--composition-maps=".length);
     else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
   }
-  if (modeCount !== 1) throw new CodedError("USAGE", "required: exactly one of --preflight, --launch, --recover-gate-close");
+  if (modeCount !== 1) throw new CodedError("USAGE", "required: exactly one of --preflight, --launch, --recover-gate-close, --email-ready");
   if (args.mode === "preflight") {
     if (args.conversionReceipt !== "" || args.handoffs !== "") throw new CodedError("USAGE", "--conversion-receipt and --handoffs need --launch");
     if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "" || args.compositionMaps === "") {
@@ -1226,6 +1284,13 @@ export function parseArgs(argv: string[]): LaunchCliArgs {
     if (args.compositionMaps !== "") throw new CodedError("USAGE", "--composition-maps needs --preflight");
     if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "" || args.conversionReceipt === "" || args.handoffs === "") {
       throw new CodedError("USAGE", "required: --launch --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir> --conversion-receipt <path> --handoffs <dir>");
+    }
+  } else if (args.mode === "email-ready") {
+    if (args.evidenceDir !== "" || args.conversionReceipt !== "" || args.handoffs !== "" || args.compositionMaps !== "") {
+      throw new CodedError("USAGE", "--email-ready takes only --project, --registry, and --deploy-config");
+    }
+    if (args.project === "" || args.registry === "" || args.deployConfig === "") {
+      throw new CodedError("USAGE", "required: --email-ready --project <path> --registry <path> --deploy-config <path>");
     }
   } else {
     if (args.conversionReceipt !== "" || args.handoffs !== "" || args.compositionMaps !== "") {
@@ -1289,6 +1354,17 @@ export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<voi
       effective,
     );
     console.log("launch: ok path=" + result.launchJsonPath);
+    return;
+  }
+  if (args.mode === "email-ready") {
+    await runEmailReady(
+      {
+        projectRoot: path.resolve(args.project),
+        registryPath: path.resolve(args.registry),
+        deployConfigPath: path.resolve(args.deployConfig),
+      },
+      { fetch: deps?.fetch },
+    );
     return;
   }
   const deployConfigAbs: string = path.resolve(args.deployConfig);
