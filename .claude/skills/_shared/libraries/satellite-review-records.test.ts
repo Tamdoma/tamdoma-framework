@@ -15,6 +15,7 @@ import {
   parseReviewEnvelope,
   type P1Result,
   parseSiteReview,
+  parseSiteReviewValue,
   type ReviewFinding,
   type ReviewRecordHalt,
   type ReviewResult,
@@ -134,6 +135,117 @@ afterAll(() => {
 test("siteReviewPath returns 08-review/site-review.json under the site root", () => {
   expect(siteReviewPath("/sites/site-1")).toBe(
     "/sites/site-1/08-review/site-review.json",
+  );
+});
+
+// ---------------------------------------------------------------------------
+// review-profile-teeth: a judged look-alike fail is an assignment finding
+// carrying profile {peer, page_kind, region, capture_path, peer_capture_path}.
+// Every field is required and the tuple must name a failed p2 entry that
+// compared against that peer; anything less refuses SITE_REVIEW_INVALID
+// naming findings[i].profile.<field>.
+// ---------------------------------------------------------------------------
+
+const profileP2 = (result: "pass" | "fail") => ({
+  page_kind: "home" as const,
+  region: "main" as const,
+  result,
+  compared_with: [{ site_id: "site-2", capture_manifest_hash: "d".repeat(64) }],
+  evidence: [
+    { capture_path: "08-review/capture/home-1440.png", selector: null, note: "same page" },
+  ],
+});
+
+const profileFinding = (profile: Record<string, unknown>): ReviewFinding => ({
+  kind: "assignment",
+  slots: {},
+  failure: "home looks identical to site-2",
+  profile,
+} as unknown as ReviewFinding);
+
+const judgedReview = (finding: ReviewFinding, p2Result: "pass" | "fail" = "fail"): SiteReview => ({
+  ...review,
+  result: "fail",
+  p2: [profileP2(p2Result)],
+  findings: [finding],
+});
+
+test("parseSiteReviewValue accepts an assignment finding carrying a complete profile", () => {
+  const parsed = parseSiteReviewValue(
+    JSON.parse(
+      JSON.stringify(
+        judgedReview(
+          profileFinding({
+            peer: "site-2",
+            page_kind: "home",
+            region: "main",
+            capture_path: "08-review/capture/home-1440.png",
+            peer_capture_path: "site-2/08-review/capture/home-1440.png",
+          }),
+        ),
+      ),
+    ),
+  );
+  const finding = parsed.findings[0] as Extract<ReviewFinding, { kind: "assignment" }>;
+  expect(finding.profile).toEqual({
+    peer: "site-2",
+    page_kind: "home",
+    region: "main",
+    capture_path: "08-review/capture/home-1440.png",
+    peer_capture_path: "site-2/08-review/capture/home-1440.png",
+  });
+});
+
+test.each([
+  ["peer", { page_kind: "home", region: "main", capture_path: "a.png", peer_capture_path: "b.png" }, "peer"],
+  ["page_kind", { peer: "site-2", region: "main", capture_path: "a.png", peer_capture_path: "b.png" }, "page_kind"],
+  ["region", { peer: "site-2", page_kind: "home", capture_path: "a.png", peer_capture_path: "b.png" }, "region"],
+  ["capture_path", { peer: "site-2", page_kind: "home", region: "main", peer_capture_path: "b.png" }, "capture_path"],
+  ["peer_capture_path", { peer: "site-2", page_kind: "home", region: "main", capture_path: "a.png" }, "peer_capture_path"],
+  ["a bad region", { peer: "site-2", page_kind: "home", region: "body", capture_path: "a.png", peer_capture_path: "b.png" }, "region"],
+  ["a non-record profile", "site-2", "profile"],
+])("parseSiteReviewValue refuses a judged fail missing or invalid in %s", (_label, profile, field) => {
+  const thrown = parseSiteReviewValue.bind(
+    null,
+    JSON.parse(JSON.stringify(judgedReview(profileFinding(profile as unknown as Record<string, unknown>)))),
+  );
+  expect(thrown).toThrow("SITE_REVIEW_INVALID");
+  expect(thrown).toThrow("findings[0].profile");
+  expect(thrown).toThrow(field);
+});
+
+test("parseSiteReviewValue refuses a profile finding naming no failed p2 entry", () => {
+  const profile = {
+    peer: "site-2",
+    page_kind: "home",
+    region: "main",
+    capture_path: "a.png",
+    peer_capture_path: "b.png",
+  };
+  // p2 entry passes: the judged fail the finding claims is absent.
+  expect(() =>
+    parseSiteReviewValue(JSON.parse(JSON.stringify(judgedReview(profileFinding(profile), "pass")))),
+  ).toThrow("SITE_REVIEW_INVALID");
+  // p2 fails the tuple but against a different peer.
+  const wrongPeer = judgedReview(profileFinding(profile));
+  wrongPeer.p2[0].compared_with = [{ site_id: "site-9", capture_manifest_hash: "e".repeat(64) }];
+  expect(() => parseSiteReviewValue(JSON.parse(JSON.stringify(wrongPeer)))).toThrow(
+    "SITE_REVIEW_INVALID",
+  );
+});
+
+test("writeSiteReview round-trips a profile finding through parseSiteReview", async () => {
+  const root = makeSite();
+  await writeSiteReview(root, judgedReview(profileFinding({
+    peer: "site-2",
+    page_kind: "home",
+    region: "main",
+    capture_path: "a.png",
+    peer_capture_path: "b.png",
+  })));
+  const parsed = await parseSiteReview(root);
+  expect((parsed.findings[0] as Extract<ReviewFinding, { kind: "assignment" }>).profile?.peer).toBe(
+    "site-2",
   );
 });
 

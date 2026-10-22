@@ -1916,7 +1916,7 @@ function cleanupReviewNets(): void {
 }
 
 interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
-interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string }
+interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; profile?: string | null }
 interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean }
 
 const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
@@ -2016,15 +2016,16 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
       _schema_version: '1.0.0',
       site_id: site.siteId,
-      renderer_version: '1.0.0',
+      renderer_version: site.rendererVersion ?? '1.0.0',
       source: 'fixture',
-      slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' }
+      slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
+      ...(site.profile !== undefined ? { profile: site.profile } : {})
     });
     await faviconize(siteRoot, site.siteId);
     await buildRecord.writeBuildRecord(siteRoot, {
       _schema_version: '1.0.0',
       site_id: site.siteId,
-      renderer_version: '1.0.0',
+      renderer_version: site.rendererVersion ?? '1.0.0',
       site_url: 'https://' + site.siteId + '.fixture.test',
       dist_tree_hash: await treeHash(dist, []),
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
@@ -4862,6 +4863,187 @@ async function run(): Promise<CaseResult[]> {
       resetRepoRootCache();
       rmSync(spacedRoot, { recursive: true, force: true });
     }
+  }));
+
+  // ---- review-profile-teeth: measured profile check, judged look-alike
+  // rule, profile repair route, one-repair-round bound.
+
+  // A measured design_profile block matching what captureSite's stub emits
+  // for a profiled site; the apply-side test corrupts one field.
+  const overwriteDesignProfile = (networkRoot: string, siteId: string, measuredName: string, block: Record<string, unknown> | null): void => {
+    const measuredPath = join(networkRoot, siteId, '08-review', 'capture', measuredName);
+    const measured = readJsonFile<Record<string, unknown>>(measuredPath);
+    if (block === null) delete measured.design_profile; else measured.design_profile = block;
+    writeText(measuredPath, JSON.stringify(measured, null, 2));
+  };
+
+  const PROFILED_SITE = { siteId: 'site-1', rendererVersion: '1.10.2', profile: 'prof-serif-led', pages: [{ url_path: '/', page_kind: 'home' }] };
+  const PEER_SITE = { siteId: 'site-2', rendererVersion: '1.10.2', profile: 'prof-sans-modern', pages: [{ url_path: '/', page_kind: 'home' }] };
+  const updateCycle = {
+    cycle_id: '2026-q2',
+    opened_at: '2026-05-10T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      suggestions_sha256: 'f'.repeat(64),
+      baseline_revision: 'fixture',
+      baseline_dist_tree_hash: 'g'.repeat(64),
+      ideas: [],
+      state: 'open'
+    }],
+    gate_intent: null
+  };
+
+  const profileFailSpec = (peerId: string): ReviewSpec => ({
+    result: 'fail',
+    comparePeers: [peerId],
+    findings: [{
+      kind: 'assignment',
+      slots: {},
+      failure: 'home looks identical to ' + peerId,
+      profile: {
+        peer: peerId,
+        page_kind: 'home',
+        region: 'main',
+        capture_path: '08-review/capture/home-1440.png',
+        peer_capture_path: peerId + '/08-review/capture/home-1440.png'
+      }
+    } as ReviewFinding]
+  });
+
+  results.push(await expectVerifyHalt(
+    'rendered-review verify halts RENDERED_PROFILE_DEFECT naming site url_path and field',
+    'gate-profile-defect-2026-q2',
+    [PROFILED_SITE, PEER_SITE],
+    {},
+    ['RENDERED_PROFILE_DEFECT', 'site-1', 'url_path=/', 'heading_family'],
+    { updateCycles: [updateCycle] },
+    async (networkRoot) => {
+      overwriteDesignProfile(networkRoot, 'site-1', 'home-1440.json', {
+        heading_family: "'Inter', system-ui, sans-serif",
+        body_family: "'IBM Plex Sans', system-ui, sans-serif",
+        spacing: '1.6rem',
+        radius: '0.2rem'
+      });
+    }
+  ));
+
+  results.push(await expectVerifyHalt(
+    'rendered-review verify halts REVIEW_CAPTURE_RECAPTURE when design_profile is absent',
+    'gate-profile-recapture-2026-q2',
+    [PROFILED_SITE, PEER_SITE],
+    {},
+    ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'home-1440.json'],
+    { updateCycles: [updateCycle] },
+    async (networkRoot) => {
+      overwriteDesignProfile(networkRoot, 'site-1', 'home-1440.json', null);
+    }
+  ));
+
+  results.push(await captureCase('rendered-review verify emits a profile repair carrying the judged tuple', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-repair-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const envelope = readJsonFile<ReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
+        const repairs = envelope.repairs ?? [];
+        if (repairs.length !== 1) fail('repairs.length !== 1');
+        const items = (repairs[0].items ?? []) as Array<Record<string, unknown>>;
+        if (items.length !== 1) fail('items.length !== 1');
+        const profile = items[0].profile as Record<string, unknown> | undefined;
+        if (profile === undefined
+          || profile.peer !== 'site-2'
+          || profile.page_kind !== 'home'
+          || profile.region !== 'main'
+          || typeof profile.capture_path !== 'string'
+          || typeof profile.peer_capture_path !== 'string') {
+          fail('profile tuple missing on the assignment repair');
+        }
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
+
+  results.push(await captureCase('apply-review-repair redraws an unheld profile and keeps slot merges', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('repair-profile-draw-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        // Fixture sites carry no 04-content/pages so apply halts at the
+        // render step; the assignment write must already exist (repair-order
+        // precedent).
+        try {
+          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
+        } catch { /* render halt is fine; the write must already exist */ }
+        const written = readJsonFile<{ source: string; slots: Record<string, string>; profile: string | null; renderer_version: string; _schema_version: string }>(join(networkRoot, 'site-1', '07-build', 'variant-assignment.json'));
+        if (written._schema_version !== '1.1.0') fail('written._schema_version !== 1.1.0');
+        if (written.profile === null || written.profile === 'prof-serif-led') fail('profile was not redrawn');
+        if (written.profile === 'prof-sans-modern') fail('redraw reused a peer-held profile');
+        const pool = (await import('../../dev-render-satellite/scripts/profiles')).loadProfilePool('1.10.2');
+        if (!pool.some((entry) => entry.id === written.profile)) fail('redrawn profile not in the 1.10.2 pool');
+        if (written.source !== 'review') fail('written.source !== review');
+        if (Object.keys(written.slots).length !== 5) fail('slot merge dropped fixture slots');
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
+
+  results.push(await expectRepairHalt(
+    'apply-review-repair halts REVIEW_PROFILE_UNAVAILABLE on a pool-less renderer',
+    'repair-profile-unavailable-2026-q2',
+    [{ unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: {}, failure: 'look-alike', profile: { peer: 'site-2', page_kind: 'home', region: 'main', capture_path: 'a.png', peer_capture_path: 'b.png' } }] }],
+    'REVIEW_PROFILE_UNAVAILABLE'
+  ));
+
+  results.push(await captureCase('a second judged profile fail in one cycle halts REVIEW_PROFILE_BOUND and keeps the review', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-bound-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        try {
+          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
+        } catch { /* render halt is fine; the write must already exist */ }
+        await withCaptureStub(() => captureSite(join(networkRoot, 'site-1'), null));
+        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], profileFailSpec('site-2'));
+        const firstHandoffs = reviewHandoffs(networkRoot);
+        const boundPath = join(networkRoot, 'site-1', '08-review', 'judged-repairs.json');
+        try {
+          await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+          fail('second verify did not halt');
+        } catch (error) {
+          if (error instanceof FixtureFail) throw error;
+          const message = (error as Error).message;
+          if (!['REVIEW_PROFILE_BOUND', 'site-1', 'site-2', 'home', 'main'].every((detail) => message.includes(detail))) throw error;
+        }
+        const stillFailed = await parseSiteReview(join(networkRoot, 'site-1'));
+        if (stillFailed.result !== 'fail') fail('the failed review was not kept');
+        if (existsSync(join(networkRoot, '08-review', 'repairs.json')) && reviewHandoffs(networkRoot).length !== firstHandoffs.length) fail('a second repairs emit leaked');
+        const bound = readJsonFile<{ rounds: Array<{ cycle_key: string | null }> }>(boundPath);
+        if (bound.rounds.length !== 1) fail('bound.rounds.length !== 1');
+        if (bound.rounds[0].cycle_key !== '2026-q2') fail('bound.rounds[0].cycle_key !== 2026-q2');
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
+
+  results.push(await captureCase('a new update cycle re-opens one judged repair round', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-bound-cycle-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const ledgerPath = join(controlRoot, 'ledger.json');
+        const ledger = readJsonFile<{ update_cycles: object[] }>(ledgerPath);
+        writeJson(ledgerPath, { ...ledger, update_cycles: [{ ...updateCycle, cycle_id: '2026-q3' }] });
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const bound = readJsonFile<{ rounds: Array<{ cycle_key: string | null }> }>(join(networkRoot, 'site-1', '08-review', 'judged-repairs.json'));
+        if (bound.rounds.length !== 2) fail('bound.rounds.length !== 2');
+        if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('second-cycle envelope missing');
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
   }));
 
   results.push(await captureCase('no-cycle network prep reviews every site', async () => {
