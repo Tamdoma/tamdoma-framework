@@ -26,6 +26,7 @@ import { renderSites, resolveRendererVersion } from "./render-sites";
 import {
   loadVariantModuleTable,
   parseVariantAssignment,
+  occupiedProfilesForSite,
   pickProfileForSite,
   siteThemeMode,
   VARIANT_SLOTS,
@@ -190,7 +191,7 @@ export async function applyReviewRepair(
           siteId,
           networkSeed: networkId + "|" + siteId + "|repair",
           pool: profilePool,
-          occupied: new Set(),
+          occupied: occupiedProfilesForSite(siteRoot, rendererVersion),
           mode: siteThemeMode(siteRoot),
         })
       : null);

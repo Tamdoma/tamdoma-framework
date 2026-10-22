@@ -17097,7 +17097,7 @@ var init_tokens_css = __esm(() => {
 });
 
 // .claude/skills/dev-render-satellite/scripts/variant-assignment.ts
-import { existsSync as existsSync3, mkdirSync, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "fs";
+import { existsSync as existsSync3, mkdirSync, readdirSync, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "fs";
 import path9 from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 function halt2(code, message) {
@@ -17259,7 +17259,7 @@ async function resolveVariantAssignment(input) {
         siteId: input.siteId,
         networkSeed: input.seed + "|resolve",
         pool,
-        occupied: new Set,
+        occupied: occupiedProfilesForSite(input.siteRoot, rendererVersion),
         mode
       });
       const upgraded = {
@@ -17277,7 +17277,7 @@ async function resolveVariantAssignment(input) {
     }
     return { assignment: file.slots, profile: recorded, wroteAssignment: false };
   }
-  const profile = pool.length === 0 ? null : pickProfileForSite({ siteId: input.siteId, networkSeed: input.seed + "|resolve", pool, occupied: new Set, mode });
+  const profile = pool.length === 0 ? null : pickProfileForSite({ siteId: input.siteId, networkSeed: input.seed + "|resolve", pool, occupied: occupiedProfilesForSite(input.siteRoot, rendererVersion), mode });
   const seeded = seededAssignment(input.siteId, input.seed, rendererVersion, profile);
   mkdirSync(path9.dirname(filePath), { recursive: true });
   writeFileSync2(filePath, JSON.stringify(seeded, null, 2) + `
@@ -17336,6 +17336,38 @@ function pickProfileForSite(input) {
     modeFor: () => input.mode
   });
   return draw.get(input.siteId);
+}
+function rawAssignmentSlots(siteRoot) {
+  const filePath = variantAssignmentPath(siteRoot);
+  if (!existsSync3(filePath))
+    return null;
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync5(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+  if (!isRecord4(raw) || typeof raw.renderer_version !== "string" || !isRecord4(raw.slots))
+    return null;
+  return {
+    rendererVersion: raw.renderer_version,
+    source: typeof raw.source === "string" ? raw.source : "seed",
+    profile: typeof raw.profile === "string" && raw.profile.length > 0 ? raw.profile : null,
+    slots: raw.slots
+  };
+}
+function occupiedProfilesForSite(siteRoot, rendererVersion) {
+  const networkRoot = path9.dirname(siteRoot);
+  const occupied = new Set;
+  for (const entry of readdirSync(networkRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === path9.basename(siteRoot))
+      continue;
+    const record = rawAssignmentSlots(path9.join(networkRoot, entry.name));
+    if (record !== null && record.rendererVersion === rendererVersion && record.profile !== null) {
+      occupied.add(record.profile);
+    }
+  }
+  return occupied;
 }
 var VARIANT_SLOTS, VariantAssignmentHalt, SCHEMA_VERSION = "1.1.0", LEGACY_SCHEMA_VERSION = "1.0.0", SELF_DIR, VARIANT_MODULES;
 var init_variant_assignment = __esm(() => {
@@ -18179,13 +18211,13 @@ var init_render_page = __esm(() => {
 });
 
 // .claude/skills/dev-render-satellite/scripts/photo-targets.ts
-import { existsSync as existsSync5, readdirSync, readFileSync as readFileSync7 } from "fs";
+import { existsSync as existsSync5, readdirSync as readdirSync2, readFileSync as readFileSync7 } from "fs";
 import { join as join3 } from "path";
 function listPhotoTargets(siteRoot, slug) {
   const pagesDir = join3(siteRoot, "04-content", "pages");
   let body = null;
   if (existsSync5(pagesDir)) {
-    for (const file of readdirSync(pagesDir)) {
+    for (const file of readdirSync2(pagesDir)) {
       if (!file.endsWith(".md"))
         continue;
       const match = readFileSync7(join3(pagesDir, file), "utf8").match(FRONTMATTER_RE);
@@ -18230,7 +18262,7 @@ import {
   copyFileSync,
   existsSync as existsSync6,
   mkdirSync as mkdirSync2,
-  readdirSync as readdirSync2,
+  readdirSync as readdirSync3,
   readFileSync as readFileSync8,
   rmSync as rmSync2,
   statSync as statSync2,
@@ -18378,7 +18410,7 @@ function escapeXml(value) {
 }
 function collectSources(inputs, siteId) {
   const byPath = new Map;
-  for (const file of readdirSync2(inputs.pagesDir).filter((name) => name.endsWith(".md")).sort()) {
+  for (const file of readdirSync3(inputs.pagesDir).filter((name) => name.endsWith(".md")).sort()) {
     const parsed = parseFrontmatter(readFileSync8(path11.join(inputs.pagesDir, file), "utf8"), file, siteId);
     byPath.set(parsed.fm.url_path, parsed);
   }
@@ -18483,7 +18515,7 @@ function loadPhotos(loaded, siteId) {
   const { entries, contentHashes } = loadPhotosFile(loaded.siteRoot, siteId);
   if (entries.length === 0)
     return [];
-  const bodyBySlug = new Map(readdirSync2(loaded.pagesDir).filter((name) => name.endsWith(".md")).map((name) => {
+  const bodyBySlug = new Map(readdirSync3(loaded.pagesDir).filter((name) => name.endsWith(".md")).map((name) => {
     const parsed = parseFrontmatter(readFileSync8(path11.join(loaded.pagesDir, name), "utf8"), name, siteId);
     return [parsed.fm.slug, parsed.body];
   }));

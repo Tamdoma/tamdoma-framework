@@ -12,7 +12,7 @@
  * renderer's table, so an old site's assignment is judged by its own version.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 as sha256Hex } from '../../../hooks/infrastructure/hash-canonical';
@@ -263,7 +263,7 @@ export async function resolveVariantAssignment(input: {
         siteId: input.siteId,
         networkSeed: input.seed + '|resolve',
         pool,
-        occupied: new Set(),
+        occupied: occupiedProfilesForSite(input.siteRoot, rendererVersion),
         mode
       });
       const upgraded: VariantAssignment = {
@@ -286,7 +286,7 @@ export async function resolveVariantAssignment(input: {
   const profile =
     pool.length === 0
       ? null
-      : pickProfileForSite({ siteId: input.siteId, networkSeed: input.seed + '|resolve', pool, occupied: new Set(), mode });
+      : pickProfileForSite({ siteId: input.siteId, networkSeed: input.seed + '|resolve', pool, occupied: occupiedProfilesForSite(input.siteRoot, rendererVersion), mode });
   const seeded = seededAssignment(input.siteId, input.seed, rendererVersion, profile);
   mkdirSync(path.dirname(filePath), { recursive: true });
   writeFileSync(filePath, JSON.stringify(seeded, null, 2) + '\n');
@@ -463,6 +463,19 @@ function rawAssignmentSlots(siteRoot: string): { rendererVersion: string; source
     profile: typeof raw.profile === 'string' && raw.profile.length > 0 ? raw.profile : null,
     slots: raw.slots as Record<string, unknown>
   };
+}
+
+export function occupiedProfilesForSite(siteRoot: string, rendererVersion: string): ReadonlySet<string> {
+  const networkRoot: string = path.dirname(siteRoot);
+  const occupied: Set<string> = new Set<string>();
+  for (const entry of readdirSync(networkRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === path.basename(siteRoot)) continue;
+    const record = rawAssignmentSlots(path.join(networkRoot, entry.name));
+    if (record !== null && record.rendererVersion === rendererVersion && record.profile !== null) {
+      occupied.add(record.profile);
+    }
+  }
+  return occupied;
 }
 
 /** (hero|columns) and (header_nav|footer) pair keys out of a slot record; null when a slot is absent. */
