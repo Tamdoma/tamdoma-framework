@@ -10,6 +10,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
 import { blueprintHandoffForRecord, buildWalkReceipt, walkReceiptPath } from './walk-receipt';
+import { sameBlueprintIdentity } from './blueprint-resolution';
 import { commitStepOutputs, resolveStepOutputs } from './step-commit';
 import { commitSourcesFor } from './step-baseline';
 import {
@@ -646,7 +647,7 @@ function latestCompletedPhaseRecord(
       continue;
     }
     const handoff = blueprintHandoffForRecord(record);
-    if (handoff && handoff.blueprint === blueprint && handoff.phase === phase &&
+    if (handoff && handoff.blueprint !== undefined && sameBlueprintIdentity(handoff.blueprint, blueprint) && handoff.phase === phase &&
         (latest === null || record.opened_at > latest.openedAt)) {
       latest = { record, handoff, openedAt: record.opened_at };
     }
@@ -668,7 +669,7 @@ export function deleteBlueprintPhaseRecords(
   const deleted: string[] = [];
   for (const [key, record] of Object.entries(records)) {
     const handoff = blueprintHandoffForRecord(record);
-    if (handoff && handoff.blueprint === blueprint && handoff.phase === phase) {
+    if (handoff && handoff.blueprint !== undefined && sameBlueprintIdentity(handoff.blueprint, blueprint) && handoff.phase === phase) {
       preserveAttemptRecord(state, key, record);
       delete records[key];
       deleted.push(key);
@@ -944,7 +945,7 @@ export function reconcileChecked(
     const unfinished = Object.entries(state.skill_dispatches ?? {})
       .filter(([, record]) => {
         const handoff = blueprintHandoffForRecord(record);
-        return handoff !== null && handoff.blueprint === blueprint &&
+        return handoff !== null && handoff.blueprint !== undefined && sameBlueprintIdentity(handoff.blueprint, blueprint) &&
           handoff.phase === savedPhase && record.completed_at === undefined;
       })
       .map(([key]) => key);
