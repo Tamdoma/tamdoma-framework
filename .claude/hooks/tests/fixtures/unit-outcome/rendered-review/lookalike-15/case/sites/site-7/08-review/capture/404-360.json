@@ -177,18 +177,6 @@
       "ratio": 6.76
     },
     {
-      "text": "© Mesa Bighorn Plumbing",
-      "fg": "rgba(110,99,120,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 5.46
-    },
-    {
-      "text": "Mesa Bighorn Plumbing visits weekly Surp",
-      "fg": "rgba(110,99,120,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 5.46
-    },
-    {
       "text": "Contact",
       "fg": "rgba(136,68,9,1)",
       "bg": "rgba(251,251,251,1)",
@@ -199,6 +187,18 @@
       "fg": "rgba(136,68,9,1)",
       "bg": "rgba(251,251,251,1)",
       "ratio": 7.05
+    },
+    {
+      "text": "© Mesa Bighorn Plumbing",
+      "fg": "rgba(110,99,120,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 5.46
+    },
+    {
+      "text": "Mesa Bighorn Plumbing visits weekly Surp",
+      "fg": "rgba(110,99,120,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 5.46
     }
   ],
   "reduced_motion_visibility": {

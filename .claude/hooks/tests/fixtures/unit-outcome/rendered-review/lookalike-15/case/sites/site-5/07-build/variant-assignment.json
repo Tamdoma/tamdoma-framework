@@ -4,11 +4,11 @@
   "renderer_version": "1.10.2",
   "source": "seed",
   "slots": {
-    "header_nav": "brand-center",
+    "header_nav": "brand-left",
     "hero": "hero-lede",
     "hierarchy": "deep-nav",
     "columns": "cards",
-    "footer": "grid"
+    "footer": "cta"
   },
   "profile": "prof-poster"
 }

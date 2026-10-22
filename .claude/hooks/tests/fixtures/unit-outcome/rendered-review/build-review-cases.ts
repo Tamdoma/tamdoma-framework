@@ -106,17 +106,18 @@ const COLS = ['single', 'two-col', 'two-col-left', 'cards'];
 const FOOTS = ['single-line', 'grid', 'centered', 'cta'];
 const slotsFor = (caseKind, i) => {
   if (caseKind === 'lookalike-15' && i <= 2) {
-    // Different hero/columns and header/footer pairs: the spread contract
-    // holds, the DOM gate sees different markup, yet hero-band's card on a
-    // band reads like hero-lede's text on a band, cards wrap like a single
-    // column at this copy volume, and brand-right mirrors brand-left — the
-    // pair looks like the same site without sharing a module pair.
+    // Different hero/columns and header/footer pairs (the only free chrome
+    // pair is brand-right|single-line): hero-band's card sits on the same
+    // tinted band as hero-lede's text, cards are invisible against the
+    // serif-led palette at this copy volume, brand-right mirrors brand-left,
+    // and deep-nav adds nested menu markup so the DOM gate sees a different
+    // shape while the renders read as the same site (~2.5% pixel delta).
     return {
       header_nav: i === 1 ? 'brand-left' : 'brand-right',
       hero: i === 1 ? 'hero-lede' : 'hero-band',
-      hierarchy: 'standard',
+      hierarchy: i === 1 ? 'standard' : 'deep-nav',
       columns: i === 1 ? 'single' : 'cards',
-      footer: i === 1 ? 'single-line' : 'centered',
+      footer: 'single-line',
     };
   }
   const k = (i - 1) % 16;
