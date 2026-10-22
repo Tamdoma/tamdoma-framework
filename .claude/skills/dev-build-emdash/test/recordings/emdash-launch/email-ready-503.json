@@ -1,0 +1,7 @@
+{
+  "method": "POST",
+  "url": "<workers_dev_url>/_emdash/api/settings/email",
+  "status": 503,
+  "capture": "literal apiError body from emdash 1.0.1 src/astro/routes/api/settings/email.ts (POST, no provider configured)",
+  "body": "{\"success\":false,\"error\":{\"code\":\"EMAIL_NOT_CONFIGURED\",\"message\":\"No email provider is configured. Install and activate an email provider plugin.\"}}"
+}

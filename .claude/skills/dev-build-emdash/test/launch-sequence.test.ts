@@ -1100,18 +1100,18 @@ const emailReadyArgv = (fixture: SequenceFixture): string[] => [
   "--deploy-config", fixture.deployConfigPath,
 ];
 
-const EMAIL_READY_POST_BODY: string = JSON.stringify({
-  success: true,
-  data: { success: true, message: "Test email sent to admin@u4-sequence.invalid" },
-});
-const EMAIL_READY_503_BODY: string = JSON.stringify({
-  success: false,
-  error: { code: "EMAIL_NOT_CONFIGURED", message: "No email provider is configured. Install and activate an email provider plugin." },
-});
+const RECORDINGS_DIR: string = path.resolve(import.meta.dir, "recordings", "emdash-launch");
+// Chart-recorded 200 body and EmDash 1.0.1's literal 503 body, served verbatim
+// (design: the leaf commits the recorded bodies as fixture input).
+const readRecordingBody = async (name: string): Promise<string> => {
+  const record = JSON.parse(await readFile(path.join(RECORDINGS_DIR, name), "utf8")) as { body: string };
+  return record.body;
+};
 
 test("email-ready: posts one authenticated test-email request and prints ok", async () => {
   const fixture = await setupFixture();
   await setupEmailReadyFixture(fixture);
+  const successBody: string = await readRecordingBody("email-ready-post.json");
   const calls: EmailReadyCall[] = [];
   const logs: string[] = [];
   const realLog = console.log;
@@ -1119,7 +1119,7 @@ test("email-ready: posts one authenticated test-email request and prints ok", as
     logs.push(args.map(String).join(" "));
   }) as typeof console.log;
   try {
-    await cliMain(emailReadyArgv(fixture), { fetch: stubEmailReadyFetch(calls, { status: 200, body: EMAIL_READY_POST_BODY }) });
+    await cliMain(emailReadyArgv(fixture), { fetch: stubEmailReadyFetch(calls, { status: 200, body: successBody }) });
   } finally {
     console.log = realLog;
   }
@@ -1140,8 +1140,8 @@ test("email-ready: posts one authenticated test-email request and prints ok", as
 
 test("email-ready: halts EMAIL_READY_FAILED on 503, non-2xx success and thrown fetch", async () => {
   for (const answer of [
-    { status: 503, body: EMAIL_READY_503_BODY },
-    { status: 500, body: EMAIL_READY_POST_BODY },
+    { status: 503, body: await readRecordingBody("email-ready-503.json") },
+    { status: 500, body: await readRecordingBody("email-ready-post.json") },
   ] as Array<{ status: number; body: string }>) {
     const fixture = await setupFixture();
     await setupEmailReadyFixture(fixture);
