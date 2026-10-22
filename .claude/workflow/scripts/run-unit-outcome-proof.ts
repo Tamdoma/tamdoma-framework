@@ -494,6 +494,7 @@ const renderedCaseSeed = (consumer: string | null): { seed: KindSeed; kase: Rend
         '.spec/workspaces/seo/satellite-network/' + kase.network_id,
         '.spec/workspaces/seo/orchestrator/state.md',
         '.spec/orchestrator/state.md',
+        '.spec/config.md',
         '.spec/testing/logs',
       ],
       manifestRel,
