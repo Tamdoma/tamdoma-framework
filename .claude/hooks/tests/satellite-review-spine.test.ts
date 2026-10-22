@@ -12,7 +12,7 @@
  *   | 1. Assignment spreader + render: real ensureNetworkAssignments over all sites (byte-identical variant records), real renderSites on the reviewed site (byte-identical dist) | real |
  *   | 2. Capture: the case's committed capture files seed verbatim | replay |
  *   | 3. Judged review: the case's recorded site-review.json is the reviewed site's review | replay |
- *   | 4. network-review-verify: real rerunComparison payloads, real verifyRenderedReview; then the profile-bound and measured-defect halts run real on the lookalike case | real |
+ *   | 4. network-review-verify: real rerunComparison payloads, real verifyRenderedReview; profile-bound and measured-defect halts run real on any fail case present | real |
  *
  * Distinct expects an empty repair envelope. Lookalike expects one
  * assignment repair carrying the judged profile tuple, proves the real

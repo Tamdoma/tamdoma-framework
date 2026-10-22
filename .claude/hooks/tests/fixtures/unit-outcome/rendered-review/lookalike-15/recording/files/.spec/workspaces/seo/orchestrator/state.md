@@ -1,3 +1,0 @@
----
-workflow_state: ready
----

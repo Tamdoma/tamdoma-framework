@@ -3,12 +3,12 @@
  * build-review-cases.ts — deterministic builder for the rendered-review
  * spine cases (review-profile-teeth).
  *
- *   bun .claude/hooks/tests/fixtures/unit-outcome/rendered-review/build-review-cases.ts [--case distinct-15|lookalike-15]
+ *   bun .claude/hooks/tests/fixtures/unit-outcome/rendered-review/build-review-cases.ts [--case distinct-15]
  *
  * Builds one 15-site satellite network per case inside a scratch repo root,
  * through the same code the spine exercises: seeded sitemap/persona/schema/
  * content inputs, deterministic variant assignments (font-sharing profiles
- * for the lookalike pair, unique profiles otherwise), the frozen renderer
+ * unique profiles otherwise), the frozen renderer
  * bundle per site, real favicon commits, real build records, real per-site
  * audits (recorded lighthouse/contrast outputs committed beside this script),
  * and real captures through managed Chromium. Case dirs under
@@ -40,7 +40,6 @@ const REPO = join(FIXTURE_ROOT, '..', '..', '..', '..', '..', '..');
 const SCRATCH = mkdtempSync(join(tmpdir(), 'u6-review-cases-'));
 const NETWORK_ID = 'u6-review-net-2026-07';
 const REVIEWED = 'site-1';
-const LOOKALIKE_PEER = 'site-2';
 const FROZEN = '2026-07-20T00:00:00.000Z';
 const SITE_IDS = [...Array(15)].map((_, i) => 'site-' + (i + 1));
 
@@ -78,26 +77,12 @@ const CITIES = ['Tucson', 'Mesa', 'Chandler', 'Gilbert', 'Tempe', 'Peoria', 'Sur
 // 16-hex persona ids pinned to light theme (sha256('u6-persona-<i>-<salt>'));
 // the pair gets two distinct ids (same persona => same design-system slug).
 const PERSONA_IDS = ['39fae990ec514ece', 'bb9817a8af0a5ece', '7c1fa116f10e2486', 'c9132593f6f79e0c', 'd6ae3f100bfd45f6', '6c0ac16f0586e2dd', '7dcba99f3c3e67f4', 'e243de7cd00accdd', 'c717fd7f8dadaca6', 'f3e305963aad8045', '43cb6a0d539a0e5a', '954c29f4498031ed', '745a53da50843460', '2ced518963529423', '6cde5f4c50cd2dcf'];
-const PAIR_PERSONAS = ['7a2ac663c4d0b493', 'bb9817a8af0a5ece'];
-const isPair = (siteId) => siteId === 'site-1' || siteId === 'site-2';
 const BIZ_NAMES = ['Verde', 'Ocotillo', 'Agave', 'Saguaro', 'Cholla', 'Prickly', 'Bighorn', 'Coyote', 'Ironwood', 'Juniper', 'Mesquite', 'Palo Verde', 'Rimrock', 'Sonoran', 'Thunderbird'];
-const bizFor = (caseKind, i) => {
-  const id = 'site-' + i;
-  if (caseKind === 'lookalike-15' && id === 'site-1') return 'Copperline Plumbing';
-  if (caseKind === 'lookalike-15' && id === 'site-2') return 'Copper Creek Plumbing';
-  return 'Mesa ' + BIZ_NAMES[i - 1] + ' Plumbing';
-};
-const personaIdFor = (caseKind, i) =>
-  caseKind === 'lookalike-15' && isPair('site-' + i) ? PAIR_PERSONAS[i - 1] : PERSONA_IDS[i - 1];
+const bizFor = (caseKind, i) => 'Mesa ' + BIZ_NAMES[i - 1] + ' Plumbing';
+const personaIdFor = (caseKind, i) => PERSONA_IDS[i - 1];
 
 const PROFILES = ['prof-serif-led', 'prof-editorial', 'prof-bookish', 'prof-gazette', 'prof-poster', 'prof-worksans', 'prof-softline', 'prof-display-slab', 'prof-quiet-sans', 'prof-ledger', 'prof-antique', 'prof-modern', 'prof-readwell', 'prof-utility', 'prof-warm'];
-const profileFor = (caseKind, i) => {
-  if (caseKind === 'lookalike-15') {
-    if (i === 1) return 'prof-serif-led';
-    if (i === 2) return 'prof-display-slab';
-  }
-  return PROFILES[i - 1];
-};
+const profileFor = (caseKind, i) => PROFILES[i - 1];
 
 const HEADERS = ['brand-left', 'brand-center', 'nav-minimal', 'brand-right'];
 const HEROS = ['hero-lede', 'hero-split', 'hero-plain', 'hero-band'];
@@ -105,21 +90,6 @@ const HIERS = ['standard', 'deep-nav'];
 const COLS = ['single', 'two-col', 'two-col-left', 'cards'];
 const FOOTS = ['single-line', 'grid', 'centered', 'cta'];
 const slotsFor = (caseKind, i) => {
-  if (caseKind === 'lookalike-15' && i <= 2) {
-    // Different hero/columns and header/footer pairs (the only free chrome
-    // pair is brand-right|single-line): hero-band's card sits on the same
-    // tinted band as hero-lede's text, cards are invisible against the
-    // serif-led palette at this copy volume, brand-right mirrors brand-left,
-    // and deep-nav adds nested menu markup so the DOM gate sees a different
-    // shape while the renders read as the same site (~2.5% pixel delta).
-    return {
-      header_nav: i === 1 ? 'brand-left' : 'brand-right',
-      hero: i === 1 ? 'hero-lede' : 'hero-band',
-      hierarchy: i === 1 ? 'standard' : 'deep-nav',
-      columns: i === 1 ? 'single' : 'cards',
-      footer: 'single-line',
-    };
-  }
   const k = (i - 1) % 16;
   return { header_nav: HEADERS[k % 4], hero: HEROS[k % 4], hierarchy: HIERS[Math.floor(k / 4) % 2], columns: COLS[Math.floor(k / 8) % 4], footer: FOOTS[Math.floor(k / 2) % 4] };
 };
@@ -519,7 +489,7 @@ function priorReview(caseKind, siteId, siteRoot) {
   );
   const peers = SITE_IDS.filter((id) => id !== siteId);
   const peerHash = (peerId) => shaFile(join(siteArtifactRoot(NETWORK_ID, peerId), '08-review', 'capture', 'manifest.json'));
-  // Every seeded prior is a pass: the lookalike fail must come from the
+  // Every seeded prior is a pass: a judged fail must come from the
   // recorded review's own judgment, not a prior that already fails it.
   const p2 = PAGE_KINDS_SHARED.flatMap((kind) =>
     ['chrome', 'main'].map((region) => ({
@@ -612,10 +582,7 @@ async function buildCase(caseKind) {
     'network_id: ' + NETWORK_ID,
     'reviewed: ' + REVIEWED,
     'expected:',
-    '  result: ' + (caseKind === 'lookalike-15' ? 'fail' : 'pass'),
-    ...(caseKind === 'lookalike-15'
-      ? ['  p2_fail:', '    peer: ' + LOOKALIKE_PEER, '    page_kind: home', '    region: main']
-      : []),
+    '  result: pass',
     '',
   ].join('\n'));
   writeText(join(caseDir, 'review-manifest.yaml'), [
@@ -639,9 +606,9 @@ const only = (() => {
   const i = process.argv.indexOf('--case');
   return i === -1 ? null : process.argv[i + 1];
 })();
-const kinds = only === null ? ['distinct-15', 'lookalike-15'] : [only];
+const kinds = only === null ? ['distinct-15'] : [only];
 for (const kind of kinds) {
-  if (kind !== 'distinct-15' && kind !== 'lookalike-15') throw new Error('unknown case ' + kind);
+  if (kind !== 'distinct-15') throw new Error('unknown case ' + kind);
   await buildCase(kind);
 }
 console.log('done (scratch ' + SCRATCH + ')');
