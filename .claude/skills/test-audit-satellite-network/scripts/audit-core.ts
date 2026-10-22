@@ -547,7 +547,8 @@ async function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Promise<Read
 }
 
 function failureConfig(handoff: AuditHandoff): AuditConfig {
-  return existsSync(resolveRepoPathField(handoff.inputs.network_config_path)) ? readConfig(handoff) : {};
+  const configPath = handoff.inputs.network_config_path;
+  return configPath !== undefined && existsSync(resolveRepoPathField(configPath)) ? readConfig(handoff) : {};
 }
 
 function failureSiteRoot(handoff: AuditHandoff): string {
@@ -1596,11 +1597,6 @@ async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, co
   return renderedContrastResult(pages, tokenPath, sampledPageFiles(siteRoot, config));
 }
 
-export function postAudit(handoff: AuditHandoff): void {
-  validatePostAudit(handoff);
-  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'post-audit-ok', mode: handoff.inputs.mode });
-}
-
 function validatePostAudit(handoff: AuditHandoff): void {
   if (handoff.inputs.mode === 'per-site') {
     const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
@@ -1991,13 +1987,11 @@ function perSiteCheckIds(): string[] {
   ];
 }
 
-export async function runCli(kind: 'per-site' | 'network-comparison' | 'preflight' | 'post-audit' | string): Promise<void> {
+export async function runCli(kind: 'per-site' | 'network-comparison' | string): Promise<void> {
   const handoffPath = Bun.argv[2];
   if (!handoffPath) throw new AuditHalt('MISSING_INPUTS', 'handoff_path');
   const handoff = readHandoff(handoffPath);
   if (kind === 'per-site') await runPerSite(handoff);
   else if (kind === 'network-comparison') await runNetworkComparison(handoff);
-  else if (kind === 'preflight') preflight(handoff);
-  else if (kind === 'post-audit') postAudit(handoff);
   else await runNamedCheck(kind, handoff);
 }

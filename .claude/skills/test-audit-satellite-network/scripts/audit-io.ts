@@ -65,6 +65,7 @@ export function readHandoff(pathArg: string): AuditHandoff {
 }
 
 export function readConfig(handoff: AuditHandoff): AuditConfig {
+  if (!handoff.inputs.network_config_path) throw new AuditHalt('MISSING_INPUTS', 'network_config_path');
   const networkConfigPath = resolveRepoPathField(handoff.inputs.network_config_path);
   if (!existsSync(networkConfigPath)) throw new AuditHalt('MISSING_INPUTS', networkConfigPath);
   return readJson<AuditConfig>(networkConfigPath);
