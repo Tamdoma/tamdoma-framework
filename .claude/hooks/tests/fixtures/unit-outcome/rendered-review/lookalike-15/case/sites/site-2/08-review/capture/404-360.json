@@ -53,16 +53,6 @@
     {
       "tag": "a",
       "id": null,
-      "text": "Services"
-    },
-    {
-      "tag": "a",
-      "id": null,
-      "text": "About"
-    },
-    {
-      "tag": "a",
-      "id": null,
       "text": "Back to Copper Creek Plumbing home"
     },
     {
@@ -125,18 +115,6 @@
       "ratio": 9.65
     },
     {
-      "text": "Services",
-      "fg": "rgba(8,100,67,1)",
-      "bg": "rgba(251,252,252,1)",
-      "ratio": 7.01
-    },
-    {
-      "text": "About",
-      "fg": "rgba(8,100,67,1)",
-      "bg": "rgba(251,252,252,1)",
-      "ratio": 7.01
-    },
-    {
       "text": "This Copper Creek Plumbing jobs page sea",
       "fg": "rgba(52,66,74,1)",
       "bg": "rgba(245,247,247,1)",
@@ -178,7 +156,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 384,
+    "text_chars": 369,
     "text_chars_delta": 0
   },
   "motion_observed": [
@@ -209,16 +187,6 @@
       "tag": "img",
       "attr": "src",
       "value": "/favicon.png"
-    },
-    {
-      "tag": "a",
-      "attr": "href",
-      "value": "/mesa-s2-jobs"
-    },
-    {
-      "tag": "a",
-      "attr": "href",
-      "value": "/mesa-s2-about"
     },
     {
       "tag": "a",

@@ -68,6 +68,16 @@
     {
       "tag": "a",
       "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
       "text": "Back to Mesa Coyote Plumbing home"
     },
     {
@@ -142,16 +152,28 @@
       "ratio": 7.09
     },
     {
+      "text": "Services",
+      "fg": "rgba(157,17,135,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "About",
+      "fg": "rgba(157,17,135,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.09
+    },
+    {
       "text": "This Mesa Coyote Plumbing field page ste",
       "fg": "rgba(71,60,66,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 10.18
+      "bg": "rgba(247,245,246,1)",
+      "ratio": 9.71
     },
     {
       "text": "Back to Mesa Coyote Plumbing home",
       "fg": "rgba(157,17,135,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 7.09
+      "bg": "rgba(247,245,246,1)",
+      "ratio": 6.76
     },
     {
       "text": "Contact",
@@ -183,7 +205,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 401,
+    "text_chars": 416,
     "text_chars_delta": 0
   },
   "motion_observed": [],
@@ -212,6 +234,16 @@
       "tag": "img",
       "attr": "src",
       "value": "/favicon.png"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/goodyear-s8-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/goodyear-s8-about"
     },
     {
       "tag": "a",

@@ -116,20 +116,32 @@
     {
       "text": "Plumbing Services",
       "fg": "rgba(44,69,56,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 10.42
+    },
+    {
+      "text": "Mesa Ironwood Plumbing vans drains Avond",
+      "fg": "rgba(71,111,90,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 5.69
+    },
+    {
+      "text": "Explore",
+      "fg": "rgba(44,69,56,1)",
       "bg": "rgba(245,246,247,1)",
       "ratio": 9.63
     },
     {
       "text": "Services",
       "fg": "rgba(173,8,54,1)",
-      "bg": "rgba(251,251,252,1)",
-      "ratio": 7.09
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 6.77
     },
     {
       "text": "About",
       "fg": "rgba(173,8,54,1)",
-      "bg": "rgba(251,251,252,1)",
-      "ratio": 7.09
+      "bg": "rgba(245,246,247,1)",
+      "ratio": 6.77
     },
     {
       "text": "Mesa Ironwood Plumbing visits weekly Avo",
@@ -185,7 +197,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 622,
+    "text_chars": 703,
     "text_chars_delta": 0
   },
   "motion_observed": [

@@ -7,7 +7,7 @@
     "header_nav": "brand-right",
     "hero": "hero-split",
     "hierarchy": "deep-nav",
-    "columns": "cards",
+    "columns": "two-col-left",
     "footer": "cta"
   },
   "profile": "prof-editorial"

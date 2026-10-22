@@ -5,10 +5,10 @@
   "source": "seed",
   "slots": {
     "header_nav": "nav-minimal",
-    "hero": "hero-plain",
+    "hero": "hero-split",
     "hierarchy": "standard",
-    "columns": "two-col-left",
-    "footer": "centered"
+    "columns": "cards",
+    "footer": "single-line"
   },
   "profile": "prof-quiet-sans"
 }

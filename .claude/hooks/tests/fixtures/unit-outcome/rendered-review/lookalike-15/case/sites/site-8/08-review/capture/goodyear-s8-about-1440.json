@@ -73,6 +73,16 @@
     {
       "tag": "a",
       "id": null,
+      "text": "Services"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "About"
+    },
+    {
+      "tag": "a",
+      "id": null,
       "text": "Contact"
     },
     {
@@ -160,28 +170,40 @@
       "ratio": 5.3
     },
     {
+      "text": "Services",
+      "fg": "rgba(157,17,135,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.09
+    },
+    {
+      "text": "About",
+      "fg": "rgba(157,17,135,1)",
+      "bg": "rgba(251,251,251,1)",
+      "ratio": 7.09
+    },
+    {
       "text": "Mesa Coyote Plumbing calls local Goodyea",
       "fg": "rgba(71,60,66,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 10.18
+      "bg": "rgba(247,245,246,1)",
+      "ratio": 9.71
     },
     {
       "text": "Mesa Coyote Plumbing visits weekly Goody",
       "fg": "rgba(71,60,66,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 10.18
+      "bg": "rgba(247,245,246,1)",
+      "ratio": 9.71
     },
     {
       "text": "Mesa Coyote Plumbing crews trained Goody",
       "fg": "rgba(71,60,66,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 10.18
+      "bg": "rgba(247,245,246,1)",
+      "ratio": 9.71
     },
     {
       "text": "Mesa Coyote Plumbing books scheduled Goo",
       "fg": "rgba(71,60,66,1)",
-      "bg": "rgba(251,251,251,1)",
-      "ratio": 10.18
+      "bg": "rgba(247,245,246,1)",
+      "ratio": 9.71
     },
     {
       "text": "Contact",
@@ -213,7 +235,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 699,
+    "text_chars": 714,
     "text_chars_delta": 0
   },
   "motion_observed": [],
@@ -267,6 +289,16 @@
       "tag": "a",
       "attr": "href",
       "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/goodyear-s8-jobs"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/goodyear-s8-about"
     },
     {
       "tag": "a",

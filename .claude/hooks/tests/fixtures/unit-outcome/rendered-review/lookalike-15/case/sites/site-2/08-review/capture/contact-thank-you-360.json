@@ -53,12 +53,12 @@
     {
       "tag": "a",
       "id": null,
-      "text": "Services"
+      "text": "Home"
     },
     {
       "tag": "a",
       "id": null,
-      "text": "About"
+      "text": "Contact"
     },
     {
       "tag": "a",
@@ -126,16 +126,22 @@
       "ratio": 5.27
     },
     {
-      "text": "Services",
+      "text": "Home",
       "fg": "rgba(8,100,67,1)",
-      "bg": "rgba(251,252,252,1)",
-      "ratio": 7.01
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 6.7
     },
     {
-      "text": "About",
+      "text": "Contact",
       "fg": "rgba(8,100,67,1)",
-      "bg": "rgba(251,252,252,1)",
-      "ratio": 7.01
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 6.7
+    },
+    {
+      "text": "Thank You",
+      "fg": "rgba(84,106,119,1)",
+      "bg": "rgba(245,247,247,1)",
+      "ratio": 5.27
     },
     {
       "text": "Copper Creek Plumbing plumbers written M",
@@ -191,7 +197,7 @@
     "newly_hidden": []
   },
   "js_off_visibility": {
-    "text_chars": 678,
+    "text_chars": 686,
     "text_chars_delta": 0
   },
   "motion_observed": [
@@ -236,12 +242,12 @@
     {
       "tag": "a",
       "attr": "href",
-      "value": "/mesa-s2-jobs"
+      "value": "/"
     },
     {
       "tag": "a",
       "attr": "href",
-      "value": "/mesa-s2-about"
+      "value": "/contact"
     },
     {
       "tag": "a",
