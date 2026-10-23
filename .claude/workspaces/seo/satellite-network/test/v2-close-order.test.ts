@@ -6,7 +6,8 @@
  *   --manifest once every unit has a current complete outcome -> content-finalize (completion
  *   advance) -> content-review (completion advance) -> content-verify closes on
  *   --gate-handoff repairs: [] ->
- *   network-photo-gate -> network-build -> review-prep ->
+ *   network-photo-gate -> network-homepage-design (manifest close) ->
+ *   network-build -> review-prep ->
  *   network-rendered-review --manifest ->
  *   network-review-verify --gate-handoff -> network-human-gate.
  * Run at 10 sites (one batch record) and 11 sites (two batch records).

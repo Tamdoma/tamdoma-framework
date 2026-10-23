@@ -16,11 +16,15 @@ function run(args: string[], env: NodeJS.ProcessEnv): { status: number; out: str
 
 // Fixture: one admitted dispatch for handoff-abc, an effort-evidence record
 // naming a transcript, and a transcript with a cost-shaped final line and one
-// assistant usage row.
+// assistant usage row. The spec root follows the runtime convention:
+// TAMDOMA_TEST_SPEC_ROOT points at it, the root state names workspace `seo`,
+// and the record files sit under <spec>/workspaces/seo/orchestrator/.
 function fixtureSpec(): { specRoot: string; handoff: string; logFile: string } {
 	const specRoot = mkdtempSync(join(tmpdir(), "design-step-"));
+	const orchDir = join(specRoot, "workspaces", "seo", "orchestrator");
+	mkdirSync(orchDir, { recursive: true });
 	mkdirSync(join(specRoot, "orchestrator"), { recursive: true });
-	mkdirSync(join(specRoot, "hook-state"), { recursive: true });
+	writeFileSync(join(specRoot, "orchestrator", "state.md"), "---\nworkspace: seo\n---\n", "utf8");
 	const transcript = join(specRoot, "transcripts", "agent-a1.jsonl");
 	mkdirSync(join(specRoot, "transcripts"), { recursive: true });
 	writeFileSync(
@@ -38,7 +42,7 @@ function fixtureSpec(): { specRoot: string; handoff: string; logFile: string } {
 		].join("\n")
 	);
 	writeFileSync(
-		join(specRoot, "orchestrator", "effort-evidence.jsonl"),
+		join(orchDir, "effort-evidence.jsonl"),
 		JSON.stringify({
 			dispatch_id: "d1",
 			session_id: "sess-1",
@@ -49,7 +53,7 @@ function fixtureSpec(): { specRoot: string; handoff: string; logFile: string } {
 		})
 	);
 	writeFileSync(
-		join(specRoot, "hook-state", "hook-state.json"),
+		join(orchDir, ".hook-state.json"),
 		JSON.stringify({
 			attempt_records: {
 				"network-homepage-design:1": {
@@ -70,7 +74,7 @@ function fixtureSpec(): { specRoot: string; handoff: string; logFile: string } {
 describe("record-design-step", () => {
 	test("appends one JSONL row with cost, elapsed and session", () => {
 		const { specRoot, handoff, logFile } = fixtureSpec();
-		const env = { ...process.env, DESIGN_SPEC_ROOT: specRoot, DESIGN_LOG_PATH: logFile };
+		const env = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot, DESIGN_LOG_PATH: logFile };
 		const result = run(
 			["--handoff", handoff, "--step", "design", "--site", "site-1", "--revision", "1"],
 			env
@@ -90,7 +94,7 @@ describe("record-design-step", () => {
 		const { specRoot, logFile } = fixtureSpec();
 		const handoff = join(specRoot, "handoff-unknown.json");
 		writeFileSync(handoff, JSON.stringify({ id: "handoff-unknown" }));
-		const env = { ...process.env, DESIGN_SPEC_ROOT: specRoot, DESIGN_LOG_PATH: logFile };
+		const env = { ...process.env, TAMDOMA_TEST_SPEC_ROOT: specRoot, DESIGN_LOG_PATH: logFile };
 		const result = run(
 			["--handoff", handoff, "--step", "design", "--site", "site-1", "--revision", "1"],
 			env
