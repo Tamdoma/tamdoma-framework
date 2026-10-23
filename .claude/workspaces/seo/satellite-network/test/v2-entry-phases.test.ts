@@ -51,10 +51,11 @@ const BLUEPRINT = 'satellite-network-v2';
 const BLUEPRINT_PATH = join(REPO, '.claude/workspaces/seo/blueprints/satellite-network-v2.md');
 const NETWORK_ID = 'fixture-entry-net';
 const GATE_PHASE = 'network-human-gate';
-const GATE_PHASE_INDEX = 11;
+const GATE_PHASE_INDEX = 14;
 const EXPECTED_ENTRIES = [
 	'content-review',
 	'network-photo-gate',
+	'network-homepage-design',
 	'network-build',
 	'review-prep',
 ] as const;

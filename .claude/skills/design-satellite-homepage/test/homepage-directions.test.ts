@@ -1,0 +1,84 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const SCRIPT = join(import.meta.dir, "..", "scripts", "check-homepage-directions.ts");
+
+function run(args: string[]): { status: number; out: string } {
+	const result = spawnSync("bun", [SCRIPT, ...args], { encoding: "utf8" });
+	return {
+		status: result.status ?? 1,
+		out: `${result.stdout ?? ""}${result.stderr ?? ""}`,
+	};
+}
+
+function setup(directions: unknown): { directionsPath: string; configPath: string } {
+	const dir = mkdtempSync(join(tmpdir(), "directions-"));
+	const directionsPath = join(dir, "homepage-directions.json");
+	writeFileSync(directionsPath, JSON.stringify(directions));
+	const configPath = join(dir, "config.json");
+	writeFileSync(
+		configPath,
+		JSON.stringify({
+			client: { name: "Bright Smile Dental" },
+			sites: [
+				{ site_id: "site-1", business_name_override: "Sunset Family Dentistry", domain: { preferred_name: "sunset-family.example" } },
+				{ site_id: "site-2", domain: { preferred_name: "smile-guide.example" } },
+			],
+		})
+	);
+	return { directionsPath, configPath };
+}
+
+describe("check-homepage-directions", () => {
+	test("accepts a set-exact, distinct, clean directions file", () => {
+		const { directionsPath, configPath } = setup([
+			{ site_id: "site-1", direction: "mid-century editorial restraint" },
+			{ site_id: "site-2", direction: "brutalist typographic posters" },
+		]);
+		expect(run([directionsPath, configPath]).status).toBe(0);
+	});
+
+	test("refuses a direction carrying a client or business-name token", () => {
+		const { directionsPath, configPath } = setup([
+			{ site_id: "site-1", direction: "Sunset Family Dentistry homepage look" },
+			{ site_id: "site-2", direction: "swiss grid minimalism" },
+		]);
+		const result = run([directionsPath, configPath]);
+		expect(result.status).toBe(1);
+		expect(result.out).toContain("site-1");
+	});
+
+	test("refuses duplicate directions", () => {
+		const { directionsPath, configPath } = setup([
+			{ site_id: "site-1", direction: "brutalist typographic posters" },
+			{ site_id: "site-2", direction: "brutalist typographic posters" },
+		]);
+		const result = run([directionsPath, configPath]);
+		expect(result.status).toBe(1);
+		expect(result.out.toLowerCase()).toContain("duplicate");
+	});
+
+	test("refuses a non-covering site set", () => {
+		const { directionsPath, configPath } = setup([
+			{ site_id: "site-1", direction: "one" },
+		]);
+		const result = run([directionsPath, configPath]);
+		expect(result.status).toBe(1);
+		expect(result.out).toContain("site-2");
+	});
+
+	test("the gate file binds this check to the network-plan route", () => {
+		const gates = JSON.parse(
+			readFileSync(join(import.meta.dir, "..", "verification-gates.json"), "utf8")
+		);
+		const gate = gates.gates.find(
+			(entry: { id: string }) => entry.id === "homepage-directions-valid"
+		);
+		expect(gate).toBeDefined();
+		expect(gate.routes).toEqual(["network-plan"]);
+		expect(gate.blocking).toBe(true);
+	});
+});

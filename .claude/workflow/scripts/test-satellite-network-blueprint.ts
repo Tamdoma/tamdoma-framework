@@ -62,6 +62,7 @@ const expectedPhasesV2: BlueprintPhase[] = [
   { name: 'content-review', skill: 'write-review-copy', route: 'satellite', checkpoint: false, inputs: { writer_brief_path: '/.claude/skills/write-satellite-content/kit/quickref.md', writer_brief_section: 'Writing brief' } },
   { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch' },
   { name: 'network-photo-gate', skill: 'dev-render-satellite', route: 'photo-gate', checkpoint: false },
+  { name: 'network-homepage-design', skill: 'design-satellite-homepage', route: 'default', checkpoint: false, parallelizable: true },
   { name: 'network-build', skill: 'dev-render-satellite', route: 'default', checkpoint: false },
   { name: 'review-prep', skill: 'test-audit-satellite-network', route: 'rendered-review-prep', checkpoint: false },
   { name: 'network-rendered-review', skill: 'test-rendered-satellite-batch', checkpoint: false, parallelizable: true },
@@ -80,6 +81,7 @@ const satelliteV2SkillNames = [
   'dev-render-satellite',
   'test-audit-satellite-network',
   'test-rendered-satellite-batch',
+  'design-satellite-homepage',
   'dev-cf-domain-purchase',
   'dev-cf-pages-deploy'
 ];

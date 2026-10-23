@@ -87,6 +87,7 @@ const EXECUTED_PREFIX = [
   'content-review',
   'content-verify',
   'network-photo-gate',
+  'network-homepage-design',
   'network-build',
   'review-prep',
   'network-rendered-review',

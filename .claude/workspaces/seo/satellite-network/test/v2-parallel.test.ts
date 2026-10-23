@@ -112,7 +112,7 @@ afterAll(() => {
 describe('v2 dispatch parallel enforcement', () => {
   test('every v2 phase dispatches with no parallel-required block and no parallel_execution state', () => {
     const phases = v2Phases();
-    expect(phases.length).toBe(16);
+    expect(phases.length).toBe(17);
     const unitIds = Array.from(
       { length: SITE_COUNT * PAGES_PER_SITE },
       (_, i) => 'site-' + Math.floor(i / PAGES_PER_SITE + 1) + '-page-' + (i % PAGES_PER_SITE + 1)
