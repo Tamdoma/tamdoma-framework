@@ -73,7 +73,9 @@ function checkSubroutines(): string[] {
 		}
 	}
 
-	for (const rel of [join("units", "network-plan.md"), join("repairs", "site-design-repair.md")] as const) {
+	// site-design.md is the file that shapes every design — it is the
+	// highest-risk drift target and stays inside the same scan.
+	for (const rel of [join("units", "site-design.md"), join("units", "network-plan.md"), join("repairs", "site-design-repair.md")] as const) {
 		const name = rel.split("/").pop()!.replace(/\.md$/, "");
 		const content = readSubroutine(rel);
 		for (const token of FORBIDDEN_TOKENS) {
