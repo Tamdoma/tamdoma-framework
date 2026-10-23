@@ -327,13 +327,19 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 						try {
 							const collected: TextStyleEvidence[] = [];
 							for (const pageUrl of ["/", "/repairs/"]) {
-								const raw = Bun.spawnSync({
+								// Async spawn: spawnSync would block the loop serving the page.
+								const proc = Bun.spawn({
 									cmd: ["blepsis", "extract_text_style_evidence", `${server.origin}${pageUrl}`, "--color-scheme", "light"],
 									stdout: "pipe",
 									stderr: "pipe",
 								});
-								if (raw.exitCode !== 0) throw new Error("blepsis failed: " + raw.stderr.toString());
-								const lines = raw.stdout.toString().trim().split("\n");
+								const [stdout, stderr, exitCode] = await Promise.all([
+									new Response(proc.stdout).text(),
+									new Response(proc.stderr).text(),
+									proc.exited,
+								]);
+								if (exitCode !== 0) throw new Error("blepsis failed: " + stderr);
+								const lines = stdout.trim().split("\n");
 								const payload = JSON.parse(lines[lines.length - 1] as string) as { records?: TextStyleEvidence[] } | TextStyleEvidence[];
 								collected.push(...(Array.isArray(payload) ? payload : (payload.records ?? [])));
 							}
@@ -365,7 +371,7 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 				// copy inherits the scheme's dark text. On the scrim-over-white
 				// composite (~#a6) the default dark foreground fails AA for
 				// normal-size text (the lede) — the #366 defect shape.
-				const dark = css.replace(/\.hero-scrim\{([^}]*)\}/, (rule, decls: string) =>
+				const dark = css.replace(/\.hero-scrim\s*\{([^}]*)\}/, (rule, decls: string) =>
 					rule.replace(decls, decls.replace(/--fg-heading:\s*#fff;?/g, "").replace(/--fg-muted:\s*#fff;?/g, "")),
 				);
 				expect(dark !== css, "foreground mutation applied").toBe(true);

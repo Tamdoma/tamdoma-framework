@@ -277,7 +277,7 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   // <img>, then an in-flow scrim that forces white heading/muted aliases over
   // the photo in every scheme (#371/#366). Literal values are the allowlist's
   // scoped hero allowance; no gradient, opacity or blend.
-  lines.push('.hero-has-photo { position: relative; padding: 0; background-color: #fff; }');
+  lines.push('.hero-has-photo { position: relative; background-color: #fff; }');
   lines.push('.hero-has-photo .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }');
   lines.push('.hero-scrim { position: relative; z-index: 1; display: inline-block; background: rgba(0,0,0,.65); --fg-heading: #fff; --fg-muted: #fff; padding: 1rem 1.5rem; }');
   lines.push('.breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }');
