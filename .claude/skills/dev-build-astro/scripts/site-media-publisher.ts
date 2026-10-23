@@ -390,6 +390,7 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
     const bundle = loadBundle(input.bundleRoot);
     groups = bundle.video_groups;
     for (const file of bundle.files) bundleByPath.set(file.delivered_path, file);
+    const declaredBundle: ReadonlySet<string> = new Set([...declaredBrand].map(containedIdentity));
     const reviewedAssigned = new Set(
       assignments.filter((a) => a.pool_revision === 'reviewed').map((a) => containedIdentity(a.source_identity)),
     );
@@ -429,7 +430,7 @@ const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ item
       if (hash !== file.derivative_hash) throw derivativeMissing(file.delivered_path, 'bundle bytes hash ' + hash);
       const ext = path.posix.extname(file.delivered_path);
       const encoded = kind === 'brand'
-        ? await encodeBrandRaster(file.delivered_path, path.posix.basename(file.delivered_path), ext.slice(1).toLowerCase(), file.bytes, declaredBrand)
+        ? await encodeBrandRaster(file.delivered_path, path.posix.basename(file.delivered_path), ext.slice(1).toLowerCase(), file.bytes, declaredBundle)
         : null;
       if (encoded !== null) {
         rawUrlPath = rawUrlPath.slice(0, rawUrlPath.length - ext.length) + '.webp';
