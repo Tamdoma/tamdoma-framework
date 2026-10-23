@@ -1090,7 +1090,7 @@ describe("topic-binding check (assertTopicBindings)", () => {
   test("a fact id not supplied to the page names the id and the passage", () => {
     assert.throws(
       () => assertTopicBindings([{ fact_id: "9999999999999999", passage: "falls are the leading cause of injury for adults 65 and older" }], facts, body),
-      /TOPIC_BINDING_UNKNOWN_FACT: 9999999999999999: falls are the leading cause of injury for adults 65 and older\./
+      /TOPIC_BINDING_UNKNOWN_FACT: 9999999999999999: falls are the leading cause of injury for adults 65 and older$/
     );
   });
 
