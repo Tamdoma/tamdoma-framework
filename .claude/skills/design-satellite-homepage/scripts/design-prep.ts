@@ -414,9 +414,9 @@ for (const siteId of siteIds) {
 		site_id: siteId,
 		industry,
 		direction: directionBySiteId.get(siteId) ?? null,
-		home_body_path: '07-content/home/body.md',
+		home_body_path: '04-content/pages/home.md',
 		home_display_path: '04-content/home-display.json',
-		photos_path: '07-assets/photos.json',
+		photos_path: '06-images/photos.json',
 		output_dir: '05-design-system/homepage-design',
 	};
 	if (unit.repair !== null) spec.repair = unit.repair;
