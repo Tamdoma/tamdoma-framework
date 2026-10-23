@@ -803,7 +803,7 @@ function pageLinkSpans(body: string): LinkSpan[] {
 // Reader view: every link span collapses to its anchor text, so printed numbers
 // and URL scans see exactly what a reader sees. Link targets are checked
 // separately against the plan and dossier; nothing strips links before checking.
-function scanPageLinks(body: string): { links: PageLink[]; prose: string; linkStripped: string } {
+export function scanPageLinks(body: string): { links: PageLink[]; prose: string; linkStripped: string } {
   const spans = pageLinkSpans(body);
   const links: PageLink[] = [];
   let cursor = 0;
@@ -896,10 +896,7 @@ export function assertClaimBindings(
   const websiteHostByName = new Map(geography.providers.map((provider) => [provider.name, urlHost(provider.website.value)]));
   const providerByWebsiteHost = new Map(geography.providers.filter((provider) => urlHost(provider.website.value) !== null).map((provider) => [urlHost(provider.website.value) as string, provider.name]));
 
-  const rawUrl = linkStripped.match(/https?:\/\/\S+/);
-  if (rawUrl !== null) {
-    throw new Error(`RAW_URL_IN_TEXT: ${rawUrl[0]}`);
-  }
+  assertNoRawUrl(linkStripped);
 
   // Shared page-level lines `Source: [Name](profile-url), YYYY-MM-DD` cover the
   // named provider for every sentence on the page; they are detected on the raw
@@ -920,6 +917,121 @@ export function assertClaimBindings(
   // Image spans are collapsed for the prose/URL view but are not links.
   const anchors = links.filter((link) => !link.image);
 
+  assertPageLinks(body, anchors, opts, { providerByName, gbpByName, providerByGbp, providerByWebsiteHost });
+
+  const resolved = bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking));
+
+  const dossierNumbers = dossierNumberSet(geography);
+  assertNumberCoverage(claimSentences(reviewText), dossierNumbers, resolved, (entry, sentence) => {
+    const gbp = entry.provider.google_business_profile;
+    const bindingHost = urlHost(entry.binding.source_url);
+    const websiteForm = gbp == null || (bindingHost !== null && websiteHostByName.get(entry.provider.name) === bindingHost);
+    if (websiteForm) {
+      return bindingHost !== null && new RegExp(`(?<![A-Za-z0-9.:/-])${escapeRegExp(bindingHost)}(?![A-Za-z0-9-])`).test(linkStripped);
+    }
+    const inline = anchors.some((link) => link.target === gbp.value && link.proseStart >= sentence.start && link.proseStart < sentence.end);
+    return inline || sharedProviders.has(entry.provider.name);
+  });
+}
+
+// The claim rule display fields share with page bodies: a bare URL is a copy
+// fault, and every printed dossier number needs a binding that resolves
+// against the dossier. Fields carry no links, so coverage means a resolved
+// binding exists; the page-only credit checks (inline Source links,
+// CLAIM_BINDING_WRONG_PROVIDER) stay in assertClaimBindings.
+export function assertFieldClaimCoverage(text: string, bindings: ClaimBinding[], geography: DossierGeography): void {
+  const { prose, linkStripped } = scanPageLinks(text);
+  assertNoRawUrl(linkStripped);
+  const providerByName = new Map(geography.providers.map((provider) => [provider.name, provider]));
+  assertNumberCoverage(
+    claimSentences(prose),
+    dossierNumberSet(geography),
+    bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking)),
+    () => true
+  );
+}
+
+function assertNoRawUrl(linkStripped: string): void {
+  const rawUrl = linkStripped.match(/https?:\/\/\S+/);
+  if (rawUrl !== null) {
+    throw new Error(`RAW_URL_IN_TEXT: ${rawUrl[0]}`);
+  }
+}
+
+function dossierNumberSet(geography: DossierGeography): Set<number> {
+  const dossierNumbers = new Set<number>();
+  for (const provider of geography.providers) {
+    if (provider.google_rating != null) {
+      dossierNumbers.add(provider.google_rating.value);
+    }
+    if (provider.google_review_count != null) {
+      dossierNumbers.add(provider.google_review_count.value);
+    }
+    for (const fact of provider.facts) {
+      for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
+        dossierNumbers.add(Number(match[0]));
+      }
+    }
+  }
+  for (const entry of geography.ranking.evidence) {
+    dossierNumbers.add(entry.value);
+  }
+  return dossierNumbers;
+}
+
+type ClaimSentence = { start: number; end: number; text: string };
+
+function claimSentences(text: string): ClaimSentence[] {
+  const sentences: ClaimSentence[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(/[.!?]+(?=\s|$)|\n/g)) {
+    sentences.push({ start: cursor, end: match.index, text: text.slice(cursor, match.index) });
+    cursor = match.index + match[0].length;
+  }
+  sentences.push({ start: cursor, end: text.length, text: text.slice(cursor) });
+  return sentences;
+}
+
+// Printed dossier numbers in document order: a number with no resolved binding
+// fails CLAIM_BINDING_MISSING; a covered() that returns false for every
+// candidate fails CLAIM_BINDING_WRONG_PROVIDER (unreachable on the field
+// path, where every resolved binding covers).
+function assertNumberCoverage(
+  sentences: ClaimSentence[],
+  dossierNumbers: Set<number>,
+  resolved: ResolvedBinding[],
+  covered: (entry: ResolvedBinding, sentence: ClaimSentence) => boolean
+): void {
+  for (const sentence of sentences) {
+    for (const match of sentence.text.matchAll(/\d+(?:\.\d+)?/g)) {
+      const printed = Number(match[0]);
+      if (!dossierNumbers.has(printed)) {
+        continue;
+      }
+      const candidates = resolved.filter((entry) => entry.numbers.includes(printed));
+      if (candidates.length === 0) {
+        throw new Error(`CLAIM_BINDING_MISSING: ${match[0]}`);
+      }
+      if (!candidates.some((entry) => covered(entry, sentence))) {
+        throw new Error(`CLAIM_BINDING_WRONG_PROVIDER: ${match[0]}`);
+      }
+    }
+  }
+}
+
+// Page-only link checks: rank-item placement, provider target rules, dilutor
+// anchors and the outbound allowlist. Display fields never run this.
+function assertPageLinks(
+  body: string,
+  anchors: PageLink[],
+  opts: { dilutorUrls: string[]; clientUrl: string; pageKind: string; pageSlug: string; plannedTopnSlug: string | null },
+  maps: {
+    providerByName: Map<string, DossierProvider>;
+    gbpByName: Map<string, string>;
+    providerByGbp: Map<string, string>;
+    providerByWebsiteHost: Map<string, string>;
+  }
+): void {
   // QK-O1: the item-1 client-link exemption holds only on the planned top-N
   // page; a null plannedTopnSlug exempts nothing.
   const plannedTopnPage = opts.pageKind === "topn_list"
@@ -940,13 +1052,13 @@ export function assertClaimBindings(
       throw new Error(`RANK_ITEM_LINK_FORBIDDEN: ${link.anchor} -> ${link.target}`);
     }
     const targetHost = urlHost(link.target);
-    if (targetHost !== null && providerByWebsiteHost.has(targetHost) && link.target !== opts.clientUrl) {
+    if (targetHost !== null && maps.providerByWebsiteHost.has(targetHost) && link.target !== opts.clientUrl) {
       throw new Error(`PROVIDER_WEBSITE_LINKED: ${link.target}`);
     }
-    const mentioned = [...providerByName.keys()].filter((name) => link.anchor.includes(name));
+    const mentioned = [...maps.providerByName.keys()].filter((name) => link.anchor.includes(name));
     // Only absolute off-site targets are wrong; relative targets are internal
     // links and keep existing behavior.
-    if (mentioned.length > 0 && /^https?:\/\//.test(link.target) && link.target !== opts.clientUrl && !mentioned.some((name) => gbpByName.get(name) === link.target)) {
+    if (mentioned.length > 0 && /^https?:\/\//.test(link.target) && link.target !== opts.clientUrl && !mentioned.some((name) => maps.gbpByName.get(name) === link.target)) {
       throw new Error(`PROVIDER_LINK_WRONG_TARGET: ${link.anchor} -> ${link.target}`);
     }
   }
@@ -968,64 +1080,10 @@ export function assertClaimBindings(
     }
   }
 
-  const allowedTargets = new Set<string>([...opts.dilutorUrls, opts.clientUrl, ...providerByGbp.keys()]);
+  const allowedTargets = new Set<string>([...opts.dilutorUrls, opts.clientUrl, ...maps.providerByGbp.keys()]);
   for (const link of anchors) {
     if (/^https?:\/\//.test(link.target) && !allowedTargets.has(link.target)) {
       throw new Error(`OUTBOUND_LINK_UNPLANNED: ${link.target}`);
-    }
-  }
-
-  const resolved = bindings.map((binding) => resolveBinding(binding, providerByName, geography.ranking));
-
-  const dossierNumbers = new Set<number>();
-  for (const provider of geography.providers) {
-    if (provider.google_rating != null) {
-      dossierNumbers.add(provider.google_rating.value);
-    }
-    if (provider.google_review_count != null) {
-      dossierNumbers.add(provider.google_review_count.value);
-    }
-    for (const fact of provider.facts) {
-      for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
-        dossierNumbers.add(Number(match[0]));
-      }
-    }
-  }
-  for (const entry of geography.ranking.evidence) {
-    dossierNumbers.add(entry.value);
-  }
-
-  const sentences: Array<{ start: number; end: number; text: string }> = [];
-  let cursor = 0;
-  for (const match of reviewText.matchAll(/[.!?]+(?=\s|$)|\n/g)) {
-    sentences.push({ start: cursor, end: match.index, text: reviewText.slice(cursor, match.index) });
-    cursor = match.index + match[0].length;
-  }
-  sentences.push({ start: cursor, end: reviewText.length, text: reviewText.slice(cursor) });
-
-  for (const sentence of sentences) {
-    for (const match of sentence.text.matchAll(/\d+(?:\.\d+)?/g)) {
-      const printed = Number(match[0]);
-      if (!dossierNumbers.has(printed)) {
-        continue;
-      }
-      const candidates = resolved.filter((entry) => entry.numbers.includes(printed));
-      if (candidates.length === 0) {
-        throw new Error(`CLAIM_BINDING_MISSING: ${match[0]}`);
-      }
-      const covered = candidates.some((entry) => {
-        const gbp = entry.provider.google_business_profile;
-        const bindingHost = urlHost(entry.binding.source_url);
-        const websiteForm = gbp == null || (bindingHost !== null && websiteHostByName.get(entry.provider.name) === bindingHost);
-        if (websiteForm) {
-          return bindingHost !== null && new RegExp(`(?<![A-Za-z0-9.:/-])${escapeRegExp(bindingHost)}(?![A-Za-z0-9-])`).test(linkStripped);
-        }
-        const inline = anchors.some((link) => link.target === gbp.value && link.proseStart >= sentence.start && link.proseStart < sentence.end);
-        return inline || sharedProviders.has(entry.provider.name);
-      });
-      if (!covered) {
-        throw new Error(`CLAIM_BINDING_WRONG_PROVIDER: ${match[0]}`);
-      }
     }
   }
 }
