@@ -21,7 +21,7 @@
  * resolves config and ledger through network-paths and affectedSites.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
 import { repoRelativePath } from '../../../hooks/infrastructure/paths';
@@ -154,6 +154,16 @@ interface RequestFile {
 	consumed_at?: string;
 	design_revisions?: Record<string, number>;
 	[key: string]: unknown;
+}
+
+// Emitted handoffs are receipts: a file this run did not emit belongs to an
+// earlier pass and stays dispatchable only in its own wave. Prune stale
+// files so a dir-scanning lane never relaunches work prep classified as
+// unchanged (review-A F1).
+function pruneHandoffs(keep: Set<string>): void {
+	for (const name of readdirSync(handoffsDir).filter((file) => file.endsWith('.json') && !keep.has(file))) {
+		unlinkSync(join(handoffsDir, name));
+	}
 }
 
 function consume(path: string, at: string, siteId: string, revision: number): void {
@@ -324,6 +334,7 @@ if (!existsSync(directionsPath)) {
 		}], now)
 	);
 	prep.network_plan_handoff = 'network-plan.json';
+	pruneHandoffs(new Set(['network-plan.json']));
 	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: DESIGN_MIN_RENDERER, site_ids: [] });
 	writeJson(join(networkRel, 'homepage-design-blocked.json'), blockedRows);
 	writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
@@ -440,6 +451,7 @@ for (const siteId of siteIds) {
 	designUnits.push(unit);
 }
 
+pruneHandoffs(new Set(designUnits.map((unit) => unit.siteId + '.json')));
 writeFileSync(
 	join(networkRel, 'homepage-design-manifest.yaml'),
 	renderManifest(designUnits.map((unit) => ({
