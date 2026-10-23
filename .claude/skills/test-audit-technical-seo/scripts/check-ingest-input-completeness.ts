@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseCsv } from "./lib/parse-csv";
+import { rankPagespeed } from "./rank-pagespeed";
 import {
   normalizeExportName,
   parseIngestRegistry,
@@ -68,6 +69,17 @@ const main = (): void => {
   const tier = manifest.export_tier;
   if (tier !== "core" && tier !== "extended" && tier !== "full") {
     failUsage(`manifest export_tier must be core|extended|full, got ${JSON.stringify(tier)}`);
+  }
+  // Rank pagespeed.json on every tier before any early return: an analysis
+  // run on a crawl folder holding measured data always reads a fresh
+  // pagespeed-ranked.json (pagespeed-rank-preflight D1). An unparsable file
+  // is a usage/IO error naming the file, never a silent data gap.
+  if (existsSync(join(dirname(manifestPath), "pagespeed.json"))) {
+    try {
+      rankPagespeed(dirname(manifestPath));
+    } catch (error) {
+      failUsage(`pagespeed.json: ${(error as Error).message}`);
+    }
   }
   if (tier !== "full") {
     console.log(JSON.stringify({ complete: true }));

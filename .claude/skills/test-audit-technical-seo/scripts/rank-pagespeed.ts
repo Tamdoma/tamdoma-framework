@@ -67,11 +67,7 @@ function bandLabSlot(slot: LabSlot, rules: RulesFile): void {
   }
 }
 
-function main(): void {
-  const runDir = process.argv[2];
-  if (typeof runDir !== 'string' || runDir === '') {
-    throw new Error('Usage: bun rank-pagespeed.ts <run folder>');
-  }
+export function rankPagespeed(runDir: string): void {
   const inputPath = path.join(runDir, 'pagespeed.json');
   const file = parsePagespeedFile(fs.readFileSync(inputPath, 'utf8'));
   const rules = loadRules();
@@ -97,4 +93,14 @@ function main(): void {
   fs.renameSync(tmpPath, outPath);
 }
 
-main();
+function main(): void {
+  const runDir = process.argv[2];
+  if (typeof runDir !== 'string' || runDir === '') {
+    throw new Error('Usage: bun rank-pagespeed.ts <run folder>');
+  }
+  rankPagespeed(runDir);
+}
+
+if (import.meta.main) {
+  main();
+}
