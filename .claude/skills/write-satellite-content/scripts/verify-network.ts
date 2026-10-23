@@ -87,6 +87,14 @@ import {
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
+import {
+  HomeDisplayHalt,
+  homeDisplayFieldErrors,
+  loadDisplayCheckCtx,
+  parseHomeDisplay,
+  type HomeDisplay,
+  type HomeDisplayField,
+} from './home-display';
 import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
 
 const ROUTE = 'content-verify';
@@ -143,6 +151,8 @@ const ITEM_KIND: Record<string, string> = {
   cross_site_sentence_repeat: 'paragraphs',
   chrome_copy_invalid: 'chrome',
   chrome_copy_repeat: 'chrome',
+  home_display_invalid: 'display',
+  display_link_forbidden: 'display',
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -788,6 +798,74 @@ function chromeRepeatFindings(
   }
 }
 
+// ---------- home-display sidecar ----------
+
+// One display unit per site: every sidecar failure lands in the same
+// site/home-display bucket so the repair rewrites home-display.json once.
+// page_unit false makes evidence_path resolve to the unit path, like chrome.
+function displayBucket(buckets: Map<string, Bucket>, site: SiteCtx): Bucket {
+  const unitId = site.siteId + '/home-display';
+  let bucket = buckets.get(unitId);
+  if (bucket === undefined) {
+    bucket = {
+      unit_id: unitId,
+      path: site.siteId + '/04-content/home-display.json',
+      site_id: site.siteId,
+      slug: 'home-display',
+      unit_type: 'display',
+      page_unit: false,
+      cycle_id: null,
+      items: [],
+    };
+    buckets.set(unitId, bucket);
+  }
+  return bucket;
+}
+
+// The sidecar is optional: a site without home-display.json verifies exactly
+// as before. Unparseable JSON and shape failures are home_display_invalid
+// items; field failures reuse the shared field codes, lowercased, with the
+// detail naming headline or lines[n]. Anything homeDisplayFieldErrors
+// rethrows propagates to halt, mirroring checkSite in check-chrome-set.ts.
+function checkHomeDisplay(buckets: Map<string, Bucket>, site: SiteCtx, inputs: Inputs): void {
+  const file = join(site.contentDir, 'home-display.json');
+  if (!existsSync(file)) return;
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    displayBucket(buckets, site).items.push({
+      code: 'home_display_invalid',
+      detail: site.siteId + ' - home-display.json: unparseable: ' + (error instanceof Error ? error.message : String(error)),
+    });
+    return;
+  }
+  let display: HomeDisplay;
+  try {
+    display = parseHomeDisplay(value, site.siteId);
+  } catch (error) {
+    if (!(error instanceof HomeDisplayHalt)) throw error;
+    displayBucket(buckets, site).items.push({
+      code: 'home_display_invalid',
+      detail: error.message.replace(/^HOME_DISPLAY_INVALID: /, ''),
+    });
+    return;
+  }
+  const ctx = loadDisplayCheckCtx(dirname(site.contentDir), site.siteId, inputs.config, inputs.dossier);
+  const fields: [string, HomeDisplayField][] = [
+    ['headline', display.headline],
+    ...display.lines.map((line, index): [string, HomeDisplayField] => ['lines[' + index + ']', line]),
+  ];
+  for (const [name, field] of fields) {
+    for (const failure of homeDisplayFieldErrors(field, ctx)) {
+      displayBucket(buckets, site).items.push({
+        code: failure.code.toLowerCase(),
+        detail: name + ': ' + failure.detail,
+      });
+    }
+  }
+}
+
 // ---------- update-cycle findings ----------
 
 function choiceBucket(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideaId: string): Bucket {
@@ -1129,6 +1207,20 @@ function repairBrief(
   cycleId: string | null,
   chromeRepeats: Map<string, ChromeRepeat>
 ): JsonRecord {
+  // Display repair brief: the context the display writer had — identity,
+  // the sidecar check's allowlist (site list plus home-page entities, rebuilt
+  // by loadDisplayCheckCtx so check and repair can never drift) and geography.
+  // Returns before the shared page path: display units never carry update.
+  if (bucket.unit_type === 'display') {
+    const ctx = loadDisplayCheckCtx(dirname(site.contentDir), site.siteId, inputs.config, inputs.dossier);
+    return {
+      site_id: siteId,
+      editorial_identity: site.editorialIdentity ?? null,
+      ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
+      proper_noun_allowlist: ctx.allowlist,
+      provider_context: site.geography,
+    };
+  }
   // Chrome repair brief: identity, section roots with display titles, and the
   // label constraints are all the repair subroutine needs to rewrite the file.
   // colliding_fields names this site's repeat fields; peer_strings carries the
@@ -1285,6 +1377,7 @@ export async function main(args: string[]): Promise<number> {
       if (clientHost === null) throw haltErr('CLIENT_URL_INVALID: ' + inputs.dossier.client.website);
       authoredClientLinkFindings(buckets, site, clientHost);
       checkChrome(buckets, site);
+      checkHomeDisplay(buckets, site, inputs);
       if (cycle !== null) {
         updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
       }
@@ -1339,9 +1432,14 @@ export async function main(args: string[]): Promise<number> {
 
   const findings = [...buckets.values()].map((bucket) => {
     const unmapped = bucket.items.find((item) => !(item.code in ITEM_KIND));
+    // Display buckets force the display kind: their items reuse shared
+    // codes like unknown_proper_noun, which KIND_ORDER would map to a page
+    // kind and strand the repair on the wrong subroutine.
     const kind = unmapped !== undefined
       ? unmapped.code
-      : KIND_ORDER.find((k) => bucket.items.some((item) => ITEM_KIND[item.code] === k)) as string;
+      : bucket.unit_type === 'display'
+        ? 'display'
+        : KIND_ORDER.find((k) => bucket.items.some((item) => ITEM_KIND[item.code] === k)) as string;
     return {
       unit_id: bucket.unit_id,
       unit_type: bucket.unit_type,

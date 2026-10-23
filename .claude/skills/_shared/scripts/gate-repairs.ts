@@ -19,7 +19,7 @@ import { repoRoot, resolveRepoPathField } from '../libraries/repo-paths/index';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
-  'content-verify': ['paragraphs', 'review', 'links', 'chrome'],
+  'content-verify': ['paragraphs', 'review', 'links', 'chrome', 'display'],
   'development-foundation-verify': ['missing_fields'],
   'development-foundation-data-verify': ['missing_fields'],
   'development-foundation-component-verify': ['component'],
