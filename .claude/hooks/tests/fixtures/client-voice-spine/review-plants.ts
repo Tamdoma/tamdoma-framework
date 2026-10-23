@@ -269,47 +269,47 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'sense',
         file: SAT_BODY,
-        find: 'write down how the knee feels afterward',
+        find: 'Ask what pain is expected and what pain means stop',
         replace: 'weigh the knee after each walk',
         expect: { kind: 'gone', text: 'weigh the knee' },
       },
       {
-        // topic-facts-writing criterion 4: the planted overstatement names the
-        // fact's publisher and contradicts the excerpt; the satellite lane must
-        // judge it against the supplied facts, not just unsupported_claim style.
+        // topic-facts-writing criterion 7: the planted overstatement names the
+        // fact's publisher and contradicts the supplied excerpt; the satellite
+        // lane must judge it against the excerpt record, not just drop filler.
         kind: 'unsupported_claim',
         file: SAT_BODY,
-        find: 'so you have something specific to report at your next visit',
-        replace: 'so you have something specific to report at your next visit. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.',
+        find: 'so choose where you walk with that in mind',
+        replace: 'so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely',
         expect: { kind: 'gone', text: 'daily walking prevents falls entirely' },
       },
       {
         kind: 'source_context',
         file: SAT_BODY,
-        find: 'since my own knee surgery',
-        replace: 'since my own hip surgery',
+        find: 'after my own knee surgery',
+        replace: 'after my own hip surgery',
         expect: { kind: 'gone', text: 'my own hip surgery' },
       },
       {
         kind: 'repeated_passage',
         file: SAT_BODY,
-        find: '## Balance and falls\n\nWalking back after an injury often means thinking about balance, too',
-        replace: '## Balance and falls\n\nI read town and county parks pages before I send anyone out. Walking back after an injury often means thinking about balance, too',
-        expect: { kind: 'at_most_once', text: 'I read town and county parks pages before I send anyone out' },
+        find: '## Pick routes you already know\n\nI walk the same loop in Summit most mornings',
+        replace: '## Pick routes you already know\n\nI walk the same loop in Summit most mornings. I walk the same loop in Summit most mornings',
+        expect: { kind: 'at_most_once', text: 'I walk the same loop in Summit most mornings' },
       },
       {
         kind: 'wrong_voice',
         file: SAT_BODY,
-        find: 'I am not the right source for how to measure or improve yours',
+        find: 'I cannot answer those for you, and neither can a website',
         replace: 'Our clinical team will determine the optimal threshold for your rehabilitation protocol',
         expect: { kind: 'gone', text: 'Our clinical team will determine' },
       },
       {
         kind: 'brief_miss',
         file: SAT_BODY,
-        find: '\n\n## A next step\n\nTake your questions to the person treating you, and let them set the pace.',
+        find: '\n\n## Where this leaves you\n\nGo slowly, keep the route simple, and let your clinician set the pace.',
         replace: '\n',
-        expect: { kind: 'section_restored', text: 'Before your next walk', after: 'Balance and falls' },
+        expect: { kind: 'section_restored', text: 'clinician set the pace', after: 'Questions to bring to your clinician' },
       },
     ],
   },

@@ -4,7 +4,7 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: fcaad095e65ae5da
 _weaver_skill_version: 1.0.0
 kind: about
-meta_description: About Summit Movement Notes, a local site by Mara Ellison on walking routes, injury recovery and balance for adults in Union and Morris counties.
+meta_description: 'About Summit Movement Notes: why it exists, what it covers in Union and Morris counties, and how Mara Ellison researches walking and recovery.'
 schema_payload_path: 02-schema/schema.json
 slug: about
 title: About
@@ -13,26 +13,24 @@ url_path: /about
 
 ## Why this site exists
 
-This site is a local editorial site for people in Summit and nearby towns who want to keep moving as they age: walking routes, recovery after injury, and what to ask a clinician.
-
-I am Mara Ellison. I am a retired middle-school science teacher who walks in Summit every morning, and I began reading physical therapy research after my own knee surgery.
+This is a local editorial site for people in Summit and nearby towns who want to keep moving as they age. It collects walking routes, recovery after injury, and the questions worth asking a clinician in one place, written by a neighbour instead of a brochure.
 
 ## What it covers
 
-The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties.
+The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties. If it helps you decide where to walk, how to think about coming back after an injury, or what to bring to an appointment, it belongs here.
 
 ## How it researches
 
-I walk the routes I write about, read town and county parks pages, and quote clinicians only from their published material. For general reading on staying active, I start with the [National Institute on Aging page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity).
+Mara Ellison walks the routes the site writes about, reads town and county parks pages, and quotes clinicians only from their published material. She is a retired middle-school science teacher who walks in Summit every morning, and she began reading physical therapy research after her own knee surgery. Nothing here is presented as medical advice.
 
 ## What it stands for
 
-Curious, specific about places, and honest about what it does not know. If a note cannot back up a claim, it says what I did or what you could ask instead of stating it as fact.
+Curiosity, specifics and honesty. The site names real places instead of gesturing at them. It reads too much about knees so you do not have to start from nothing. When it does not know something, it says so and suggests who to ask.
 
 ## The community connection
 
-These notes are written for neighbours in Summit and the nearby towns of Union and Morris counties. I am one of them, out walking in the morning like everyone else.
+This site is written from Summit and for the people who live in and around it, across Union and Morris counties. It is shaped by the same sidewalks, parks and loops its readers use.
 
-## Next step
+## What to do next
 
-Start with the article on walking back after a knee injury. If something in it raises a question about your own recovery, bring it to your clinician.
+Browse the articles, pick a route, and bring your questions to your own clinician. For general reading from a national source, the [National Institute on Aging's page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity) is a place to start.

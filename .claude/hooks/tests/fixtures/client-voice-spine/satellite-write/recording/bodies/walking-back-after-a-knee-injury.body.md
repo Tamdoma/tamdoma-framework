@@ -1,31 +1,23 @@
-I walk in Summit every morning, and since my own knee surgery I have read a lot about how people get back to it after an injury.
+Walking is the first thing most of us want back after a knee injury, and the thing we are most tempted to rush.
 
-This note is about the walking-back stage: what to think about, and what to ask. I am a retired science teacher, not a clinician. I cannot tell you how your knee will heal, how fast, or how far to go. Your clinician can, and the questions below are meant to help you have that conversation.
+This piece is about how to think about that return, not a plan to follow. I am not a clinician. I am a retired science teacher who walks in Summit every morning and who started reading physical therapy research after my own knee surgery, so what follows is what I did, what I read, and what I would ask.
 
-## Start with the person who examined you
+## Start with what you have been cleared to do
 
-Every knee injury is different, and I do not know yours. Before you plan a route, ask whoever treated you what walking is safe right now, and what would tell you to stop. Write the answers down. I have found that I forget half of what I am told in the room.
+Before you pick a route, find out what your surgeon or physical therapist has cleared you to do right now. Ask how far, how often, and on what kind of surface. I cannot answer those for you, and neither can a website. Write the answers down and take them with you on the walk.
 
-## Questions worth bringing to an appointment
+## Why balance belongs in the conversation
 
-These are the questions I would ask again:
+Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind.
 
-- How long should a first walk be, and how often?
-- Is a flat path better than a hill for now?
-- What kind of discomfort is expected, and what should I report?
-- Is a cane, a brace or a particular shoe needed?
-- Which exercises should I do alongside walking?
+## Pick routes you already know
 
-I have no answers to these for you. They belong to the person who has seen your imaging and watched you move.
+I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
 
-## Choosing where to walk
+## Questions to bring to your clinician
 
-I walk the routes I write about, and I read town and county parks pages before I send anyone out. For a knee, I would look at the path surface, how steep it is, and whether there is a place to sit. Check the park's own page for current conditions before you go, because I cannot promise a path is open or clear on the day you read this.
+Bring a short list. Ask what pain is expected and what pain means stop. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
 
-## Balance and falls
+## Where this leaves you
 
-Walking back after an injury often means thinking about balance, too. I am not the right source for how to measure or improve yours, so I send readers to the [CDC page on preventing falls among older adults](https://www.cdc.gov/falls/) and then to their own clinician.
-
-## A next step
-
-Take your questions to the person treating you, and let them set the pace. Once you are walking, write down how the knee feels afterward so you have something specific to report at your next visit.
+Go slowly, keep the route simple, and let your clinician set the pace.

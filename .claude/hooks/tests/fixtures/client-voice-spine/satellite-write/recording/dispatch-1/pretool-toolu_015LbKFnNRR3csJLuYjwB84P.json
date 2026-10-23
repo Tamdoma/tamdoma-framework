@@ -1,0 +1,17 @@
+{
+  "session_id": "ca1cadf3-5f6b-46b6-b308-bf90a40c6256",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-ffe64723-run-ZoFN7W-satellite-write-stage-LBeSrq-write-sonnet-high-consumer/ca1cadf3-5f6b-46b6-b308-bf90a40c6256.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/ffe64723/run-ZoFN7W/satellite-write-stage-LBeSrq/write-sonnet-high/consumer",
+  "prompt_id": "ddce161d-01b9-46a2-ba95-f1fcc5fb0135",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "meta-batch-slot-6",
+    "args": ".spec/workspaces/seo/satellite-network/summit-notes-2026-q4/content-handoffs/round-1/content-summit-notes-2026-q4-r1-b1.json"
+  },
+  "tool_use_id": "toolu_015LbKFnNRR3csJLuYjwB84P"
+}
