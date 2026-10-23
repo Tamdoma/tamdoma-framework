@@ -404,6 +404,58 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 	);
 });
 
+test("split hero Explore card stays above the background photo and its link accepts a tap", async () => {
+	await ready;
+	const siteId: string = "hero-split-card";
+	const { siteRoot } = makePhotoSite(siteId, "hero-split", ["home"]);
+	const sitemapPath: string = join(siteRoot, "03-ia/sitemap.json");
+	const sitemap: { pages: { slug: string; parent_url_path: string | null }[] } = JSON.parse(readFileSync(sitemapPath, "utf8"));
+	put(siteRoot, "03-ia/sitemap.json", JSON.stringify({
+		...sitemap,
+		pages: sitemap.pages.map((page) => page.slug === "repairs" ? { ...page, parent_url_path: "/" } : page),
+	}));
+	const chromePath: string = join(siteRoot, "04-content/chrome.json");
+	const chrome: { nav_labels: Record<string, string> } = JSON.parse(readFileSync(chromePath, "utf8"));
+	put(siteRoot, "04-content/chrome.json", JSON.stringify({ ...chrome, nav_labels: { "/repairs": "Repairs" } }));
+	const captureDir: string = mkdtempSync(join(process.env.TAMDOMA_CAPTURE_DIR ?? tmpdir(), "split-hero-card-"));
+	console.log("split hero card traces: " + captureDir);
+	try {
+		const { distDir } = await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
+		const server = await serveStatic(distDir, null);
+		try {
+			for (const width of [360, 1440]) {
+				for (const scheme of ["light", "dark"] as const) {
+					const context: BrowserContext = await (browser as Browser).newContext({ viewport: { width, height: 800 }, colorScheme: scheme, hasTouch: true });
+					await context.tracing.start({ screenshots: true, snapshots: true });
+					try {
+						const page: Page = await context.newPage();
+						await page.goto(server.origin);
+						const covered: string[] = await page.evaluate(() =>
+							Array.from(document.querySelectorAll(".hero-side h2, .hero-side a"))
+								.filter((element: Element): boolean => {
+									const rect: DOMRect = element.getBoundingClientRect();
+									const hit: Element | null = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+									return !element.contains(hit);
+								})
+								.map((element: Element): string => element.textContent as string),
+						);
+						expect(covered, `${width} ${scheme} Explore card content covered`).toEqual([]);
+						await page.locator(".hero-side a").tap();
+						await page.waitForURL(server.origin + "/repairs");
+					} finally {
+						await context.tracing.stop({ path: join(captureDir, `${width}-${scheme}.zip`) });
+						await context.close();
+					}
+				}
+			}
+		} finally {
+			await server.close();
+		}
+	} finally {
+		rmSync(dirname(siteRoot), { recursive: true, force: true });
+	}
+}, TEST_TIMEOUT_MS);
+
 test("closes the browser", async () => {
 	await ready.catch(() => {});
 	if (browser) await browser.close();
