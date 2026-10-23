@@ -655,8 +655,9 @@ test("no-baseline cycle entry: first deploy runs the real path and closes the en
   expect(entry?.state).toBe("deployed");
 
   // The never-deployed entry must not take the hash-identical shortcut: one
-  // real versions upload and one activation, and a published snapshot.
-  expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
-  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  // real flat deploy call (first deploys carry no versions pipeline) and a
+  // published snapshot.
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions /)).toHaveLength(0);
   expect(await snapshotRevisions(fixture, "site-1")).toEqual([await fixture.buildRecordHash("site-1")]);
 });
