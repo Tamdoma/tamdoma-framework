@@ -55,7 +55,7 @@ function usage(): never {
 const args = process.argv.slice(2);
 const rootFlagIndex = args.indexOf('--root');
 const rootFlag = rootFlagIndex >= 0 ? args[rootFlagIndex + 1] : undefined;
-const positional = args.filter((arg, index) => arg !== '--root' && index !== rootFlagIndex + 1);
+const positional = args.filter((arg, index) => arg !== '--root' && (rootFlagIndex < 0 || index !== rootFlagIndex + 1));
 if (positional.length !== 1 || (rootFlagIndex >= 0 && rootFlag === undefined)) usage();
 const networkId = positional[0];
 
