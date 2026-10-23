@@ -625,6 +625,125 @@ describe("dev-render-satellite e2e", () => {
 		expect(lane.ok).toBe(true);
 	}, 300_000);
 
+	test("upgrade recovery: file matching neither record nor target migrates per source and renders; repeat writes nothing", () => {
+		const { result } = runChild("upgrade-recovery", ["--upgrade-recovery"]);
+		const lane = result.first as unknown as {
+			ok: boolean;
+			current: string;
+			mid: string;
+			planted: Record<
+				string,
+				{ profile: string; slots: Record<string, string>; source: string }
+			>;
+			first: { ok: boolean; code?: string; message?: string };
+			second: { ok: boolean; code?: string; message?: string };
+			after: Record<
+				string,
+				{
+					renderer_version: string;
+					source: string;
+					profile: string | null;
+					slots: Record<string, string>;
+					recordVersion: string;
+					dist: boolean;
+				}
+			>;
+			repeatIdentical: Record<string, boolean>;
+		};
+		expect(lane.first.ok, JSON.stringify(lane.first)).toBe(true);
+		for (const siteId of ["site-1", "site-2", "site-3"]) {
+			const want = lane.planted[siteId];
+			const got = lane.after[siteId];
+			expect(want, `planted ${siteId}`).toBeDefined();
+			expect(got, `after ${siteId}`).toBeDefined();
+			if (want === undefined || got === undefined) continue;
+			expect(got.renderer_version).toBe(lane.current);
+			expect(got.recordVersion).toBe(lane.current);
+			expect(got.dist).toBe(true);
+			expect(got.source).toBe(want.source);
+			expect(got.profile).toBe(want.profile);
+			expect(got.slots).toEqual(want.slots);
+		}
+		expect(lane.second.ok, JSON.stringify(lane.second)).toBe(true);
+		for (const siteId of ["site-1", "site-2", "site-3"]) {
+			expect(lane.repeatIdentical[siteId], `repeat ${siteId}`).toBe(true);
+		}
+		expect(lane.ok).toBe(true);
+	}, 300_000);
+
+	test("prepass and planFavicons halts append one failed network-build entry and rethrow; dev_source and deferred RVU write none", () => {
+		const { result } = runChild("upgrade-recovery-halts", [
+			"--upgrade-recovery-halts",
+		]);
+		const lane = result.first as unknown as {
+			ok: boolean;
+			droppedHero: string;
+			legs: Record<
+				string,
+				{
+					outcome: { ok: boolean; code?: string; message?: string };
+					entries: Array<{
+						phase: string;
+						site_id: string | null;
+						status: string;
+						error: string | null;
+					}>;
+					unchanged: boolean;
+				}
+			>;
+		};
+		const leg = lane.legs;
+		expect(leg).toBeDefined();
+		const oneFailedEntry = (
+			name: string,
+			code: string,
+			siteId: string | null,
+			messageBits: string[],
+		): void => {
+			const entry = leg[name];
+			expect(entry, name).toBeDefined();
+			if (entry === undefined) return;
+			expect(entry.outcome.ok, `${name} outcome`).toBe(false);
+			expect(entry.outcome.code, `${name} raised code`).toBe(code);
+			expect(entry.entries.length, `${name} ledger delta`).toBe(1);
+			const added = entry.entries[0];
+			expect(added?.phase).toBe("network-build");
+			expect(added?.status).toBe("failed");
+			expect(added?.site_id).toBe(siteId);
+			expect(added?.error ?? "").toContain(code);
+			for (const bit of messageBits) {
+				expect(added?.error ?? "").toContain(bit);
+			}
+			expect(entry.unchanged, `${name} planted files unchanged`).toBe(true);
+		};
+		oneFailedEntry("planFavicons", "FAVICON_REASSIGN_NOT_TARGET", "site-4", [
+			"site-4",
+		]);
+		oneFailedEntry("moduleDrop", "VARIANT_ASSIGNMENT_INVALID", null, [
+			lane.droppedHero,
+			"modules.json",
+		]);
+		oneFailedEntry("profileUnknown", "VARIANT_PROFILE_UNKNOWN", null, [
+			"prof-ghost",
+		]);
+		oneFailedEntry("unlisted", "VARIANT_ASSIGNMENT_INVALID", null, [
+			"site-3",
+		]);
+		const devSource = leg.devSource;
+		expect(devSource).toBeDefined();
+		expect(devSource?.outcome.ok).toBe(false);
+		expect(devSource?.outcome.code).toBe("VARIANT_ASSIGNMENT_INVALID");
+		expect(devSource?.entries.length).toBe(0);
+		expect(devSource?.unchanged).toBe(true);
+		const deferred = leg.deferredRvu;
+		expect(deferred).toBeDefined();
+		expect(deferred?.outcome.ok).toBe(false);
+		expect(deferred?.outcome.code).toBe("RENDERER_VERSION_UNAVAILABLE");
+		expect(deferred?.outcome.message ?? "").toContain("site-4");
+		expect(deferred?.entries.length).toBe(0);
+		expect(deferred?.unchanged).toBe(true);
+	}, 300_000);
+
 	test("network spread: four fixture sites render with distinct (hero, columns) pairs", () => {
 		const { root, result } = runChild("network-spread");
 		expect(result.first.ok).toBe(true);
