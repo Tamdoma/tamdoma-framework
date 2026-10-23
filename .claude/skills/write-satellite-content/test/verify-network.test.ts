@@ -613,7 +613,9 @@ describe('verify-network', () => {
     const h1Entry = envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-02') as Record<string, unknown> | undefined;
     expect(h1Entry, 'page-02 repair entry').not.toBeUndefined();
     expect(h1Entry!.kind).toBe('paragraphs');
-    expect(h1Entry!.items).toEqual(['body_h1: body line 3 page two title', 'body_h1: body line 9 nested heading']);
+    // doc.body is the assembled-page canonical form with a leading newline,
+    // so the two h1s sit at body lines 4 and 12 (findBodyH1s is 1-based).
+    expect(h1Entry!.items).toEqual(['body_h1: body line 4 page two title', 'body_h1: body line 12 nested heading']);
     expect(envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-03'), 'page-03 emits nothing').toBeUndefined();
     expect(envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-01'), 'page-01 emits nothing').toBeUndefined();
     // The repair brief the paragraphs worker reads is written at spec_path.
