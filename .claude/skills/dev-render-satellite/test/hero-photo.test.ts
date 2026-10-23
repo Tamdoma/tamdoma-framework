@@ -456,6 +456,21 @@ test("split hero Explore card stays above the background photo and its link acce
 	}
 }, TEST_TIMEOUT_MS);
 
+test("hero derivatives select the Bun backend when the host starts with the system backend", async () => {
+	const siteId: string = "hero-backend";
+	const { siteRoot } = makePhotoSite(siteId, "hero-lede", ["home"]);
+	const previousBackend: "bun" | "system" = Bun.Image.backend;
+	try {
+		Bun.Image.backend = "system";
+		const { distDir } = await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
+		expect(Bun.Image.backend).toBe("bun");
+		expect(readdirSync(join(distDir, "assets")).filter((name: string): boolean => /^hero-\d+w\..*\.webp$/.test(name))).toHaveLength(2);
+	} finally {
+		Bun.Image.backend = previousBackend;
+		rmSync(dirname(siteRoot), { recursive: true, force: true });
+	}
+}, TEST_TIMEOUT_MS);
+
 test("closes the browser", async () => {
 	await ready.catch(() => {});
 	if (browser) await browser.close();
