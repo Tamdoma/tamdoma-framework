@@ -5966,6 +5966,27 @@ async function run(): Promise<CaseResult[]> {
     }
   ));
 
+  results.push(await captureCase('variety acceptance stays null for a failed site review', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-failed-acceptance-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
+      ], {
+        'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'judged assignment failure' }] }
+      }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
+      ]));
+      const envelope: RenderedReviewEnvelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      if (envelope.repairs.length !== 1) fail('expected the failed review repair');
+      const manifest: { acceptance: object | null } = readJsonFile(join(networkRoot, 'site-1', '05-design-system', 'homepage-design', 'manifest.json'));
+      if (manifest.acceptance !== null) fail('failed review received acceptance');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await expectVerifyHalt(
     'variety verify rejects findings that omit an unordered pair',
     'variety-missing-pair-2026-q2',
