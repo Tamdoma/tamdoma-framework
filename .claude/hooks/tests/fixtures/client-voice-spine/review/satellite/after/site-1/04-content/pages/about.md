@@ -21,7 +21,7 @@ The site covers everyday movement, injury recovery and balance for adults in Uni
 
 ## How it researches
 
-Mara Ellison walks the routes the site writes about, reads town and county parks pages, and quotes clinicians only from their published material. She is a retired middle-school science teacher who walks in Summit every morning, and she began reading physical therapy research after her own knee surgery. Nothing here is presented as medical advice.
+The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material. It is written by Mara Ellison, a retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery.
 
 ## What it stands for
 

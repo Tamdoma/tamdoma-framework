@@ -22,12 +22,12 @@
       "tool_use_id": "review-walking-back-after-a-knee-injury"
     }
   ],
-  "anchor_judgments_body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99",
+  "anchor_judgments_body_sha256": "b760996949555b5b24568c3d6ab03fbfb989c4ae9f4783287a9763ea5ea8d1d7",
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "review-satellite-001",
     "tool_use_id": "review-walking-back-after-a-knee-injury",
-    "body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99"
+    "body_sha256": "b760996949555b5b24568c3d6ab03fbfb989c4ae9f4783287a9763ea5ea8d1d7"
   }
 }

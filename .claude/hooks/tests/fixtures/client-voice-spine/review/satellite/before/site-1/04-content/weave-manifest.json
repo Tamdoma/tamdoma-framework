@@ -6,13 +6,13 @@
       "site_id": "site-1",
       "page_slug": "about",
       "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
-      "iso_timestamp": "2026-10-23T17:13:53.799Z"
+      "iso_timestamp": "2026-10-23T17:17:19.132Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "walking-back-after-a-knee-injury",
       "url": "https://www.cdc.gov/falls/",
-      "iso_timestamp": "2026-10-23T17:13:53.799Z"
+      "iso_timestamp": "2026-10-23T17:17:19.132Z"
     }
   ],
   "pages": [
@@ -53,7 +53,7 @@
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
         "tool_use_id": "write-about",
-        "body_sha256": "2732132eb94eeace8d9679f77b1b5df0fd1e0df080c8c810bc5a3414c8587843"
+        "body_sha256": "bf695468508bee9fe56a834fdb0f57e11c5a544745f8f7bfd5f0b92056f01b16"
       },
       "links": [
         {
@@ -64,7 +64,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "2732132eb94eeace8d9679f77b1b5df0fd1e0df080c8c810bc5a3414c8587843",
+      "anchor_judgments_body_sha256": "bf695468508bee9fe56a834fdb0f57e11c5a544745f8f7bfd5f0b92056f01b16",
       "anchor_judgments": [
         {
           "anchor_text": "National Institute on Aging's page on exercise and physical activity",
@@ -83,7 +83,7 @@
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
         "tool_use_id": "write-walking-back-after-a-knee-injury",
-        "body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119"
+        "body_sha256": "22ffb3007d13496cde56303af19f88734945c32c28b10f37d26936c24d7487eb"
       },
       "links": [
         {
@@ -94,7 +94,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119",
+      "anchor_judgments_body_sha256": "22ffb3007d13496cde56303af19f88734945c32c28b10f37d26936c24d7487eb",
       "anchor_judgments": [
         {
           "anchor_text": "CDC's page on preventing falls among older adults",

@@ -19,7 +19,7 @@ This site covers everyday movement, injury recovery and balance for adults in Un
 
 ## Who writes it
 
-I am Mara Ellison, a retired middle-school science teacher. I walk in Summit every morning, and after my own knee surgery I began reading physical therapy research to understand what was happening to me. I quote clinicians only from their published material, and I tell you when I do not know something. When a question needs a clinician, the site points readers to practices such as [Hollow Brook Physical Therapy](https://hollowbrookpt.example/).
+I am Mara Ellison, a retired middle-school science teacher. After my own knee surgery I began reading physical therapy research to understand what was happening to me. I quote clinicians only from their published material, and I tell you when I do not know something. When a question needs a clinician, the site points readers to practices such as [Hollow Brook Physical Therapy](https://hollowbrookpt.example/).
 
 ## Where to start
 

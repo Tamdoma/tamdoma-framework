@@ -3,8 +3,8 @@
   "slug": "about",
   "meta_description": "About Summit Movement Notes: why it exists, what it covers in Union and Morris counties, and how Mara Ellison researches walking and recovery.",
   "applied_ideas": [],
-  "session_id": "content-summit-notes-2026-q4-r1-b1",
-  "tool_use_id": "write-about",
+  "session_id": "review-satellite-001",
+  "tool_use_id": "review-about",
   "claim_bindings": [],
   "topic_bindings": [],
   "anchor_judgments": [
@@ -13,16 +13,16 @@
       "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
       "verdict": "YES",
       "rationale": "Worded anchor describes the linked National Institute on Aging page on exercise and physical activity.",
-      "session_id": "content-summit-notes-2026-q4-r1-b1",
-      "tool_use_id": "write-about"
+      "session_id": "review-satellite-001",
+      "tool_use_id": "review-about"
     }
   ],
-  "anchor_judgments_body_sha256": "2732132eb94eeace8d9679f77b1b5df0fd1e0df080c8c810bc5a3414c8587843",
+  "anchor_judgments_body_sha256": "9d3fafb57a8ce805f6822070ae1a0894b3d03d430c20ce026b2544b1e537e18c",
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "content-summit-notes-2026-q4-r1-b1",
-    "tool_use_id": "write-about",
-    "body_sha256": "2732132eb94eeace8d9679f77b1b5df0fd1e0df080c8c810bc5a3414c8587843"
+    "session_id": "review-satellite-001",
+    "tool_use_id": "review-about",
+    "body_sha256": "9d3fafb57a8ce805f6822070ae1a0894b3d03d430c20ce026b2544b1e537e18c"
   }
 }

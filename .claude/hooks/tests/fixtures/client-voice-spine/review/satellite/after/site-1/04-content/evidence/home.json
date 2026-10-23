@@ -3,8 +3,8 @@
   "slug": "home",
   "meta_description": "Summit Movement Notes is a local site for Summit and nearby towns on walking, recovery after injury and balance, written by Mara Ellison.",
   "applied_ideas": [],
-  "session_id": "content-summit-notes-2026-q4-r1-b1",
-  "tool_use_id": "write-home",
+  "session_id": "review-satellite-001",
+  "tool_use_id": "review-home",
   "claim_bindings": [],
   "topic_bindings": [],
   "anchor_judgments": [
@@ -13,16 +13,16 @@
       "target_url": "https://hollowbrookpt.example/",
       "verdict": "YES",
       "rationale": "Branded anchor naming a physical therapy practice, placed where the author says the site points readers to clinicians.",
-      "session_id": "content-summit-notes-2026-q4-r1-b1",
-      "tool_use_id": "write-home"
+      "session_id": "review-satellite-001",
+      "tool_use_id": "review-home"
     }
   ],
-  "anchor_judgments_body_sha256": "08efc1e884d05084dfbf96f8a3f5eb4e4b1edc5572b8ae46ee3110c875bfd4c9",
+  "anchor_judgments_body_sha256": "c2e5561df529040c739a5e97a4f850542f83ca44d8a588b1308daec520c4903d",
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "content-summit-notes-2026-q4-r1-b1",
-    "tool_use_id": "write-home",
-    "body_sha256": "08efc1e884d05084dfbf96f8a3f5eb4e4b1edc5572b8ae46ee3110c875bfd4c9"
+    "session_id": "review-satellite-001",
+    "tool_use_id": "review-home",
+    "body_sha256": "c2e5561df529040c739a5e97a4f850542f83ca44d8a588b1308daec520c4903d"
   }
 }

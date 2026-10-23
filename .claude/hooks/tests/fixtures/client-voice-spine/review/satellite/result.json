@@ -53,7 +53,7 @@
     },
     {
       "kind": "brief_miss",
-      "ok": false
+      "ok": true
     }
   ],
   "approved": [],
@@ -61,7 +61,7 @@
   "check_exit": 0,
   "check_output": "",
   "reply_conflicts": [],
-  "total_cost_usd": 0.5920231,
-  "wall_ms": 74081,
-  "pass": false
+  "total_cost_usd": 0.6070184999999999,
+  "wall_ms": 106113,
+  "pass": true
 }

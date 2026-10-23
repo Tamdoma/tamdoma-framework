@@ -23,6 +23,9 @@ Before you pick a route, find out what your surgeon or physical therapist has cl
 
 Falls are the reason I stopped treating balance as an afterthought. Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
 
+## Pick routes you already know
+
+I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
 
 ## Questions to bring to your clinician
 

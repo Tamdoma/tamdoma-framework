@@ -19,9 +19,6 @@ This is a local editorial site for people in Summit and nearby towns who want to
 
 The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties. If it helps you decide where to walk, how to think about coming back after an injury, or what to bring to an appointment, it belongs here.
 
-## How it researches
-
-Mara Ellison walks the routes the site writes about, reads town and county parks pages, and quotes clinicians only from their published material. She is a retired middle-school science teacher who walks in Summit every morning, and she began reading physical therapy research after her own knee surgery. Nothing here is presented as medical advice.
 
 ## What it stands for
 
