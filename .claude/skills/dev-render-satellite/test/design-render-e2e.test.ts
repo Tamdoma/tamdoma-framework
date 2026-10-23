@@ -288,7 +288,7 @@ describe("homepage design render path", () => {
     // palette: tokens.yaml carries the manifest palette's semantic colors
     const tokensYaml = readFileSync(join(site1, "05-design-system", "tokens.yaml"), "utf8");
     const sitemapPaletteProbe = JSON.parse(
-      readFileSync(join(siteDir(SEED, "site-1"), "05-design-system", "homepage-design", "manifest.json"), "utf8"),
+      readFileSync(join(siteDir(root, "site-1"), "05-design-system", "homepage-design", "manifest.json"), "utf8"),
     ) as { palette: { semantic?: { colors?: { light?: { surface?: { base?: string } } } } } };
     const base = sitemapPaletteProbe.palette?.semantic?.colors?.light?.surface?.base;
     if (base !== undefined) expect(tokensYaml).toContain(String(base));
