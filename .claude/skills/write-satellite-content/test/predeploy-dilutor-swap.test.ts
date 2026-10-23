@@ -237,6 +237,53 @@ function seedThreeSites(repo: RepoFixture): void {
 }
 
 describe('predeploy-dilutor-swap opener', () => {
+  test('F1: joining a live-site cycle creates ideas for newly added citing sites', async () => {
+    const repo = makeRepo();
+    seedThreeSites(repo);
+    writeEligibility(repo, {
+      pages: {
+        'site-1': { home: [NEW_A], 'page-a': [NEW_A, NEW_B] },
+        'site-2': { home: [NEW_A], 'page-b': [NEW_A] },
+        'site-3': { home: [NEW_A], 'page-c': [NEW_A] }
+      }
+    });
+    const existingSite = {
+      site_id: 'site-3', state: 'open', suggestions_sha256: sha256('suggestions'),
+      baseline_revision: sha256('revision'), baseline_dist_tree_hash: sha256('dist'),
+      ideas: [{
+        idea: { kind: 'dilutor_refresh', idea_id: 'existing', replace_url: OTHER_URL, candidate_urls: [NEW_C] },
+        outcome: { status: 'pending' }, planned_slug: null
+      }]
+    };
+    const ledger = readLedger(repo);
+    writeJson(path.join(repo.control, 'ledger.json'), {
+      ...ledger,
+      phase_log: [{
+        site_id: 'site-3', phase: '09-deploy', status: 'completed',
+        started_at: '2026-10-01T00:00:00Z', completed_at: '2026-10-01T00:00:00Z',
+        input_hash: sha256('input'), output_hash: sha256('dist'), deliverables: [], error: null
+      }],
+      update_cycles: [{ cycle_id: 'cadence-live', opened_at: '2026-10-01T00:00:00Z', gate_intent: null, sites: [existingSite] }]
+    });
+
+    const result = await runOpener(repo, OLD_URL);
+    expect(result.code, result.stderr).toBe(0);
+    const cycle = lastCycle(repo);
+    expect(cycle.cycle_id).toBe('cadence-live');
+    expect(cycle.sites.find((site) => site.site_id === 'site-3')).toEqual(existingSite);
+    for (const siteId of ['site-1', 'site-2']) {
+      const site = cycle.sites.find((entry) => entry.site_id === siteId)!;
+      expect(site.baseline).toBe('none');
+      expect(site.ideas).toHaveLength(1);
+      expect(site.ideas[0].idea.replace_url).toBe(OLD_URL);
+      expect(site.ideas[0].outcome.status).toBe('pending');
+    }
+    expect(cycle.sites.find((site) => site.site_id === 'site-1')!.ideas[0].idea.candidate_urls).toEqual([NEW_A, NEW_B]);
+    const repeated = await runOpener(repo, OLD_URL);
+    expect(repeated.code, repeated.stderr).toBe(0);
+    expect(lastCycle(repo)).toEqual(cycle);
+  });
+
   test('criterion 1: one open cycle, no-baseline entries on every site, ideas only where cited', async () => {
     const repo = makeRepo();
     seedThreeSites(repo);
