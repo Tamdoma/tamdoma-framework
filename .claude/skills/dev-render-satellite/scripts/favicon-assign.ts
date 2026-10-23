@@ -37,8 +37,11 @@ import {
 	writeAtomic,
 	writeJsonAtomic,
 } from "../../_shared/libraries/atomic-write";
-import { RenderNetworkHalt } from "./render-sites";
+import { RenderNetworkHalt, versionLt } from "./render-sites";
 import { parseTokensYaml } from "./tokens-css";
+
+/** Lowest frozen renderer whose pages link /favicon.png (satellite-pinned-favicons). */
+export const FAVICON_MIN_VERSION = "1.7.0";
 
 export interface FaviconPlanEntry {
 	siteId: string;
@@ -162,12 +165,14 @@ export function planFavicons(input: {
 	config: SatelliteNetworkConfig;
 	ledger: NetworkLedger;
 	targets: Map<string, string>; // site_id -> resolved renderer version
-	currentVersion: string;
 	favicon_reassign: string[];
 }): Map<string, FaviconPlanEntry> {
-	const currentVersion = new Set(
+	// The bundle a site is pinned to decides whether its pages link
+	// /favicon.png: every frozen bundle from 1.7.0 onward emits the link, so
+	// eligibility follows that floor rather than the live renderer version.
+	const faviconTargets = new Set(
 		[...input.targets.entries()]
-			.filter(([, version]) => version === input.currentVersion)
+			.filter(([, version]) => !versionLt(version, FAVICON_MIN_VERSION))
 			.map(([siteId]) => siteId),
 	);
 	const archivedIds = new Set(
@@ -203,19 +208,20 @@ export function planFavicons(input: {
 			`site(s) ${corruptIds.join(", ")} carry unreadable favicon-assignment.json records`,
 		);
 
-	// --favicon-reassign: only a live held site rendered on the current
-	// renderer and carrying a record is eligible; anything else halts.
+	// --favicon-reassign: only a live held site rendered on a bundle at or
+	// above the favicon floor and carrying a record is eligible; anything
+	// else halts.
 	const reassignSet = new Set(input.favicon_reassign);
 	for (const siteId of reassignSet) {
 		if (
 			!liveIds.includes(siteId) ||
-			!currentVersion.has(siteId) ||
+			!faviconTargets.has(siteId) ||
 			!recordedMark.has(siteId)
 		)
 			throw new RenderNetworkHalt(
 				"FAVICON_REASSIGN_NOT_TARGET",
 				siteId,
-				`site ${siteId} is not an eligible favicon reassignment target (live config site, current-version render target, recorded mark required)`,
+				`site ${siteId} is not an eligible favicon reassignment target (live config site, render target on renderer ${FAVICON_MIN_VERSION} or newer, recorded mark required)`,
 			);
 	}
 
@@ -223,7 +229,7 @@ export function planFavicons(input: {
 	const blocked: string[] = [];
 	const remainingByLetter = new Map<string, number>();
 	for (const siteId of liveIds) {
-		const isTarget = currentVersion.has(siteId);
+		const isTarget = faviconTargets.has(siteId);
 		const isReassign = reassignSet.has(siteId);
 		if (!isTarget && !isReassign) continue;
 		const recorded = recordedMark.get(siteId);

@@ -67,6 +67,7 @@ import {
 	RenderNetworkHalt,
 	resolveRendererVersion,
 	versionDirFor,
+	versionLt,
 } from "./render-sites";
 import {
 	ensureNetworkAssignments,
@@ -74,6 +75,7 @@ import {
 } from "./variant-assignment";
 import {
 	commitFavicon,
+	FAVICON_MIN_VERSION,
 	faviconRecordPath,
 	planFavicons,
 	verifyFaviconRecord,
@@ -137,19 +139,6 @@ export interface PhotoGateResult {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
-
-const versionTuple = (version: string): number[] =>
-	version.split(".").map((part) => Number.parseInt(part, 10));
-
-const versionLt = (a: string, b: string): boolean => {
-	const left = versionTuple(a);
-	const right = versionTuple(b);
-	for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
-		const diff = (left[index] ?? 0) - (right[index] ?? 0);
-		if (diff !== 0) return diff < 0;
-	}
-	return false;
-};
 
 function readSitemapRows(siteRoot: string): SitemapPageRow[] {
 	return loadSitemap(path.join(siteRoot, "03-ia", "sitemap.json")).pages;
@@ -482,7 +471,6 @@ export async function runPhotoGate(
 			targets: new Map(
 				plans.map((plan) => [plan.siteId, plan.rendererVersion]),
 			),
-			currentVersion: RENDERER_VERSION,
 			favicon_reassign: [],
 		});
 	} catch (error) {
@@ -507,11 +495,11 @@ export async function runPhotoGate(
 
 	// Bundle prepare per site before any placement input is consumed
 	// (criterion 5): tokens, variant assignment and 06-images/preview exist.
-	// Only a site resolving to the current renderer gets its favicon verified
-	// and its PNG committed: older pinned bundles emit no favicon reference.
+	// A site resolving to a bundle below the favicon floor gets no favicon
+	// verification or PNG commit: those bundles emit no favicon reference.
 	const written: string[] = ["photo-request.md"];
 	for (const plan of plans) {
-		if (plan.rendererVersion !== RENDERER_VERSION) {
+		if (versionLt(plan.rendererVersion, FAVICON_MIN_VERSION)) {
 			written.push(
 				...prepareSite(plan).map((rel) => `${plan.siteId}/${rel}`),
 			);
