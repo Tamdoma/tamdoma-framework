@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/arch-discover-providers/topic-facts.schema.json",
+  "title": "Topic Facts File",
+  "description": "Per planned topic page, the verbatim source excerpts judged to answer its title, written by finalize/topic-facts through topic-facts.ts --freeze. Binds the judged facts to the config, the planned pages, the frozen citations and the captured source texts; build-pools --check reports a missing, stale or invalid file as an exit-4 evidence verdict. Shape per topic-facts-research plan D1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "network_id",
+    "generated_at",
+    "binding",
+    "pages"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "network_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "binding": {
+      "$ref": "#/$defs/binding"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    },
+    "recording": {
+      "$ref": "#/$defs/recording"
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config_sha256",
+        "pages_sha256",
+        "citations_sha256",
+        "captures_sha256"
+      ],
+      "properties": {
+        "config_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "pages_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "citations_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "captures_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "slug",
+        "page_kind",
+        "display_title",
+        "facts"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_kind": {
+          "enum": [
+            "blog_post",
+            "article",
+            "topic_hub",
+            "question_detail",
+            "topic_cluster",
+            "geo_cluster"
+          ]
+        },
+        "display_title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact"
+          }
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "excerpt",
+        "source_url",
+        "publisher",
+        "observed_at",
+        "capture_sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capture_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "recording": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "captured_at",
+        "command"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "captured_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

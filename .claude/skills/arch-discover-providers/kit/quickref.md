@@ -11,7 +11,7 @@ One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (t
 
 ## Flow
 
-`build-pools.ts --check` preflights first: exit 0 means frozen pools pass, complete with no session and no write; exit 1 is a verbatim halt; exit 3 (`EMPTY`) runs the one WebSearch session. In the session `discovery/search-providers` writes `<output_path>/provider-observations.json` and `discovery/search-pools-citations` writes `<output_path>/pool-observations.json`. Then `finalize/build-providers-file` runs `bun scripts/build-providers.ts` writing `<output_path>/providers.json`, and `finalize/build-pools-file` runs `bun scripts/build-pools.ts` writing `<output_path>/pools/` plus `<output_path>/citations.json`. The skill does no ranking math or pool counting; the scripts own ordering, checks, and every halt.
+`build-pools.ts --check` preflights first: exit 0 means frozen pools pass, complete with no session and no write; exit 1 is a verbatim halt; exit 3 (`EMPTY`) runs the one WebSearch session; exit 4 means the pools pass but an evidence artifact verdict printed — an eligibility verdict resumes at `finalize/dilutor-fit`, a facts verdict (`MISSING topic-facts.json`, `STALE <config|pages|citations|captures>`, `INVALID <detail>`) resumes at `finalize/topic-facts`. In the session `discovery/search-providers` writes `<output_path>/provider-observations.json` and `discovery/search-pools-citations` writes `<output_path>/pool-observations.json`. Then `finalize/build-providers-file` runs `bun scripts/build-providers.ts` writing `<output_path>/providers.json`, `finalize/build-pools-file` runs `bun scripts/build-pools.ts` writing `<output_path>/pools/` plus `<output_path>/citations.json`, `finalize/dilutor-fit` freezes `dilutor-eligibility.json`, and `finalize/topic-facts` captures sources and freezes `topic-facts.json`. The skill does no ranking math or pool counting; the scripts own ordering, checks, and every halt.
 
 ## Search
 
@@ -53,6 +53,9 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 | `POOLS_SCHEMA_INVALID` | Pool observations, config, or a built pool file fails schema, vocabulary, uniqueness, empty, or source validation |
 | `POOL_COUNT_INSUFFICIENT` | A built pool is below its needed size; detail is `<label>: have <n> need <m>` naming the `page_kind`/`route_key`; remedy is more sourced observations, not hand edits |
 | `FROZEN_POOLS_INVALID` | Preflight found a frozen file missing, unparseable, or failing a rule; detail names file plus rule; halt with no write |
+| `TOPIC_FACTS_INVALID` | A judgment names a page that is not a drawn topic page, or a fact's capture is missing or unusable, or the frozen file fails its schema; detail names the page, fact or field |
+| `TOPIC_FACTS_UNCOVERED` | A drawn topic page has no judgment after capture and targeted search; one message names every uncovered site, slug and title |
+| `TOPIC_FACTS_EXCERPT_ABSENT` | A judged excerpt does not occur verbatim in its capture's normalized text; detail names the fact id and source URL |
 
 ## Quick checks
 
@@ -62,6 +65,6 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 | Client | exactly one provider named `client.name` per city, `order[0]` is the client |
 | Sourcing | every ranked or printed field carries `source_url` + `observed_at` |
 | Inactive | no review sites produces `active: false`, `geographies: []` |
-| Preflight | `--check` exit 0 skips the session; exit 1 halts verbatim; exit 3 runs the session |
+| Preflight | `--check` exit 0 skips the session; exit 1 halts verbatim; exit 3 runs the session; exit 4 resumes at `finalize/dilutor-fit` or `finalize/topic-facts` by the verdict's artifact |
 | Pool sourcing | every observations entry carries https `source_url` + `observed_at`; values unique case-insensitively |
 | Frozen pools | `pools/` files plus `citations.json` exist, each with non-empty `sources` |

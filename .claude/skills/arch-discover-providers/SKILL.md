@@ -1,6 +1,6 @@
 ---
 name: arch-discover-providers
-description: Builds the frozen provider dossier plus frozen pools and citations for a satellite network in one WebSearch session. Providers gather local providers per review_or_comparison target city with Google rating, review count, website, and source-cited facts; pools and citations gather sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. build-providers.ts ranks each geography with the client strictly first or halts; build-pools.ts checks and freezes validated pools plus citations or halts. Writes provider-observations.json, pool-observations.json, providers.json, pools/, and citations.json under 00-network.
+description: Builds the frozen provider dossier plus frozen pools and citations for a satellite network in one WebSearch session. Providers gather local providers per review_or_comparison target city with Google rating, review count, website, and source-cited facts; pools and citations gather sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. build-providers.ts ranks each geography with the client strictly first or halts; build-pools.ts checks and freezes validated pools plus citations or halts. Writes provider-observations.json, pool-observations.json, providers.json, pools/, citations.json, dilutor-eligibility.json, captures/, and topic-facts.json under 00-network.
 version: "0.1.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -49,6 +49,14 @@ produces:
     output_path_pattern: "/seo/satellite-network/[network_id]/00-network/citations.json"
     format: json
     description: "Frozen citations with per-item sources"
+  - key: topic_facts_path
+    output_path_pattern: "/seo/satellite-network/[network_id]/00-network/topic-facts.json"
+    format: json
+    description: "Frozen per-topic-page source excerpts judged to answer each page title"
+  - key: captures_dir
+    output_path_pattern: "/seo/satellite-network/[network_id]/00-network/captures/"
+    format: json
+    description: "Normalized captured source texts, one sha256-keyed record per URL"
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -60,10 +68,12 @@ routes:
     - finalize/build-providers-file
     - finalize/build-pools-file
     - finalize/dilutor-fit
+    - finalize/topic-facts
   finalize:
     - finalize/build-providers-file
     - finalize/build-pools-file
     - finalize/dilutor-fit
+    - finalize/topic-facts
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-providers "$ARGUMENTS" --page 1`
@@ -93,8 +103,9 @@ Produce the network-level provider dossier plus the frozen pools and citations o
 | `discovery/search-pools-citations` | Collect sourced pool and citation observations via WebSearch with fixed query templates. | Every invocation in which `build-pools.ts --check` reported EMPTY; runs after the provider search in the same session. | ordered-only | network_config_path, output_path | pool-observations.json |
 | `finalize/build-pools-file` | Run `build-pools.ts --check` before the session, then build-pools.ts over the observations; surface halts verbatim, verify pools/ plus citations.json. | Every invocation; the preflight runs before any WebSearch, the build runs after it. | ordered-only | network_config_path, output_path | pools/, citations.json, or a halt |
 | `finalize/dilutor-fit` | Preview the page draw, judge each citation against each page subject, freeze `dilutor-eligibility.json` bound to config, pages and citations, confirm `--check` prints `OK`. | Every invocation; runs after the pools build, or straight after an `OK` pool preflight that finds the artifact missing or stale. | ordered-only | network_config_path, output_path | dilutor-eligibility.json, or a halt |
+| `finalize/topic-facts` | Capture each cited source once, judge verbatim excerpts answering each drawn topic page's title, freeze `topic-facts.json` bound to config, pages, citations and captures, confirm `--check` prints `OK`. | Every invocation; runs after `finalize/dilutor-fit`, or straight after an `OK` pool preflight that finds the artifact missing or stale. | ordered-only | network_config_path, output_path | captures/, topic-facts.json, or a halt |
 
-When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole-skill path in this order: `discovery/search-providers`, `discovery/search-pools-citations`, `finalize/build-providers-file`, `finalize/build-pools-file`, `finalize/dilutor-fit`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required inputs or output path.
+When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole-skill path in this order: `discovery/search-providers`, `discovery/search-pools-citations`, `finalize/build-providers-file`, `finalize/build-pools-file`, `finalize/dilutor-fit`, `finalize/topic-facts`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required inputs or output path.
 
 ## Dispatch
 
@@ -107,13 +118,14 @@ Required inputs are `network_config_path` and `output_path`. Optional inputs are
 ## Process
 
 1. Load and validate the handoff, then read the network config at `network_config_path`.
-2. Run the `finalize/build-pools-file` preflight first: `bun scripts/build-pools.ts --check` before any WebSearch session. Exit 0 means the frozen pools and citations are valid and the draw preview plus `dilutor-eligibility.json` gate passed: complete with no session and no write. Exit 1 surfaces `HALT: <CODE>: <detail>` verbatim. Exit 3 (`EMPTY`) proceeds to the session. Exit 4 (`MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>`, `INVALID <detail>`) means the pools are valid but the fit evidence is not: resume at `finalize/dilutor-fit` and run it to completion.
+2. Run the `finalize/build-pools-file` preflight first: `bun scripts/build-pools.ts --check` before any WebSearch session. Exit 0 means the frozen pools and citations are valid and the draw preview plus `dilutor-eligibility.json` gate passed: complete with no session and no write. Exit 1 surfaces `HALT: <CODE>: <detail>` verbatim. Exit 3 (`EMPTY`) proceeds to the session. Exit 4 means the pools are valid but the frozen evidence is not: an eligibility verdict (`MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>`, `INVALID <detail>`) resumes at `finalize/dilutor-fit`; a facts verdict (`MISSING topic-facts.json`, `STALE <config|pages|citations|captures>`, `INVALID <detail>`) resumes at `finalize/topic-facts`. Run the named step to completion.
 3. Execute `discovery/search-providers`: collect the distinct `target_city` of `review_or_comparison` sites; with none, write empty observations and skip provider WebSearch; otherwise search `<client.industry> in <target_city>` per city and write `provider-observations.json` to `output_path`.
 4. Execute `discovery/search-pools-citations` in the same session: run the fixed query templates per pool kind and write `pool-observations.json` to `output_path`.
 5. Execute `finalize/build-providers-file`: run `bun scripts/build-providers.ts` with the handoff inputs, surface any `HALT: <CODE>: <detail>` verbatim, and verify `providers.json` exists.
 6. Execute `finalize/build-pools-file`: run `bun scripts/build-pools.ts` with the handoff inputs, surface any `HALT: <CODE>: <detail>` verbatim, and verify `pools/` plus `citations.json` exist.
 7. Execute `finalize/dilutor-fit`: run `bun scripts/dilutor-fit.ts --preview`, judge every page in `fit-input.json` into `fit-judgments.json`, run `--freeze`, and confirm `--check` prints `OK <n> pages`. A pool preflight that passed with the artifact missing or stale resumes here and writes nothing else.
-8. Write the execution log requested by the handoff.
+8. Execute `finalize/topic-facts`: run `bun scripts/topic-facts.ts --preview`, capture each source in `facts-input.json` through `--capture`, judge the verbatim excerpts that answer each drawn topic page's title into `topic-facts-judgments.json`, run `--freeze`, and confirm `--check` prints `OK <n> pages`. A pool preflight that passed with a facts verdict resumes here and writes nothing else.
+9. Write the execution log requested by the handoff.
 
 ## Output
 
@@ -125,8 +137,10 @@ Write the artifacts under `output_path`:
 - `pools/`: frozen `name-topics.json`, `slug-pools/<page_kind>/<route_key>.json`, `page-records.json`, `qa-questions.json`, `qa-topics.json`, `neighborhoods/<geo_key>.json`, and `qa-geo-scopes/<geo_key>.json`, each with a non-empty `sources` array.
 - `citations.json`: frozen citations with per-item sources.
 - `dilutor-eligibility.json`: `schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`), one `pages` entry per planned page with its judged `eligible` URLs, and the optional `recording` block.
+- `captures/`: one `<sha256(url)>.json` record per fetched source, carrying the normalized text, its digest, status, chars and usable flag.
+- `topic-facts.json`: `_schema_version` `1.0.0`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`, `captures_sha256`), one `pages` entry per drawn topic page with its judged `facts`, and the optional `recording` block.
 
-On a preflight pass with `OK` from `dilutor-fit.ts --check` nothing is written.
+On a preflight pass with `OK` from `dilutor-fit.ts --check` and `topic-facts.ts --check` nothing is written.
 
 ## Validation Checklist
 
@@ -140,11 +154,13 @@ Before completing, verify:
 - `min_providers` and `operator_ranking` reached the script unchanged.
 - Any script halt was surfaced verbatim with its code, detail, and any comparison table.
 - `provider-observations.json` and `providers.json` exist under `output_path`.
-- `build-pools.ts --check` ran before any WebSearch session and its exit code was obeyed: 0 completed with no session and no write, 1 halted verbatim, 3 proceeded, 4 resumed at `finalize/dilutor-fit`.
+- `build-pools.ts --check` ran before any WebSearch session and its exit code was obeyed: 0 completed with no session and no write, 1 halted verbatim, 3 proceeded, 4 resumed at `finalize/dilutor-fit` or `finalize/topic-facts` by the artifact the verdict names.
 - Every `pool-observations.json` entry carries an https `source_url` plus `observed_at`; unsourced values were dropped and no value, slug, question, neighborhood, or URL was invented.
 - `slug_pools` entries carry `page_kind` plus `route_key` taken from build script error output, never from running plan code.
 - One WebSearch session covered providers plus pools plus citations; no file, path, or script imported an Anthropic SDK or API adapter.
 - After a build, `pools/` plus `citations.json` exist under `output_path`.
 - `dilutor-fit.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE` or `INVALID` verdict, from `dilutor-fit.ts --check` or from the `build-pools.ts --check` exit 4 that carries the same verdicts, resumed at `finalize/dilutor-fit` and never passed as fitted.
 - Every `dilutor-eligibility.json` page carries its judged eligible subset from `fit-input.json`; no judgment covered a page outside the preview or a URL outside `citations.json`.
+- `topic-facts.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE` or `INVALID` facts verdict, from `topic-facts.ts --check` or from the `build-pools.ts --check` exit 4 that carries it, resumed at `finalize/topic-facts` and never passed as covered.
+- Every `topic-facts.json` page is a drawn topic page carrying only verbatim excerpts from usable captures; no fact came from a source outside its capture record.
 - The execution log exists on disk.
