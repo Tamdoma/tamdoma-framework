@@ -148,6 +148,9 @@ test('C2: a capture below the floor is unusable, named in --preview output, and 
   const record = buildCaptureRecord({ url: 'https://botwall.example/check', final_url: 'https://botwall.example/check', status: 200, captured_at: NOW, html: '<title>Human Verification</title><p>' + shortText + '</p>' });
   expect(record.usable, 'a floor-size capture must be unusable').toBe(false);
   expect(record.chars).toBeLessThan(CAPTURE_MIN_CHARS);
+  const published = buildCaptureRecord({ url: 'https://botwall.example/check', final_url: 'https://botwall.example/check', status: 200, captured_at: NOW, html: '<title>Human Verification</title><p>' + shortText + '</p>', publisher: 'Example Publisher' });
+  expect(published.usable, 'a publisher does not lift the floor').toBe(false);
+  expect(published.chars).toBeLessThan(CAPTURE_MIN_CHARS);
   writeFileSync(join(capturesDir, record.url_sha256 + '.json'), stableJsonForHash(record as never), 'utf8');
   const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
   expect(previewOut.code).toBe(0);
@@ -202,8 +205,11 @@ test('C3: --check prints MISSING then OK then STALE; build-pools --check exits 4
 });
 
 test('C4: an uncovered topic page halts TOPIC_FACTS_UNCOVERED naming every uncovered site, slug and title; other kinds get no facts', async () => {
-  const uncovered = factsInput.topic_pages.slice(0, 2);
-  writeJudgments(defaultJudgments().filter((page) => !uncovered.some((page2) => page2.site_id === page.site_id && page2.slug === page.slug)));
+  const uncovered = factsInput.topic_pages.slice(0, 3);
+  const emptyFacts = uncovered[2];
+  writeJudgments(defaultJudgments()
+    .filter((page) => !uncovered.slice(0, 2).some((absent) => absent.site_id === page.site_id && absent.slug === page.slug))
+    .map((page) => (page.site_id === emptyFacts.site_id && page.slug === emptyFacts.slug ? { ...page, facts: [] } : page)));
   const refused = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
   expect(refused.code).toBe(1);
   expect(refused.stderr).toContain('TOPIC_FACTS_UNCOVERED');
@@ -221,7 +227,7 @@ test('C4: an uncovered topic page halts TOPIC_FACTS_UNCOVERED naming every uncov
 
 test('C5: a targeted-search source freezes into topic-facts.json without entering citations.json; dilutor-fit --check stays OK', async () => {
   const targeted = 'https://new-source.example/found-by-search';
-  writeCapture(targeted, answeringExcerpt + ' ' + 'Search-found guidance text. '.repeat(60), 'Example Press');
+  writeCapture(targeted, answeringExcerpt + ' ' + 'Search-found guidance text. '.repeat(80), 'Example Press');
   const citationsBefore = readFileSync(citationsPath, 'utf8');
   writeJudgments(defaultJudgments().map((page, index) =>
     index === 0 ? { ...page, facts: [...page.facts, { excerpt: answeringExcerpt, source_url: targeted }] } : page
