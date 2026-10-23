@@ -1011,7 +1011,10 @@ export async function verifyRenderedReview(
   // homepage design the gate consumes the review's variety findings before
   // the envelope. Order inside the block is fixed (N3): coverage, staleness,
   // merge, then the request/blocked writes — every halt below leaves no
-  // envelope.
+  // envelope. Every request or blocked row also lands one operator-produced
+  // 'design' repair entry so the outcome holds the gate without dispatching
+  // a rendered-review worker.
+  const designRepairs: RenderedReviewEnvelope["repairs"] = [];
   const designedSiteIds = siteIds.filter((siteId) =>
     hasHomepageDesign(siteArtifactRoot(networkId, siteId)),
   );
@@ -1090,6 +1093,26 @@ export async function verifyRenderedReview(
         body,
         DESIGN_REVIEW_REQUEST_SCHEMA,
       );
+      designRepairs.push({
+        unit_id: siteId,
+        path: `${siteId}/05-design-system/design-review-request.json`,
+        kind: "design",
+        items: [{ reasons: request.reasons, pairs: request.pairs }],
+        producer: "operator",
+        judgment: "design-repair",
+        spec_path: "08-review/variety-findings.json",
+      });
+    }
+    for (const row of merged.blocked) {
+      designRepairs.push({
+        unit_id: row.site,
+        path: "00-network/homepage-design-blocked.json",
+        kind: "design",
+        items: [{ reasons: row.reasons }],
+        producer: "operator",
+        judgment: "design-blocked",
+        spec_path: "08-review/variety-findings.json",
+      });
     }
     if (merged.blocked.length > 0) {
       const blockedPath = path.join(
@@ -1129,7 +1152,7 @@ export async function verifyRenderedReview(
     output_dir: `/seo/satellite-network/${networkId}`,
     units_per_batch: 10,
     gate_handoff_id: gateId,
-    repairs,
+    repairs: [...repairs, ...designRepairs],
     review_results: reviewResults,
     p2_coverage: p2Coverage,
   };

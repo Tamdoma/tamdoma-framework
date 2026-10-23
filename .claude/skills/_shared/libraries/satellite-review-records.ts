@@ -116,18 +116,38 @@ export interface ReviewResult {
   capture_manifest_hash: string;
 }
 
+// network-variety-review F1: a same-design outcome holds the gate as an
+// operator-produced entry — producer 'operator' excludes it from batch-lane
+// dispatch while repairs.length still blocks advance-phase; judgment is the
+// OPERATOR_DISPOSITION label. spec_path stays required: the envelope's C3
+// readers normalize it away but the field names the findings file the actor
+// repairs against.
+export type RenderedRepairEntry =
+  | {
+      unit_id: string;
+      path: string;
+      kind: "assignment" | "chrome";
+      items: Extract<ReviewFinding, { kind: "assignment" | "chrome" }>[];
+      spec_path: string;
+      producer?: "operator";
+      judgment?: string;
+    }
+  | {
+      unit_id: string;
+      path: string;
+      kind: "design";
+      items: { reasons: string[]; pairs?: [string, string][] }[];
+      spec_path: string;
+      producer?: "operator";
+      judgment?: string;
+    };
+
 export interface RenderedReviewEnvelope {
   blueprint: "satellite-network-v2";
   output_dir: string;
   units_per_batch: 10;
   gate_handoff_id: string;
-  repairs: {
-    unit_id: string;
-    path: string;
-    kind: "assignment" | "chrome";
-    items: Extract<ReviewFinding, { kind: "assignment" | "chrome" }>[];
-    spec_path: string;
-  }[];
+  repairs: RenderedRepairEntry[];
   review_results: ReviewResult[]; // one entry per site, peers included
   p2_coverage: PairCoverage[]; // top-level, one entry per covered pair, kind and region
 }
