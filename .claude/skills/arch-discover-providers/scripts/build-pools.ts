@@ -18,6 +18,12 @@ import {
   type ExpectedFit,
   type FitAxis
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
+import {
+  boundFactsInput,
+  factsStaleAxis,
+  loadTopicFacts,
+  type TopicFactsFile
+} from './topic-facts';
 import type { NetworkLedger, SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   assignPersonaCell,
@@ -703,6 +709,7 @@ function readPoolFile(path: string, expected: ExpectedFile): PoolFile {
 interface ParityGateArgs {
   mode: 'check' | 'build';
   configRaw: unknown;
+  networkConfig: string;
   outputDir: string;
   artifactRoot: string;
   ledgerPath: string;
@@ -727,6 +734,34 @@ function evidenceVerdict(path: string, expected: ExpectedFit): EvidenceVerdict {
   }
   const axis = staleAxis(file, expected);
   return axis === null ? { kind: 'bound', file } : { kind: 'stale', axis };
+}
+
+type FactsVerdict =
+  | { kind: 'bound' }
+  | { kind: 'missing' }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'stale'; axis: 'config' | 'pages' | 'citations' | 'captures' };
+
+// topic-facts --check's verdict vocabulary: bound, or why the artifact is not.
+// The expected axes come from the producer's own bound input so the gate reads
+// the same captures/citations/config/pages hashes the freeze wrote.
+async function factsVerdict(path: string, args: ParityGateArgs): Promise<FactsVerdict> {
+  if (!existsSync(path)) return { kind: 'missing' };
+  let file: TopicFactsFile;
+  try {
+    file = loadTopicFacts(path);
+  } catch (error) {
+    if (!(error instanceof ArtifactLoadStop)) throw error;
+    return { kind: 'invalid', message: error.message };
+  }
+  const bound = await boundFactsInput(args.networkConfig, args.outputDir, args.ledgerPath);
+  const axis = factsStaleAxis(file, {
+    configHash: bound.binding.config_sha256,
+    pagesHash: bound.binding.pages_sha256,
+    citationsSha256: bound.binding.citations_sha256,
+    capturesSha256: bound.binding.captures_sha256
+  });
+  return axis === null ? { kind: 'bound' } : { kind: 'stale', axis };
 }
 
 // One line per failing observation, in plan order: run failures, then per site
@@ -821,6 +856,15 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
       : verdict.kind === 'invalid' ? `INVALID ${verdict.message}\n` : `STALE ${verdict.axis}\n`);
     return 4;
   }
+  if (args.mode === 'check') {
+    const facts = await factsVerdict(join(args.outputDir, 'topic-facts.json'), args);
+    if (facts.kind !== 'bound') {
+      args.stdout(facts.kind === 'missing'
+        ? 'MISSING topic-facts.json\n'
+        : facts.kind === 'invalid' ? `INVALID ${facts.message}\n` : `STALE ${facts.axis}\n`);
+      return 4;
+    }
+  }
   const citationCount = (JSON.parse(citationsBytes.toString('utf8')) as { citations?: unknown[] }).citations?.length ?? 0;
   const shortages = shortageLines(preview, verdict, citationCount);
   if (shortages.length > 0) throw new HaltError('POOL_FIT_SHORTAGE', shortages.join('\n'));
@@ -831,6 +875,7 @@ async function runCheck(
   outputDir: string,
   expected: Map<string, ExpectedFile>,
   configRaw: unknown,
+  networkConfig: string,
   ledgerPath: string,
   stdout: (chunk: string) => void
 ): Promise<number> {
@@ -859,7 +904,7 @@ async function runCheck(
     }
   }
   assertPoolsSmellClean(checked, outputDir);
-  const gate = await parityGate({ mode: 'check', configRaw, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
+  const gate = await parityGate({ mode: 'check', configRaw, networkConfig, outputDir, artifactRoot: dirname(outputDir), ledgerPath, stdout });
   if (gate !== 0) return gate;
   stdout(`OK ${expected.size} files pass\n`);
   return 0;
@@ -933,7 +978,7 @@ export async function main(
 
     const ledgerPath = join(dirname(args.networkConfig), 'ledger.json');
     if (args.check) {
-      return await runCheck(args.outputDir, expected, config, ledgerPath, stdout);
+      return await runCheck(args.outputDir, expected, config, args.networkConfig, ledgerPath, stdout);
     }
 
     const observations = readJsonFile(args.observations ?? '');
@@ -985,6 +1030,7 @@ export async function main(
       const gate = await parityGate({
         mode: 'build',
         configRaw: config,
+        networkConfig: args.networkConfig,
         outputDir: args.outputDir,
         artifactRoot: scratch,
         ledgerPath,
