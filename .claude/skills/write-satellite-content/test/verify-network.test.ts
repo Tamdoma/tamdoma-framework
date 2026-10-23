@@ -2443,6 +2443,70 @@ test('completed verification with content findings reports DONE execution', asyn
 });
 
 describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
+  test('F2: dilutor swap repairs a failed replacement while preserving the first outcome', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeDilutors(repo, 'site-1', { 'page-01': [{ url: NEW_A, title: 'Resource' }] });
+    const body: string = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Resource](' + NEW_A + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', {
+      dilutors: [{ url: OLD_URL, title: 'Resource' }],
+      client_url: CLIENT.url, editorial_identity: IDENTITY
+    });
+    writeEvidence(repo, 'site-1', 'page-01', { ideaIds: ['first'], cycleId: 'cycle-1' });
+    writeWeaveManifest(repo, 'site-1', [{
+      slug: 'page-01', kind: 'article', links: [
+        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' },
+        { kind: 'dilutor', anchor_text: 'Resource', anchor_type: 'dilutor', target_url: NEW_A, position: 'dilutor' }
+      ]
+    }]);
+    const first = {
+      idea: { kind: 'dilutor_refresh', idea_id: 'first', replace_url: OLD_URL, candidate_urls: [NEW_A] },
+      outcome: { status: 'applied', slugs: ['page-01'], dilutor_url: NEW_A }, planned_slug: null
+    };
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1', opened_at: '2026-09-02T00:00:00Z', gate_intent: null,
+      sites: [{
+        site_id: 'site-1', state: 'open', baseline: 'none', suggestions_sha256: hash('suggestions'),
+        ideas: [first, pendingIdea({ kind: 'dilutor_refresh', idea_id: 'second', replace_url: NEW_A, candidate_urls: [NEW_B] })]
+      }]
+    }]);
+    writeChoice(repo, 'site-1', 'cycle-1', 'second', {
+      cycle_id: 'cycle-1', idea_id: 'second', candidate_urls: [NEW_B],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+      dilutor_url: NEW_B, session_id: 'session-2', tool_use_id: 'toolu-2'
+    });
+    const handoff: string = writeGateHandoff(repo);
+    const before = await runVerify(repo, handoff);
+    expect(before.code, before.stderr).toBe(0);
+    const unit = readRepairs(repo).repairs.find((entry) => entry.unit_id === 'site-1/page-01')!;
+    const swapped: string = '\n' + body.replace(NEW_A, NEW_B).trimStart();
+    const bodyPath: string = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, swapped);
+    writeEvidence(repo, 'site-1', 'page-01', {
+      bodyHash: sha256(swapped), judgmentsHash: sha256(swapped), judgments: judgmentsFor(swapped),
+      ideaIds: ['first', 'second'], cycleId: 'cycle-1'
+    });
+    const assembled = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, unit), bodyPath]);
+    expect(assembled.code, assembled.stdout + assembled.stderr).toBe(0);
+    const after = await runVerify(repo, handoff);
+    expect(after.code, after.stderr).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+      update_cycles: { sites: { ideas: { outcome: { status: string; dilutor_url: string } }[] }[] }[];
+    };
+    expect(ledger.update_cycles[0].sites[0].ideas[0]).toEqual(first);
+    expect(ledger.update_cycles[0].sites[0].ideas[1].outcome).toEqual({ status: 'applied', slugs: ['page-01'], dilutor_url: NEW_B });
+    const dilutors = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')) as {
+      pages: { slug: string; dilutors: { url: string }[] }[];
+    };
+    expect(dilutors.pages.find((page) => page.slug === 'page-01')!.dilutors.map((entry) => entry.url)).toEqual([NEW_B]);
+    const finalBody: string = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'), 'utf8')).body;
+    expect(finalBody).toBe(swapped);
+  });
+
   test('dilutor swap repair chain: choice unit -> swap repair on real assemble -> applied outcome, no finalize', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
