@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -33,6 +33,22 @@ function setup(directions: unknown): { directionsPath: string; configPath: strin
 }
 
 describe("check-homepage-directions", () => {
+	test("F7: refuses directions naming the client's primary domain", (): void => {
+		const dir: string = mkdtempSync(join(tmpdir(), 'directions-client-domain-'));
+		try {
+			const directionsPath: string = join(dir, 'directions.json');
+			const configPath: string = join(dir, 'config.json');
+			writeFileSync(configPath, JSON.stringify({
+				client: { name: 'Lakefront Comfort Systems', primary_site: 'https://lakefrontcomfortsystems.com' },
+				sites: [{ site_id: 'site-1', domain: { preferred_name: 'indoor-air.example' } }],
+			}));
+			writeFileSync(directionsPath, JSON.stringify([{ site_id: 'site-1', direction: 'Use lakefrontcomfortsystems.com as the visual reference' }]));
+			expect(run([directionsPath, configPath]).status).toBe(1);
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
+	});
+
 	test("accepts a set-exact, distinct, clean directions file", () => {
 		const { directionsPath, configPath } = setup([
 			{ site_id: "site-1", direction: "mid-century editorial restraint" },
