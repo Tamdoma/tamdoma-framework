@@ -820,19 +820,21 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			doc.slots.hero + "|" + doc.slots.columns;
 		const chromeOf = (doc: { slots: Record<string, string> }): string =>
 			doc.slots.header_nav + "|" + doc.slots.footer;
-		const plantedSlots = (): Record<string, Record<string, string>> => ({
-			"s-1": { ...validSlots, hero: "hero-plain", columns: "two-col", header_nav: "brand-left", footer: "grid" },
-			"s-2": { ...validSlots, hero: "hero-plain", columns: "two-col", header_nav: "brand-center", footer: "single-line" },
-			"s-3": { ...validSlots, hero: "hero-lede", columns: "single", header_nav: "nav-minimal", footer: "centered" },
-			"s-4": { ...validSlots, hero: "hero-split", columns: "two-col-left", header_nav: "nav-minimal", footer: "centered" },
-			"s-5": { ...validSlots, hero: "hero-band", columns: "cards", header_nav: "brand-right", footer: "cta" },
+		// The same collision shape against two different tables: slots are the
+		// table's own ids so the planted files parse on their own version.
+		const plantedSlots = (table: VariantModuleTable): Record<string, Record<string, string>> => ({
+			"s-1": { ...validSlots, hero: table.hero[0] as string, columns: table.columns[0] as string, header_nav: table.header_nav[0] as string, footer: table.footer[0] as string },
+			"s-2": { ...validSlots, hero: table.hero[0] as string, columns: table.columns[0] as string, header_nav: table.header_nav[1] as string, footer: table.footer[1] as string },
+			"s-3": { ...validSlots, hero: table.hero[1] as string, columns: table.columns[1] as string, header_nav: table.header_nav[2] as string, footer: table.footer[0] as string },
+			"s-4": { ...validSlots, hero: table.hero[2] as string, columns: table.columns[1] as string, header_nav: table.header_nav[2] as string, footer: table.footer[0] as string },
+			"s-5": { ...validSlots, hero: table.hero[1] as string, columns: table.columns[0] as string, header_nav: table.header_nav[0] as string, footer: table.footer[1] as string },
 		});
 		const siteIds = ["s-1", "s-2", "s-3", "s-4", "s-5"];
 
 		// Same-version leg: files and build records at CURRENT, upgrade to CURRENT.
 		{
 			const targets = siteIds.map(seedTargetAt);
-			const slots = plantedSlots();
+			const slots = plantedSlots(loadVariantModuleTable(CURRENT));
 			const profiles: Record<string, string> = {
 				"s-1": profileId(0),
 				"s-2": profileId(1),
@@ -877,8 +879,8 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			expect(new Set([...files.values()].map(chromeOf)).size).toBe(5);
 			expect(new Set([...files.values()].map((file) => file.profile)).size).toBe(5);
 			// losers drew fresh values; uncollided dimensions keep the planted ones
-			expect(pairOf(files.get("s-2")!)).not.toBe("hero-plain|two-col");
-			expect(chromeOf(files.get("s-4")!)).not.toBe("nav-minimal|centered");
+			expect(pairOf(files.get("s-2")!)).not.toBe(slots["s-2"]!.hero + "|" + slots["s-2"]!.columns);
+			expect(chromeOf(files.get("s-4")!)).not.toBe(slots["s-4"]!.header_nav + "|" + slots["s-4"]!.footer);
 			expect(files.get("s-4")!.profile).not.toBe(profileId(0));
 			for (const [siteId, file] of files) {
 				expect(file.slots.hierarchy, siteId).toBe(slots[siteId]!.hierarchy);
@@ -890,7 +892,7 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		// files migrate, the release still applies, profiles draw from the pool.
 		{
 			const targets = siteIds.map(seedTargetAt);
-			const slots = plantedSlots();
+			const slots = plantedSlots(loadVariantModuleTable(OLD));
 			for (const target of targets) {
 				writeBuildRecord(target.siteRoot, target.siteId, OLD);
 				writeAssignment(target.siteRoot, {
@@ -924,8 +926,8 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			for (const siteId of ["s-1", "s-3", "s-5"]) {
 				expect(files.get(siteId)!.slots, siteId).toEqual(slots[siteId]);
 			}
-			expect(pairOf(files.get("s-2")!)).not.toBe("hero-plain|two-col");
-			expect(chromeOf(files.get("s-4")!)).not.toBe("nav-minimal|centered");
+			expect(pairOf(files.get("s-2")!)).not.toBe(slots["s-2"]!.hero + "|" + slots["s-2"]!.columns);
+			expect(chromeOf(files.get("s-4")!)).not.toBe(slots["s-4"]!.header_nav + "|" + slots["s-4"]!.footer);
 			for (const [siteId, file] of files) {
 				expect(file.slots.hierarchy, siteId).toBe(slots[siteId]!.hierarchy);
 			}

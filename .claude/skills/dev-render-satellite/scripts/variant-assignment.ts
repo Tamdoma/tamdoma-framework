@@ -553,10 +553,12 @@ interface SitePlan {
  *    module: unbuilt seed target re-spreads; review/fixture or built halts
  *    VARIANT_ASSIGNMENT_INVALID. Non-target drops are tolerated.
  * 3. Duplicate release per (planned version, pair). >=2 protected holders
- *    halt naming two sites; protected holders win over unprotected;
- *    unprotected-only ties keep the lowest site id. Protected = built or
- *    source review|fixture; unprotected = unbuilt seed. Only a target loser
- *    is rewritten; a non-target loser keeps occupying its pair.
+ *    halt naming two sites and the renderer_upgrade route; protected
+ *    holders win over unprotected; unprotected-only ties keep the lowest
+ *    site id. Protected = built or source review|fixture, except a built
+ *    source=seed site that is both a render target and upgrade-listed is
+ *    releasable like an unbuilt seed (renderer_upgrade 2a). Only a target
+ *    loser is rewritten; a non-target loser keeps occupying its pair.
  * 4. Capacity and spread per planned-version group: occupancy is every
  *    surviving planned pair; uncovered is every config site holding no
  *    planned pair; assignNetworkPairs over sorted uncovered ids; the
@@ -730,6 +732,15 @@ export async function ensureNetworkAssignments(input: {
   }
 
   // Step 3+4: duplicate release, then capacity and spread per planned-version group.
+  // One protection rule serves the pair dedupe and the profile dedupe: a
+  // built source=seed site that is a render target and listed in the
+  // renderer_upgrade is releasable like an unbuilt seed (upgrade intent
+  // authorizes reassignment); review/fixture records, built sites outside
+  // the selected targets and every untouched site stay protected.
+  const protectedHolder = (plan: SitePlan): boolean =>
+    plan.built
+      ? !(plan.isTarget && plan.upgradeListed && plan.file?.source === 'seed')
+      : plan.file?.source === 'review' || plan.file?.source === 'fixture';
   const plannedVersions = [...new Set(
     [...sites.values()]
       .map((plan) => plan.plannedVersion)
@@ -753,8 +764,6 @@ export async function ensureNetworkAssignments(input: {
         const keys = pairKeys(plan.file.slots);
         return dimension === 'main' ? keys.main : keys.chrome;
       };
-      const protectedFlag = (plan: SitePlan): boolean =>
-        plan.built || plan.file?.source === 'review' || plan.file?.source === 'fixture';
       const holders = new Map<string, SitePlan[]>();
       for (const plan of group) {
         const pair = pairOf(plan);
@@ -766,13 +775,14 @@ export async function ensureNetworkAssignments(input: {
       const occupied = new Set<string>();
       const uncovered: string[] = [];
       for (const [pair, list] of holders) {
-        const protectedHolders = list.filter(protectedFlag);
+        const protectedHolders = list.filter(protectedHolder);
         if (protectedHolders.length >= 2) {
           halt(
             'VARIANT_ASSIGNMENT_INVALID',
             'protected sites ' + protectedHolders[0]!.siteId + ' and ' + protectedHolders[1]!.siteId +
               ' share the ' + (dimension === 'main' ? 'hero x columns' : 'header_nav x footer') +
-              ' pair ' + pair + ' on renderer ' + version
+              ' pair ' + pair + ' on renderer ' + version +
+              '; request renderer_upgrade covering the colliding sites'
           );
         }
         if (list.length === 1) {
@@ -853,8 +863,6 @@ export async function ensureNetworkAssignments(input: {
     if (profilePool.length > 0) {
       const profileOfPlan = (plan: SitePlan): string | null =>
         plan.file === null || plan.respread || plan.releasedProfile ? null : plan.file.profile;
-      const protectedFlag = (plan: SitePlan): boolean =>
-        plan.built || plan.file?.source === 'review' || plan.file?.source === 'fixture';
       const holders = new Map<string, SitePlan[]>();
       for (const plan of group) {
         const held = profileOfPlan(plan);
@@ -865,12 +873,13 @@ export async function ensureNetworkAssignments(input: {
       }
       const occupiedProfiles = new Set<string>();
       for (const [held, list] of holders) {
-        const protectedHolders = list.filter(protectedFlag);
+        const protectedHolders = list.filter(protectedHolder);
         if (protectedHolders.length >= 2) {
           halt(
             'VARIANT_ASSIGNMENT_INVALID',
             'protected sites ' + protectedHolders[0]!.siteId + ' and ' + protectedHolders[1]!.siteId +
-              ' share profile ' + held + ' on renderer ' + version
+              ' share profile ' + held + ' on renderer ' + version +
+              '; request renderer_upgrade covering the colliding sites'
           );
         }
         occupiedProfiles.add(held);
