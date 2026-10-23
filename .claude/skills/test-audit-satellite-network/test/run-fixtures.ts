@@ -5640,6 +5640,56 @@ async function run(): Promise<CaseResult[]> {
   // (3), the acceptance record (4) and the report scope statement (5).
   // -----------------------------------------------------------------------
 
+  const varietyReviewSite = (siteId: string, designed: boolean): ReviewSiteSpec =>
+    ({ siteId, pages: [{ url_path: '/', page_kind: 'home' }], designed });
+
+  const varietyCycle = (...openSiteIds: string[]) => ({
+    cycle_id: '2026-q2',
+    opened_at: '2026-05-10T00:00:00.000Z',
+    sites: openSiteIds.map((siteId) => ({
+      site_id: siteId,
+      suggestions_sha256: sha256('var-s-' + siteId),
+      baseline_revision: sha256('var-r-' + siteId),
+      baseline_dist_tree_hash: sha256('var-d-' + siteId),
+      ideas: [],
+      state: 'open'
+    })),
+    gate_intent: null
+  });
+
+  const allPairs = (siteIds: string[]): [string, string][] => {
+    const pairs: [string, string][] = [];
+    for (let a = 0; a < siteIds.length; a += 1) {
+      for (let b = a + 1; b < siteIds.length; b += 1) pairs.push([siteIds[a], siteIds[b]]);
+    }
+    return pairs;
+  };
+
+  interface VarietyPairFixture { sites: [string, string]; same_design: boolean; reasons: Record<string, string> }
+
+  // Hand-written findings in the schema the unit and verify share (D15):
+  // every unordered pair of compared sites carries same_design plus one
+  // reason per composition, type, colour and imagery.
+  const varietyReasons = (same: boolean): Record<string, string> => ({
+    composition: same ? 'identical section stack' : 'different section stack',
+    type: same ? 'same type pairing' : 'distinct type pairing',
+    colour: same ? 'same palette' : 'distinct palette',
+    imagery: same ? 'same hero photo treatment' : 'distinct imagery'
+  });
+  const varietyFindingsFixture = (networkRoot: string, siteIds: string[], pairs: VarietyPairFixture[]): Record<string, unknown> => {
+    const hashes: Record<string, string> = {};
+    for (const siteId of siteIds) {
+      hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
+    }
+    return {
+      _schema_version: '1.0.0',
+      review_session_id: 'variety-fixture',
+      sites: siteIds,
+      capture_manifest_hashes: hashes,
+      pairs: pairs.map((pair) => ({ sites: pair.sites, same_design: pair.same_design, reasons: pair.reasons }))
+    };
+  };
+
   results.push(await captureCase('variety-prep emits the homepage-variety unit and captures every network homepage when a site is designed', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-prep-2026-q2');
     try {
