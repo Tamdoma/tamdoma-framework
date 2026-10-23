@@ -159,18 +159,18 @@ export async function main(args: string[]): Promise<number> {
             ideas: [],
             state: 'open',
           });
-          continue;
         }
-        if (entry.state !== 'open') {
+        if (entry !== undefined && entry.state !== 'open') {
           receipt.not_covered.push(siteId);
           continue;
         }
         const candidates = citing.get(siteId);
         if (candidates === undefined) continue;
-        if (entry.ideas.some((idea) => idea.idea.kind === 'dilutor_refresh' && idea.idea.replace_url === failedUrl && idea.outcome.status === 'pending')) {
+        const existingIdeas: CycleIdea[] = entry === undefined ? [] : entry.ideas;
+        if (existingIdeas.some((idea) => idea.idea.kind === 'dilutor_refresh' && idea.idea.replace_url === failedUrl && idea.outcome.status === 'pending')) {
           continue;
         }
-        const taken = new Set(entry.ideas.map((idea) => idea.idea.idea_id));
+        const taken = new Set(existingIdeas.map((idea) => idea.idea.idea_id));
         let ideaId = baseIdeaId;
         for (let suffix = 2; taken.has(ideaId); suffix += 1) ideaId = baseIdeaId + '-' + String(suffix);
         const idea: UpdateIdea = {
