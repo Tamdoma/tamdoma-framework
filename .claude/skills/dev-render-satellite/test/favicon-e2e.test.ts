@@ -640,34 +640,99 @@ describe("favicon e2e", () => {
 	);
 
 	test(
-		"a recordless site pinned to 1.8.4 halts the per-site audit ICON_LINK_TARGET_MISSING and gains no record (criteria 3, 4)",
-		() => {
+		"a recordless site pinned to 1.9.1 gains a recorded mark, dist favicon.png and a completed audit (criterion 1)",
+		async () => {
 			const { root, result } = runChild("fav-pin-recordless", [
 				"--sites",
 				"site-1",
 				"--pin-version",
-				"1.8.4:site-1",
+				"1.9.1:site-1",
 			]);
-			// The frozen 1.8.4 bundle links /favicon.png on every page; with no
-			// record nothing writes it, so the per-site audit's icon-link check
-			// halts the site naming site and page.
-			expect(result.first.ok).toBe(false);
+			expect(result.first.ok).toBe(true);
 			const sRoot = siteDir(root, "site-1");
+			const dist = join(sRoot, "07-build", "dist");
+			// The pinned ≥1.7.0 bundle links /favicon.png; the plan now allocates
+			// the site a mark and the build verifies, records and commits it.
+			const record = JSON.parse(
+				readFileSync(
+					join(sRoot, "07-build", "favicon-assignment.json"),
+					"utf8",
+				),
+			) as { site_id: string; png_href: string; png_sha256: string };
+			expect(record.site_id).toBe("site-1");
+			expect(record.png_href).toBe("/favicon.png");
+			const png = readFileSync(join(dist, "favicon.png"));
+			expect(createHash("sha256").update(png).digest("hex")).toBe(
+				record.png_sha256,
+			);
+			// The per-site audit accepted the committed favicon and the build
+			// record names the pinned renderer.
 			const auditLog = JSON.parse(
 				readFileSync(join(sRoot, "08-audit", "audit.log.json"), "utf8"),
-			) as { status?: string; halt_code?: string; error?: string };
-			expect(auditLog.status).toBe("failed");
-			expect(auditLog.halt_code).toBe("ICON_LINK_TARGET_MISSING");
-			expect(auditLog.error ?? "").toContain("site-1");
-			expect(auditLog.error ?? "").toContain("index.html");
-			// No mark was allocated on a pinned render.
-			expect(
-				existsSync(join(sRoot, "07-build", "favicon-assignment.json")),
-			).toBe(false);
-			expect(
-				existsSync(join(sRoot, "07-build", "dist", "favicon.png")),
-			).toBe(false);
+			) as { status?: string };
+			expect(auditLog.status).toBe("completed");
+			const build = JSON.parse(
+				readFileSync(join(sRoot, "07-build", "build-record.json"), "utf8"),
+			) as { renderer_version: string; dist_tree_hash: string };
+			expect(build.renderer_version).toBe("1.9.1");
+			expect(build.dist_tree_hash).toBe(await treeHash(dist, []));
+			// The linked icon resolves inside dist.
+			const html = readFileSync(join(dist, "index.html"), "utf8");
+			expect(html).toContain('href="/favicon.png"');
 		},
 		TIMEOUT,
+	);
+
+	test(
+		"--favicon-reassign accepts a recorded live site pinned to 1.7.0 (criterion 3)",
+		() => {
+			// Capture a real favicon-assignment.json for site-1 on the current
+			// renderer, seed it, then pin site-1 to 1.7.0 (the favicon floor):
+			// reassigning a ≥1.7.0 pinned target must draw a fresh unused mark.
+			const capture = runChild("fav-pin-ra-capture", ["--sites", "site-1"]);
+			const recordBytes = readFileSync(
+				join(
+					siteDir(capture.root, "site-1"),
+					"07-build",
+					"favicon-assignment.json",
+				),
+			);
+			const seedCopy = join(RUNS, "seed-pinned-reassign");
+			rmSync(seedCopy, { recursive: true, force: true });
+			cpSync(SEED, seedCopy, { recursive: true });
+			const seeded07 = join(
+				seedCopy,
+				"seo",
+				"satellite-network",
+				NETWORK_ID,
+				"site-1",
+				"07-build",
+			);
+			mkdirSync(seeded07, { recursive: true });
+			writeFileSync(join(seeded07, "favicon-assignment.json"), recordBytes);
+
+			const { result } = runChild(
+				"fav-pin-reassign",
+				[
+					"--sites",
+					"site-1",
+					"--pin-version",
+					"1.7.0:site-1",
+					"--rerender",
+					"--favicon-reassign",
+					"site-1",
+				],
+				seedCopy,
+			);
+			expect(result.first.ok).toBe(true);
+			expect(result.second?.ok).toBe(true);
+			const first1 = result.favicons?.["site-1"];
+			const second1 = result.secondFavicons?.["site-1"];
+			expect(second1?.record.mark_id).toBeDefined();
+			expect(second1?.record.mark_id).not.toBe(first1?.record.mark_id);
+			expect(second1?.record.letter).toBe(first1?.record.letter);
+			expect(second1?.png_sha256).not.toBe(first1?.png_sha256);
+		},
+		2 * TIMEOUT,
 	);
 });

@@ -41,9 +41,22 @@ import {
 	walk,
 	writeJson,
 } from "./fixture-ctx";
+import {
+	faviconRecordPath,
+	planFavicons,
+} from "../scripts/favicon-assign";
 import { runPhotoGate, PhotoGateHalt } from "../scripts/photo-gate";
 import { listPhotoTargets } from "../scripts/photo-targets";
-import { RENDERER_VERSION, renderSites } from "../scripts/render-sites";
+import {
+	RENDERER_VERSION,
+	RenderNetworkHalt,
+	renderSites,
+} from "../scripts/render-sites";
+import { markCandidates } from "../../../shared/favicon-marks/draw";
+import type {
+	NetworkLedger,
+	SatelliteNetworkConfig,
+} from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import {
 	assignNetworkPairs,
 	loadVariantModuleTable,
@@ -1027,5 +1040,81 @@ describe("photo gate keep reply", () => {
 		const doc = photosDoc("site-2");
 		expect(doc.entries).toEqual([]);
 		expect(doc._content_hashes).toEqual({});
+	});
+});
+
+// ---------- pinned-renderer favicon eligibility ----------
+
+describe("photo gate favicon pins", () => {
+	test("a recordless site pinned to 1.9.1 gains record and PNG while a 1.6.3 pin gains none (criteria 1, 2)", async () => {
+		activateRunRoot(ctx);
+		resetGateArtifacts(ALL4);
+		restrictAffected(["site-1", "site-2"]);
+		buildRecordFor("site-1", "1.9.1");
+		buildRecordFor("site-2", "1.6.3");
+		const gate = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		expect(gate.status).toBe("completed");
+		// site-1 resolves ≥1.7.0: the gate verifies and commits its favicon
+		// and a fresh site's record lands beside it.
+		const record = readJson<{ png_sha256: string }>(
+			faviconRecordPath(siteRoot("site-1")),
+		);
+		const previewPng = readFileSync(join(imagesDir("site-1"), "favicon.png"));
+		expect(sha256(previewPng)).toBe(record.png_sha256);
+		expect(gate.written).toContain("site-1/06-images/favicon.png");
+		expect(gate.written).toContain("site-1/07-build/favicon-assignment.json");
+		// site-2 resolves below 1.7.0: no fresh allocation, no written record
+		// or PNG, while its own prepare output still runs.
+		expect(existsSync(faviconRecordPath(siteRoot("site-2")))).toBe(false);
+		expect(existsSync(join(imagesDir("site-2"), "favicon.png"))).toBe(false);
+		expect(gate.written).not.toContain("site-2/06-images/favicon.png");
+		expect(gate.written).not.toContain("site-2/07-build/favicon-assignment.json");
+		expect(existsSync(join(imagesDir("site-2"), "preview", "home.html"))).toBe(
+			true,
+		);
+	}, 300_000);
+
+	test("planFavicons reassigns a recorded ≥1.7.0 pin and halts FAVICON_REASSIGN_NOT_TARGET below it (criterion 3)", () => {
+		activateRunRoot(ctx);
+		resetGateArtifacts(ALL4);
+		const mark = markCandidates("S")[0] as string;
+		const fakeRecord = { mark_id: mark, letter: "S" };
+		const recordAt = (id: string): void =>
+			writeJson(faviconRecordPath(siteRoot(id)), fakeRecord);
+		const config = readJson<SatelliteNetworkConfig>(
+			join(ctx.controlRoot, "satellite-network-config.json"),
+		);
+		const ledger = readJson<NetworkLedger>(ledgerPath());
+		// Recorded site pinned to the floor version is an eligible reassign
+		// target: the plan draws a fresh mark outside its held one.
+		recordAt("site-1");
+		const plan = planFavicons({
+			networkId: NETWORK_ID,
+			config,
+			ledger,
+			targets: new Map([["site-1", "1.7.0"]]),
+			favicon_reassign: ["site-1"],
+		});
+		const entry = plan.get("site-1");
+		expect(entry).toBeDefined();
+		expect(entry?.markId).not.toBe(mark);
+		expect(entry?.letter).toBe("S");
+		// The same site pinned below the floor still halts.
+		const halt = (): string => {
+			try {
+				planFavicons({
+					networkId: NETWORK_ID,
+					config,
+					ledger,
+					targets: new Map([["site-1", "1.6.3"]]),
+					favicon_reassign: ["site-1"],
+				});
+			} catch (error) {
+				expect(error).toBeInstanceOf(RenderNetworkHalt);
+				return (error as RenderNetworkHalt).code;
+			}
+			throw new Error("expected FAVICON_REASSIGN_NOT_TARGET");
+		};
+		expect(halt()).toBe("FAVICON_REASSIGN_NOT_TARGET");
 	});
 });

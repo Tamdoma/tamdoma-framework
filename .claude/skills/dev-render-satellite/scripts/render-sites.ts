@@ -71,6 +71,20 @@ import {
 
 export const RENDERER_VERSION = "1.10.2";
 
+const versionTuple = (version: string): number[] =>
+	version.split(".").map((part) => Number.parseInt(part, 10));
+
+/** a < b by numeric dotted-segment comparison, missing segments zero. */
+export const versionLt = (a: string, b: string): boolean => {
+	const left = versionTuple(a);
+	const right = versionTuple(b);
+	for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+		const diff = (left[index] ?? 0) - (right[index] ?? 0);
+		if (diff !== 0) return diff < 0;
+	}
+	return false;
+};
+
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	"..",
@@ -490,7 +504,6 @@ export async function renderSites(
 			config,
 			ledger,
 			targets: versionBySiteId,
-			currentVersion: RENDERER_VERSION,
 			favicon_reassign: options.favicon_reassign ?? [],
 		});
 	} catch (error) {
