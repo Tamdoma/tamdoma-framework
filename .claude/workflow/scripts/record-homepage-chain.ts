@@ -60,6 +60,7 @@ import {
   type PhaseEvent,
 } from './run-satellite-live-replay';
 import { instantiatePlantedLookalike } from './lib/homepage-lookalike';
+import { rebuildSessionBodies } from '../../workspaces/seo/satellite-network/lib/session-bodies';
 
 const ROOT: string = path.resolve(__dirname, '../../..');
 export const CHAIN_ROOT: string = path.join(ROOT, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain');
@@ -225,6 +226,10 @@ function placeSeed(paths: ConsumerPaths): void {
   fs.cpSync(path.join(SEED_ROOT, '00-network'), path.join(paths.artifactRoot, '00-network'), { recursive: true });
   for (const siteDir of fs.readdirSync(path.join(SEED_ROOT, 'sites'))) {
     fs.cpSync(path.join(SEED_ROOT, 'sites', siteDir), path.join(paths.artifactRoot, siteDir), { recursive: true });
+    // The committed 04-content carries no bodies/ staging (the weave never
+    // recorded it); rebuild each bound session body so run-sites'
+    // assertBodyBindings sees the bound network.
+    rebuildSessionBodies(path.join(paths.artifactRoot, siteDir, '04-content'));
   }
 }
 

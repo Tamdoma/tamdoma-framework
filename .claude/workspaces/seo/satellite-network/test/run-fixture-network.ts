@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { siteRegion } from '../lib/pool-paths';
+import { rebuildSessionBodies } from '../lib/session-bodies';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
@@ -368,28 +369,6 @@ export const execImageBootstrap = async (ctx: RunCtx): Promise<string> => {
     validateSchema(SKILL_SCHEMAS.imageManifest, manifest, s.site_id + ' image-manifest');
   }
   return 'manifests x' + SITES.length;
-};
-
-// The recorded weave never carried the writer's bodies/ staging; rebuild
-// each bound session body so the binding check sees a bound network. A
-// client link the weave emitted re-enters the body file as the sentinel,
-// matching the transform a real writer body took.
-const rebuildSessionBodies = (contentDir: string) => {
-  const manifest = readJson<{ pages?: Array<{ slug: string; links?: Array<{ kind: string; anchor_text?: string; target_url: string; position?: string }> }> }>(join(contentDir, 'weave-manifest.json'));
-  for (const entry of manifest.pages ?? []) {
-    const pagePath = join(contentDir, 'pages', entry.slug + '.md');
-    if (!existsSync(pagePath)) continue;
-    const raw = readFileSync(pagePath, 'utf8');
-    const bodyStart = raw.indexOf('\n---\n');
-    if (bodyStart < 0) continue;
-    let sessionBody = raw.slice(bodyStart + 5);
-    const clientLink = (entry.links ?? []).find((link) => link.kind === 'client');
-    if (clientLink !== undefined) {
-      sessionBody = sessionBody.replace(`[${clientLink.anchor_text}](${clientLink.target_url})`, '[[BODY_LINK_HOST]]');
-    }
-    mkdirSync(join(contentDir, 'bodies'), { recursive: true });
-    writeFileSync(join(contentDir, 'bodies', entry.slug + '.body.md'), sessionBody);
-  }
 };
 
 export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
