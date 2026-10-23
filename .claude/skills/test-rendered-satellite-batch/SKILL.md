@@ -15,6 +15,7 @@ batch:
   libraries: []
   units:
     site: phases/rendered-satellite-review
+    homepage-variety: phases/rendered-satellite-variety
   repairs:
     assignment: repairs/rendered-satellite-repair
   reads:
