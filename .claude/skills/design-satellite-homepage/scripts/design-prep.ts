@@ -461,9 +461,17 @@ writeFileSync(
 		spec_path: '00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 	})), now)
 );
+// D10's pin covers every designed site — an unchanged site with a
+// below-floor renderer halts the build without the upgrade, so site_ids is
+// sites carrying a saved manifest plus this run's emitted units (their
+// manifests land when the dispatched worker writes the design).
+const designedSiteIds = siteIds.filter((siteId) =>
+	existsSync(join(artifactRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json'))
+	|| designUnits.some((unit) => unit.siteId === siteId)
+);
 writeJson(join(networkRel, 'renderer-upgrade.json'), {
 	to_version: DESIGN_MIN_RENDERER,
-	site_ids: designUnits.map((unit) => unit.siteId),
+	site_ids: designedSiteIds,
 });
 writeJson(join(networkRel, 'homepage-design-blocked.json'), blockedRows);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
