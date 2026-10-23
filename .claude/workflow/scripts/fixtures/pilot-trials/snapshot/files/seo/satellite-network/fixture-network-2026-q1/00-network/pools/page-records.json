@@ -279,6 +279,132 @@
       "slug": "water-heaters-hub-extra-0",
       "subject": "water heater selection hub",
       "title": "Water Heater Hub 0"
+    },
+    {
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "record_id": "bleeding-the-radiant-loop",
+      "route_key": "editorial",
+      "slug": "bleeding-the-radiant-loop",
+      "subject": "tank sediment flush",
+      "title": "Bleeding the Radiant Loop"
+    },
+    {
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "record_id": "reading-the-dip-tube",
+      "route_key": "editorial",
+      "slug": "reading-the-dip-tube",
+      "subject": "tank sediment flush",
+      "title": "Reading the Dip Tube"
+    },
+    {
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "record_id": "draining-scale-fast",
+      "route_key": "editorial",
+      "slug": "draining-scale-fast",
+      "subject": "tank sediment flush",
+      "title": "Draining Scale Fast"
+    },
+    {
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "record_id": "checking-the-dip-valve",
+      "route_key": "editorial",
+      "slug": "checking-the-dip-valve",
+      "subject": "tank sediment flush",
+      "title": "Checking the Dip Valve"
+    },
+    {
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "record_id": "insulating-the-tank-jacket",
+      "route_key": "editorial",
+      "slug": "insulating-the-tank-jacket",
+      "subject": "tank sediment flush",
+      "title": "Insulating the Tank Jacket"
+    },
+    {
+      "group": "Water Heaters",
+      "page_kind": "article",
+      "record_id": "testing-high-limit-switch",
+      "route_key": "editorial",
+      "slug": "testing-high-limit-switch",
+      "subject": "tank sediment flush",
+      "title": "Testing High Limit Switch"
+    },
+    {
+      "group": "Drain Care",
+      "page_kind": "article",
+      "record_id": "snaking-a-stubborn-bend",
+      "route_key": "editorial",
+      "slug": "snaking-a-stubborn-bend",
+      "subject": "slow kitchen drain clearing",
+      "title": "Snaking a Stubborn Bend"
+    },
+    {
+      "group": "Drain Care",
+      "page_kind": "article",
+      "record_id": "cleaning-the-pop-up-stopper",
+      "route_key": "editorial",
+      "slug": "cleaning-the-pop-up-stopper",
+      "subject": "slow kitchen drain clearing",
+      "title": "Cleaning the Pop Up Stopper"
+    },
+    {
+      "group": "Drain Care",
+      "page_kind": "article",
+      "record_id": "decoding-gurgle-sounds",
+      "route_key": "editorial",
+      "slug": "decoding-gurgle-sounds",
+      "subject": "slow kitchen drain clearing",
+      "title": "Decoding Gurgle Sounds"
+    },
+    {
+      "group": "Drain Care",
+      "page_kind": "article",
+      "record_id": "flushing-a-floor-trap",
+      "route_key": "editorial",
+      "slug": "flushing-a-floor-trap",
+      "subject": "slow kitchen drain clearing",
+      "title": "Flushing a Floor Trap"
+    },
+    {
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "record_id": "patching-a-pinhole-fast",
+      "route_key": "editorial",
+      "slug": "patching-a-pinhole-fast",
+      "subject": "main shutoff location",
+      "title": "Patching a Pinhole Fast"
+    },
+    {
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "record_id": "finding-a-silent-toilet-leak",
+      "route_key": "editorial",
+      "slug": "finding-a-silent-toilet-leak",
+      "subject": "main shutoff location",
+      "title": "Finding a Silent Toilet Leak"
+    },
+    {
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "record_id": "tracing-a-ceiling-drip",
+      "route_key": "editorial",
+      "slug": "tracing-a-ceiling-drip",
+      "subject": "main shutoff location",
+      "title": "Tracing a Ceiling Drip"
+    },
+    {
+      "group": "Emergency Leaks",
+      "page_kind": "article",
+      "record_id": "reading-the-water-meter",
+      "route_key": "editorial",
+      "slug": "reading-the-water-meter",
+      "subject": "main shutoff location",
+      "title": "Reading the Water Meter"
     }
   ],
   "sources": [

@@ -1,18 +1,61 @@
 {
-  "notices": {
-    "pending-log": {
-      "last": 1792162830147,
-      "count": 1
+  "agent_lifecycle": {
+    "6b69d0a5-2517-4193-a3f0-b08ac0a449fc:acee77a45445ca7d2": {
+      "session_id": "6b69d0a5-2517-4193-a3f0-b08ac0a449fc",
+      "agent_id": "acee77a45445ca7d2",
+      "launched_agents": [],
+      "launched_shells": [],
+      "events": [
+        {
+          "kind": "start",
+          "at": 1792764947182
+        },
+        {
+          "kind": "stop",
+          "at": 1792765332437,
+          "outcome": "terminal",
+          "offer": {
+            "state": "not-offered",
+            "detail": null
+          },
+          "message": "I ran all four finalize steps for `fixture-network-2026-q1` and every one passed with no halts. The only WebSearch was the targeted search inside the topic-facts step.\n\n1. **Pools preflight:** the first `build-pools.ts --check` returned `EMPTY`, so the build ran. After everything finished, the same check returned `OK 17 files pass`.\n2. **Providers:** `providers.json` was written using `min_providers: 8` and your Google-rating ranking, passed in unchanged. It has one geography, Tucson, with Cottonwood Plumbing & Drain ranked first.\n3. **Pools:** 97 pool files were written under `pools/`, plus `citations.json` with 219 citations.\n4. **Dilutor fit:** I judged all 75 pages against the 219 citations and froze `dilutor-eligibility.json`. The check returned `OK 75 pages`.\n5. **Topic facts:** 40 topic pages each got at least one verbatim excerpt. The check returned `OK 40 pages`.\n   - I tried to capture 48 citation URLs. 5 failed to download (DNS errors on nrel.gov and www2.familyhandyman.com, a certificate error on ose.nm.gov). Several more came back as 403 or 404 and were saved as unusable.\n   - The citations answered only about half the pages. For the rest I ran the targeted searches the step allows and captured 36 extra sources, which are kept out of `citations.json`.\n\nSome of those searched sources are weaker than the frozen citations. For example, the radiant-loop page relies on the HeatingHelp forum and the faucet-base-leak page relies on a Bunnings forum answer. Review those if source quality matters for those pages.\n\nThe execution log records `result: DONE` and `coverage: complete`.\n\nFiles are in `/home/ivan/.akrogon/worktrees/framework/topic-facts-research-u3/.temp/pilot-trials/e3e0d5033149-snapshot-20261023T141534722Z-752ff4/consumer/`:\n- Output folder: `seo/satellite-network/fixture-network-2026-q1/00-network/`\n- Log: `.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md`"
+        }
+      ],
+      "updated_at": 1792765332437
     }
   },
   "attempt_records": {
-    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1792162774092": {
+    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1792764941890": {
       "dispatch_id": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
       "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
       "units": [],
-      "opened_at": 1792162774092,
+      "opened_at": 1792764941890,
       "termination": null,
-      "preserved_at": 1792162830153
+      "preserved_at": 1792765332564,
+      "skill": "arch-discover-providers",
+      "log_path": "/.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md",
+      "work_identity": {
+        "skill": "arch-discover-providers",
+        "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
+        "blueprint": "satellite-network-v2",
+        "bindings": {
+          "network_id": "fixture-network-2026-q1"
+        },
+        "phase": "network-research",
+        "phase_entered_at": 1792764938621,
+        "units": []
+      }
+    }
+  },
+  "retired_completion_notices": {
+    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1792764941890": {
+      "session_id": "6b69d0a5-2517-4193-a3f0-b08ac0a449fc",
+      "window_key": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
+      "log_path": "/.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md",
+      "opened_at": 1792764941890,
+      "completed_at": 1792765332565,
+      "notice_pending": true,
+      "notice_line": "Skill arch-discover-providers passed — log: /.spec/workspaces/seo/logs/architecture/arch-discover-providers/2026-10-23-live-network-research.md"
     }
   }
 }

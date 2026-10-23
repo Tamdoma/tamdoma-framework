@@ -7,13 +7,13 @@ workflow_state: ready
 resume_state_path: null
 phase: network-plan
 current_phase_index: 2
-phase_entered_at: 1792162830153
+phase_entered_at: 1792765332564
 blueprint_bindings:
   network_id: "fixture-network-2026-q1"
 active_agent: null
 active_skill:
 blocked: false
-last_updated: 2026-10-16T14:59:29.276Z
+last_updated: 2026-10-23T14:15:38.489Z
 selected_extension_ids: []
 extension_selection_log: []
 selected_artifact_path: null
