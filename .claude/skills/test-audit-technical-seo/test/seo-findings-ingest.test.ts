@@ -22,6 +22,7 @@ const INGEST_MD = join(SKILL_DIR, "subroutines", "validation", "spider-findings-
 const COMPLETENESS = join(SKILL_DIR, "scripts", "check-ingest-input-completeness.ts");
 const CAPTURE_DRIVER = join(SKILL_DIR, "scripts", "capture-page-inventory-ingest.ts");
 const G2B = join(SKILL_DIR, "kit", "fixtures", "modernmedicalfl-g2b-full");
+const PAGESPEED_FIXTURE = join(SKILL_DIR, "..", "..", "..", "integrations", "tests", "fixtures", "pagespeed", "recorded-run", "pagespeed.json");
 
 const makeTemp = (): string => mkdtempSync(join(tmpdir(), "seo-ingest-"));
 
@@ -250,9 +251,122 @@ describe("check-ingest-input-completeness", () => {
     const dir = makeTemp();
     try {
       copyBundle(dir);
+      expect(existsSync(join(dir, "pagespeed.json"))).toBe(false);
       expect(existsSync(join(dir, "pagespeed-ranked.json"))).toBe(false);
       const run = runScript(join(dir, "manifest.json"));
       expect(run.status).toBe(0);
+      expect(existsSync(join(dir, "pagespeed-ranked.json"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // pagespeed-rank-preflight (criterion 1): the preflight ranks
+  // <crawl root>/pagespeed.json itself on every tier, so a crawl folder
+  // holding measured PageSpeed data always reads a fresh ranked file.
+  const seedPagespeed = (dir: string, content: string | null = null): void => {
+    writeFileSync(
+      join(dir, "pagespeed.json"),
+      content ?? readFileSync(PAGESPEED_FIXTURE, "utf8"),
+    );
+  };
+
+  const setTier = (dir: string, tier: string): void => {
+    const manifestPath = join(dir, "manifest.json");
+    const manifest: { export_tier: string } = JSON.parse(readFileSync(manifestPath, "utf8"));
+    writeFileSync(manifestPath, JSON.stringify({ ...manifest, export_tier: tier }));
+  };
+
+  const FIELD_BANDED = new Set(["largest_contentful_paint", "interaction_to_next_paint", "cumulative_layout_shift"]);
+  const LAB_BANDED = new Set(["largest-contentful-paint", "cumulative-layout-shift"]);
+
+  interface RankedSlot {
+    status: string;
+    metrics?: Record<string, { band?: string; source?: string }>;
+  }
+
+  const expectRanked = (dir: string): void => {
+    const input = JSON.parse(readFileSync(join(dir, "pagespeed.json"), "utf8")) as {
+      urls: { lab: Record<string, RankedSlot>; field: Record<string, RankedSlot> }[];
+      origin_field: Record<string, Record<string, RankedSlot>>;
+    };
+    const ranked = JSON.parse(readFileSync(join(dir, "pagespeed-ranked.json"), "utf8")) as {
+      urls: { lab: Record<string, RankedSlot>; field: Record<string, RankedSlot> }[];
+      origin_field: Record<string, Record<string, RankedSlot>>;
+      rules: { source: string[]; checked: string };
+    };
+    expect(typeof ranked.rules.checked).toBe("string");
+    expect(ranked.rules.source.length).toBeGreaterThan(0);
+    let banded = 0;
+    const slots: [inSlot: RankedSlot, outSlot: RankedSlot, bandedIds: Set<string>][] = [];
+    input.urls.forEach((urlIn, i) => {
+      const urlOut = ranked.urls[i]!;
+      for (const strategy of Object.keys(urlIn.lab)) slots.push([urlIn.lab[strategy]!, urlOut.lab[strategy]!, LAB_BANDED]);
+      for (const form of Object.keys(urlIn.field)) slots.push([urlIn.field[form]!, urlOut.field[form]!, FIELD_BANDED]);
+    });
+    for (const [origin, inSlots] of Object.entries(input.origin_field)) {
+      for (const form of Object.keys(inSlots)) slots.push([inSlots[form]!, ranked.origin_field[origin]![form]!, FIELD_BANDED]);
+    }
+    for (const [inSlot, outSlot, bandedIds] of slots) {
+      expect(outSlot.status).toBe(inSlot.status);
+      if (inSlot.status !== "measured") {
+        expect(JSON.stringify(outSlot)).not.toContain('"band"');
+        continue;
+      }
+      for (const [id, metric] of Object.entries(outSlot.metrics ?? {})) {
+        if (!bandedIds.has(id)) continue;
+        expect(metric.band, `${id} carries a band`).toMatch(/^(good|needs_improvement|poor)$/);
+        expect(typeof metric.source, `${id} carries a source`).toBe("string");
+        banded += 1;
+      }
+    }
+    expect(banded).toBeGreaterThan(0);
+  };
+
+  test("check-ingest-input-completeness writes pagespeed-ranked.json at all tiers", () => {
+    for (const tier of ["core", "extended", "full"]) {
+      const dir = makeTemp();
+      try {
+        copyBundle(dir);
+        setTier(dir, tier);
+        seedPagespeed(dir);
+        const run = runScript(join(dir, "manifest.json"));
+        expect(run.status, tier).toBe(0);
+        expect(run.stdout, tier).toBe('{"complete":true}\n');
+        expect(existsSync(join(dir, "pagespeed-ranked.json")), tier).toBe(true);
+        expectRanked(dir);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  test("check-ingest-input-completeness replaces a stale pagespeed-ranked.json", () => {
+    const dir = makeTemp();
+    try {
+      copyBundle(dir);
+      seedPagespeed(dir);
+      writeFileSync(join(dir, "pagespeed-ranked.json"), JSON.stringify({ stale: true, urls: [] }));
+      const run = runScript(join(dir, "manifest.json"));
+      expect(run.status).toBe(0);
+      const ranked = JSON.parse(readFileSync(join(dir, "pagespeed-ranked.json"), "utf8")) as { stale?: boolean; urls: unknown[] };
+      expect(ranked.stale).toBeUndefined();
+      expect(ranked.urls.length).toBe(27);
+      expectRanked(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("check-ingest-input-completeness exits 2 naming pagespeed.json when it is malformed", () => {
+    const dir = makeTemp();
+    try {
+      copyBundle(dir);
+      seedPagespeed(dir, "not json");
+      const run = runScript(join(dir, "manifest.json"));
+      expect(run.status).toBe(2);
+      expect(`${run.stdout}${run.stderr}`).toContain("pagespeed.json");
+      expect(existsSync(join(dir, "pagespeed-ranked.json"))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
