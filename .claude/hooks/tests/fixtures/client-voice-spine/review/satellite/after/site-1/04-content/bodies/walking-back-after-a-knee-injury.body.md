@@ -1,23 +1,33 @@
-Walking is the first thing most of us want back after a knee injury, and the thing we are most tempted to rush.
+Walking back after a knee injury is mostly a question of what to ask, and who to ask.
 
-This piece is about how to think about that return, not a plan to follow. I am not a clinician. I am a retired science teacher who walks in Summit every morning and who started reading physical therapy research after my own knee surgery, so what follows is what I did, what I read, and what I would ask.
+I walk in Summit every morning, and I began reading physical therapy research after my own knee surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because only the clinician treating your knee can set one.
 
-## Start with what you have been cleared to do
+## Start with the person who knows your knee
 
-Before you pick a route, find out what your surgeon or physical therapist has cleared you to do right now. Ask how far, how often, and on what kind of surface. Write the answers down and take them with you on the walk.
+Your surgeon or physical therapist knows what was injured and what was done about it. I do not. So the first step is to ask them what walking is allowed right now, and how far, how often and on what kind of ground. Write the answers down before you leave the appointment, because they are easy to lose by the time you reach the car.
 
-## Why balance belongs in the conversation
+## Questions worth bringing
 
-Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind.
+These are the questions I would take to an appointment. Your clinician may have better ones.
 
-## Pick routes you already know
+- What kind of walking is fine today, and what should I hold off on?
+- Which signs mean I should ease off, and which mean I should call you?
+- Are stairs, hills or uneven ground fine yet?
+- Is a cane or other support needed for now?
+- What should I check on the knee after each walk?
 
-I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
+## Why balance belongs in the plan
 
-## Questions to bring to your clinician
+The Centers for Disease Control and Prevention says: "Falls are a threat to the health of older adults and can reduce their ability to remain independent." I read that as a reason to ask about balance early, and not only about strength. If your clinician agrees, ask what they would like you to practise and how often.
 
-Bring a short list. Ask what pain is expected and what pain means stop. Ask what to check in the knee after each walk. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+## Choosing where to walk
 
-## Where this leaves you
+I walk a route and read the town or county parks page for it before writing about it. For a walk back from injury I would check the same few things: is the surface even, is there somewhere to stop, and can you cut the walk short if you need to? Ask your clinician whether those are the right things to look at for your knee.
 
-Go slowly, keep the route simple, and let your clinician set the pace.
+## Reading further
+
+The fact above comes from the Centers for Disease Control and Prevention, and its [page on preventing falls among older adults](https://www.cdc.gov/falls/) is the place to read more. I am sharing what I read and what I did, not a general rule.
+
+## A sensible starting point
+
+Book the conversation, bring the questions, and begin with a short walk that your clinician has approved. Keep a note of how it felt afterward, and take that note to your next appointment.

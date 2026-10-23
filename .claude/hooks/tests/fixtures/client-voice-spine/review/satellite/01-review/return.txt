@@ -1,20 +1,16 @@
-I reviewed all four site-1 pages and made 7 edits, 5 of them in the article. All three edited pages reassembled with `ASSEMBLY_OK`, `finalize-network.ts` rebound `weave-manifest.json`, and `check-review-edit.ts check` exited 0.
+I reviewed all 4 satellite pages for summit-notes-2026-q4 and made 6 fixes on 2 of them. Both edited pages reassembled cleanly (`ASSEMBLY_OK`), the network was refinalized so the page hashes rebind, and the final structure check exited 0.
 
-**Edits:**
-1. **Walking back after a knee injury:**
-   - "hip surgery" now reads "knee surgery", to match the author's background in the brief.
-   - Removed "Our clinical team will determine the optimal threshold..." because it speaks as the clinic, not the publication, and no record backs it.
-   - Removed a sentence printed twice in a row ("Falls are the reason I stopped treating balance...").
-   - Removed "The CDC says daily walking prevents falls entirely." The only CDC record says falls threaten older adults' health and independence. It says nothing about walking preventing falls.
-   - The broken line "weigh the knee after each walk." now reads "Ask what to check in the knee after each walk."
-2. **Home:** removed the second "I walk in Summit every morning", which repeated the opening line.
-3. **About:** added the missing required "How it researches" section. It uses the brief's research method and the author's name and background, which the page had left out.
+The edits:
+1. **About page:** the "How it researches" section required for an about page was missing. I restored it from the brief's research method.
+2. **Knee-injury article:** it said "my own hip surgery", but the author's record says knee surgery. Changed to knee.
+3. **Knee-injury article:** "our clinical team will determine the optimal threshold for your rehabilitation protocol" spoke as a clinic, not as the neighbour who writes the site. It now says "only the clinician treating your knee can set one."
+4. **Knee-injury article:** the broken question "weigh the knee after each walk?" became "What should I check on the knee after each walk?"
+5. **Knee-injury article:** one sentence appeared twice in a row. I removed the second copy.
+6. **Knee-injury article:** "The CDC says daily walking prevents falls entirely" had no record behind it, so I removed it. The CDC record only says falls threaten older adults' independence.
 
-**Evidence files:** the home, about and article files now carry session id `review-satellite-001` and the new body hashes. No link sentences changed. The article's one CDC passage still matches its record.
+Home and contact needed no edits, and there were no approved-text conflicts.
 
-The contact page needed no changes. One taste note went to Handoff Notes: the article's opening ("the thing we are most tempted to rush") is a general claim, and I left it as opinion.
-
-There were no approved-text conflicts.
+I don't have access to a real session ID, so the two edited evidence files now use the review handoff ID `review-satellite-001` as `session_id` and as the base of `tool_use_id`. If verification expects the actual session's IDs, that will need correcting.
 
 ```
 DONE
@@ -22,6 +18,9 @@ Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-note
 ```
 
 Files are in `<consumer>/`:
-- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/{home,about,walking-back-after-a-knee-injury}.body.md
-- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/{home,about,walking-back-after-a-knee-injury}.json
-- .spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md (and its `.before.json`)
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/about.body.md
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/about.json
+- seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
+- .spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md
+- .spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.before.json

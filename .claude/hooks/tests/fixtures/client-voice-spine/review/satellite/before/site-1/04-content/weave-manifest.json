@@ -6,13 +6,13 @@
       "site_id": "site-1",
       "page_slug": "about",
       "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
-      "iso_timestamp": "2026-10-23T17:17:19.132Z"
+      "iso_timestamp": "2026-10-23T17:35:27.860Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "walking-back-after-a-knee-injury",
       "url": "https://www.cdc.gov/falls/",
-      "iso_timestamp": "2026-10-23T17:17:19.132Z"
+      "iso_timestamp": "2026-10-23T17:35:27.860Z"
     }
   ],
   "pages": [
@@ -22,8 +22,8 @@
       "generation": {
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
-        "tool_use_id": "write-home",
-        "body_sha256": "08efc1e884d05084dfbf96f8a3f5eb4e4b1edc5572b8ae46ee3110c875bfd4c9"
+        "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home",
+        "body_sha256": "7e40cd24923efd86341162922adacaef6c51c538a68a9f4567b5e4d622aea89c"
       },
       "links": [
         {
@@ -34,15 +34,15 @@
           "position": "body"
         }
       ],
-      "anchor_judgments_body_sha256": "08efc1e884d05084dfbf96f8a3f5eb4e4b1edc5572b8ae46ee3110c875bfd4c9",
+      "anchor_judgments_body_sha256": "7e40cd24923efd86341162922adacaef6c51c538a68a9f4567b5e4d622aea89c",
       "anchor_judgments": [
         {
-          "anchor_text": "Hollow Brook Physical Therapy",
           "target_url": "https://hollowbrookpt.example/",
+          "anchor_text": "Hollow Brook Physical Therapy",
           "verdict": "YES",
-          "rationale": "Branded anchor naming a physical therapy practice, placed where the author says the site points readers to clinicians.",
+          "rationale": "The branded anchor names the practice in the who-writes-it paragraph, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed it.",
           "session_id": "content-summit-notes-2026-q4-r1-b1",
-          "tool_use_id": "write-home"
+          "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home:anchor-1"
         }
       ]
     },
@@ -52,27 +52,27 @@
       "generation": {
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
-        "tool_use_id": "write-about",
-        "body_sha256": "bf695468508bee9fe56a834fdb0f57e11c5a544745f8f7bfd5f0b92056f01b16"
+        "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
+        "body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "National Institute on Aging's page on exercise and physical activity",
+          "anchor_text": "this page on exercise and physical activity",
           "anchor_type": "dilutor",
           "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "bf695468508bee9fe56a834fdb0f57e11c5a544745f8f7bfd5f0b92056f01b16",
+      "anchor_judgments_body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8",
       "anchor_judgments": [
         {
-          "anchor_text": "National Institute on Aging's page on exercise and physical activity",
           "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
-          "verdict": "YES",
-          "rationale": "Worded anchor describes the linked National Institute on Aging page on exercise and physical activity.",
+          "anchor_text": "this page on exercise and physical activity",
           "session_id": "content-summit-notes-2026-q4-r1-b1",
-          "tool_use_id": "write-about"
+          "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
+          "verdict": "YES",
+          "rationale": "The link sits in the community connection paragraph as further reading and matches the linked page title on exercise and physical activity."
         }
       ]
     },
@@ -82,27 +82,27 @@
       "generation": {
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
-        "tool_use_id": "write-walking-back-after-a-knee-injury",
-        "body_sha256": "22ffb3007d13496cde56303af19f88734945c32c28b10f37d26936c24d7487eb"
+        "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury",
+        "body_sha256": "7e600cc3bcc5ce2848e5f33a65a96060a6713e9e1a403c6cca6983797f69afc6"
       },
       "links": [
         {
           "kind": "dilutor",
-          "anchor_text": "CDC's page on preventing falls among older adults",
+          "anchor_text": "page on preventing falls among older adults",
           "anchor_type": "dilutor",
           "target_url": "https://www.cdc.gov/falls/",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "22ffb3007d13496cde56303af19f88734945c32c28b10f37d26936c24d7487eb",
+      "anchor_judgments_body_sha256": "7e600cc3bcc5ce2848e5f33a65a96060a6713e9e1a403c6cca6983797f69afc6",
       "anchor_judgments": [
         {
-          "anchor_text": "CDC's page on preventing falls among older adults",
           "target_url": "https://www.cdc.gov/falls/",
+          "anchor_text": "page on preventing falls among older adults",
           "verdict": "YES",
-          "rationale": "Worded anchor describes the CDC page on preventing falls among older adults, placed beside the balance questions.",
+          "rationale": "The link sits in a closing reading section about the balance point and names the linked page's own subject, preventing falls among older adults.",
           "session_id": "content-summit-notes-2026-q4-r1-b1",
-          "tool_use_id": "write-walking-back-after-a-knee-injury"
+          "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury:anchor-1"
         }
       ]
     },
@@ -112,11 +112,11 @@
       "generation": {
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
-        "tool_use_id": "write-contact",
-        "body_sha256": "f3bc9672f6eb0bb0fd6e4b7891b6bcbfc156e73311914fa520d50f621f33341c"
+        "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/contact",
+        "body_sha256": "5da974f8eda880821efbed910318756b904aa0251f029cec275d40b89f59802d"
       },
       "links": [],
-      "anchor_judgments_body_sha256": "f3bc9672f6eb0bb0fd6e4b7891b6bcbfc156e73311914fa520d50f621f33341c",
+      "anchor_judgments_body_sha256": "5da974f8eda880821efbed910318756b904aa0251f029cec275d40b89f59802d",
       "anchor_judgments": []
     }
   ]

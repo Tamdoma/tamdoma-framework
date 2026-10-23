@@ -1,23 +1,23 @@
 ## Why this site exists
 
-This is a local editorial site for people in Summit and nearby towns who want to keep moving as they age. It collects walking routes, recovery after injury, and the questions worth asking a clinician in one place, written by a neighbour instead of a brochure.
+This is a local editorial site for people in Summit and nearby towns who want to keep moving as they age: walking routes, recovery after injury, and what to ask a clinician.
 
 ## What it covers
 
-The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties. If it helps you decide where to walk, how to think about coming back after an injury, or what to bring to an appointment, it belongs here.
+The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties, in the form of route notes, plain write-ups about getting back to activity after an injury, and lists of questions to bring to an appointment.
 
 ## How it researches
 
-The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material. It is written by Mara Ellison, a retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery.
+The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.
 
 ## What it stands for
 
-Curiosity, specifics and honesty. The site names real places instead of gesturing at them. It reads too much about knees so you do not have to start from nothing. When it does not know something, it says so and suggests who to ask.
+Be curious, be specific about places, and be honest about what is not known. When the site does not know something, it says so and suggests who to ask. It would rather leave a question open than sound sure.
 
 ## The community connection
 
-This site is written from Summit and for the people who live in and around it, across Union and Morris counties. It is shaped by the same sidewalks, parks and loops its readers use.
+The site is written from Summit, where the author walks every morning, with readers in the nearby towns of Union and Morris counties in mind. Reading outside the site helps too, for example [this page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity). Read it alongside anything here and bring what you find to your own clinician.
 
-## What to do next
+## Where to go next
 
-Browse the articles, pick a route, and bring your questions to your own clinician. For general reading from a national source, the [National Institute on Aging's page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity) is a place to start.
+Start with an article that matches what you are dealing with, and keep a list of questions as you read. If you want to know what the site can and cannot do for you, the contact page explains it.
