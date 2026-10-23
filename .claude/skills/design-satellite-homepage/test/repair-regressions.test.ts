@@ -1,0 +1,71 @@
+import { expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { load } from 'js-yaml';
+
+const SCRIPT: string = join(import.meta.dir, '..', 'scripts', 'design-prep.ts');
+
+interface Prep {
+	design_handoffs: string[];
+	display_copy_handoffs: string[];
+	needs_photo_gate: string[];
+	blocked: string[];
+}
+
+interface Spec {
+	home_body_path: string;
+	photos_path: string;
+	repair?: { revision: number; repairs_used: number; reasons: string[] };
+}
+
+interface Handoff {
+	id: string;
+	inputs: { repair?: { kind: string; items: string[] } };
+	outputs: { log_path: string };
+}
+
+function writeJson<T>(root: string, path: string, value: T): void {
+	const file: string = join(root, path);
+	mkdirSync(dirname(file), { recursive: true });
+	writeFileSync(file, JSON.stringify(value));
+}
+
+function readJson<T>(root: string, path: string): T {
+	return JSON.parse(readFileSync(join(root, path), 'utf8')) as T;
+}
+
+function withNetwork(check: (root: string) => void): void {
+	const root: string = mkdtempSync(join(tmpdir(), 'design-repair-regression-'));
+	try {
+		writeJson(root, 'network.json', { client: { industry: 'HVAC' }, sites: [{ site_id: 'site-1' }] });
+		writeJson(root, '00-network/homepage-directions.json', [{ site_id: 'site-1', direction: 'airflow and precision' }]);
+		writeJson(root, 'site-1/04-content/home-display.json', { headline: { text: 'Comfort', claims: [] }, lines: [] });
+		writeJson(root, 'site-1/06-images/photos.json', { _schema_version: '1.0.0', entries: [], _content_hashes: {} });
+		mkdirSync(join(root, 'site-1/04-content/pages'), { recursive: true });
+		writeFileSync(join(root, 'site-1/04-content/pages/home.md'), 'Verified home body', { flag: 'w' });
+		check(root);
+	} finally {
+		rmSync(root, { recursive: true });
+	}
+}
+
+function prep(root: string): Prep {
+	const result: ReturnType<typeof spawnSync> = spawnSync('bun', [SCRIPT, 'repair-network', '--root', root], { encoding: 'utf8' });
+	expect(result.status, String(result.stderr)).toBe(0);
+	return readJson<Prep>(root, '00-network/homepage-design-prep.json');
+}
+
+function spec(root: string): Spec {
+	return load(readFileSync(join(root, '00-network/homepage-design-specs/site-1.yaml'), 'utf8')) as Spec;
+}
+
+test('F1: design specs read the content finalizer and photo gate outputs', () => {
+	withNetwork((root: string): void => {
+		prep(root);
+		const emitted: Spec = spec(root);
+		expect(existsSync(join(root, 'site-1', emitted.home_body_path))).toBe(true);
+		expect(existsSync(join(root, 'site-1', emitted.photos_path))).toBe(true);
+	});
+});
