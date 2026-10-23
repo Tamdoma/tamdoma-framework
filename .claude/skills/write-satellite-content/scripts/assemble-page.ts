@@ -444,7 +444,10 @@ function assemble(briefPath: string, bodyPath: string): number {
       ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
       : undefined;
   const swaps = swapContexts(update, slug);
-  const swapMap = new Map(swaps.map((swap) => [swap.replaceUrl, swap.dilutorUrl]));
+  const swappedUrl = (url: string): string => swaps.reduce(
+    (current: string, swap): string => current === swap.replaceUrl ? swap.dilutorUrl : current,
+    url
+  );
   const planPage: LinkPlanPage = {
     slug,
     page_kind: brief.page_kind,
@@ -572,7 +575,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (hashMatches) {
     const finalParasForChecks = paragraphs(finalBody);
     const bindings: ClaimBinding[] = Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [];
-    const dilutorUrls = brief.dilutors.map((dilutor) => swapMap.get(dilutor.url) ?? dilutor.url);
+    const dilutorUrls = brief.dilutors.map((dilutor) => swappedUrl(dilutor.url));
     const addCheckFinding = (message: string, fallbackKind: 'links' | 'review'): void => {
       const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
       const code = (match?.[1] ?? message).toLowerCase();
@@ -661,7 +664,7 @@ function assemble(briefPath: string, bodyPath: string): number {
       // Manifest anchors record the writer's worded anchor from the final body
       // (D8); a swapped dilutor records its applied URL.
       ...brief.dilutors.map((dilutor) => {
-        const url = swapMap.get(dilutor.url) ?? dilutor.url;
+        const url = swappedUrl(dilutor.url);
         return { kind: 'dilutor', anchor_text: finalLinks.find((link) => link.target_url === url)?.anchor_text ?? dilutor.title, anchor_type: 'dilutor', target_url: url, position: 'dilutor' };
       }),
     ],
