@@ -932,7 +932,7 @@ async function runRepairSession(
 // run emitting nothing closes the phase by re-entering at network-build.
 // runBatchPhase scans the whole handoffs dir, so the dispatched plan handoff
 // moves aside to keep the wave-B file list site-only (N2).
-async function runDesignPhase(
+export async function runDesignPhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
   networkId: string,
