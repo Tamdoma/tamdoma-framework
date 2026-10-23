@@ -22,9 +22,12 @@ const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
 const COPY_LABEL = "factory copy #1%+";
 
 const roots: string[] = [];
+// Deleting the clones (each with a copyfile node_modules) exceeds bun's
+// default 5s hook timeout under parallel verify load; budget it like the
+// tests that produced them.
 afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
-});
+}, { timeout: 120000 });
 
 interface Step {
   label: string;
