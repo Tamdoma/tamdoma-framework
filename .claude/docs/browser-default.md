@@ -99,6 +99,13 @@ quietly become a second standard.
 - return path: when blepsis offers an init-script op and animation playback control through the connector, the gate migrates and the exception retires.
 - review date: next blepsis connector release or 2027-10-21, whichever is first.
 
+#### Lighthouse floor gate
+
+- surface: `.claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js`.
+- reason: the gate launches Chromium through the Lighthouse CLI, which needs a chrome binary path and its own headless flags, and the `connectors/browser-automation` op surface has no lighthouse op.
+- return path: when blepsis/connector exposes a lighthouse op or Chrome-path flag the gate migrates and the exception retires.
+- review date: next blepsis connector release or 2027-10-23, whichever is first.
+
 ## Verifier Overview
 
 `bun run framework:verify` enforces the default path statically:

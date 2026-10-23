@@ -61,10 +61,16 @@ const ALLOWLIST_PATHS = [
   // the hero first-paint gate needs a pre-page init-script hook and animation
   // playback control that the connector op surface does not yet expose.
   '.claude/skills/dev-build-astro/scripts/verify-first-paint.js',
+  // Documented exception (.claude/docs/browser-default.md#documented-exceptions):
+  // the lighthouse-floor gate launches Chromium through the Lighthouse CLI with
+  // a chrome binary path and headless flags the connector op surface does not
+  // expose a lighthouse op for.
+  '.claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js',
 ];
 
 const SANCTIONED_EXCEPTIONS = new Map<string, string>([
   ['.claude/skills/dev-build-astro/scripts/verify-first-paint.js', '.claude/docs/browser-default.md#documented-exceptions'],
+  ['.claude/skills/dev-build-astro/scripts/verify-lighthouse-floor.js', '.claude/docs/browser-default.md#documented-exceptions'],
 ]);
 const ALLOWLIST_PREFIXES = [
   '.claude/hooks/tests/fixtures/',
