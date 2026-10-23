@@ -53,7 +53,12 @@ import {
 	ownModulesPath,
 	resolveVariantAssignment,
 } from "./variant-assignment";
-import { fontFacesFor, fontsDirFor, type FontFaceSrc } from "./profiles";
+import {
+	type DesignProfile,
+	fontFacesFor,
+	fontsDirFor,
+	type FontFaceSrc,
+} from "./profiles";
 
 export class SiteRenderHalt extends Error {
 	constructor(
@@ -439,6 +444,9 @@ function copyHashedAsset(
 }
 
 const BOOTSTRAP_SVGS = ["logo.svg", "background.svg", "og-card-template.svg"];
+
+/** #371: WebP srcset widths emitted for hero-background photos (source stays last). */
+const HERO_SRCSET_WIDTHS = [640, 1024] as const;
 const BOOTSTRAP_LIBRARY_FILES = [
 	".claude/skills/design-bootstrap-image-slots/data/prompt-components.json",
 	".claude/shared/logo-templates/version.json",
@@ -684,6 +692,17 @@ interface PipelineResult {
 	rendererVersion: string;
 }
 
+/** #372: the one preloaded face is the body family's 400 weight. */
+function fontPreload(
+	faces: FontFaceSrc[],
+	profile: DesignProfile | null,
+): string[] | undefined {
+	const href = faces.find(
+		(face) => face.family === profile?.fonts.body.family && face.weight === 400,
+	)?.href;
+	return href === undefined ? undefined : [href];
+}
+
 function copyProfileFonts(siteId: string, rendererVersion: string, profileFaces: readonly FontFaceSrc[], outFonts: string): void {
 	const fontsDir = fontsDirFor(rendererVersion);
 	if (fontsDir === null) {
@@ -830,7 +849,7 @@ async function runPipeline(input: {
 		assets: input.prepare
 			? {
 					stylesheet: "preview.css",
-					fontPreload: profileFaces.length > 0 ? [profileFaces[0]!.href] : undefined,
+					fontPreload: fontPreload(profileFaces, profile),
 					background: "../background.svg",
 					ogCard: "../og-card-template.svg",
 					favicon: "../favicon.png",
@@ -900,21 +919,39 @@ async function runPipeline(input: {
 			siteId,
 		),
 		favicon: "/favicon.png",
-		fontPreload: profileFaces.length > 0 ? [profileFaces[0]!.href] : undefined,
+		fontPreload: fontPreload(profileFaces, profile),
 	};
 	if (profileFaces.length > 0) {
 		copyProfileFonts(siteId, rendererVersion, profileFaces, path.join(assetsDir, "fonts"));
 	}
-	ctx.photos = photos.map(({ filePath, ext, ...photo }) => ({
-		...photo,
-		href: copyHashedAsset(
-			filePath,
-			assetsDir,
-			path.basename(filePath, `.${ext}`),
-			siteId,
-			ext,
-		),
-	}));
+	ctx.photos = await Promise.all(
+		photos.map(async ({ filePath, ext, ...photo }) => {
+			const href = copyHashedAsset(
+				filePath,
+				assetsDir,
+				path.basename(filePath, `.${ext}`),
+				siteId,
+				ext,
+			);
+			if (photo.placement !== "hero-background") return { ...photo, href };
+			// Hero backgrounds emit WebP derivatives at the fixed widths below
+			// the source; the copied source stays the largest candidate.
+			const srcset: { width: number; href: string }[] = [];
+			for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
+				const bytes = new Uint8Array(
+					await new Bun.Image(readFileSync(filePath))
+						.resize(w, 0, { fit: "inside", withoutEnlargement: true })
+						.webp({ quality: 80 })
+						.buffer(),
+				);
+				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(bytes).slice(0, 16)}.webp`;
+				writeFileSync(path.join(assetsDir, name), bytes);
+				srcset.push({ width: w, href: `/assets/${name}` });
+			}
+			srcset.push({ width: photo.width, href });
+			return { ...photo, href, srcset };
+		}),
+	);
 
 	const rendered: RenderedPage[] = [];
 	for (const source of sources) {
