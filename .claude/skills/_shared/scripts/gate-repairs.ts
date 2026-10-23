@@ -37,6 +37,7 @@ type Verdict = (typeof VERDICTS)[number];
 export const REPAIR_OWNERS: Record<string, { skill: string; route: string | null }> = {
   missing_fields: { skill: 'dev-extract-batch', route: null },
   component: { skill: 'dev-build-astro', route: 'apply-change' },
+  design: { skill: 'design-satellite-homepage', route: 'default' },
 };
 
 type Unit = Record<string, unknown>;

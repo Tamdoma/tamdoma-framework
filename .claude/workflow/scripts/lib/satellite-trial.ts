@@ -160,7 +160,7 @@ export function readJsonlLines(file: string): Json[] {
 }
 
 function resultLine(sessionJsonl: string): Json | null {
-  return readJsonlLines(sessionJsonl).findLast((line: Json) => line.type === 'result') ?? null;
+  return readJsonlLines(sessionJsonl).filter((line: Json) => line.type === 'result').pop() ?? null;
 }
 
 export async function launchOrchestrator(o: { consumerRoot: string; evidenceDir: string; env: Record<string, string>; argv: string[]; statePath: string; limitMs: number; graceMs: number; pollMs: number; endWhen?: () => boolean; onPoll?: () => void }): Promise<TrialEnd> {

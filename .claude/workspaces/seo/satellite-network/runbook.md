@@ -62,6 +62,7 @@ Rework is blueprint entry, not a repair command: run `/admin-select-blueprint sa
 |---|---|
 | Copy, body or claim defects | `content-review` |
 | Photo or placement defects; bodies changed by a content-review rerun leaving `_content_hashes` stale | `network-photo-gate` |
+| Homepage design or variety defects; exhausted design repair (site in 00-network/homepage-design-blocked.json) | `network-homepage-design` |
 | Render or section defects | `network-build` |
 | Audit or deploy-readiness evidence defects | `review-prep` |
 

@@ -404,7 +404,7 @@ for (const siteId of siteIds) {
 		// revision feeds only the handoff id: creates and operator-named redesigns
 		// get prev+1, repairs get the spec's raised revision.
 		revision: repair === null ? (manifest?.revision ?? 0) + 1 : repair.revision,
-		repair: repair === 'not-repair' ? null : repair,
+		repair: repair,
 	};
 	if (!existsSync(join(handoffsDir, siteId + '.json'))) {
 		writeJson(join(handoffsDir, siteId + '.json'), siteHandoff(unit));
