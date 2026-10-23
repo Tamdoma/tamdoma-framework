@@ -22,12 +22,12 @@
       "tool_use_id": "write-walking-back-after-a-knee-injury"
     }
   ],
-  "anchor_judgments_body_sha256": "2f4622e94ddbbddfb12404b446c7323f76bc283a6a02d91c9acca35b9438d826",
+  "anchor_judgments_body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119",
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "content-summit-notes-2026-q4-r1-b1",
     "tool_use_id": "write-walking-back-after-a-knee-injury",
-    "body_sha256": "2f4622e94ddbbddfb12404b446c7323f76bc283a6a02d91c9acca35b9438d826"
+    "body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119"
   }
 }

@@ -6,13 +6,13 @@
       "site_id": "site-1",
       "page_slug": "about",
       "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
-      "iso_timestamp": "2026-10-23T17:06:37.646Z"
+      "iso_timestamp": "2026-10-23T17:14:40.862Z"
     },
     {
       "site_id": "site-1",
       "page_slug": "walking-back-after-a-knee-injury",
       "url": "https://www.cdc.gov/falls/",
-      "iso_timestamp": "2026-10-23T17:06:37.646Z"
+      "iso_timestamp": "2026-10-23T17:14:40.862Z"
     }
   ],
   "pages": [
@@ -81,9 +81,9 @@
       "kind": "article",
       "generation": {
         "source": "session",
-        "session_id": "90648def-2c06-4109-a2c5-ca76a5413ecb",
-        "tool_use_id": "review-satellite-001-walking-back-after-a-knee-injury",
-        "body_sha256": "9351dc5b8bffc888b8a1ff65a688bb6bd4ec3d90e7e2e409181e33899cd6c930"
+        "session_id": "review-satellite-001",
+        "tool_use_id": "review-walking-back-after-a-knee-injury",
+        "body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99"
       },
       "links": [
         {
@@ -94,15 +94,15 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "9351dc5b8bffc888b8a1ff65a688bb6bd4ec3d90e7e2e409181e33899cd6c930",
+      "anchor_judgments_body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99",
       "anchor_judgments": [
         {
           "anchor_text": "CDC's page on preventing falls among older adults",
           "target_url": "https://www.cdc.gov/falls/",
           "verdict": "YES",
           "rationale": "Worded anchor describes the CDC page on preventing falls among older adults, placed beside the balance questions.",
-          "session_id": "content-summit-notes-2026-q4-r1-b1",
-          "tool_use_id": "write-walking-back-after-a-knee-injury"
+          "session_id": "review-satellite-001",
+          "tool_use_id": "review-walking-back-after-a-knee-injury"
         }
       ]
     },

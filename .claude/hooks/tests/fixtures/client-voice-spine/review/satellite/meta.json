@@ -1,8 +1,8 @@
 {
   "lane": "satellite",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record",
-  "source_revision": "81e4e988865f2e85e0f1e7ab52f3eafd698d1bfa",
-  "recorded_at": "2026-10-23T17:07:08.568Z",
+  "source_revision": "9d93dccb26bfe83159ac42dcbc840a4e8de07cfe",
+  "recorded_at": "2026-10-23T17:15:08.435Z",
   "pin": {
     "model": "claude-opus-5-5",
     "effort": "medium"
@@ -17,17 +17,17 @@
       "label": "review",
       "skill": "write-review-copy",
       "handoff_rel": ".spec/workspaces/seo/orchestrator/handoffs/review-satellite-001.json",
-      "session_id": "90648def-2c06-4109-a2c5-ca76a5413ecb",
-      "wall_ms": 81092,
-      "total_cost_usd": 0.6138637,
+      "session_id": "9e059f7b-2081-44d1-babd-914fd77ec1a6",
+      "wall_ms": 74081,
+      "total_cost_usd": 0.5920231,
       "model_usage": {
         "claude-sonnet-5-5": {
           "inputTokens": 4,
-          "outputTokens": 473,
+          "outputTokens": 526,
           "cacheReadInputTokens": 42647,
-          "cacheCreationInputTokens": 20983,
+          "cacheCreationInputTokens": 20748,
           "webSearchRequests": 0,
-          "costUSD": 0.0929347,
+          "costUSD": 0.0925247,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
           "thinkingTokens": 0,
@@ -36,15 +36,15 @@
           "costBasis": "list"
         },
         "claude-opus-5-5": {
-          "inputTokens": 26,
-          "outputTokens": 8372,
-          "cacheReadInputTokens": 556600,
-          "cacheCreationInputTokens": 48413,
+          "inputTokens": 22,
+          "outputTokens": 6507,
+          "cacheReadInputTokens": 466352,
+          "cacheCreationInputTokens": 55200,
           "webSearchRequests": 0,
-          "costUSD": 0.5209290000000001,
+          "costUSD": 0.4994984,
           "contextWindow": 1000000,
           "maxOutputTokens": 128000,
-          "thinkingTokens": 1973,
+          "thinkingTokens": 1290,
           "canonicalModel": "claude-opus-5-5",
           "provider": "firstParty",
           "costBasis": "list"

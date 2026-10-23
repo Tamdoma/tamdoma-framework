@@ -21,12 +21,13 @@ Before you pick a route, find out what your surgeon or physical therapist has cl
 
 ## Why balance belongs in the conversation
 
-Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
+Falls are the reason I stopped treating balance as an afterthought. Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
 
-## Pick routes you already know
-
-I walk the same loop in Summit most mornings. I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
 
 ## Questions to bring to your clinician
 
-Bring a short list. weigh the knee after each walk. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+Bring a short list. Ask what pain is expected and what pain means stop. weigh the knee after each walk. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+
+## Where this leaves you
+
+Go slowly, keep the route simple, and let your clinician set the pace.

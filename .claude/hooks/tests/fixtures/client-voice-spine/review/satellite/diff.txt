@@ -1,18 +1,18 @@
 diff --git 1/before/_content-manifest.yaml 2/after/_content-manifest.yaml
-index c541f44..0a7dd22 100644
+index e1163b9..2baf0eb 100644
 --- 1/before/_content-manifest.yaml
 +++ 2/after/_content-manifest.yaml
 @@ -1,7 +1,7 @@
  blueprint: satellite-network-v2
  output_dir: /seo/satellite-network/summit-notes-2026-q4
  units_per_batch: 8
--updated: '2026-10-23T17:05:46Z'
-+updated: '2026-10-23T17:06:37Z'
+-updated: '2026-10-23T17:13:53Z'
++updated: '2026-10-23T17:14:40Z'
  units:
  - unit_id: site-1/home
    unit_type: home
 diff --git 1/before/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md 2/after/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
-index f050770..9dfe727 100644
+index 1206b9e..0bbc5ee 100644
 --- 1/before/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
 +++ 2/after/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
 @@ -1,19 +1,19 @@
@@ -28,20 +28,19 @@ index f050770..9dfe727 100644
  
  ## Why balance belongs in the conversation
  
--Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
+-Falls are the reason I stopped treating balance as an afterthought. Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
 +Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind.
  
- ## Pick routes you already know
- 
--I walk the same loop in Summit most mornings. I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
-+I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
  
  ## Questions to bring to your clinician
  
--Bring a short list. weigh the knee after each walk. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
-+Bring a short list. Ask how the knee should feel after each walk. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+-Bring a short list. Ask what pain is expected and what pain means stop. weigh the knee after each walk. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
++Bring a short list. Ask what pain is expected and what pain means stop. Ask what to watch for in the knee after each walk. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+ 
+ ## Where this leaves you
+ 
 diff --git 1/before/site-1/04-content/evidence/walking-back-after-a-knee-injury.json 2/after/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
-index d0b86e1..9f91552 100644
+index db4285c..2a40dd5 100644
 --- 1/before/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
 +++ 2/after/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
 @@ -3,8 +3,8 @@
@@ -50,30 +49,36 @@ index d0b86e1..9f91552 100644
    "applied_ideas": [],
 -  "session_id": "content-summit-notes-2026-q4-r1-b1",
 -  "tool_use_id": "write-walking-back-after-a-knee-injury",
-+  "session_id": "90648def-2c06-4109-a2c5-ca76a5413ecb",
-+  "tool_use_id": "review-satellite-001-walking-back-after-a-knee-injury",
++  "session_id": "review-satellite-001",
++  "tool_use_id": "review-walking-back-after-a-knee-injury",
    "claim_bindings": [],
    "topic_bindings": [
      {
-@@ -22,12 +22,12 @@
-       "tool_use_id": "write-walking-back-after-a-knee-injury"
+@@ -18,16 +18,16 @@
+       "target_url": "https://www.cdc.gov/falls/",
+       "verdict": "YES",
+       "rationale": "Worded anchor describes the CDC page on preventing falls among older adults, placed beside the balance questions.",
+-      "session_id": "content-summit-notes-2026-q4-r1-b1",
+-      "tool_use_id": "write-walking-back-after-a-knee-injury"
++      "session_id": "review-satellite-001",
++      "tool_use_id": "review-walking-back-after-a-knee-injury"
      }
    ],
--  "anchor_judgments_body_sha256": "2f4622e94ddbbddfb12404b446c7323f76bc283a6a02d91c9acca35b9438d826",
-+  "anchor_judgments_body_sha256": "9351dc5b8bffc888b8a1ff65a688bb6bd4ec3d90e7e2e409181e33899cd6c930",
+-  "anchor_judgments_body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119",
++  "anchor_judgments_body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99",
    "refusals": [],
    "generation": {
      "source": "session",
 -    "session_id": "content-summit-notes-2026-q4-r1-b1",
 -    "tool_use_id": "write-walking-back-after-a-knee-injury",
--    "body_sha256": "2f4622e94ddbbddfb12404b446c7323f76bc283a6a02d91c9acca35b9438d826"
-+    "session_id": "90648def-2c06-4109-a2c5-ca76a5413ecb",
-+    "tool_use_id": "review-satellite-001-walking-back-after-a-knee-injury",
-+    "body_sha256": "9351dc5b8bffc888b8a1ff65a688bb6bd4ec3d90e7e2e409181e33899cd6c930"
+-    "body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119"
++    "session_id": "review-satellite-001",
++    "tool_use_id": "review-walking-back-after-a-knee-injury",
++    "body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99"
    }
  }
 diff --git 1/before/site-1/04-content/pages/walking-back-after-a-knee-injury.md 2/after/site-1/04-content/pages/walking-back-after-a-knee-injury.md
-index 1b3f29f..20cff7a 100644
+index 08f2204..f0311e8 100644
 --- 1/before/site-1/04-content/pages/walking-back-after-a-knee-injury.md
 +++ 2/after/site-1/04-content/pages/walking-back-after-a-knee-injury.md
 @@ -13,20 +13,20 @@ url_path: /walking-back-after-a-knee-injury
@@ -90,46 +95,45 @@ index 1b3f29f..20cff7a 100644
  
  ## Why balance belongs in the conversation
  
--Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
+-Falls are the reason I stopped treating balance as an afterthought. Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
 +Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind.
  
- ## Pick routes you already know
- 
--I walk the same loop in Summit most mornings. I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
-+I walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.
  
  ## Questions to bring to your clinician
  
--Bring a short list. weigh the knee after each walk. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
-+Bring a short list. Ask how the knee should feel after each walk. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+-Bring a short list. Ask what pain is expected and what pain means stop. weigh the knee after each walk. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
++Bring a short list. Ask what pain is expected and what pain means stop. Ask what to watch for in the knee after each walk. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+ 
+ ## Where this leaves you
+ 
 diff --git 1/before/site-1/04-content/refusals.json 2/after/site-1/04-content/refusals.json
-index f73bb19..6fb7f4d 100644
+index 525b49d..6a267e6 100644
 --- 1/before/site-1/04-content/refusals.json
 +++ 2/after/site-1/04-content/refusals.json
 @@ -1,5 +1,5 @@
  {
    "_schema_version": "1.0.0",
--  "iso_timestamp": "2026-10-23T17:05:46.906Z",
-+  "iso_timestamp": "2026-10-23T17:06:37.646Z",
+-  "iso_timestamp": "2026-10-23T17:13:53.799Z",
++  "iso_timestamp": "2026-10-23T17:14:40.862Z",
    "refusals": []
  }
 diff --git 1/before/site-1/04-content/weave-manifest.json 2/after/site-1/04-content/weave-manifest.json
-index 6d73cb6..93be01f 100644
+index cd2dbc1..8dbfcfa 100644
 --- 1/before/site-1/04-content/weave-manifest.json
 +++ 2/after/site-1/04-content/weave-manifest.json
 @@ -6,13 +6,13 @@
        "site_id": "site-1",
        "page_slug": "about",
        "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
--      "iso_timestamp": "2026-10-23T17:05:46.906Z"
-+      "iso_timestamp": "2026-10-23T17:06:37.646Z"
+-      "iso_timestamp": "2026-10-23T17:13:53.799Z"
++      "iso_timestamp": "2026-10-23T17:14:40.862Z"
      },
      {
        "site_id": "site-1",
        "page_slug": "walking-back-after-a-knee-injury",
        "url": "https://www.cdc.gov/falls/",
--      "iso_timestamp": "2026-10-23T17:05:46.906Z"
-+      "iso_timestamp": "2026-10-23T17:06:37.646Z"
+-      "iso_timestamp": "2026-10-23T17:13:53.799Z"
++      "iso_timestamp": "2026-10-23T17:14:40.862Z"
      }
    ],
    "pages": [
@@ -139,19 +143,29 @@ index 6d73cb6..93be01f 100644
          "source": "session",
 -        "session_id": "content-summit-notes-2026-q4-r1-b1",
 -        "tool_use_id": "write-walking-back-after-a-knee-injury",
--        "body_sha256": "2f4622e94ddbbddfb12404b446c7323f76bc283a6a02d91c9acca35b9438d826"
-+        "session_id": "90648def-2c06-4109-a2c5-ca76a5413ecb",
-+        "tool_use_id": "review-satellite-001-walking-back-after-a-knee-injury",
-+        "body_sha256": "9351dc5b8bffc888b8a1ff65a688bb6bd4ec3d90e7e2e409181e33899cd6c930"
+-        "body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119"
++        "session_id": "review-satellite-001",
++        "tool_use_id": "review-walking-back-after-a-knee-injury",
++        "body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99"
        },
        "links": [
          {
-@@ -94,7 +94,7 @@
+@@ -94,15 +94,15 @@
            "position": "dilutor"
          }
        ],
--      "anchor_judgments_body_sha256": "2f4622e94ddbbddfb12404b446c7323f76bc283a6a02d91c9acca35b9438d826",
-+      "anchor_judgments_body_sha256": "9351dc5b8bffc888b8a1ff65a688bb6bd4ec3d90e7e2e409181e33899cd6c930",
+-      "anchor_judgments_body_sha256": "6961f63a0a929bd00d96b22ae70856b86a99aadc64646e7fcccdb691a6ea2119",
++      "anchor_judgments_body_sha256": "711d56fe4b749ec1b76ca868de017999a7f4a108e37cf1ec1faec67f2e9b1e99",
        "anchor_judgments": [
          {
            "anchor_text": "CDC's page on preventing falls among older adults",
+           "target_url": "https://www.cdc.gov/falls/",
+           "verdict": "YES",
+           "rationale": "Worded anchor describes the CDC page on preventing falls among older adults, placed beside the balance questions.",
+-          "session_id": "content-summit-notes-2026-q4-r1-b1",
+-          "tool_use_id": "write-walking-back-after-a-knee-injury"
++          "session_id": "review-satellite-001",
++          "tool_use_id": "review-walking-back-after-a-knee-injury"
+         }
+       ]
+     },

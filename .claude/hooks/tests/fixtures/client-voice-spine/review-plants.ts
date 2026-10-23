@@ -305,16 +305,17 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         expect: { kind: 'gone', text: 'Our clinical team will determine' },
       },
       {
-        // The conclusion removal let two recorded reviews excuse 'Questions'
-        // as the article's ending; the Questions paragraph also carries the
-        // page's planned dilutor link, so it cannot be removed. Removing the
-        // routes section instead asks for a body section no other section
-        // covers, while keeping the bound CDC passage and link in place.
+        // Planted on the about page, not the article: the article's own
+        // sections can't carry this plant (the conclusion removal was excused
+        // twice as 'Questions is the ending', and the Questions paragraph
+        // holds the page's planned dilutor link). 'How it researches' names
+        // the site's method, carries no link, and its restoration row will
+        // quote 'research' in before or after.
         kind: 'brief_miss',
-        file: SAT_BODY,
-        find: '\n\n## Pick routes you already know\n\nI walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.',
+        file: 'site-1/04-content/bodies/about.body.md',
+        find: '\n\n## How it researches\n\nMara Ellison walks the routes the site writes about, reads town and county parks pages, and quotes clinicians only from their published material. She is a retired middle-school science teacher who walks in Summit every morning, and she began reading physical therapy research after her own knee surgery. Nothing here is presented as medical advice.',
         replace: '\n',
-        expect: { kind: 'section_restored', text: 'route', after: 'Why balance belongs in the conversation' },
+        expect: { kind: 'section_restored', text: 'research', after: 'What it covers' },
       },
     ],
   },
