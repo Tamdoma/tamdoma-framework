@@ -44,11 +44,19 @@ import {
 import { repoRoot, resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import { buildRecordPath } from "../../_shared/libraries/build-record";
 import {
+  VARIETY_FINDINGS_FILENAME,
+  VARIETY_SPEC_FILENAME,
   hashFileBytes,
   siteReviewPath,
   treeHashOrEmpty,
 } from "../../_shared/libraries/satellite-review-records";
 import { captureSite } from "../../_shared/libraries/satellite-site-capture";
+import {
+  HOMEPAGE_DESIGN_DIR,
+  hasHomepageDesign,
+  parseHomepageDesignManifest,
+} from "../../_shared/libraries/homepage-design";
+import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import {
   requestIdFor,
   unfinishedUnits,
@@ -214,32 +222,139 @@ const readStoredRequest = (
 // resuming (phone-chrome-fit D8: 2 adds phone header captures and the
 // extended menu-open shape; review-profile-teeth: 3 adds the measured
 // design_profile block on default captures; satellite-review-pinned-modules:
-// 4 adds the per-site pinned module handoff).
-const CAPTURE_CONTRACT_VERSION = "4";
+// 4 adds the per-site pinned module handoff; network-variety-review: 5 adds
+// the designed-network all-sites fingerprint and peer captures).
+const CAPTURE_CONTRACT_VERSION = "5";
 
 // The request fingerprint hashes the capture inputs: the affected site set
 // plus each site's build record bytes, dist tree, and sitemap bytes. A rerun
 // where all of these match resumes the request and never recaptures.
+const captureManifestPath = (siteRoot: string): string =>
+  path.join(siteRoot, REVIEW_DIR, "capture", "manifest.json");
+
 const requirementsFingerprint = async (
   networkId: string,
   siteIds: string[],
-  planned: { siteId: string; siteRoot: string }[],
+  allSites: { siteId: string; siteRoot: string }[],
+  designRevision: ReadonlyMap<string, number> | null,
 ): Promise<string> => {
-  const sites = await Promise.all(
-    planned.map(async ({ siteId, siteRoot }) => ({
-      site_id: siteId,
-      build_record_hash: await hashFileBytes(buildRecordPath(siteRoot)),
-      dist_tree_hash: await treeHashOrEmpty(
-        path.join(siteRoot, "07-build", "dist"),
-      ),
-      sitemap_hash: await hashFileBytes(
-        path.join(siteRoot, "03-ia", "sitemap.json"),
-      ),
-    })),
-  );
+  // network-variety-review (plan D1/D3): a designed network fingerprints
+  // every config site — peer captures are request inputs — plus the variety
+  // marker; an undesigned network keeps the open-sites-only payload so a
+  // stored request under it still resumes.
+  const sites =
+    designRevision === null
+      ? await Promise.all(
+          allSites.map(async ({ siteId, siteRoot }) => ({
+            site_id: siteId,
+            build_record_hash: await hashFileBytes(buildRecordPath(siteRoot)),
+            dist_tree_hash: await treeHashOrEmpty(
+              path.join(siteRoot, "07-build", "dist"),
+            ),
+            sitemap_hash: await hashFileBytes(
+              path.join(siteRoot, "03-ia", "sitemap.json"),
+            ),
+          })),
+        )
+      : await Promise.all(
+          allSites.map(async ({ siteId, siteRoot }) => {
+            const recordPath = buildRecordPath(siteRoot);
+            const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
+            const manifestPath = captureManifestPath(siteRoot);
+            return {
+              site_id: siteId,
+              revision: designRevision.get(siteId) ?? null,
+              build_record_hash: existsSync(recordPath)
+                ? await hashFileBytes(recordPath)
+                : null,
+              dist_tree_hash: await treeHashOrEmpty(
+                path.join(siteRoot, "07-build", "dist"),
+              ),
+              sitemap_hash: existsSync(sitemapPath)
+                ? await hashFileBytes(sitemapPath)
+                : null,
+              capture_manifest_hash: existsSync(manifestPath)
+                ? await hashFileBytes(manifestPath)
+                : null,
+            };
+          }),
+        );
   return sha256(
-    stableJsonForHash({ network_id: networkId, site_ids: siteIds, capture_contract: CAPTURE_CONTRACT_VERSION, sites }),
+    stableJsonForHash({
+      network_id: networkId,
+      site_ids: siteIds,
+      capture_contract: CAPTURE_CONTRACT_VERSION,
+      sites,
+      ...(designRevision === null ? {} : { homepage_variety: true }),
+    }),
   );
+};
+
+// A peer capture stays valid while its manifest parses and still records the
+// live build record and dist tree; anything else is recaptured from disk
+// (plan D18).
+const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
+  const manifestPath = captureManifestPath(siteRoot);
+  if (!existsSync(manifestPath)) return false;
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch {
+    return false;
+  }
+  if (!isRecord(manifest)) return false;
+  const recordPath = buildRecordPath(siteRoot);
+  return (
+    typeof manifest.dist_tree_hash === "string" &&
+    typeof manifest.build_record_hash === "string" &&
+    manifest.dist_tree_hash ===
+      (await treeHashOrEmpty(path.join(siteRoot, "07-build", "dist"))) &&
+    existsSync(recordPath) &&
+    manifest.build_record_hash === (await hashFileBytes(recordPath))
+  );
+};
+
+const VARIETY_UNIT_ID = "homepage-variety";
+
+// The request-manifest unit (plan D3): outdir-relative artifact path and the
+// same repo-rooted spec_path unitFor emits for sites — unit-outcomes
+// fingerprints spec_path under the repo root, so the request must name the
+// path the emit form carries. review_only once a findings file exists: the
+// same live-flag rule unitFor applies to site units.
+const varietyUnit = (
+  reviewDir: string,
+  manifestRel: string,
+): Record<string, unknown> => ({
+  unit_id: VARIETY_UNIT_ID,
+  unit_type: VARIETY_UNIT_ID,
+  path: `${REVIEW_DIR}/${VARIETY_FINDINGS_FILENAME}`,
+  spec_path: `${manifestRel}/${REVIEW_DIR}/${VARIETY_SPEC_FILENAME}`,
+  ...(existsSync(path.join(reviewDir, VARIETY_FINDINGS_FILENAME))
+    ? { review_only: true }
+    : {}),
+});
+
+const VARIETY_SPEC_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["_schema_version", "network_id", "sites"],
+  properties: {
+    _schema_version: { const: "1.0.0" },
+    network_id: { type: "string", minLength: 1 },
+    sites: {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["site_id", "capture_manifest_path"],
+        properties: {
+          site_id: { type: "string", minLength: 1 },
+          capture_manifest_path: { type: "string", minLength: 1 },
+        },
+      },
+    },
+  },
 };
 
 // The next free round: handoffs are named rendered-review-r<N>-b<M>.json and
@@ -273,6 +388,31 @@ export async function prepareRenderedReview(
     siteId,
     siteRoot: path.join(networkRoot, siteId),
   }));
+
+  // network-variety-review (plan D1/D3): every config site, in config order.
+  // Sites outside the affected set are peers — comparison inputs the prep
+  // captures but never emits units for — present only when some site carries
+  // a homepage design.
+  const allSites = config.sites.map((site) => ({
+    siteId: site.site_id,
+    siteRoot: path.join(networkRoot, site.site_id),
+  }));
+  const plannedIds = new Set(siteIds);
+  const peers = allSites.filter((site) => !plannedIds.has(site.siteId));
+  const designRevision = new Map(
+    allSites
+      .filter(({ siteRoot }) => hasHomepageDesign(siteRoot))
+      .map(({ siteId, siteRoot }): [string, number] => [
+        siteId,
+        parseHomepageDesignManifest(
+          readFileSync(
+            path.join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"),
+            "utf8",
+          ),
+        ).revision,
+      ]),
+  );
+  const anyDesigned = designRevision.size > 0;
 
   // D2: every site's pinned renderer resolves up front (the same call
   // apply-review-repair makes) so each unit carries that version's frozen
@@ -325,7 +465,12 @@ export async function prepareRenderedReview(
 
   // resume ⇔ a stored request whose fingerprint still matches the inputs on
   // disk and whose request_id still fingerprints the stored manifest.
-  const fingerprint = await requirementsFingerprint(networkId, siteIds, planned);
+  const fingerprint = await requirementsFingerprint(
+    networkId,
+    siteIds,
+    allSites,
+    anyDesigned ? designRevision : null,
+  );
   const storedRequest = readStoredRequest(requestPath);
   const storedManifest = loadManifestFile(manifestPath);
   const resume =
@@ -348,11 +493,40 @@ export async function prepareRenderedReview(
       for (const { siteRoot } of planned) {
         await captureSite(siteRoot, browser);
       }
+      // Peer captures (plan D1/D18): a designed network captures every other
+      // config site once; a manifest still bound to the live build record and
+      // dist tree is reused, a stale or missing one is recaptured, and a peer
+      // that cannot be captured propagates captureSite's own halt naming it.
+      if (anyDesigned) {
+        for (const { siteRoot } of peers) {
+          if (await peerCaptureCurrent(siteRoot)) continue;
+          await captureSite(siteRoot, browser);
+        }
+      }
     } finally {
       if (browser !== null) await closeBrowser(browser);
     }
     units = planned.map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot));
     await mkdir(reviewDir, { recursive: true });
+    if (anyDesigned) {
+      // The variety spec binds the unit to the capture set just written:
+      // every config site in order, manifest paths relative to the network
+      // root (plan D14).
+      const specPath = path.join(reviewDir, VARIETY_SPEC_FILENAME);
+      await writeJsonAtomic(
+        specPath,
+        {
+          _schema_version: "1.0.0",
+          network_id: networkId,
+          sites: allSites.map(({ siteId }) => ({
+            site_id: siteId,
+            capture_manifest_path: `${siteId}/${REVIEW_DIR}/capture/manifest.json`,
+          })),
+        },
+        VARIETY_SPEC_JSON_SCHEMA,
+      );
+      units = [...units, varietyUnit(reviewDir, manifestRel)];
+    }
     await writeFile(
       manifestPath,
       dump(
@@ -371,10 +545,32 @@ export async function prepareRenderedReview(
   const unfinished = resume
     ? unfinishedUnits(reviewDir, storedManifest)
     : null;
-  const emitUnits = planned
-    .map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot))
+  // The emit set mirrors the request manifest: the variety unit is rebuilt
+  // like the request's (same shape, live review_only flag), site units are
+  // rebuilt with live review_only flags on resume, then everything filters to
+  // unfinished ids. An emit set differing from the request's routes through
+  // _dispatch-manifest.yaml.
+  const emitUnits = units
+    .map((unit) => {
+      if (!isRecord(unit) || typeof unit.unit_id !== "string") return unit;
+      if (unit.unit_type === VARIETY_UNIT_ID) {
+        return varietyUnit(reviewDir, manifestRel);
+      }
+      if (
+        resume &&
+        unit.unit_type === "site" &&
+        plannedIds.has(unit.unit_id)
+      ) {
+        return unitFor(unit.unit_id, path.join(networkRoot, unit.unit_id));
+      }
+      return unit;
+    })
     .filter(
-      (unit) => unfinished === null || unfinished.has(unit.unit_id),
+      (unit): unit is { unit_id: string } =>
+        unfinished === null ||
+        (isRecord(unit) &&
+          typeof unit.unit_id === "string" &&
+          unfinished.has(unit.unit_id)),
     );
 
   await mkdir(handoffDir, { recursive: true });
@@ -387,7 +583,9 @@ export async function prepareRenderedReview(
           output_dir: `/${manifestRel}`,
           units,
         }),
-        requirements_fingerprint: fingerprint,
+        requirements_fingerprint: resume
+          ? fingerprint
+          : await requirementsFingerprint(networkId, siteIds, allSites, anyDesigned ? designRevision : null),
       },
       null,
       2,
@@ -573,6 +771,8 @@ const writePrepLog = async (
     ...outcome.siteIds.map((siteId) =>
       path.join(networkRoot, siteId, REVIEW_DIR, "capture", "manifest.json"),
     ),
+    path.join(reviewDir, VARIETY_SPEC_FILENAME),
+    path.join(reviewDir, VARIETY_FINDINGS_FILENAME),
     path.join(reviewDir, "review-manifest.yaml"),
     path.join(reviewDir, "request.json"),
     path.join(reviewDir, "_batch-assignments.yaml"),

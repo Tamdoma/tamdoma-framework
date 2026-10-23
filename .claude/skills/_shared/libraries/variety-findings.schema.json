@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "variety-findings.schema.json",
+  "title": "Satellite Network Variety Findings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "review_session_id",
+    "sites",
+    "capture_manifest_hashes",
+    "pairs"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "review_session_id": { "type": "string", "minLength": 1 },
+    "sites": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "capture_manifest_hashes": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sites", "same_design", "reasons"],
+        "properties": {
+          "sites": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "same_design": { "type": "boolean" },
+          "reasons": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["composition", "type", "colour", "imagery"],
+            "properties": {
+              "composition": { "type": "string", "minLength": 1 },
+              "type": { "type": "string", "minLength": 1 },
+              "colour": { "type": "string", "minLength": 1 },
+              "imagery": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

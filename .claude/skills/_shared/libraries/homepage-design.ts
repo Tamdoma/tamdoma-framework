@@ -11,6 +11,10 @@ import { listFiles } from "./tree-hash";
 
 export const HOMEPAGE_DESIGN_DIR = join("05-design-system", "homepage-design");
 
+// network-variety-review (plan D7/D10): how many homepage-design repairs a
+// site may spend before it blocks instead of taking another request.
+export const DESIGN_REPAIR_ALLOWANCE = 2;
+
 export type HomepageDesignHaltCode = "DESIGN_MANIFEST_VERSION" | "DESIGN_MANIFEST_INVALID";
 
 export class HomepageDesignHalt extends Error {
@@ -43,6 +47,16 @@ export interface HomepageDesignFont {
   files: HomepageDesignFontFile[];
 }
 
+// network-variety-review (plan D9): the verify-written acceptance record.
+// design_hash is the homepageDesignHash at accept time; any later render-input
+// change moves the live hash away from it, so staleness is the comparison.
+export interface HomepageDesignAcceptance {
+  design_hash: string;
+  build_record_hash: string;
+  review_record: string;
+  at?: string;
+}
+
 export interface HomepageDesignManifest {
   manifest_version: 1;
   direction: string;
@@ -50,7 +64,7 @@ export interface HomepageDesignManifest {
   fonts: HomepageDesignFont[];
   revision: number;
   repairs_used: number;
-  acceptance: unknown;
+  acceptance: HomepageDesignAcceptance | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -109,6 +123,30 @@ const parseFont = (value: unknown, field: string): HomepageDesignFont => {
   };
 };
 
+const parseAcceptance = (value: unknown): HomepageDesignAcceptance | null => {
+  if (value === null) return null;
+  if (!isRecord(value)) {
+    throw new HomepageDesignHalt("DESIGN_MANIFEST_INVALID", "acceptance", `expected object|null, got ${typeof value}`);
+  }
+  const requireField = (field: string): string => {
+    const entry = value[field];
+    if (typeof entry !== "string") {
+      throw new HomepageDesignHalt("DESIGN_MANIFEST_INVALID", `acceptance.${field}`, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
+    }
+    return entry;
+  };
+  const at = value.at;
+  if (at !== undefined && typeof at !== "string") {
+    throw new HomepageDesignHalt("DESIGN_MANIFEST_INVALID", "acceptance.at", `expected string, got ${typeof at}`);
+  }
+  return {
+    design_hash: requireField("design_hash"),
+    build_record_hash: requireField("build_record_hash"),
+    review_record: requireField("review_record"),
+    ...(at === undefined ? {} : { at }),
+  };
+};
+
 export function parseHomepageDesignManifest(jsonText: string): HomepageDesignManifest {
   const value = manifestJson(jsonText);
   if (!isRecord(value)) {
@@ -133,7 +171,7 @@ export function parseHomepageDesignManifest(jsonText: string): HomepageDesignMan
     fonts: value.fonts.map((font, index) => parseFont(font, `fonts[${index}]`)),
     revision: requireNumber(value, "revision"),
     repairs_used: requireNumber(value, "repairs_used"),
-    acceptance: value.acceptance,
+    acceptance: parseAcceptance(value.acceptance),
   };
 }
 

@@ -19,6 +19,7 @@ import { writeJsonAtomic } from "./atomic-write";
 import type { CaptureState } from "./satellite-site-capture";
 import { buildRecordPath } from "./build-record";
 import siteReviewSchema from "./site-review.schema.json";
+import varietyFindingsSchema from "./variety-findings.schema.json";
 import { treeHash, treeHashSync } from "./tree-hash";
 
 export const REVIEW_RECORD_SCHEMA_VERSION = "1.0.0";
@@ -115,18 +116,38 @@ export interface ReviewResult {
   capture_manifest_hash: string;
 }
 
+// network-variety-review F1: a same-design outcome holds the gate as an
+// operator-produced entry — producer 'operator' excludes it from batch-lane
+// dispatch while repairs.length still blocks advance-phase; judgment is the
+// OPERATOR_DISPOSITION label. spec_path stays required: the envelope's C3
+// readers normalize it away but the field names the findings file the actor
+// repairs against.
+export type RenderedRepairEntry =
+  | {
+      unit_id: string;
+      path: string;
+      kind: "assignment" | "chrome";
+      items: Extract<ReviewFinding, { kind: "assignment" | "chrome" }>[];
+      spec_path: string;
+      producer?: "operator";
+      judgment?: string;
+    }
+  | {
+      unit_id: string;
+      path: string;
+      kind: "design";
+      items: { reasons: string[]; pairs?: [string, string][] }[];
+      spec_path: string;
+      producer?: "operator";
+      judgment?: string;
+    };
+
 export interface RenderedReviewEnvelope {
   blueprint: "satellite-network-v2";
   output_dir: string;
   units_per_batch: 10;
   gate_handoff_id: string;
-  repairs: {
-    unit_id: string;
-    path: string;
-    kind: "assignment" | "chrome";
-    items: Extract<ReviewFinding, { kind: "assignment" | "chrome" }>[];
-    spec_path: string;
-  }[];
+  repairs: RenderedRepairEntry[];
   review_results: ReviewResult[]; // one entry per site, peers included
   p2_coverage: PairCoverage[]; // top-level, one entry per covered pair, kind and region
 }
@@ -947,4 +968,198 @@ export function reviewFreshnessSync(
   return peerManifestsFresh(siteRoot, peers, hashFileBytesSync)
     ? "fresh"
     : "stale";
+}
+
+// ---------------------------------------------------------------------------
+// network-variety-review (plan D5/D6): the shared variety findings schema and
+// its boundary parser. The rendered-satellite-variety subroutine writes
+// 08-review/variety-findings.json; verify parses it back through
+// parseVarietyFindings and turns same_design pairs into design-review
+// requests (DesignReviewRequest, plan D8).
+// ---------------------------------------------------------------------------
+
+export const VARIETY_FINDINGS_SCHEMA_VERSION = "1.0.0";
+export const VARIETY_FINDINGS_FILENAME = "variety-findings.json";
+export const VARIETY_SPEC_FILENAME = "variety-spec.json";
+
+export const varietyFindingsPath = (networkRoot: string): string =>
+  path.join(networkRoot, "08-review", VARIETY_FINDINGS_FILENAME);
+
+export interface VarietyPair {
+  sites: [string, string];
+  same_design: boolean;
+  reasons: Record<string, string>;
+}
+
+export interface VarietyFindings {
+  _schema_version: "1.0.0";
+  review_session_id: string;
+  sites: string[];
+  capture_manifest_hashes: Record<string, string>;
+  pairs: VarietyPair[];
+}
+
+export interface DesignReviewRequest {
+  reasons: string[];
+  pairs: [string, string][];
+  source: "homepage-variety";
+}
+
+const VARIETY_REASON_ASPECTS = [
+  "composition",
+  "type",
+  "colour",
+  "imagery",
+] as const;
+
+// A function declaration, not a const arrow: only declared never-returning
+// functions close the guard branches for the control-flow analysis.
+function varietyInvalid(field: string, detail: string): never {
+  throw new Error(`variety findings invalid: ${field}: ${detail}`);
+}
+
+export function parseVarietyFindings(raw: unknown): VarietyFindings {
+  if (!isRecord(raw)) varietyInvalid("root", "expected object");
+  if (raw._schema_version !== VARIETY_FINDINGS_SCHEMA_VERSION) {
+    varietyInvalid(
+      "_schema_version",
+      `expected ${VARIETY_FINDINGS_SCHEMA_VERSION}, got ${JSON.stringify(raw._schema_version)}`,
+    );
+  }
+  const reviewSessionId = raw.review_session_id;
+  if (typeof reviewSessionId !== "string" || reviewSessionId === "") {
+    varietyInvalid("review_session_id", "expected non-empty string");
+  }
+  const sitesValue = raw.sites;
+  if (!Array.isArray(sitesValue)) {
+    varietyInvalid("sites", "expected array");
+  }
+  const sites = sitesValue.map((site: unknown): string => {
+    if (typeof site !== "string" || site === "") {
+      varietyInvalid("sites", "expected non-empty string entries");
+    }
+    return site;
+  });
+  const siteSet = new Set(sites);
+  const hashEntries = raw.capture_manifest_hashes;
+  if (!isRecord(hashEntries)) {
+    varietyInvalid("capture_manifest_hashes", "expected object");
+  }
+  const captureManifestHashes: Record<string, string> = {};
+  for (const [siteId, hash] of Object.entries(hashEntries)) {
+    if (!siteSet.has(siteId)) {
+      varietyInvalid(
+        `capture_manifest_hashes.${siteId}`,
+        "site not listed in sites",
+      );
+    }
+    if (!isSha256(hash)) {
+      varietyInvalid(
+        `capture_manifest_hashes.${siteId}`,
+        `expected sha256 hex, got ${JSON.stringify(hash)}`,
+      );
+    }
+    captureManifestHashes[siteId] = hash;
+  }
+  const pairsValue = raw.pairs;
+  if (!Array.isArray(pairsValue)) varietyInvalid("pairs", "expected array");
+  const pairs = pairsValue.map(
+    (entry: unknown, index: number): VarietyPair => {
+      const field = `pairs[${index}]`;
+      if (!isRecord(entry)) varietyInvalid(field, "expected object");
+      const pairSites = entry.sites;
+      if (
+        !Array.isArray(pairSites) ||
+        pairSites.length !== 2 ||
+        (pairSites as unknown[]).some(
+          (site: unknown) => typeof site !== "string" || site === "",
+        )
+      ) {
+        varietyInvalid(`${field}.sites`, "expected [site_id, site_id]");
+      }
+      const [first, second] = pairSites as [string, string];
+      if (first === second) {
+        varietyInvalid(`${field}.sites`, "a pair must name two different sites");
+      }
+      for (const site of pairSites) {
+        if (!siteSet.has(site)) {
+          varietyInvalid(
+            `${field}.sites`,
+            `${JSON.stringify(site)} not listed in sites`,
+          );
+        }
+      }
+      if (typeof entry.same_design !== "boolean") {
+        varietyInvalid(`${field}.same_design`, "expected boolean");
+      }
+      const reasonsValue = entry.reasons;
+      if (!isRecord(reasonsValue)) {
+        varietyInvalid(`${field}.reasons`, "expected object");
+      }
+      const reasons: Record<string, string> = {};
+      for (const [aspect, text] of Object.entries(reasonsValue)) {
+        if (!(VARIETY_REASON_ASPECTS as readonly string[]).includes(aspect)) {
+          varietyInvalid(
+            `${field}.reasons.${aspect}`,
+            "unknown reason aspect",
+          );
+        }
+        if (typeof text !== "string" || text === "") {
+          varietyInvalid(
+            `${field}.reasons.${aspect}`,
+            "expected non-empty string",
+          );
+        }
+        reasons[aspect] = text;
+      }
+      for (const aspect of VARIETY_REASON_ASPECTS) {
+        if (reasons[aspect] === undefined) {
+          varietyInvalid(`${field}.reasons.${aspect}`, "missing");
+        }
+      }
+      return { sites: [first, second], same_design: entry.same_design, reasons };
+    },
+  );
+  return {
+    _schema_version: VARIETY_FINDINGS_SCHEMA_VERSION,
+    review_session_id: reviewSessionId,
+    sites,
+    capture_manifest_hashes: captureManifestHashes,
+    pairs,
+  };
+}
+
+export function varietyCoverageComplete(findings: VarietyFindings, sites: readonly string[]): boolean {
+  const listedSites: Set<string> = new Set(findings.sites);
+  const pairs: Set<string> = new Set(
+    findings.pairs.map((pair) => JSON.stringify([...pair.sites].sort())),
+  );
+  return findings.sites.length === sites.length
+    && sites.every((site) => listedSites.has(site))
+    && pairs.size === findings.pairs.length
+    && pairs.size === sites.length * (sites.length - 1) / 2;
+}
+
+const sortedRecord = (value: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(value).sort(([left], [right]) => left.localeCompare(right)),
+  );
+
+export async function writeVarietyFindings(
+  networkRoot: string,
+  findings: VarietyFindings,
+): Promise<void> {
+  // Canonical top-level key order is part of the record contract; the
+  // literal is written sorted so the file stays stable across writers.
+  await writeJsonAtomic(
+    varietyFindingsPath(networkRoot),
+    {
+      _schema_version: findings._schema_version,
+      capture_manifest_hashes: sortedRecord(findings.capture_manifest_hashes),
+      pairs: findings.pairs,
+      review_session_id: findings.review_session_id,
+      sites: findings.sites,
+    },
+    varietyFindingsSchema,
+  );
 }

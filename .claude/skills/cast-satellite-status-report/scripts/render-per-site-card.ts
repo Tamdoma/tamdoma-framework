@@ -62,7 +62,7 @@ function renderReviewBlock(id: string, site: SiteState): string {
     `<dt>Evidence</dt><dd><a href="${escapeHtml(review.evidence_path)}">${escapeHtml(review.evidence_path)}</a></dd>`,
     `<dt>Freshness</dt><dd>${escapeHtml(review.freshness)}</dd>`,
     `<dt>Domain</dt><dd>${escapeHtml(review.domain_name || 'not planned')}</dd>`,
-    `</dl>${failures.length === 0 ? '' : `<ul>${failures}</ul>`}</section>`
+    `</dl>${failures.length === 0 ? '' : `<ul>${failures}</ul>`}<p>The DOM-structure and design-system checks keep their existing thresholds and do not measure appearance. They compare tag sequences and token-input hashes.</p></section>`
   ].join('');
 }
 

@@ -35,11 +35,17 @@ import {
 	readSatelliteConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { DESIGN_MIN_RENDERER } from '../../dev-render-satellite/scripts/homepage-design-render';
+import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
+import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
+import {
+	BLOCKED_VARIETY_ROWS_SCHEMA,
+	mergeBlockedVarietyRows,
+	type BlockedVarietyRow,
+} from '../../test-audit-satellite-network/scripts/verify-rendered-review';
 
 const BLUEPRINT = 'satellite-network-v2';
 const PHASE = 'network-homepage-design';
 const SKILL = 'design-satellite-homepage';
-const REPAIR_ALLOWANCE = 1;
 
 function usage(): never {
 	console.error('usage: bun design-prep.ts <network_id> [--root <artifact_root>]');
@@ -149,6 +155,15 @@ function writeJson(path: string, value: unknown): void {
 
 const readJsonIf = <T>(path: string): T | null =>
 	existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as T) : null;
+
+// D10's blocked report is a merge-write keyed on site: an allowance block
+// this run adds its row or folds new reasons into the site's existing row,
+// never replacing one (shared merge with verify-rendered-review).
+const blockedVarietyPath = join(networkRel, 'homepage-design-blocked.json');
+async function writeBlockedRows(additions: BlockedVarietyRow[]): Promise<void> {
+	const existing: BlockedVarietyRow[] = readJsonIf<BlockedVarietyRow[]>(blockedVarietyPath) ?? [];
+	await writeJsonAtomic(blockedVarietyPath, mergeBlockedVarietyRows(existing, additions), BLOCKED_VARIETY_ROWS_SCHEMA);
+}
 
 interface RequestFile {
 	consumed_at?: string;
@@ -336,7 +351,7 @@ if (!existsSync(directionsPath)) {
 	prep.network_plan_handoff = 'network-plan.json';
 	pruneHandoffs(new Set(['network-plan.json']));
 	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: DESIGN_MIN_RENDERER, site_ids: [] });
-	writeJson(join(networkRel, 'homepage-design-blocked.json'), blockedRows);
+	await writeBlockedRows(blockedRows);
 	writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
 	process.exit(0);
 }
@@ -390,7 +405,7 @@ for (const siteId of siteIds) {
 		requestPath = join(networkRel, 'homepage-design-request.json');
 	}
 
-	if (repair !== 'not-repair' && repair !== null && (manifest?.repairs_used ?? 0) >= REPAIR_ALLOWANCE) {
+	if (repair !== 'not-repair' && repair !== null && (manifest?.repairs_used ?? 0) + 1 >= DESIGN_REPAIR_ALLOWANCE) {
 		prep.blocked.push(siteId);
 		blockedRows.push({ site: siteId, revision: manifest?.revision ?? 0, reasons, at: now });
 		continue;
@@ -473,5 +488,5 @@ writeJson(join(networkRel, 'renderer-upgrade.json'), {
 	to_version: DESIGN_MIN_RENDERER,
 	site_ids: designedSiteIds,
 });
-writeJson(join(networkRel, 'homepage-design-blocked.json'), blockedRows);
+await writeBlockedRows(blockedRows);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
