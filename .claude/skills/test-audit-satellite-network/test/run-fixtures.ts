@@ -5967,6 +5967,18 @@ async function run(): Promise<CaseResult[]> {
   ));
 
   results.push(await expectVerifyHalt(
+    'variety verify rejects findings that omit an unordered pair',
+    'variety-missing-pair-2026-q2',
+    [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
+    {},
+    ['VARIETY_COVERAGE_MISSING'],
+    { updateCycles: [varietyCycle('site-1', 'site-2')] },
+    async (networkRoot) => {
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], []));
+    }
+  ));
+
+  results.push(await expectVerifyHalt(
     'verify halts VARIETY_FINDINGS_STALE when a recorded capture hash no longer matches',
     'variety-stale-2026-q2',
     [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
