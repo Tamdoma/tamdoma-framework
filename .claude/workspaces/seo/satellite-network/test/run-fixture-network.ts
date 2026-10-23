@@ -269,9 +269,39 @@ export const execDilutorFitAssert = async (ctx: RunCtx): Promise<string> => {
   return 'eligibility ' + doc.pages.length + ' pages, binding ' + doc.binding.config_sha256.slice(0, 12);
 };
 
+// The research facts stage: absent topic-facts.json freezes the committed
+// fixture captures and judgments through the producer's --freeze, then the real
+// --check verdict gates the artifact (topic-facts plan D7). A staged bound
+// artifact is reused verbatim.
+export const execTopicFacts = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'topic-facts.ts'));
+  const net00 = join(ctx.artifactRoot, '00-network');
+  const factsPath = join(net00, 'topic-facts.json');
+  const config = join(ctx.controlRoot, 'satellite-network-config.json');
+  const invoke = async (argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> => {
+    const out: string[] = [];
+    const errs: string[] = [];
+    const code = await mod.main(argv, (chunk: string) => out.push(chunk), (chunk: string) => errs.push(chunk));
+    return { code, stdout: out.join(''), stderr: errs.join('') };
+  };
+  const verdict = async (): Promise<string> => {
+    const check = await invoke(['--check', '--network-config', config, '--output-dir', net00]);
+    if (check.code !== 0) throw new Error('TOPIC_FACTS_CHECK: ' + (check.stdout + check.stderr).trim());
+    return check.stdout.trim();
+  };
+  if (existsSync(factsPath)) return 'reused ' + await verdict();
+  const freeze = await invoke([
+    '--freeze', '--network-config', config, '--output-dir', net00,
+    '--judgments', join(net00, 'topic-facts-judgments.json'), '--now', FROZEN
+  ]);
+  if (freeze.code !== 0) throw new Error('TOPIC_FACTS_FREEZE: ' + freeze.stderr.trim());
+  return 'froze ' + await verdict();
+};
+
 export const execNetworkPlan = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'network-plan.ts'));
   await execDilutorFit(ctx);
+  await execTopicFacts(ctx);
   const ledgerPath = await mod.runPlan({
     config: join(ctx.controlRoot, 'satellite-network-config.json'),
     controlRoot: ctx.controlRoot,
@@ -713,7 +743,7 @@ const steps: StepSpec[] = [
     writes: [
       ...siteDirs('01-persona/'), ...siteDirs('03-ia/sitemap.json'), ...siteDirs('02-schema/schema.json'),
       ...siteDirs('04-content/link-plan.json'), ...siteDirs('04-content/dilutors.json'), ...siteDirs('06-images/slot-plan.json'),
-      NET + '/00-network/dilutor-eligibility.json', CTL + '/ledger.json'
+      NET + '/00-network/dilutor-eligibility.json', NET + '/00-network/topic-facts.json', CTL + '/ledger.json'
     ]
   },
   {

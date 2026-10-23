@@ -121,6 +121,40 @@ const pools = await import(join(REPO, ".claude", "skills", "arch-discover-provid
     () => {}, (c: string) => errs.push(c));
   check("pools", code === 0, errs.join(" ").slice(0, 300));
 }
+// execNetworkPlan runs the real facts stage (freeze + --check): stage a
+// seeded capture and judgments covering this runner's actual five-site draw
+// through the producer's preview contract, like fit-helpers' seeded facts.
+const factsMod = await import(join(REPO, ".claude", "skills", "arch-discover-providers", "scripts", "topic-facts.ts"));
+const net00 = join(ctx.artifactRoot, "00-network");
+const factsConfig = join(ctx.controlRoot, "satellite-network-config.json");
+const factsInputPath = join(runRoot, "facts-input.json");
+{
+  const errs: string[] = [];
+  const code = await factsMod.main(
+    ["--preview", "--network-config", factsConfig, "--output-dir", net00, "--out", factsInputPath],
+    () => {}, (c: string) => errs.push(c));
+  check("facts.preview", code === 0, errs.join(" ").slice(0, 300));
+}
+const factsInput = readJson<{
+  citations: Array<{ url: string }>;
+  topic_pages: Array<{ site_id: string; slug: string }>;
+}>(factsInputPath);
+const factsCitation = factsInput.citations[0];
+check("facts.citations", factsCitation !== undefined, "no citations to source facts from");
+const SEEDED_EXCERPT = "Seeded fixture fact text.";
+mkdirSync(join(net00, "captures"), { recursive: true });
+writeJson(
+  join(net00, "captures", factsMod.captureFileName(factsCitation.url)),
+  factsMod.buildCaptureRecord({ url: factsCitation.url, final_url: factsCitation.url, status: 200, captured_at: FROZEN, text: (SEEDED_EXCERPT + " ").repeat(80) }),
+);
+writeJson(join(net00, "topic-facts-judgments.json"), {
+  pages: factsInput.topic_pages.map((page) => ({
+    site_id: page.site_id,
+    slug: page.slug,
+    facts: [{ excerpt: SEEDED_EXCERPT, source_url: factsCitation.url }],
+  })),
+});
+
 await upstream.execNetworkPlan(upstreamCtx);
 
 const ledgerPath = join(ctx.controlRoot, "ledger.json");

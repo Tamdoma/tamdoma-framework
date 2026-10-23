@@ -131,7 +131,7 @@ test('print-plan builds the recorded research inputs before planning', () => {
 
 test('the research skill declares a finalize route the replay can read', async () => {
   const route = await routeEntries(repoRoot);
-  expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file', 'finalize/dilutor-fit']);
+  expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file', 'finalize/dilutor-fit', 'finalize/topic-facts']);
 });
 
 test('live research handoff names the declared route; objective comes from its entries', async () => {
@@ -151,6 +151,24 @@ test('live research handoff names the declared route; objective comes from its e
   ));
   const doc2 = buildResearchHandoff(changed, seededPaths(changed), 'net-9');
   expect(doc2.objective).toContain('finalize/judge-fit');
+});
+
+// Proven live defect: the recorded session obeyed the objective's blanket
+// WebSearch ban and halted TOPIC_FACTS_UNCOVERED, because the ban must not
+// reach the topic-facts step's targeted search. The clause stays a discovery
+// ban only when the declared route carries finalize/topic-facts.
+test('the objective scopes the WebSearch ban to discovery when the route declares topic-facts', async () => {
+  const { researchFinalizeObjective } = await import('../../workflow/scripts/run-satellite-update-replay');
+  const withFacts = scratchConsumerWithSkill(SKILL_MD.replace(
+    '    - finalize/build-pools-file\n---',
+    '    - finalize/build-pools-file\n    - finalize/topic-facts\n---',
+  ));
+  const objective = researchFinalizeObjective(withFacts, 'net-9');
+  expect(objective).toContain('Do not run WebSearch outside finalize/topic-facts');
+  expect(objective).not.toContain('Do not run WebSearch: ');
+
+  const withoutFacts = scratchConsumerWithSkill(SKILL_MD);
+  expect(researchFinalizeObjective(withoutFacts, 'net-9')).toContain('Do not run WebSearch:');
 });
 
 test('update replay first-build handoff names the route; objective reads the declared entries', async () => {
