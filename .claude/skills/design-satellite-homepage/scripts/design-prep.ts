@@ -278,13 +278,15 @@ function displayCopyHandoff(siteId: string): Handoff {
 	return {
 		$schema: 'handoff-v1',
 		id,
-		mode: 'blueprint',
+		// Direct mode: the design lane dispatches this handoff inside its own
+		// phase; the blueprint admits only design-satellite-homepage there, so a
+		// blueprint-mode handoff naming write-satellite-content is undispatchable.
+		mode: 'direct',
 		skill: 'write-satellite-content',
-		blueprint: BLUEPRINT,
-		phase: PHASE,
 		route: 'display-copy',
 		objective: 'Write home display copy for site ' + siteId + ' of network ' + networkId + '.',
 		inputs: {
+			mode: 'display-copy',
 			network_id: networkId,
 			site_id: siteId,
 			network_config_path: netConfigInputPath,
