@@ -148,6 +148,9 @@ test(
     expect(result.status).not.toBe(0);
     expect(result.stderr).toMatch(/LIGHTHOUSE_RUN_FAILED/);
     expect(result.stderr).toMatch(/NO_FCP|did not paint any content/);
+    expect(result.stdout).toMatch(/version=12\.8\.2/);
+    expect(result.stdout).toMatch(/chrome="[^"]*\d+\.\d+\.\d+\.\d+/);
+    expect(result.stdout).toMatch(/throttling=simulate/);
   },
 );
 
