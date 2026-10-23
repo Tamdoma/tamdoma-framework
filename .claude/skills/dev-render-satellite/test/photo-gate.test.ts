@@ -45,6 +45,7 @@ import {
 	faviconRecordPath,
 	planFavicons,
 } from "../scripts/favicon-assign";
+import type { PhotoEntry } from "../scripts/photo-image";
 import { runPhotoGate, PhotoGateHalt } from "../scripts/photo-gate";
 import { listPhotoTargets } from "../scripts/photo-targets";
 import {
@@ -927,14 +928,17 @@ describe("network pre-pass through the photo gate", () => {
 	}, 300_000);
 });
 
-// ---------- rework: keep reply (satellite-gate-rework/rework-entry-phases) ----------
+// ---------- keep reply guard (satellite-photo-keep-guard) ----------
 
-// keep re-validates a site's existing photos.json entries through the same
-// checks a done reply applies and re-records _content_hashes from the current
-// page bodies: the rework path a network takes when a content-review rerun
-// changed bodies under already-placed photos.
+// keep re-validates a site's existing photos.json entries and re-records
+// _content_hashes from current page bodies only for pages whose placements
+// are non-inline: an inline placement anchors a photo to a body block, so a
+// changed or unrecorded body makes that anchor unverifiable and keep halts
+// PHOTO_BODY_CHANGED before any photos.json write, naming the site, page and
+// the --reply done --placements route. Re-placing through done is the
+// confirmation path for a changed inline-placed body.
 describe("photo gate keep reply", () => {
-	const placementsFor = (slug: string) => [
+	const inlinePlacementsFor = (slug: string) => [
 		{
 			site_id: "site-2",
 			entries: [
@@ -957,10 +961,18 @@ describe("photo gate keep reply", () => {
 		},
 	];
 
-	// Runs done with canned placements on site-2, then edits that page's body
-	// so the recorded _content_hashes are stale. Returns the placed slug.
-	async function placeThenEditBody(): Promise<{ slug: string; entries: unknown[] }> {
-		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
+	const keepGate = () =>
+		runPhotoGate({ network_id: NETWORK_ID, reply: "keep" });
+
+	const photosFile = (id: string): string | null => {
+		const path = join(imagesDir(id), "photos.json");
+		return existsSync(path) ? readFileSync(path, "utf8") : null;
+	};
+
+	// Runs done with hero + inline placements on site-2 and returns the placed
+	// slug; the recorded hash matches the body at placement time.
+	async function placeInline(): Promise<string> {
+		resetGateArtifacts(ALL4);
 		restrictAffected(["site-2"]);
 		const slug = pickTargetSlug();
 		const dropDir = join(imagesDir("site-2"), "pages", slug);
@@ -970,11 +982,16 @@ describe("photo gate keep reply", () => {
 		const done = await runPhotoGate({
 			network_id: NETWORK_ID,
 			reply: "done",
-			placements: placementsFor(slug),
+			placements: inlinePlacementsFor(slug),
 		});
 		expect(done.status).toBe("completed");
-		const doc = photosDoc("site-2");
-		expect(doc._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+		return slug;
+	}
+
+	// Appends one body sentence to the placed page so the recorded
+	// _content_hashes entry is stale.
+	function editBody(slug: string): void {
 		const pagesDir = join(siteRoot("site-2"), "04-content", "pages");
 		for (const file of readdirSync(pagesDir)) {
 			const raw = readFileSync(join(pagesDir, file), "utf8");
@@ -982,65 +999,135 @@ describe("photo gate keep reply", () => {
 				writeFileSync(join(pagesDir, file), raw + "\nRework appended sentence.\n");
 			}
 		}
-		expect(bodyHash("site-2", slug)).not.toBe(doc._content_hashes[slug]);
-		return { slug, entries: doc.entries };
 	}
 
-	test("keep re-validates existing entries and re-records _content_hashes from edited bodies", async () => {
-		const { slug, entries } = await placeThenEditBody();
-		const keep = await runPhotoGate({
+	test("keep halts PHOTO_BODY_CHANGED naming site, page and the done --placements route, leaves every photos.json byte-identical, and done --placements records the current hash", async () => {
+		const slug = await placeInline();
+		editBody(slug);
+		const before = new Map(ALL4.map((id) => [id, photosFile(id)]));
+		const halt = await haltOf(keepGate());
+		expect(halt.code).toBe("PHOTO_BODY_CHANGED");
+		expect(halt.message).toContain("site-2");
+		expect(halt.message).toContain("/" + slug);
+		expect(halt.message).toContain("--reply done --placements");
+		for (const id of ALL4) {
+			expect(photosFile(id), id).toBe(before.get(id));
+		}
+		const done = await runPhotoGate({
 			network_id: NETWORK_ID,
-			reply: "keep" as "done" | "skip" | "keep",
+			reply: "done",
+			placements: inlinePlacementsFor(slug),
 		});
-		expect(keep.status).toBe("completed");
+		expect(done.status).toBe("completed");
+		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+	}, 300_000);
+
+	test("keep halts PHOTO_BODY_CHANGED naming site and page when an inline placement has no recorded _content_hashes entry", async () => {
+		const slug = await placeInline();
 		const doc = photosDoc("site-2");
-		expect(doc.entries).toEqual(entries);
-		expect(doc._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+		delete doc._content_hashes[slug];
+		writeJson(join(imagesDir("site-2"), "photos.json"), doc);
+		const halt = await haltOf(keepGate());
+		expect(halt.code).toBe("PHOTO_BODY_CHANGED");
+		expect(halt.message).toContain("site-2");
+		expect(halt.message).toContain("/" + slug);
+		expect(halt.message).toContain("--reply done --placements");
 	});
 
-	test("the build halts PHOTO_PLACEMENT_STALE after the body edit and renders after keep", async () => {
-		const { slug } = await placeThenEditBody();
+	test("keep on unchanged inline placements completes and writes the same photos.json doc", async () => {
+		const slug = await placeInline();
+		const before = photosFile("site-2");
+		const keep = await keepGate();
+		expect(keep.status).toBe("completed");
+		expect(photosFile("site-2")).toBe(before);
+		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+	}, 300_000);
+
+	test("keep with only non-inline placements on a changed body re-records _content_hashes", async () => {
+		resetGateArtifacts(ALL4);
+		restrictAffected(["site-2"]);
+		const slug = pickTargetSlug();
+		const catalog = listPhotoTargets(siteRoot("site-2"), slug);
+		const dropDir = join(imagesDir("site-2"), "pages", slug);
+		mkdirSync(dropDir, { recursive: true });
+		writeFileSync(join(dropDir, "team.webp"), webpVp8Bytes(800, 600));
+		const entries: PhotoEntry[] = [
+			{
+				file: "team.webp",
+				page: slug,
+				placement: "hero-image",
+				target: "hero",
+				decorative: false,
+				alt: "The founding crew in front of the first shop.",
+			},
+		];
+		// A data-section target joins the hero when the page exposes one, so
+		// both non-inline shapes ride the re-record leg.
+		const section = catalog.sections[0];
+		if (section !== undefined) {
+			writeFileSync(join(dropDir, "texture.webp"), webpVp8Bytes(640, 480));
+			entries.push({
+				file: "texture.webp",
+				page: slug,
+				placement: "section-background",
+				target: section.id,
+				decorative: true,
+			});
+		}
+		const done = await runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "done",
+			placements: [{ site_id: "site-2", entries }],
+		});
+		expect(done.status).toBe("completed");
+		const recorded = photosDoc("site-2")._content_hashes[slug];
+		editBody(slug);
+		expect(bodyHash("site-2", slug)).not.toBe(recorded);
+		const keep = await keepGate();
+		expect(keep.status).toBe("completed");
+		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));
+	}, 300_000);
+
+	test("the build halts PHOTO_PLACEMENT_STALE after an inline-placed body edit and renders after done --placements records the new hash", async () => {
+		const slug = await placeInline();
+		editBody(slug);
 		// renderSites wraps the per-site halt into RenderNetworkHalt
 		// (NETWORK_BUILD_FAILED); the stale-placement text rides its message.
 		const failure = await renderSites(NETWORK_ID, ["site-2"], { dev_source: true })
 			.then(() => null, (error: unknown) => error as Error);
 		expect(failure).not.toBeNull();
 		expect((failure as Error).message).toContain("content changed since placement");
-		const keep = await runPhotoGate({
+		const halt = await haltOf(keepGate());
+		expect(halt.code).toBe("PHOTO_BODY_CHANGED");
+		expect(halt.message).toContain("/" + slug);
+		const done = await runPhotoGate({
 			network_id: NETWORK_ID,
-			reply: "keep" as "done" | "skip" | "keep",
+			reply: "done",
+			placements: inlinePlacementsFor(slug),
 		});
-		expect(keep.status).toBe("completed");
+		expect(done.status).toBe("completed");
 		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));
 		const summary = await renderSites(NETWORK_ID, ["site-2"], { dev_source: true });
 		expect(summary.sites.length).toBe(1);
 	}, 300_000);
 
 	test("keep halts PHOTO_ENTRY_INVALID when a placed photo file is gone", async () => {
-		const { slug } = await placeThenEditBody();
+		const slug = await placeInline();
 		rmSync(join(imagesDir("site-2"), "pages", slug, "team.webp"));
-		const halt = await haltOf(
-			runPhotoGate({
-				network_id: NETWORK_ID,
-				reply: "keep" as "done" | "skip" | "keep",
-			}),
-		);
+		const halt = await haltOf(keepGate());
 		expect(halt.code).toBe("PHOTO_ENTRY_INVALID");
 		expect(halt.message).toContain("team.webp");
-	});
+	}, 300_000);
 
 	test("keep on a site with no photos.json writes the same empty doc as skip", async () => {
-		resetGateArtifacts(["site-1", "site-2", "site-3", "site-4"]);
+		resetGateArtifacts(ALL4);
 		restrictAffected(["site-2"]);
-		const keep = await runPhotoGate({
-			network_id: NETWORK_ID,
-			reply: "keep" as "done" | "skip" | "keep",
-		});
+		const keep = await keepGate();
 		expect(keep.status).toBe("completed");
 		const doc = photosDoc("site-2");
 		expect(doc.entries).toEqual([]);
 		expect(doc._content_hashes).toEqual({});
-	});
+	}, 300_000);
 });
 
 // ---------- pinned-renderer favicon eligibility ----------

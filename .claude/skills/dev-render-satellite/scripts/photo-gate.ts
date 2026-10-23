@@ -15,9 +15,11 @@
  * per site; "done" with placements validates the canned entries (ajv schema
  * plus the U1 entry/target validators) and writes per-site photos.json with
  * _content_hashes of each placed page body; "keep" runs the same validation
- * and hash recording on the existing photos.json entries (used after a
- * content-review rerun changed page bodies under placed photos). The gate
- * never writes a renderer pin or a build record.
+ * on the existing photos.json entries and re-records hashes for non-inline
+ * placements, but a page holding an inline target whose recorded body hash
+ * differs or is missing halts PHOTO_BODY_CHANGED naming site and page —
+ * re-placement runs --reply done --placements. The gate never writes a
+ * renderer pin or a build record.
  *
  * Usage:
  *   bun photo-gate.ts --network <id> [--sites a,b] [--reply done|skip|keep]
@@ -56,6 +58,7 @@ import {
 	readSatelliteConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import {
+	INLINE_TARGET_RE,
 	PhotoHalt,
 	type PhotoEntry,
 	validatePhotoEntries,
@@ -347,6 +350,33 @@ function buildPhotosDoc(
 	return doc;
 }
 
+/** A site's existing photos.json: placed entries plus the body hashes
+ * recorded beside them. Missing or unparseable is the empty set. */
+function readExistingPhotos(siteRoot: string): {
+	entries: PhotoEntry[];
+	hashes: Record<string, string>;
+} {
+	const photosPath = path.join(siteRoot, "06-images", "photos.json");
+	if (!existsSync(photosPath)) return { entries: [], hashes: {} };
+	let existing: { entries?: unknown; _content_hashes?: unknown };
+	try {
+		existing = JSON.parse(readFileSync(photosPath, "utf8")) as {
+			entries?: unknown;
+			_content_hashes?: unknown;
+		};
+	} catch {
+		return { entries: [], hashes: {} };
+	}
+	return {
+		entries: Array.isArray(existing.entries)
+			? (existing.entries as PhotoEntry[])
+			: [],
+		hashes: isRecord(existing._content_hashes)
+			? (existing._content_hashes as Record<string, string>)
+			: {},
+	};
+}
+
 /** Entries a reply feeds buildPhotosDoc: done takes the canned group, keep
  * re-reads the site's existing photos.json (missing or unparseable is the
  * empty set), and every other reply clears. */
@@ -357,19 +387,7 @@ function replyEntries(
 ): PhotoEntry[] {
 	if (reply === "done") return group?.entries ?? [];
 	if (reply !== "keep") return [];
-	const photosPath = path.join(plan.siteRoot, "06-images", "photos.json");
-	if (!existsSync(photosPath)) return [];
-	let existing: { entries?: unknown };
-	try {
-		existing = JSON.parse(readFileSync(photosPath, "utf8")) as {
-			entries?: unknown;
-		};
-	} catch {
-		return [];
-	}
-	return Array.isArray(existing.entries)
-		? (existing.entries as PhotoEntry[])
-		: [];
+	return readExistingPhotos(plan.siteRoot).entries;
 }
 
 export async function runPhotoGate(
@@ -579,6 +597,43 @@ export async function runPhotoGate(
 					`site ${plan.siteId} has placed photos but no placements entry in this reply; include it or reply skip`,
 				);
 			}
+		}
+	}
+	// Keep refuses before any photos.json write when a page holding an
+	// inline placement has a changed or unrecorded body hash: the inline
+	// target anchors to a body block, so its photo must be re-placed.
+	if (input.reply === "keep") {
+		const violations: Array<{ siteId: string; urlPath: string }> = [];
+		for (const plan of plans) {
+			const { entries, hashes } = readExistingPhotos(plan.siteRoot);
+			const inlineSlugs = new Set(
+				entries
+					.filter((entry) => INLINE_TARGET_RE.test(entry.target))
+					.map((entry) => entry.page),
+			);
+			if (inlineSlugs.size === 0) continue;
+			const bodies = pageBodiesBySlug(plan.siteRoot);
+			for (const slug of inlineSlugs) {
+				if (hashes[slug] !== sha256Hex(bodies.get(slug) ?? "")) {
+					violations.push({
+						siteId: plan.siteId,
+						urlPath: plan.slugToUrlPath.get(slug) ?? slug,
+					});
+				}
+			}
+		}
+		if (violations.length > 0) {
+			throw new PhotoGateHalt(
+				"PHOTO_BODY_CHANGED",
+				violations.at(0)?.siteId ?? null,
+				violations
+					.map(
+						(violation) =>
+							`site ${violation.siteId} page ${violation.urlPath}`,
+					)
+					.join(", ") +
+					": re-place these photos with --reply done --placements",
+			);
 		}
 	}
 	const validate = photosSchemaValidator();
