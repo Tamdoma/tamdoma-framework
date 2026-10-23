@@ -43,8 +43,10 @@ describe("fetch-font", () => {
 	});
 
 	test("a closed licence refuses before writing anything", () => {
+		// metropolis is recorded Unlicense (fixtures/fontsource-metropolis.json,
+		// recorded 2026-10-23): a real non-open entry from the same v1 index.
 		const dir = mkdtempSync(join(tmpdir(), "fetch-font-"));
-		const result = run(["closed-font", "body", "sans-serif"], fixtureEnv(dir));
+		const result = run(["metropolis", "body", "sans-serif"], fixtureEnv(dir));
 		expect(result.status).toBe(1);
 		expect(result.out.toLowerCase()).toContain("licence");
 		expect(existsSync(join(dir, "fonts"))).toBe(false);
