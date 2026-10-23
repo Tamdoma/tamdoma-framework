@@ -2123,11 +2123,13 @@ async function runUpgradeRecoveryHalts(
 		watched: ["site-2"],
 	});
 	// Unlisted built site inside an active upgrade: file differs from resolved.
+	// The planted pair must not collide with site-1's protected pair on MID
+	// or the duplicate-protected halt fires before this leg's target.
 	writeAssignmentFile(ctx, "site-3", "seed", {
 		header_nav: "nav-minimal",
 		hero: "hero-lede",
 		hierarchy: "standard",
-		columns: "single",
+		columns: "two-col",
 		footer: "grid",
 	}, MID);
 	writeBuildRecord(ctx, "site-3", RECORD);
