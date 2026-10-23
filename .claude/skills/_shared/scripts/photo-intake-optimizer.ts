@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import sharp, { type Metadata, type OutputInfo } from 'sharp';
+import sharp, { type Metadata, type OutputInfo, type Sharp } from 'sharp';
 
 export const RECIPE_VERSION = '1';
 export const SOURCE_PHOTOS_REL = '.spec/shared/business/media/photos';
@@ -146,7 +146,7 @@ const hasPngAnimation = (bytes: Buffer): boolean => {
 /** The photo recipe's WebP encode settings (brand-raster-webp D1). Applied
  * at the end of each caller's pipeline: the photo pool resizes and converts
  * colorspace first, the brand lane encodes at source dimensions. */
-export const applyPhotoWebpEncode = (pipe: sharp.Sharp): sharp.Sharp =>
+export const applyPhotoWebpEncode = (pipe: Sharp): Sharp =>
   pipe.webp({ quality: 80, alphaQuality: 100 });
 
 /** The single-frame gate shared by the photo pool's exclusion and the brand

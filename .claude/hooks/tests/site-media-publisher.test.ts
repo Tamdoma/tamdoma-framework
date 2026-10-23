@@ -330,12 +330,12 @@ test('design-system logo declared but missing on disk warns instead of planning 
   }
 });
 
-test('map is deterministic: identical inputs give byte-identical JSON', () => {
+test('map is deterministic: identical inputs give byte-identical JSON', async () => {
   const f = baseFixture();
   try {
     const input = { projectPath: f.proj, specRoot: f.spec, bundleRoot: f.bundle, compositionsDir: f.comps };
-    const a = computeMediaMap(input);
-    const b = computeMediaMap(input);
+    const a = await computeMediaMap(input);
+    const b = await computeMediaMap(input);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(Object.keys(a.entries)).toEqual([...Object.keys(a.entries)].sort());
   } finally {
@@ -343,7 +343,7 @@ test('map is deterministic: identical inputs give byte-identical JSON', () => {
   }
 });
 
-test('two identities with equal bytes share one url and one file', () => {
+test('two identities with equal bytes share one url and one file', async () => {
   const root = tmp();
   try {
     const spec = makeSpecRoot(root, {
@@ -359,7 +359,7 @@ test('two identities with equal bytes share one url and one file', () => {
       { source_identity: 'assets/photos/home/hero.webp', derivative_hash: sha256('hero-derivative'), pool_revision: 'reviewed' },
     ]);
     const proj = makeProject(root);
-    const map = computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps });
+    const map = await computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps });
     const bundleUrl = map.entries['assets/photos/shared.webp'].url;
     expect(bundleUrl).toBe('/media/photos/shared.webp');
     // the pool pick dedupes onto the first planned destination
@@ -370,7 +370,7 @@ test('two identities with equal bytes share one url and one file', () => {
   }
 });
 
-test('same-basename brand collisions get -<hash8> destinations; photo subdirs stay disjoint', () => {
+test('same-basename brand collisions get -<hash8> destinations; photo subdirs stay disjoint', async () => {
   const root = tmp();
   try {
     const bundle = makeBundle(root, [
@@ -381,7 +381,7 @@ test('same-basename brand collisions get -<hash8> destinations; photo subdirs st
     ]);
     const spec = makeSpecRoot(root);
     const proj = makeProject(root);
-    const map = computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle });
+    const map = await computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle });
     expect(map.entries['assets/photos/a/logo.png'].url).toBe('/media/photos/a/logo.png');
     expect(map.entries['assets/photos/b/logo.png'].url).toBe('/media/photos/b/logo.png');
     // the first planned file keeps the plain name; the collision gets -<hash8>
@@ -510,7 +510,7 @@ test('brand-raster-webp: chrome, declared, non-raster and animated or multipage 
     const spec = makeSpecRoot(root, {
       brand: {
         'mark.png': mark, // declared logo: non-chrome basename, keeps original
-        'card.webp': webpBytes, // raster outside the encodable set
+        'og-card.webp': webpBytes, // chrome-named raster outside the encodable set
         'animated.png': APNG_BYTES,
         'multi.tiff': multi,
         'logo.png': logoPng, // chrome/SEO basename
@@ -526,7 +526,7 @@ test('brand-raster-webp: chrome, declared, non-raster and animated or multipage 
     const map = await computeMediaMap(input);
     const expected: Record<string, [string, Buffer | string]> = {
       [BRAND_DIR + '/mark.png']: ['/media/brand/mark.png', mark],
-      [BRAND_DIR + '/card.webp']: ['/media/brand/card.webp', webpBytes],
+      [BRAND_DIR + '/og-card.webp']: ['/media/brand/og-card.webp', webpBytes],
       [BRAND_DIR + '/animated.png']: ['/media/brand/animated.png', APNG_BYTES],
       [BRAND_DIR + '/multi.tiff']: ['/media/brand/multi.tiff', multi],
       [BRAND_DIR + '/logo.png']: ['/media/brand/logo.png', logoPng],
@@ -614,7 +614,7 @@ test('brand-raster-webp: two brand sources colliding on one .webp URL fail namin
   }
 });
 
-test('video group members publish under media/videos/<use>-<hash8>/ with member basenames', () => {
+test('video group members publish under media/videos/<use>-<hash8>/ with member basenames', async () => {
   const root = tmp();
   try {
     const videoBytes = 'video-bytes';
@@ -633,7 +633,7 @@ test('video group members publish under media/videos/<use>-<hash8>/ with member 
     ]);
     const spec = makeSpecRoot(root);
     const proj = makeProject(root);
-    const map = computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle });
+    const map = await computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle });
     const dir = '/media/videos/hero-video-' + sha256(videoBytes).slice(0, 8);
     const group = map.video_groups['Hero Video!'];
     expect(group.video).toBe(dir + '/clip.mp4');
@@ -676,7 +676,7 @@ test('offer slug scopes every destination and url under /offers/<slug>/media/', 
 // composition media_path; that manifest feeds the publisher unedited. The
 // bundle is rooted inside the emulated repo root and compositions/ inside
 // .spec/, matching the real repo layout resolveMediaBytes walks.
-test('a reviewed assignment written by image-slot-assign keeps its bundle file in closure, publishes and rewrites data', () => {
+test('a reviewed assignment written by image-slot-assign keeps its bundle file in closure, publishes and rewrites data', async () => {
   const root = tmp();
   try {
     const spec = makeSpecRoot(root);
@@ -707,11 +707,11 @@ test('a reviewed assignment written by image-slot-assign keeps its bundle file i
     expect(heroSlot?.assigned.pool_revision).toBe('reviewed');
 
     const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
-    const map = computeMediaMap(input);
+    const map = await computeMediaMap(input);
     expect(map.entries[mediaPath].url).toBe('/media/photos/home/hero.webp');
     expect(map.entries[mediaPath].url).toBe(map.entries['assets/photos/home/hero.webp'].url);
     writeJson(proj, 'public/site-media-map.json', map);
-    const pub = publishMedia(input);
+    const pub = await publishMedia(input);
     expect(fs.readFileSync(path.join(proj, 'public/media/photos/home/hero.webp'), 'utf8')).toBe('hero-derivative');
     expect(pub.rewritten).toEqual([{ file: 'hero.json', from: mediaPath, to: '/media/photos/home/hero.webp' }]);
     const hero = JSON.parse(fs.readFileSync(path.join(proj, 'src/data/hero.json'), 'utf8')) as { heroImage: string };
@@ -724,7 +724,7 @@ test('a reviewed assignment written by image-slot-assign keeps its bundle file i
 // media-identity leaf, synthetic: a repo-relative identity resolving outside
 // the bundle's provenance fails by name, and a recorded hash disagreeing with
 // the provenance binding fails by name with 'recorded hash'.
-test('repo-relative reviewed identities fail SITE_MEDIA_DERIVATIVE_MISSING by name', () => {
+test('repo-relative reviewed identities fail SITE_MEDIA_DERIVATIVE_MISSING by name', async () => {
   const root = tmp();
   try {
     const spec = makeSpecRoot(root);
@@ -739,15 +739,15 @@ test('repo-relative reviewed identities fail SITE_MEDIA_DERIVATIVE_MISSING by na
     const comps = makeManifest(path.join(root, 'a'), [
       { source_identity: ghost, derivative_hash: sha256('unprovenanced-bytes'), pool_revision: 'reviewed' },
     ]);
-    expect(() => computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps }))
-      .toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + ghost);
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps }))
+      .rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + ghost);
 
     const mediaPath = '/.spec/shared/mockup/bundle/assets/photos/home/hero.webp';
     const badHash = makeManifest(path.join(root, 'b'), [
       { source_identity: mediaPath, derivative_hash: sha256('other'), pool_revision: 'reviewed' },
     ]);
-    expect(() => computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: badHash }))
-      .toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + mediaPath + ' recorded hash');
+    await expect(computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: badHash }))
+      .rejects.toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:' + mediaPath + ' recorded hash');
   } finally {
     cleanup(root);
   }
@@ -756,7 +756,7 @@ test('repo-relative reviewed identities fail SITE_MEDIA_DERIVATIVE_MISSING by na
 // media-identity leaf, synthetic: two distinct repo-relative identities
 // sharing a basename resolve to two distinct bundle files and publish their
 // own exact bytes; neither joins by basename.
-test('two repo-relative reviewed paths sharing a basename each publish their exact asset', () => {
+test('two repo-relative reviewed paths sharing a basename each publish their exact asset', async () => {
   const root = tmp();
   try {
     const spec = makeSpecRoot(root);
@@ -773,11 +773,11 @@ test('two repo-relative reviewed paths sharing a basename each publish their exa
     ]);
     const proj = makeProject(root);
     const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, compositionsDir: comps };
-    const map = computeMediaMap(input);
+    const map = await computeMediaMap(input);
     expect(map.entries[pathA].url).toBe('/media/photos/a/hero.webp');
     expect(map.entries[pathB].url).toBe('/media/photos/b/hero.webp');
     writeJson(proj, 'public/site-media-map.json', map);
-    publishMedia(input);
+    await publishMedia(input);
     expect(fs.readFileSync(path.join(proj, 'public/media/photos/a/hero.webp'), 'utf8')).toBe('a-bytes');
     expect(fs.readFileSync(path.join(proj, 'public/media/photos/b/hero.webp'), 'utf8')).toBe('b-bytes');
   } finally {
@@ -943,7 +943,7 @@ test('raw uploads under the source media trees are never opened or published', (
   }
 });
 
-test('unreferenced pool originals stay out of the map and public/', () => {
+test('unreferenced pool originals stay out of the map and public/', async () => {
   const root = tmp();
   try {
     const spec = makeSpecRoot(root, {
@@ -956,7 +956,7 @@ test('unreferenced pool originals stay out of the map and public/', () => {
       { source_identity: SOURCE_PHOTOS + '/used.jpg', derivative_hash: sha256('used-bytes'), pool_revision: 'poolrev01' },
     ]);
     const proj = makeProject(root);
-    const map = computeMediaMap({ projectPath: proj, specRoot: spec, compositionsDir: comps });
+    const map = await computeMediaMap({ projectPath: proj, specRoot: spec, compositionsDir: comps });
     expect(Object.keys(map.entries)).toEqual([SOURCE_PHOTOS + '/used.jpg']);
     const args = cliArgs(proj, spec, ['--compositions', comps]);
     expect(run(['map', ...args]).code).toBe(0);
