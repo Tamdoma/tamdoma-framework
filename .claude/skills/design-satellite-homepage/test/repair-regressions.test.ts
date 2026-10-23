@@ -84,3 +84,22 @@ test('F2: review repair gets the next revision handoff after initial design', ()
 		expect(spec(root).repair?.revision).toBe(2);
 	});
 });
+
+test('F3: a pending repair survives resume and its display-copy prerequisite', () => {
+	withNetwork((root: string): void => {
+		writeJson(root, 'site-1/05-design-system/homepage-design/manifest.json', { revision: 1, repairs_used: 0 });
+		writeJson(root, 'site-1/05-design-system/homepage-design/binding-repair.json', {
+			site: 'site-1', binding: '{{display.headline}}', evidence: 'missing headline', missing: 'copy',
+		});
+		rmSync(join(root, 'site-1/04-content/home-display.json'));
+		expect(prep(root).display_copy_handoffs).toEqual(['site-1.json']);
+		writeJson(root, 'site-1/04-content/home-display.json', { headline: { text: 'Comfort', claims: [] }, lines: [] });
+		expect(prep(root).design_handoffs).toEqual(['site-1.json']);
+		const pending: Handoff = readJson(root, '00-network/homepage-design-handoffs/site-1.json');
+		expect(prep(root).design_handoffs).toEqual(['site-1.json']);
+		expect(spec(root).repair?.revision).toBe(2);
+		expect(readJson<Handoff>(root, '00-network/homepage-design-handoffs/site-1.json')).toEqual(pending);
+		writeJson(root, 'site-1/05-design-system/homepage-design/manifest.json', { revision: 2, repairs_used: 1 });
+		expect(prep(root).design_handoffs).toEqual([]);
+	});
+});
