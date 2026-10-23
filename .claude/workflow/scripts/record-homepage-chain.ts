@@ -36,7 +36,6 @@ import {
 import {
   createReplayConsumer,
   readTrapHits,
-  slotGroupMembers,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
 import {
@@ -88,8 +87,16 @@ const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
 const SITE1 = 'site-1';
 const SITE2 = 'site-2';
-const SLOT_TIER: Tier = { model: 'claude-opus-5-5', effort: 'medium' };
-const CONTENT_TIER: Tier = { model: 'claude-sonnet-5-5', effort: 'high' };
+// The expected child tier per worker skill, matching each skill's own
+// frontmatter pin. Design/review workers are forked opus/medium; the content
+// worker is sonnet/high. Dispatches invoke the handoff's named skill directly
+// (record-satellite-write-stage precedent) — pooled slots only render
+// batch:-frontmatter workers and design-satellite-homepage has none.
+const SKILL_TIER: Record<string, Tier> = {
+  'design-satellite-homepage': { model: 'claude-opus-5-5', effort: 'medium' },
+  'test-rendered-satellite-batch': { model: 'claude-opus-5-5', effort: 'medium' },
+  'write-satellite-content': { model: 'claude-sonnet-5-5', effort: 'high' },
+};
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const SPEND_LIMIT_USD = 15;
 const GRANT_LITERAL = 'G1: the one two-site paid run plus the charting launch proof (2026-10-23)';
@@ -280,23 +287,15 @@ function settleWave(wave: string): void {
 // launcher holds the session lease only until its dispatch binds.
 // ---------------------------------------------------------------------------
 
-function slotJob(consumer: ReplayConsumer, slot: string, handoffAbs: string): BatchChunkJob {
-  const pin = readPinnedTier(consumer.root, slot);
-  if (pin.model !== SLOT_TIER.model || pin.effort !== SLOT_TIER.effort) {
-    fail('slot ' + slot + ' pins ' + pin.model + '/' + pin.effort + ', expected ' + SLOT_TIER.model + '/' + SLOT_TIER.effort);
-  }
-  const handoffRel = path.relative(consumer.root, handoffAbs);
-  return {
-    slot,
-    handoff_rel: handoffRel,
-    launch: { consumer: consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
-  };
-}
-
-function directJob(consumer: ReplayConsumer, skill: string, handoffAbs: string): BatchChunkJob {
+// The handoff declares its worker; the job dispatches that skill directly and
+// asserts the skill's frontmatter pin equals the expected tier for it.
+function workerJob(consumer: ReplayConsumer, handoffAbs: string): BatchChunkJob {
+  const skill = String(readHandoff(handoffAbs).skill ?? '');
+  const expected = SKILL_TIER[skill];
+  if (expected === undefined) fail('handoff names an untracked worker skill ' + skill + ': ' + handoffAbs);
   const pin = readPinnedTier(consumer.root, skill);
-  if (pin.model !== CONTENT_TIER.model || pin.effort !== CONTENT_TIER.effort) {
-    fail('skill ' + skill + ' pins ' + pin.model + '/' + pin.effort + ', expected ' + CONTENT_TIER.model + '/' + CONTENT_TIER.effort);
+  if (pin.model !== expected.model || pin.effort !== expected.effort) {
+    fail('skill ' + skill + ' pins ' + pin.model + '/' + pin.effort + ', expected ' + expected.model + '/' + expected.effort);
   }
   const handoffRel = path.relative(consumer.root, handoffAbs);
   return {
@@ -307,7 +306,7 @@ function directJob(consumer: ReplayConsumer, skill: string, handoffAbs: string):
 }
 
 function expectedFor(job: BatchChunkJob): Tier {
-  return job.slot.startsWith('meta-batch-slot-') ? SLOT_TIER : CONTENT_TIER;
+  return SKILL_TIER[job.slot] as Tier;
 }
 
 // Side-by-side wave (W2 only): launch each session, bind its dispatch and
@@ -381,6 +380,7 @@ interface DesignPrep {
 
 interface DesignHandoffDoc {
   id?: string;
+  skill?: string;
   inputs?: { repair?: unknown };
   outputs?: { log_path?: unknown };
   work?: { items?: { unit_id?: unknown; path?: unknown }[] };
@@ -772,8 +772,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
 
   const waves: Record<string, WaveRecord> = {};
   const { handoffsDir, displayCopyDir, net00 } = designPaths(paths);
-  const designSlots = slotGroupMembers(consumer.root, DESIGN_SKILL);
-  const reviewSlots = slotGroupMembers(consumer.root, REVIEW_BATCH_SKILL);
+
   const phaseEvents: PhaseEvent[] = [];
 
   // W1: directions absent → prep run 1 emits only the network-plan handoff.
@@ -781,8 +780,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const prep1 = runPrep(consumer, paths, 'run1');
   if (prep1.network_plan_handoff === null) fail('prep run1 emitted no network-plan handoff: ' + JSON.stringify(prep1));
   const planAbs = path.join(handoffsDir, prep1.network_plan_handoff);
-  const w1Jobs = [slotJob(consumer, designSlots[0], planAbs)];
-  waves.W1 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w1Jobs, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  const w1Jobs = [workerJob(consumer, planAbs)];
+  waves.W1 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w1Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w1Jobs, waves.W1.sessions);
   recordStep(consumer, paths, planAbs, 'plan');
   const parkedDir = path.join(net00, 'homepage-design-handoffs-dispatched');
@@ -796,8 +795,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const prep2 = runPrep(consumer, paths, 'run2');
   if (prep2.display_copy_handoffs.length === 0) fail('prep run2 emitted no display-copy handoffs: ' + JSON.stringify(prep2));
   const copyAbsList = prep2.display_copy_handoffs.map((file) => path.join(displayCopyDir, file)).sort();
-  const w2Jobs = copyAbsList.map((abs) => directJob(consumer, CONTENT_SKILL, abs));
-  waves.W2 = { sessions: await runSideBySide(consumer, paths, w2Jobs), expectedTierFor: () => CONTENT_TIER };
+  const w2Jobs = copyAbsList.map((abs) => workerJob(consumer, abs));
+  waves.W2 = { sessions: await runSideBySide(consumer, paths, w2Jobs), expectedTierFor: () => SKILL_TIER[CONTENT_SKILL] as Tier };
   checkWaveTiers(w2Jobs, waves.W2.sessions);
   for (const abs of copyAbsList) recordStep(consumer, paths, abs, 'display-copy');
   settleWave('W2');
@@ -814,8 +813,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
   }
   const site1Abs = path.join(handoffsDir, site1File);
   const site2Abs = path.join(handoffsDir, site2File);
-  const w3Jobs = [slotJob(consumer, designSlots[0], site1Abs)];
-  waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  const w3Jobs = [workerJob(consumer, site1Abs)];
+  waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w3Jobs, waves.W3.sessions);
   recordStep(consumer, paths, site1Abs, 'design');
   plantSite2(paths);
@@ -849,9 +848,9 @@ async function recordAttempt(startedAt: number): Promise<void> {
   spendBeforeWave('W4');
   const prepReview1 = runBun([REVIEW_PREP_SCRIPT, NETWORK_ID], consumer.root, 'prepare-rendered-review wave1');
   const reviewJobs1 = reviewHandoffs(prepReview1.stdout, consumer)
-    .map((abs, i) => slotJob(consumer, reviewSlots[i % reviewSlots.length], abs));
+    .map((abs) => workerJob(consumer, abs));
   if (reviewJobs1.length === 0) fail('prepare-rendered-review wave1 emitted no handoffs');
-  waves.W4 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs1, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  waves.W4 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs1, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[REVIEW_BATCH_SKILL] as Tier };
   checkWaveTiers(reviewJobs1, waves.W4.sessions);
   const reviewManifest1 = fs.existsSync(path.join(paths.artifactRoot, DISPATCH_MANIFEST_REL))
     ? paths.networkOut + '/' + DISPATCH_MANIFEST_REL
@@ -899,8 +898,8 @@ async function recordAttempt(startedAt: number): Promise<void> {
     fail('prep run4 emitted ' + JSON.stringify(prep4.design_handoffs) + ', expected only the ' + SITE2 + ' repair handoff');
   }
   const repairAbs = path.join(handoffsDir, repairFile);
-  const w5Jobs = [slotJob(consumer, designSlots[0], repairAbs)];
-  waves.W5 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w5Jobs, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  const w5Jobs = [workerJob(consumer, repairAbs)];
+  waves.W5 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w5Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w5Jobs, waves.W5.sessions);
   recordStep(consumer, paths, repairAbs, 'repair');
   closeDesignPhase(consumer, paths, 'repair wave for ' + SITE2);
@@ -919,9 +918,9 @@ async function recordAttempt(startedAt: number): Promise<void> {
   spendBeforeWave('W6');
   const prepReview2 = runBun([REVIEW_PREP_SCRIPT, NETWORK_ID], consumer.root, 'prepare-rendered-review wave2');
   const reviewJobs2 = reviewHandoffs(prepReview2.stdout, consumer)
-    .map((abs, i) => slotJob(consumer, reviewSlots[i % reviewSlots.length], abs));
+    .map((abs) => workerJob(consumer, abs));
   if (reviewJobs2.length === 0) fail('prepare-rendered-review wave2 emitted no handoffs');
-  waves.W6 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs2, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  waves.W6 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs2, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[REVIEW_BATCH_SKILL] as Tier };
   checkWaveTiers(reviewJobs2, waves.W6.sessions);
   const reviewManifest2 = fs.existsSync(path.join(paths.artifactRoot, DISPATCH_MANIFEST_REL))
     ? paths.networkOut + '/' + DISPATCH_MANIFEST_REL
