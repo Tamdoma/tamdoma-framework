@@ -1,0 +1,171 @@
+accessibility:
+  contrast:
+    body_text: 4.5:1
+    large_text: '3:1'
+    ui_components: '3:1'
+  contrast_verified: "sha256:9265e7908b645f21bc1933d8b4adb1ca31f942924517504e22f9443c598e3b58"
+  focus:
+    ring_offset: 2px
+    ring_width: 2px
+  reduced_motion:
+    duration: 0.01ms
+    transform: none
+  touch_target:
+    min_size: 44px
+meta:
+  business_type: ''
+  name: satellite-4d4f178eaedca733
+  project: Local Column Column Alder Works
+  scale: single
+  theme_mode: both
+  version: 1.0.0
+primitive:
+  colors:
+    brand:
+      accent:
+        '100': '#fae4e0'
+        '200': '#f5cac1'
+        '300': '#eea495'
+        '400': '#e67660'
+        '50': '#fdf4f2'
+        '500': '#de492b'
+        '600': '#c2391e'
+        '700': '#9f2f19'
+        '800': '#7b2413'
+        '900': '#581a0e'
+        '950': '#351008'
+      primary:
+        '100': '#fdf3de'
+        '200': '#fae8bc'
+        '300': '#f7d78d'
+        '400': '#f3c453'
+        '50': '#fefaf1'
+        '500': '#efb01a'
+        '600': '#d2980f'
+        '700': '#ac7c0c'
+        '800': '#866109'
+        '900': '#5f4507'
+        '950': '#392904'
+      secondary:
+        '100': '#ede3f7'
+        '200': '#dbc7f0'
+        '300': '#c29ee5'
+        '400': '#a36ed8'
+        '50': '#f7f3fc'
+        '500': '#853ecb'
+        '600': '#702fb1'
+        '700': '#5c2791'
+        '800': '#471e71'
+        '900': '#331551'
+        '950': '#1f0d30'
+    neutral:
+      '100': '#eaf0f0'
+      '200': '#d6e0e1'
+      '300': '#b8cacb'
+      '400': '#95b0b2'
+      '50': '#f6f8f9'
+      '500': '#719598'
+      '600': '#5f7f82'
+      '700': '#4d686a'
+      '800': '#3c5153'
+      '900': '#2b3a3b'
+      '950': '#1a2323'
+    semantic:
+      error:
+        DEFAULT: '#c53c20'
+        dark: '#762819'
+        light: '#f7dad4'
+      info:
+        DEFAULT: '#2065c5'
+        dark: '#194076'
+        light: '#d4e3f7'
+      success:
+        DEFAULT: '#20c573'
+        dark: '#197647'
+        light: '#d4f7e6'
+      warning:
+        DEFAULT: '#c59c20'
+        dark: '#765f19'
+        light: '#f7eed4'
+  typography:
+    client_fonts:
+      assets_root: ''
+      fonts: []
+    font_family:
+      body: ''
+      heading: ''
+      mono: ''
+semantic:
+  colors:
+    dark:
+      border:
+        default: '#eef3f4'
+        subtle: '#f8fafa'
+      brand:
+        accent: '#fbe8e4'
+        accentHover: '#f6cbc3'
+        onAccent: '#262c2f'
+      surface:
+        base: '#151819'
+        card: '#1f2324'
+        elevated: '#282e2f'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#d9d3be'
+        muted: '#fbfcfd'
+        primary: '#ccd9e0'
+        secondary: '#e6ecef'
+    light:
+      border:
+        default: '#557e81'
+        subtle: '#4d7274'
+      brand:
+        accent: '#9f2f19'
+        accentHover: '#752212'
+        onAccent: '#e9ebed'
+      surface:
+        base: '#f5f7f7'
+        card: '#fbfbfb'
+        elevated: '#ffffff'
+      surface_foreground:
+        base:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        card:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+        elevated:
+          body: text.primary
+          heading: text.primary
+          inverse: text.inverse
+          link: brand.accent
+          muted: text.muted
+      text:
+        inverse: '#413b26'
+        muted: '#4c6c7b'
+        primary: '#2f434c'
+        secondary: '#3f5966'

@@ -1,0 +1,32 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "family_owned",
+  "slugs": [
+    "prevent-water-damage-while-you-are-away",
+    "things-you-should-do-when-you-find-a-burst-pipe",
+    "how-lead-gets-into-drinking-water",
+    "can-i-shower-in-lead-contaminated-water",
+    "steps-to-reduce-lead-in-drinking-water",
+    "how-to-shut-off-water-to-house",
+    "what-to-do-when-toilet-overflows",
+    "signs-your-water-heater-is-going-to-explode",
+    "what-is-considered-a-plumbing-emergency",
+    "should-you-turn-off-water-when-going-on-vacation",
+    "what-should-you-never-put-down-a-garbage-disposal",
+    "pouring-grease-down-the-sink-clogs-your-drain",
+    "dont-cram-stuff-under-the-sink",
+    "dont-throw-trash-in-the-toilet",
+    "renter-friendly-winterization-prep-list",
+    "what-to-do-when-your-sewer-backs-up",
+    "best-temperature-for-water-heater"
+  ],
+  "sources": [
+    "https://www.familyhandyman.com/skills/plumbing/",
+    "https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water",
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://www.bobvila.com/slideshow/10-things-that-are-ruining-your-home-s-plumbing-53227/",
+    "https://www.thisoldhouse.com/plumbing"
+  ]
+}

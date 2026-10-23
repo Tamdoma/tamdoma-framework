@@ -1,0 +1,87 @@
+{
+  "_schema_version": "0.4.0",
+  "config_hash": "2859de7b8cc40235ec8f040d6b960034916f9622967b372070373285e1478d6d",
+  "created_at": "2026-05-10T12:00:00.000Z",
+  "current_state": "building",
+  "drip_history": [],
+  "hosting_network_key": "fixture/repo/homepage-chain-2026-q4",
+  "indexing": [],
+  "network_id": "homepage-chain-2026-q4",
+  "operator_intents": [],
+  "phase_log": [
+    {
+      "completed_at": "2026-05-10T12:00:00.000Z",
+      "deliverables": [
+        ".spec/workspaces/seo/satellite-network/homepage-chain-2026-q4/ledger.json",
+        "seo/satellite-network/homepage-chain-2026-q4/00-network/persona-seeds.json"
+      ],
+      "error": null,
+      "input_hash": "2859de7b8cc40235ec8f040d6b960034916f9622967b372070373285e1478d6d",
+      "output_hash": "",
+      "phase": "network-init",
+      "site_id": null,
+      "started_at": "2026-05-10T12:00:00.000Z",
+      "status": "completed"
+    },
+    {
+      "completed_at": "2026-05-10T12:00:00.000Z",
+      "deliverables": [
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/01-persona/persona.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/01-persona/persona-log.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/03-ia/sitemap.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/03-ia/chrome-plan.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/02-schema/schema.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/04-content/link-plan.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/04-content/dilutors.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-1/06-images/slot-plan.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/01-persona/persona.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/01-persona/persona-log.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/03-ia/sitemap.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/03-ia/chrome-plan.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/02-schema/schema.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/04-content/link-plan.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/04-content/dilutors.json",
+        "seo/satellite-network/homepage-chain-2026-q4/site-2/06-images/slot-plan.json"
+      ],
+      "error": null,
+      "input_hash": "7e6cd35d37780ad415cb96e5f747729df43974964fb264943b2003a6b8a7bfff",
+      "output_hash": "66422a901c747272a46f5b7a244eaf7350f1c0b20df41382ef7987125bc773c5",
+      "phase": "network-plan",
+      "site_id": null,
+      "started_at": "2026-05-10T12:00:00.000Z",
+      "status": "completed"
+    }
+  ],
+  "sites": [
+    {
+      "artifact_root": "seo/satellite-network/homepage-chain-2026-q4/site-2",
+      "current_state": "planned",
+      "domain": {
+        "mode": "new",
+        "name": "tucsonplumbingscout.example",
+        "status": "planned"
+      },
+      "drip_last_run_ts": null,
+      "drip_state": "pending",
+      "last_updated_at": "2026-05-10T12:00:00.000Z",
+      "site_id": "site-2",
+      "site_type": "review_or_comparison"
+    },
+    {
+      "artifact_root": "seo/satellite-network/homepage-chain-2026-q4/site-1",
+      "current_state": "planned",
+      "domain": {
+        "mode": "new",
+        "name": "valleyrouteplumbing.example",
+        "status": "planned"
+      },
+      "drip_last_run_ts": null,
+      "drip_state": "pending",
+      "last_updated_at": "2026-05-10T12:00:00.000Z",
+      "site_id": "site-1",
+      "site_type": "partner_business"
+    }
+  ],
+  "teardown": null,
+  "updated_at": "2026-05-10T12:00:00.000Z"
+}
