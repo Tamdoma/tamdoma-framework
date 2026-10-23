@@ -1,5 +1,3 @@
-If something here made you curious, or you know a walking route in Summit or nearby towns that I should look at, I am glad you read this far. These notes come from a neighbour who walks every morning and reads too much about knees.
+If you walk in Summit or the nearby towns and have a route, a question or a correction in mind, you are exactly who this site is written for. It is a neighbourly project about everyday movement, injury recovery and balance, and it is honest about how much it does not know.
 
-## A note before you look for a form
-
-This page carries no way to send a message. Nothing is sent or stored from it, and I cannot promise a reply to anything. If you have a question about your own recovery, the best place for it is your clinician. For everything else, the other pages on the site hold the rest of the coverage.
+This page carries no way to send a message, and nothing is sent or stored from it. Nobody is promising a reply here. For questions about your own injury or treatment, ask your clinician, and for what the site covers, read its other pages.

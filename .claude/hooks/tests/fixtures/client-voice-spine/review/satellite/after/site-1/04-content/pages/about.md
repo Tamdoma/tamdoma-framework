@@ -4,7 +4,7 @@ _weave_run_id: content-batch-site-1
 _weaver_seed: fcaad095e65ae5da
 _weaver_skill_version: 1.0.0
 kind: about
-meta_description: About Summit Movement Notes, a local site by Mara Ellison on walking routes, injury recovery and balance for adults in Union and Morris counties.
+meta_description: 'About Summit Movement Notes: a local site on walking, injury recovery and balance for adults in Union and Morris counties, New Jersey.'
 schema_payload_path: 02-schema/schema.json
 slug: about
 title: About
@@ -15,24 +15,22 @@ url_path: /about
 
 This is a local editorial site for people in Summit and nearby towns who want to keep moving as they age: walking routes, recovery after injury, and what to ask a clinician.
 
-I am Mara Ellison. I am a retired middle-school science teacher who walks in Summit every morning, and I began reading physical therapy research after my own knee surgery.
-
 ## What it covers
 
-The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties.
+The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties, in the form of route notes, plain write-ups about getting back to activity after an injury, and lists of questions to bring to an appointment.
 
 ## How it researches
 
-I walk the routes I write about, read town and county parks pages, and quote clinicians only from their published material. For general reading on staying active, I start with the [National Institute on Aging page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity).
+The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.
 
 ## What it stands for
 
-The notes try to be curious, specific about places, and honest about what it does not know. If a note cannot back up a claim, it says what I did or what you could ask instead of stating it as fact.
+Be curious, be specific about places, and be honest about what is not known. When the site does not know something, it says so and suggests who to ask. It would rather leave a question open than sound sure.
 
 ## The community connection
 
-These notes are written for neighbours in Summit and the nearby towns of Union and Morris counties. I am one of them, out walking in the morning like everyone else.
+The site is written from Summit, where the author walks every morning, with readers in the nearby towns of Union and Morris counties in mind. Reading outside the site helps too, for example [this page on exercise and physical activity](https://www.nia.nih.gov/health/exercise-and-physical-activity). Read it alongside anything here and bring what you find to your own clinician.
 
-## Next step
+## Where to go next
 
-Start with the article on walking back after a knee injury. If something in it raises a question about your own recovery, bring it to your clinician.
+Start with an article that matches what you are dealing with, and keep a list of questions as you read. If you want to know what the site can and cannot do for you, the contact page explains it.

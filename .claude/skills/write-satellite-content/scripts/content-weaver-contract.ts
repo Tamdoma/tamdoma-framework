@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as yaml from "js-yaml";
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type StateInline, type Token } from "markdown-it";
+import { type TopicFact } from "../../arch-discover-providers/scripts/topic-facts";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
 export const CANONICAL_PAGE_KINDS = [
@@ -951,6 +952,26 @@ export function assertFieldClaimCoverage(text: string, bindings: ClaimBinding[],
   );
 }
 
+export type TopicBinding = {
+  fact_id: string;
+  passage: string;
+};
+
+// Topic-fact bindings record which supplied fact each written passage states:
+// every binding names a fact the brief supplied and quotes a passage that
+// appears verbatim in the body.
+export function assertTopicBindings(bindings: TopicBinding[], facts: TopicFact[], body: string): void {
+  const factIds = new Set(facts.map((fact) => fact.id));
+  for (const binding of bindings) {
+    if (!factIds.has(binding.fact_id)) {
+      throw new Error(`TOPIC_BINDING_UNKNOWN_FACT: ${binding.fact_id}: ${binding.passage}`);
+    }
+    if (!body.includes(binding.passage)) {
+      throw new Error(`TOPIC_BINDING_PASSAGE_ABSENT: ${binding.fact_id}: ${binding.passage}`);
+    }
+  }
+}
+
 function assertNoRawUrl(linkStripped: string): void {
   const rawUrl = linkStripped.match(/https?:\/\/\S+/);
   if (rawUrl !== null) {
@@ -1182,8 +1203,8 @@ export function extractPageSubjectEntities(title: string, page: { city?: string;
   return [...entries].sort((left, right) => right.length - left.length);
 }
 
-export function buildPageProperNounAllowlist(siteAllowlist: string[], title: string, page: { city?: string; geo_scope?: string }): string[] {
-  return [...new Set([...siteAllowlist, ...extractPageSubjectEntities(title, page)])].sort((left, right) => right.length - left.length);
+export function buildPageProperNounAllowlist(siteAllowlist: string[], title: string, page: { city?: string; geo_scope?: string }, extra: string[] = []): string[] {
+  return [...new Set([...siteAllowlist, ...extractPageSubjectEntities(title, page), ...extra])].sort((left, right) => right.length - left.length);
 }
 
 export function assertKnownProperNouns(content: string, allowlist: string[]): void {

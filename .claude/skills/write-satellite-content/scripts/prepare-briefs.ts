@@ -23,6 +23,11 @@ import Ajv2020 from 'ajv/dist/2020';
 import { rootSpecDir } from '../../../hooks/infrastructure/paths';
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import {
+  FACTS_FILENAME,
+  loadTopicFacts,
+  type TopicFactsPage,
+} from '../../arch-discover-providers/scripts/topic-facts';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import {
@@ -653,6 +658,13 @@ export async function main(args: string[]): Promise<number> {
 
   const dossier = loadProvidersDossier(providersPath);
 
+  // An absent facts file means the research phase supplied none; a present
+  // but invalid one stops the run like every other artifact read.
+  const factsPath = join(artifactRoot, '00-network', FACTS_FILENAME);
+  const topicFacts: Map<string, TopicFactsPage> = existsSync(factsPath)
+    ? new Map(loadTopicFacts(factsPath).pages.map((page) => [page.site_id + '/' + page.slug, page]))
+    : new Map();
+
   const units: ManifestUnit[] = [];
   const briefWrites: { absPath: string; content: string }[] = [];
   const ledgerOps: { siteId: string; rejections: { ideaId: string; reason: RejectReason; detail: string }[]; plannedSlugs: { ideaId: string; slug: string }[] }[] = [];
@@ -672,7 +684,7 @@ export async function main(args: string[]): Promise<number> {
         units.push(unit);
         briefWrites.push({
           absPath: join(siteRootAbs, '04-content', 'briefs', page.slug + '.json'),
-          content: briefJson(siteId, inputs, sitemapFields(inputs, page.slug), null),
+          content: briefJson(siteId, inputs, sitemapFields(inputs, page.slug), null, topicFacts),
         });
       }
       continue;
@@ -685,7 +697,7 @@ export async function main(args: string[]): Promise<number> {
       const slugPart = brief.unit.spec_path.split('/').pop() as string;
       briefWrites.push({
         absPath: join(siteRootAbs, '04-content', 'briefs', slugPart),
-        content: briefJson(siteId, inputs, brief.fields, brief.update),
+        content: briefJson(siteId, inputs, brief.fields, brief.update, topicFacts),
       });
     }
     choiceDeletes.push(...resolution.choiceDeletes);
@@ -825,10 +837,12 @@ function briefJson(
   siteId: string,
   inputs: SiteInputs,
   fields: BriefFields,
-  update: Record<string, unknown> | null
+  update: Record<string, unknown> | null,
+  topicFacts: Map<string, TopicFactsPage>
 ): string {
   const clientLink = clientLinkFor(inputs, fields.slug);
   const sitemapPage = inputs.sitemap.pages.find((p) => p.slug === fields.slug);
+  const factsEntry = topicFacts.get(siteId + '/' + fields.slug);
   const kind = sitemapPage?.page_kind ?? fields.page_kind;
   const urlPath = sitemapPage?.url_path ?? fields.url_path;
   const brief: Record<string, unknown> = {
@@ -850,7 +864,8 @@ function briefJson(
           })),
         }
       : {}),
-    proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}),
+    proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher)),
+    ...(factsEntry === undefined ? {} : { topic_facts: factsEntry.facts }),
     provider_context: inputs.geography,
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,

@@ -319,7 +319,7 @@ describe('satellite lane rerun on a built network', () => {
 		const evidencePath = join(contentDir, 'evidence', 'home.json');
 		const originalBody = readFileSync(bodyPath, 'utf8');
 		const originalPage = readFileSync(pagePath, 'utf8');
-		const needle = 'I walk the routes I write about, read town and county parks pages, and quote clinicians only from their published material.';
+		const needle = 'She walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material.';
 		expect(
 			originalBody.includes(needle),
 			'fixture body must contain the sentence the edit replaces'
@@ -330,7 +330,7 @@ describe('satellite lane rerun on a built network', () => {
 			bodyPath,
 			originalBody.replace(
 				needle,
-				'I walk every route before I write about it, read the town and county parks pages, and quote clinicians only from their published material.'
+				'She walks the routes she writes about, reads the town and county parks pages, and quotes clinicians only from their published material.'
 			)
 		);
 

@@ -1,0 +1,32 @@
+{
+  "_schema_version": "1.0.0",
+  "citations": [
+    {
+      "observed_at": "2026-10-01",
+      "source_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+      "title": "National Institute on Aging: exercise and physical activity",
+      "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity"
+    },
+    {
+      "observed_at": "2026-10-01",
+      "publisher": "Centers for Disease Control and Prevention",
+      "source_url": "https://www.cdc.gov/falls/",
+      "title": "CDC: preventing falls among older adults",
+      "url": "https://www.cdc.gov/falls/"
+    }
+  ],
+  "item_sources": {
+    "https://www.cdc.gov/falls/": {
+      "observed_at": "2026-10-01",
+      "source_url": "https://www.cdc.gov/falls/"
+    },
+    "https://www.nia.nih.gov/health/exercise-and-physical-activity": {
+      "observed_at": "2026-10-01",
+      "source_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity"
+    }
+  },
+  "sources": [
+    "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+    "https://www.cdc.gov/falls/"
+  ]
+}

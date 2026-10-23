@@ -1,0 +1,18 @@
+{
+  "session_id": "97da9538-89be-4326-b194-32236e2b20cf",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-ffe64723-run-tdoHgM-satellite-write-stage-xJvwxQ-write-sonnet-high-consumer/97da9538-89be-4326-b194-32236e2b20cf.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/ffe64723/run-tdoHgM/satellite-write-stage-xJvwxQ/write-sonnet-high/consumer",
+  "prompt_id": "542fc86d-4bef-4497-b5b8-f4e262f81e11",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ab34ac40d02017ffe",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-ffe64723-run-tdoHgM-satellite-write-stage-xJvwxQ-write-sonnet-high-consumer/97da9538-89be-4326-b194-32236e2b20cf/subagents/agent-ab34ac40d02017ffe.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/writing/logs/write-satellite-batch/2026-10-23-content-summit-notes-2026-q4-r1-b1.md\nCoverage: complete\n\nAll four units finished with `ASSEMBLY_OK`: home, about, walking-back-after-a-knee-injury and contact.\n\n- **Findings fixed:** Assembly flagged \"New Jersey\" on home and about because it isn't in the allowlist, so I removed it from both bodies. It also flagged sentence-initial \"I\" constructions in the article, which I reworded.\n- **Placeholder IDs:** I had no session or tool-use ids, so the evidence `session_id` and `tool_use_id` fields hold ids built from the handoff id and unit id. Replace them if downstream checks need real ones.",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -241,6 +241,50 @@ test('page-evidence schema gates disclaimer_sentences on disclaimer_body_sha256'
   expect(validateEvidence(unmarked), JSON.stringify(validateEvidence.errors)).toBe(true);
 });
 
+// topic-facts-writing D1/D5: the brief's optional topic_facts are the page's
+// full research-leaf fact records (arch-discover-providers topic-facts.schema
+// fact shape); topic_bindings join the repair brief a verify rebuild carries.
+const VALID_TOPIC_FACT = {
+  id: '0123456789abcdef',
+  excerpt: 'Falls are the leading cause of injury for adults 65 and older.',
+  source_url: 'https://www.cdc.gov/falls/',
+  publisher: 'Centers for Disease Control and Prevention',
+  observed_at: '2026-10-23T00:00:00Z',
+  capture_sha256: HASH
+};
+const VALID_TOPIC_BINDING = { fact_id: '0123456789abcdef', passage: 'falls are the leading cause of injury for adults 65 and older' };
+
+test('page-brief schema accepts optional topic_facts and topic_bindings', () => {
+  const withFacts = { ...VALID_BRIEF, topic_facts: [VALID_TOPIC_FACT] };
+  expect(validateBrief(withFacts), JSON.stringify(validateBrief.errors)).toBe(true);
+  const repairBrief = { ...VALID_BRIEF, topic_facts: [VALID_TOPIC_FACT], topic_bindings: [VALID_TOPIC_BINDING] };
+  expect(validateBrief(repairBrief), JSON.stringify(validateBrief.errors)).toBe(true);
+  const withBindingsOnly = { ...VALID_BRIEF, topic_bindings: [VALID_TOPIC_BINDING] };
+  expect(validateBrief(withBindingsOnly), JSON.stringify(validateBrief.errors)).toBe(true);
+});
+
+test('page-brief schema rejects malformed topic_facts and topic_bindings', () => {
+  const missingId = { ...VALID_BRIEF, topic_facts: [{ excerpt: 'text', source_url: 'https://www.cdc.gov/falls/', publisher: 'Centers for Disease Control and Prevention', observed_at: '2026-10-23T00:00:00Z', capture_sha256: HASH }] };
+  expect(validateBrief(missingId)).toBe(false);
+  const extraKey = { ...VALID_BRIEF, topic_facts: [{ ...VALID_TOPIC_FACT, quote: 'x' }] };
+  expect(validateBrief(extraKey)).toBe(false);
+  const bindingMissingPassage = { ...VALID_BRIEF, topic_bindings: [{ fact_id: '0123456789abcdef' }] };
+  expect(validateBrief(bindingMissingPassage)).toBe(false);
+  const bindingExtra = { ...VALID_BRIEF, topic_bindings: [{ ...VALID_TOPIC_BINDING, note: 'x' }] };
+  expect(validateBrief(bindingExtra)).toBe(false);
+  const emptyPassage = { ...VALID_BRIEF, topic_bindings: [{ fact_id: '0123456789abcdef', passage: '' }] };
+  expect(validateBrief(emptyPassage)).toBe(false);
+});
+
+test('page-evidence schema accepts optional topic_bindings and rejects malformed entries', () => {
+  const withBindings = { ...VALID_EVIDENCE, topic_bindings: [VALID_TOPIC_BINDING] };
+  expect(validateEvidence(withBindings), JSON.stringify(validateEvidence.errors)).toBe(true);
+  const missingFactId = { ...VALID_EVIDENCE, topic_bindings: [{ passage: 'x' }] };
+  expect(validateEvidence(missingFactId)).toBe(false);
+  const extra = { ...VALID_EVIDENCE, topic_bindings: [{ ...VALID_TOPIC_BINDING, source_url: 'https://www.cdc.gov/falls/' }] };
+  expect(validateEvidence(extra)).toBe(false);
+});
+
 test('weave-manifest schema accepts the contract manifest', () => {
   expect(validateManifest(VALID_MANIFEST), JSON.stringify(validateManifest.errors)).toBe(true);
 });

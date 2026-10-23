@@ -13,9 +13,20 @@
     }
   ],
   "proper_noun_allowlist": [
+    "Centers for Disease Control and Prevention",
     "Hollow Brook Physical Therapy",
     "Mara Ellison",
     "Summit"
+  ],
+  "topic_facts": [
+    {
+      "capture_sha256": "ee48bc50305cdf45b120dd201305da4787c48c534348357affc038f4e48ed32f",
+      "excerpt": "Falls are a threat to the health of older adults and can reduce their ability to remain independent.",
+      "id": "f18da18711d0fe8f",
+      "observed_at": "2026-10-23T16:49:36.366Z",
+      "publisher": "Centers for Disease Control and Prevention",
+      "source_url": "https://www.cdc.gov/falls/"
+    }
   ],
   "provider_context": null,
   "client_url": "https://hollowbrookpt.example/",

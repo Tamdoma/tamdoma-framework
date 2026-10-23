@@ -116,13 +116,13 @@ const cases: LaneCase[] = [
     },
     prose: (target) => ({
       file: path.join(target, 'site-1/04-content/bodies/home.body.md'),
-      from: 'I walk the routes I write about, read town and county parks pages, and quote clinicians only from their published material.',
-      to: 'I walk every route before I write about it, read the town and county parks pages, and quote clinicians only from their published material.',
+      from: 'She walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material.',
+      to: 'She walks the routes she writes about, reads the town and county parks pages, and quotes clinicians only from their published material.',
     }),
     brk: (target) => ({
       file: path.join(target, 'site-1/04-content/bodies/home.body.md'),
-      from: '[[BODY_LINK_HOST]] is one physical therapy practice a reader could ask.',
-      to: 'A physical therapy practice a reader could ask is one option.'
+      from: '[[BODY_LINK_HOST]] is one name you could look into.',
+      to: 'That clinic is one name you could look into.'
     }),
     finding: 'REVIEW_EDIT_FINDING link_sentinel_changed site-1/bodies/home',
   },

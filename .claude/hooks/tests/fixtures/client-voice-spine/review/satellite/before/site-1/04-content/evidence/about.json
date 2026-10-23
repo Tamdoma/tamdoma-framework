@@ -1,27 +1,28 @@
 {
   "_schema_version": "1.0.0",
   "slug": "about",
-  "meta_description": "About Summit Movement Notes, a local site by Mara Ellison on walking routes, injury recovery and balance for adults in Union and Morris counties.",
+  "meta_description": "About Summit Movement Notes: a local site on walking, injury recovery and balance for adults in Union and Morris counties, New Jersey.",
   "applied_ideas": [],
-  "session_id": "write-satellite-batch-b1",
-  "tool_use_id": "about-create",
-  "claim_bindings": [],
+  "session_id": "content-summit-notes-2026-q4-r1-b1",
+  "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
   "anchor_judgments": [
     {
-      "anchor_text": "National Institute on Aging page on exercise and physical activity",
       "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+      "anchor_text": "this page on exercise and physical activity",
+      "session_id": "content-summit-notes-2026-q4-r1-b1",
+      "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
       "verdict": "YES",
-      "rationale": "General reading on staying active in the research paragraph, described only by its title.",
-      "session_id": "write-satellite-batch-b1",
-      "tool_use_id": "about-create"
+      "rationale": "The link sits in the community connection paragraph as further reading and matches the linked page title on exercise and physical activity."
     }
   ],
-  "anchor_judgments_body_sha256": "0ee2b8eeb6634a219eb19c7d8fc82e711d8a91fb277bedaf62faca21253af7f7",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8",
+  "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "write-satellite-batch-b1",
-    "tool_use_id": "about-create",
-    "body_sha256": "0ee2b8eeb6634a219eb19c7d8fc82e711d8a91fb277bedaf62faca21253af7f7"
+    "session_id": "content-summit-notes-2026-q4-r1-b1",
+    "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
+    "body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8"
   }
 }

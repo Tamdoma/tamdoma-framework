@@ -10,14 +10,14 @@ Map write-satellite-content output into the review, then rebind the page hashes 
 - Rule: `writer_brief_path` is `.claude/skills/write-satellite-content/kit/quickref.md`, section `## Writing brief`.
 - Page job: `.claude/skills/write-satellite-content/subroutines/targeted/page-kind-<page_kind>.md`, with `page_kind` from the page brief. A `required_sections` entry the body lacks is a brief miss: restore it as its own section.
 - Voice: each page brief's `editorial_identity` in `<site>/04-content/briefs/<slug>.json`. It is the publication's voice, never the client's.
-- Facts: the brief and dossier facts bound through the evidence draft's `claim_bindings` in `<site>/04-content/evidence/<slug>.json`.
+- Facts: the brief and dossier facts bound through the evidence draft's `claim_bindings` in `<site>/04-content/evidence/<slug>.json`, plus the brief's `topic_facts` excerpt records and the draft's `topic_bindings`.
 
 ## Process
 
 Pages under `pages/` are assembled output bound by hash to their evidence and the weave manifest. Never edit them directly. Per edited page:
 
 1. Edit `<site>/04-content/bodies/<slug>.body.md` per SKILL.md Step 4. Keep the `[[BODY_LINK_HOST]]` sentinel and every dilutor link target.
-2. Update the evidence draft: `claim_bindings` for any changed number, and every `anchor_judgments` entry whose link sentence changed. Set `session_id` and `tool_use_id` to this review session's own.
+2. Update the evidence draft: `claim_bindings` for any changed number, `topic_bindings` matching the facts the edited body states, and every `anchor_judgments` entry whose link sentence changed. Re-judge each stated fact against its `topic_facts` excerpt record — drop or narrow a statement the excerpt does not back — and update `topic_bindings` with the edits. Set `session_id` and `tool_use_id` to this review session's own.
 3. Assemble until it prints `ASSEMBLY_OK`. The draft is read from `<site>/04-content/evidence/<slug>.json` by convention.
 
 ```bash

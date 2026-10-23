@@ -1,18 +1,19 @@
 {
   "_schema_version": "1.0.0",
   "slug": "contact",
-  "meta_description": "Contact Summit Movement Notes: this page has no form, sends nothing and stores nothing.",
+  "meta_description": "Contact page for Summit Movement Notes. This page has no form and sends or stores nothing; ask your own clinician about your care.",
   "applied_ideas": [],
-  "session_id": "65c1a8eb-b7c1-4fcf-a957-91879179e388",
-  "tool_use_id": "review-contact",
-  "claim_bindings": [],
+  "session_id": "content-summit-notes-2026-q4-r1-b1",
+  "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/contact",
   "anchor_judgments": [],
-  "anchor_judgments_body_sha256": "c80ac1d7cb3a474d6c8237a3b526b0d3ad94ae65740533b37c6357ccf73c1dc8",
+  "claim_bindings": [],
+  "anchor_judgments_body_sha256": "5da974f8eda880821efbed910318756b904aa0251f029cec275d40b89f59802d",
+  "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
-    "session_id": "65c1a8eb-b7c1-4fcf-a957-91879179e388",
-    "tool_use_id": "review-contact",
-    "body_sha256": "c80ac1d7cb3a474d6c8237a3b526b0d3ad94ae65740533b37c6357ccf73c1dc8"
+    "session_id": "content-summit-notes-2026-q4-r1-b1",
+    "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/contact",
+    "body_sha256": "5da974f8eda880821efbed910318756b904aa0251f029cec275d40b89f59802d"
   }
 }

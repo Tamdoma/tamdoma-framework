@@ -43,6 +43,11 @@ import {
 } from '../../_shared/libraries/chrome-copy';
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import {
+  FACTS_FILENAME,
+  loadTopicFacts,
+  type TopicFactsPage,
+} from '../../arch-discover-providers/scripts/topic-facts';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { applyDilutorSwaps } from '../../arch-plan-satellite-network/scripts/link-allocator';
@@ -66,6 +71,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import {
   assertClaimBindings,
+  assertTopicBindings,
   bodyLinks,
   buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
@@ -84,6 +90,7 @@ import {
   type MarkdownDocument,
   normalizeSuppliedFacts,
   type SuppliedFacts,
+  type TopicBinding,
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
@@ -139,6 +146,9 @@ const ITEM_KIND: Record<string, string> = {
   claim_binding_missing: 'paragraphs',
   claim_binding_wrong_provider: 'paragraphs',
   claim_binding_unknown_fact: 'links',
+  topic_binding_unknown_fact: 'links',
+  topic_binding_passage_absent: 'links',
+  topic_bindings_missing: 'links',
   provider_link_wrong_target: 'links',
   provider_website_linked: 'links',
   rank_item_link_forbidden: 'links',
@@ -212,6 +222,7 @@ interface EvidenceDoc {
   anchor_judgments_body_sha256?: string;
   anchor_judgments?: AnchorJudgment[];
   claim_bindings?: ClaimBinding[];
+  topic_bindings?: unknown;
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
 }
@@ -231,6 +242,7 @@ interface SiteCtx {
   briefsBySlug: Map<string, JsonRecord> | null;
   chromeRoots: { route: string; kind: string; display_title: string }[];
   pagesBySlug: Map<string, { city?: string; geo_scope?: string }>;
+  topicFacts: Map<string, TopicFactsPage>;
 }
 
 function haltErr(detail: string): Error {
@@ -292,6 +304,7 @@ interface Inputs {
   config: SatelliteNetworkConfig;
   ledger: NetworkLedger;
   dossier: ReturnType<typeof loadProvidersDossier>;
+  topicFacts: Map<string, TopicFactsPage>;
 }
 
 async function loadInputs(networkId: string, artifactRoot: string): Promise<Inputs> {
@@ -304,7 +317,13 @@ async function loadInputs(networkId: string, artifactRoot: string): Promise<Inpu
       throw haltErr('PROVIDERS: ' + (error as Error).message);
     }
   })();
-  return { config, ledger, dossier };
+  // An absent facts file is an empty set; a present but invalid one halts
+  // the run like every other artifact read.
+  const factsPath = join(artifactRoot, '00-network', FACTS_FILENAME);
+  const topicFacts: Map<string, TopicFactsPage> = existsSync(factsPath)
+    ? new Map(loadTopicFacts(factsPath).pages.map((page) => [page.site_id + '/' + page.slug, page]))
+    : new Map();
+  return { config, ledger, dossier, topicFacts };
 }
 
 function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null {
@@ -368,6 +387,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     briefsBySlug: null,
     chromeRoots,
     pagesBySlug,
+    topicFacts: inputs.topicFacts,
   };
 }
 
@@ -385,6 +405,18 @@ function siteBody(site: SiteCtx, slug: string): MarkdownDocument | null {
     site.bodies.set(slug, doc);
   }
   return site.bodies.get(slug) ?? null;
+}
+
+// The committed evidence doc for one page, or null on an absent or
+// unparseable file; repair briefs only ride bindings they can read.
+function evidenceDoc(site: SiteCtx, slug: string): EvidenceDoc | null {
+  const file = join(site.contentDir, 'evidence', slug + '.json');
+  if (!existsSync(file)) return null;
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as EvidenceDoc;
+  } catch {
+    return null;
+  }
 }
 
 function briefsOf(site: SiteCtx): Map<string, JsonRecord> {
@@ -474,7 +506,8 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   const prepTitle = briefsOf(site).get(slug)?.title;
   const fmTitle = doc.frontmatter.title;
   const briefTitle = typeof prepTitle === 'string' ? prepTitle : typeof fmTitle === 'string' ? fmTitle : slug;
-  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {});
+  const factsEntry = site.topicFacts.get(site.siteId + '/' + slug);
+  const pageAllowlist = buildPageProperNounAllowlist(site.allowlist, briefTitle, site.pagesBySlug.get(slug) ?? {}, (factsEntry?.facts ?? []).map((fact) => fact.publisher));
 
   const evidenceFile = join(site.contentDir, 'evidence', slug + '.json');
   let evidence: EvidenceDoc | null = null;
@@ -495,6 +528,9 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   }
   if (evidence !== null && evidence.claim_bindings !== undefined && !Array.isArray(evidence.claim_bindings)) {
     add(buckets, site, slug, 'claim_bindings_missing', slug);
+  }
+  if (evidence !== null && evidence.topic_bindings !== undefined && !Array.isArray(evidence.topic_bindings)) {
+    add(buckets, site, slug, 'topic_bindings_missing', slug);
   }
   // A hand-written evidence draft never carries the assembly-stamped
   // generation block; finalize requires it, so the gate flags it here and
@@ -616,6 +652,15 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       } catch (error) {
         addCheck((error as Error).message);
       }
+    }
+    try {
+      assertTopicBindings(
+        Array.isArray(evidence?.topic_bindings) ? (evidence.topic_bindings as TopicBinding[]) : [],
+        factsEntry?.facts ?? [],
+        doc.body
+      );
+    } catch (error) {
+      addCheck((error as Error).message);
     }
   }
 }
@@ -1259,6 +1304,8 @@ function repairBrief(
     const doc = siteBody(site, bucket.slug);
     const fm = doc?.frontmatter ?? {};
     const title = typeof fm.title === 'string' ? fm.title : bucket.slug;
+    // No prep brief to copy: the facts reload from the frozen file.
+    const facts = site.topicFacts.get(siteId + '/' + bucket.slug)?.facts;
     return {
       _schema_version: '1.0.0',
       site_id: siteId,
@@ -1268,7 +1315,8 @@ function repairBrief(
       title,
       schema_payload_path: '02-schema/schema.json',
       dilutors: [],
-      proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
+      ...(facts === undefined ? {} : { topic_facts: facts }),
+      proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, (facts ?? []).map((fact) => fact.publisher)),
       provider_context: site.geography,
       editorial_identity: site.editorialIdentity,
       ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
@@ -1284,6 +1332,13 @@ function repairBrief(
       title: child.display_title,
       url: child.url_path,
     }));
+  }
+
+  // A page repair rebinds facts in its evidence draft, so the brief rides
+  // the committed bindings; a prep copy already carries topic_facts.
+  if (bucket.page_unit) {
+    const bindings = evidenceDoc(site, bucket.slug)?.topic_bindings;
+    if (Array.isArray(bindings)) base.topic_bindings = bindings;
   }
 
   delete base.update;

@@ -60,7 +60,7 @@ let SCRATCH_ROOT: string;
 let EVIDENCE_DIR: string;
 const SLOT = 'meta-batch-slot-6';
 const EXPECTED_TIER: Tier = { model: 'claude-sonnet-5-5', effort: 'high' };
-const GRANT = '2026-10-21 operator grant, satellite-page-structure writer-page-headings';
+const GRANT = '2026-10-23 operator grant, satellite-topic-facts topic-facts-writing';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-satellite-write-stage.ts'];
 const PREP_SCRIPT = '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';

@@ -37,6 +37,7 @@ import addFormats from 'ajv-formats';
 import {
   assertCanonicalPageKind,
   assertClaimBindings,
+  assertTopicBindings,
   BODY_LINK_SENTINEL,
   bodyLinks,
   effectiveClientAnchor,
@@ -54,11 +55,13 @@ import {
   type DossierGeography,
   type LinkPlanPage,
   type Refusal,
+  type TopicBinding,
 } from './content-weaver-contract';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'node-html-parser';
 import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
 import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
+import { type TopicFact } from '../../arch-discover-providers/scripts/topic-facts';
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
@@ -95,6 +98,8 @@ export const CLAIM_CHECK_KIND: Record<string, 'paragraphs' | 'links'> = {
   CLAIM_BINDING_MISSING: 'paragraphs',
   CLAIM_BINDING_WRONG_PROVIDER: 'paragraphs',
   CLAIM_BINDING_UNKNOWN_FACT: 'links',
+  TOPIC_BINDING_UNKNOWN_FACT: 'links',
+  TOPIC_BINDING_PASSAGE_ABSENT: 'links',
   PROVIDER_LINK_WRONG_TARGET: 'links',
   PROVIDER_WEBSITE_LINKED: 'links',
   RANK_ITEM_LINK_FORBIDDEN: 'links',
@@ -138,6 +143,7 @@ interface Brief {
   // binding needs the client target even when the page emits no link.
   client_url?: string;
   planned_topn_slug?: string | null;
+  topic_facts?: TopicFact[];
   update?: UpdateBlock;
 }
 
@@ -147,6 +153,7 @@ interface EvidenceDraft {
   anchor_judgments_body_sha256: string;
   anchor_judgments: AnchorJudgment[];
   claim_bindings: ClaimBinding[];
+  topic_bindings?: TopicBinding[];
   applied_ideas: { cycle_id: string; idea_id: string }[];
   session_id: string;
   tool_use_id: string;
@@ -310,11 +317,13 @@ function assemble(briefPath: string, bodyPath: string): number {
 
   // The proper-noun allowlist the checkers see: the baked list plus the runs
   // sourced from provider_context (fact claims and the parsed ranking label),
-  // so a brief baked before that union existed still passes. null context
-  // contributes nothing.
-  const properNounAllowlist = brief.provider_context === null
-    ? brief.proper_noun_allowlist
-    : [...new Set([...brief.proper_noun_allowlist, ...sourcedProperNouns(brief.provider_context)])];
+  // so a brief baked before that union existed still passes, plus each topic
+  // fact's publisher. null context and no topic_facts contribute nothing.
+  const properNounAllowlist = [...new Set([
+    ...brief.proper_noun_allowlist,
+    ...(brief.provider_context === null ? [] : sourcedProperNouns(brief.provider_context)),
+    ...(brief.topic_facts ?? []).map((fact) => fact.publisher),
+  ])];
 
   // The brief lives under <site>/04-content/briefs/, repairs one level deeper
   // at briefs/repairs/; find the 04-content ancestor either way.
@@ -397,6 +406,9 @@ function assemble(briefPath: string, bodyPath: string): number {
   // malformed input worth naming.
   if (draft.claim_bindings !== undefined && !Array.isArray(draft.claim_bindings)) {
     addFinding('links', 0, 'claim_bindings_missing');
+  }
+  if (draft.topic_bindings !== undefined && !Array.isArray(draft.topic_bindings)) {
+    addFinding('links', 0, 'topic_bindings_missing');
   }
   if (typeof draft.anchor_judgments_body_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(draft.anchor_judgments_body_sha256)) {
     addFinding('links', 0, 'anchor_judgments_body_sha256_missing');
@@ -613,6 +625,11 @@ function assemble(briefPath: string, bodyPath: string): number {
         addCheckFinding((error as Error).message, 'links');
       }
     }
+    try {
+      assertTopicBindings(Array.isArray(draft.topic_bindings) ? draft.topic_bindings : [], brief.topic_facts ?? [], finalBody);
+    } catch (error) {
+      addCheckFinding((error as Error).message, 'links');
+    }
   }
   if (findings.length > 0) return emitFindings();
 
@@ -643,6 +660,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   const finalEvidence = {
     ...rawDraft,
     claim_bindings: Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [],
+    topic_bindings: Array.isArray(draft.topic_bindings) ? draft.topic_bindings : [],
     refusals: [...draftRefusals, ...autoRefusals],
     generation: {
       source: 'session',
