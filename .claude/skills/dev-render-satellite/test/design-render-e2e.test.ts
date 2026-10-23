@@ -315,8 +315,16 @@ describe("homepage design render path", () => {
       expect(block(dHtml, open, close)).toBe(block(pHtml, open, close));
     }
     expect(block(dHtml, /<a class="skip-link/, "</a>")).toBe(block(pHtml, /<a class="skip-link/, "</a>"));
-    // inner pages keep the renderer's hero + profile fonts
-    const inner = readFileSync(join(siteDir(designed.root, "site-1"), "07-build", "dist", "contact", "index.html"), "utf8");
+    // inner pages keep the renderer's hero + profile fonts — contact page
+    // slug comes from the sitemap (fixture draws pooled slugs per site)
+    const contactPage = sitemapOf(siteDir(designed.root, "site-1")).pages.find(
+      (p) => p.page_kind === "contact",
+    );
+    const contactPath = (contactPage?.url_path ?? "/contact").replace(/^\/+/, "");
+    const inner = readFileSync(
+      join(siteDir(designed.root, "site-1"), "07-build", "dist", contactPath, "index.html"),
+      "utf8",
+    );
     expect(inner).toContain("site-hero");
     expect(inner).not.toContain("home.");
   }, 600_000);
