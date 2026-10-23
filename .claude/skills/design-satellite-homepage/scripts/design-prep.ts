@@ -11,7 +11,7 @@
  * the plan unit; when directions exist the run emits this run's site units.
  * A re-run over the same state emits the same files; request files are
  * consumed by writing consumed_at once their handoff is emitted, and an
- * existing <site>.json handoff is never rewritten.
+ * existing handoff is retained only for the same revision.
  *
  * Usage:
  *   bun design-prep.ts <network_id> [--root <artifact_root>]
@@ -406,8 +406,11 @@ for (const siteId of siteIds) {
 		revision: repair === null ? (manifest?.revision ?? 0) + 1 : repair.revision,
 		repair: repair,
 	};
-	if (!existsSync(join(handoffsDir, siteId + '.json'))) {
-		writeJson(join(handoffsDir, siteId + '.json'), siteHandoff(unit));
+	const handoff: Handoff = siteHandoff(unit);
+	const handoffPath: string = join(handoffsDir, siteId + '.json');
+	const previousHandoff: Handoff | null = readJsonIf<Handoff>(handoffPath);
+	if (previousHandoff === null || previousHandoff.id !== handoff.id) {
+		writeJson(handoffPath, handoff);
 	}
 	const spec: Record<string, unknown> = {
 		unit: 'site',
