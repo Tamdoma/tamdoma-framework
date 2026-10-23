@@ -18,7 +18,7 @@ inputs:
   required:
     - key: mode
       type: enum
-      values: [prep, finalize, verify]
+      values: [prep, finalize, verify, display-copy]
       description: "Batch lane phase selector: prep, finalize or verify."
     - key: network_config_path
       type: path
@@ -57,6 +57,7 @@ routes:
     - phases/finalize
   verify:
     - phases/verify
+  display-copy: [targeted/display-copy]
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-satellite-content "$ARGUMENTS" --page 1`
@@ -92,10 +93,12 @@ routes:
 | `targeted/page-kind-topic_cluster` | Generate local QA topic cluster body Markdown. | page_kind is `topic_cluster`. | yes | page, editorial_identity | body Markdown without body sentinel |
 | `targeted/page-kind-geo_cluster` | Generate local QA geography cluster body Markdown. | page_kind is `geo_cluster`. | yes | page, editorial_identity | body Markdown without body sentinel |
 | `targeted/page-kind-thank_you` | Generate thank-you page body Markdown without a body-link host. | page_kind is `thank_you`. | yes | page, editorial_identity | body Markdown without body sentinel |
+| `targeted/display-copy` | Write 04-content/home-display.json: headline and up to three display lines under the field claim rule. | The display-copy route writes one site's home display copy. | yes | site_id, network_root | 04-content/home-display.json |
 | `targeted/repair-paragraphs` | Resolve a paragraphs repair entry: rewrite flagged paragraphs, re-judge every anchor. | A repair item of kind `paragraphs`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `targeted/repair-links` | Resolve a links repair entry: restore link placement, apply dilutor swaps or re-choice, re-judge every anchor. | A repair item of kind `links`. | yes | path, spec_path, repair.items | repaired body or choice file, evidence draft, rerun assembly |
 | `targeted/repair-review` | Resolve a review repair entry: meta description, methodology note, provider context. | A repair item of kind `review`. | yes | path, spec_path, repair.items | repaired body, evidence draft, rerun assembly |
 | `targeted/repair-chrome` | Resolve a chrome repair entry: rewrite only the site's `chrome.json`. | A repair item of kind `chrome`. | yes | path, spec_path, repair.items | repaired `chrome.json` |
+| `targeted/repair-display` | Resolve a display repair entry: rewrite only the site's home-display.json. | A repair item of kind `display`. | yes | path, spec_path, repair.items | repaired home-display.json |
 | `units/dilutor-choice` | Choose one replacement URL (or none) for a dilutor_refresh idea against its source bodies. | A `dilutor_choice` unit. | yes | spec_path | choice file |
 | `phases/prep` | Write per-page briefs, the cumulative manifest and batch assignments, then emit batch handoffs. | Content phase prep for a network run. | ordered-only | network_id, network_root | briefs, manifest, batch handoffs |
 | `phases/finalize` | Sync batch statuses and write per-site weave manifests and refusal files from page evidence. | Content phase close after batch writing. | ordered-only | network_id, network_root | weave-manifest, refusals |
@@ -129,6 +132,7 @@ For page kinds that can name people or providers (`home`, `about`, `service`, `p
 ## Outputs
 
 - `04-content/chrome.json`
+- `04-content/home-display.json`
 - `04-content/pages/<slug>.md`
 - `04-content/weave-manifest.json`
 - `04-content/refusals.json`

@@ -1400,6 +1400,7 @@ describe('input-manifest-vocabulary', () => {
     'write-satellite-content/phases/finalize.inputs.required.network_root',
     'write-satellite-content/phases/prep.inputs.required.network_root',
     'write-satellite-content/phases/verify.inputs.required.network_root',
+    'write-satellite-content/targeted/display-copy.inputs.required.network_root',
   ] as const;
 
   const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
