@@ -53,6 +53,11 @@ import {
   requestIdFor,
   unfinishedUnits,
 } from "../../_shared/scripts/unit-outcomes";
+import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
+import {
+  loadVariantModuleTable,
+  type VariantModuleTable,
+} from "../../dev-render-satellite/scripts/variant-assignment";
 
 const UNITS_PER_BATCH = 10;
 const REVIEW_DIR = "08-review";
@@ -149,6 +154,15 @@ interface ReviewUnit {
   unit_type: "site";
   path: string;
   spec_path: string;
+  pinned_modules: {
+    renderer_version: string;
+    modules: {
+      header_nav: string[];
+      hero: string[];
+      columns: string[];
+      footer: string[];
+    };
+  };
   review_only?: true;
 }
 
@@ -199,8 +213,9 @@ const readStoredRequest = (
 // change so a stored request under the old contract recaptures instead of
 // resuming (phone-chrome-fit D8: 2 adds phone header captures and the
 // extended menu-open shape; review-profile-teeth: 3 adds the measured
-// design_profile block on default captures).
-const CAPTURE_CONTRACT_VERSION = "3";
+// design_profile block on default captures; satellite-review-pinned-modules:
+// 4 adds the per-site pinned module handoff).
+const CAPTURE_CONTRACT_VERSION = "4";
 
 // The request fingerprint hashes the capture inputs: the affected site set
 // plus each site's build record bytes, dist tree, and sitemap bytes. A rerun
@@ -259,6 +274,23 @@ export async function prepareRenderedReview(
     siteRoot: path.join(networkRoot, siteId),
   }));
 
+  // D2: every site's pinned renderer resolves up front (the same call
+  // apply-review-repair makes) so each unit carries that version's frozen
+  // module table; resolved on both fresh and resume paths because emitUnits
+  // re-derives the field.
+  const pinnedBySite = new Map(
+    await Promise.all(
+      planned.map(
+        async ({ siteId, siteRoot }): Promise<
+          [string, { version: string; table: VariantModuleTable }]
+        > => {
+          const version = await resolveRendererVersion({ siteRoot, siteId });
+          return [siteId, { version, table: loadVariantModuleTable(version) }];
+        },
+      ),
+    ),
+  );
+
   const reviewDir = path.join(networkRoot, REVIEW_DIR);
   const manifestRel = `seo/satellite-network/${networkId}`;
   const manifestPath = path.join(reviewDir, "review-manifest.yaml");
@@ -268,13 +300,28 @@ export async function prepareRenderedReview(
   // *.json under handoffs/ is a dispatchable handoff to directory consumers.
   const requestPath = path.join(reviewDir, "request.json");
 
-  const unitFor = (siteId: string, siteRoot: string): ReviewUnit => ({
-    unit_id: siteId,
-    unit_type: "site",
-    path: `${siteId}/08-review/site-review.json`,
-    spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
-    ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
-  });
+  const unitFor = (siteId: string, siteRoot: string): ReviewUnit => {
+    const pinned = pinnedBySite.get(siteId) as {
+      version: string;
+      table: VariantModuleTable;
+    };
+    return {
+      unit_id: siteId,
+      unit_type: "site",
+      path: `${siteId}/08-review/site-review.json`,
+      spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
+      pinned_modules: {
+        renderer_version: pinned.version,
+        modules: {
+          header_nav: [...pinned.table.header_nav],
+          hero: [...pinned.table.hero],
+          columns: [...pinned.table.columns],
+          footer: [...pinned.table.footer],
+        },
+      },
+      ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
+    };
+  };
 
   // resume ⇔ a stored request whose fingerprint still matches the inputs on
   // disk and whose request_id still fingerprints the stored manifest.
