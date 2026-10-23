@@ -18,7 +18,7 @@ inputs:
   required:
     - key: mode
       type: enum
-      values: [prep, finalize, verify]
+      values: [prep, finalize, verify, display-copy]
       description: "Batch lane phase selector: prep, finalize or verify."
     - key: network_config_path
       type: path
@@ -57,6 +57,7 @@ routes:
     - phases/finalize
   verify:
     - phases/verify
+  display-copy: [targeted/display-copy]
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-satellite-content "$ARGUMENTS" --page 1`
@@ -131,6 +132,7 @@ For page kinds that can name people or providers (`home`, `about`, `service`, `p
 ## Outputs
 
 - `04-content/chrome.json`
+- `04-content/home-display.json`
 - `04-content/pages/<slug>.md`
 - `04-content/weave-manifest.json`
 - `04-content/refusals.json`

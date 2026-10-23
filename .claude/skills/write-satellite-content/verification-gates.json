@@ -11,6 +11,16 @@
       "args": ["${network_config_path}", "${network_root}", "${network_id}"],
       "description": "Blocking gate for the prep route. Loads every affected site's 04-content/chrome.json, with sites taken from affectedSites(ledger, config), through parseChromeJson with the section roots of the site's sitemap, and prints one CHROME_SET_INVALID line per failing site. Prevents a site's chrome.json missing or failing parseChromeJson reaches content-finalize and the renderer. Accepts an update cycle where only the affected sites' chrome.json files are present.",
       "timeout_ms": 30000
+    },
+    {
+      "id": "home-display-complete",
+      "routes": ["display-copy"],
+      "blocking": true,
+      "type": "script",
+      "script": "scripts/check-home-display.ts",
+      "args": ["${network_config_path}", "${network_root}", "${site_id}", "${providers_path}"],
+      "description": "Blocking gate for the display-copy route. Loads the site's 04-content/home-display.json through parseHomeDisplay and checks every display field against the proper-noun allowlist and dossier claim bindings, printing one HOME_DISPLAY_INVALID line per failure. Prevents a missing or invalid home-display.json leaving the display-copy route.",
+      "timeout_ms": 30000
     }
   ]
 }
