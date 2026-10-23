@@ -131,11 +131,12 @@ describe('gate-route-binding build-verify recording', () => {
     const recordedScripts = recorded.map((r) => r.script);
     // The recording predates deferred-gates-enable (brief C1), which turned
     // on the four deferred gates, predates the href-gate leaf (brief
-    // criterion 6), which enabled a fifth gate after it, and predates the
-    // hero-first-paint leaf (brief criterion 6), which enabled a sixth;
-    // re-recording needs a live claude-sonnet-5-5 run. Exclude those six
-    // here: the full current set launching in order is covered by
-    // gate-route-binding-live-list tests and the real-script pass by
+    // criterion 6), which enabled a fifth gate after it, predates the
+    // hero-first-paint leaf (brief criterion 6), which enabled a sixth, and
+    // predates the lighthouse-floor leaf (brief criterion 6), which enabled
+    // a seventh; re-recording needs a live claude-sonnet-5-5 run. Exclude
+    // those seven here: the full current set launching in order is covered
+    // by gate-route-binding-live-list tests and the real-script pass by
     // deferred-gates-enable tests.
     const deferred = new Set([
       'scripts/verify-astro-architecture.js',
@@ -144,6 +145,7 @@ describe('gate-route-binding build-verify recording', () => {
       'scripts/verify-schema-conformance.js',
       'scripts/verify-href-gate.js',
       'scripts/verify-first-paint.js',
+      'scripts/verify-lighthouse-floor.js',
     ]);
     const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))
