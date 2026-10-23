@@ -548,6 +548,29 @@ test('brand-raster-webp: chrome, declared, non-raster and animated or multipage 
   }
 });
 
+test('brand-raster-webp: a declared bundle logo keeps its original bytes and extension', async () => {
+  const root = tmp();
+  try {
+    const mark: Buffer = await solidPng(64, 32, 200, 100, 50);
+    const spec: string = makeSpecRoot(root);
+    const bundle: string = makeBundle(path.join(spec, '.spec/shared/mockup'), [
+      { rel: 'mark.png', bytes: mark, kind: 'asset' },
+    ]);
+    const designSystem: string = path.join(root, 'design-system.md');
+    writeFile(root, 'design-system.md', '---\nlogo: "/.spec/shared/mockup/bundle/assets/mark.png"\n---\n');
+    const proj: string = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, designSystem };
+    const map: SiteMediaMap = await computeMediaMap(input);
+    expect(map.entries['assets/mark.png'].url).toBe('/media/brand/mark.png');
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    expect(fs.readFileSync(path.join(proj, 'public/media/brand/mark.png'))).toEqual(mark);
+    expect(fs.existsSync(path.join(proj, 'public/media/brand/mark.webp'))).toBe(false);
+  } finally {
+    cleanup(root);
+  }
+});
+
 test('brand-raster-webp: check proves the planned .webp URL and fails the source .png URL', async () => {
   const root = tmp();
   try {
