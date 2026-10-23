@@ -8,6 +8,13 @@ inputs:
     - key: spec_path
       type: path
       description: Path of the per-site design spec YAML carrying a repair object.
+  optional:
+    - key: directions_path
+      type: path
+      description: The network directions file the spec's direction field derives from.
+    - key: network_config_path
+      type: path
+      description: Network config path carried on the handoff for the directions gate family.
 ---
 
 # Site Design Repair

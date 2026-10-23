@@ -241,8 +241,8 @@ function siteHandoff(unit: SiteUnit): Handoff {
 		phase: PHASE,
 		route: 'default',
 		objective: 'Design the homepage for site ' + unit.siteId + ' of network ' + networkId + '.',
-		inputs,
-		verified_inputs: ['manifest_path', 'directions_path'],
+		inputs: { ...inputs, network_config_path: netConfigInputPath },
+		verified_inputs: ['manifest_path', 'directions_path', 'network_config_path'],
 		outputs: {
 			deliverable_dir: netRel + '/' + unit.siteId + '/05-design-system/homepage-design/',
 			log_path: logDirRel + '/' + id + '.md',
