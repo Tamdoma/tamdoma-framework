@@ -1,0 +1,34 @@
+{
+  "_schema_version": "1.0.0",
+  "binding": {
+    "captures_sha256": "0d8f77205f0ab40963cbe887ac4c6f0db8ad990ff1e9f659f87956d3c71a640a",
+    "citations_sha256": "fdcdd48c75e19a0af4a7a30669fd7ebcc5b666a12cb3edf5dc431c307cc7b90f",
+    "config_sha256": "7d5f252052495ff48e454c61255ed16cfd3231790c8260cc745170b7aba2d2c8",
+    "pages_sha256": "96cc1ef25676ef5086edd53cee49372db61269f8285d5cd8c5ebf6463ccc6c7b"
+  },
+  "generated_at": "2026-10-23T16:50:20.646Z",
+  "network_id": "summit-notes-2026-q4",
+  "pages": [
+    {
+      "display_title": "Walking back after a knee injury",
+      "facts": [
+        {
+          "capture_sha256": "ee48bc50305cdf45b120dd201305da4787c48c534348357affc038f4e48ed32f",
+          "excerpt": "Falls are a threat to the health of older adults and can reduce their ability to remain independent.",
+          "id": "f18da18711d0fe8f",
+          "observed_at": "2026-10-23T16:49:36.366Z",
+          "publisher": "Centers for Disease Control and Prevention",
+          "source_url": "https://www.cdc.gov/falls/"
+        }
+      ],
+      "page_kind": "article",
+      "site_id": "site-1",
+      "slug": "walking-back-after-a-knee-injury"
+    }
+  ],
+  "recording": {
+    "captured_at": "2026-10-23T16:50:20.646Z",
+    "command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-topic-facts.ts",
+    "revision": "72c6f84b1d5d8f91ba11e2e6d39567b66826b823"
+  }
+}
