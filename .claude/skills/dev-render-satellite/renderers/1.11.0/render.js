@@ -26059,6 +26059,7 @@ import {
   mkdirSync as mkdirSync2,
   readdirSync as readdirSync3,
   readFileSync as readFileSync8,
+  rmSync as rmSync2,
   writeFileSync as writeFileSync3
 } from "fs";
 import { createHash as createHash5 } from "crypto";
@@ -26332,6 +26333,7 @@ function resolveHomepageDesign(input) {
       fail("DESIGN_BINDING_UNBOUND", "copy." + id, "copy group " + JSON.stringify(id) + " is not bound in home.html", "design");
     }
   }
+  rmSync2(designFilePath(siteRoot, "binding-repair.json"), { force: true });
   return { bodyHtml: serialize(document) };
 }
 function loadJson(filePath) {
@@ -26547,7 +26549,7 @@ import {
   mkdirSync as mkdirSync3,
   readdirSync as readdirSync4,
   readFileSync as readFileSync9,
-  rmSync as rmSync2,
+  rmSync as rmSync3,
   statSync as statSync2,
   writeFileSync as writeFileSync4
 } from "fs";
@@ -27007,7 +27009,7 @@ Repair those bodies through write-satellite-content: assemble-page.ts refuses a 
   const titleByPath = new Map(loaded.sitemapPages.map((page) => [page.url_path, page.display_title]));
   if (input.prepare) {
     const previewDir = path11.join(imagesDir, "preview");
-    rmSync2(previewDir, { recursive: true, force: true });
+    rmSync3(previewDir, { recursive: true, force: true });
     mkdirSync3(previewDir, { recursive: true });
     if (profileFaces.length > 0) {
       copyProfileFonts(siteId, rendererVersion, profileFaces, path11.join(previewDir, "fonts"));
@@ -27022,7 +27024,7 @@ Repair those bodies through write-satellite-content: assemble-page.ts refuses a 
     return { pages: [], written, rendererVersion };
   }
   const distDir = loaded.distDir;
-  rmSync2(distDir, { recursive: true, force: true });
+  rmSync3(distDir, { recursive: true, force: true });
   const assetsDir = path11.join(distDir, "assets");
   mkdirSync3(assetsDir, { recursive: true });
   const cssName = `site.${sha256(stylesheet).slice(0, 16)}.css`;

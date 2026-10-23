@@ -16,6 +16,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
@@ -526,6 +527,7 @@ export function resolveHomepageDesign(input: {
 			);
 		}
 	}
+	rmSync(designFilePath(siteRoot, "binding-repair.json"), { force: true });
 	return { bodyHtml: parse5.serialize(document) };
 }
 
