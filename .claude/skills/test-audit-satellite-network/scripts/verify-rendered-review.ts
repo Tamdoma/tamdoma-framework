@@ -27,6 +27,12 @@ import {
   readSatelliteConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
+import {
+  designFontStack,
+  hasHomepageDesign,
+  HOMEPAGE_DESIGN_DIR,
+  parseHomepageDesignManifest,
+} from "../../_shared/libraries/homepage-design";
 import { loadProfilePool, profileById } from "../../dev-render-satellite/scripts/profiles";
 import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import {
@@ -292,6 +298,54 @@ export function measuredProfileFailures(
     .map((field) => `design_profile field ${field} differs`);
 }
 
+// design-render-path D14: a designed homepage takes its profile
+// expectation from the saved design's font roles (a role the design declares
+// no font for keeps the profile stack; the site stylesheet still emits
+// --profile-* spacing and radius). Every other page and every site without a
+// design keeps the variant-assignment profile expectation.
+export function expectedDesignProfile(
+  siteRoot: string,
+  urlPath: string,
+  profile: {
+    fonts: { heading: { family: string }; body: { family: string } };
+    spacingRem: { md: number | string };
+    radiusRem: number | string;
+  },
+): {
+  heading_family: string;
+  body_family: string;
+  spacing: string;
+  radius: string;
+} {
+  const expected = {
+    heading_family: fontStack(profile.fonts.heading.family),
+    body_family: fontStack(profile.fonts.body.family),
+    spacing: profile.spacingRem.md + "rem",
+    radius: profile.radiusRem + "rem",
+  };
+  if (urlPath !== "/" || !hasHomepageDesign(siteRoot)) return expected;
+  const manifest = parseHomepageDesignManifest(
+    readFileSync(
+      path.join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"),
+      "utf8",
+    ),
+  );
+  const heading = manifest.fonts.find((font) => font.role === "heading");
+  const body = manifest.fonts.find((font) => font.role === "body");
+  // review-B F1: the expectation is the stack the design stylesheet emits
+  // into --design-font-<role> (manifest fallback), not fontStack's profile
+  // fallback.
+  return {
+    ...expected,
+    heading_family:
+      heading === undefined
+        ? expected.heading_family
+        : designFontStack(heading),
+    body_family:
+      body === undefined ? expected.body_family : designFontStack(body),
+  };
+}
+
 // D2 wiring: for a site whose variant-assignment binds a profile (absent
 // record, absent renderer_version, null/non-string profile, or an empty
 // version pool all skip — a no-profile renderer carries no expectation),
@@ -311,12 +365,6 @@ const requireProfileMeasured = (siteRoot: string, siteId: string): void => {
   if (typeof version !== "string" || typeof profileId !== "string") return;
   if (loadProfilePool(version).length === 0) return;
   const profile = profileById(version, profileId);
-  const expected = {
-    heading_family: fontStack(profile.fonts.heading.family),
-    body_family: fontStack(profile.fonts.body.family),
-    spacing: profile.spacingRem.md + "rem",
-    radius: profile.radiusRem + "rem",
-  };
   const captureDir = path.join(siteRoot, "08-review", "capture");
   const manifestPath = path.join(captureDir, "manifest.json");
   if (!existsSync(manifestPath)) return;
@@ -327,6 +375,11 @@ const requireProfileMeasured = (siteRoot: string, siteId: string): void => {
     }>;
   };
   for (const page of manifest.pages ?? []) {
+    const expected = expectedDesignProfile(
+      siteRoot,
+      String(page.url_path),
+      profile,
+    );
     for (const capture of page.captures ?? []) {
       if (capture.state !== "default") continue;
       const measuredPath = path.join(captureDir, String(capture.measured_json));

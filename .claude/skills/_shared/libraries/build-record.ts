@@ -9,6 +9,7 @@ import path from "path";
 import type { LedgerSchemaVersion } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { writeJsonAtomic } from "./atomic-write";
 import buildRecordSchema from "./build-record.schema.json";
+import { homepageDesignHash } from "./homepage-design";
 import { treeHash } from "./tree-hash";
 
 export const BUILD_RECORD_SCHEMA_VERSION = "1.0.0";
@@ -50,6 +51,7 @@ export interface BuildInputHashes {
   variant_assignment: string;
   chrome: string;
   chrome_plan: string;
+  design: string;
 }
 
 export interface BuildRecord {
@@ -90,6 +92,7 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     variant_assignment: await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
     chrome: await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
     chrome_plan: await hashFileBytes(path.join(siteRoot, "03-ia", "chrome-plan.json")),
+    design: await homepageDesignHash(siteRoot),
   };
 }
 
@@ -110,7 +113,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const INPUT_HASH_KEYS: readonly (keyof BuildInputHashes)[] = [
   "persona", "sitemap", "page_schema", "link_plan", "dilutors",
   "content", "weave_manifest", "tokens", "images", "variant_assignment",
-  "chrome", "chrome_plan",
+  "chrome", "chrome_plan", "design",
 ];
 
 const requireString = (value: Record<string, unknown>, field: string): string => {
@@ -145,8 +148,8 @@ export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
   if (!isRecord(inputHashes)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "input_hashes", "missing");
   record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.map((key) => {
     const entry = inputHashes[key];
-    // records predate the key: entries written before U5 carry no chrome hash.
-    if ((key === "chrome" || key === "chrome_plan") && entry === undefined) return [key, EMPTY_SHA256];
+    // records predate the key: entries written before the key existed carry no hash.
+    if ((key === "chrome" || key === "chrome_plan" || key === "design") && entry === undefined) return [key, EMPTY_SHA256];
     if (typeof entry !== "string") {
       throw new BuildRecordHalt("BUILD_RECORD_INVALID", `input_hashes.${key}`, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
     }

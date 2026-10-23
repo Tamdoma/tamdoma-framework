@@ -17,8 +17,10 @@ import {
 } from "node:fs";
 import path from "node:path";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
+import { dump as dumpYaml } from "js-yaml";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
+import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
 import type {
 	ContactPair,
 	SiteType,
@@ -45,6 +47,18 @@ import {
 	readImageDimensions,
 	validatePhotoEntries,
 } from "./photo-image";
+import {
+	DESIGN_MIN_RENDERER,
+	DesignRenderHalt,
+	designStylesheet,
+	designVersionLt,
+	loadDesignFacts,
+	readDesignManifest,
+	resolveHomepageDesign,
+	verifyDesignFonts,
+	type DesignFontPlan,
+	type DesignSiteFacts,
+} from "./homepage-design-render";
 import { listPhotoTargets } from "./photo-targets";
 import { type PageSource, render404, renderPage } from "./render-page";
 import { parseTokensYaml } from "./tokens-css";
@@ -753,7 +767,39 @@ async function runPipeline(input: {
 		input.seed,
 	);
 	const written: string[] = [];
-	const tokensYaml = generateSatelliteTokens(loaded.persona as never);
+
+	// Homepage design (plan D10-D13): every design check is a pure read and
+	// must precede tokens.yaml and rmSync(distDir), so a design halt leaves
+	// the site tree byte-identical. Prepare mode skips the design path (D18).
+	const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
+	let designManifest: ReturnType<typeof readDesignManifest> | null = null;
+	let designFacts: DesignSiteFacts | null = null;
+	let designFonts: DesignFontPlan[] = [];
+	if (!input.prepare && hasHomepageDesign(input.siteRoot)) {
+		if (designVersionLt(rendererVersion, DESIGN_MIN_RENDERER)) {
+			throw new SiteRenderHalt(
+				"DESIGN_VERSION_UNSUPPORTED",
+				siteId,
+				`site ${siteId} carries a homepage design but renderer ${rendererVersion} is below ${DESIGN_MIN_RENDERER}`,
+			);
+		}
+		try {
+			designManifest = readDesignManifest(input.siteRoot, siteId);
+			designFacts = loadDesignFacts(input.siteRoot, siteId);
+			designFonts = verifyDesignFonts(input.siteRoot, siteId, designManifest);
+			resolveHomepageDesign({ siteRoot: input.siteRoot, facts: designFacts });
+		} catch (error) {
+			if (error instanceof DesignRenderHalt) {
+				throw new SiteRenderHalt(error.code, siteId, error.message);
+			}
+			throw error;
+		}
+	}
+
+	const tokensYaml =
+		designManifest === null
+			? generateSatelliteTokens(loaded.persona as never)
+			: dumpYaml(designManifest.palette, { sortKeys: true, noRefs: true });
 	const tokensDir = path.join(loaded.siteRoot, "05-design-system");
 	mkdirSync(tokensDir, { recursive: true });
 	const tokensPath = path.join(tokensDir, "tokens.yaml");
@@ -803,7 +849,6 @@ async function runPipeline(input: {
 		written.push("06-images/");
 	}
 
-	const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
 	const { assignment, profile, wroteAssignment } = await resolveVariantAssignment({
 		siteId,
 		siteRoot: input.siteRoot,
@@ -965,6 +1010,44 @@ async function runPipeline(input: {
 			return { ...photo, href, srcset };
 		}),
 	);
+
+	// Design assets: the bound home body resolves again with the placed photo
+	// hrefs, fonts copy under dist/assets/fonts/<family-slug>/, and home.<hash>.css
+	// carries the faces, the --design-font-* vars and verbatim home.css.
+	if (designManifest !== null && designFacts !== null) {
+		const realSlots = Object.fromEntries(
+			Object.entries(designFacts.photoSlots).map(([target, slot]) => {
+				const placed = (ctx.photos ?? []).find(
+					(photo) => photo.page === "/" && photo.target === target,
+				);
+				return [target, { ...slot, href: placed?.href ?? slot.href }];
+			}),
+		);
+		const resolved = resolveHomepageDesign({
+			siteRoot: input.siteRoot,
+			facts: { ...designFacts, photoSlots: realSlots },
+		});
+		const fontsOut = path.join(assetsDir, "fonts");
+		for (const font of designFonts) {
+			const familyDir = path.join(fontsOut, font.slug);
+			mkdirSync(familyDir, { recursive: true });
+			for (const file of font.files) copyFileSync(file.src, path.join(familyDir, file.name));
+			copyFileSync(font.licence.src, path.join(familyDir, font.licence.name));
+		}
+		const homeCss = designStylesheet(input.siteRoot, siteId, designFonts);
+		const homeCssName = `home.${sha256Hex(homeCss).slice(0, 16)}.css`;
+		writeFileSync(path.join(assetsDir, homeCssName), homeCss);
+		const bodyFont = designFonts.find((font) => font.role === "body");
+		const firstBodyFile = bodyFont?.files[0];
+		ctx.design = {
+			bodyHtml: resolved.bodyHtml,
+			stylesheet: `/assets/${homeCssName}`,
+			fontPreloads:
+				bodyFont !== undefined && firstBodyFile !== undefined
+					? [`/assets/fonts/${bodyFont.slug}/${firstBodyFile.name}`]
+					: [],
+		};
+	}
 
 	const rendered: RenderedPage[] = [];
 	for (const source of sources) {
