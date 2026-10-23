@@ -833,7 +833,7 @@ describe("ensureNetworkAssignments pre-pass", () => {
 
 		// Same-version leg: files and build records at CURRENT, upgrade to CURRENT.
 		{
-			const targets = siteIds.map(seedTargetAt);
+			const targets = siteIds.map((siteId) => seedTargetAt(siteId));
 			const slots = plantedSlots(loadVariantModuleTable(CURRENT));
 			const profiles: Record<string, string> = {
 				"s-1": profileId(0),
@@ -864,7 +864,7 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			expect(written.sort()).toEqual(["s-2", "s-4"]);
 			// keepers and the non-colliding site keep byte-identical files
 			for (const siteId of ["s-1", "s-3", "s-5"]) {
-				expect(readFileSync(variantAssignmentPath(targets[siteIds.indexOf(siteId)]!.siteRoot), "utf8")).toBe(before.get(siteId));
+				expect(readFileSync(variantAssignmentPath(targets[siteIds.indexOf(siteId)]!.siteRoot), "utf8"), siteId).toBe(before.get(siteId) as string);
 			}
 			const files = new Map(
 				targets.map((target) => [
@@ -891,7 +891,7 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		// Newer-version leg: files and build records at OLD, upgrade to CURRENT;
 		// files migrate, the release still applies, profiles draw from the pool.
 		{
-			const targets = siteIds.map(seedTargetAt);
+			const targets = siteIds.map((siteId) => seedTargetAt(siteId));
 			const slots = plantedSlots(loadVariantModuleTable(OLD));
 			for (const target of targets) {
 				writeBuildRecord(target.siteRoot, target.siteId, OLD);
