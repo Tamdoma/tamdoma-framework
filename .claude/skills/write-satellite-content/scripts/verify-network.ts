@@ -83,6 +83,7 @@ import {
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
+import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
 
 const ROUTE = 'content-verify';
 const SKILL_NAME = 'write-satellite-content';
@@ -102,6 +103,7 @@ const ITEM_KIND: Record<string, string> = {
   unknown_proper_noun: 'paragraphs',
   unsourced_number: 'paragraphs',
   update_idea_pending: 'paragraphs',
+  body_h1: 'paragraphs',
   methodology_note_missing: 'review',
   meta_description_missing_or_invalid: 'review',
   provider_context_missing: 'review',
@@ -434,6 +436,13 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   }
   site.bodies.set(slug, doc);
   const bodyHash = sha256(doc.body);
+
+  // The same body-h1 check assembly runs (assemble-page.ts): every h1 the
+  // committed body still carries is one body_h1 finding, so pre-#343
+  // networks get a paragraphs repair instead of passing verify.
+  for (const h1 of findBodyH1s(doc.body)) {
+    add(buckets, site, slug, 'body_h1', 'body line ' + h1.line + ' ' + h1.text);
+  }
 
   // The same per-page allowlist prep wrote into the brief: the site list plus
   // entities from the brief title and the sitemap page's geography.
