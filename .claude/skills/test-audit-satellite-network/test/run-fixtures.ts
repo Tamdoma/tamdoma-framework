@@ -5708,7 +5708,7 @@ async function run(): Promise<CaseResult[]> {
       // The request manifest carries the repo-rooted spec_path the emitted
       // handoff carries: unit-outcomes fingerprints inputs under the repo
       // root, so an outdir-relative path resolves to nothing on read-back.
-      if (variety.spec_path !== 'seo/satellite-network/variety-2026-q2/08-review/variety-spec.json') fail('variety.spec_path ' + variety.spec_path);
+      if (variety.spec_path !== 'seo/satellite-network/fixture-review-variety-prep-2026-q2/08-review/variety-spec.json') fail('variety.spec_path ' + variety.spec_path);
       if (outcome.units !== 3) fail('outcome.units !== 3');
       const spec = readJsonFile<{ sites: Array<{ site_id: string; capture_manifest_path: string }> }>(join(networkRoot, '08-review', 'variety-spec.json'));
       if (spec.sites.map((site) => site.site_id).join(',') !== 'site-1,site-2,site-3') fail('spec sites');
