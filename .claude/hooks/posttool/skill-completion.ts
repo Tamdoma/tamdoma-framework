@@ -64,7 +64,7 @@ import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { load as loadYaml } from 'js-yaml';
 import { buildTriageProblems, canonicalJson, checkerProblemId, clearLogLeftovers, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
-import type { TriageBuildBinding } from '../infrastructure/hook-state-core';
+import type { RecoveredChildProof, TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
 import type {
   EffortEvidenceRecord,
@@ -144,6 +144,11 @@ export interface CompleteDispatchContext {
   // (deferred progression after effort verification). Live dispatches carry
   // their own opened_at; null leaves the checked completion unable to pass.
   opened_at?: number;
+  // Transcript proofs for children a replay recovered without lifecycle
+  // entries (pruned-child-replay): set by the recheck script only when the
+  // re-judge reached a terminal verdict on child transcript proof, carried
+  // onto the effort-evidence record this completion writes.
+  recovered_children?: RecoveredChildProof[];
   // Set by the recheck script: the record's claim stands, no new effort
   // evidence is appended, and progression runs unscoped to a session lease
   // (the script holds the lease lock but owns no session lease).
@@ -884,6 +889,9 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
     record.dispatch_id = dispatchId;
   } else {
     record = buildUnclassifiableRecord(dispatch, ctx, skillName, dispatchId, input);
+  }
+  if (ctx.recovered_children !== undefined) {
+    record.recovered_children = ctx.recovered_children;
   }
   appendEvidence(record);
 

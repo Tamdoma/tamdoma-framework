@@ -14,6 +14,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { specPath } from './paths';
+import type { RecoveredChildProof } from './hook-state-core';
 import {
   HOST_VERSION_FLOOR,
   classifyEvidence,
@@ -100,6 +101,12 @@ export interface EffortEvidenceRecord {
   reason: string | null;
   source: EvidenceSource;
   supersedes: string | null;
+  // Children the completion recovered from their own transcripts (no
+  // lifecycle entry), one proof each: agent id, transcript path, sha256 of
+  // the transcript content and the accepted handback timestamp. Written
+  // only when every absent child's proof passed; absent on every other
+  // record. (pruned-child-replay)
+  recovered_children?: RecoveredChildProof[];
   recorded_at: string;
 }
 
