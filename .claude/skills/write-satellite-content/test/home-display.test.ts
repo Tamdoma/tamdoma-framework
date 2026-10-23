@@ -23,7 +23,33 @@ import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const PROVIDERS = path.join(WORKTREE, '.claude/skills/write-satellite-content/test/fixtures/providers.json');
-const DOSSIER = loadProvidersDossier(PROVIDERS);
+
+// The dossier fixture predates the google_business_profile key; normalize to
+// the post-D9 required-null shape like review-page-contracts.test.ts withGbp.
+function withGbp<T>(dossier: T): T {
+  for (const geography of (dossier as { geographies: { providers: Record<string, unknown>[] }[] }).geographies) {
+    for (const provider of geography.providers) {
+      if (!('google_business_profile' in provider)) {
+        provider.google_business_profile = null;
+      }
+    }
+  }
+  return dossier;
+}
+
+function loadDossier(file: string): ReturnType<typeof loadProvidersDossier> {
+  return loadProvidersDossier(writeTempJson('providers', withGbp(JSON.parse(fs.readFileSync(file, 'utf8')))));
+}
+
+const tmpJsons: string[] = [];
+function writeTempJson(kind: string, value: unknown): string {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), kind + '-')), 'providers.json');
+  tmpJsons.push(path.dirname(file));
+  fs.writeFileSync(file, JSON.stringify(value, null, 2));
+  return file;
+}
+
+const DOSSIER = loadDossier(PROVIDERS);
 const GEO: DossierGeography = DOSSIER.geographies[0];
 
 const RATING_BINDING: ClaimBinding = {
@@ -161,7 +187,7 @@ describe('check-home-display gate', () => {
     }, null, 2));
     const providers = path.join(artifact, '00-network', 'providers.json');
     fs.mkdirSync(path.dirname(providers), { recursive: true });
-    fs.copyFileSync(PROVIDERS, providers);
+    fs.writeFileSync(providers, JSON.stringify(withGbp(JSON.parse(fs.readFileSync(PROVIDERS, 'utf8'))), null, 2));
     fs.writeFileSync(path.join(site, '03-ia', 'sitemap.json'), JSON.stringify({
       _schema_version: '0.1.0',
       site_id: 'site-1',
@@ -171,19 +197,21 @@ describe('check-home-display gate', () => {
       seed: 'seed',
       pages: [{ url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 }]
     }, null, 2));
+    // Same persona shape verify-network.test.ts writePersona passes
+    // arch-define-entity/data/persona.schema.json with.
     fs.writeFileSync(path.join(site, '01-persona', 'persona.json'), JSON.stringify({
       _schema_version: '1.1.0',
-      persona_id: 'gate-1',
+      persona_id: '53ce30a66442f058',
       business_name: 'Gate Journal',
       brand_archetype: 'editorial',
       temperament: 'neutral',
-      tone_of_voice: 'steady',
-      writing_instructions: 'write plainly',
+      tone_of_voice: 'Gate Journal sounds steady and plain, with grounded explanations for readers.',
+      writing_instructions: 'Write as Gate Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.',
       voice_seed: {
         sentence_length_band: { min: 7, max: 24, target_mean: 13, target_variance: 3 },
         formality: 3,
-        signature_transitions: ['in practical terms'],
-        banned_transitions: ['in conclusion'],
+        signature_transitions: ['in practical terms, the evidence points to', 'on the ground, the choice often turns on', 'for day to day decisions, the next point is', 'when comparing options, the useful distinction is', 'with that context, the local signal is', 'from the reader side, the service angle is', 'after the basics, the working test is'],
+        banned_transitions: ['in conclusion, it goes without saying', 'in a world where, readers should remember', 'at the end of the day, this solution unlocks', 'the key takeaway is, one must consider', 'worth noting, this cannot be ignored', 'needless to say, this is a game changer', 'it is important to mention, there are many factors'],
         sensory_preference: 'mixed',
         clause_depth_target: 1
       },
