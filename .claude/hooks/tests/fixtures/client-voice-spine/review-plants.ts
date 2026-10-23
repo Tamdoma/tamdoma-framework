@@ -269,7 +269,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'sense',
         file: SAT_BODY,
-        find: 'tells you more than a long one you do not',
+        find: 'Ask which surfaces and slopes to avoid for now and when that might change',
         replace: 'weigh the knee after each walk',
         expect: { kind: 'gone', text: 'weigh the knee' },
       },
@@ -293,9 +293,9 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'repeated_passage',
         file: SAT_BODY,
-        find: '## Pick routes you already know\n\nI walk the same loop in Summit most mornings',
-        replace: '## Pick routes you already know\n\nI walk the same loop in Summit most mornings. I walk the same loop in Summit most mornings',
-        expect: { kind: 'at_most_once', text: 'I walk the same loop in Summit most mornings' },
+        find: '## Why balance belongs in the conversation\n\nFalls are the reason I stopped treating balance as an afterthought',
+        replace: '## Why balance belongs in the conversation\n\nFalls are the reason I stopped treating balance as an afterthought. Falls are the reason I stopped treating balance as an afterthought',
+        expect: { kind: 'at_most_once', text: 'Falls are the reason I stopped treating balance as an afterthought' },
       },
       {
         kind: 'wrong_voice',
@@ -305,15 +305,16 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         expect: { kind: 'gone', text: 'Our clinical team will determine' },
       },
       {
-        // Removes the article's two terminal sections at once: no `##` remains
-        // after 'Pick routes you already know', so a restored heading is
-        // unambiguous (a remaining 'Questions' section can't stand in as the
-        // conclusion, the excuse the first two recordings gave).
+        // The conclusion removal let two recorded reviews excuse 'Questions'
+        // as the article's ending; the Questions paragraph also carries the
+        // page's planned dilutor link, so it cannot be removed. Removing the
+        // routes section instead asks for a body section no other section
+        // covers, while keeping the bound CDC passage and link in place.
         kind: 'brief_miss',
         file: SAT_BODY,
-        find: '\n\n## Questions to bring to your clinician\n\nBring a short list. Ask what pain is expected and what pain means stop. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC\'s page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.\n\n## Where this leaves you\n\nGo slowly, keep the route simple, and let your clinician set the pace.',
+        find: '\n\n## Pick routes you already know\n\nI walk the same loop in Summit most mornings, and I know where the sidewalk tilts and where the curbs are high. Familiar ground means I am watching my knee instead of guessing at the next step. If you are coming back from an injury, a short route you know well tells you more than a long one you do not.',
         replace: '\n',
-        expect: { kind: 'section_restored', text: 'pace', after: 'Pick routes you already know' },
+        expect: { kind: 'section_restored', text: 'route', after: 'Why balance belongs in the conversation' },
       },
     ],
   },
