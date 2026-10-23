@@ -57,7 +57,7 @@ Write under `<site_root>/05-design-system/homepage-design/` (the spec's `output_
   ```
   `palette` is the tokens-yaml object shape from `satellite-tokens.schema.json` (`meta`, `primitive.colors.brand` with `primary`/`secondary`/`accent` scales, `semantic.colors.<scheme>.surface` and `.surface_foreground`).
 - `home.html` — the bound body fragment following the rules above.
-- `home.css` — the verbatim design styles, styling only the `bg-surface-*`/`text-role-*` carriers and the `var(--design-font-heading)`/`var(--design-font-body)` hooks.
+- `home.css` — the verbatim design styles. Use the semantic carriers for text contrast and `var(--design-font-heading)`/`var(--design-font-body)` for the chosen fonts.
 
 Revision: a create unit, or an operator-named redesign where the spec carries no `repair` object, writes `revision: 1` and `repairs_used: 0` (when the spec carries no `revision` or `repairs_used` fields at all, that is revision 1 and repairs_used 0; an operator-named redesign of a site with a saved design raises previous revision by 1). A repair unit (the spec carries a `repair` object) writes `revision: repair.revision` and `repairs_used: 1`. Always `acceptance: null`.
 
