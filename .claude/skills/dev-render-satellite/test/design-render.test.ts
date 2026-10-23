@@ -143,6 +143,18 @@ test("a binding naming a missing or stale id halts and writes binding-repair.jso
   }
 });
 
+test("a repaired binding clears its stale repair request", () => {
+  const siteRoot: string = makeSite();
+  const designDir: string = writeDesign(siteRoot, VALID_HTML.replace("{{copy.services}}", "{{copy.vanished}}"));
+  const repairPath: string = join(designDir, "binding-repair.json");
+  expectHalt(siteRoot, "DESIGN_BINDING_UNRESOLVED");
+  expect(existsSync(repairPath)).toBe(true);
+
+  writeDesign(siteRoot, VALID_HTML);
+  expect(resolveHomepageDesign({ siteRoot, facts: FACTS }).bodyHtml).toContain('id="services"');
+  expect(existsSync(repairPath)).toBe(false);
+});
+
 test("an unbound copy section halts the build", () => {
   const siteRoot = makeSite();
   writeDesign(siteRoot, VALID_HTML.replace(/\s*<section class="bg-surface-card">\{\{copy\.about\}\}<\/section>/, ""));
