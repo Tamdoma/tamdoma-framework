@@ -1,5 +1,7 @@
-If something here made you curious, or you know a walking route in Summit or nearby towns that I should look at, I am glad you read this far. These notes come from a neighbour who walks every morning and reads too much about knees.
+If you walk in Summit, or in the towns around it, you probably know a route, a bench or a stretch of sidewalk this site has missed. It is the kind of thing a neighbour notices, and this site is written by one who is always curious about it.
 
-## A note before you look for a form
+## Please read this first
 
-This page carries no way to send a message. Nothing is sent or stored from it, and I cannot promise a reply to anything. If you have a question about your own recovery, the best place for it is your clinician. For everything else, the other pages on the site hold the coverage: walking routes, recovery after injury, and what to ask a clinician.
+This page has no form and no way to send a message. Nothing you type here is sent or stored, and the site cannot promise a reply.
+
+If you have a question about your own recovery, the best place for it is your own clinician. For everything else, the site's articles and about page cover what it knows about walking, recovery after injury and balance for adults in Union and Morris counties.

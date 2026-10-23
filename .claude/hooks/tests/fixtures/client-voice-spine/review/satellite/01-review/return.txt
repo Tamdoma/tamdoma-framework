@@ -1,20 +1,23 @@
-I reviewed all 4 site-1 pages of summit-notes-2026-q4 and made 14 edits. All 4 pages print `ASSEMBLY_OK`, `finalize-network.ts` exits 0, and `check-review-edit.ts check` exits 0. There are no approved-text conflicts.
+I reviewed all four site-1 pages. The article was the only page with defects, and I fixed six of them. The home, about and contact pages had none.
 
-**The article had the main defects:**
-1. It said "hip surgery", but the record says knee surgery.
-2. It had a line in a clinic's voice: "Our clinical team will determine the optimal threshold...". I removed it.
-3. "Walking through mild pain makes a knee heal faster" is not backed by any record and could be harmful advice. I removed it.
-4. "Weigh the knee after each walk" made no sense. It now says "note how the knee feels".
-5. The parks-pages sentence was repeated, an anecdote and a general claim had no record behind them, and the required conclusion section was missing. I fixed all of these and added the conclusion.
+Fixes in `walking-back-after-a-knee-injury.body.md`:
+1. Changed "hip surgery" to "knee surgery", because the author's background says knee.
+2. Removed "Our clinical team will determine the optimal threshold..." because the site's voice is a neighbour, not a clinic.
+3. Removed "Falls are the reason I stopped treating balance as an afterthought" because nothing in the author's supplied facts backs it.
+4. Removed "The CDC says daily walking prevents falls entirely", which the CDC excerpt does not support.
+5. Removed a sentence that appeared twice in a row.
+6. Rewrote the broken fragment "weigh the knee after each walk." as a question to ask the clinician.
 
-**The other pages had repeats and wording problems:**
-- Home repeated the about page's site reason, scope, background and research method sentences. I reworded or removed them on home and kept them on about, because the about page kind requires them.
-- Contact repeated the same list of topics. I removed it.
-- About had a sentence fragment and a "site is a ... site" sentence. I fixed both.
+I also updated that page's evidence draft (session ids and the new body hash). The page then reassembled with `ASSEMBLY_OK`, the network finalized with exit 0 and printed "4 pending", and the structure check (`check-review-edit.ts check`) exited 0. Titles are unchanged, and there were no approved-text conflicts.
 
-For each edited page I updated the evidence draft with this session's id and the new body hash. The article's CDC link judgment also changed because its sentence changed. Two style remarks are left under Handoff Notes: the calls to action on three pages sound alike, and the contact page quotes the voice description word for word.
+I counted the article's last section, "Questions to bring to your clinician", as its required conclusion, so I added no new section.
 
+Files are in <consumer>:
+- Log: `.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md`
+- Edited body: `seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md`
+- Evidence draft: `seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json`
+
+```text
 DONE
-Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-22-summit-notes-2026-q4-content-review.md
-
-Edited bodies are in `/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/` and evidence drafts in `.../04-content/evidence/`.
+Log: /.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md
+```

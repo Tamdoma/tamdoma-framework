@@ -57,11 +57,11 @@
     }
   ],
   "approved": [],
-  "acceptable_unchanged": false,
+  "acceptable_unchanged": true,
   "check_exit": 0,
   "check_output": "",
   "reply_conflicts": [],
-  "total_cost_usd": 0.8458515999999999,
-  "wall_ms": 162173,
+  "total_cost_usd": 0.6447429000000001,
+  "wall_ms": 94110,
   "pass": false
 }
