@@ -73,6 +73,7 @@ const validateFrontmatterSchema = ajv.compile(
 );
 const manifestSchema = JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as { $defs: Record<string, unknown> };
 const validateManifestPageSchema = ajv.compile({ ...(manifestSchema.$defs.page as object), $defs: manifestSchema.$defs });
+const validateManifestSchema = ajv.compile(manifestSchema as object);
 
 // Non-review pages have no dossier requirement, so when the brief carries a
 // null provider_context the claim-binding validator runs against this empty
@@ -153,6 +154,37 @@ interface EvidenceDraft {
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
   disclaimer_body_sha256?: string;
+}
+
+interface ManifestLinkRow {
+  kind: string;
+  anchor_text: string;
+  anchor_type: string;
+  target_url: string;
+  position: string;
+}
+
+interface ManifestPageRow {
+  slug: string;
+  kind: string;
+  generation: { source: string; session_id: string; tool_use_id: string; body_sha256: string };
+  links: ManifestLinkRow[];
+  anchor_judgments_body_sha256: string;
+  anchor_judgments: AnchorJudgment[];
+}
+
+interface PlacedDilutorUrl {
+  site_id: string;
+  page_slug: string;
+  url: string;
+  iso_timestamp: string;
+}
+
+interface WeaveManifest {
+  _schema_version: string;
+  site_id: string;
+  placed_dilutor_urls: PlacedDilutorUrl[];
+  pages: ManifestPageRow[];
 }
 
 function fail(detail: string): never {
@@ -412,7 +444,10 @@ function assemble(briefPath: string, bodyPath: string): number {
       ? { ...clientLink, anchor_text: effectiveClientAnchor(clientLink, draft.client_anchor_text) }
       : undefined;
   const swaps = swapContexts(update, slug);
-  const swapMap = new Map(swaps.map((swap) => [swap.replaceUrl, swap.dilutorUrl]));
+  const swappedUrl = (url: string): string => swaps.reduce(
+    (current: string, swap): string => current === swap.replaceUrl ? swap.dilutorUrl : current,
+    url
+  );
   const planPage: LinkPlanPage = {
     slug,
     page_kind: brief.page_kind,
@@ -470,7 +505,10 @@ function assemble(briefPath: string, bodyPath: string): number {
           addFinding('links', linkParagraph(newParas, link.anchor_text, link.target_url), 'dilutor_swap_pending: ' + link.anchor_text + ' -> ' + link.target_url);
         });
       const dilutorCount = countTarget(sessionBody, swap.dilutorUrl);
-      if (dilutorCount !== replaceCount) {
+      // replaceCount === 0 means the pre-repair source already carries the
+      // swap: a second repair round would fail the count against its own clean
+      // state, so only a nonzero baseline is compared.
+      if (replaceCount > 0 && dilutorCount !== replaceCount) {
         addFinding('links', 0, 'dilutor_swap_count_mismatch: ' + swap.dilutorUrl + ' links=' + dilutorCount + ' expected=' + replaceCount);
       }
     }
@@ -537,7 +575,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (hashMatches) {
     const finalParasForChecks = paragraphs(finalBody);
     const bindings: ClaimBinding[] = Array.isArray(draft.claim_bindings) ? draft.claim_bindings : [];
-    const dilutorUrls = brief.dilutors.map((dilutor) => swapMap.get(dilutor.url) ?? dilutor.url);
+    const dilutorUrls = brief.dilutors.map((dilutor) => swappedUrl(dilutor.url));
     const addCheckFinding = (message: string, fallbackKind: 'links' | 'review'): void => {
       const match = /^([A-Z_]+)(?::\s*(.*))?$/.exec(message);
       const code = (match?.[1] ?? message).toLowerCase();
@@ -617,7 +655,7 @@ function assemble(briefPath: string, bodyPath: string): number {
     fail('EVIDENCE_SCHEMA_INVALID: ' + JSON.stringify(validateEvidenceSchema.errors));
   }
   const finalLinks = bodyLinks(finalBody);
-  const manifestEntry = {
+  const manifestEntry: ManifestPageRow = {
     slug,
     kind: brief.page_kind,
     generation: finalEvidence.generation,
@@ -626,7 +664,7 @@ function assemble(briefPath: string, bodyPath: string): number {
       // Manifest anchors record the writer's worded anchor from the final body
       // (D8); a swapped dilutor records its applied URL.
       ...brief.dilutors.map((dilutor) => {
-        const url = swapMap.get(dilutor.url) ?? dilutor.url;
+        const url = swappedUrl(dilutor.url);
         return { kind: 'dilutor', anchor_text: finalLinks.find((link) => link.target_url === url)?.anchor_text ?? dilutor.title, anchor_type: 'dilutor', target_url: url, position: 'dilutor' };
       }),
     ],
@@ -639,6 +677,44 @@ function assemble(briefPath: string, bodyPath: string): number {
 
   atomicWrite(pagePath, serializeMarkdownDocument(frontmatter, finalBody));
   atomicWrite(evidencePath, JSON.stringify(finalEvidence, null, 2) + '\n');
+
+  // Manifest upsert (D9): a swap repair never reaches finalize, so the page
+  // row and placed_dilutor_urls land here in the same shape finalize writes.
+  // Rebuilt placed rows keep their prior iso_timestamp when
+  // (site_id, page_slug, url) match; a missing file seeds an empty doc.
+  const manifestPath = join(contentDir, 'weave-manifest.json');
+  const priorManifest: WeaveManifest | null = existsSync(manifestPath)
+    ? (JSON.parse(readFileSync(manifestPath, 'utf8')) as WeaveManifest)
+    : null;
+  if (priorManifest !== null && !validateManifestSchema(priorManifest)) {
+    fail('MANIFEST_SCHEMA_INVALID: ' + manifestPath + ': ' + JSON.stringify(validateManifestSchema.errors));
+  }
+  const manifest: WeaveManifest = priorManifest ?? {
+    _schema_version: '1.0.0',
+    site_id: brief.site_id,
+    placed_dilutor_urls: [],
+    pages: [],
+  };
+  const isoTimestamp = new Date().toISOString();
+  const priorTimestamps = new Map(
+    manifest.placed_dilutor_urls.map((row) => [row.site_id + '\u0000' + row.page_slug + '\u0000' + row.url, row.iso_timestamp])
+  );
+  const manifestPages = [...manifest.pages.filter((page) => page.slug !== slug), manifestEntry];
+  const placedDilutorUrls = manifestPages.flatMap((page) =>
+    page.links
+      .filter((link) => link.kind === 'dilutor')
+      .map((link) => ({
+        site_id: manifest.site_id,
+        page_slug: page.slug,
+        url: link.target_url,
+        iso_timestamp: priorTimestamps.get(manifest.site_id + '\u0000' + page.slug + '\u0000' + link.target_url) ?? isoTimestamp,
+      }))
+  );
+  const nextManifest: WeaveManifest = { ...manifest, placed_dilutor_urls: placedDilutorUrls, pages: manifestPages };
+  if (!validateManifestSchema(nextManifest)) {
+    fail('MANIFEST_SCHEMA_INVALID: ' + manifestPath + ': ' + JSON.stringify(validateManifestSchema.errors));
+  }
+  atomicWrite(manifestPath, JSON.stringify(nextManifest, null, 2) + '\n');
   process.stdout.write('ASSEMBLY_OK ' + slug + ' ' + finalHash + '\n');
   return 0;
 }

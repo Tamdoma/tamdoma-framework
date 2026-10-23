@@ -175,3 +175,22 @@ test('schema rejects a new_article idea missing subject', () => {
 test('schema rejects a _schema_version outside the accepted set', () => {
   expect(validate(fixtureLedger('0.2.0')) === false, '0.2.0 must fail validation').toBe(true);
 });
+
+test('schema accepts a 0.4.0 cycle site in the never-deployed baseline form', () => {
+  const cycle = updateCycleFixture();
+  const site = (cycle.sites as Array<Record<string, unknown>>)[0];
+  delete site.baseline_revision;
+  delete site.baseline_dist_tree_hash;
+  site.baseline = 'none';
+  site.ideas = [];
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycle] });
+  expect(validate(ledger), 'never-deployed cycle site must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema rejects a cycle site mixing the never-deployed marker with flat baseline fields', () => {
+  const cycle = updateCycleFixture();
+  const site = (cycle.sites as Array<Record<string, unknown>>)[0];
+  site.baseline = 'none';
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [cycle] });
+  expect(validate(ledger) === false, 'baseline none plus flat fields must fail validation').toBe(true);
+});

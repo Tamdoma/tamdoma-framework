@@ -15,7 +15,7 @@ import { treeHash } from '../../_shared/libraries/tree-hash';
 import { currentSnapshot, deployedSnapshotRoot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { networkArtifactRoot, networkLedgerPath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { canTransitionSiteState } from '../../../workspaces/seo/satellite-network/lib/site-state';
-import { closeCycleSite, openCycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { closeCycleSite, cycleBaseline, openCycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readNetworkLedger, updateNetworkLedger, type NetworkLedger, type PhaseLogEntry, type SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export type DiscardRefusal =
@@ -64,6 +64,8 @@ export async function discardUpdate(
   // --- refusals (D11 shape; nothing written) ---
   const open = openCycleSite(ledger, siteId);
   if (open === null) halt('NO_OPEN_UPDATE', networkId, siteId, ledgerPath, 'the site holds no open entry in the last update cycle');
+  const baseline = cycleBaseline(open.site);
+  if (baseline === null) halt('UPDATE_BASELINE_MISSING', networkId, siteId, ledgerPath, 'cycle entry carries no baseline to restore');
   const pendingPath = join(siteRoot, DEPLOY_PENDING_PATH);
   if (existsSync(pendingPath)) halt('DEPLOY_PENDING_RECONCILIATION', networkId, siteId, pendingPath, 'a deploy left a pending record; reconcile it before discarding');
 
@@ -79,9 +81,9 @@ export async function discardUpdate(
   }
   const snapshotPath = join(deployedSnapshotRoot(networkId, siteId), 'current.json');
   if (snapshot === null) halt('UPDATE_BASELINE_MISSING', networkId, siteId, snapshotPath, 'no deployed snapshot exists to restore');
-  if (snapshot.meta.revision !== open.site.baseline_revision || snapshot.meta.dist_tree_hash !== open.site.baseline_dist_tree_hash) {
+  if (snapshot.meta.revision !== baseline.revision || snapshot.meta.dist_tree_hash !== baseline.dist_tree_hash) {
     halt('UPDATE_BASELINE_MISMATCH', networkId, siteId, snapshotPath,
-      `cycle baseline revision=${open.site.baseline_revision} dist=${open.site.baseline_dist_tree_hash} snapshot revision=${snapshot.meta.revision} dist=${snapshot.meta.dist_tree_hash}`);
+      `cycle baseline revision=${baseline.revision} dist=${baseline.dist_tree_hash} snapshot revision=${snapshot.meta.revision} dist=${snapshot.meta.dist_tree_hash}`);
   }
   const running = updateRunInProgress(networkId);
   if (running !== null) {

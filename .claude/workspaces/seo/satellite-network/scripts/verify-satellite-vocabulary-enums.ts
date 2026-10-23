@@ -144,7 +144,8 @@ const OWNER_TABLE: Record<string, Owner> = {
   // tear_down_state owner is teardown-core's LedgerState union, but it is unexported and
   // double-quoted (the L extractor reads single-quoted literals), so the pin stands in.
   [LEDGER + '/properties/tear_down_state']: P('none', 'stage_1_running', 'cooldown', 'stage_2_running', 'stage_2_failed', 'archived', 'aborted'),
-  [LEDGER + '/$defs/cycle_site/properties/state']: L(UPDATE_CYCLE_TS, 'CycleSite.state'),
+  [LEDGER + '/$defs/cycle_site/oneOf/0/properties/state']: L(UPDATE_CYCLE_TS, 'CycleSiteBase.state'),
+  [LEDGER + '/$defs/cycle_site/oneOf/1/properties/state']: L(UPDATE_CYCLE_TS, 'CycleSiteBase.state'),
   [LEDGER + '/$defs/update_idea/oneOf/0/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
   [LEDGER + '/$defs/idea_outcome/oneOf/2/properties/reason']: L(UPDATE_CYCLE_TS, 'RejectReason'),
   [CONFIG + '/properties/package/properties/size']: P(5, 10, 15),

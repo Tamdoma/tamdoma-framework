@@ -1,4 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CycleIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { bodyLinks, sha256 } from './content-weaver-contract';
 
 export type ChoiceFile = {
   cycle_id: string;
@@ -14,10 +17,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// A judged source's current state: swapped wins over the hash check so a
+// choice judged on an already-swapped body still resolves applied.
+export function choiceSourceState(
+  source: { slug: string; body_sha256: string },
+  body: string | null,
+  replaceUrl: string,
+  dilutorUrl: string | null
+): 'unchanged' | 'swapped' | 'unknown' {
+  if (body === null) return 'unknown';
+  const targets = new Set(bodyLinks(body).map((link) => link.target_url));
+  if (dilutorUrl !== null && targets.has(dilutorUrl) && !targets.has(replaceUrl)) return 'swapped';
+  if (sha256(body) === source.body_sha256) return 'unchanged';
+  return 'unknown';
+}
+
 export function isValidChoiceFile(
   choice: unknown,
-  idea: { cycle_id: string; idea_id: string; candidate_urls: string[] },
-  hashOf: (slug: string) => string | null
+  idea: { cycle_id: string; idea_id: string; candidate_urls: string[]; replace_url: string },
+  bodyOf: (slug: string) => string | null
 ): boolean {
   if (!isRecord(choice)) return false;
   if (choice.cycle_id !== idea.cycle_id || choice.idea_id !== idea.idea_id) return false;
@@ -29,16 +47,66 @@ export function isValidChoiceFile(
   ) {
     return false;
   }
-  if (choice.dilutor_url !== null && !idea.candidate_urls.includes(choice.dilutor_url as string)) return false;
+  const dilutorUrl = choice.dilutor_url;
+  if (dilutorUrl !== null && (typeof dilutorUrl !== 'string' || !idea.candidate_urls.includes(dilutorUrl))) return false;
   const sources = choice.judged_sources;
   if (!Array.isArray(sources)) return false;
-  return sources.every(
-    (source) =>
-      isRecord(source) &&
-      typeof source.slug === 'string' &&
-      typeof source.body_sha256 === 'string' &&
-      source.body_sha256 === hashOf(source.slug)
-  );
+  return sources.every((source) => {
+    if (!isRecord(source) || typeof source.slug !== 'string' || typeof source.body_sha256 !== 'string') return false;
+    const state = choiceSourceState(
+      { slug: source.slug, body_sha256: source.body_sha256 },
+      bodyOf(source.slug),
+      idea.replace_url,
+      dilutorUrl === null ? null : dilutorUrl
+    );
+    return dilutorUrl === null ? state === 'unchanged' : state !== 'unknown';
+  });
+}
+
+export interface ResolvedDilutorEntry {
+  choice: ChoiceFile | null;
+  swap: { page_slugs: string[]; replace_url: string; dilutor_url: string } | null;
+  applied: boolean;
+}
+
+// One pending dilutor_refresh's choice file resolved against current bodies:
+// absent, unparseable or invalid files resolve to the nulls; a valid non-null
+// choice yields the swap, applied once every judged source reads swapped.
+export function resolveDilutorEntry(
+  contentDir: string,
+  cycleId: string,
+  entry: CycleIdea,
+  bodyOf: (slug: string) => string | null
+): ResolvedDilutorEntry {
+  const none: ResolvedDilutorEntry = { choice: null, swap: null, applied: false };
+  if (entry.idea.kind !== 'dilutor_refresh') return none;
+  const file = join(contentDir, 'update-choices', cycleId, entry.idea.idea_id + '.json');
+  if (!existsSync(file)) return none;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return none;
+  }
+  const idea = entry.idea;
+  if (
+    !isValidChoiceFile(
+      parsed,
+      { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url },
+      bodyOf
+    )
+  ) {
+    return none;
+  }
+  const choice = parsed as ChoiceFile;
+  if (choice.dilutor_url === null) return { choice, swap: null, applied: false };
+  const swap = { page_slugs: choice.judged_sources.map((source) => source.slug), replace_url: idea.replace_url, dilutor_url: choice.dilutor_url };
+  const applied =
+    choice.judged_sources.length > 0 &&
+    choice.judged_sources.every(
+      (source) => choiceSourceState(source, bodyOf(source.slug), idea.replace_url, choice.dilutor_url) === 'swapped'
+    );
+  return { choice, swap, applied };
 }
 
 export function slugify(value: string): string {

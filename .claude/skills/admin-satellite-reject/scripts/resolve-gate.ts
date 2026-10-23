@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { setGateIntent, type GateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { cycleBaseline, setGateIntent, type CycleSite, type GateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeHaltReasons, type LedgerSchemaVersion, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { assertReviewedBuilds, isCheckpointPending } from '../../admin-satellite-approve/scripts/resolve-gate';
 import { discardUpdate } from '../../admin-satellite-discard/scripts/discard-update';
@@ -75,11 +75,19 @@ export async function rejectSatelliteGate(networkId: string, siteIds: string[], 
         dist_tree_hash: await treeHash(path.join(siteRoot, '07-build', 'dist'), [])
       });
     }
+    // D10: a named open entry with baseline 'none' has nothing to restore,
+    // so it is never discarded; it joins the halted set with the not-open
+    // named sites.
+    const openEntries = new Map<string, CycleSite>(openSites.map((site) => [site.site_id, site]));
+    const discardable = (siteId: string): boolean => {
+      const entry = openEntries.get(siteId);
+      return entry !== undefined && cycleBaseline(entry) !== null;
+    };
     const recorded: GateIntent = {
       recorded_at: nowIso,
       reason,
-      discard_sites: siteIds.filter((siteId) => openIds.has(siteId)),
-      halt_sites: siteIds.filter((siteId) => !openIds.has(siteId)),
+      discard_sites: siteIds.filter(discardable),
+      halt_sites: siteIds.filter((siteId) => !discardable(siteId)),
       sites
     };
     await updateNetworkLedger(ledgerPath, (current) => setGateIntent(current, last.cycle_id, recorded));

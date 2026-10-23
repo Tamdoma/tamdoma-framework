@@ -640,3 +640,24 @@ test("reconcile of an activated pending is stopped by the URL smoke before live"
   ) as { error_code: string };
   expect(deployError.error_code).toBe("URL_SMOKE_FAILED");
 });
+
+test("no-baseline cycle entry: first deploy runs the real path and closes the entry deployed", async () => {
+  const fixture = await setupNetwork("predeploy-cycle", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null, openCycle: "none" },
+  ]);
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await unmatchedCalls(fixture)).toHaveLength(0);
+
+  const ledger = await fixture.readLedger();
+  expect(ledger.sites.find((site) => site.site_id === "site-1")?.current_state).toBe("live");
+  const entry = ledger.update_cycles?.[0].sites.find((site) => site.site_id === "site-1");
+  expect(entry?.state).toBe("deployed");
+
+  // The never-deployed entry must not take the hash-identical shortcut: one
+  // real flat deploy call (first deploys carry no versions pipeline) and a
+  // published snapshot.
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions /)).toHaveLength(0);
+  expect(await snapshotRevisions(fixture, "site-1")).toEqual([await fixture.buildRecordHash("site-1")]);
+});
