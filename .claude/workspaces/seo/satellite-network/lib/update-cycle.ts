@@ -17,14 +17,16 @@ export interface CycleIdea {
   outcome: IdeaOutcome;
   planned_slug: string | null;
 }
-export interface CycleSite {
+interface CycleSiteBase {
   site_id: string;
   suggestions_sha256: string;
-  baseline_revision: string;
-  baseline_dist_tree_hash: string;
   ideas: CycleIdea[];
   state: 'open' | 'deployed' | 'discarded';
 }
+// deployed entries carry the recorded baseline pair; a never-deployed site carries baseline: 'none' and no hashes
+export type CycleSite =
+  | (CycleSiteBase & { baseline_revision: string; baseline_dist_tree_hash: string })
+  | (CycleSiteBase & { baseline: 'none' });
 export interface GateIntent {
   recorded_at: string;
   reason: string;
@@ -94,6 +96,11 @@ export function affectedSites(ledger: NetworkLedger, config: SatelliteNetworkCon
   return config.sites.map((site) => site.site_id).filter((id) => openIds.has(id));
 }
 
+// the recorded baseline for a deployed entry, null for a never-deployed site
+export function cycleBaseline(site: CycleSite): { revision: string; dist_tree_hash: string } | null {
+  return 'baseline' in site ? null : { revision: site.baseline_revision, dist_tree_hash: site.baseline_dist_tree_hash };
+}
+
 // the last cycle's entry for the site when open
 export function openCycleSite(ledger: NetworkLedger, siteId: string): { cycle_id: string; site: CycleSite } | null {
   const last = lastCycle(ledger);
@@ -126,6 +133,23 @@ export function openUpdateCycle(ledger: NetworkLedger, cycle: UpdateCycle): Netw
     halt('UPDATE_CYCLE_OPEN', `cycle=${last.cycle_id}`);
   }
   return withCycles(ledger, [...cycles(ledger), cycle]);
+}
+
+// appends a site entry to the named cycle; halts UPDATE_CYCLE_SITE_EXISTS when the site already has an entry
+export function addOpenCycleSite(ledger: NetworkLedger, cycleId: string, site: CycleSite): NetworkLedger {
+  return updateCycle(ledger, cycleId, (cycle) => {
+    if (cycle.sites.some((entry) => entry.site_id === site.site_id)) {
+      halt('UPDATE_CYCLE_SITE_EXISTS', 'cycle=' + cycleId + ' site=' + site.site_id);
+    }
+    return { ...cycle, sites: [...cycle.sites, site] };
+  });
+}
+
+// appends pending ideas to the site's open entry
+export function appendCycleIdeas(ledger: NetworkLedger, cycleId: string, siteId: string, ideas: UpdateIdea[]): NetworkLedger {
+  return updateOpenSite(ledger, cycleId, siteId, (site) => {
+    return { ...site, ideas: [...site.ideas, ...ideas.map((idea): CycleIdea => ({ idea, outcome: { status: 'pending' }, planned_slug: null }))] };
+  });
 }
 
 export function setIdeaOutcome(ledger: NetworkLedger, cycleId: string, siteId: string, ideaId: string, outcome: IdeaOutcome): NetworkLedger {

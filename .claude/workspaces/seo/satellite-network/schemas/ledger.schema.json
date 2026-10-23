@@ -813,50 +813,92 @@
     },
     "cycle_site": {
       "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "site_id",
-        "suggestions_sha256",
-        "baseline_revision",
-        "baseline_dist_tree_hash",
-        "ideas",
-        "state"
-      ],
-      "properties": {
-        "site_id": {
-          "type": "string",
-          "pattern": "^site-[1-9][0-9]*$"
-        },
-        "suggestions_sha256": {
-          "type": "string",
-          "minLength": 64,
-          "maxLength": 64
-        },
-        "baseline_revision": {
-          "type": "string",
-          "minLength": 64,
-          "maxLength": 64
-        },
-        "baseline_dist_tree_hash": {
-          "type": "string",
-          "minLength": 64,
-          "maxLength": 64
-        },
-        "ideas": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/cycle_idea"
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "site_id",
+            "suggestions_sha256",
+            "baseline_revision",
+            "baseline_dist_tree_hash",
+            "ideas",
+            "state"
+          ],
+          "properties": {
+            "site_id": {
+              "type": "string",
+              "pattern": "^site-[1-9][0-9]*$"
+            },
+            "suggestions_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "baseline_revision": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "baseline_dist_tree_hash": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "ideas": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cycle_idea"
+              }
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "open",
+                "deployed",
+                "discarded"
+              ]
+            }
           }
         },
-        "state": {
-          "type": "string",
-          "enum": [
-            "open",
-            "deployed",
-            "discarded"
-          ]
+        {
+          "additionalProperties": false,
+          "required": [
+            "site_id",
+            "suggestions_sha256",
+            "baseline",
+            "ideas",
+            "state"
+          ],
+          "properties": {
+            "site_id": {
+              "type": "string",
+              "pattern": "^site-[1-9][0-9]*$"
+            },
+            "suggestions_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "baseline": {
+              "const": "none"
+            },
+            "ideas": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/cycle_idea"
+              }
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "open",
+                "deployed",
+                "discarded"
+              ]
+            }
+          }
         }
-      }
+      ]
     },
     "cycle_idea": {
       "type": "object",
