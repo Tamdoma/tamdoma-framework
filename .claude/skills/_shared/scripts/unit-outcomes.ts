@@ -11,11 +11,11 @@ import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
 import { load as loadYaml } from 'js-yaml';
 import { parseLogFacts, UnresolvedLogFacts, type LogFactsContext, type LogFactsUnit } from '../../../hooks/infrastructure/log-facts';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { parseSiteReviewValue, type SiteReview } from '../libraries/satellite-review-records';
+import { parseSiteReviewValue, parseVarietyFindings, type SiteReview, type VarietyFindings } from '../libraries/satellite-review-records';
 import type { Unit } from './batch-size-fit';
 
 export type UnitDisposition = 'pending' | 'failed' | 'complete' | 'unresolved';
-export type UnitKind = 'ordinary' | 'extraction-review' | 'satellite-update' | 'rendered-review';
+export type UnitKind = 'ordinary' | 'extraction-review' | 'satellite-update' | 'rendered-review' | 'rendered-variety';
 
 export interface UnitEvidence {
   log_path: string | null;
@@ -266,6 +266,33 @@ const parseReviewArtifact = (artifactPath: string | null): ParsedReview => {
   return { review, ownHash: review.capture_manifest_hash, peerHashes };
 };
 
+interface ParsedVariety {
+  findings: VarietyFindings | null;
+  liveHashes: Record<string, string | null>;
+}
+
+// The variety artifact sits one level up from the site reviews: network root
+// is dirname(dirname(artifactPath)), peers live under <root>/<site>/08-review.
+const parseVarietyArtifact = (artifactPath: string | null): ParsedVariety => {
+  const empty: ParsedVariety = { findings: null, liveHashes: {} };
+  if (artifactPath === null) return empty;
+  const bytes = fileBytes(artifactPath);
+  if (bytes === null) return empty;
+  let findings: VarietyFindings;
+  try {
+    findings = parseVarietyFindings(JSON.parse(bytes.toString('utf8')));
+  } catch {
+    return empty;
+  }
+  const liveHashes: Record<string, string | null> = {};
+  const networkRoot: string = dirname(dirname(resolveDeclaredPath(artifactPath)));
+  for (const site of findings.sites) {
+    const siteBytes: Buffer | null = fileBytes(join(networkRoot, site, '08-review', 'capture', 'manifest.json'));
+    liveHashes[site] = siteBytes === null ? null : sha256Hex(siteBytes);
+  }
+  return { findings, liveHashes };
+};
+
 // input_revision: sha256 over {unit_id, per-path input bytes, and for rendered
 // reviews the unit's capture_manifest_hash plus each live compared-peer hash
 // named by the artifact}. Missing inputs hash as null so a later appearance
@@ -285,7 +312,9 @@ const inputRevisionFor = (
 const kindFor = (skill: string, unit: Record<string, unknown> | undefined): UnitKind => {
   if (skill === 'dev-extract-batch' && unit?.review_only === true) return 'extraction-review';
   if (skill === 'write-satellite-batch' && unit?.review_only === true) return 'satellite-update';
-  if (skill === 'test-rendered-satellite-batch') return 'rendered-review';
+  if (skill === 'test-rendered-satellite-batch') {
+    return unit?.unit_type === 'homepage-variety' ? 'rendered-variety' : 'rendered-review';
+  }
   return 'ordinary';
 };
 
@@ -312,7 +341,7 @@ const domainCheck = (
   if (missing.length > 0 || empty.length > 0) {
     return { ok: false, missing: [...missing, ...empty], review: null };
   }
-  if ((kind === 'extraction-review' || kind === 'satellite-update' || kind === 'rendered-review') && artifactPath === null) {
+  if ((kind === 'extraction-review' || kind === 'satellite-update' || kind === 'rendered-review' || kind === 'rendered-variety') && artifactPath === null) {
     return { ok: false, missing: ['<unit path>'], review: null };
   }
   if (kind === 'rendered-review') {
@@ -321,6 +350,14 @@ const domainCheck = (
       entry.compared_with.every((peer) => parsed.peerHashes[peer.site_id] === peer.capture_manifest_hash))
       ? { ok: true, missing: [], review: parsed }
       : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: parsed };
+  }
+  if (kind === 'rendered-variety') {
+    const parsed = parseVarietyArtifact(artifactPath);
+    const rendered: ParsedReview = { review: null, ownHash: null, peerHashes: parsed.liveHashes };
+    return parsed.findings !== null
+      && Object.entries(parsed.findings.capture_manifest_hashes).every(([site, hash]) => parsed.liveHashes[site] === hash)
+      ? { ok: true, missing: [], review: rendered }
+      : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: rendered };
   }
   return { ok: true, missing: [], review: null };
 };
@@ -442,7 +479,7 @@ const evaluateUnits = (
       return existsSync(resolveDeclaredPath(underRoot)) ? underRoot : output;
     });
     const artifactPaths = [...outputs, ...(unitPath !== null ? [unitPath] : [])];
-    const artifactPath = kind === 'rendered-review'
+    const artifactPath = kind === 'rendered-review' || kind === 'rendered-variety'
       ? reviewArtifactPath(unitPath, outputs)
       : unitPath ?? outputs[0] ?? null;
 
@@ -587,11 +624,13 @@ const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, 
     if (bytes === null || sha256Hex(bytes) !== hash) return false;
   }
   let rendered: ParsedReview | null = null;
-  if (record.kind === 'rendered-review') {
+  if (record.kind === 'rendered-review' || record.kind === 'rendered-variety') {
     const artifactPath = Object.keys(record.artifact_revision).find((path) => path.endsWith('.json'))
       ?? Object.keys(record.artifact_revision)[0]
       ?? null;
-    rendered = parseReviewArtifact(artifactPath);
+    rendered = record.kind === 'rendered-review'
+      ? parseReviewArtifact(artifactPath)
+      : (() => { const parsed = parseVarietyArtifact(artifactPath); return { review: null, ownHash: null, peerHashes: parsed.liveHashes }; })();
   }
   return inputRevisionFor(record.unit_id, inputPathsOf(manifestUnit), rendered) === record.input_revision;
 };

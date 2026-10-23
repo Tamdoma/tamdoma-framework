@@ -316,27 +316,22 @@ const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
 
 const VARIETY_UNIT_ID = "homepage-variety";
 
-// The request-manifest unit (plan D3): outdir-relative path and spec_path
-// like the emitted names, review_only once a findings file exists — the same
-// live-flag rule unitFor applies to site units. The emit form carries a
-// repo-rooted spec_path so the lane's reads check resolves it; emit diverging
-// from the request is exactly what _dispatch-manifest.yaml carries.
-const varietyUnit = (reviewDir: string): Record<string, unknown> => ({
-  unit_id: VARIETY_UNIT_ID,
-  unit_type: VARIETY_UNIT_ID,
-  path: `${REVIEW_DIR}/${VARIETY_FINDINGS_FILENAME}`,
-  spec_path: `${REVIEW_DIR}/${VARIETY_SPEC_FILENAME}`,
-  ...(existsSync(path.join(reviewDir, VARIETY_FINDINGS_FILENAME))
-    ? { review_only: true }
-    : {}),
-});
-
-const varietyEmitUnit = (
+// The request-manifest unit (plan D3): outdir-relative artifact path and the
+// same repo-rooted spec_path unitFor emits for sites — unit-outcomes
+// fingerprints spec_path under the repo root, so the request must name the
+// path the emit form carries. review_only once a findings file exists: the
+// same live-flag rule unitFor applies to site units.
+const varietyUnit = (
   reviewDir: string,
   manifestRel: string,
 ): Record<string, unknown> => ({
-  ...varietyUnit(reviewDir),
+  unit_id: VARIETY_UNIT_ID,
+  unit_type: VARIETY_UNIT_ID,
+  path: `${REVIEW_DIR}/${VARIETY_FINDINGS_FILENAME}`,
   spec_path: `${manifestRel}/${REVIEW_DIR}/${VARIETY_SPEC_FILENAME}`,
+  ...(existsSync(path.join(reviewDir, VARIETY_FINDINGS_FILENAME))
+    ? { review_only: true }
+    : {}),
 });
 
 const VARIETY_SPEC_JSON_SCHEMA = {
@@ -530,7 +525,7 @@ export async function prepareRenderedReview(
         },
         VARIETY_SPEC_JSON_SCHEMA,
       );
-      units = [...units, varietyUnit(reviewDir)];
+      units = [...units, varietyUnit(reviewDir, manifestRel)];
     }
     await writeFile(
       manifestPath,
@@ -550,16 +545,16 @@ export async function prepareRenderedReview(
   const unfinished = resume
     ? unfinishedUnits(reviewDir, storedManifest)
     : null;
-  // The emit set mirrors the request manifest: site units are rebuilt with
-  // live review_only flags and the variety unit re-derives its resolvable
-  // spec_path, then everything filters to unfinished ids on resume. The emit
-  // spec_path differing from the request's puts designed networks on the
-  // _dispatch-manifest.yaml path on every run.
+  // The emit set mirrors the request manifest: the variety unit is rebuilt
+  // like the request's (same shape, live review_only flag), site units are
+  // rebuilt with live review_only flags on resume, then everything filters to
+  // unfinished ids. An emit set differing from the request's routes through
+  // _dispatch-manifest.yaml.
   const emitUnits = units
     .map((unit) => {
       if (!isRecord(unit) || typeof unit.unit_id !== "string") return unit;
       if (unit.unit_type === VARIETY_UNIT_ID) {
-        return varietyEmitUnit(reviewDir, manifestRel);
+        return varietyUnit(reviewDir, manifestRel);
       }
       if (
         resume &&
