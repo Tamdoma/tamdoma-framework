@@ -2441,3 +2441,134 @@ test('completed verification with content findings reports DONE execution', asyn
   const log = fs.readFileSync(path.join(repo.control, 'verify/verify.log'), 'utf8');
   expect(parseLogFacts(log, null).outcome).toBe('DONE');
 });
+
+describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
+  test('dilutor swap repair chain: choice unit -> swap repair on real assemble -> applied outcome, no finalize', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
+    const pageBody = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', pageBody);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [
+      {
+        slug: 'page-01', kind: 'article', links: [
+          { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'body' },
+          { kind: 'dilutor', anchor_text: 'Old Resource', anchor_type: 'dilutor', target_url: OLD_URL, position: 'dilutor' }
+        ]
+      }
+    ]);
+    // The opener's entry: never-deployed baseline form, pending
+    // dilutor_refresh, no choice file yet.
+    const entry = {
+      site_id: 'site-1',
+      state: 'open',
+      suggestions_sha256: hash('suggestions-site-1'),
+      baseline: 'none',
+      ideas: [pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] })]
+    };
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [entry],
+      gate_intent: null
+    }]);
+    const handoff = writeGateHandoff(repo);
+
+    // Pass 1: no valid choice file -> the dilutor_choice repair unit is the
+    // only finding.
+    const v1 = await runVerify(repo, handoff);
+    expect(v1.code, 'verify pass 1: ' + v1.stderr + v1.stdout).toBe(0);
+    const repairs1 = readRepairs(repo).repairs;
+    expect(repairs1.length).toBe(1);
+    const choiceUnit = repairs1[0];
+    expect(choiceUnit.unit_type).toBe('dilutor_choice');
+    expect(choiceUnit.kind).toBe('links');
+    expect((choiceUnit.items as string[]).some((item) => item.startsWith('dilutor_choice_stale:'))).toBe(true);
+
+    // The choice worker writes the choice file judged on the pre-swap body.
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-d1', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-d1',
+      candidate_urls: [NEW_A, NEW_B],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+      dilutor_url: NEW_A,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+
+    // Pass 2: valid choice -> page repair for the swap; the repair brief
+    // carries the idea projected as applied so assembly runs its swap path.
+    const v2 = await runVerify(repo, handoff);
+    expect(v2.code, 'verify pass 2: ' + v2.stderr + v2.stdout).toBe(0);
+    const repairs2 = readRepairs(repo).repairs;
+    const swapUnit = repairs2.find((e) => e.unit_id === 'site-1/page-01');
+    expect(swapUnit, JSON.stringify(repairs2.map((e) => e.unit_id))).toBeDefined();
+    expect(swapUnit!.kind).toBe('links');
+    expect((swapUnit!.items as string[]).some((item) => item === 'dilutor_swap_pending: ' + OLD_URL + ' -> ' + NEW_A)).toBe(true);
+    const swapBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, swapUnit!), 'utf8')) as {
+      update: {
+        bound_body_sha256: string;
+        ideas: { idea: { idea_id: string }; outcome: { status: string; slugs?: string[]; dilutor_url?: string } }[];
+        sources: { slug: string; body: string }[];
+      };
+    };
+    const projected = swapBrief.update.ideas.find((i) => i.idea.idea_id === 'idea-d1')!;
+    expect(projected.outcome.status).toBe('applied');
+    expect(projected.outcome.dilutor_url).toBe(NEW_A);
+    expect(projected.outcome.slugs).toEqual(['page-01']);
+    expect(swapBrief.update.bound_body_sha256).toBe(pageHash(repo, 'site-1', 'page-01'));
+    expect(swapBrief.update.sources[0].body).toContain(OLD_URL);
+
+    // The swap repair writes the fully-swapped body (no injection: the swap
+    // path keeps the live client link) and evidence that evidences the idea.
+    const swappedBody = pageBody.replace(OLD_URL, NEW_A).replace('Old Resource', 'New Resource');
+    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), swappedBody);
+    writeEvidence(repo, 'site-1', 'page-01', {
+      bodyHash: sha256(swappedBody),
+      judgmentsHash: sha256(swappedBody),
+      judgments: judgmentsFor(swappedBody),
+      ideaIds: ['idea-d1'],
+      cycleId: 'cycle-1'
+    });
+
+    const asm = await runScript(repo, ASSEMBLE, [repairSpecAbs(repo, swapUnit!), path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md')]);
+    expect(asm.code, 'assemble: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      placed_dilutor_urls: { page_slug: string; url: string }[];
+      pages: { slug: string; links: { target_url: string }[] }[];
+    };
+    const row = manifest.pages.find((page) => page.slug === 'page-01')!;
+    expect(row.links.some((link) => link.target_url === NEW_A)).toBe(true);
+    expect(row.links.every((link) => link.target_url !== OLD_URL)).toBe(true);
+    expect(manifest.placed_dilutor_urls.some((placed) => placed.page_slug === 'page-01' && placed.url === NEW_A)).toBe(true);
+
+    // Pass 3: verify records the applied outcome, writes the dilutors.json
+    // swap, and reports an empty repair envelope.
+    const v3 = await runVerify(repo, handoff);
+    expect(v3.code, 'verify pass 3: ' + v3.stderr + v3.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+
+    const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+      update_cycles: { sites: { site_id: string; ideas: { idea: { idea_id: string }; outcome: { status: string; slugs?: string[]; dilutor_url?: string } }[] }[] }[];
+    };
+    const outcome = ledger.update_cycles[0].sites[0].ideas[0].outcome;
+    expect(outcome.status).toBe('applied');
+    expect(outcome.slugs).toEqual(['page-01']);
+    expect(outcome.dilutor_url).toBe(NEW_A);
+
+    const dilutors = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')) as {
+      pages: { slug: string; dilutors: { url: string }[] }[];
+    };
+    expect(dilutors.pages.some((page) => page.slug === 'page-01' && page.dilutors.some((d) => d.url === NEW_A))).toBe(true);
+
+    const finalBody = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'), 'utf8')).body;
+    expect(finalBody).toContain(NEW_A);
+    expect(finalBody).not.toContain(OLD_URL);
+    expect(bodyLinks(finalBody).filter((link) => link.target_url === NEW_A).length).toBe(1);
+  });
+});

@@ -50,8 +50,9 @@ export type SiteSpec = {
   // site._deployed_dist_tree_hash). "current" resolves to this run's dist hash.
   deployedDistHash?: string | "current";
   // "same" opens a cycle entry whose baseline equals the current dist (hash-
-  // identical update); "older" opens one with a stale baseline (redeploy).
-  openCycle?: "same" | "older";
+  // identical update); "older" opens one with a stale baseline (redeploy);
+  // "none" opens the never-deployed baseline form (predeploy dilutor swap).
+  openCycle?: "same" | "older" | "none";
   distTag?: string;
 };
 
@@ -250,10 +251,14 @@ export const setupNetwork = async (
     sites: openSites.map((spec) => ({
       site_id: spec.siteId,
       suggestions_sha256: sha256("suggestions-" + spec.siteId),
-      baseline_revision: sha256("baseline-rev-" + spec.siteId),
-      baseline_dist_tree_hash: spec.openCycle === "same"
-        ? distHashes.get(spec.siteId)
-        : sha256("old-dist-" + spec.siteId),
+      ...(spec.openCycle === "none"
+        ? { baseline: "none" }
+        : {
+            baseline_revision: sha256("baseline-rev-" + spec.siteId),
+            baseline_dist_tree_hash: spec.openCycle === "same"
+              ? distHashes.get(spec.siteId)
+              : sha256("old-dist-" + spec.siteId),
+          }),
       ideas: [],
       state: "open",
     })),

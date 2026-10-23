@@ -317,3 +317,54 @@ describe('reject 0.4.0 branch (criteria 3-5)', () => {
     }
   });
 });
+
+describe('reject on a no-baseline cycle entry (criterion 6)', () => {
+  test('a named open site with the never-deployed baseline form halts; it is never discarded', async () => {
+    const fix = await createFixture({});
+    try {
+      await fix.rebuildCycleSite('site-2');
+      await fix.rereview();
+      // Rewrite site-1's open entry into the never-deployed baseline form the
+      // pre-deploy opener writes.
+      const seeded = fix.readLedger();
+      const cycles = seeded.update_cycles as { sites: Record<string, unknown>[] }[];
+      const site1Entry = cycles.at(-1)!.sites.find((site) => site.site_id === 'site-1')!;
+      delete site1Entry.baseline_revision;
+      delete site1Entry.baseline_dist_tree_hash;
+      site1Entry.baseline = 'none';
+      fix.writeLedger(seeded);
+
+      fix.writeGate();
+      const site1DigestBefore = treeDigest(fix.siteRoot('site-1'));
+      const site2DigestBefore = treeDigest(fix.siteRoot('site-2'));
+      const result = fix.runReject(['site-1'], 'copy regression');
+      expect(result.code, result.stderr).toBe(0);
+      const receipt = receiptOf(result.stdout);
+      expect(receipt.discarded).toEqual([]);
+      expect(receipt.halted).toEqual(['site-1']);
+      expect(receipt.reenter).toBe('review-prep');
+
+      const intent = intentOf(fix);
+      expect(intent).not.toBeNull();
+      expect(intent?.discard_sites).toEqual([]);
+      expect(intent?.halt_sites).toEqual(['site-1']);
+      expect(intent?.sites.map((site) => site.site_id)).toEqual(['site-2']);
+
+      const ledger = fix.readLedger();
+      const siteRow = ledger.sites.find((site) => site.site_id === 'site-1');
+      expect(siteRow?.current_state).toBe('halted');
+      expect(siteRow?.halt_reason).toBe('copy regression');
+      const cycle = (ledger.update_cycles as { sites: { site_id: string; state: string }[] }[]).at(-1)!;
+      expect(cycle.sites.find((site) => site.site_id === 'site-1')?.state).toBe('open');
+      expect(cycle.sites.find((site) => site.site_id === 'site-2')?.state).toBe('open');
+      // No discard ran: no snapshot restore, no update-discard log entry, no
+      // site bytes moved; the gate stopped.
+      expect(ledger.phase_log.filter((entry) => entry.phase === 'update-discard')).toEqual([]);
+      expect(treeDigest(fix.siteRoot('site-1'))).toBe(site1DigestBefore);
+      expect(treeDigest(fix.siteRoot('site-2'))).toBe(site2DigestBefore);
+      expect(fix.readGate()?.status).toBe('stopped');
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+});

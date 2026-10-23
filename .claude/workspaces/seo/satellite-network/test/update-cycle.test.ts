@@ -11,8 +11,11 @@ import {
   type SatelliteNetworkConfig
 } from '../scripts/satellite-ledger';
 import {
+  addOpenCycleSite,
   affectedSites,
+  appendCycleIdeas,
   closeCycleSite,
+  cycleBaseline,
   effectiveIdeas,
   openCycleSite,
   openUpdateCycle,
@@ -263,4 +266,69 @@ test('a 0.3.0 ledger fails schema validation when update_cycles is set', async (
   );
   expect(captured).toContain('HALT: LEDGER_SCHEMA_INVALID');
   expect(JSON.parse(readFileSync(ledgerPath, 'utf8')).update_cycles).toBeUndefined();
+});
+
+function noBaselineSite(siteId: string, ideas: UpdateIdea[] = [], state: CycleSite['state'] = 'open'): CycleSite {
+  return {
+    site_id: siteId,
+    suggestions_sha256: hex('a'),
+    baseline: 'none',
+    ideas: ideas.map((idea) => ({ idea, outcome: { status: 'pending' }, planned_slug: null })),
+    state
+  };
+}
+
+test('cycleBaseline returns the hash pair for deployed entries and null for never-deployed entries', () => {
+  const deployed = cycleSite('site-1', []);
+  expect(cycleBaseline(deployed)).toEqual({ revision: hex('b'), dist_tree_hash: hex('c') });
+  expect(cycleBaseline(noBaselineSite('site-2'))).toBeNull();
+});
+
+test('openUpdateCycle accepts a never-deployed site entry carrying no baseline hashes', () => {
+  const ledger = ledgerWithCycles(undefined);
+  openUpdateCycle(ledger, {
+    cycle_id: 'cycle-1',
+    opened_at: '2026-10-23T00:00:00.000Z',
+    sites: [noBaselineSite('site-1'), noBaselineSite('site-2')]
+  });
+  const sites = ledger.update_cycles![0].sites;
+  expect(sites.map((site) => site.site_id)).toEqual(['site-1', 'site-2']);
+  expect(sites.every((site) => site.state === 'open')).toBe(true);
+  expect(cycleBaseline(sites[0])).toBeNull();
+});
+
+test('addOpenCycleSite appends a no-baseline entry to the open cycle without touching existing ideas', () => {
+  const ledger = ledgerWithCycles([cycle('cycle-1', [noBaselineSite('site-1', [articleIdea('idea-1')])])]);
+  const before = JSON.stringify(ledger.update_cycles![0].sites[0]);
+  addOpenCycleSite(ledger, 'cycle-1', noBaselineSite('site-3'));
+  const sites = ledger.update_cycles![0].sites;
+  expect(sites.map((site) => site.site_id)).toEqual(['site-1', 'site-3']);
+  expect(JSON.stringify(sites[0])).toBe(before);
+  expect(cycleBaseline(sites[1])).toBeNull();
+});
+
+test('appendCycleIdeas appends ideas to an open entry only', () => {
+  const closed = noBaselineSite('site-2', [], 'deployed');
+  const ledger = ledgerWithCycles([cycle('cycle-1', [noBaselineSite('site-1'), closed])]);
+  appendCycleIdeas(ledger, 'cycle-1', 'site-1', [{
+    kind: 'dilutor_refresh',
+    idea_id: 'idea-d1',
+    replace_url: 'https://old.example/res',
+    candidate_urls: ['https://new.example/a']
+  }]);
+  const site1 = ledger.update_cycles![0].sites[0];
+  expect(site1.ideas.length).toBe(1);
+  expect(site1.ideas[0].idea.idea_id).toBe('idea-d1');
+  expect(site1.ideas[0].outcome.status).toBe('pending');
+  expect(() => appendCycleIdeas(ledger, 'cycle-1', 'site-2', [articleIdea('x')])).toThrow();
+});
+
+test('affectedSites still gates first deploy for never-deployed cycle entries', () => {
+  const config = configWithSites(['site-1', 'site-2', 'site-3']);
+  const ledger = ledgerWithCycles([cycle('cycle-1', [
+    noBaselineSite('site-1'),
+    noBaselineSite('site-2'),
+    noBaselineSite('site-3')
+  ])]);
+  expect(affectedSites(ledger, config)).toEqual(['site-1', 'site-2', 'site-3']);
 });

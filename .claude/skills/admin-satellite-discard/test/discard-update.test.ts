@@ -110,3 +110,27 @@ describe('discard envelope', () => {
     }
   });
 });
+
+describe('discard on a no-baseline cycle entry (criterion 6)', () => {
+  test('an open entry in the never-deployed baseline form refuses UPDATE_BASELINE_MISSING even with a snapshot present', async () => {
+    const fix = await createFixture({ haltedSites: ['site-1'] });
+    try {
+      const seeded = fix.readLedger();
+      const cycles = seeded.update_cycles as { sites: Record<string, unknown>[] }[];
+      const site1Entry = cycles.at(-1)!.sites.find((site) => site.site_id === 'site-1')!;
+      delete site1Entry.baseline_revision;
+      delete site1Entry.baseline_dist_tree_hash;
+      site1Entry.baseline = 'none';
+      fix.writeLedger(seeded);
+
+      const result = fix.runDiscard('site-1');
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain('UPDATE_BASELINE_MISSING');
+      const cycle = cycleOf(fix.readLedger()).at(-1)!;
+      expect(cycle.sites.find((site) => site.site_id === 'site-1')?.state).toBe('open');
+      expect(existsSync(join(fix.siteRoot('site-1'), '04-content', 'pages', 'update-draft.md'))).toBe(true);
+    } finally {
+      fix.project.cleanup();
+    }
+  });
+});
