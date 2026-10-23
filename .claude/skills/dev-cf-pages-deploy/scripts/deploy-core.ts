@@ -13,7 +13,7 @@ import { BUILD_DIST_PATH, DEPLOY_DIR_PATH, DEPLOY_ERROR_PATH, DEPLOY_LOG_PATH, D
 import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { currentSnapshot, publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
-import { closeCycleSite, openCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import { closeCycleSite, cycleBaseline, openCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import type { NetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { renderProjectName } from "./libraries/project-name";
 import { createWranglerRunner } from "./libraries/wrangler-runner";
@@ -416,7 +416,8 @@ const maybeHashIdenticalUpdate = async (run: DeploymentRun): Promise<DeployLog |
   const openEntry = openCycleSite(ledger, site.site_id);
   if (openEntry === null) return null;
   const distHash = await treeHash(run.distPath, []);
-  if (openEntry.site.baseline_dist_tree_hash !== distHash) return null;
+  const baseline = cycleBaseline(openEntry.site);
+  if (baseline === null || baseline.dist_tree_hash !== distHash) return null;
   const buildRecordHash = await buildRecordFileHash(run.handoff.inputs.site_root);
   const priorLog = await readJsonFile<DeployLog>(path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)).catch(() => null);
   // The hash-identical shortcut is still a success path: the smoke verifies
