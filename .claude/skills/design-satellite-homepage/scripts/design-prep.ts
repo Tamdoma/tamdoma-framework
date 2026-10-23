@@ -152,18 +152,26 @@ const readJsonIf = <T>(path: string): T | null =>
 
 interface RequestFile {
 	consumed_at?: string;
+	design_revisions?: Record<string, number>;
 	[key: string]: unknown;
 }
 
-// Request files are consumed by writing consumed_at once the unit they fed is
-// emitted; a consumed request is ignored on later runs (D5).
-function consume(path: string, at: string): void {
-	const record = readJsonIf<RequestFile>(path);
-	if (record === null || record.consumed_at !== undefined) return;
-	writeJson(path, { ...record, consumed_at: at });
+function consume(path: string, at: string, siteId: string, revision: number): void {
+	const record: RequestFile = JSON.parse(readFileSync(path, 'utf8')) as RequestFile;
+	writeJson(path, {
+		...record,
+		consumed_at: record.consumed_at ?? at,
+		design_revisions: { ...record.design_revisions, [siteId]: revision },
+	});
 }
 
-const isConsumed = (record: RequestFile | null): boolean => record === null || record.consumed_at !== undefined;
+function isConsumed(record: RequestFile | null, siteId: string, revision: number): boolean {
+	if (record === null) return true;
+	if (record.consumed_at === undefined) return false;
+	if (record.design_revisions === undefined) return true;
+	const target: number | undefined = record.design_revisions[siteId];
+	return target !== undefined && revision >= target;
+}
 
 function planHandoff(): Handoff {
 	const id = 'homepage-design-' + networkId + '-plan-1';
@@ -325,13 +333,14 @@ if (!existsSync(directionsPath)) {
 const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as { site_id: string; direction: string }[];
 const directionBySiteId = new Map(directions.map((entry) => [entry.site_id, entry.direction]));
 const designRequest = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(join(networkRel, 'homepage-design-request.json'));
-const operatorNamed = new Set(designRequest === null || designRequest.consumed_at !== undefined ? [] : (designRequest.operator_named_sites ?? []));
+const operatorNamed = new Set(designRequest?.operator_named_sites ?? []);
 const designUnits: SiteUnit[] = [];
 
 for (const siteId of siteIds) {
 	const siteRoot = join(artifactRoot, siteId);
 	const designDir = join(siteRoot, '05-design-system', 'homepage-design');
 	const manifest = readJsonIf<{ revision: number; repairs_used: number }>(join(designDir, 'manifest.json'));
+	const currentRevision: number = manifest?.revision ?? 0;
 	const bindingRepairPath = join(designDir, 'binding-repair.json');
 	const reviewRequestPath = join(siteRoot, '05-design-system', 'design-review-request.json');
 	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string } & RequestFile>(bindingRepairPath);
@@ -341,15 +350,14 @@ for (const siteId of siteIds) {
 	let repair: SiteUnit['repair'] | 'not-repair' = 'not-repair';
 	let reasons: string[] = [];
 	let requestPath: string | null = null;
-	if (bindingRepair !== null && !isConsumed(bindingRepair)) {
-		if (bindingRepair.missing === 'copy') {
+	if (bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
+		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
 			mkdirSync(displayCopyDir, { recursive: true });
 			if (!existsSync(join(displayCopyDir, siteId + '.json'))) {
 				writeJson(join(displayCopyDir, siteId + '.json'), displayCopyHandoff(siteId));
 			}
 			prep.needs_display_copy.push(siteId);
 			prep.display_copy_handoffs.push(siteId + '.json');
-			consume(bindingRepairPath, now);
 			continue;
 		}
 		if (bindingRepair.missing === 'photo') {
@@ -357,11 +365,11 @@ for (const siteId of siteIds) {
 			continue;
 		}
 		reasons = [bindingRepair.evidence ?? bindingRepair.binding ?? 'binding repair'].filter((text) => text.length > 0);
-		repair = { reasons, revision: (manifest?.revision ?? 0) + 1, repairs_used: manifest?.repairs_used ?? 0 };
+		repair = { reasons, revision: bindingRepair.design_revisions?.[siteId] ?? currentRevision + 1, repairs_used: manifest?.repairs_used ?? 0 };
 		requestPath = bindingRepairPath;
-	} else if (reviewRequest !== null && !isConsumed(reviewRequest)) {
+	} else if (reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
 		reasons = reviewRequest.reasons ?? [];
-		repair = { reasons, revision: (manifest?.revision ?? 0) + 1, repairs_used: manifest?.repairs_used ?? 0 };
+		repair = { reasons, revision: reviewRequest.design_revisions?.[siteId] ?? currentRevision + 1, repairs_used: manifest?.repairs_used ?? 0 };
 		requestPath = reviewRequestPath;
 	}
 
@@ -372,7 +380,7 @@ for (const siteId of siteIds) {
 	}
 
 	if (repair === 'not-repair') {
-		if (operatorNamed.has(siteId)) {
+		if (operatorNamed.has(siteId) && !isConsumed(designRequest, siteId, currentRevision)) {
 			// Operator-named redesign: a create spec (no repair object). The
 			// worker writes revision prev+1 and repairs_used 0 off the saved
 			// manifest — the only fresh allowance (D5).
@@ -395,7 +403,6 @@ for (const siteId of siteIds) {
 		}
 		prep.needs_display_copy.push(siteId);
 		prep.display_copy_handoffs.push(siteId + '.json');
-		if (requestPath !== null) consume(requestPath, now);
 		continue;
 	}
 
@@ -425,7 +432,7 @@ for (const siteId of siteIds) {
 	if (unit.repair !== null) spec.repair = unit.repair;
 	writeSpec(siteId, spec);
 	prep.design_handoffs.push(siteId + '.json');
-	if (requestPath !== null) consume(requestPath, now);
+	if (requestPath !== null) consume(requestPath, now, siteId, unit.revision);
 	designUnits.push(unit);
 }
 
