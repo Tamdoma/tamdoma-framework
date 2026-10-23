@@ -47,7 +47,7 @@ interface ConfigSite {
 }
 
 const directionsRaw = parseJson(directionsPath);
-const config = parseJson(configPath) as { client?: { name?: string; primary_site?: string }; sites?: ConfigSite[] };
+const config = parseJson(configPath) as { client?: { name?: string; industry?: string; primary_site?: string }; sites?: ConfigSite[] };
 if (!Array.isArray(directionsRaw)) {
 	refuse(directionsPath + ': expected an array of {site_id, direction}');
 }
@@ -76,9 +76,12 @@ for (const [direction, sites] of normalized) {
 	}
 }
 
-// Denylist: every >=2-char token of the client name, each
-// business_name_override and each preferred domain name; a direction naming
-// one is refused because directions must derive from the industry only.
+// Denylist: every >=2-char token of the client name, the client
+// primary-site hostname, each business_name_override and each preferred
+// domain name; a direction naming one is refused because directions must
+// derive from the industry only. Industry tokens the client name shares
+// stay allowed — the criterion requires industry-derived ideas, so the
+// industry's own vocabulary can never be denied (review-A F4).
 const tokenSources: string[] = [];
 if (typeof config.client?.name === 'string') tokenSources.push(config.client.name);
 if (typeof config.client?.primary_site === 'string') tokenSources.push(new URL(config.client.primary_site).hostname);
@@ -86,11 +89,18 @@ for (const site of configSites) {
 	if (typeof site.business_name_override === 'string') tokenSources.push(site.business_name_override);
 	if (typeof site.domain?.preferred_name === 'string') tokenSources.push(site.domain.preferred_name);
 }
+const industryTokens = new Set(
+	(typeof config.client?.industry === 'string' ? config.client.industry : '')
+		.split(/[^A-Za-z0-9]+/)
+		.filter((token) => token.length >= 2)
+		.map((token) => token.toLowerCase())
+);
 const denylist = new Set(
 	tokenSources
 		.flatMap((source) => source.split(/[^A-Za-z0-9]+/))
 		.filter((token) => token.length >= 2)
 		.map((token) => token.toLowerCase())
+		.filter((token) => !industryTokens.has(token))
 );
 for (const entry of directions) {
 	const text = entry.direction.toLowerCase();
