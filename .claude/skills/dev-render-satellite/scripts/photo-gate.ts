@@ -653,6 +653,14 @@ export async function runPhotoGate(
 		const photosPath = path.join(plan.siteRoot, "06-images", "photos.json");
 		writeFileSync(photosPath, JSON.stringify(doc, null, 2) + "\n");
 		written.push(`${plan.siteId}/06-images/photos.json`);
+		const bindingRepairPath: string = path.join(plan.siteRoot, "05-design-system", "homepage-design", "binding-repair.json");
+		if (existsSync(bindingRepairPath)) {
+			const repair: { missing: "copy" | "photo" | "design" } = JSON.parse(readFileSync(bindingRepairPath, "utf8"));
+			if (repair.missing === "photo") {
+				writeFileSync(bindingRepairPath, JSON.stringify({ ...repair, photo_gate_completed_at: new Date().toISOString() }, null, 2) + "\n");
+				written.push(`${plan.siteId}/05-design-system/homepage-design/binding-repair.json`);
+			}
+		}
 	}
 	return { status: "completed", requestPath, folders, written };
 }

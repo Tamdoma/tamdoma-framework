@@ -343,7 +343,7 @@ for (const siteId of siteIds) {
 	const currentRevision: number = manifest?.revision ?? 0;
 	const bindingRepairPath = join(designDir, 'binding-repair.json');
 	const reviewRequestPath = join(siteRoot, '05-design-system', 'design-review-request.json');
-	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string } & RequestFile>(bindingRepairPath);
+	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string; photo_gate_completed_at?: string } & RequestFile>(bindingRepairPath);
 	const reviewRequest = readJsonIf<{ reasons?: string[] } & RequestFile>(reviewRequestPath);
 	const hasDisplayCopy = existsSync(join(siteRoot, '04-content', 'home-display.json'));
 
@@ -360,7 +360,7 @@ for (const siteId of siteIds) {
 			prep.display_copy_handoffs.push(siteId + '.json');
 			continue;
 		}
-		if (bindingRepair.missing === 'photo') {
+		if (bindingRepair.missing === 'photo' && bindingRepair.photo_gate_completed_at === undefined) {
 			prep.needs_photo_gate.push(siteId);
 			continue;
 		}
