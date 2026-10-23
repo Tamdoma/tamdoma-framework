@@ -69,3 +69,18 @@ test('F1: design specs read the content finalizer and photo gate outputs', () =>
 		expect(existsSync(join(root, 'site-1', emitted.photos_path))).toBe(true);
 	});
 });
+
+test('F2: review repair gets the next revision handoff after initial design', () => {
+	withNetwork((root: string): void => {
+		prep(root);
+		const initial: Handoff = readJson(root, '00-network/homepage-design-handoffs/site-1.json');
+		writeJson(root, 'site-1/05-design-system/homepage-design/manifest.json', { revision: 1, repairs_used: 0 });
+		writeJson(root, 'site-1/05-design-system/design-review-request.json', { reasons: ['same composition as site-2'] });
+		prep(root);
+		const repair: Handoff = readJson(root, '00-network/homepage-design-handoffs/site-1.json');
+		expect(repair.id).not.toBe(initial.id);
+		expect(repair.inputs.repair).toEqual({ kind: 'design', items: ['same composition as site-2'] });
+		expect(repair.outputs.log_path).not.toBe(initial.outputs.log_path);
+		expect(spec(root).repair?.revision).toBe(2);
+	});
+});
