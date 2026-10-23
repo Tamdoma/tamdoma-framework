@@ -93,6 +93,8 @@ bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <spec_path> 
 
   `ASSEMBLY_OK` writes the page and final evidence. `ASSEMBLY_FINDING` lines name the kind and paragraph: rewrite the flagged paragraph or evidence draft in-session and rerun until clean. A `body_h1` finding is resolved by deleting the named heading line — the hero prints the planned title — then rerunning assembly. A genuinely unfixable finding is recorded as a refusal entry in the evidence draft and rerun once; if it still fails, log the unit failed and continue. Assembly and this loop never touch `link-plan.json` or `dilutors.json`.
 
+  A repair unit whose brief carries `topic_facts` and `topic_bindings` re-judges each fact the body states against its `topic_facts` excerpt record and writes the evidence draft's `topic_bindings` so it matches the repaired body.
+
 - `chrome` repair unit: rewrite only the named site's `chrome.json` per its injected subroutine; run no assembly and write no page body or evidence draft.
 - `display` repair unit: rewrite only the named `home-display.json` per its injected subroutine; run no assembly and write no page body or evidence draft.
 - `dilutor_choice` unit: read the brief at `spec_path` for the idea, `candidate_urls`, and source bodies with their hashes. Choose one candidate URL that fits every source page, or `null`. Write the choice file to `output_path` as `{ cycle_id, idea_id, candidate_urls, judged_sources, dilutor_url, session_id, tool_use_id }`, copying `judged_sources` from the brief. Edit no page; do not run assembly. A `dilutor_choice` repair unit re-judges against the current bodies in its refreshed repair brief.
