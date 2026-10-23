@@ -214,13 +214,14 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(crawlDoc).toMatch(/run[ -]?id/i);
   });
 
-  test('the audit crawl ranks pagespeed right after the collect step', () => {
+  // pagespeed-rank-preflight D3: ranking moved into
+  // check-ingest-input-completeness.ts; the crawl doc must not teach a
+  // skippable second rank step.
+  test('the audit crawl no longer directs a separate pagespeed rank step', () => {
     const crawlDoc = fs.readFileSync(crawlPhasePath, 'utf8');
     const collectIndex = crawlDoc.indexOf('bun run integration pagespeed collect');
-    const rankIndex = crawlDoc.indexOf('rank-pagespeed.ts');
     expect(collectIndex).toBeGreaterThan(-1);
-    expect(rankIndex).toBeGreaterThan(collectIndex);
-    expect(crawlDoc).toContain('bun .claude/skills/test-audit-technical-seo/scripts/rank-pagespeed.ts');
+    expect(crawlDoc.indexOf('rank-pagespeed.ts')).toBe(-1);
     expect(crawlDoc).toMatch(/crawls[/<]/);
   });
 
