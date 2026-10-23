@@ -47,7 +47,7 @@ interface ConfigSite {
 }
 
 const directionsRaw = parseJson(directionsPath);
-const config = parseJson(configPath) as { client?: { name?: string }; sites?: ConfigSite[] };
+const config = parseJson(configPath) as { client?: { name?: string; primary_site?: string }; sites?: ConfigSite[] };
 if (!Array.isArray(directionsRaw)) {
 	refuse(directionsPath + ': expected an array of {site_id, direction}');
 }
@@ -81,6 +81,7 @@ for (const [direction, sites] of normalized) {
 // one is refused because directions must derive from the industry only.
 const tokenSources: string[] = [];
 if (typeof config.client?.name === 'string') tokenSources.push(config.client.name);
+if (typeof config.client?.primary_site === 'string') tokenSources.push(new URL(config.client.primary_site).hostname);
 for (const site of configSites) {
 	if (typeof site.business_name_override === 'string') tokenSources.push(site.business_name_override);
 	if (typeof site.domain?.preferred_name === 'string') tokenSources.push(site.domain.preferred_name);
