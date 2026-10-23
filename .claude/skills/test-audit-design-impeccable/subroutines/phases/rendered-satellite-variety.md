@@ -39,7 +39,7 @@ Compare the rendered homepages of every site in one satellite network. The unit'
 Read the unit's `variety-spec.json`. For every `sites[]` entry, read the capture manifest its `capture_manifest_path` names and compute its `capture_manifest_hash` = sha256 of the manifest file bytes. Compute all hashes with one Bash call:
 
 ```bash
-bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { basename, dirname } from "node:path"; const out = {}; for (const m of process.argv.slice(2)) out[basename(dirname(dirname(dirname(m))))] = createHash("sha256").update(readFileSync(m)).digest("hex"); console.log(JSON.stringify(out))' <each site's manifest path>
+bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { basename, dirname } from "node:path"; const out = {}; for (const m of process.argv.slice(1)) out[basename(dirname(dirname(dirname(m))))] = createHash("sha256").update(readFileSync(m)).digest("hex"); console.log(JSON.stringify(out))' <each site's manifest path>
 ```
 
 ### Step 2: View the rendered homepages
