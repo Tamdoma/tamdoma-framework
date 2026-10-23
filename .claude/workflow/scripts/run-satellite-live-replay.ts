@@ -944,6 +944,19 @@ export async function runDesignPhase(
   const handoffsDir = path.join(net00, 'homepage-design-handoffs');
   const displayCopyDir = path.join(net00, 'display-copy-handoffs');
 
+  const config: { sites: { site_id: string }[] } = JSON.parse(fs.readFileSync(paths.configPath, 'utf8'));
+  const hasDesign: boolean = config.sites.some((site) => fs.existsSync(path.join(paths.artifactRoot, site.site_id, '05-design-system/homepage-design/manifest.json')));
+  const requestPath: string = path.join(net00, 'homepage-design-request.json');
+  const request: { operator_named_sites: string[] } = fs.existsSync(requestPath)
+    ? JSON.parse(fs.readFileSync(requestPath, 'utf8'))
+    : { operator_named_sites: [] };
+  if (!hasDesign && request.operator_named_sites.length === 0) {
+    emit('network-homepage-design', 'dispatched', 'script:network-homepage-design:enter-build');
+    runBun([ENTER_BLUEPRINT, BLUEPRINT, '--bind', 'network_id=' + networkId, '--at', 'network-build'], consumer.root, 'enter-blueprint --at network-build');
+    emit('network-homepage-design', 'completed', 'script:network-homepage-design:enter-build');
+    return;
+  }
+
   interface DesignPrep {
     needs_display_copy: string[];
     needs_photo_gate: string[];
