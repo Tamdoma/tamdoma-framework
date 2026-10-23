@@ -14777,6 +14777,9 @@ function parseHomepageDesignManifest(jsonText) {
 function hasHomepageDesign(siteRoot) {
   return existsSync(join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"));
 }
+function designFontStack(font) {
+  return `'${font.family}', ${font.fallback}`;
+}
 var HOMEPAGE_DESIGN_DIR, HomepageDesignHalt, isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value), manifestJson = (jsonText) => {
   try {
     return JSON.parse(jsonText);
@@ -26496,7 +26499,7 @@ function designStylesheet(siteRoot, siteId, fontPlan) {
       lines.push("@font-face { font-family: '" + font.family + `'; font-display: swap; src: url("/assets/fonts/` + font.slug + "/" + file.name + '") format("woff2"); }');
     }
   }
-  const vars = fontPlan.map((font) => "  --design-font-" + font.role + ": '" + font.family + "', " + font.fallback + ";");
+  const vars = fontPlan.map((font) => "  --design-font-" + font.role + ": " + designFontStack(font) + ";");
   if (vars.length > 0) {
     lines.push(":root {", ...vars, "}");
   }
