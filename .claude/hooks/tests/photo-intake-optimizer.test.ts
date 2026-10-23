@@ -178,6 +178,15 @@ describe('photo intake optimizer', () => {
     expect((await sharp(path.join(specRoot, bigEntry.output_path)).metadata()).channels).toBe(4);
     // Same subfolders preserved.
     expect(bigEntry.output_path.startsWith(`${MANAGED_PHOTOS_REL}/services/`)).toBe(true);
+    // brand-raster-webp: the photo recipe is now shared with the brand lane;
+    // the managed derivative must remain byte-identical to the literal recipe.
+    const literalRecipe = await sharp(big)
+      .rotate()
+      .resize({ width: 1920, withoutEnlargement: true })
+      .toColorspace('srgb')
+      .webp({ quality: 80, alphaQuality: 100 })
+      .toBuffer();
+    expect(fs.readFileSync(path.join(specRoot, bigEntry.output_path))).toEqual(literalRecipe);
   }, { timeout: 120000 });
 
   test('C2: same-stem sources get distinct stable output names', async () => {

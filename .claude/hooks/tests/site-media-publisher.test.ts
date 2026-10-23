@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
+import sharp from 'sharp';
 import {
   checkEmittedUrls,
   computeMediaMap,
@@ -43,7 +44,7 @@ interface PoolPhoto {
   kind?: string;
 }
 
-const writeFile = (root: string, rel: string, content: string): void => {
+const writeFile = (root: string, rel: string, content: string | Buffer): void => {
   const abs = path.join(root, rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content);
@@ -57,7 +58,7 @@ const writeJson = (root: string, rel: string, data: unknown): void => {
  * uploads. Raw uploads exist on disk so tests prove they are never touched. */
 const makeSpecRoot = (
   root: string,
-  opts: { photos?: PoolPhoto[]; brand?: Record<string, string>; revision?: string } = {},
+  opts: { photos?: PoolPhoto[]; brand?: Record<string, string | Buffer>; revision?: string } = {},
 ): string => {
   const spec = path.join(root, 'spec');
   const photos = opts.photos ?? [];
@@ -84,7 +85,7 @@ const makeSpecRoot = (
 
 interface BundleFile {
   rel: string; // under assets/
-  bytes: string;
+  bytes: string | Buffer;
   kind?: string;
   source?: string; // provenance source_path, defaults to rel
 }
@@ -387,6 +388,227 @@ test('same-basename brand collisions get -<hash8> destinations; photo subdirs st
     expect(map.entries['assets/logo.png'].url).toBe('/media/brand/logo.png');
     expect(map.entries['assets/alt/logo.png'].url).toBe('/media/brand/logo-' + sha256('logo-b').slice(0, 8) + '.png');
     expect(map.files.map((f2) => f2.url_path).length).toBe(new Set(map.files.map((f2) => f2.url_path)).size);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// brand-raster-webp: single-frame PNG/JPEG/TIFF brand-lane rasters that are
+// not chrome/SEO names and not the design-system-declared logo plan and
+// publish as WebP with the photo recipe's encode settings; everything else
+// keeps original bytes. Fixture helpers (solidPng, buildTiff, APNG bytes)
+// mirror photo-intake-optimizer.test.ts.
+
+const solidPng = (w: number, h: number, r: number, g: number, b: number): Promise<Buffer> =>
+  sharp({ create: { width: w, height: h, channels: 3, background: { r, g, b } } }).png().toBuffer();
+
+/** Minimal TIFF writer: 1x1 grayscale pages (sharp cannot author multipage). */
+const buildTiff = (pages: { bits: 8 | 16; data: Buffer }[]): Buffer => {
+  const ENTRY_COUNT = 8;
+  const IFD_SIZE = 2 + ENTRY_COUNT * 12 + 4;
+  const dataStart = 8 + pages.length * IFD_SIZE;
+  const totalData = pages.reduce((n, p) => n + p.data.length, 0);
+  const buf = Buffer.alloc(dataStart + totalData);
+  buf.write('II', 0);
+  buf.writeUInt16LE(42, 2);
+  buf.writeUInt32LE(8, 4);
+  let dataOff = dataStart;
+  pages.forEach((page, i) => {
+    const ifd = 8 + i * IFD_SIZE;
+    buf.writeUInt16LE(ENTRY_COUNT, ifd);
+    const entry = (n: number, tag: number, type: number, count: number, value: number): void => {
+      const o = ifd + 2 + n * 12;
+      buf.writeUInt16LE(tag, o);
+      buf.writeUInt16LE(type, o + 2);
+      buf.writeUInt32LE(count, o + 4);
+      if (type === 3) {
+        buf.writeUInt16LE(value, o + 8);
+        buf.writeUInt16LE(0, o + 10);
+      } else {
+        buf.writeUInt32LE(value, o + 8);
+      }
+    };
+    entry(0, 256, 3, 1, 1);
+    entry(1, 257, 3, 1, 1);
+    entry(2, 258, 3, 1, page.bits);
+    entry(3, 259, 3, 1, 1);
+    entry(4, 262, 3, 1, 1);
+    entry(5, 273, 4, 1, dataOff);
+    entry(6, 278, 4, 1, 1);
+    entry(7, 279, 4, 1, page.data.length);
+    buf.writeUInt32LE(i + 1 < pages.length ? ifd + IFD_SIZE : 0, ifd + 2 + ENTRY_COUNT * 12);
+    page.data.copy(buf, dataOff);
+    dataOff += page.data.length;
+  });
+  return buf;
+};
+
+/** Valid 1x1 RGBA APNG with two frames (acTL/fcTL/fdAT chunks). */
+const APNG_BYTES = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEACgAAWn8w0AAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEACgAAwQzaBAAAABFmZEFUAAAAAnicY2D4z/AfAAQBAf9i5+mcAAAAAElFTkSuQmCC',
+  'base64',
+);
+
+test('brand-raster-webp: encodable brand rasters plan media/brand/<stem>.webp from both lanes', async () => {
+  const root = tmp();
+  try {
+    const texture = await solidPng(48, 24, 120, 60, 30);
+    const tile = await solidPng(32, 32, 10, 20, 30);
+    const bundle = makeBundle(root, [
+      { rel: 'texture.png', bytes: texture, kind: 'asset' },
+      { rel: 'logo.svg', bytes: 'logo-bytes', kind: 'asset' },
+    ]);
+    const spec = makeSpecRoot(root, { brand: { 'texture-tile.png': tile } });
+    const proj = makeProject(root);
+    const map = await computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle });
+    expect(map.entries['assets/texture.png'].url).toBe('/media/brand/texture.webp');
+    expect(map.entries[BRAND_DIR + '/texture-tile.png'].url).toBe('/media/brand/texture-tile.webp');
+    expect(map.entries['assets/logo.svg'].url).toBe('/media/brand/logo.svg');
+    const textureFile = map.files.find((f) => f.url_path === 'media/brand/texture.webp');
+    expect(textureFile).toBeDefined();
+    expect(textureFile!.hash).not.toBe(sha256(texture));
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('brand-raster-webp: publish writes WebP at source dimensions smaller than the PNG source', async () => {
+  const root = tmp();
+  try {
+    const texture = await solidPng(1732, 405, 120, 60, 30);
+    const bundle = makeBundle(root, [{ rel: 'texture.png', bytes: texture, kind: 'asset' }]);
+    const spec = makeSpecRoot(root);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle };
+    const map = await computeMediaMap(input);
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    const out = path.join(proj, 'public/media/brand/texture.webp');
+    expect(fs.existsSync(out)).toBe(true);
+    const outBytes = fs.readFileSync(out);
+    const meta = await sharp(outBytes).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.width).toBe(1732);
+    expect(meta.height).toBe(405);
+    expect(outBytes.length).toBeLessThan(texture.length);
+    // map records provenance (source hash) plus the published derivative hash
+    expect(map.entries['assets/texture.png'].source_hash).toBe(sha256(texture));
+    expect(map.files.find((f) => f.url_path === 'media/brand/texture.webp')!.hash).toBe(sha256(outBytes));
+    expect(fs.existsSync(path.join(proj, 'public/media/brand/texture.png'))).toBe(false);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('brand-raster-webp: chrome, declared, non-raster and animated or multipage keep original bytes', async () => {
+  const root = tmp();
+  try {
+    const mark = await solidPng(64, 32, 200, 100, 50);
+    const webpBytes = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#336699' } }).webp().toBuffer();
+    const multi = buildTiff([{ bits: 8, data: Buffer.from([0x7f]) }, { bits: 8, data: Buffer.from([0x80]) }]);
+    const logoPng = await solidPng(40, 40, 1, 2, 3);
+    const spec = makeSpecRoot(root, {
+      brand: {
+        'mark.png': mark, // declared logo: non-chrome basename, keeps original
+        'card.webp': webpBytes, // raster outside the encodable set
+        'animated.png': APNG_BYTES,
+        'multi.tiff': multi,
+        'logo.png': logoPng, // chrome/SEO basename
+      },
+    });
+    const ds = path.join(root, 'design-system');
+    writeFile(ds, 'design-system.md', '---\nlogo: "/' + BRAND_DIR + '/mark.png"\n---\n# ds\n');
+    const bundle = makeBundle(root, [
+      { rel: 'favicon.svg', bytes: 'favicon-bytes', kind: 'asset' },
+    ]);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle, designSystem: ds };
+    const map = await computeMediaMap(input);
+    const expected: Record<string, [string, Buffer | string]> = {
+      [BRAND_DIR + '/mark.png']: ['/media/brand/mark.png', mark],
+      [BRAND_DIR + '/card.webp']: ['/media/brand/card.webp', webpBytes],
+      [BRAND_DIR + '/animated.png']: ['/media/brand/animated.png', APNG_BYTES],
+      [BRAND_DIR + '/multi.tiff']: ['/media/brand/multi.tiff', multi],
+      [BRAND_DIR + '/logo.png']: ['/media/brand/logo.png', logoPng],
+      'assets/favicon.svg': ['/media/brand/favicon.svg', 'favicon-bytes'],
+    };
+    for (const [identity, [url]] of Object.entries(expected)) {
+      expect(map.entries[identity]?.url).toBe(url);
+    }
+    // non-raster and non-chrome undeclared members stay out, as before
+    expect(map.entries[BRAND_DIR + '/notes.txt']).toBeUndefined();
+    writeJson(proj, 'public/site-media-map.json', map);
+    await publishMedia(input);
+    for (const [, [url, bytes]] of Object.entries(expected)) {
+      const pub = fs.readFileSync(path.join(proj, 'public', url));
+      expect(pub).toEqual(typeof bytes === 'string' ? Buffer.from(bytes) : bytes);
+    }
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('brand-raster-webp: check proves the planned .webp URL and fails the source .png URL', async () => {
+  const root = tmp();
+  try {
+    const texture = await solidPng(48, 24, 120, 60, 30);
+    const bundle = makeBundle(root, [{ rel: 'texture.png', bytes: texture, kind: 'asset' }]);
+    const spec = makeSpecRoot(root);
+    const proj = makeProject(root);
+    const map = await computeMediaMap({ projectPath: proj, specRoot: spec, bundleRoot: bundle });
+    writeJson(proj, 'public/site-media-map.json', map);
+    writeFile(proj, 'src/css/brand.css', '.b { background: url(\'/media/brand/texture.webp\'); }');
+    expect(checkEmittedUrls({ projectPath: proj, specRoot: spec })).toEqual([]);
+    writeFile(proj, 'src/css/brand.css', '.b { background: url(\'/media/brand/texture.png\'); }');
+    const findings = checkEmittedUrls({ projectPath: proj, specRoot: spec });
+    expect(findings).toEqual([{ file: 'src/css/brand.css', url: '/media/brand/texture.png' }]);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('brand-raster-webp: tampered brand source fails SITE_MEDIA_DERIVATIVE_MISSING and nothing is written', async () => {
+  const root = tmp();
+  try {
+    const texture = await solidPng(48, 24, 120, 60, 30);
+    const bundle = makeBundle(root, [{ rel: 'texture.png', bytes: texture, kind: 'asset' }]);
+    const spec = makeSpecRoot(root);
+    const proj = makeProject(root);
+    const input = { projectPath: proj, specRoot: spec, bundleRoot: bundle };
+    const map = await computeMediaMap(input);
+    writeJson(proj, 'public/site-media-map.json', map);
+    fs.writeFileSync(path.join(bundle, 'assets/texture.png'), await solidPng(48, 24, 9, 9, 9));
+    let caught: Error | null = null;
+    try {
+      await publishMedia(input);
+    } catch (err) {
+      caught = err as Error;
+    }
+    expect(caught?.message ?? '').toContain('SITE_MEDIA_DERIVATIVE_MISSING');
+    expect(caught?.message ?? '').toContain('assets/texture.png');
+    expect(fs.existsSync(path.join(proj, 'public/media/brand/texture.webp'))).toBe(false);
+    expect(fs.existsSync(path.join(proj, 'public/media/brand/texture.png'))).toBe(false);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test('brand-raster-webp: two brand sources colliding on one .webp URL fail naming both', async () => {
+  const root = tmp();
+  try {
+    const png = await solidPng(16, 16, 200, 10, 10);
+    const jpg = await sharp({ create: { width: 16, height: 16, channels: 3, background: { r: 10, g: 200, b: 10 } } }).jpeg().toBuffer();
+    const spec = makeSpecRoot(root, { brand: { 'tile.png': png, 'tile.jpg': jpg } });
+    const proj = makeProject(root);
+    let caught: Error | null = null;
+    try {
+      await computeMediaMap({ projectPath: proj, specRoot: spec });
+    } catch (err) {
+      caught = err as Error;
+    }
+    expect(caught?.message ?? '').toContain('SITE_MEDIA_NAME_COLLISION');
+    expect(caught?.message ?? '').toContain('tile.png');
+    expect(caught?.message ?? '').toContain('tile.jpg');
   } finally {
     cleanup(root);
   }
