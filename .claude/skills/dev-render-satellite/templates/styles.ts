@@ -103,10 +103,19 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
       decls.push('  --profile-card-bg: var(--bg-' + scheme + '-' + (profile.surfaceRhythm === 'flat' ? 'base' : profile.surfaceRhythm) + ');');
       decls.push('  --profile-border-color: var(--border-' + scheme + '-subtle);');
     }
+    // Each scheme's .bg-surface-* carriers sit beside its :root block so the
+    // active scheme switches background and foreground together (#367):
+    // equal specificity means the later dark ruleset overrides the primary
+    // rules only inside its media. The .body-card.bg-surface-card overrides
+    // below still win by later source order.
+    const surfaceRules = SURFACES.map((surface) => {
+      const aliases = ROLES.map((role) => '--fg-' + role + ': var(--fg-' + scheme + '-' + surface + '-' + role + ')').join('; ');
+      return '.bg-surface-' + surface + ' { background: var(--bg-' + scheme + '-' + surface + '); ' + aliases + '; }';
+    });
     if (scheme === 'dark' && tokens.themeMode === 'both') {
-      lines.push('@media (prefers-color-scheme: dark) {', '  :root {', decls.map((l) => '  ' + l).join('\n'), '  }', '}');
+      lines.push('@media (prefers-color-scheme: dark) {', '  :root {', decls.map((l) => '  ' + l).join('\n'), '  }', surfaceRules.map((r) => '  ' + r).join('\n'), '}');
     } else {
-      lines.push(':root {', decls.join('\n'), '}');
+      lines.push(':root {', decls.join('\n'), '}', ...surfaceRules);
     }
   }
   if (profile !== undefined) {
@@ -130,12 +139,11 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
     lines.push('}');
   }
   lines.push('/* component rules: semantic carriers */');
-  for (const surface of SURFACES) {
-    const aliases = ROLES.map((role) => '--fg-' + role + ': var(--fg-' + primary + '-' + surface + '-' + role + ')').join('; ');
-    lines.push('.bg-surface-' + surface + ' { background: var(--bg-' + primary + '-' + surface + '); ' + aliases + '; }');
-  }
+  // anywhere-wrap on body/heading prose only: a long unbroken word must wrap
+  // inside its box at phone widths (#364); .text-role-muted keeps code/pre
+  // horizontal overflow and links keep native anchor behavior.
   for (const role of ROLES) {
-    lines.push('.text-role-' + role + ' { color: var(--fg-' + role + '); }');
+    lines.push('.text-role-' + role + ' { color: var(--fg-' + role + ');' + (role === 'body' || role === 'heading' ? ' overflow-wrap: anywhere;' : '') + ' }');
   }
   lines.push('.text-role-link { text-decoration: underline; }');
   lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
@@ -228,10 +236,18 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-right"] { --pinned-offset: ' + offsetFor('phone', 'pinned|brand-right', '18.5rem') + '; }');
   lines.push('  body[data-behaviour="pinned"][data-header-variant="brand-center"] { --pinned-offset: ' + offsetFor('phone', 'pinned|brand-center', '21rem') + '; }');
   lines.push('  .site-topbar + .site-header { display: none; }');
-  lines.push('  .site-menu > nav { position: fixed; z-index: 1; max-height: 100dvh; overflow: auto; padding: 1rem; transition: transform 0.2s ease; }');
-  lines.push('  .site-menu.menu-drawer > nav { top: 0; left: 0; bottom: 0; width: 22rem; max-width: 85vw; }');
-  lines.push('  .site-menu.menu-overlay > nav { inset: 0; }');
-  lines.push('  .site-menu.menu-sheet > nav { top: 0; left: 0; right: 0; }');
+  // Open menu owns the fixed viewport box: DOM order puts the summary toggle
+  // first in the column so links flow below it (#373), and z-index 60 clears
+  // the z-index-50 sticky chrome. ::details-content is the flex item that
+  // fills the rest of the column and itself columns the nav.
+  lines.push('  .site-menu[open] { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; }');
+  lines.push('  body[data-header-variant="brand-right"] .site-menu[open] { align-items: flex-start; }');
+  lines.push('  body[data-header-variant="brand-center"] .site-menu[open] { align-items: center; }');
+  lines.push('  .site-menu[open]::details-content { flex: 1; min-height: 0; display: flex; flex-direction: column; align-self: stretch; }');
+  lines.push('  .site-menu > nav { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1rem; margin: 0; }');
+  lines.push('  .site-menu.menu-drawer > nav { width: 22rem; max-width: 85vw; }');
+  lines.push('  .site-menu.menu-overlay > nav { align-self: stretch; }');
+  lines.push('  .site-menu.menu-sheet > nav { align-self: stretch; }');
   lines.push('}');
   lines.push('@media (width >= 70rem) {');
   lines.push('  .site-topbar .site-menu { display: none; }');
@@ -240,7 +256,6 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   lines.push('  .site-menu:not([open]) > nav { display: block; }');
   lines.push('  .site-header .site-menu nav ul { display: flex; }');
   lines.push('}');
-  lines.push('@media (prefers-reduced-motion: reduce) { .site-menu > nav { transition: none; } }');
   lines.push('.hero { padding: var(--profile-hero-pad, 2rem) 0; text-align: var(--profile-hero-align, left); }');
   lines.push('.hero-split { border-radius: 0.5rem; padding: var(--profile-hero-pad, 3rem) 0; }');
   // hero-band: full-bleed band with a left-aligned card so the h1 starts at
@@ -256,8 +271,15 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   // container; below that the photo wraps under the title (D3). min-width: 0
   // lets each item shrink below its content, flex-basis 30rem keeps the h1's
   // max-content from claiming the whole first line at 68rem.
-  lines.push('.hero-plain > .container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 1rem; row-gap: 1rem; }');
-  lines.push('.hero-plain > .container > * { min-width: 0; flex: 1 1 30rem; }');
+  lines.push('.hero-plain .container { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 1rem; row-gap: 1rem; }');
+  lines.push('.hero-plain .container > * { min-width: 0; flex: 1 1 30rem; }');
+  // Hero with a background photo: opaque white backing under the absolute
+  // <img>, then an in-flow scrim that forces white heading/muted aliases over
+  // the photo in every scheme (#371/#366). Literal values are the allowlist's
+  // scoped hero allowance; no gradient, opacity or blend.
+  lines.push('.hero-has-photo { position: relative; padding: 0; background-color: #fff; }');
+  lines.push('.hero-has-photo .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }');
+  lines.push('.hero-scrim { position: relative; z-index: 1; display: inline-block; background: rgba(0,0,0,.65); --fg-heading: #fff; --fg-muted: #fff; padding: 1rem 1.5rem; }');
   lines.push('.breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }');
   lines.push('.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }');
   lines.push('.site-footer { margin-top: 3rem; padding: 1.5rem 0; }');
@@ -267,6 +289,10 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   // A table wider than the container scrolls inside this wrapper instead of
   // widening the page (D4); the table keeps native display and semantics.
   lines.push('.table-scroll { max-width: 100%; overflow-x: auto; }');
+  // anywhere-wrap on td/th would collapse the table's min-content into the
+  // wrapper so nothing ever scrolls; cells keep their unbreakable width and
+  // the wrapper keeps the scroll (tables keep their own scroll, #364).
+  lines.push('.table-scroll .text-role-body, .table-scroll .text-role-heading { overflow-wrap: normal; }');
   lines.push('.skip-link { position: absolute; left: -9999px; }');
   lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
   return lines.join('\n') + '\n';
