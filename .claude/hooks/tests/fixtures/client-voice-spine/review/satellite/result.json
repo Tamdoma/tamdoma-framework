@@ -61,7 +61,7 @@
   "check_exit": 0,
   "check_output": "",
   "reply_conflicts": [],
-  "total_cost_usd": 0.6447429000000001,
-  "wall_ms": 94110,
+  "total_cost_usd": 0.6138637,
+  "wall_ms": 81092,
   "pass": false
 }

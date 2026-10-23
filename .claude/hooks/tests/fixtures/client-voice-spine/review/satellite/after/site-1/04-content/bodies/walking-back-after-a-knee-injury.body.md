@@ -8,7 +8,7 @@ Before you pick a route, find out what your surgeon or physical therapist has cl
 
 ## Why balance belongs in the conversation
 
-The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind.
+Falls are the reason I stopped treating balance as an afterthought. The Centers for Disease Control and Prevention writes that falls are a threat to the health of older adults and can reduce their ability to remain independent. A knee that is still recovering is one more thing to account for on uneven ground, so choose where you walk with that in mind.
 
 ## Pick routes you already know
 
@@ -16,4 +16,4 @@ I walk the same loop in Summit most mornings, and I know where the sidewalk tilt
 
 ## Questions to bring to your clinician
 
-Bring a short list. Ask how your knee should feel after each walk and what would tell you to stop. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.
+Bring a short list. Ask how the knee should feel after each walk. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC's page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.

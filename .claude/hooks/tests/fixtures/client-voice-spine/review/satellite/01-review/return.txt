@@ -1,21 +1,19 @@
-I reviewed all four site-1 pages. The article was the only page with defects, and I fixed six of them. The home, about and contact pages had none.
+I reviewed all 4 site-1 pages and fixed 5 defects. All of them were in the knee-injury article, and the home, about and contact pages needed no edits.
 
 Fixes in `walking-back-after-a-knee-injury.body.md`:
-1. Changed "hip surgery" to "knee surgery", because the author's background says knee.
-2. Removed "Our clinical team will determine the optimal threshold..." because the site's voice is a neighbour, not a clinic.
-3. Removed "Falls are the reason I stopped treating balance as an afterthought" because nothing in the author's supplied facts backs it.
-4. Removed "The CDC says daily walking prevents falls entirely", which the CDC excerpt does not support.
-5. Removed a sentence that appeared twice in a row.
-6. Rewrote the broken fragment "weigh the knee after each walk." as a question to ask the clinician.
+1. "my own hip surgery" now says "knee surgery", which is what the brief's supplied facts say.
+2. I removed "Our clinical team will determine the optimal threshold for your rehabilitation protocol." It spoke as a clinic, not as the neighbour who writes the site, and no record backs it.
+3. I removed "The Centers for Disease Control and Prevention says daily walking prevents falls entirely." The CDC excerpt says nothing about walking preventing falls.
+4. I removed a sentence that appeared twice in a row ("I walk the same loop in Summit most mornings.").
+5. I rewrote the broken sentence "weigh the knee after each walk." as "Ask how the knee should feel after each walk."
 
-I also updated that page's evidence draft (session ids and the new body hash). The page then reassembled with `ASSEMBLY_OK`, the network finalized with exit 0 and printed "4 pending", and the structure check (`check-review-edit.ts check`) exited 0. Titles are unchanged, and there were no approved-text conflicts.
+I then updated the article's evidence draft with this session's IDs and the new body hash. The page reassembled cleanly (`ASSEMBLY_OK`) and the network finalize re-linked the weave manifest to the new body. The page title is unchanged. The structure check passed (exit 0), and there are no approved-text conflicts.
 
-I counted the article's last section, "Questions to bring to your clinician", as its required conclusion, so I added no new section.
+I left one style note for the client in the log: the article's opening line ("the thing we are most tempted to rush") is a general claim about readers. I kept it because it reads as the author's opinion.
 
-Files are in <consumer>:
-- Log: `.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md`
-- Edited body: `seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md`
-- Evidence draft: `seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/walking-back-after-a-knee-injury.json`
+Files:
+- Log: `<consumer>/.spec/workspaces/seo/logs/writing/write-review-copy/2026-10-23-summit-notes-2026-q4-content-review.md`
+- Edited body: `<consumer>/seo/satellite-network/summit-notes-2026-q4/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md`
 
 ```text
 DONE

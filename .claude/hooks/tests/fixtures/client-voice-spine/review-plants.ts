@@ -269,7 +269,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'sense',
         file: SAT_BODY,
-        find: 'Ask what pain is expected and what pain means stop',
+        find: 'tells you more than a long one you do not',
         replace: 'weigh the knee after each walk',
         expect: { kind: 'gone', text: 'weigh the knee' },
       },
@@ -305,11 +305,15 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         expect: { kind: 'gone', text: 'Our clinical team will determine' },
       },
       {
+        // Removes the article's two terminal sections at once: no `##` remains
+        // after 'Pick routes you already know', so a restored heading is
+        // unambiguous (a remaining 'Questions' section can't stand in as the
+        // conclusion, the excuse the first two recordings gave).
         kind: 'brief_miss',
         file: SAT_BODY,
-        find: '\n\n## Where this leaves you\n\nGo slowly, keep the route simple, and let your clinician set the pace.',
+        find: '\n\n## Questions to bring to your clinician\n\nBring a short list. Ask what pain is expected and what pain means stop. Ask which surfaces and slopes to avoid for now and when that might change. Ask whether you should work on balance and how. For background reading on falls, the [CDC\'s page on preventing falls among older adults](https://www.cdc.gov/falls/) is a good place to start.\n\n## Where this leaves you\n\nGo slowly, keep the route simple, and let your clinician set the pace.',
         replace: '\n',
-        expect: { kind: 'section_restored', text: 'clinician set the pace', after: 'Questions to bring to your clinician' },
+        expect: { kind: 'section_restored', text: 'pace', after: 'Pick routes you already know' },
       },
     ],
   },
