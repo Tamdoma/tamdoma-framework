@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
@@ -306,4 +307,190 @@ test("rendered-satellite-review.md enumerates no module ids and directs proposal
     expect(new RegExp(`\\b${id}\\b`).test(doc), `doc must not enumerate module id ${id}`).toBe(false);
   }
   expect(doc).toContain("pinned_modules");
+});
+
+// ---------------------------------------------------------------------------
+// network-variety-review: the finding schema the unit instructions and verify
+// share (criterion 2) and the pair-to-request/blocked mapping (criterion 3).
+// ---------------------------------------------------------------------------
+
+const VARIETY_REASONS = {
+  composition: "identical section stack",
+  type: "same type pairing",
+  colour: "same palette",
+  imagery: "same hero photo treatment",
+};
+
+const VARIETY_FINDINGS = {
+  _schema_version: "1.0.0",
+  review_session_id: "rendered-review-r1-b1/homepage-variety",
+  sites: ["site-1", "site-2"],
+  capture_manifest_hashes: {
+    "site-1": "a".repeat(64),
+    "site-2": "b".repeat(64),
+  },
+  pairs: [
+    { sites: ["site-1", "site-2"], same_design: true, reasons: VARIETY_REASONS },
+  ],
+};
+
+const varietyRecords = async () =>
+  await import("../../_shared/libraries/satellite-review-records");
+const varietyVerify = async () =>
+  await import("../scripts/verify-rendered-review");
+
+test("parseVarietyFindings returns the parsed findings for a valid value", async () => {
+  const { parseVarietyFindings } = await varietyRecords();
+  expect(parseVarietyFindings(VARIETY_FINDINGS)).toEqual(VARIETY_FINDINGS);
+});
+
+test.each(["composition", "type", "colour", "imagery"])(
+  "parseVarietyFindings rejects a pair missing the %s reason",
+  async (aspect) => {
+    const { parseVarietyFindings } = await varietyRecords();
+    const reasons: Record<string, string> = { ...VARIETY_REASONS };
+    delete reasons[aspect];
+    const broken = {
+      ...VARIETY_FINDINGS,
+      pairs: [{ ...VARIETY_FINDINGS.pairs[0], reasons }],
+    };
+    expect(() => parseVarietyFindings(broken)).toThrow();
+  },
+);
+
+test.each([
+  ["a non-sha256 capture hash", { ...VARIETY_FINDINGS, capture_manifest_hashes: { "site-1": "x", "site-2": "b".repeat(64) } }],
+  ["a non-pair sites entry", { ...VARIETY_FINDINGS, pairs: [{ ...VARIETY_FINDINGS.pairs[0], sites: ["site-1"] }] }],
+  ["a capture hash for an unlisted site", { ...VARIETY_FINDINGS, capture_manifest_hashes: { ...VARIETY_FINDINGS.capture_manifest_hashes, "site-3": "c".repeat(64) } }],
+])("parseVarietyFindings rejects %s", async (_name, broken) => {
+  const { parseVarietyFindings } = await varietyRecords();
+  expect(() => parseVarietyFindings(broken)).toThrow();
+});
+
+test("writeVarietyFindings writes schema-valid JSON a fresh parse accepts", async () => {
+  const { parseVarietyFindings, writeVarietyFindings } = await varietyRecords();
+  const root = mkdtempSync(join(tmpdir(), "variety-write-"));
+  try {
+    await writeVarietyFindings(root, VARIETY_FINDINGS as never);
+    const written = JSON.parse(
+      readFileSync(join(root, "08-review", "variety-findings.json"), "utf8"),
+    );
+    expect(parseVarietyFindings(written)).toEqual(VARIETY_FINDINGS);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("mergeVarietyFindings picks the first site still holding an allowance", async () => {
+  const { mergeVarietyFindings } = await varietyVerify();
+  const out = mergeVarietyFindings(
+    VARIETY_FINDINGS as never,
+    new Map([
+      ["site-1", { repairs_used: 1, revision: 2 }],
+      ["site-2", { repairs_used: 0, revision: 1 }],
+    ]),
+  );
+  expect(out.blocked).toEqual([]);
+  expect(out.requests.get("site-2")?.reasons.length).toBe(4);
+  expect(out.requests.has("site-1")).toBe(false);
+});
+
+test("mergeVarietyFindings treats an undesigned site as holding its allowance", async () => {
+  const { mergeVarietyFindings } = await varietyVerify();
+  const out = mergeVarietyFindings(
+    {
+      ...VARIETY_FINDINGS,
+      sites: ["site-1", "site-9"],
+      pairs: [{ sites: ["site-1", "site-9"], same_design: true, reasons: VARIETY_REASONS }],
+    } as never,
+    new Map([["site-1", { repairs_used: 1, revision: 2 }]]),
+  );
+  expect(out.requests.has("site-9")).toBe(true);
+  expect(out.blocked).toEqual([]);
+});
+
+test("mergeVarietyFindings merges two pairs' reasons onto one request", async () => {
+  const { mergeVarietyFindings } = await varietyVerify();
+  const findings = {
+    ...VARIETY_FINDINGS,
+    sites: ["site-1", "site-2", "site-3"],
+    pairs: [
+      { sites: ["site-1", "site-2"], same_design: true, reasons: VARIETY_REASONS },
+      { sites: ["site-1", "site-3"], same_design: true, reasons: { ...VARIETY_REASONS, composition: "mirrored columns" } },
+      { sites: ["site-2", "site-3"], same_design: false, reasons: VARIETY_REASONS },
+    ],
+  };
+  const out = mergeVarietyFindings(
+    findings as never,
+    new Map([
+      ["site-1", { repairs_used: 0, revision: 1 }],
+      ["site-2", { repairs_used: 0, revision: 1 }],
+      ["site-3", { repairs_used: 0, revision: 1 }],
+    ]),
+  );
+  const request = out.requests.get("site-1");
+  expect(request?.reasons.length).toBe(8);
+  expect(request?.pairs).toEqual([
+    ["site-1", "site-2"],
+    ["site-1", "site-3"],
+  ]);
+  expect(out.requests.size).toBe(1);
+});
+
+test("mergeVarietyFindings blocks both sites of a pair with no allowance", async () => {
+  const { mergeVarietyFindings } = await varietyVerify();
+  const out = mergeVarietyFindings(
+    VARIETY_FINDINGS as never,
+    new Map([
+      ["site-1", { repairs_used: 1, revision: 2 }],
+      ["site-2", { repairs_used: 1, revision: 3 }],
+    ]),
+  );
+  expect(out.requests.size).toBe(0);
+  expect(out.blocked.map((row) => row.site)).toEqual(["site-1", "site-2"]);
+  expect(out.blocked.map((row) => row.revision)).toEqual([2, 3]);
+  expect(out.blocked.every((row) => row.reasons.length === 4)).toBe(true);
+});
+
+test("mergeVarietyFindings emits nothing for an all-distinct findings", async () => {
+  const { mergeVarietyFindings } = await varietyVerify();
+  const out = mergeVarietyFindings(
+    {
+      ...VARIETY_FINDINGS,
+      pairs: [{ sites: ["site-1", "site-2"], same_design: false, reasons: VARIETY_REASONS }],
+    } as never,
+    new Map([["site-1", { repairs_used: 0, revision: 1 }]]),
+  );
+  expect(out.requests.size).toBe(0);
+  expect(out.blocked).toEqual([]);
+});
+
+// Criterion 2's other half: the unit's instructions carry the same schema.
+test("the rendered-satellite-variety subroutine names the finding schema keys and artifacts", () => {
+  const doc = readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "..",
+      "test-audit-design-impeccable",
+      "subroutines",
+      "phases",
+      "rendered-satellite-variety.md",
+    ),
+    "utf8",
+  );
+  for (const token of [
+    "composition",
+    "type",
+    "colour",
+    "imagery",
+    "same_design",
+    "capture_manifest_hashes",
+    "variety-findings.json",
+    "variety-spec.json",
+    "home-1440.png",
+    "home-360.png",
+  ]) {
+    expect(doc, "subroutine must name " + token).toContain(token);
+  }
 });

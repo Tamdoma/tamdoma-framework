@@ -44,6 +44,7 @@ import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { hashFileBytes, parseReviewEnvelopeValue, parseSiteReview, treeHashOrEmpty, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
+import { homepageDesignHash } from '../../_shared/libraries/homepage-design';
 import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -1917,7 +1918,7 @@ function cleanupReviewNets(): void {
 }
 
 interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
-interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; profile?: string | null }
+interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; profile?: string | null; designed?: boolean }
 interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean }
 
 const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
@@ -2022,6 +2023,18 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
       ...(site.profile !== undefined ? { profile: site.profile } : {})
     });
+    // network-variety-review: `designed` sites carry a full saved design
+    // (manifest + render sources) before the build record so
+    // homepageDesignHash sees every render input, matching production order.
+    if (site.designed === true) {
+      const designDir = join(siteRoot, '05-design-system', 'homepage-design');
+      writeJson(join(designDir, 'manifest.json'), {
+        manifest_version: 1, direction: 'fixture direction ' + site.siteId, palette: {}, fonts: [],
+        revision: 1, repairs_used: 0, acceptance: null
+      });
+      writeText(join(designDir, 'home.html'), '<main><h1>' + site.siteId + '</h1></main>\n');
+      writeText(join(designDir, 'home.css'), '/* ' + site.siteId + ' */\n');
+    }
     await faviconize(siteRoot, site.siteId);
     await buildRecord.writeBuildRecord(siteRoot, {
       _schema_version: '1.0.0',
@@ -5588,6 +5601,366 @@ async function run(): Promise<CaseResult[]> {
         cleanupReviewNets();
       }
   }));
+
+  // -----------------------------------------------------------------------
+  // network-variety-review: the homepage-variety network unit (criterion 1),
+  // the shared finding schema (2), verify's repair-request / blocked writes
+  // (3), the acceptance record (4) and the report scope statement (5).
+  // -----------------------------------------------------------------------
+
+  const varietyReviewSite = (siteId: string, designed: boolean): ReviewSiteSpec =>
+    ({ siteId, pages: [{ url_path: '/', page_kind: 'home' }], designed });
+
+  const varietyCycle = (...openSiteIds: string[]) => ({
+    cycle_id: '2026-q2',
+    opened_at: '2026-05-10T00:00:00.000Z',
+    sites: openSiteIds.map((siteId) => ({
+      site_id: siteId,
+      suggestions_sha256: sha256('var-s-' + siteId),
+      baseline_revision: sha256('var-r-' + siteId),
+      baseline_dist_tree_hash: sha256('var-d-' + siteId),
+      ideas: [],
+      state: 'open'
+    })),
+    gate_intent: null
+  });
+
+  const allPairs = (siteIds: string[]): [string, string][] => {
+    const pairs: [string, string][] = [];
+    for (let a = 0; a < siteIds.length; a += 1) {
+      for (let b = a + 1; b < siteIds.length; b += 1) pairs.push([siteIds[a], siteIds[b]]);
+    }
+    return pairs;
+  };
+
+  interface VarietyPairFixture { sites: [string, string]; same_design: boolean; reasons: Record<string, string> }
+
+  // Hand-written findings in the schema the unit and verify share (D15):
+  // every unordered pair of compared sites carries same_design plus one
+  // reason per composition, type, colour and imagery.
+  const varietyReasons = (same: boolean): Record<string, string> => ({
+    composition: same ? 'identical section stack' : 'different section stack',
+    type: same ? 'same type pairing' : 'distinct type pairing',
+    colour: same ? 'same palette' : 'distinct palette',
+    imagery: same ? 'same hero photo treatment' : 'distinct imagery'
+  });
+  const varietyFindingsFixture = (networkRoot: string, siteIds: string[], pairs: VarietyPairFixture[]): Record<string, unknown> => {
+    const hashes: Record<string, string> = {};
+    for (const siteId of siteIds) {
+      hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
+    }
+    return {
+      _schema_version: '1.0.0',
+      review_session_id: 'variety-fixture',
+      sites: siteIds,
+      capture_manifest_hashes: hashes,
+      pairs: pairs.map((pair) => ({ sites: pair.sites, same_design: pair.same_design, reasons: pair.reasons }))
+    };
+  };
+
+  results.push(await captureCase('variety-prep emits the homepage-variety unit and captures every network homepage when a site is designed', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-prep-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false)
+      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      const outcome = await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifest = reviewManifest(networkRoot);
+      const unitIds = manifest.units.map((unit) => unit.unit_id);
+      if (unitIds.join(',') !== 'site-1,site-2,homepage-variety') fail('unit_ids ' + unitIds.join(','));
+      const variety = manifest.units[2];
+      if (variety.unit_type !== 'homepage-variety') fail('variety.unit_type');
+      if (variety.path !== '08-review/variety-findings.json') fail('variety.path');
+      if (variety.spec_path !== '08-review/variety-spec.json') fail('variety.spec_path');
+      if (outcome.units !== 3) fail('outcome.units !== 3');
+      const spec = readJsonFile<{ sites: Array<{ site_id: string; capture_manifest_path: string }> }>(join(networkRoot, '08-review', 'variety-spec.json'));
+      if (spec.sites.map((site) => site.site_id).join(',') !== 'site-1,site-2,site-3') fail('spec sites');
+      if (spec.sites[2].capture_manifest_path !== 'site-3/08-review/capture/manifest.json') fail('spec capture_manifest_path');
+      const peerHome = captureManifest(networkRoot, 'site-3').pages.find((page) => page.url_path === '/');
+      if (peerHome === undefined) fail('peer home page missing');
+      const defaultWidths = peerHome.captures.filter((capture) => capture.state === 'default').map((capture) => capture.width).join(',');
+      if (defaultWidths !== '360,1440') fail('peer default widths ' + defaultWidths);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('variety-prep recaptures a rebuilt peer while a fresh peer keeps its capture bytes', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-peer-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false),
+        varietyReviewSite('site-4', false)
+      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const peer3Path = join(networkRoot, 'site-3', '08-review', 'capture', 'manifest.json');
+      const peer4Path = join(networkRoot, 'site-4', '08-review', 'capture', 'manifest.json');
+      const peer4Before = readFileSync(peer4Path);
+      // Peer rebuild: dist drift makes the stored capture stale for site-3.
+      writeText(join(networkRoot, 'site-3', '07-build', 'dist', 'rebuilt.txt'), 'rebuilt\n');
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const peer3 = captureManifest(networkRoot, 'site-3');
+      if (peer3.dist_tree_hash !== await treeHash(join(networkRoot, 'site-3', '07-build', 'dist'), [])) fail('stale peer not recaptured');
+      if (!readFileSync(peer4Path).equals(peer4Before)) fail('fresh peer recaptured');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('variety-prep resumes without recapture when the requirements fingerprint matches', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-resume-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false)
+      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const peer3Path = join(networkRoot, 'site-3', '08-review', 'capture', 'manifest.json');
+      const peer3Before = readFileSync(peer3Path);
+      const second = await withCaptureStub(() => prepareRenderedReview(networkId));
+      if (!readFileSync(peer3Path).equals(peer3Before)) fail('peer recaptured on resume');
+      if (second.units !== 3) fail('second.units !== 3, got ' + second.units);
+      const manifest = reviewManifest(networkRoot);
+      if (manifest.units.length !== 3 || manifest.units[2].unit_id !== 'homepage-variety') fail('resumed manifest lost the variety unit');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('variety-prep halts naming the peer whose sitemap is missing', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-peersitemap-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false)
+      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      rmSync(join(networkRoot, 'site-3', '03-ia', 'sitemap.json'));
+      try {
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        fail('prepareRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        const message = (error as Error).message;
+        if (!message.includes('site-3')) fail('halt did not name site-3: ' + message);
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('variety-prep emits no homepage-variety unit when no site is designed', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-off-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', false),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false)
+      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifest = reviewManifest(networkRoot);
+      if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2') fail('unexpected units');
+      if (existsSync(join(networkRoot, 'site-3', '08-review', 'capture', 'manifest.json'))) fail('peer captured without a design');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('verify writes one design repair request naming the allowance-holding site with the reviewer reasons', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-request-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      // site-2's allowance is spent; the pair must send site-1 back.
+      const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'homepage-design', 'manifest.json');
+      const manifest2 = readJsonFile<Record<string, unknown>>(manifest2Path);
+      writeJson(manifest2Path, { ...manifest2, repairs_used: 1 });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
+      if (!existsSync(requestPath)) fail('request not written for site-1');
+      const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(requestPath);
+      if (request.reasons.length !== 4) fail('request.reasons.length !== 4');
+      if (!request.reasons.some((reason) => reason.includes('composition'))) fail('reasons missing composition');
+      if (JSON.stringify(request.pairs) !== JSON.stringify([['site-2', 'site-1']])) fail('request.pairs');
+      if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for exhausted site-2');
+      if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail('blocked report written while one site held allowance');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('verify writes the blocked report for both sites when neither holds an allowance', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-blocked-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      for (const siteId of ['site-1', 'site-2']) {
+        const manifestPath = join(networkRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json');
+        const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
+        writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+      }
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
+      if (!existsSync(blockedPath)) fail('blocked report not written');
+      const rows = readJsonFile<Array<{ site: string; revision: number; reasons: string[] }>>(blockedPath);
+      if (rows.length !== 2) fail('blocked rows !== 2');
+      if (rows.map((row) => row.site).join(',') !== 'site-1,site-2') fail('blocked sites');
+      if (rows.some((row) => row.reasons.length !== 4)) fail('blocked reasons');
+      if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for blocked site-1');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('verify merges the reasons of two pairs onto one repair request', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-merge-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', true),
+        varietyReviewSite('site-3', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2', 'site-3')] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2', 'site-3'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) },
+        { sites: ['site-1', 'site-3'], same_design: true, reasons: { ...varietyReasons(true), composition: 'mirrored columns' } },
+        { sites: ['site-2', 'site-3'], same_design: false, reasons: varietyReasons(false) }
+      ]));
+      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'));
+      if (request.reasons.length !== 8) fail('merged reasons.length !== 8, got ' + request.reasons.length);
+      if (JSON.stringify(request.pairs) !== JSON.stringify([['site-1', 'site-2'], ['site-1', 'site-3']])) fail('merged pairs');
+      for (const siteId of ['site-2', 'site-3']) {
+        if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written for ' + siteId);
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('a passing verify records acceptance on each designed site and the report states the check scope', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-accept-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
+      ]));
+      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const manifestPath = join(networkRoot, 'site-1', '05-design-system', 'homepage-design', 'manifest.json');
+      const manifest = readJsonFile<{ acceptance: { design_hash?: string; build_record_hash?: string; review_record?: string } | null }>(manifestPath);
+      if (manifest.acceptance === null || manifest.acceptance === undefined) fail('acceptance missing');
+      const acceptance = manifest.acceptance as { design_hash: string; build_record_hash: string; review_record: string };
+      if (acceptance.design_hash !== await homepageDesignHash(join(networkRoot, 'site-1'))) fail('acceptance.design_hash');
+      const review = await parseSiteReview(join(networkRoot, 'site-1'));
+      if (acceptance.build_record_hash !== review.build_record_hash) fail('acceptance.build_record_hash');
+      if (acceptance.review_record !== '08-review/repairs.json') fail('acceptance.review_record');
+      // A later render-input change makes the recorded acceptance stale.
+      writeJson(manifestPath, { ...manifest, direction: 'a different direction' });
+      if (await homepageDesignHash(join(networkRoot, 'site-1')) === acceptance.design_hash) fail('acceptance stayed fresh after a render-input change');
+      const status = readFileSync(join(networkRoot, 'STATUS.html'), 'utf8');
+      if (!status.includes('DOM') || !status.includes('design-system')) fail('STATUS missing check scope');
+      if (!status.includes('appearance')) fail('STATUS missing the appearance scope');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('a site named by a same-design pair keeps acceptance null', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-noaccept-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      if (!existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request not written for site-1');
+      for (const siteId of ['site-1', 'site-2']) {
+        const manifest = readJsonFile<{ acceptance: unknown }>(join(networkRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json'));
+        if (manifest.acceptance !== null) fail(siteId + ' acceptance written despite a named pair');
+      }
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await expectVerifyHalt(
+    'verify halts VARIETY_FINDINGS_MISSING when a designed site has no findings file',
+    'variety-missing-2026-q2',
+    [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
+    {},
+    ['VARIETY_FINDINGS_MISSING'],
+    { updateCycles: [varietyCycle('site-1', 'site-2')] }
+  ));
+
+  results.push(await expectVerifyHalt(
+    'verify halts VARIETY_COVERAGE_MISSING when the findings drop a compared site',
+    'variety-coverage-2026-q2',
+    [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
+    {},
+    ['VARIETY_COVERAGE_MISSING', 'site-2'],
+    { updateCycles: [varietyCycle('site-1', 'site-2')] },
+    async (networkRoot) => {
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1'], []));
+    }
+  ));
+
+  results.push(await expectVerifyHalt(
+    'verify halts VARIETY_FINDINGS_STALE when a recorded capture hash no longer matches',
+    'variety-stale-2026-q2',
+    [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
+    {},
+    ['VARIETY_FINDINGS_STALE', 'site-2'],
+    { updateCycles: [varietyCycle('site-1', 'site-2')] },
+    async (networkRoot) => {
+      const findings = varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
+      ]);
+      (findings.capture_manifest_hashes as Record<string, string>)['site-2'] = 'deadbeef'.repeat(8);
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), findings);
+    }
+  ));
+
+  results.push(await expectVerifyHalt(
+    'verify halts VARIETY_FINDINGS_INVALID on a malformed findings file',
+    'variety-invalid-2026-q2',
+    [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
+    {},
+    ['VARIETY_FINDINGS_INVALID'],
+    { updateCycles: [varietyCycle('site-1', 'site-2')] },
+    async (networkRoot) => {
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), { not: 'findings' });
+    }
+  ));
 
   return results;
 }
