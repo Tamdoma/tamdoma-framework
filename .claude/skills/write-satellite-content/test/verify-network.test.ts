@@ -1015,6 +1015,13 @@ describe('verify-network', () => {
       client: { name: 'Hollow Brook Physical Therapy', website: REC_CLIENT_URL },
       geographies: []
     });
+    // The recorded article evidence carries topic_bindings; verify needs the
+    // same facts file the recording's prep ran with so the bound id resolves
+    // and the CDC publisher joins the page's proper-noun allowlist.
+    writeFile(
+      path.join(repo.artifact, '00-network', 'topic-facts.json'),
+      fs.readFileSync(path.join(WORKTREE, '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/seed/artifact/00-network/topic-facts.json'), 'utf8'),
+    );
     writeJson(path.join(contentDir(repo, 'site-1'), 'link-plan.json'), {
       schema_version: '0.2.0',
       site_id: 'site-1',
