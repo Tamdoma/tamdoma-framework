@@ -398,15 +398,28 @@ describe('assemble parity (criterion 4)', () => {
         runAssemble(baselineTree, oldDir, slug);
         const current = runAssemble(REPO, newDir, slug);
         expect(current.stdout).toContain('ASSEMBLY_OK ' + slug);
-        for (const rel of [
-          path.join('pages', slug + '.md'),
-          path.join('evidence', slug + '.json'),
-        ]) {
-          expect(
-            fs.readFileSync(path.join(newDir, rel), 'utf8'),
-            rel + ' identical to pre-extraction output',
-          ).toBe(fs.readFileSync(path.join(oldDir, rel), 'utf8'));
-        }
+        expect(
+          fs.readFileSync(path.join(newDir, 'pages', slug + '.md'), 'utf8'),
+          'page identical to pre-extraction output',
+        ).toBe(fs.readFileSync(path.join(oldDir, 'pages', slug + '.md'), 'utf8'));
+        // The topic-facts-writing leaf added the schema-permitted
+        // topic_bindings field (empty when the page carries no topic facts);
+        // the baseline assembler predates it. Compare every other field
+        // byte-for-byte via the parsed documents and pin the new shape.
+        const newEvidence = JSON.parse(
+          fs.readFileSync(path.join(newDir, 'evidence', slug + '.json'), 'utf8'),
+        ) as Record<string, unknown>;
+        const oldEvidence = JSON.parse(
+          fs.readFileSync(path.join(oldDir, 'evidence', slug + '.json'), 'utf8'),
+        ) as Record<string, unknown>;
+        expect(
+          newEvidence.topic_bindings,
+          'new evidence carries the topic_bindings array this leaf added',
+        ).toEqual([]);
+        delete newEvidence.topic_bindings;
+        expect(newEvidence, 'evidence identical to pre-extraction output').toEqual(
+          oldEvidence,
+        );
       }
     } finally {
       spawnSync('git', ['worktree', 'remove', '--force', baselineTree], {
