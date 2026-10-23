@@ -222,11 +222,11 @@ function seedThreeSites(repo: RepoFixture): void {
   writeSitemap(repo, 'site-1', [{ slug: 'page-a' }]);
   writeSitemap(repo, 'site-2', [{ slug: 'page-b' }]);
   writeSitemap(repo, 'site-3', [{ slug: 'page-c' }]);
-  writePageFile(repo, 'site-1', 'home', 'home body.\n');
+  writePageFile(repo, 'site-1', 'home', 'home', 'home body.\n');
   writePageFile(repo, 'site-1', 'page-a', 'article', CITING_BODY + '\nAlso [Other](' + OTHER_URL + ').\n');
-  writePageFile(repo, 'site-2', 'home', 'home body.\n');
+  writePageFile(repo, 'site-2', 'home', 'home', 'home body.\n');
   writePageFile(repo, 'site-2', 'page-b', 'article', CITING_BODY);
-  writePageFile(repo, 'site-3', 'home', 'home body.\n');
+  writePageFile(repo, 'site-3', 'home', 'home', 'home body.\n');
   writePageFile(repo, 'site-3', 'page-c', 'article', 'Unrelated body.\n');
   writeCitations(repo, [
     { url: OLD_URL, title: 'Old' },
@@ -310,7 +310,7 @@ describe('predeploy-dilutor-swap opener', () => {
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeSitemap(repo, 'site-1', [{ slug: 'page-a' }]);
-    writePageFile(repo, 'site-1', 'home', 'home body.\n');
+    writePageFile(repo, 'site-1', 'home', 'home', 'home body.\n');
     writePageFile(
       repo,
       'site-1',
