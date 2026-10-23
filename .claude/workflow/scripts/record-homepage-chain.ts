@@ -98,7 +98,7 @@ const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
 const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
 const AUDIT_EXIFTOOL_VERSION = '13.10';
 const USAGE =
-  'usage: record-homepage-chain.ts --grant "' + GRANT_LITERAL + '"';
+  'usage: record-homepage-chain.ts --grant "' + GRANT_LITERAL + '" [--keep-root]';
 
 interface SeedConfig { network_id: string; sites: { site_id: string }[] }
 const SEED_CONFIG: SeedConfig = JSON.parse(fs.readFileSync(path.join(SEED_ROOT, 'control', 'satellite-network-config.json'), 'utf8')) as SeedConfig;
@@ -963,7 +963,9 @@ async function recordAttempt(startedAt: number): Promise<void> {
 }
 
 async function record(): Promise<void> {
-  const grant = parseGrantFlag(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const grant = parseGrantFlag(argv);
+  const keepRoot = argv.includes('--keep-root');
   runPreflight(ROOT);
   const startedAt = Date.now();
   RUN_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'homepage-variety-run-'));
@@ -972,13 +974,21 @@ async function record(): Promise<void> {
     await recordAttempt(startedAt);
   } catch (error) {
     try {
-      cleanup();
+      if (keepRoot) {
+        log('--keep-root: run root kept for inspection: ' + RUN_ROOT);
+      } else {
+        cleanup();
+      }
     } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], 'Homepage chain recording and cleanup failed');
     }
     throw error;
   }
-  cleanup();
+  if (keepRoot) {
+    log('--keep-root: run root kept as run evidence: ' + RUN_ROOT);
+  } else {
+    cleanup();
+  }
   log('wall time: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
 }
 
