@@ -588,7 +588,9 @@ export async function prepareRenderedReview(
           output_dir: `/${manifestRel}`,
           units,
         }),
-        requirements_fingerprint: fingerprint,
+        requirements_fingerprint: resume
+          ? fingerprint
+          : await requirementsFingerprint(networkId, siteIds, allSites, anyDesigned ? designRevision : null),
       },
       null,
       2,
