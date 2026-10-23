@@ -7,7 +7,7 @@ workspace_scope: named
 artifact_root: seo/
 planning_root: .spec/workspaces/seo/
 bindings: [network_id]
-entry_phases: [content-review, network-photo-gate, network-build, review-prep]
+entry_phases: [content-review, network-photo-gate, network-homepage-design, network-build, review-prep]
 phases:
   - name: foundation-init
     skill: arch-plan-satellite-network
@@ -50,6 +50,11 @@ phases:
     skill: dev-render-satellite
     route: photo-gate
     checkpoint: false
+  - name: network-homepage-design
+    skill: design-satellite-homepage
+    route: default
+    checkpoint: false
+    parallelizable: true
   - name: network-build
     skill: dev-render-satellite
     route: default
@@ -89,19 +94,19 @@ End-to-end workflow for taking a **client satellite network** from config to dep
 
 ## Entry
 
-Operators start with `/admin-activate-workspace seo`, then `/admin-select-blueprint satellite-network-v2`. The blueprint declares one binding: `network_id`. New networks enter at `foundation-init` (index 0); returning operators may re-enter at any declared `entry_phases` entry (`content-review`, `network-photo-gate`, `network-build`, `review-prep`) through the `--at <phase>` flag on `enter-blueprint.ts` or `/admin-select-blueprint`, keeping the `network_id` binding.
+Operators start with `/admin-activate-workspace seo`, then `/admin-select-blueprint satellite-network-v2`. The blueprint declares one binding: `network_id`. New networks enter at `foundation-init` (index 0); returning operators may re-enter at any declared `entry_phases` entry (`content-review`, `network-photo-gate`, `network-homepage-design`, `network-build`, `review-prep`) through the `--at <phase>` flag on `enter-blueprint.ts` or `/admin-select-blueprint`, keeping the `network_id` binding.
 
 Every v2 handoff carries `network_id` from `blueprint_bindings`; each phase derives `network_config_path`, `ledger_path`, and `network_root` from it through `lib/network-paths.ts`.
 
 ## Workflow
 
 ```text
-foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-review -> content-verify -> network-photo-gate -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
+foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-review -> content-verify -> network-photo-gate -> network-homepage-design -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
 ```
 
 ## Dispatch
 
-Each phase's `route:` key names the skill's `routes:` entry; phases on skills with a `routes:` map must carry `route:`. `network-photo-gate` collects operator-supplied photos before `network-build`; tokens and image assets are produced inside `network-build`; there is no separate audit phase.
+Each phase's `route:` key names the skill's `routes:` entry; phases on skills with a `routes:` map must carry `route:`. `network-photo-gate` collects operator-supplied photos before `network-homepage-design`; `network-homepage-design` writes each site's saved homepage design (`05-design-system/homepage-design/`) from the network plan's per-site directions; its lane runs `design-prep.ts`, then the `network-plan` handoff, then the site handoffs (see the skill's Phase lane section). Tokens and image assets are produced inside `network-build`; there is no separate audit phase.
 
 ## Close Branches
 
@@ -137,7 +142,8 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | `satellite-v2-finalize-review-handoff` | content-finalize | content-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-review-verify-handoff` | content-review | content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-verify-photo-handoff` | content-verify | network-photo-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-007 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `satellite-v2-photo-build-handoff` | network-photo-gate | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-photo-design-handoff` | network-photo-gate | network-homepage-design | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-design-build-handoff` | network-homepage-design | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-build-review-prep-handoff` | network-build | review-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-prep-rendered-review-manifest` | review-prep | network-rendered-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-v2-rendered-review-verify-handoff` | network-rendered-review | network-review-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-011 | .claude/hooks/validation/validate-handoff-schema.ts |

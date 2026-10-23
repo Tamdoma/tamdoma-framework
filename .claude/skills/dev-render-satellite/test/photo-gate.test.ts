@@ -73,6 +73,34 @@ const GATE_CLI = join(REPO, ".claude", "skills", "dev-render-satellite", "script
 
 let ctx: RunRoot;
 
+test('F4: a completed photo gate releases the pending homepage repair', async (): Promise<void> => {
+	const prepScript: string = join(REPO, '.claude/skills/design-satellite-homepage/scripts/design-prep.ts');
+	try {
+	const config: SatelliteNetworkConfig = readJson(join(ctx.controlRoot, 'satellite-network-config.json'));
+	writeJson(join(ctx.artifactRoot, 'network.json'), config);
+	writeJson(join(ctx.artifactRoot, '00-network/homepage-directions.json'), config.sites.map((site, index) => ({
+		site_id: site.site_id, direction: 'industry direction ' + index,
+	})));
+	writeJson(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { headline: { text: 'Comfort', claims: [] }, lines: [] });
+	writeJson(join(siteRootOf(ctx, 'site-1'), '05-design-system/homepage-design/manifest.json'), { revision: 1, repairs_used: 0 });
+	const requestPath: string = join(siteRootOf(ctx, 'site-1'), '05-design-system/homepage-design/binding-repair.json');
+	writeJson(requestPath, { site: 'site-1', binding: '{{photo.hero}}', evidence: 'no placed photo hero', missing: 'photo' });
+	const first: ReturnType<typeof spawnSync> = spawnSync('bun', [prepScript, NETWORK_ID, '--root', ctx.artifactRoot], { encoding: 'utf8' });
+	expect(first.status, String(first.stderr)).toBe(0);
+	expect(readJson<{ needs_photo_gate: string[] }>(join(ctx.artifactRoot, '00-network/homepage-design-prep.json')).needs_photo_gate).toContain('site-1');
+	const gate = await runPhotoGate({ network_id: NETWORK_ID, site_ids: ['site-1'], reply: 'skip' });
+	expect(gate.status).toBe('completed');
+	const second: ReturnType<typeof spawnSync> = spawnSync('bun', [prepScript, NETWORK_ID, '--root', ctx.artifactRoot], { encoding: 'utf8' });
+	expect(second.status, String(second.stderr)).toBe(0);
+	const prepared: { needs_photo_gate: string[]; design_handoffs: string[] } = readJson(join(ctx.artifactRoot, '00-network/homepage-design-prep.json'));
+	expect(prepared.needs_photo_gate).not.toContain('site-1');
+	expect(prepared.design_handoffs).toContain('site-1.json');
+	} finally {
+		rmSync(join(siteRootOf(ctx, 'site-1'), '05-design-system/homepage-design'), { recursive: true, force: true });
+		rmSync(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { force: true });
+	}
+});
+
 beforeAll(async () => {
 	const runRoot = mkdtempSync(join(tmpdir(), "photo-gate-fixture-"));
 	ctx = makeRunRoot(runRoot);

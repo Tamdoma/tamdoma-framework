@@ -62,6 +62,7 @@ Rework is blueprint entry, not a repair command: run `/admin-select-blueprint sa
 |---|---|
 | Copy, body or claim defects | `content-review` |
 | Photo or placement defects; bodies changed by a content-review rerun leaving `_content_hashes` stale | `network-photo-gate` |
+| Homepage design or variety defects; exhausted design repair (site in 00-network/homepage-design-blocked.json) | `network-homepage-design` — prep emits `00-network/renderer-upgrade.json` (`{to_version, site_ids[]}` over every designed site); pass it to `run-sites.ts --upgrade`/`photo-gate.ts --upgrade` when the build or photo gate reruns so below-`DESIGN_MIN_RENDERER` sites upgrade instead of halting |
 | Render or section defects | `network-build` |
 | Audit or deploy-readiness evidence defects | `review-prep` |
 
@@ -105,7 +106,7 @@ One optional live step publishes and redeploys a single site on a real, already-
 
 ## Satellite Network v2 Route
 
-`.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `content-review`, `network-photo-gate`, `network-build` or `review-prep` for an existing network.
+`.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the route for satellite networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `content-review`, `network-photo-gate`, `network-homepage-design`, `network-build` or `review-prep` for an existing network.
 
 Networks already live on a recorded 0.3.0 ledger are frozen: they take only the shutdown commands (`/satellite-decommission`, `/satellite-decommission-stage2`, `/satellite-decommission-abort`). Resume cannot act on them (no halted site, no force-reset mode); republish, drip `--apply`, approve, audit, and content generation refuse a 0.3.0 ledger. Status refresh and shutdown run in direct mode for these networks.
 

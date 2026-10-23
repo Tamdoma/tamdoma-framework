@@ -1,0 +1,16 @@
+{
+  "$schema": "verification-gates-v1",
+  "skill": "design-satellite-homepage",
+  "gates": [
+    {
+      "id": "homepage-directions-valid",
+      "routes": ["network-plan"],
+      "blocking": true,
+      "type": "script",
+      "script": "scripts/check-homepage-directions.ts",
+      "args": ["${directions_path}", "${network_config_path}"],
+      "description": "Refuses a directions file that names the client/brand/domain, duplicates a direction, or fails set-exact site coverage.",
+      "timeout_ms": 15000
+    }
+  ]
+}

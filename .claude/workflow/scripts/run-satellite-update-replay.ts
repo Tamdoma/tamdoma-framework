@@ -159,6 +159,7 @@ const PLAN_SCRIPT = '.claude/skills/arch-plan-satellite-network/scripts/network-
 const PREP_SKILL = 'write-satellite-content';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
+const DESIGN_PREP_SCRIPT = '.claude/skills/design-satellite-homepage/scripts/design-prep.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
 const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
 const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
@@ -534,6 +535,22 @@ function advanceChecked(ctx: ReplayCtx, from: string, flag: '--manifest' | '--ga
   if (!line.includes(from + ' -> ' + to)) {
     throw new Error('advance-phase ' + from + ' reported ' + JSON.stringify(line) + ', expected -> ' + to);
   }
+}
+
+// Zero-work network-homepage-design (plan D13): every config site carries a
+// seeded manifest, so design-prep emits no handoffs and the walk closes the
+// phase through the same enter --at network-build the live lane uses for an
+// empty prep. No design session ever launches; update replays stay unpaid.
+// Sites keep their saved manifest across cycles (seed when absent only), and
+// the seed is manifest.json alone — the paid leaf owns design file fixtures.
+function runZeroDesignPhase(ctx: ReplayCtx, paths: ConsumerPaths): void {
+  // No paid dispatch in replay (D13): prep still runs so the lane's emit
+  // step is exercised; its handoffs are the replay artifacts and stay
+  // undispatched. Seeding design manifests was rejected: a manifest flips
+  // hasHomepageDesign() true and the build then halts DESIGN_INPUT_MISSING
+  // because fixture sites carry no renderable design.
+  runScript(ctx, DESIGN_PREP_SCRIPT, [ctx.networkId], 'network-homepage-design prep');
+  enterBlueprint(ctx, 'network-build');
 }
 
 // ---------------------------------------------------------------------------
@@ -1423,7 +1440,8 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
   advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
 
   runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
-  advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
+  advanceOrdinary(ctx, 'network-photo-gate', 'network-homepage-design');
+  runZeroDesignPhase(ctx, paths);
 
   // Two-pass build: the dev-source pass renders dists for evidence
   // sampling, then the audited pass renders for real with that evidence.
@@ -1746,7 +1764,8 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
     ctx.gates.push(gateReceipt(contentGate, true));
     advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
     runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
-    advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
+    advanceOrdinary(ctx, 'network-photo-gate', 'network-homepage-design');
+    runZeroDesignPhase(ctx, paths);
   }
   if (opts.atPhase === undefined) {
     runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');

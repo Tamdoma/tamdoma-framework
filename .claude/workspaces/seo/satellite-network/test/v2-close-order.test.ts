@@ -6,7 +6,8 @@
  *   --manifest once every unit has a current complete outcome -> content-finalize (completion
  *   advance) -> content-review (completion advance) -> content-verify closes on
  *   --gate-handoff repairs: [] ->
- *   network-photo-gate -> network-build -> review-prep ->
+ *   network-photo-gate -> network-homepage-design (manifest close) ->
+ *   network-build -> review-prep ->
  *   network-rendered-review --manifest ->
  *   network-review-verify --gate-handoff -> network-human-gate.
  * Run at 10 sites (one batch record) and 11 sites (two batch records).
@@ -252,6 +253,42 @@ function seedBatchRecords(
   });
 }
 
+// One routed per-unit handoff record per unit (the design lane's shape):
+// inputs.manifest_path binds the phase manifest exactly like the batch lane.
+function seedUnitRecords(
+  networkId: string,
+  phase: string,
+  skill: string,
+  manifestRel: string,
+  unitIds: string[],
+  enteredAt: number
+): string[] {
+  return unitIds.map((unitId: string, index: number): string => {
+    const id = phase + '-' + unitId;
+    const logAbs: string = join(spec(), 'testing', 'logs', skill, id + '.md');
+    const handoffPath: string = seedDispatchRecord({
+      id,
+      phase,
+      skill,
+      openedAt: enteredAt + index,
+      completedAt: enteredAt + 500 + index,
+      inputs: {
+        manifest_path: manifestRel,
+        output_path: '/' + normalizeRepoRelative(controlRoot(networkId)) + '/'
+      },
+      outputs: { log_path: relSpec(logAbs) },
+      unitIds: [unitId]
+    });
+    mkdirSync(dirname(logAbs), { recursive: true });
+    writeFileSync(logAbs, '---\n' + dumpYaml({
+      skill, result: 'DONE', coverage: 'complete',
+      units: [{ unit_id: unitId, result: 'done', outputs: [], findings: [] }]
+    }) + '---\n# unit log\n', 'utf8');
+    evaluateAttempt(handoffPath, relSpec(logAbs));
+    return handoffPath;
+  });
+}
+
 // Gate record: latest-opened admitted record for the phase, completed, no
 // failure, plus a repairs.json under outputs.report_dir bound to the handoff
 // id. Flip repairs content via the returned path.
@@ -381,7 +418,17 @@ function runCloseOrder(networkId: string, siteCount: number): void {
   const gateClosed = runCli(ADVANCE_PHASE, ['--from', 'content-verify', '--gate-handoff', verifyGate.gateHandoffRel]);
   expectAdvance(gateClosed, 'content-verify', 'network-photo-gate');
 
-  expectCompletionAdvance('network-build');
+  expectCompletionAdvance('network-homepage-design');
+
+  // network-homepage-design: one routed handoff per site; the parallelizable
+  // phase closes on --manifest exactly like the batch lanes.
+  const designUnits = sites.map((siteId) => ({ unitId: siteId, relPath: siteId + '/homepage-design.json' }));
+  const design = writeManifest(networkId, 'design-manifest', designUnits, designUnits.length);
+  enteredAt = currentPhaseTuple().enteredAt;
+  seedUnitRecords(networkId, 'network-homepage-design', 'design-satellite-homepage', design.manifestRel, designUnits.map((u) => u.unitId), enteredAt);
+  const designClosed = runCli(ADVANCE_PHASE, ['--from', 'network-homepage-design', '--manifest', design.manifestRel]);
+  expectAdvance(designClosed, 'network-homepage-design', 'network-build');
+
   expectCompletionAdvance('review-prep');
   expectCompletionAdvance('network-rendered-review');
 

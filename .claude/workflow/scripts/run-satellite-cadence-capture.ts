@@ -102,6 +102,8 @@ function slotMembersFor(consumerRoot: string, workerSkill: string): string[] {
 }
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
+const DESIGN_PREP_SCRIPT = '.claude/skills/design-satellite-homepage/scripts/design-prep.ts';
+const ENTER_BLUEPRINT_SCRIPT = '.claude/workflow/scripts/enter-blueprint.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
 const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
 const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
@@ -787,7 +789,11 @@ async function stageContentBuild(ctx: CaptureCtx): Promise<void> {
 async function stageLiveEquivalent(ctx: CaptureCtx): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
-  advanceOrdinary(ctx.consumer.root, 'network-photo-gate', 'network-build');
+  advanceOrdinary(ctx.consumer.root, 'network-photo-gate', 'network-homepage-design');
+  // Design lane skipped: no paid dispatch in capture. Prep's emitted
+  // handoffs are replay artifacts; the lane closes at network-build.
+  runScript(ctx, DESIGN_PREP_SCRIPT, [ctx.networkId], 'network-homepage-design prep');
+  runBun([ENTER_BLUEPRINT_SCRIPT, BLUEPRINT, '--bind', 'network_id=' + ctx.networkId, '--at', 'network-build'], ctx.consumer.root, 'enter-blueprint --at network-build');
   runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
   advanceOrdinary(ctx.consumer.root, 'network-build', 'review-prep');
 
@@ -900,7 +906,7 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     enterBlueprint(ctx.consumer.root, ctx.networkId);
   }
   const at = readWorkspacePhase(paths);
-  const updateReached = ['foundation-init', 'network-research', 'network-plan', 'content-prep', 'content-writing', 'content-finalize', 'content-review', 'content-verify', 'network-photo-gate', 'network-build', 'review-prep', 'network-rendered-review', 'network-review-verify', LOCAL_BOUNDARY];
+  const updateReached = ['foundation-init', 'network-research', 'network-plan', 'content-prep', 'content-writing', 'content-finalize', 'content-review', 'content-verify', 'network-photo-gate', 'network-homepage-design', 'network-build', 'review-prep', 'network-rendered-review', 'network-review-verify', LOCAL_BOUNDARY];
   const atIndex = updateReached.indexOf(at.phase);
   if (atIndex === -1) {
     throw new Error('update-run resume at unexpected workspace phase ' + at.phase);
@@ -1016,10 +1022,16 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
 
   if (atIndex <= 8) {
     runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
-    advanceOrdinary(ctx.consumer.root, 'network-photo-gate', 'network-build');
+    advanceOrdinary(ctx.consumer.root, 'network-photo-gate', 'network-homepage-design');
   }
 
   if (atIndex <= 9) {
+    // Design lane skipped: no paid dispatch in capture.
+    runScript(ctx, DESIGN_PREP_SCRIPT, [ctx.networkId], 'network-homepage-design prep');
+    runBun([ENTER_BLUEPRINT_SCRIPT, BLUEPRINT, '--bind', 'network_id=' + ctx.networkId, '--at', 'network-build'], ctx.consumer.root, 'enter-blueprint --at network-build');
+  }
+
+  if (atIndex <= 10) {
     runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
     const auditEvidenceDir = await writeAuditEvidence(ctx.consumer, paths, ctx.networkId, ctx.evidenceDir);
     process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
@@ -1033,11 +1045,11 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     advanceOrdinary(ctx.consumer.root, 'network-build', 'review-prep');
   }
 
-  if (atIndex <= 10) {
+  if (atIndex <= 11) {
     runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
     advanceOrdinary(ctx.consumer.root, 'review-prep', 'network-rendered-review');
   }
-  if (atIndex <= 11) {
+  if (atIndex <= 12) {
     await runBatchPhase(
       ctx, 'update', paths, 'network-rendered-review',
       path.join(paths.artifactRoot, '08-review', 'handoffs'),
@@ -1045,7 +1057,7 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
       'network-review-verify',
     );
   }
-  if (atIndex <= 12) {
+  if (atIndex <= 13) {
     const reviewGate = runGatePhase(ctx.consumer, paths, {
       networkId: ctx.networkId,
       phaseName: 'network-review-verify',

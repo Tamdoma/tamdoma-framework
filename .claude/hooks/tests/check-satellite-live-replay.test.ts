@@ -228,7 +228,7 @@ function buildEvidence(): Evidence {
     { argv, cwd: consumer, session_id: 'sess-content-review', dispatches: [dispatch('sess-content-review', 'a-content-review', 'write-review-copy', path.join(controlRoot, 'h-content-review.json'), 'tu-content-review-1')] },
   ];
 
-  // phase events: completed sequence equals the 12-phase executed prefix;
+  // phase events: completed sequence equals the 14-phase executed prefix;
   // content-verify carries the failed gate, repair, finalize, accepted gate
   const at = (n: number) => '2026-09-28T10:' + String(n).padStart(2, '0') + ':00Z';
   const events = [
@@ -255,6 +255,8 @@ function buildEvidence(): Evidence {
     ev('content-verify', 'completed', 'tu-content-verify-gate-2', at(17)),
     ev('network-photo-gate', 'dispatched', 'script:network-photo-gate:run1', at(18)),
     ev('network-photo-gate', 'completed', 'script:network-photo-gate:run1', at(19)),
+    ev('network-homepage-design', 'dispatched', 'tu-hd-1', at(19)),
+    ev('network-homepage-design', 'completed', 'tu-hd-1', at(19)),
     ev('network-build', 'dispatched', 'script:network-build:run1', at(20)),
     ev('network-build', 'completed', 'script:network-build:run1', at(21)),
     ev('review-prep', 'dispatched', 'script:review-prep:run1', at(22)),

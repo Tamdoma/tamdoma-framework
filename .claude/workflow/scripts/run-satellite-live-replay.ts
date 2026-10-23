@@ -118,6 +118,9 @@ const PREP_SKILL = 'write-satellite-content';
 const REVIEW_SKILL = 'write-review-copy';
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
+const DESIGN_SKILL = 'design-satellite-homepage';
+const DESIGN_PREP_SCRIPT = '.claude/skills/design-satellite-homepage/scripts/design-prep.ts';
+const RECORD_DESIGN_SCRIPT = '.claude/skills/design-satellite-homepage/scripts/record-design-step.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
 const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
 const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
@@ -193,6 +196,7 @@ const PHASES: RoutedPhase[] = [
   { name: 'content-review', kind: 'session', skill: REVIEW_SKILL, describe: 'Skill session on a blueprint handoff (satellite route): edits bodies, reassembles, refinalizes' },
   { name: 'content-verify', kind: 'gate', skill: CONTENT_GATE_SKILL, describe: VERIFY_SCRIPT + ' <network_id> <gate_handoff>; fault + repair round' },
   { name: 'network-photo-gate', kind: 'script', skill: 'dev-render-satellite', describe: PHOTO_GATE_SCRIPT + ' --network <network_id> --reply skip' },
+  { name: 'network-homepage-design', kind: 'batch', skill: DESIGN_SKILL, describe: 'prep script + one network-plan session + one design-satellite-homepage session per site handoff' },
   { name: 'network-build', kind: 'script', skill: 'dev-render-satellite', describe: BUILD_SCRIPT + ' --network <network_id>' },
   { name: 'review-prep', kind: 'script', skill: 'test-audit-satellite-network', describe: REVIEW_PREP_SCRIPT + ' <network_id>' },
   { name: 'network-rendered-review', kind: 'batch', skill: REVIEW_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
@@ -918,6 +922,182 @@ async function runRepairSession(
   events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
 }
 
+// network-homepage-design: one staged lane. design-prep runs first and
+// re-runs after every settled detour (N1): directions absent it emits only
+// the network-plan handoff; directions present it emits site design handoffs
+// plus display-copy/photo-gate detours. The plan and display-copy waves go
+// through runBatchChunk (a parallelizable phase never auto-advances, so
+// runSessionPhase cannot close them); the site wave goes through
+// runBatchPhase, which closes the phase on the prep-written manifest. A prep
+// run emitting nothing closes the phase by re-entering at network-build.
+// runBatchPhase scans the whole handoffs dir, so the dispatched plan handoff
+// moves aside to keep the wave-B file list site-only (N2).
+export async function runDesignPhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  networkId: string,
+  events: PhaseEvent[],
+  sessions: SessionRecord[],
+): Promise<void> {
+  const { emit } = phaseEmitters(events);
+  const net00 = path.join(paths.artifactRoot, '00-network');
+  const handoffsDir = path.join(net00, 'homepage-design-handoffs');
+  const displayCopyDir = path.join(net00, 'display-copy-handoffs');
+
+  const config: { sites: { site_id: string }[] } = JSON.parse(fs.readFileSync(paths.configPath, 'utf8'));
+  const hasDesign: boolean = config.sites.some((site) => fs.existsSync(path.join(paths.artifactRoot, site.site_id, '05-design-system/homepage-design/manifest.json')));
+  const requestPath: string = path.join(net00, 'homepage-design-request.json');
+  const request: { operator_named_sites: string[] } = fs.existsSync(requestPath)
+    ? JSON.parse(fs.readFileSync(requestPath, 'utf8'))
+    : { operator_named_sites: [] };
+  if (!hasDesign && request.operator_named_sites.length === 0) {
+    emit('network-homepage-design', 'dispatched', 'script:network-homepage-design:enter-build');
+    runBun([ENTER_BLUEPRINT, BLUEPRINT, '--bind', 'network_id=' + networkId, '--at', 'network-build'], consumer.root, 'enter-blueprint --at network-build');
+    emit('network-homepage-design', 'completed', 'script:network-homepage-design:enter-build');
+    return;
+  }
+
+  interface DesignPrep {
+    needs_display_copy: string[];
+    needs_photo_gate: string[];
+    design_handoffs: string[];
+    network_plan_handoff: string | null;
+    display_copy_handoffs: string[];
+    blocked: string[];
+  }
+  interface DesignHandoffDoc {
+    id?: string;
+    inputs?: { repair?: unknown };
+    work?: { items?: { unit_id?: unknown }[] };
+  }
+  const readPrep = (): DesignPrep =>
+    JSON.parse(fs.readFileSync(path.join(net00, 'homepage-design-prep.json'), 'utf8')) as DesignPrep;
+  const readHandoff = (abs: string): DesignHandoffDoc => JSON.parse(fs.readFileSync(abs, 'utf8')) as DesignHandoffDoc;
+  const runPrep = (runId: string): DesignPrep => {
+    emit('network-homepage-design', 'dispatched', 'script:network-homepage-design:' + runId);
+    runBun([DESIGN_PREP_SCRIPT, networkId], consumer.root, 'network-homepage-design prep ' + runId);
+    return readPrep();
+  };
+  const recordStep = (handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy', toolUseId: string): void => {
+    const doc = readHandoff(handoffAbs);
+    const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
+    const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+    const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
+      ? (JSON.parse(fs.readFileSync(manifestAbs, 'utf8')) as { revision?: unknown }).revision
+      : undefined;
+    const idTail = /-(\d+)$/.exec(String(doc.id ?? ''))?.[1];
+    const revision = typeof siteRevision === 'number' ? String(siteRevision) : (idTail ?? 'null');
+    emit('network-homepage-design', 'dispatched', toolUseId);
+    runBun(
+      [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs, '--step', step, '--site', site, '--revision', revision, '--network', networkId],
+      consumer.root,
+      'record-design-step ' + step + ' ' + site,
+    );
+  };
+  const jobFor = (workerSkill: string, slot: string, handoffAbs: string): BatchChunkJob => ({
+    slot,
+    handoff_rel: path.relative(consumer.root, handoffAbs),
+    launch: {
+      consumer: consumer.root,
+      prompt: skillPrompt(slot, path.relative(consumer.root, handoffAbs)),
+      ...readPinnedTier(consumer.root, slot),
+    },
+  });
+  // One settle+recovery+events wave, mirroring runBatchPhase minus the
+  // manifest close (plan and display-copy waves precede the site wave).
+  const runWave = async (jobs: BatchChunkJob[]): Promise<void> => {
+    const records: SessionRecord[] = [];
+    let firstError: { records?: SessionRecord[] } | null = null;
+    try {
+      records.push(...(await runBatchChunk(consumer, paths, 'network-homepage-design', jobs)));
+    } catch (error) {
+      firstError = error as { records?: SessionRecord[] };
+      records.push(...(firstError.records ?? []));
+    }
+    records.push(...(await runBatchRecovery(consumer, paths, 'network-homepage-design', jobs)));
+    const unresolved = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
+    if (firstError !== null && unresolved.length > 0) {
+      throw firstError;
+    }
+    sessions.push(...records);
+    const slotFor = new Map(jobs.map((job) => [job.handoff_rel, job.slot]));
+    records.forEach((record) => {
+      const dispatch = record.dispatches.find((d) => slotFor.has(d.handoff_path));
+      if (!dispatch) {
+        throw new Error('network-homepage-design: session ' + record.session_id + ' captured no batch dispatch');
+      }
+      events.push({ phase: 'network-homepage-design', event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
+    });
+  };
+
+  const designSlots = slotGroupMembers(consumer.root, DESIGN_SKILL);
+  const displayCopySlots = slotGroupMembers(consumer.root, PREP_SKILL);
+  const photoGated = new Set<string>();
+  let prepRun = 0;
+  for (;;) {
+    prepRun += 1;
+    const prep = runPrep('run' + String(prepRun));
+    const photoSites = prep.needs_photo_gate.filter((siteId) => !photoGated.has(siteId));
+    const nothingEmitted = prep.network_plan_handoff === null
+      && prep.design_handoffs.length === 0
+      && prep.display_copy_handoffs.length === 0
+      && photoSites.length === 0;
+    if (nothingEmitted) {
+      // Zero-work entry (D3): a parallelizable phase cannot close on a
+      // manifest with no units, so the lane re-enters at network-build.
+      emit('network-homepage-design', 'dispatched', 'script:network-homepage-design:enter-build');
+      runBun([ENTER_BLUEPRINT, BLUEPRINT, '--bind', 'network_id=' + networkId, '--at', 'network-build'], consumer.root, 'enter-blueprint --at network-build');
+      emit('network-homepage-design', 'completed', 'script:network-homepage-design:enter-build');
+      return;
+    }
+
+    if (prep.network_plan_handoff !== null) {
+      const planAbs = path.join(handoffsDir, prep.network_plan_handoff);
+      await runWave([jobFor(DESIGN_SKILL, designSlots[0], planAbs)]);
+      recordStep(planAbs, 'plan', 'script:record-design-step:plan');
+      // Keep wave B's dir scan site-only: prep never rewrites an emitted
+      // handoff, so the settled plan file moves aside instead of deleting.
+      const parkedDir = path.join(net00, 'homepage-design-handoffs-dispatched');
+      fs.mkdirSync(parkedDir, { recursive: true });
+      fs.renameSync(planAbs, path.join(parkedDir, prep.network_plan_handoff));
+    }
+    if (prep.display_copy_handoffs.length > 0) {
+      const copyAbsList = prep.display_copy_handoffs.map((file) => path.join(displayCopyDir, file));
+      await runWave(copyAbsList.map((abs, i) => jobFor(PREP_SKILL, displayCopySlots[i % displayCopySlots.length], abs)));
+      for (const abs of copyAbsList) {
+        const site = String(readHandoff(abs).work?.items?.[0]?.unit_id ?? '-');
+        recordStep(abs, 'display-copy', 'script:record-design-step:display-copy:' + site);
+      }
+    }
+    if (photoSites.length > 0) {
+      emit('network-homepage-design', 'dispatched', 'script:network-photo-gate:design');
+      runBun([PHOTO_GATE_SCRIPT, '--network', networkId, '--sites', photoSites.join(','), '--reply', 'skip'], consumer.root, 'network-photo-gate design detour');
+      for (const siteId of photoSites) photoGated.add(siteId);
+    }
+    if (prep.design_handoffs.length > 0) {
+      await runBatchPhase(
+        consumer,
+        paths,
+        'network-homepage-design',
+        DESIGN_SKILL,
+        handoffsDir,
+        paths.networkOut + '/00-network/homepage-design-manifest.yaml',
+        'network-build',
+        events,
+        sessions,
+      );
+      for (const file of prep.design_handoffs) {
+        const abs = path.join(handoffsDir, file);
+        const doc = readHandoff(abs);
+        const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
+        recordStep(abs, doc.inputs?.repair !== undefined ? 'repair' : 'design', 'script:record-design-step:' + site);
+      }
+      return;
+    }
+    // Detours only this run: loop so the next prep sees their outputs.
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Gate runs: in-process gate script + seeded completion record for
 // advance-phase --gate-handoff.
@@ -1573,7 +1753,16 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
 
   // Photo gate: deterministic --reply skip (fixture ships no operator
   // photos); prepares tokens, variant assignments and drop folders for build.
-  scriptPhase(phaseNamed('network-photo-gate'), [PHOTO_GATE_SCRIPT, '--network', networkId, '--reply', 'skip'], 'network-build', 'run1');
+  scriptPhase(phaseNamed('network-photo-gate'), [PHOTO_GATE_SCRIPT, '--network', networkId, '--reply', 'skip'], 'network-homepage-design', 'run1');
+
+  // network-homepage-design: staged prep + plan/display-copy/site waves +
+  // photo-gate detours, closed by the site manifest or the zero-work re-entry.
+  try {
+    await runDesignPhase(consumer, paths, networkId, events, sessions);
+  } catch (error) {
+    markFailed('network-homepage-design', 'batch:network-homepage-design');
+    throw error;
+  }
 
   // Two-pass build: page sampling needs rendered dists, but the evidence
   // must exist before the audited run. Pass 1 renders via --dev-source
