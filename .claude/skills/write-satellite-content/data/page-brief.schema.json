@@ -143,6 +143,14 @@
         "voice": { "type": "string", "pattern": "\\S" }
       }
     },
+    "topic_facts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/fact" }
+    },
+    "topic_bindings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/topic_binding" }
+    },
     "supplied_facts": {
       "type": "object",
       "additionalProperties": false,
@@ -175,6 +183,65 @@
     }
   },
   "$defs": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "excerpt",
+        "source_url",
+        "publisher",
+        "observed_at",
+        "capture_sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capture_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "topic_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "passage"
+      ],
+      "properties": {
+        "fact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "passage": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "judged_source": {
       "type": "object",
       "additionalProperties": false,
