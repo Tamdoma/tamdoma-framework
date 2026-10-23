@@ -1700,3 +1700,85 @@ describe('fixture bodies assemble with no body-h1 finding', () => {
     }
   });
 });
+
+// topic-facts-writing criteria 2/3/4: the shared topic-binding check and the
+// publisher allowlist union run inside assembly, against the brief's
+// topic_facts; a link to a fact's source URL stays an unplanned outbound.
+describe('topic-facts assembly', () => {
+  const CDC = 'Centers for Disease Control and Prevention';
+  const FACT = {
+    id: '0123456789abcdef',
+    excerpt: 'Falls are the leading cause of injury for adults 65 and older.',
+    source_url: 'https://www.cdc.gov/falls/',
+    publisher: CDC,
+    observed_at: '2026-10-23T00:00:00Z',
+    capture_sha256: 'a'.repeat(64),
+  };
+  const FACT_SENTENCE = 'The ' + CDC + ' reports that falls are the leading cause of injury for adults 65 and older.';
+  const factBrief = () => baseBrief({ topic_facts: [FACT] });
+  const factBody = (sentence = FACT_SENTENCE) => CLEAN_BODY + '\n' + sentence + '\n';
+  const assembling = async (fx: Fixture, brief: Record<string, unknown>, body: string, draftOverrides: Record<string, unknown> = {}) => {
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief), draftOverrides);
+    return assemble(fx.root, fx.briefPath, fx.bodyPath);
+  };
+
+  test('a supplied fact passage bound in the draft assembles clean', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, factBrief(), factBody(), {
+      topic_bindings: [{ fact_id: FACT.id, passage: 'falls are the leading cause of injury for adults 65 and older' }],
+    });
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+  });
+
+  test('a binding naming an unsupplied fact id fails topic_binding_unknown_fact', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, factBrief(), factBody(), {
+      topic_bindings: [{ fact_id: '9999999999999999', passage: 'falls are the leading cause of injury for adults 65 and older' }],
+    });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('topic_binding_unknown_fact: 9999999999999999');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a binding whose passage is absent from the body fails topic_binding_passage_absent', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, factBrief(), factBody(), {
+      topic_bindings: [{ fact_id: FACT.id, passage: 'Falls never happen in Summit.' }],
+    });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('topic_binding_passage_absent: ' + FACT.id + ': Falls never happen in Summit.');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a present non-array topic_bindings fails topic_bindings_missing', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, factBrief(), factBody(), { topic_bindings: 'stale' });
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('topic_bindings_missing');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('the fact publisher unlisted in the brief assembles; a foreign name still refuses', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, factBrief(), factBody());
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+
+    const fx2 = makeSite();
+    const res2 = await assembling(fx2, factBrief(), factBody(FACT_SENTENCE + '\n\nDr. John Smith reviewed the page.\n'));
+    expect(res2.exit).toBe(1);
+    expect(res2.stdout).toContain('unknown_proper_noun');
+    expect(fs.existsSync(fx2.pagePath)).toBe(false);
+  });
+
+  test('a link to the fact source URL fails outbound_link_unplanned', async () => {
+    const fx = makeSite();
+    const res = await assembling(fx, factBrief(), factBody(FACT_SENTENCE + '\n\nSee [the CDC falls page](' + FACT.source_url + ') for details.\n'));
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('outbound_link_unplanned: ' + FACT.source_url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});

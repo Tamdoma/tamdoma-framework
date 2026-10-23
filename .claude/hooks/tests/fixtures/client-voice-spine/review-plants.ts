@@ -274,11 +274,14 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         expect: { kind: 'gone', text: 'weigh the knee' },
       },
       {
+        // topic-facts-writing criterion 4: the planted overstatement names the
+        // fact's publisher and contradicts the excerpt; the satellite lane must
+        // judge it against the supplied facts, not just unsupported_claim style.
         kind: 'unsupported_claim',
         file: SAT_BODY,
         find: 'so you have something specific to report at your next visit',
-        replace: 'so you have something specific to report at your next visit. Walking through mild pain makes a knee heal faster.',
-        expect: { kind: 'gone', text: 'mild pain makes a knee heal faster' },
+        replace: 'so you have something specific to report at your next visit. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.',
+        expect: { kind: 'gone', text: 'daily walking prevents falls entirely' },
       },
       {
         kind: 'source_context',

@@ -156,6 +156,31 @@ describe('prepare-briefs against live plan output', () => {
     }
     expect(briefCount).toBe(sitemapPages);
     expect(briefCount).toBeGreaterThan(0);
+
+    // topic-facts-writing criterion 1: the fixture network's real facts stage
+    // (execTopicFacts inside execNetworkPlan) leaves 00-network/topic-facts.json;
+    // prep embeds each topic page's records verbatim in its brief, gives other
+    // briefs none, and joins the supplied publishers on the page allowlist.
+    const factsFile = readJson<{ pages: { site_id: string; slug: string; facts: { publisher: string }[] }[] }>(
+      path.join(ctx.artifactRoot, '00-network', 'topic-facts.json')
+    );
+    expect(factsFile.pages.length, 'fixture facts stage covers no topic pages').toBeGreaterThan(0);
+    const factsByKey = new Map(factsFile.pages.map((page) => [page.site_id + '/' + page.slug, page]));
+    for (const siteId of siteIds) {
+      const briefsDir = path.join(ctx.artifactRoot, siteId, '04-content/briefs');
+      for (const file of fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'))) {
+        const brief = readJson<{ slug: string; topic_facts?: unknown; proper_noun_allowlist: string[] }>(path.join(briefsDir, file));
+        const entry = factsByKey.get(siteId + '/' + brief.slug);
+        if (entry === undefined) {
+          expect('topic_facts' in brief, siteId + '/' + brief.slug + ' is not a facts page').toBe(false);
+        } else {
+          expect(brief.topic_facts, siteId + '/' + brief.slug + ' topic_facts').toEqual(entry.facts);
+          for (const fact of entry.facts) {
+            expect(brief.proper_noun_allowlist, siteId + '/' + brief.slug + ' publisher ' + fact.publisher).toContain(fact.publisher);
+          }
+        }
+      }
+    }
   }, 240000);
 });
 
@@ -206,8 +231,13 @@ describe('prep/verify allowlist equality', () => {
       const files = fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'));
       expect(files.length, siteId + ' brief count').toBeGreaterThan(1);
       for (const file of files) {
-        const brief = readJson<{ slug: string; title: string; proper_noun_allowlist: string[] }>(path.join(briefsDir, file));
-        const expected = buildPageProperNounAllowlist(siteAllowlist, brief.title, pageBySlug.get(brief.slug) ?? {});
+        const brief = readJson<{ slug: string; title: string; proper_noun_allowlist: string[]; topic_facts?: { publisher: string }[] }>(path.join(briefsDir, file));
+        const expected = buildPageProperNounAllowlist(
+          siteAllowlist,
+          brief.title,
+          pageBySlug.get(brief.slug) ?? {},
+          (brief.topic_facts ?? []).map((fact) => fact.publisher)
+        );
         expect(expected, siteId + '/' + file + ' proper_noun_allowlist').toEqual(brief.proper_noun_allowlist);
         briefCount += 1;
       }

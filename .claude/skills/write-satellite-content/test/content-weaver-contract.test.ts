@@ -11,6 +11,7 @@ const {
   assertCanonicalPageKind,
   assertClaimBindings,
   assertClientLinkSourceParity,
+  assertTopicBindings,
   assertNoCrossLinks,
   assertNoDilutorCollision,
   assertNoSilentlyDroppedClientLinks,
@@ -956,6 +957,20 @@ test("page proper-noun allowlist sorts merged entries longest-first", () => {
   assert.deepEqual(buildPageProperNounAllowlist(["Acme", "Westside Heating and Cooling"], "Tucson Summers", {}), ["Westside Heating and Cooling", "Tucson Summers", "Acme"]);
 });
 
+// topic-facts-writing criterion 3: the publishers of the page's supplied facts
+// ride the fourth parameter into the sorted page allowlist, deduped.
+test("page proper-noun allowlist unions supplied fact publishers", () => {
+  assert.deepEqual(
+    buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}, ["Centers for Disease Control and Prevention"]),
+    ["Centers for Disease Control and Prevention", "Frozen Pipes", "Tucson"]
+  );
+  assert.deepEqual(
+    buildPageProperNounAllowlist(["Tucson", "Centers for Disease Control and Prevention"], "Frozen Pipes", {}, ["Centers for Disease Control and Prevention"]),
+    ["Centers for Disease Control and Prevention", "Frozen Pipes", "Tucson"]
+  );
+  assert.deepEqual(buildPageProperNounAllowlist(["Tucson"], "Frozen Pipes", {}), ["Frozen Pipes", "Tucson"]);
+});
+
 // sourced-name-allowlist: the review allowlist gains the capitalized runs of
 // each provider fact claim and the ranking label, so verify's proper-noun leg
 // passes every written form of a sourced person and the printed label.
@@ -1047,5 +1062,42 @@ describe("sourced-name-allowlist review checks", () => {
       "Methodology: ranked by GLP-1, IV score.\n\n1. Client Co leads.\n\n2. Rival Air follows.\n"
     );
     assert.deepEqual(failures, []);
+  });
+});
+
+// topic-facts-writing criterion 2: the shared check the assembly and verify
+// call sites run. facts are the page's supplied topic_facts records; bindings
+// are the evidence draft's topic_bindings entries.
+describe("topic-binding check (assertTopicBindings)", () => {
+  const facts = [
+    { id: "1111111111111111", excerpt: "Falls are the leading cause of injury for adults 65 and older.", source_url: "https://www.cdc.gov/falls/", publisher: "Centers for Disease Control and Prevention", observed_at: "2026-10-23T00:00:00Z", capture_sha256: "a".repeat(64) },
+    { id: "2222222222222222", excerpt: "Each year about 36 million falls are reported.", source_url: "https://www.cdc.gov/falls/", publisher: "Centers for Disease Control and Prevention", observed_at: "2026-10-23T00:00:00Z", capture_sha256: "b".repeat(64) },
+  ];
+  const body = "The Centers for Disease Control and Prevention reports that falls are the leading cause of injury for adults 65 and older.\n\nOlder adults fall less when clinicians review medications.\n";
+
+  test("supplied fact ids and verbatim passages resolve", () => {
+    assert.doesNotThrow(() => assertTopicBindings(
+      [
+        { fact_id: "1111111111111111", passage: "falls are the leading cause of injury for adults 65 and older" },
+        { fact_id: "2222222222222222", passage: "Older adults fall less when clinicians review medications." },
+      ],
+      facts,
+      body
+    ));
+    assert.doesNotThrow(() => assertTopicBindings([], facts, body));
+  });
+
+  test("a fact id not supplied to the page names the id", () => {
+    assert.throws(
+      () => assertTopicBindings([{ fact_id: "9999999999999999", passage: "falls are the leading cause of injury for adults 65 and older" }], facts, body),
+      /TOPIC_BINDING_UNKNOWN_FACT: 9999999999999999/
+    );
+  });
+
+  test("a passage absent from the body names the id and the passage", () => {
+    assert.throws(
+      () => assertTopicBindings([{ fact_id: "1111111111111111", passage: "Falls never happen in Summit." }], facts, body),
+      /TOPIC_BINDING_PASSAGE_ABSENT: 1111111111111111: Falls never happen in Summit\./
+    );
   });
 });

@@ -1534,12 +1534,12 @@ describe('stage 4: write', () => {
       }
     });
 
-    // writer-page-headings criterion 4: the recording was re-recorded once on
+    // topic-facts-writing criterion 4: the recording was re-recorded once on
     // committed final model-facing inputs under the leaf's grant, with the
     // writer session's cost kept in meta.
     test('(d2) meta names the leaf grant, the source revision and the writer session total_cost_usd', () => {
       const meta: RecordingMeta = readJson<RecordingMeta>(recorded('meta.json'));
-      expect(meta.grant).toBe('2026-10-21 operator grant, satellite-page-structure writer-page-headings');
+      expect(meta.grant).toBe('2026-10-23 operator grant, satellite-topic-facts topic-facts-writing');
       expect(meta.total_cost_usd).toBeGreaterThan(0);
       expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
       // No git-object check: a check.fix rebase rewrites the branch, so a
@@ -1611,6 +1611,51 @@ describe('stage 4: write', () => {
           expect(page, briefName + ' dilutor link').toContain('](' + dilutor.url + ')');
         }
       }
+    });
+
+    // topic-facts-writing criteria 1/3/4: the seed's topic-facts.json supplies
+    // the topic article; its records land verbatim in the fresh brief, the
+    // publishers ride the allowlist, and the recorded evidence binds passages
+    // that the published page prints.
+    test('(g) the seed topic facts reach the topic brief, its evidence bindings and the published page', () => {
+      const { root, briefs } = prepared();
+      const factsPath: string = path.join(SEED_ROOT, 'artifact', '00-network', 'topic-facts.json');
+      expect(fs.existsSync(factsPath), 'seed missing artifact/00-network/topic-facts.json').toBe(true);
+      const factsFile = readJson<{ pages: { site_id: string; slug: string; facts: { id: string; publisher: string }[] }[] }>(factsPath);
+      expect(factsFile.pages.length, 'seed facts cover no topic pages').toBeGreaterThan(0);
+      const factsByKey = new Map(factsFile.pages.map((page) => [page.site_id + '/' + page.slug, page.facts]));
+
+      const article = factsFile.pages[0];
+      const articleFacts = article.facts;
+      const seen = new Set<string>();
+      for (const [briefName, text] of briefs) {
+        const brief = JSON.parse(text) as Brief & { topic_facts?: { id: string; publisher: string }[] };
+        const facts = factsByKey.get(SITE_ID + '/' + brief.slug);
+        if (facts === undefined) {
+          expect('topic_facts' in brief, brief.slug + ' is not a facts page').toBe(false);
+        } else {
+          expect(brief.topic_facts, brief.slug + ' topic_facts').toEqual(facts);
+          for (const fact of facts) {
+            expect(brief.proper_noun_allowlist, brief.slug + ' publisher ' + fact.publisher).toContain(fact.publisher);
+          }
+          seen.add(brief.slug);
+        }
+      }
+      expect(seen.has(article.slug), 'the prepared run saw no brief for ' + article.slug).toBe(true);
+
+      const slug: string = article.slug;
+      const evidence = readJson<{ topic_bindings?: { fact_id: string; passage: string }[] }>(recorded('evidence', slug + '.json'));
+      expect(Array.isArray(evidence.topic_bindings), slug + ' evidence topic_bindings').toBe(true);
+      expect((evidence.topic_bindings as unknown[]).length, slug + ' bound no fact').toBeGreaterThan(0);
+      const factIds = new Set(articleFacts.map((fact) => fact.id));
+      const published: string = fs.readFileSync(recorded('pages', slug + '.md'), 'utf8');
+      for (const binding of evidence.topic_bindings ?? []) {
+        expect(factIds.has(binding.fact_id), slug + ' bound fact ' + binding.fact_id).toBe(true);
+        expect(published, slug + ' passage ' + JSON.stringify(binding.passage)).toContain(binding.passage);
+      }
+      const boundFact = articleFacts.find((fact) => fact.id === (evidence.topic_bindings ?? [])[0]?.fact_id);
+      expect(boundFact).toBeDefined();
+      expect(published, slug + ' names the bound fact publisher').toContain(boundFact?.publisher ?? 'unreachable');
     });
   });
 });
@@ -1762,6 +1807,30 @@ describe('stage 5: review', () => {
       test('(h) ' + LANE_CHECKS[lane].label, () => {
         LANE_CHECKS[lane].run();
       }, { timeout: 120000 });
+
+      // topic-facts-writing criterion 4: the reviewed satellite copy keeps its
+      // topic_bindings resolving against the facts the brief supplied; the
+      // review updates the bindings as it fixes the planted overstatement.
+      if (lane === 'satellite') {
+        test('(i) recorded topic_bindings still resolve against the supplied facts', () => {
+          const factsFile = readJson<{ pages: { site_id: string; slug: string; facts: { id: string }[] }[] }>(
+            reviewRecorded('satellite', 'after', '00-network', 'topic-facts.json'),
+          );
+          const factIds = new Set(factsFile.pages.flatMap((page) => page.facts.map((fact) => fact.id)));
+          const after: Record<string, string> = afterTree();
+          for (const page of factsFile.pages) {
+            const evidencePath = page.site_id + '/04-content/evidence/' + page.slug + '.json';
+            const bodyPath = page.site_id + '/04-content/bodies/' + page.slug + '.body.md';
+            expect(evidencePath in after, evidencePath + ' in the after tree').toBe(true);
+            const evidence = JSON.parse(after[evidencePath]) as { topic_bindings?: { fact_id: string; passage: string }[] };
+            expect(Array.isArray(evidence.topic_bindings), evidencePath + ' topic_bindings').toBe(true);
+            for (const binding of evidence.topic_bindings ?? []) {
+              expect(factIds.has(binding.fact_id), evidencePath + ' bound fact ' + binding.fact_id).toBe(true);
+              expect(after[bodyPath], bodyPath + ' passage ' + JSON.stringify(binding.passage)).toContain(binding.passage);
+            }
+          }
+        });
+      }
     });
   }
 });

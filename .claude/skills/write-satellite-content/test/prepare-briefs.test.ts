@@ -1758,3 +1758,58 @@ describe('prepare-briefs', () => {
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
   });
 });
+
+// topic-facts-writing criterion 1: prep embeds the page's full excerpt records
+// from 00-network/topic-facts.json in the topic-page brief, gives other pages
+// none, and joins the supplied publishers on that brief's allowlist.
+const TOPIC_FACT = {
+  id: '0123456789abcdef',
+  excerpt: 'Falls are the leading cause of injury for adults 65 and older.',
+  source_url: 'https://www.cdc.gov/falls/',
+  publisher: 'Centers for Disease Control and Prevention',
+  observed_at: '2026-10-23T00:00:00Z',
+  capture_sha256: 'a'.repeat(64),
+};
+
+function writeTopicFacts(repo: RepoFixture, pages: { site_id: string; slug: string; page_kind: string; display_title: string; facts: unknown[] }[]): void {
+  writeJson(path.join(repo.artifact, '00-network', 'topic-facts.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    generated_at: '2026-10-23T00:00:00Z',
+    binding: {
+      config_sha256: hash('tf-config'),
+      pages_sha256: hash('tf-pages'),
+      citations_sha256: hash('tf-citations'),
+      captures_sha256: hash('tf-captures'),
+    },
+    pages,
+  });
+}
+
+describe('topic-facts prep', () => {
+  test('topic-page briefs carry their full fact records and publishers; other briefs carry none', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info' },
+      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' },
+    ]);
+    writePools(repo);
+    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [TOPIC_FACT] }]);
+
+    const r = await runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    const fallsBrief = JSON.parse(fs.readFileSync(path.join(briefsDir, 'falls-info.json'), 'utf8')) as Record<string, unknown>;
+    const plainBrief = JSON.parse(fs.readFileSync(path.join(briefsDir, 'plain-page.json'), 'utf8')) as Record<string, unknown>;
+    const homeBrief = JSON.parse(fs.readFileSync(path.join(briefsDir, 'home.json'), 'utf8')) as Record<string, unknown>;
+    expect(fallsBrief.topic_facts).toEqual([TOPIC_FACT]);
+    expect((fallsBrief.proper_noun_allowlist as string[])).toContain(TOPIC_FACT.publisher);
+    expect('topic_facts' in plainBrief).toBe(false);
+    expect('topic_facts' in homeBrief).toBe(false);
+    expect((plainBrief.proper_noun_allowlist as string[])).not.toContain(TOPIC_FACT.publisher);
+    expect(validateBriefSchema(fallsBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    expect(validateBriefSchema(plainBrief)).toBe(true);
+  });
+});

@@ -220,6 +220,7 @@ interface EvidenceOpts {
   judgmentsHash?: string;
   judgments?: AnchorJudgment[];
   claimBindings?: unknown[];
+  topicBindings?: unknown;
   cycleId?: string;
   ideaIds?: string[];
   refusals?: unknown[];
@@ -236,6 +237,7 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
     anchor_judgments_body_sha256: opts.judgmentsHash ?? bodyHash,
     anchor_judgments: opts.judgments ?? judgmentsFor(body),
     claim_bindings: opts.claimBindings ?? [],
+    ...(opts.topicBindings === undefined ? {} : { topic_bindings: opts.topicBindings }),
     applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
     session_id: 'session-1',
     tool_use_id: 'toolu-1',
@@ -2804,5 +2806,150 @@ describe('home-display', () => {
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+});
+
+// topic-facts-writing criteria 1/2/3/8: verify's checkPage reruns the shared
+// binding check against 00-network/topic-facts.json, joins the supplied
+// publishers on the page allowlist, and every topic-page repair brief
+// carries the facts plus the evidence's bindings.
+const CDC = 'Centers for Disease Control and Prevention';
+const TOPIC_FACT = {
+  id: '0123456789abcdef',
+  excerpt: 'Falls are the leading cause of injury for adults 65 and older.',
+  source_url: 'https://www.cdc.gov/falls/',
+  publisher: CDC,
+  observed_at: '2026-10-23T00:00:00Z',
+  capture_sha256: 'a'.repeat(64),
+};
+
+function writeTopicFacts(repo: RepoFixture, pages: { site_id: string; slug: string; page_kind: string; display_title: string; facts: unknown[] }[]): void {
+  writeJson(path.join(repo.artifact, '00-network', 'topic-facts.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    generated_at: '2026-10-23T00:00:00Z',
+    binding: {
+      config_sha256: hash('tf-config'),
+      pages_sha256: hash('tf-pages'),
+      citations_sha256: hash('tf-citations'),
+      captures_sha256: hash('tf-captures'),
+    },
+    pages,
+  });
+}
+
+function writeTopicBrief(repo: RepoFixture, slug: string, withFacts: boolean): void {
+  writeJson(path.join(contentDir(repo, 'site-1'), 'briefs', slug + '.json'), {
+    _schema_version: '1.0.0',
+    site_id: 'site-1',
+    slug,
+    page_kind: 'article',
+    url_path: '/' + slug,
+    title: slug,
+    schema_payload_path: '02-schema/schema.json',
+    dilutors: [],
+    proper_noun_allowlist: [],
+    provider_context: null,
+    editorial_identity: IDENTITY,
+    ...(withFacts ? { topic_facts: [TOPIC_FACT] } : {}),
+  });
+}
+
+describe('topic-facts verify', () => {
+  test('a binding naming an unsupplied fact id maps to a links repair carrying topic_facts and topic_bindings', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [TOPIC_FACT] }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'falls-info' }]);
+    writePage(repo, 'site-1', 'falls-info', 'article', BODY);
+    writeTopicBrief(repo, 'falls-info', true);
+    writeEvidence(repo, 'site-1', 'falls-info', {
+      topicBindings: [{ fact_id: '9999999999999999', passage: 'intro paragraph one.' }],
+    });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'falls-info', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.unit_id).toBe('site-1/falls-info');
+    expect(entry.kind).toBe('links');
+    expect((entry.items as string[]).some((item) => item.startsWith('topic_binding_unknown_fact:'))).toBe(true);
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.topic_facts, 'copy path rides the prep brief').toEqual([TOPIC_FACT]);
+    expect(brief.topic_bindings, 'repair brief attaches the evidence bindings').toEqual([{ fact_id: '9999999999999999', passage: 'intro paragraph one.' }]);
+  });
+
+  test('a bound passage absent from the body maps to a links repair; the rebuilt brief reloads facts and bindings', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [TOPIC_FACT] }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'falls-info' }]);
+    writePage(repo, 'site-1', 'falls-info', 'article', BODY);
+    // No briefs/<slug>.json: the reconstruction branch rebuilds the brief.
+    writeEvidence(repo, 'site-1', 'falls-info', {
+      topicBindings: [{ fact_id: TOPIC_FACT.id, passage: 'Falls never happen in Summit.' }],
+    });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'falls-info', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.kind).toBe('links');
+    expect((entry.items as string[]).some((item) => item.startsWith('topic_binding_passage_absent:'))).toBe(true);
+    const brief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, entry), 'utf8')) as Record<string, unknown>;
+    expect(brief.topic_facts, 'reconstruction reloads 00-network facts').toEqual([TOPIC_FACT]);
+    expect(brief.topic_bindings).toEqual([{ fact_id: TOPIC_FACT.id, passage: 'Falls never happen in Summit.' }]);
+  });
+
+  test('a present non-array topic_bindings maps to topic_bindings_missing', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [TOPIC_FACT] }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'falls-info' }]);
+    writePage(repo, 'site-1', 'falls-info', 'article', BODY);
+    writeEvidence(repo, 'site-1', 'falls-info', { topicBindings: 'stale' });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'falls-info', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs[0];
+    expect((entry.items as string[]).some((item) => item.startsWith('topic_bindings_missing:'))).toBe(true);
+  });
+
+  test('the supplied publisher unlisted passes verify; an unsupplied name still fails unknown_proper_noun', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeTopicFacts(repo, [{ site_id: 'site-1', slug: 'falls-info', page_kind: 'article', display_title: 'Falls Info', facts: [TOPIC_FACT] }]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'falls-info' }, { slug: 'other-page' }]);
+    writePage(repo, 'site-1', 'falls-info', 'article', BODY + '\nThe ' + CDC + ' reports that falls are the leading cause of injury for adults 65 and older.\n');
+    writePage(repo, 'site-1', 'other-page', 'article', BODY + '\nDr. John Smith reviewed the page.\n');
+    writeTopicBrief(repo, 'falls-info', true);
+    writeEvidence(repo, 'site-1', 'falls-info');
+    writeEvidence(repo, 'site-1', 'other-page');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'falls-info', kind: 'article' }, { slug: 'other-page', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.unit_id).toBe('site-1/other-page');
+    expect((entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
   });
 });
