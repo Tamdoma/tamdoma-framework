@@ -346,6 +346,7 @@ for (const siteId of siteIds) {
 	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string; photo_gate_completed_at?: string } & RequestFile>(bindingRepairPath);
 	const reviewRequest = readJsonIf<{ reasons?: string[] } & RequestFile>(reviewRequestPath);
 	const hasDisplayCopy = existsSync(join(siteRoot, '04-content', 'home-display.json'));
+	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isConsumed(designRequest, siteId, currentRevision);
 
 	let repair: SiteUnit['repair'] | 'not-repair' = 'not-repair';
 	let reasons: string[] = [];
@@ -373,20 +374,19 @@ for (const siteId of siteIds) {
 		requestPath = reviewRequestPath;
 	}
 
-	if (repair !== 'not-repair' && (manifest?.repairs_used ?? 0) >= REPAIR_ALLOWANCE) {
+	if (operatorRedesign) {
+		repair = null;
+		requestPath = join(networkRel, 'homepage-design-request.json');
+	}
+
+	if (repair !== 'not-repair' && repair !== null && (manifest?.repairs_used ?? 0) >= REPAIR_ALLOWANCE) {
 		prep.blocked.push(siteId);
 		blockedRows.push({ site: siteId, revision: manifest?.revision ?? 0, reasons, at: now });
 		continue;
 	}
 
 	if (repair === 'not-repair') {
-		if (operatorNamed.has(siteId) && !isConsumed(designRequest, siteId, currentRevision)) {
-			// Operator-named redesign: a create spec (no repair object). The
-			// worker writes revision prev+1 and repairs_used 0 off the saved
-			// manifest — the only fresh allowance (D5).
-			repair = null;
-			requestPath = join(networkRel, 'homepage-design-request.json');
-		} else if (manifest === null) {
+		if (manifest === null) {
 			repair = null;
 		} else {
 			continue;
@@ -433,6 +433,10 @@ for (const siteId of siteIds) {
 	writeSpec(siteId, spec);
 	prep.design_handoffs.push(siteId + '.json');
 	if (requestPath !== null) consume(requestPath, now, siteId, unit.revision);
+	if (operatorRedesign) {
+		if (bindingRepair !== null) consume(bindingRepairPath, now, siteId, unit.revision);
+		if (reviewRequest !== null) consume(reviewRequestPath, now, siteId, unit.revision);
+	}
 	designUnits.push(unit);
 }
 
