@@ -164,8 +164,8 @@ test('the objective scopes the WebSearch ban to discovery when the route declare
     '    - finalize/build-pools-file\n    - finalize/topic-facts\n---',
   ));
   const objective = researchFinalizeObjective(withFacts, 'net-9');
-  expect(objective).not.toContain('Do not run WebSearch');
   expect(objective).toContain('Do not run WebSearch outside finalize/topic-facts');
+  expect(objective).not.toContain('Do not run WebSearch: ');
 
   const withoutFacts = scratchConsumerWithSkill(SKILL_MD);
   expect(researchFinalizeObjective(withoutFacts, 'net-9')).toContain('Do not run WebSearch:');

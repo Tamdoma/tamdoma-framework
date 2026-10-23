@@ -291,7 +291,12 @@ export function readSkillRoute(consumerRoot: string, skill: string, route: strin
 // changes the text with no driver edit. Shared by both replay drivers.
 export function researchFinalizeObjective(consumerRoot: string, networkId: string): string {
   const entries = readSkillRoute(consumerRoot, 'arch-discover-providers', 'finalize');
-  return 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize route arch-discover-providers declares (route "finalize") for network ' + networkId + ': run ' + entries.join(' then ') + ' with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.';
+  // The discovery ban must not reach the topic-facts step: its subroutine
+  // runs a targeted WebSearch for pages no citation capture answers.
+  const searchBan = entries.includes('finalize/topic-facts')
+    ? ' Do not run WebSearch outside finalize/topic-facts: the search step outputs are the recorded replay inputs, a fresh discovery search cannot rank the fixture client, and the topic-facts step may run the targeted searches its subroutine names.'
+    : ' Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.';
+  return 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize route arch-discover-providers declares (route "finalize") for network ' + networkId + ': run ' + entries.join(' then ') + ' with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log.' + searchBan;
 }
 
 export async function seedFixtureNetwork(
