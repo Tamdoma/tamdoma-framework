@@ -544,20 +544,11 @@ function advanceChecked(ctx: ReplayCtx, from: string, flag: '--manifest' | '--ga
 // Sites keep their saved manifest across cycles (seed when absent only), and
 // the seed is manifest.json alone — the paid leaf owns design file fixtures.
 function runZeroDesignPhase(ctx: ReplayCtx, paths: ConsumerPaths): void {
-  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
-  for (const site of config.sites) {
-    const manifestAbs = path.join(paths.artifactRoot, site.site_id, '05-design-system', 'homepage-design', 'manifest.json');
-    if (fs.existsSync(manifestAbs)) continue;
-    writeJson(manifestAbs, {
-      manifest_version: 1,
-      direction: 'replay design',
-      palette: {},
-      fonts: [],
-      revision: 1,
-      repairs_used: 0,
-      acceptance: null,
-    });
-  }
+  // No paid dispatch in replay (D13): prep still runs so the lane's emit
+  // step is exercised; its handoffs are the replay artifacts and stay
+  // undispatched. Seeding design manifests was rejected: a manifest flips
+  // hasHomepageDesign() true and the build then halts DESIGN_INPUT_MISSING
+  // because fixture sites carry no renderable design.
   runScript(ctx, DESIGN_PREP_SCRIPT, [ctx.networkId], 'network-homepage-design prep');
   enterBlueprint(ctx, 'network-build');
 }
