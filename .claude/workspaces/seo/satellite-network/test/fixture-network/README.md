@@ -29,6 +29,11 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | per-site-audit | script | real |
 | network-comparison-audit | script | real |
 | network-rendered-review | script | real |
+| chain-per-site-display-copy | model | recorded |
+| chain-network-design-plan | model | recorded |
+| chain-per-site-homepage-design | model | recorded |
+| chain-per-site-homepage-render | script | real |
+| chain-network-variety-review | model | recorded |
 | network-preapproval-status | script | real |
 | network-human-gate | script | real |
 | per-site-domain-purchase | external | recorded |
@@ -44,5 +49,18 @@ stage freezes `00-network/topic-facts.json` through the real
 `topic-facts.ts --freeze` over the committed `00-network/captures/` records and
 `00-network/topic-facts-judgments.json`, then asserts the real `--check`
 verdict.
+
+The five `chain-*` steps replay the homepage chain on a second seeded
+network `homepage-chain-2026-q4` (two sites, site-2 first). Inputs live under
+`homepage-chain/`: `seed/` holds the pre-design network (control, 00-network,
+site trees — see `seed/PROVENANCE.md`), `planted/` the look-alike rule
+(`planted/PLANTED.md` + `palette.json`: site-2's homepage design is site-1's
+bytes with the palette swapped — the deliberate same-design pair), and
+`recordings/` the stage outputs the paid run writes
+(`s1-display-copy/`, `s2-network-design-plan/`, `s3-site-1-design/`,
+`s3-site-2-planted/`, `r4-site-2-repair/`, `s5-review-negative/`,
+`s5-review-accept/`). Until `recordings/` exists every chain step skips with a
+note. The recordings come from one paid capture run, USD 15 spend bound:
+`bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "<grant literal>"`.
 
 Run: bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
