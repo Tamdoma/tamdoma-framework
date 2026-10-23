@@ -1145,7 +1145,8 @@ export async function verifyRenderedReview(
   // no same_design pair named — the envelope is written, so acceptance can
   // cite it as the review record. Paired sites keep acceptance: null.
   for (const siteId of designedSiteIds) {
-    if (sameDesignNamed.has(siteId)) continue;
+    const review: SiteReview = reviews.get(siteId)!.review;
+    if (sameDesignNamed.has(siteId) || review.result !== "pass") continue;
     const siteRoot = siteArtifactRoot(networkId, siteId);
     const designDir = path.join(siteRoot, HOMEPAGE_DESIGN_DIR);
     // Acceptance hashes the render sources; a manifest without home.html and
@@ -1161,7 +1162,6 @@ export async function verifyRenderedReview(
       string,
       unknown
     >;
-    const review = reviews.get(siteId)!.review;
     await writeJsonAtomic(
       manifestPath,
       {
