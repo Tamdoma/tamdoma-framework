@@ -1,21 +1,23 @@
 import { expect, test } from 'bun:test';
 import { buildUpdateBlock, ideaSlug, isValidChoiceFile, type ChoiceFile } from '../scripts/update-units';
+import { sha256 } from '../scripts/content-weaver-contract';
 import type { CycleIdea } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 
-const HASH_A = 'a'.repeat(64);
-const HASH_B = 'b'.repeat(64);
+const HASH_A = sha256('body-one');
+const HASH_B = sha256('body-two');
 
 const IDEA = {
   cycle_id: 'cycle-1',
   idea_id: 'idea-1',
-  candidate_urls: ['https://one.example/', 'https://two.example/']
+  candidate_urls: ['https://one.example/', 'https://two.example/'],
+  replace_url: 'https://old.example/res'
 };
 
-const HASHES: Record<string, string> = {
-  'page-one': HASH_A,
-  'page-two': HASH_B
+const BODIES: Record<string, string> = {
+  'page-one': 'body-one',
+  'page-two': 'body-two'
 };
-const hashOf = (slug: string): string | null => HASHES[slug] ?? null;
+const hashOf = (slug: string): string | null => BODIES[slug] ?? null;
 
 const VALID_CHOICE: ChoiceFile = {
   cycle_id: 'cycle-1',

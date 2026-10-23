@@ -2451,7 +2451,14 @@ describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
     writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
     const pageBody = BODY + '\n' + CLIENT_LINK_MD + '\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
     writePage(repo, 'site-1', 'page-01', 'article', pageBody);
-    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    // The prep brief carries the old dilutor like a real post-finalize brief,
+    // so assembly's swapMap can rewrite it to the chosen URL.
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', {
+      dilutors: [{ url: OLD_URL, title: 'Old Resource' }],
+      client_link: CLIENT,
+      client_url: CLIENT.url,
+      editorial_identity: IDENTITY
+    });
     writeEvidence(repo, 'site-1', 'page-01');
     writeWeaveManifest(repo, 'site-1', [
       {
@@ -2525,12 +2532,15 @@ describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
 
     // The swap repair writes the fully-swapped body (no injection: the swap
     // path keeps the live client link) and evidence that evidences the idea.
-    const swappedBody = pageBody.replace(OLD_URL, NEW_A).replace('Old Resource', 'New Resource');
-    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), swappedBody);
+    // The final body hash covers '\n' + body.trimStart() exactly as the swap
+    // path computes it.
+    const sessionBody = pageBody.replace(OLD_URL, NEW_A).replace('Old Resource', 'New Resource');
+    const expectedFinal = '\n' + sessionBody.trimStart();
+    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), sessionBody);
     writeEvidence(repo, 'site-1', 'page-01', {
-      bodyHash: sha256(swappedBody),
-      judgmentsHash: sha256(swappedBody),
-      judgments: judgmentsFor(swappedBody),
+      bodyHash: sha256(expectedFinal),
+      judgmentsHash: sha256(expectedFinal),
+      judgments: judgmentsFor(expectedFinal),
       ideaIds: ['idea-d1'],
       cycleId: 'cycle-1'
     });
