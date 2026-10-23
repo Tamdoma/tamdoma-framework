@@ -19,6 +19,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,7 @@ import { serveStatic } from "../../_shared/libraries/static-http.mjs";
 import { generateSatelliteTokens, satelliteThemeMode } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
 import { evaluateTextStyleEvidence, type TextStyleEvidence } from "../../test-audit-satellite-network/scripts/contrast-core";
+import { runNamedCheck, type AuditHandoff } from "../../test-audit-satellite-network/scripts/audit-core";
 import { readImageDimensions } from "../scripts/photo-image";
 import { bootstrapStamp, renderSiteDist } from "../scripts/site-dist";
 import { loadVariantModuleFile, ownModulesPath } from "../scripts/variant-assignment";
@@ -164,6 +166,21 @@ const distPath = (urlPath: string): string =>
 const htmlAt = (distDir: string, urlPath: string): string =>
 	readFileSync(join(distDir, distPath(urlPath)), "utf8");
 
+/** The hero <section> markup, for the no-photo byte comparison. */
+const heroSection = (html: string): string =>
+	html.match(/<section class="hero[\s\S]*?<\/section>/)?.[0] ?? "";
+
+/** Run a shipped frozen bundle against an already-staged site root. */
+const runFrozenBundle = (version: string, siteRoot: string, siteId: string): void => {
+	const requestPath = join(siteRoot, "07-build", ".render-request.json");
+	writeFileSync(
+		requestPath,
+		JSON.stringify({ site_root: siteRoot, site_id: siteId, site_url: `https://${siteId}.test`, seed: siteId + "-seed" }),
+	);
+	const proc = spawnSync("bun", [join(SKILL_DIR, "renderers", version, "render.js"), requestPath], { encoding: "utf8" });
+	expect(proc.status, `frozen ${version} bundle on ${siteId}: ` + proc.stderr.slice(-400)).toBe(0);
+};
+
 /** Inline the page's stylesheet so setContent renders real CSS. */
 const inlineCss = (distDir: string, html: string): string =>
 	html.replace(/<link rel="stylesheet" href="([^"]+)">/, (_m, href: string) => `<style>${readFileSync(join(distDir, href.replace(/^\//, "")), "utf8")}</style>`);
@@ -275,6 +292,7 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 											ledeInScrim: scrim !== null && lede !== null && scrim.contains(lede),
 											h1WidthOk: h1 ? h1.scrollWidth <= h1.clientWidth + 1 : null,
 											scrimBg: scrim ? getComputedStyle(scrim).backgroundColor : null,
+											docWidthOk: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
 										};
 									});
 									expect(probe.h1Color, label + " h1 color").toBe("rgb(255, 255, 255)");
@@ -282,13 +300,20 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 									expect(probe.h1InScrim, label + " h1 inside hero-scrim").toBe(true);
 									expect(probe.scrimBg, label + " scrim background").toBe("rgba(0, 0, 0, 0.65)");
 									expect(probe.h1WidthOk, label + " title fits its box").not.toBe(false);
-									if (variant === "hero-lede") {
+									expect(probe.docWidthOk, label + " no horizontal scroll").toBe(true);
+									// The photo paints the whole hero box, not just the text column.
+									const covers =
+										probe.imgRect !== null &&
+										probe.heroRect !== null &&
+										probe.imgRect.width >= probe.heroRect.width - 1 &&
+										probe.imgRect.height >= probe.heroRect.height - 1;
+									expect(covers, label + " hero-bg covers the hero box").toBe(true);
+									if (variant === "hero-lede" || variant === "hero-band" || variant === "hero-split") {
 										expect(probe.ledeInScrim, label + " lede inside scrim").toBe(true);
 										expect(probe.ledeColor, label + " lede color").toBe("rgb(255, 255, 255)");
 									}
-									if (variant === "hero-band") {
-										expect(probe.ledeInScrim, label + " lede inside scrim").toBe(true);
-										expect(probe.ledeColor, label + " lede color").toBe("rgb(255, 255, 255)");
+									if (variant === "hero-plain") {
+										expect(probe.ledeInScrim, label + " hero-plain stays title-only").toBe(false);
 									}
 								});
 							}
@@ -385,19 +410,76 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 	);
 
 	test(
-		"a variant without a hero-background photo emits the old markup with no img or scrim",
+		"a variant without a hero-background photo emits hero markup byte-identical to frozen 1.10.2",
 		async () => {
-			const siteId = "hero3-nophoto";
-			const { siteRoot } = makePhotoSite(siteId, "hero-lede", []);
-			try {
-				const { distDir } = await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
-				const html = htmlAt(distDir, "/");
-				expect(html).not.toContain("hero-bg");
-				expect(html).not.toContain("hero-scrim");
-				expect(html).not.toContain("hero-has-photo");
-				expect(html, "card wrapper kept without a photo").toContain("bg-surface-card");
-			} finally {
-				rmSync(dirname(siteRoot), { recursive: true, force: true });
+			// The not-found page keeps its lede omission alongside the markup
+			// comparison: every photo variant's 404 hero never emits a lede.
+			for (const variant of VARIANTS) {
+				const siteId = `hero3-nophoto-${variant}`;
+				const { siteRoot } = makePhotoSite(siteId, variant, []);
+				try {
+					const { distDir } = await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
+					const html = htmlAt(distDir, "/");
+					expect(html).not.toContain("hero-bg");
+					expect(html).not.toContain("hero-scrim");
+					expect(html).not.toContain("hero-has-photo");
+					expect(html, "card wrapper kept without a photo").toContain("bg-surface-card");
+					expect(readFileSync(join(distDir, "404.html"), "utf8"), variant + " 404 hero keeps the lede omission").not.toMatch(/<section class="hero[\s\S]*?class="lede/);
+					const currentHero = heroSection(html);
+					rmSync(distDir, { recursive: true, force: true });
+					// The frozen bundle validates the assignment's renderer_version;
+					// pin it to 1.10.2 the way a real frozen-pinned site carries it.
+					const assignmentPath = join(siteRoot, "07-build", "variant-assignment.json");
+					const assignment = JSON.parse(readFileSync(assignmentPath, "utf8")) as { renderer_version: string };
+					assignment.renderer_version = "1.10.2";
+					writeFileSync(assignmentPath, JSON.stringify(assignment));
+					runFrozenBundle("1.10.2", siteRoot, siteId);
+					const frozenHero = heroSection(htmlAt(distDir, "/"));
+					expect(frozenHero, `${variant} hero markup matches frozen 1.10.2`).toBe(currentHero);
+				} finally {
+					rmSync(dirname(siteRoot), { recursive: true, force: true });
+				}
+			}
+		},
+		TEST_TIMEOUT_MS,
+	);
+
+	test(
+		"the existing rendered contrast evaluator passes on each photo variant's unmodified output",
+		async () => {
+			// Criterion 3 (A,B): runNamedCheck feeds the audit's own blepsis
+			// evidence through the evaluator on every scheme pass; no mutation.
+			for (const variant of VARIANTS) {
+				const siteId = `hero3-audit-${variant}`;
+				const { siteRoot } = makePhotoSite(siteId, variant, ["home", "repairs"]);
+				const workDir = dirname(siteRoot);
+				try {
+					await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
+					writeFileSync(
+						join(workDir, "ledger.json"),
+						JSON.stringify({ _schema_version: "0.4.0", network_id: "hero-net", sites: [{ site_id: siteId, current_state: "built" }] }) + "\n",
+					);
+					writeFileSync(
+						join(workDir, "network-config.json"),
+						JSON.stringify({ _schema_version: "0.3.0", network_id: "hero-net", lighthouse_sample_size_per_site: 4, sites: [{ site_id: siteId, site_type: "partner_business" }] }) + "\n",
+					);
+					const handoff: AuditHandoff = {
+						$schema: "handoff-v1",
+						inputs: {
+							mode: "per-site",
+							site_id: siteId,
+							network_id: "hero-net",
+							site_root: siteRoot,
+							network_config_path: join(workDir, "network-config.json"),
+							ledger_path: join(workDir, "ledger.json"),
+						},
+						outputs: { log_path: join(workDir, "audit.log.json") },
+					};
+					const result = await runNamedCheck("check-rendered-contrast", handoff);
+					expect(result.status, `${variant} rendered contrast on the photo output: ` + result.details).toBe("pass");
+				} finally {
+					rmSync(workDir, { recursive: true, force: true });
+				}
 			}
 		},
 		TEST_TIMEOUT_MS,
