@@ -375,16 +375,20 @@ describe('photo emission', () => {
     ...over
   });
 
-  test('hero-background sets the image and wraps hero text in bg-surface-card', () => {
+  test('hero-background emits a prioritized hero-bg img and wraps hero text in hero-scrim', () => {
     const html = renderPage(
       { ...ctx, photos: [photo({ placement: 'hero-background', target: 'hero', loading: 'eager' })] },
       source,
       new Map()
     ).page.html;
-    expect(html).toContain("url('/assets/p.abc.jpg')");
     const heroMatch = html.match(/<section class="hero[^"]*"[^>]*>([\s\S]*?)<\/section>/);
     expect(heroMatch).not.toBeNull();
-    expect(heroMatch?.[0]).toContain('bg-surface-card');
+    expect(heroMatch?.[0]).toContain('hero-has-photo');
+    expect(heroMatch?.[0]).toContain('<img class="hero-bg" src="/assets/p.abc.jpg"');
+    expect(heroMatch?.[0]).toContain('fetchpriority="high"');
+    expect(heroMatch?.[0]).not.toContain('background-image');
+    expect(heroMatch?.[0]).not.toContain('bg-surface-card');
+    expect(heroMatch?.[0]).toContain('hero-scrim');
     expect(heroMatch?.[0]).toContain('<h1 class="text-role-heading">Services</h1>');
   });
 

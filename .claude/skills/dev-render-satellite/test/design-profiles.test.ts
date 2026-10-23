@@ -305,12 +305,21 @@ describe("criterion 4: dist holds only the profile's faces with licence, sha and
 				const css = readFileSync(join(distDir, "assets", readdirSync(join(distDir, "assets")).find((name) => name.endsWith(".css")) as string), "utf8");
 				expect(css).toContain("font-display: swap");
 				expect(css).toContain("@font-face");
+				// #372: the one preload must be the body family's 400 face, not the
+				// first face in manifest order (usually the heading family).
+				const body400 = profile.fontFaces.find(
+					(face) => face.family === profile.fonts.body.family && face.weight === 400,
+				);
+				expect(body400, profile.id + " has a body 400 face in fonts.json").toBeDefined();
 				const home = readFileSync(join(distDir, "index.html"), "utf8");
 				const preloads = home.match(/<link rel="preload"[^>]*as="font"[^>]*>/g) ?? [];
 				expect(preloads.length, profile.id + " emits exactly one font preload").toBe(1);
+				expect(preloads[0] as string, profile.id + "/index.html preload is the body 400 face").toContain((body400 as { file: string }).file);
 				for (const pageFile of ["contact/index.html", "contact/thank-you/index.html", "404.html"]) {
 					const html = readFileSync(join(distDir, pageFile), "utf8");
-					expect((html.match(/<link rel="preload"[^>]*as="font"[^>]*>/g) ?? []).length, profile.id + "/" + pageFile).toBe(1);
+					const pagePreloads = html.match(/<link rel="preload"[^>]*as="font"[^>]*>/g) ?? [];
+					expect(pagePreloads.length, profile.id + "/" + pageFile).toBe(1);
+					expect(pagePreloads[0] as string, profile.id + "/" + pageFile + " preload is the body 400 face").toContain((body400 as { file: string }).file);
 				}
 				rmSync(siteRoot, { recursive: true, force: true });
 			}

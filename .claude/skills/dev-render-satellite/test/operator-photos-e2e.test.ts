@@ -225,12 +225,15 @@ describe("operator-photos e2e", () => {
 		const fileOf = (name: string) =>
 			spec.files.find((file) => file.file === name) as (typeof spec.files)[number];
 
-		// hero-background: hero carries the asset url, text sits in bg-surface-card
+		// hero-background: prioritized img on hero-has-photo, copy in hero-scrim
 		const home1 = distPage(root, "site-1", "/");
 		expect(home1).toContain(
-			"background-image: url('" + href(fileOf("shop-front.jpg")) + "')",
+			'<img class="hero-bg" src="' + href(fileOf("shop-front.jpg")) + '"',
 		);
-		expect(home1).toContain('bg-surface-card"><h1 class="text-role-heading">');
+		expect(home1).toContain("hero-has-photo");
+		expect(home1).toContain("hero-scrim");
+		expect(home1).toContain('<h1 class="text-role-heading">');
+		expect(home1).not.toContain("background-image");
 		// hero-image: eager img with non-empty alt
 		const founders = distPage(root, "site-2", "/licensed-bonded-and-insured");
 		expect(founders).toContain(
