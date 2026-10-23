@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { executeSteps, type Ctx, type FixtureStep, type StepExecutor } from './run-fixture-network';
 import { execDilutorFitAssert, execNetworkInit, execNetworkPlan, execPoolBuild, execProviderBuild, NETWORK_ID, seedRun } from './run-fixture-network';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
 import { resetRepoRootCache } from '../../../../skills/_shared/libraries/repo-paths';
@@ -48,6 +48,47 @@ test('fixture planning preserves a staged judgment and checks its binding and al
     dilutors.pages[0].dilutors[0].url = bound.input.citations[10].url;
     writeJsonFile(dilutorsPath, dilutors);
     await expect(execDilutorFitAssert(ctx)).rejects.toThrow('DILUTOR_FIT_INELIGIBLE');
+  } finally {
+    project.cleanup();
+    resetRepoRootCache();
+  }
+});
+
+test('fixture planning freezes bound topic facts from committed captures and preserves a staged artifact', async () => {
+  const project = createTempProjectRoot('fixture-facts-recording-');
+  const ctx: Ctx = {
+    runRoot: project.root,
+    artifactRoot: join(project.root, 'seo/satellite-network', NETWORK_ID),
+    controlRoot: join(project.root, '.spec/workspaces/seo/satellite-network', NETWORK_ID),
+    report: []
+  };
+  resetRepoRootCache();
+  try {
+    seedRun(ctx);
+    await execNetworkInit(ctx);
+    await execProviderBuild(ctx);
+    await execPoolBuild(ctx);
+    const net00: string = join(ctx.artifactRoot, '00-network');
+    const factsPath: string = join(net00, 'topic-facts.json');
+    expect(existsSync(factsPath), 'topic-facts.json must not exist before the plan stage').toBe(false);
+
+    await execNetworkPlan(ctx);
+    const written: string = readFileSync(factsPath, 'utf8');
+    const facts = JSON.parse(written) as { pages: Array<{ facts: unknown[] }>; binding: { captures_sha256: string } };
+    expect(facts.binding.captures_sha256.length).toBe(64);
+    expect(facts.pages.length, 'fixture draws must cover every planned topic page').toBeGreaterThan(0);
+    for (const page of facts.pages) {
+      expect(page.facts.length, 'every topic page must carry at least one fact').toBeGreaterThan(0);
+    }
+
+    // A staged bound artifact survives a later plan run verbatim.
+    await execNetworkPlan(ctx);
+    expect(readFileSync(factsPath, 'utf8')).toBe(written);
+
+    // A corrupted binding fails the stage check.
+    const doc = JSON.parse(written) as { binding: { citations_sha256: string } };
+    writeJsonFile(factsPath, { ...doc, binding: { ...doc.binding, citations_sha256: '0'.repeat(64) } });
+    await expect(execNetworkPlan(ctx)).rejects.toThrow();
   } finally {
     project.cleanup();
     resetRepoRootCache();

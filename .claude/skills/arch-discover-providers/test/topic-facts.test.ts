@@ -1,0 +1,247 @@
+// topic-facts.test.ts: the research finalize facts script on a sandboxed
+// plumbing fixture. Proves topic-facts-research done-criteria 1-5:
+// --freeze writes a bound artifact only when every judged excerpt occurs in
+// its capture under the shared normalize (C1); a below-floor capture is
+// unusable, supplies no facts and is named in --preview output (C2);
+// --check prints MISSING/STALE <axis> and build-pools --check exits 4
+// carrying those verdicts (C3); an uncovered topic page halts
+// TOPIC_FACTS_UNCOVERED naming every uncovered site/slug/title (C4); a
+// targeted-search source freezes without touching citations.json and
+// dilutor-fit --check still prints OK (C5).
+
+import { afterAll, expect, test } from 'bun:test';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { main as buildPoolsMain } from '../scripts/build-pools';
+import { buildProviders } from '../scripts/build-providers';
+import { main as dilutorFitMain } from '../scripts/dilutor-fit';
+import { writeEligibility } from './fit-helpers';
+import {
+  CAPTURE_MIN_CHARS,
+  buildCaptureRecord,
+  main as topicFactsMain,
+  type CaptureRecord
+} from '../scripts/topic-facts';
+
+const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
+const NOW = '2026-10-18T00:00:00.000Z';
+
+const root = mkdtempSync(join(tmpdir(), 'topic-facts-'));
+const controlRoot = join(root, 'control');
+const net00 = join(root, '00-network');
+const configPath = join(controlRoot, 'satellite-network-config.json');
+const ledgerPath = join(controlRoot, 'ledger.json');
+const factsInputPath = join(root, 'topic-facts-input.json');
+const judgmentsPath = join(root, 'topic-facts-judgments.json');
+const factsPath = join(net00, 'topic-facts.json');
+const capturesDir = join(net00, 'captures');
+const citationsPath = join(net00, 'citations.json');
+
+interface FactsPage { site_id: string; slug: string; page_kind: string; display_title: string; facts: unknown[] }
+interface FactsFile {
+  binding: { config_sha256: string; pages_sha256: string; citations_sha256: string; captures_sha256: string };
+  pages: FactsPage[];
+}
+interface FactsJudgment { site_id: string; slug: string; facts: Array<{ excerpt: string; source_url: string }> }
+
+async function runFacts(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  let stdout = '';
+  let stderr = '';
+  const code = await topicFactsMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  return { code, stdout, stderr };
+}
+
+async function runPools(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  let stdout = '';
+  let stderr = '';
+  const code = await buildPoolsMain(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  return { code, stdout, stderr };
+}
+
+function writeCapture(url: string, text: string, publisher?: string): CaptureRecord {
+  const record = buildCaptureRecord({ url, final_url: url, status: 200, captured_at: NOW, html: '<p>' + text + '</p>', ...(publisher === undefined ? {} : { publisher }) });
+  writeFileSync(join(capturesDir, record.url_sha256 + '.json'), stableJsonForHash(record as never), 'utf8');
+  return record;
+}
+
+cpSync(join(FIXTURE_ROOT, 'control'), controlRoot, { recursive: true });
+for (const rel of ['provider-observations.json', 'pool-observations.json', 'operator-ranking.json']) {
+  cpSync(join(FIXTURE_ROOT, '00-network', rel), join(net00, rel));
+}
+{
+  let stderr = '';
+  const providers = buildProviders(
+    JSON.parse(readFileSync(join(net00, 'provider-observations.json'), 'utf8')),
+    JSON.parse(readFileSync(configPath, 'utf8')),
+    { minProviders: 8, operatorRanking: JSON.parse(readFileSync(join(net00, 'operator-ranking.json'), 'utf8')) }
+  );
+  writeFileSync(join(net00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
+  const code = await buildPoolsMain(
+    ['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00],
+    () => undefined,
+    (chunk) => { stderr += chunk; }
+  );
+  if (code !== 0) throw new Error('build-pools exit ' + code + ': ' + stderr);
+  cpSync(join(FIXTURE_ROOT, '00-network', 'citations.json'), citationsPath);
+}
+await writeEligibility(configPath, net00, ledgerPath, NOW);
+
+interface FactsInput {
+  topic_pages: Array<{ site_id: string; slug: string; page_kind: string; display_title: string }>;
+  citations: Array<{ url: string; title: string; publisher?: string }>;
+}
+
+const preview = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
+if (preview.code !== 0) throw new Error('--preview failed: ' + preview.stderr);
+const factsInput = JSON.parse(readFileSync(factsInputPath, 'utf8')) as FactsInput;
+if (factsInput.topic_pages.length === 0) throw new Error('fixture draws no topic pages; criteria cannot run');
+const sourceUrl = (index: number): string => factsInput.citations[index % factsInput.citations.length].url;
+const answeringExcerpt = 'Residents should compare three licensed plumbers before authorizing sewer line work.';
+
+// Seed one usable capture per citation used below, carrying the excerpt text.
+for (const url of factsInput.citations.map((entry) => entry.url)) {
+  writeCapture(url, answeringExcerpt + ' ' + 'General plumbing guidance text. '.repeat(60));
+}
+
+function defaultJudgments(): FactsJudgment[] {
+  return factsInput.topic_pages.map((page, index) => ({
+    site_id: page.site_id,
+    slug: page.slug,
+    facts: [{ excerpt: answeringExcerpt, source_url: sourceUrl(index) }]
+  }));
+}
+
+function writeJudgments(pages: FactsJudgment[]): void {
+  writeFileSync(judgmentsPath, JSON.stringify({ pages }, null, 2) + '\n');
+}
+
+test('C1: --freeze writes the bound artifact; one altered excerpt refuses naming fact id and source URL', async () => {
+  rmSync(factsPath, { force: true });
+  writeJudgments(defaultJudgments());
+  const freeze = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(freeze.code, 'freeze failed: ' + freeze.stderr).toBe(0);
+  expect(existsSync(factsPath)).toBe(true);
+  const file = JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile;
+  expect(file.binding.config_sha256.length).toBe(64);
+  expect(file.binding.captures_sha256.length).toBe(64);
+  expect(file.pages.every((page) => page.facts.length > 0)).toBe(true);
+  const firstFact = (file.pages[0].facts as Array<{ id: string; source_url: string }>)[0];
+
+  writeJudgments(defaultJudgments().map((page, index) =>
+    index === 0
+      ? { ...page, facts: [{ excerpt: answeringExcerpt.replace('three', 'seven'), source_url: page.facts[0].source_url }] }
+      : page
+  ));
+  rmSync(factsPath, { force: true });
+  const altered = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(altered.code, 'altered excerpt must refuse the freeze').toBe(1);
+  expect(altered.stderr).toContain('TOPIC_FACTS_EXCERPT_ABSENT');
+  expect(altered.stderr).toContain(firstFact.source_url);
+  expect(altered.stderr).toContain(firstFact.id);
+  expect(existsSync(factsPath), 'a refused freeze writes nothing').toBe(false);
+});
+
+test('C2: a capture below the floor is unusable, named in --preview output, and supplies no facts', async () => {
+  const shortText = 'Human Verification';
+  const record = buildCaptureRecord({ url: 'https://botwall.example/check', final_url: 'https://botwall.example/check', status: 200, captured_at: NOW, html: '<title>Human Verification</title><p>' + shortText + '</p>' });
+  expect(record.usable, 'a floor-size capture must be unusable').toBe(false);
+  expect(record.chars).toBeLessThan(CAPTURE_MIN_CHARS);
+  writeFileSync(join(capturesDir, record.url_sha256 + '.json'), stableJsonForHash(record as never), 'utf8');
+  const previewOut = await runFacts(['--preview', '--network-config', configPath, '--output-dir', net00, '--out', factsInputPath]);
+  expect(previewOut.code).toBe(0);
+  const listed = (JSON.parse(readFileSync(factsInputPath, 'utf8')) as { captures: Array<{ url: string; usable: boolean }> }).captures;
+  expect(listed.find((entry) => entry.url === 'https://botwall.example/check')?.usable).toBe(false);
+
+  writeJudgments(defaultJudgments().map((page, index) =>
+    index === 0 ? { ...page, facts: [{ excerpt: shortText, source_url: 'https://botwall.example/check' }] } : page
+  ));
+  const frozen = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(frozen.code).toBe(1);
+  expect(frozen.stderr).toContain('TOPIC_FACTS_INVALID');
+  expect(frozen.stderr).toContain('botwall.example/check');
+  rmSync(join(capturesDir, record.url_sha256 + '.json'), { force: true });
+});
+
+test('C3: --check prints MISSING then OK then STALE; build-pools --check exits 4 on each facts verdict', async () => {
+  rmSync(factsPath, { force: true });
+  const missing = await runFacts(['--check', '--network-config', configPath, '--output-dir', net00]);
+  expect(missing.code).toBe(1);
+  expect(missing.stdout).toBe('MISSING topic-facts.json\n');
+  const poolsMissing = await runPools(['--network-config', configPath, '--output-dir', net00, '--check']);
+  expect(poolsMissing.code, 'exit 4 on missing facts: ' + poolsMissing.stderr).toBe(4);
+  expect(poolsMissing.stdout).toContain('MISSING topic-facts.json');
+
+  writeJudgments(defaultJudgments());
+  const freeze = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(freeze.code, freeze.stderr).toBe(0);
+  const ok = await runFacts(['--check', '--network-config', configPath, '--output-dir', net00]);
+  expect(ok.code).toBe(0);
+  expect(ok.stdout).toMatch(/^OK \d+ pages\n$/);
+  const poolsOk = await runPools(['--network-config', configPath, '--output-dir', net00, '--check']);
+  expect(poolsOk.code, 'bound facts let the pools check pass: ' + poolsOk.stdout + poolsOk.stderr).toBe(0);
+
+  const citationsDoc = JSON.parse(readFileSync(citationsPath, 'utf8')) as { citations: unknown[] };
+  const original = readFileSync(citationsPath, 'utf8');
+  citationsDoc.citations = citationsDoc.citations.slice(1);
+  writeFileSync(citationsPath, JSON.stringify(citationsDoc, null, 2) + '\n');
+  const staleCitations = await runFacts(['--check', '--network-config', configPath, '--output-dir', net00]);
+  expect(staleCitations.code).toBe(1);
+  expect(staleCitations.stdout).toBe('STALE citations\n');
+  const poolsStale = await runPools(['--network-config', configPath, '--output-dir', net00, '--check']);
+  expect(poolsStale.code).toBe(4);
+  expect(poolsStale.stdout).toBe('STALE citations\n');
+  writeFileSync(citationsPath, original);
+
+  const extra = writeCapture('https://extra.example/new-source', 'Newly captured source text. '.repeat(200));
+  const staleCaptures = await runFacts(['--check', '--network-config', configPath, '--output-dir', net00]);
+  expect(staleCaptures.code).toBe(1);
+  expect(staleCaptures.stdout).toBe('STALE captures\n');
+  rmSync(join(capturesDir, extra.url_sha256 + '.json'), { force: true });
+});
+
+test('C4: an uncovered topic page halts TOPIC_FACTS_UNCOVERED naming every uncovered site, slug and title; other kinds get no facts', async () => {
+  const uncovered = factsInput.topic_pages.slice(0, 2);
+  writeJudgments(defaultJudgments().filter((page) => !uncovered.some((page2) => page2.site_id === page.site_id && page2.slug === page.slug)));
+  const refused = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(refused.code).toBe(1);
+  expect(refused.stderr).toContain('TOPIC_FACTS_UNCOVERED');
+  for (const page of uncovered) {
+    expect(refused.stderr).toContain(page.site_id);
+    expect(refused.stderr).toContain(page.slug);
+    expect(refused.stderr).toContain(page.display_title);
+  }
+
+  writeJudgments([...defaultJudgments(), { site_id: factsInput.topic_pages[0].site_id, slug: 'home', facts: [{ excerpt: answeringExcerpt, source_url: sourceUrl(0) }] }]);
+  const wrongKind = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(wrongKind.code).toBe(1);
+  expect(wrongKind.stderr).toContain('TOPIC_FACTS_INVALID');
+});
+
+test('C5: a targeted-search source freezes into topic-facts.json without entering citations.json; dilutor-fit --check stays OK', async () => {
+  const targeted = 'https://new-source.example/found-by-search';
+  writeCapture(targeted, answeringExcerpt + ' ' + 'Search-found guidance text. '.repeat(60), 'Example Press');
+  const citationsBefore = readFileSync(citationsPath, 'utf8');
+  writeJudgments(defaultJudgments().map((page, index) =>
+    index === 0 ? { ...page, facts: [...page.facts, { excerpt: answeringExcerpt, source_url: targeted }] } : page
+  ));
+  rmSync(factsPath, { force: true });
+  const freeze = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(freeze.code, 'freeze with a targeted source: ' + freeze.stderr).toBe(0);
+  const file = JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile;
+  const targetedFact = file.pages[0].facts.find((fact) => (fact as { source_url: string }).source_url === targeted);
+  expect(targetedFact, 'the targeted source must appear as a fact').toBeTruthy();
+  expect(readFileSync(citationsPath, 'utf8'), 'citations.json must not gain the targeted source').toBe(citationsBefore);
+
+  const fit = await dilutorFitMain(['--check', '--network-config', configPath, '--output-dir', net00], () => undefined, () => undefined);
+  expect(fit).toBe(0);
+});
+
+test('captures directory names one file per captured URL', () => {
+  expect(readdirSync(capturesDir).length).toBeGreaterThan(0);
+});
+
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});

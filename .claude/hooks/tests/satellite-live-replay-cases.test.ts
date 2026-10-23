@@ -131,7 +131,7 @@ test('print-plan builds the recorded research inputs before planning', () => {
 
 test('the research skill declares a finalize route the replay can read', async () => {
   const route = await routeEntries(repoRoot);
-  expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file', 'finalize/dilutor-fit']);
+  expect(route).toEqual(['finalize/build-providers-file', 'finalize/build-pools-file', 'finalize/dilutor-fit', 'finalize/topic-facts']);
 });
 
 test('live research handoff names the declared route; objective comes from its entries', async () => {
