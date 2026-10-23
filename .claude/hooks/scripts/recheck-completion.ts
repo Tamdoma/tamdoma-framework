@@ -16,12 +16,16 @@
  * Replay kinds, in order: a deferred progression re-verifies effort from the
  * worker transcript and drains through the completer; a suspended record
  * re-judges its retained stop against the lifecycle ledger (only child
- * terminal stops recorded before that stop count, and a worker SubagentStart
+ * terminal stops recorded before that stop count, a launched child with no
+ * lifecycle entry proves terminal from its own transcript ending on a
+ * successful handback stamped before that stop, and a worker SubagentStart
  * after it keeps it suspended); a killed run re-completes from its landed
  * log with rebuilt fork evidence; every other claimed record replays as
  * before. Terminal evidence is the ledger for post-ledger records and, for
  * pre-ledger records, a transcript with no async Agent or background Bash
- * launch that ends on its own successful handback.
+ * launch that ends on its own successful handback. The deferred,
+ * fork-completion and suspended routes share the one stop re-judge; live
+ * SubagentStop evaluation never reads child transcripts.
  *
  * Report shapes (stdout): `completed` exit 0; `verified; phase still waits
  * on: <names>` exit 1 (the attempt verified, close blockers remain);
@@ -29,6 +33,7 @@
  * `refused: <reason>` exit 1 (selector or eligibility); usage exit 2.
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { specPath } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
@@ -43,12 +48,16 @@ import type { AgentLifecycleEntry, HookStateData, SkillDispatch, SuspendedStop }
 import {
   claimDispatch,
   clearEffortFailure,
+  deriveAgentTranscriptPath,
   evaluateAgentStopBefore,
   lifecycleKey,
   noStartAfterStop,
   replayCommand,
   takeDeferredProgression
 } from '../infrastructure/hook-state';
+import type { AbsentChildJudgment } from '../infrastructure/hook-state-tracking';
+import type { RecoveredChildProof } from '../infrastructure/hook-state-core';
+import type { TranscriptEntry } from '../infrastructure/effort-evidence';
 import { writeFailure } from './effort-evidence-reconcile';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import { withLeaseLock } from '../infrastructure/session-lease';
@@ -222,14 +231,110 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
     : state.agent_lifecycle?.[lifecycleKey(record.session_id, record.agent_id)] ?? null;
 }
 
-function ledgerRefusal(state: HookStateData, entry: AgentLifecycleEntry): string | null {
-  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
-  if (!noStartAfterStop(state, entry.session_id, entry.agent_id, stopIndex)) {
-    return `worker ${entry.agent_id} still running`;
+// Terminal proof for one launched child the ledger holds no entry for
+// (pruned under the pre-#361 TTL): the child's own transcript at the derived
+// path is the only surviving first-hand record. It proves the child terminal
+// when every line parses, its offer resolution is not unknown, no launch is
+// unresolved and the last attributed entry is a successful SubagentHandback
+// result stamped strictly before the worker stop it was judged against.
+// Untimed metadata records (api-request-blob and kin) never refuse; only
+// the final handback result's timestamp is read. Any failure returns the
+// detail the child-not-terminal condition carries, naming the child.
+function proveAbsentChildTerminal(childAgentId: string, sessionId: string, parentTranscriptPath: string | null, workerStopAt: number): AbsentChildJudgment {
+  const childPath = deriveAgentTranscriptPath(parentTranscriptPath, sessionId, childAgentId);
+  if (childPath === null) {
+    return { reason: `child ${childAgentId} transcript path cannot be derived (no worker transcript on record)` };
   }
-  return entry.events[stopIndex].outcome === 'terminal'
-    ? null
-    : `worker ${entry.agent_id} latest recorded stop is suspended`;
+  let content: string;
+  try {
+    content = fs.readFileSync(childPath, 'utf8');
+  } catch {
+    return { reason: `child ${childAgentId} transcript missing or unreadable: ${childPath}` };
+  }
+  const entries: TranscriptEntry[] = [];
+  for (const line of content.split('\n')) {
+    if (line.trim() === '') continue;
+    try {
+      const parsed: unknown = JSON.parse(line);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { reason: `child ${childAgentId} transcript has an unparseable line` };
+      }
+      entries.push(parsed as TranscriptEntry);
+    } catch {
+      return { reason: `child ${childAgentId} transcript has an unparseable line` };
+    }
+  }
+  const offer = resolveHandbackOffer(childPath, childAgentId, sessionId);
+  if (offer.state === 'unknown') {
+    return { reason: `child ${childAgentId} offer evidence unknown (${offer.detail ?? 'unreadable offer evidence'})` };
+  }
+  const inspection = inspectWorkerTranscript(childPath, childAgentId, sessionId);
+  if (inspection.launches.length > 0) {
+    return { reason: `child ${childAgentId} transcript has open launches: ${inspection.launches.join(', ')}` };
+  }
+  if (inspection.handbackMessage === null) {
+    return { reason: `child ${childAgentId} transcript does not end on a successful handback` };
+  }
+  const lastAttributed = entries.filter((entry) =>
+    (entry.type === 'assistant' || entry.type === 'user') && entry.agentId === childAgentId && entry.sessionId === sessionId);
+  const finalEntry = lastAttributed[lastAttributed.length - 1] as TranscriptEntry & { timestamp?: unknown };
+  const stamp = finalEntry?.timestamp;
+  const handbackAt = typeof stamp === 'string' ? Date.parse(stamp) : Number.NaN;
+  if (!Number.isFinite(handbackAt)) {
+    return { reason: `child ${childAgentId} handback result has no parseable timestamp` };
+  }
+  if (handbackAt >= workerStopAt) {
+    return { reason: `child ${childAgentId} handback stamped at or after the worker stop` };
+  }
+  return {
+    proof: {
+      agent_id: childAgentId,
+      transcript_path: childPath,
+      transcript_sha256: crypto.createHash('sha256').update(content).digest('hex'),
+      handback_timestamp: stamp as string
+    }
+  };
+}
+
+// The shared re-judge one replay route runs where the stored stop outcome
+// was trusted before: the worker's latest recorded stop is re-evaluated
+// under evaluateAgentStopBefore with the transcript judge for pruned
+// children. Returns the terminal evidence the route's completer reads plus
+// the recovered-child proofs, or the refusal line (without the
+// 'unresolved: ' prefix) naming what still stands.
+function rejudgeLatestWorkerStop(state: HookStateData, dispatch: SkillDispatch):
+  | { terminal: { evidence: string | undefined; lastMessage: string | null; recovered: RecoveredChildProof[] } }
+  | { refused: string } {
+  const agentId = dispatch.agent_id;
+  if (agentId === undefined) return { refused: 'no bound worker agent' };
+  const entry = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)];
+  if (entry === undefined) return { refused: `no lifecycle evidence for agent ${agentId}` };
+  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
+  if (stopIndex === -1) return { refused: `no recorded stop for agent ${agentId}` };
+  if (!noStartAfterStop(state, dispatch.session_id, agentId, stopIndex)) {
+    return { refused: `worker ${agentId} still running` };
+  }
+  const latestStop = entry.events[stopIndex];
+  const parentTranscript = workerTranscript(state, dispatch).transcriptPath;
+  // The stop was judged on the offer resolution frozen on its event. A
+  // pre-leaf record without a snapshot re-resolves the same transcript the
+  // stop was judged on (a stopped worker's transcript never shrinks).
+  const offer = latestStop.offer ?? resolveHandbackOffer(parentTranscript, agentId, dispatch.session_id);
+  const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
+    offer,
+    background_tasks: dispatch.suspended_stop?.background_tasks
+  }, latestStop.at, (childId) =>
+    proveAbsentChildTerminal(childId, dispatch.session_id, parentTranscript, latestStop.at));
+  if (verdict.outcome !== 'terminal') {
+    return { refused: verdict.conditions.map(conditionReason).join('; ') };
+  }
+  return {
+    terminal: {
+      evidence: entry.handback?.message ?? latestStop.message ?? dispatch.suspended_stop?.last_assistant_message,
+      lastMessage: latestStop.message ?? dispatch.suspended_stop?.last_assistant_message ?? null,
+      recovered: verdict.recovered_children ?? []
+    }
+  };
 }
 
 // Terminal evidence for a pre-ledger record: the worker transcript carries
@@ -259,20 +364,7 @@ function conditionReason(condition: { kind: string; id?: string; detail: string 
       ? `handback offer evidence unreadable (${condition.detail})`
       : condition.kind === 'shell-running'
         ? `background shell ${condition.id} still running`
-        : `background child ${condition.id} not yet terminal`;
-}
-
-// The judged stop event for the record's worker: its last stop with no
-// later start, or null when the ledger proves it still runs or has none.
-// The event's frozen offer and message are the evidence replays read.
-function judgedStop(state: HookStateData, sessionId: string, agentId: string): { at: number; outcome?: string; offer?: { state: 'offered' | 'not-offered' | 'unknown'; detail: string | null }; message?: string } | null {
-  const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
-  if (entry === undefined) return null;
-  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
-  if (stopIndex === -1) return null;
-  if (entry.events.slice(stopIndex + 1).some((event) => event.kind === 'start')) return null;
-  const event = entry.events[stopIndex];
-  return { at: event.at, outcome: event.outcome, offer: event.offer, message: event.message };
+        : condition.detail;
 }
 
 // A deferred record re-verifies effort from the worker transcript: on a
@@ -283,17 +375,20 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const { dispatch } = attempt.match;
   const dispatchId = dispatchIdOf(dispatch);
   const ledger = ledgerEntry(state, dispatch);
-  const judged = dispatch.agent_id === undefined
-    ? null
-    : judgedStop(state, dispatch.session_id, dispatch.agent_id);
-  const terminal = ledger === null
-    ? legacyTerminalEvidence(state, dispatch)
-    : { handback: ledger.handback?.message ?? judged?.message };
-  if (ledger !== null) {
-    const refusal = ledgerRefusal(state, ledger);
-    if (refusal !== null) return 'unresolved: ' + refusal;
+  let terminalEvidence: string | undefined;
+  let lastMessage: string | null = null;
+  let recovered: RecoveredChildProof[] = [];
+  if (ledger === null) {
+    const terminal = legacyTerminalEvidence(state, dispatch);
+    if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
+    terminalEvidence = terminal.handback;
+  } else {
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch);
+    if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
+    terminalEvidence = rejudge.terminal.evidence;
+    lastMessage = rejudge.terminal.lastMessage;
+    recovered = rejudge.terminal.recovered;
   }
-  if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
   const source = workerTranscript(state, dispatch);
   if (source.transcriptPath === null || dispatch.expected_pin === undefined) {
     return 'unresolved: no worker transcript to rebuild effort from';
@@ -304,7 +399,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     agentId: source.agentId,
     sessionId: dispatch.session_id,
     hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-    lastAssistantMessage: judged?.message ?? dispatch.suspended_stop?.last_assistant_message ?? null
+    lastAssistantMessage: lastMessage
   };
   const rebuilt = buildForkEvidence(dispatch.expected_pin, input, {
     session_id: dispatch.session_id,
@@ -339,7 +434,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     skillName: deferred.skillName,
     argsPath: dispatch.window_key,
     handoff: attempt.match.handoff,
-    toolOutput: 'Log: ' + deferred.logPath + '\n' + (terminal.handback ?? ''),
+    toolOutput: 'Log: ' + deferred.logPath + '\n' + (terminalEvidence ?? ''),
     effortEvidence: {
       kind: 'fork' as const,
       transcriptPath: input.transcriptPath,
@@ -348,6 +443,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
       hookEffortLevel: input.hookEffortLevel,
       lastAssistantMessage: input.lastAssistantMessage
     },
+    recovered_children: recovered.length > 0 ? recovered : undefined,
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
@@ -369,31 +465,8 @@ function appendReplayEvidence(record: EffortEvidenceRecord): void {
 function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
   const { dispatch } = attempt.match;
   const stop = dispatch.suspended_stop as SuspendedStop;
-  const agentId = dispatch.agent_id;
-  if (agentId === undefined) return 'unresolved: no bound worker agent';
-  const entry = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)];
-  if (entry === undefined) return `unresolved: no lifecycle evidence for agent ${agentId}`;
-  const stopEvents = entry.events.map((event, index) => ({ event, index })).filter(({ event }) => event.kind === 'stop');
-  const latestStop = stopEvents[stopEvents.length - 1];
-  if (latestStop === undefined) return `unresolved: no recorded stop for agent ${agentId}`;
-  if (entry.events.slice(latestStop.index + 1).some((event) => event.kind === 'start')) {
-    return `unresolved: worker ${agentId} still running`;
-  }
-  // The stop was judged on the offer resolution frozen on its event. A
-  // pre-leaf record without a snapshot re-resolves the same transcript the
-  // stop was judged on (a stopped worker's transcript never shrinks).
-  const offer = latestStop.event.offer ?? resolveHandbackOffer(
-    stop.agent_transcript_path ?? null, agentId, dispatch.session_id);
-  const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
-    offer,
-    background_tasks: stop.background_tasks
-  }, latestStop.event.at);
-  if (verdict.outcome !== 'terminal' || !noStartAfterStop(state, dispatch.session_id, agentId, latestStop.index)) {
-    if (!noStartAfterStop(state, dispatch.session_id, agentId, latestStop.index)) {
-      return `unresolved: worker ${agentId} still running`;
-    }
-    return 'unresolved: ' + verdict.conditions.map(conditionReason).join('; ');
-  }
+  const rejudge = rejudgeLatestWorkerStop(state, dispatch);
+  if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
   const source = workerTranscript(state, dispatch);
   if (source.transcriptPath === null) return 'unresolved: no worker transcript to rebuild effort from';
   // The suspended completion never claimed the record; the replay claims it
@@ -405,20 +478,20 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
     }
     dispatch.claimed_at = Date.now();
   }
-  const evidence = entry.handback?.message ?? latestStop.event.message ?? stop.last_assistant_message;
   const result = completeDispatchResult(dispatch, {
     skillName: dispatch.skill,
     argsPath: dispatch.handoff_path,
     handoff: attempt.match.handoff,
-    terminalEvidence: evidence ?? undefined,
+    terminalEvidence: rejudge.terminal.evidence,
     effortEvidence: {
       kind: 'fork' as const,
       transcriptPath: source.transcriptPath,
-      agentId,
+      agentId: source.agentId,
       sessionId: dispatch.session_id,
       hookEffortLevel: stop.effort_level ?? null,
-      lastAssistantMessage: latestStop.event.message ?? stop.last_assistant_message ?? null
+      lastAssistantMessage: rejudge.terminal.lastMessage
     },
+    recovered_children: rejudge.terminal.recovered.length > 0 ? rejudge.terminal.recovered : undefined,
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
@@ -431,15 +504,16 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
 function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
   const { dispatch, handoff } = attempt.match;
   const ledger = ledgerEntry(state, dispatch);
-  const judged = dispatch.agent_id === undefined
-    ? null
-    : judgedStop(state, dispatch.session_id, dispatch.agent_id);
   let terminalEvidence: string | undefined;
+  let lastMessage: string | null = null;
+  let recovered: RecoveredChildProof[] = [];
   let effort: ReturnType<typeof workerTranscript> | null = null;
   if (ledger !== null) {
-    const refusal = ledgerRefusal(state, ledger);
-    if (refusal !== null) return 'unresolved: ' + refusal;
-    terminalEvidence = ledger.handback?.message ?? judged?.message;
+    const rejudge = rejudgeLatestWorkerStop(state, dispatch);
+    if ('refused' in rejudge) return 'unresolved: ' + rejudge.refused;
+    terminalEvidence = rejudge.terminal.evidence;
+    lastMessage = rejudge.terminal.lastMessage;
+    recovered = rejudge.terminal.recovered;
     effort = workerTranscript(state, dispatch);
   } else {
     const terminal = legacyTerminalEvidence(state, dispatch);
@@ -465,8 +539,9 @@ function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Para
       agentId: effort.agentId,
       sessionId: dispatch.session_id,
       hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-      lastAssistantMessage: judged?.message ?? dispatch.suspended_stop?.last_assistant_message ?? null
+      lastAssistantMessage: lastMessage
     },
+    recovered_children: recovered.length > 0 ? recovered : undefined,
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);

@@ -35,6 +35,7 @@ import type {
   CohortTracker,
   PendingSkillStop,
   PendingVerificationGateState,
+  RecoveredChildProof,
   RetiredSignal,
   SignalOrigin,
 
@@ -1270,7 +1271,18 @@ export interface AgentStopInput {
 export interface AgentStopVerdict {
   outcome: 'terminal' | 'suspended';
   conditions: StopCondition[];
+  // Transcript proofs for launched children with no lifecycle entry,
+  // populated only when a caller supplies the absent-child judge (replay
+  // recovery). Live callers pass none and the field stays absent.
+  recovered_children?: RecoveredChildProof[];
 }
+
+// What the absent-child judge answers for one launched child the ledger
+// holds no entry for: its transcript proof, or the refusal reason the
+// child-not-terminal condition carries.
+export type AbsentChildJudgment =
+  | { proof: RecoveredChildProof }
+  | { reason: string };
 
 // The one terminal-stop rule, evaluated inside `recordAgentStop`'s lock and
 // consumed identically by the stop handler, the held-stop drain and
@@ -1282,8 +1294,14 @@ export interface AgentStopVerdict {
 // stop with no later SubagentStart. `evaluateAgentStopBefore` re-judges a
 // stop recorded at `beforeAt`: only child ledger events written before that
 // instant count, so a child's later terminal stop never makes an earlier
-// worker stop terminal.
-export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number): AgentStopVerdict {
+// worker stop terminal. Callers may pass `absentChildJudge`: for a launched
+// child whose lifecycle entry is absent it supplies the verdict (a
+// transcript proof or a refusal detail), so recovery paths can re-judge a
+// suspended stop whose children were pruned; a retained entry is always
+// judged by the ledger alone.
+export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number, absentChildJudge?: (childAgentId: string) => AbsentChildJudgment): AgentStopVerdict {
+  const recovered: RecoveredChildProof[] = [];
+  let judgedAbsent = false;
   const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
   const conditions: StopCondition[] = [];
   // A worker whose ledger already holds a terminal stop without a later
@@ -1315,6 +1333,16 @@ export function evaluateAgentStopBefore(state: HookStateData, sessionId: string,
   }
   for (const child of entry?.launched_agents ?? []) {
     const childEntry = state.agent_lifecycle?.[lifecycleKey(sessionId, child)];
+    if (childEntry === undefined && absentChildJudge !== undefined) {
+      judgedAbsent = true;
+      const judgment = absentChildJudge(child);
+      if ('proof' in judgment) {
+        recovered.push(judgment.proof);
+      } else {
+        conditions.push({ kind: 'child-not-terminal', id: child, detail: judgment.reason });
+      }
+      continue;
+    }
     const events = childEntry?.events ?? [];
     const before = events.filter((event) => event.at < beforeAt);
     const latest = before[before.length - 1];
@@ -1322,7 +1350,9 @@ export function evaluateAgentStopBefore(state: HookStateData, sessionId: string,
       conditions.push({ kind: 'child-not-terminal', id: child, detail: `background child ${child} not yet terminal` });
     }
   }
-  return { outcome: conditions.length === 0 ? 'terminal' : 'suspended', conditions };
+  const verdict: AgentStopVerdict = { outcome: conditions.length === 0 ? 'terminal' : 'suspended', conditions };
+  if (judgedAbsent) verdict.recovered_children = recovered;
+  return verdict;
 }
 
 export function evaluateAgentStop(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput): AgentStopVerdict {
