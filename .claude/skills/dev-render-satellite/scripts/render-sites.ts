@@ -375,6 +375,40 @@ async function appendSiteRenderEntry(
 	});
 }
 
+/**
+ * One failed network-build receipt for a halt raised before the per-site
+ * loop (favicon plan or assignment pre-pass): STATUS reads failed entries,
+ * so an unrecorded halt would leave the previous run's stale halt shown.
+ * site_id is the halt's site when it carries one (RenderNetworkHalt), else
+ * null. Ledger write failures propagate.
+ */
+async function recordPrepassFailure(
+	networkId: string,
+	error: unknown,
+	targets: string[],
+	now?: string,
+): Promise<void> {
+	const at = now ?? new Date().toISOString();
+	const code =
+		typeof (error as { code?: unknown }).code === "string"
+			? (error as { code: string }).code
+			: "UNKNOWN";
+	await appendPhaseLog(networkId, {
+		phase: "network-build",
+		site_id:
+			error instanceof RenderNetworkHalt ? error.siteId : null,
+		started_at: at,
+		completed_at: at,
+		status: "failed",
+		input_hash: sha256Hex(
+			JSON.stringify({ sites: targets, version: RENDERER_VERSION }),
+		),
+		output_hash: "",
+		deliverables: [],
+		error: `${code}: ${(error as Error).message}`,
+	});
+}
+
 function renderReport(
 	summary: RenderSitesSummary,
 	ledger: NetworkLedger,
@@ -449,14 +483,27 @@ export async function renderSites(
 	);
 	// Favicon plan: before any write. Held marks come from committed records;
 	// exhaustion and bad reassignment flags halt here with a clean tree.
-	const faviconPlan = planFavicons({
-		networkId,
-		config,
-		ledger,
-		targets: versionBySiteId,
-		currentVersion: RENDERER_VERSION,
-		favicon_reassign: options.favicon_reassign ?? [],
-	});
+	let faviconPlan: Map<string, FaviconPlanEntry>;
+	try {
+		faviconPlan = planFavicons({
+			networkId,
+			config,
+			ledger,
+			targets: versionBySiteId,
+			currentVersion: RENDERER_VERSION,
+			favicon_reassign: options.favicon_reassign ?? [],
+		});
+	} catch (error) {
+		if (!devSource) {
+			await recordPrepassFailure(
+				networkId,
+				error,
+				targets,
+				options.frozen_time_iso,
+			);
+		}
+		throw error;
+	}
 	if (upgrade !== undefined && !devSource) {
 		const fromVersions: string[] = [];
 		for (const siteId of upgrade.site_ids) {
@@ -500,10 +547,21 @@ export async function renderSites(
 		// falls through so the loop's versionDirFor halts per-site with site
 		// context, exactly as before the pre-pass existed.
 		if (
-			!(error instanceof VariantAssignmentHalt) ||
-			error.code !== "RENDERER_VERSION_UNAVAILABLE"
-		)
+			error instanceof VariantAssignmentHalt &&
+			error.code === "RENDERER_VERSION_UNAVAILABLE"
+		) {
+			// deferred to the per-site loop
+		} else {
+			if (!devSource) {
+				await recordPrepassFailure(
+					networkId,
+					error,
+					targets,
+					options.frozen_time_iso,
+				);
+			}
 			throw error;
+		}
 	}
 	const configPath = networkConfigPath(networkId);
 	const ledgerPath = networkLedgerPath(networkId);

@@ -546,8 +546,8 @@ interface SitePlan {
  *    config sites get a tolerant raw read and are never written. Planned
  *    version: unbuilt -> the caller-resolved version; built non-upgrade ->
  *    file version must equal resolved (the bundle's pin check moved
- *    upstream); built upgrade-listed -> file at to_version or at the
- *    record's version migrates to to_version, anything else halts.
+ *    upstream); built upgrade-listed -> the file migrates to to_version
+ *    from whatever renderer_version it holds.
  * 2. Migrate and validate. A file whose planned version differs validates
  *    every slot against the planned version's frozen table. A dropped
  *    module: unbuilt seed target re-spreads; review/fixture or built halts
@@ -651,19 +651,10 @@ export async function ensureNetworkAssignments(input: {
       }
       plan.plannedVersion = resolvedVersion;
     } else {
-      const recordVersion = buildRecordVersion(siteRoot);
-      if (file.renderer_version === toVersion) {
-        plan.plannedVersion = toVersion as string;
-      } else if (file.renderer_version === recordVersion) {
-        plan.plannedVersion = toVersion as string;
-      } else {
-        halt(
-          'VARIANT_ASSIGNMENT_INVALID',
-          'variant-assignment.json renderer_version ' + file.renderer_version +
-            ' matches neither upgrade target ' + String(toVersion) + ' nor build record version ' +
-            String(recordVersion) + ' for site ' + siteId
-        );
-      }
+      // Built upgrade-listed: migrate to the upgrade target from whatever
+      // version the file holds; a mid-upgrade halt can leave the file ahead
+      // of the build record and the record's version is no signal of intent.
+      plan.plannedVersion = toVersion as string;
     }
     sites.set(siteId, plan);
   }
