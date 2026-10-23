@@ -934,6 +934,7 @@ async function runPipeline(input: {
 				ext,
 			);
 			if (photo.placement !== "hero-background") return { ...photo, href };
+			Bun.Image.backend = "bun";
 			// Hero backgrounds emit WebP derivatives at the fixed widths below
 			// the source; the copied source stays the largest candidate. A
 			// file the dimension parser accepts but the decoder rejects keeps
