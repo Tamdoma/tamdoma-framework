@@ -28,6 +28,12 @@ import {
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { loadProfilePool, profileById } from "../../dev-render-satellite/scripts/profiles";
+import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
+import {
+  loadVariantModuleTable,
+  type VariantModuleTable,
+  type VariantSlot,
+} from "../../dev-render-satellite/scripts/variant-assignment";
 import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import {
@@ -512,6 +518,7 @@ export function mergeReviewFindings(
   networkId: string,
   siteIds: string[],
   reviews: ReadonlyMap<string, { review: SiteReview }>,
+  pinned: ReadonlyMap<string, { version: string; table: VariantModuleTable }>,
 ): RenderedReviewEnvelope["repairs"] {
   const repairs: RenderedReviewEnvelope["repairs"] = [];
   for (const siteId of siteIds) {
@@ -559,6 +566,21 @@ export function mergeReviewFindings(
         "REVIEW_FINDINGS_MISSING",
         `site=${siteId}: failed review carries no findings`,
       );
+    }
+    // D2 gate half: a proposed slot module outside the site's pinned
+    // renderer table is not a repair; it routes to renderer_upgrade.
+    if (assignments.length > 0) {
+      const pin = pinned.get(siteId)!;
+      for (const finding of assignments) {
+        for (const [slot, module] of Object.entries(finding.slots)) {
+          if (!pin.table[slot as VariantSlot].includes(module)) {
+            throw new GateHalt(
+              "REVIEW_MODULE_NOT_PINNED",
+              `site=${siteId} slot=${slot} module=${module}: not in renderer ${pin.version} modules.json; module unavailable under the site's pinned renderer requires renderer_upgrade`,
+            );
+          }
+        }
+      }
     }
     const bySlot = new Map<string, Set<string>>();
     for (const finding of assignments) {
@@ -627,6 +649,7 @@ export async function verifyRenderedReview(
   // Parse every site review and check freshness (D11 step 2). Affected sites
   // get SITE_REVIEW_* names; peers halt PEER_REVIEW_STALE (D12).
   const reviews = new Map<string, { siteRoot: string; review: SiteReview }>();
+  const pinned = new Map<string, { version: string; table: VariantModuleTable }>();
   for (const siteId of siteIds) {
     const siteRoot = siteArtifactRoot(networkId, siteId);
     if (!existsSync(siteReviewPath(siteRoot))) {
@@ -691,6 +714,10 @@ export async function verifyRenderedReview(
     // must carry the expected design_profile, affected and peers alike.
     requireProfileMeasured(siteRoot, siteId);
     reviews.set(siteId, { siteRoot, review });
+    if (review.result === "fail") {
+      const version = await resolveRendererVersion({ siteRoot, siteId });
+      pinned.set(siteId, { version, table: loadVariantModuleTable(version) });
+    }
   }
 
   // review-profile-teeth D4: a site that already emitted a judged profile
@@ -789,7 +816,7 @@ export async function verifyRenderedReview(
     }
   }
 
-  const repairs = mergeReviewFindings(networkId, siteIds, reviews);
+  const repairs = mergeReviewFindings(networkId, siteIds, reviews, pinned);
 
   const reviewResults: ReviewResult[] = siteIds.map((siteId) => {
     const review = reviews.get(siteId)!.review;
