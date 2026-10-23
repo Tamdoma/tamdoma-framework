@@ -42,7 +42,7 @@ export interface PhotoValidationOptions {
 }
 
 const MAX_LONGEST_SIDE = 1600;
-const INLINE_TARGET_RE = /^(\d+):(before|after)$/;
+export const INLINE_TARGET_RE = /^(\d+):(before|after)$/;
 
 function label(opts: PhotoValidationOptions, file: string): string {
   return 'site ' + opts.siteId + ' page ' + opts.page + ' photo ' + file;
