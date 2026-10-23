@@ -18760,7 +18760,7 @@ Repair those bodies through write-satellite-content: assemble-page.ts refuses a 
     const srcset = [];
     for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
       const bytes = new Uint8Array(await new Bun.Image(readFileSync8(filePath)).resize(w, 0, { fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).buffer());
-      const name = `${path11.basename(filePath, `.${ext}`)}-${w}w.${sha256(bytes).slice(0, 16)}.webp`;
+      const name = `${path11.basename(filePath, `.${ext}`)}-${w}w.${sha256(Buffer.from(bytes)).slice(0, 16)}.webp`;
       writeFileSync3(path11.join(assetsDir, name), bytes);
       srcset.push({ width: w, href: `/assets/${name}` });
     }
