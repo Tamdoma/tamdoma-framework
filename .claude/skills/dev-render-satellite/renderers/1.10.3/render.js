@@ -17727,6 +17727,7 @@ function tokensToStylesheet(tokens, profile, faces) {
   lines.push(".hero-plain .container > * { min-width: 0; flex: 1 1 30rem; }");
   lines.push(".hero-has-photo { position: relative; background-color: #fff; }");
   lines.push(".hero-has-photo .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }");
+  lines.push(".hero-has-photo > .container { position: relative; z-index: 1; }");
   lines.push(".hero-scrim { position: relative; z-index: 1; display: inline-block; background: rgba(0,0,0,.65); --fg-heading: #fff; --fg-muted: #fff; padding: 1rem 1.5rem; }");
   lines.push(".breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }");
   lines.push(".breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }");
@@ -18757,6 +18758,7 @@ Repair those bodies through write-satellite-content: assemble-page.ts refuses a 
     const href = copyHashedAsset(filePath, assetsDir, path11.basename(filePath, `.${ext}`), siteId, ext);
     if (photo.placement !== "hero-background")
       return { ...photo, href };
+    Bun.Image.backend = "bun";
     const srcset = [];
     for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
       let bytes;
