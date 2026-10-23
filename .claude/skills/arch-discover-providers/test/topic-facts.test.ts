@@ -223,6 +223,18 @@ test('C4: an uncovered topic page halts TOPIC_FACTS_UNCOVERED naming every uncov
   const wrongKind = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
   expect(wrongKind.code).toBe(1);
   expect(wrongKind.stderr).toContain('TOPIC_FACTS_INVALID');
+
+  const shared = writeCapture('https://epa.gov/shared-source', 'Shared fact one. Shared fact two. ' + 'Padding. '.repeat(220));
+  writeJudgments(defaultJudgments().map((page, index) =>
+    index === 0 ? { ...page, facts: [{ excerpt: 'Shared fact one.', source_url: 'https://epa.gov/shared-source' }, { excerpt: 'Shared fact two.', source_url: 'https://epa.gov/shared-source' }] } : page
+  ));
+  rmSync(factsPath, { force: true });
+  const twin = await runFacts(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
+  expect(twin.code, 'freeze with two facts from one source: ' + twin.stderr).toBe(0);
+  const twinFacts = (JSON.parse(readFileSync(factsPath, 'utf8')) as FactsFile).pages[0].facts;
+  expect(new Set(twinFacts.map((fact) => (fact as { id: string }).id)).size, 'two facts from one source get distinct ids').toBe(2);
+  rmSync(join(capturesDir, shared.url_sha256 + '.json'), { force: true });
+  writeJudgments(defaultJudgments());
 });
 
 test('C5: a targeted-search source freezes into topic-facts.json without entering citations.json; dilutor-fit --check stays OK', async () => {

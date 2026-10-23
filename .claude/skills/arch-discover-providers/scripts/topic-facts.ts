@@ -386,8 +386,8 @@ export function factsStaleAxis(file: TopicFactsFile, expected: ExpectedFacts): F
 // A fact's id names the judged page plus source pair, not the excerpt text:
 // the freeze reports it when the excerpt cannot be verified, so deriving it
 // from the excerpt would name a fact that was never frozen.
-function factId(siteId: string, slug: string, sourceUrl: string): string {
-  return sha256(siteId + '/' + slug + '|' + sourceUrl).slice(0, 16);
+function factId(siteId: string, slug: string, sourceUrl: string, index: number): string {
+  return sha256(siteId + '/' + slug + '|' + sourceUrl + '|' + index).slice(0, 16);
 }
 
 // Exact coverage of the drawn topic pages and only those pages, every fact's
@@ -438,12 +438,12 @@ export function buildTopicFactsFile(judgments: FactsJudgments, input: BoundFacts
     if (entry === undefined) {
       throw new Error('HALT: TOPIC_FACTS_UNCOVERED: ' + key + ' "' + page.display_title + '"');
     }
-    const facts: TopicFact[] = entry.facts.map((fact): TopicFact => {
+    const facts: TopicFact[] = entry.facts.map((fact, index): TopicFact => {
       const capture = capturesByUrl.get(sha256(fact.source_url));
       if (capture === undefined || !capture.usable) {
         throw new Error('HALT: TOPIC_FACTS_INVALID: ' + key + ': no usable capture for ' + fact.source_url);
       }
-      const id = factId(page.site_id, page.slug, fact.source_url);
+      const id = factId(page.site_id, page.slug, fact.source_url, index);
       if (!capture.text.includes(normalizeCaptureText(fact.excerpt))) {
         throw new Error('HALT: TOPIC_FACTS_EXCERPT_ABSENT: ' + id + ': ' + fact.source_url);
       }
