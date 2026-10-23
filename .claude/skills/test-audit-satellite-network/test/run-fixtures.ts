@@ -42,13 +42,13 @@ import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/o
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { parseReviewEnvelopeValue, parseSiteReview, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { hashFileBytes, parseReviewEnvelopeValue, parseSiteReview, treeHashOrEmpty, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
-import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
-import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
+import { evaluateAttempt, requestIdFor } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
 import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
@@ -59,7 +59,8 @@ import { contextFromHandoff, parseLogFacts, renderLogFactsContract } from '../..
 import { obligationSatisfied } from '../../../hooks/infrastructure/deliverable-verification';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { ParsedHandoff } from '../../../hooks/types';
-import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { sha256 as sha256Hex, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { loadVariantModuleTable } from '../../dev-render-satellite/scripts/variant-assignment';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -3928,6 +3929,9 @@ async function run(): Promise<CaseResult[]> {
         const items = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
           join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json')).work.items;
         if (items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true) fail("items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true");
+        // Criterion 4B: the resumed dispatch keeps the stored unit's pinned
+        // module handoff verbatim (fixture sites pin '1.0.0').
+        if ((items[0].pinned_modules as { renderer_version?: string } | undefined)?.renderer_version !== '1.0.0') fail('resumed item lost pinned_modules');
         // Resume must not recapture: the stub would rewrite manifest.json.
         for (const siteId of ['site-1', 'site-2']) {
           if (statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)) fail("statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)");
@@ -3967,6 +3971,133 @@ async function run(): Promise<CaseResult[]> {
         if (retry.work.items.length !== 1 || retry.work.items[0].unit_id !== 'site-1') fail("retry.work.items.length !== 1 || retry.work.items[0].unit_id !== 'site-1'");
         const store = readJsonFile<{ requests: Record<string, { units: Record<string, { disposition: string }> }> }>(join(networkRoot, '08-review', 'unit-outcomes.json'));
         if (Object.keys(store.requests).length !== 1 || store.requests[request1.request_id].units['site-2'].disposition !== 'complete') fail("Object.keys(store.requests).length !== 1 || store.requests[request1.request_id].units['site-2'].disposition !== 'complete'");
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
+  // satellite-review-pinned-modules criterion 1: each reviewed site's unit
+  // carries its own pinned renderer's frozen table for the four proposal
+  // slots, on the manifest unit and verbatim on the dispatched work item.
+  results.push(await captureCase('rendered-review prep hands each site its pinned module table', () => withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('pinned-prep-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', rendererVersion: '1.0.0', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ]);
+        const outcome = await prepareRenderedReview(networkId);
+        if (outcome.units !== 2 || outcome.handoffs.length !== 1) fail('outcome.units !== 2 || outcome.handoffs.length !== 1');
+        const pinnedFor = (version: string) => {
+          const table = loadVariantModuleTable(version);
+          return {
+            renderer_version: version,
+            modules: {
+              header_nav: table.header_nav,
+              hero: table.hero,
+              columns: table.columns,
+              footer: table.footer
+            }
+          };
+        };
+        const manifest = reviewManifest(networkRoot);
+        const unitPinned = (unitId: string) => manifest.units.find((unit) => unit.unit_id === unitId)?.pinned_modules;
+        for (const [unitId, version] of [['site-1', '1.8.7'], ['site-2', '1.0.0']] as const) {
+          const expected = pinnedFor(version);
+          if (JSON.stringify(unitPinned(unitId)) !== JSON.stringify(expected)) {
+            fail(unitId + ' pinned_modules mismatch: ' + JSON.stringify(unitPinned(unitId)));
+          }
+        }
+        if (Object.keys((unitPinned('site-1') as { modules: object }).modules).sort().join(',') !== 'columns,footer,header_nav,hero') {
+          fail('pinned_modules.modules must carry exactly the four proposal slots');
+        }
+        const handoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
+          join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json'));
+        for (const item of handoff.work.items) {
+          const unitId = item.unit_id as string;
+          if (JSON.stringify(item.pinned_modules) !== JSON.stringify(unitPinned(unitId))) {
+            fail('handoff item ' + unitId + ' dropped pinned_modules');
+          }
+        }
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  })));
+
+  // Criterion 4A: a request stored under the pre-pin contract (fingerprint
+  // '3', units without pinned_modules) never resumes as finished — its
+  // completed outcomes are not reused and every unit re-dispatches. The old
+  // fingerprint is recomputed over the same hashed inputs with the old
+  // contract literal, exactly what prep's fingerprint hashed before '4'.
+  results.push(await captureCase('rendered-review prep re-dispatches a completed request written before pinned_modules', () => withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('pinned-old-2026-q2');
+        const siteSpecs = [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ];
+        await writeReviewNetwork(networkId, controlRoot, siteSpecs);
+        const reviewDir = join(networkRoot, '08-review');
+        for (const site of siteSpecs) await captureSite(join(networkRoot, site.siteId), null);
+        for (const site of siteSpecs) {
+          await writeFreshSiteReview(networkId, site.siteId, siteSpecs.map((s) => s.siteId).filter((id) => id !== site.siteId), { result: 'pass', findings: [] });
+        }
+        const manifestRel = 'seo/satellite-network/' + networkId;
+        const oldUnits = siteSpecs.map((site) => ({
+          unit_id: site.siteId,
+          unit_type: 'site',
+          path: site.siteId + '/08-review/site-review.json',
+          spec_path: manifestRel + '/' + site.siteId + '/08-review/capture/manifest.json'
+        }));
+        writeText(join(reviewDir, 'review-manifest.yaml'), dumpYaml({
+          blueprint: 'satellite-network-v2',
+          output_dir: '/' + manifestRel,
+          units_per_batch: 10,
+          units: oldUnits
+        }, { lineWidth: 160, noRefs: true }));
+        const oldFingerprint = sha256Hex(stableJsonForHash({
+          network_id: networkId,
+          site_ids: siteSpecs.map((site) => site.siteId),
+          capture_contract: '3',
+          sites: await Promise.all(siteSpecs.map(async (site) => {
+            const siteRoot = join(networkRoot, site.siteId);
+            return {
+              site_id: site.siteId,
+              build_record_hash: await hashFileBytes(buildRecordPath(siteRoot)),
+              dist_tree_hash: await treeHashOrEmpty(join(siteRoot, '07-build', 'dist')),
+              sitemap_hash: await hashFileBytes(join(siteRoot, '03-ia', 'sitemap.json'))
+            };
+          }))
+        }));
+        writeJson(join(reviewDir, 'request.json'), {
+          request_id: requestIdFor({ blueprint: 'satellite-network-v2', output_dir: '/' + manifestRel, units: oldUnits }),
+          requirements_fingerprint: oldFingerprint
+        });
+        writeJson(join(reviewDir, 'handoffs', 'rendered-review-r1-b1.json'), {
+          $schema: 'handoff-v1',
+          id: 'rendered-review-r1-b1',
+          skill: 'test-rendered-satellite-batch',
+          inputs: { manifest_path: manifestRel + '/08-review/review-manifest.yaml' },
+          work: { items: oldUnits }
+        });
+        const log1 = join(reviewDir, 'pinned-old-log.md');
+        writeText(log1, [
+          '---', 'skill: test-rendered-satellite-batch', 'result: DONE', 'coverage: complete', 'units:',
+          ...siteSpecs.flatMap((site) => [
+            '  - unit_id: ' + site.siteId,
+            '    result: done',
+            '    outputs: ["/' + manifestRel + '/' + site.siteId + '/08-review/site-review.json"]',
+            '    findings: []'
+          ]),
+          '---', '', '# log body'
+        ].join('\n'));
+        evaluateAttempt(join(reviewDir, 'handoffs', 'rendered-review-r1-b1.json'), log1);
+        const outcome = await prepareRenderedReview(networkId);
+        if (outcome.units !== 2 || outcome.handoffs.length !== 1) {
+          fail('completed pre-pin request was reused: units=' + outcome.units + ' handoffs=' + outcome.handoffs.length);
+        }
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
@@ -4490,6 +4621,37 @@ async function run(): Promise<CaseResult[]> {
       { kind: 'assignment', slots: { hero: 'hero-plain' }, failure: 'b' }
     ] } },
     ['ASSIGNMENT_CONFLICT', 'site-1', 'hero']));
+
+  // satellite-review-pinned-modules criterion 2: a proposal outside the
+  // site's pinned table halts before merge with the typed code naming site,
+  // slot, module, pinned version and the renderer_upgrade route; a proposal
+  // inside the table merges exactly as before (#360: hero-band exists on
+  // 1.10.2 but not on the 1.8.7 the site is pinned to).
+  results.push(await expectVerifyHalt('gate halts a pinned-module violation naming site slot module version and route', 'gate-pinned-2026-q2',
+    [
+      { siteId: 'site-1', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] },
+      { siteId: 'site-2', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] }
+    ],
+    { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-band' }, failure: 'home identical to site-2' }] } },
+    ['REVIEW_MODULE_NOT_PINNED', 'site-1', 'hero', 'hero-band', '1.8.7', 'renderer_upgrade']));
+
+  results.push(await captureCase('gate merges an assignment proposal inside the pinned table', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-pinned-pass-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot,
+          [
+            { siteId: 'site-1', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] },
+            { siteId: 'site-2', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] }
+          ],
+          { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'home identical to site-2' }] } },
+          {});
+        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        if (!(envelope.repairs.length === 1 && envelope.repairs[0].kind === 'assignment')) fail('envelope.repairs.length === 1 && envelope.repairs[0].kind === assignment');
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
 
   results.push(await expectVerifyHalt('gate halts SITE_REVIEW_STALE on capture drift for an affected site', 'gate-stale-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
