@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import sharp, { type Metadata, type OutputInfo } from 'sharp';
+import sharp, { type Metadata, type OutputInfo, type Sharp } from 'sharp';
 
 export const RECIPE_VERSION = '1';
 export const SOURCE_PHOTOS_REL = '.spec/shared/business/media/photos';
@@ -18,6 +18,11 @@ const PARTIAL_PREFIX = '.partial-';
 const NEW_MAP_NAME = '.photo-map.json.new';
 
 export const ELIGIBLE_EXTS: ReadonlySet<string> = new Set(['jpg', 'jpeg', 'png', 'tif', 'tiff', 'webp', 'avif']);
+
+/** Extensions the brand lane encodes to WebP (brand-raster-webp D2): a
+ * narrower set than ELIGIBLE_EXTS — already-web formats are never
+ * re-encoded. Shared with site-media-publisher. */
+export const BRAND_ENCODE_EXTS: ReadonlySet<string> = new Set(['png', 'jpg', 'jpeg', 'tif', 'tiff']);
 // Image-like but unsupported: these hold approval via triage. Anything else
 // (README, notes, dotfiles) is ignored silently.
 export const UNSUPPORTED_IMAGE_EXTS: ReadonlySet<string> = new Set([
@@ -138,6 +143,21 @@ const hasPngAnimation = (bytes: Buffer): boolean => {
   return false;
 };
 
+/** The photo recipe's WebP encode settings (brand-raster-webp D1). Applied
+ * at the end of each caller's pipeline: the photo pool resizes and converts
+ * colorspace first, the brand lane encodes at source dimensions. */
+export const applyPhotoWebpEncode = (pipe: Sharp): Sharp =>
+  pipe.webp({ quality: 80, alphaQuality: 100 });
+
+/** The single-frame gate shared by the photo pool's exclusion and the brand
+ * lane's encode decision (brand-raster-webp D4): returns the exclusion
+ * reason for animated or multipage rasters, null for a single frame. */
+export const rasterEncodeGate = (format: string | undefined, bytes: Buffer, pages: number | undefined): string | null => {
+  if (format === 'png' && hasPngAnimation(bytes)) return 'animated PNG';
+  if ((pages ?? 1) > 1) return `multipage image (${pages} pages)`;
+  return null;
+};
+
 // B-F1: publication is prepare-then-switch. New outputs land in the live
 // tree under new names (temp file plus atomic rename each), so the previous
 // revision stays fully readable until the single map rename flips the
@@ -235,12 +255,9 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
       excluded.push({ source_path: sourceRel, reason: `unreadable: ${(err as Error).message}`, action: 'export as JPEG' });
       continue;
     }
-    if (meta.format === 'png' && hasPngAnimation(sourceBytes)) {
-      excluded.push({ source_path: sourceRel, reason: 'animated PNG', action: 'export as JPEG' });
-      continue;
-    }
-    if ((meta.pages ?? 1) > 1) {
-      excluded.push({ source_path: sourceRel, reason: `multipage image (${meta.pages} pages)`, action: 'export as JPEG' });
+    const gateReason = rasterEncodeGate(meta.format, sourceBytes, meta.pages);
+    if (gateReason !== null) {
+      excluded.push({ source_path: sourceRel, reason: gateReason, action: 'export as JPEG' });
       continue;
     }
     const destRel = path.posix.join(
@@ -253,11 +270,12 @@ export async function runPhotoIntake(specRoot: string): Promise<PhotoIntakeResul
     fs.mkdirSync(path.dirname(destAbs), { recursive: true });
     let info: OutputInfo;
     try {
-      info = await sharp(sourceAbs)
-        .rotate()
-        .resize({ width: 1920, withoutEnlargement: true })
-        .toColorspace('srgb')
-        .webp({ quality: 80, alphaQuality: 100 })
+      info = await applyPhotoWebpEncode(
+        sharp(sourceAbs)
+          .rotate()
+          .resize({ width: 1920, withoutEnlargement: true })
+          .toColorspace('srgb'),
+      )
         .toFile(tmpAbs);
       fs.renameSync(tmpAbs, destAbs);
     } catch (err) {

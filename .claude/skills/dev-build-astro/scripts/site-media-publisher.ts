@@ -33,14 +33,18 @@ import Ajv, { type ValidateFunction } from 'ajv';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseYamlObject, splitFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
+import sharp, { type Metadata } from 'sharp';
 import {
   type BundleFileEntry,
   resolveReviewedBundle,
   type VideoGroup,
 } from '../../_shared/scripts/mockup-bundle';
 import {
+  applyPhotoWebpEncode,
+  BRAND_ENCODE_EXTS,
   MANAGED_PHOTOS_REL,
   PHOTO_MAP_REL,
+  rasterEncodeGate,
   type PhotoMap,
 } from '../../_shared/scripts/photo-intake-optimizer';
 
@@ -206,14 +210,48 @@ const loadBundle = (bundleRoot: string): { files: (BundleFileEntry & { bytes: Bu
 
 interface PlannedItem {
   identity: string;
+  /** sha256 of the bytes that land at the destination (the encoded
+   * derivative for encoded brand rasters). */
   hash: string;
+  /** sha256 of the staged source bytes; equals hash for kept originals. */
+  sourceHash: string;
   ext: string;
   rawUrlPath: string;
   source: 'bundle' | 'pool' | 'brand';
   kind: 'photo' | 'video' | 'brand' | 'asset';
   revision: string;
+  /** Published bytes: the WebP derivative for encoded brand rasters, else
+   * the staged source bytes. */
   bytes: Buffer;
 }
+
+/** brand-raster-webp D2/D4: a brand-lane raster encodes to WebP when its
+ * extension is encodable, its basename is not a chrome/SEO name, it is not
+ * the design-system-declared logo, and the shared frame gate finds it
+ * single-frame. Returns the encoded bytes, or null for a kept original — an
+ * unprobable raster stays byte cargo, never a plan failure. */
+const encodeBrandRaster = async (
+  identity: string,
+  basename: string,
+  ext: string,
+  sourceBytes: Buffer,
+  declared: ReadonlySet<string>,
+): Promise<Buffer | null> => {
+  if (!BRAND_ENCODE_EXTS.has(ext)) return null;
+  if (CHROME_SEO_NAME.test(basename) || declared.has(identity)) return null;
+  let meta: Metadata;
+  try {
+    meta = await sharp(sourceBytes).metadata();
+  } catch {
+    return null;
+  }
+  if (rasterEncodeGate(meta.format, sourceBytes, meta.pages) !== null) return null;
+  try {
+    return await applyPhotoWebpEncode(sharp(sourceBytes).rotate()).toBuffer();
+  } catch {
+    return null;
+  }
+};
 
 interface MediaPlan {
   map: SiteMediaMap;
@@ -315,7 +353,7 @@ const underPrefix = (rel: string, prefix: string): string | null => {
   return under !== '' && !under.startsWith('..') && !path.posix.isAbsolute(under) ? under : null;
 };
 
-const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem[]; groups: VideoGroup[]; warnings: string[] } => {
+const collect = async (input: PublisherInput, mediaRoot: string): Promise<{ items: PlannedItem[]; groups: VideoGroup[]; warnings: string[] }> => {
   const specRoot = path.resolve(input.specRoot);
   const items: PlannedItem[] = [];
   const seen = new Set<string>();
@@ -328,6 +366,7 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
   let groups: VideoGroup[] = [];
   const bundleByPath = new Map<string, BundleFileEntry & { bytes: Buffer }>();
   const bundleRootAbs = input.bundleRoot !== undefined ? path.resolve(input.bundleRoot) : null;
+  const declaredBrand = declaredBrandRefs(input.designSystem, specRoot, warnings);
   /** A reviewed assignment records its source_identity project-relative
    * ('/.spec/...' or '/public/...'); the publisher speaks the bundle's
    * contained delivered_path. First candidate landing on a provenance-bound
@@ -351,6 +390,7 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
     const bundle = loadBundle(input.bundleRoot);
     groups = bundle.video_groups;
     for (const file of bundle.files) bundleByPath.set(file.delivered_path, file);
+    const declaredBundle: ReadonlySet<string> = new Set([...declaredBrand].map(containedIdentity));
     const reviewedAssigned = new Set(
       assignments.filter((a) => a.pool_revision === 'reviewed').map((a) => containedIdentity(a.source_identity)),
     );
@@ -388,15 +428,23 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
       }
       const hash = sha256Hex(file.bytes);
       if (hash !== file.derivative_hash) throw derivativeMissing(file.delivered_path, 'bundle bytes hash ' + hash);
+      const ext = path.posix.extname(file.delivered_path);
+      const encoded = kind === 'brand'
+        ? await encodeBrandRaster(file.delivered_path, path.posix.basename(file.delivered_path), ext.slice(1).toLowerCase(), file.bytes, declaredBundle)
+        : null;
+      if (encoded !== null) {
+        rawUrlPath = rawUrlPath.slice(0, rawUrlPath.length - ext.length) + '.webp';
+      }
       push({
         identity: file.delivered_path,
-        hash,
-        ext: path.posix.extname(file.delivered_path),
+        hash: encoded === null ? hash : sha256Hex(encoded),
+        sourceHash: hash,
+        ext: encoded === null ? ext : '.webp',
         rawUrlPath,
         source: 'bundle',
         kind,
         revision: 'reviewed',
-        bytes: file.bytes,
+        bytes: encoded ?? file.bytes,
       });
     }
   }
@@ -445,6 +493,7 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
     push({
       identity,
       hash,
+      sourceHash: hash,
       ext: path.posix.extname(entry.output_path),
       rawUrlPath: mediaRoot + 'photos/' + rel,
       source: 'pool',
@@ -454,24 +503,33 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
     });
   }
 
-  const declared = declaredBrandRefs(input.designSystem, specRoot, warnings);
   const brandDir = path.join(specRoot, BRAND_ASSETS_REL);
   for (const rel of walkRel(brandDir, specRoot)) {
     // Brand lane carries declared chrome/SEO assets only (B-F3): chrome/SEO
     // basenames plus any file the design-system deliverable declares by path
     // (B-F7 — declared names are arbitrary). A full directory mirror would
     // ship assets no page or chrome declares.
-    if (!CHROME_SEO_NAME.test(path.posix.basename(rel)) && !declared.has(rel)) continue;
+    // brand-raster-webp: encodable rasters join even without a chrome name
+    // or declaration so client textures publish as WebP; the encode
+    // predicate still keeps chrome/declared/animated/multipage originals.
+    const ext = path.posix.extname(rel);
+    if (!CHROME_SEO_NAME.test(path.posix.basename(rel)) && !declaredBrand.has(rel)
+      && !BRAND_ENCODE_EXTS.has(ext.slice(1).toLowerCase())) continue;
     const bytes = fs.readFileSync(path.join(specRoot, rel));
+    const hash = sha256Hex(bytes);
+    const encoded = await encodeBrandRaster(rel, path.posix.basename(rel), ext.slice(1).toLowerCase(), bytes, declaredBrand);
     push({
       identity: rel,
-      hash: sha256Hex(bytes),
-      ext: path.posix.extname(rel),
-      rawUrlPath: mediaRoot + 'brand/' + path.posix.basename(rel),
+      hash: encoded === null ? hash : sha256Hex(encoded),
+      sourceHash: hash,
+      ext: encoded === null ? ext : '.webp',
+      rawUrlPath: encoded === null
+        ? mediaRoot + 'brand/' + path.posix.basename(rel)
+        : mediaRoot + 'brand/' + path.posix.basename(rel, ext) + '.webp',
       source: 'brand',
       kind: 'brand',
       revision: 'reviewed',
-      bytes,
+      bytes: encoded ?? bytes,
     });
   }
   return { items, groups, warnings };
@@ -506,6 +564,13 @@ const resolveDestinations = (items: PlannedItem[]): Map<string, string> => {
   const urlOf = new Map<string, string>();
   const allRaw = new Set(winners.map((w) => w.rawUrlPath));
   for (const [dest, group] of byDest) {
+    // brand-raster-webp criterion 6: a .webp destination is one encoded
+    // raster's name; a second claimant would overwrite it — name every
+    // colliding source, never disambiguate silently.
+    if (group.length > 1 && dest.endsWith('.webp')) {
+      throw new Error(ERR_NAME_COLLISION + ':' + path.posix.basename(dest)
+        + ' ' + group.map((g) => g.identity).join(' vs '));
+    }
     for (const [index, item] of group.entries()) {
       if (index === 0) {
         urlOf.set(item.identity, dest);
@@ -514,7 +579,9 @@ const resolveDestinations = (items: PlannedItem[]): Map<string, string> => {
       const ext = path.posix.extname(dest);
       const stem = dest.slice(0, dest.length - ext.length);
       const renamed = stem + '-' + item.hash.slice(0, 8) + ext;
-      if (allRaw.has(renamed)) throw new Error(ERR_NAME_COLLISION + ':' + path.posix.basename(dest));
+      if (allRaw.has(renamed) || [...urlOf.values()].includes(renamed)) {
+        throw new Error(ERR_NAME_COLLISION + ':' + path.posix.basename(dest));
+      }
       urlOf.set(item.identity, renamed);
     }
   }
@@ -524,17 +591,17 @@ const resolveDestinations = (items: PlannedItem[]): Map<string, string> => {
   return urlOf;
 };
 
-const planMedia = (input: PublisherInput): MediaPlan => {
+const planMedia = async (input: PublisherInput): Promise<MediaPlan> => {
   const mediaRoot = input.offerSlug !== undefined
     ? 'offers/' + input.offerSlug + '/media/'
     : 'media/';
-  const { items, groups, warnings } = collect(input, mediaRoot);
+  const { items, groups, warnings } = await collect(input, mediaRoot);
   const urlOf = resolveDestinations(items);
 
   const entries: Record<string, SiteMediaEntry> = {};
   for (const item of items) {
     const url = '/' + (urlOf.get(item.identity) as string);
-    entries[item.identity] = { source_hash: item.hash, revision: item.revision, url, kind: item.kind };
+    entries[item.identity] = { source_hash: item.sourceHash, revision: item.revision, url, kind: item.kind };
   }
 
   const videoGroups: Record<string, SiteMediaVideoGroup> = {};
@@ -588,8 +655,8 @@ const planMedia = (input: PublisherInput): MediaPlan => {
   return { map, items, urlOf, warnings };
 };
 
-export function computeMediaMap(input: PublisherInput): SiteMediaMap {
-  return planMedia(input).map;
+export async function computeMediaMap(input: PublisherInput): Promise<SiteMediaMap> {
+  return (await planMedia(input)).map;
 }
 
 const serializeMap = (map: SiteMediaMap): string => JSON.stringify(map, null, 2) + '\n';
@@ -656,9 +723,9 @@ const rewriteDataFiles = (
   return rewritten;
 };
 
-export function publishMedia(input: PublisherInput): PublishResult {
+export async function publishMedia(input: PublisherInput): Promise<PublishResult> {
   const projectPath = path.resolve(input.projectPath);
-  const plan = planMedia(input);
+  const plan = await planMedia(input);
   const mapFile = mapPathOf(input);
   if (!fs.existsSync(mapFile)) throw new Error(ERR_MAP_MISSING + ': ' + mapFile);
   const committed: unknown = JSON.parse(fs.readFileSync(mapFile, 'utf8'));
@@ -841,14 +908,14 @@ if (import.meta.main) {
   } else {
     try {
       if (command === 'map') {
-        const plan = planMedia(input);
+        const plan = await planMedia(input);
         for (const warning of plan.warnings) console.error(warning);
         const mapFile = mapPathOf(input);
         fs.mkdirSync(path.dirname(mapFile), { recursive: true });
         fs.writeFileSync(mapFile, serializeMap(plan.map), 'utf8');
         console.log(JSON.stringify({ map_path: mapFile, revision: plan.map.revision }));
       } else if (command === 'publish') {
-        const result = publishMedia(input);
+        const result = await publishMedia(input);
         for (const warning of result.warnings) console.error(warning);
         console.log(JSON.stringify(result));
       } else {
