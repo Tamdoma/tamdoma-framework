@@ -1053,6 +1053,48 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			expect((error as Error).message).toContain("renderer_upgrade");
 		}
 		expect(existsSync(variantAssignmentPath(d3.siteRoot))).toBe(false);
+
+		// Two protected holders sharing a profile under an active upgrade halt
+		// on the profile dimension, naming both sites and the route; their
+		// pairs are distinct so only the profile branch can fire.
+		const e1 = seedTargetAt("e-1");
+		const e2 = seedTargetAt("e-2");
+		const e3 = seedTargetAt("e-3");
+		writeBuildRecord(e1.siteRoot, "e-1", CURRENT);
+		writeBuildRecord(e2.siteRoot, "e-2", CURRENT);
+		const sharedProfile = (POOL[0] as { id: string }).id;
+		writeAssignment(e1.siteRoot, fileDoc("e-1", "review", sharedProfile, {
+			...validSlots,
+			hero: "hero-lede",
+			columns: "single",
+			header_nav: "brand-left",
+			footer: "grid",
+		}));
+		writeAssignment(e2.siteRoot, fileDoc("e-2", "review", sharedProfile, {
+			...validSlots,
+			hero: "hero-split",
+			columns: "two-col",
+			header_nav: "brand-center",
+			footer: "single-line",
+		}));
+		const e1Bytes = readFileSync(variantAssignmentPath(e1.siteRoot), "utf8");
+		const e2Bytes = readFileSync(variantAssignmentPath(e2.siteRoot), "utf8");
+		try {
+			await runPrepass("net-sr-d", [e1, e2, e3], {
+				upgrade: { to_version: CURRENT, site_ids: ["e-1", "e-2", "e-3"] },
+			});
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_ASSIGNMENT_INVALID");
+			expect((error as Error).message).toContain("e-1");
+			expect((error as Error).message).toContain("e-2");
+			expect((error as Error).message).toContain(sharedProfile);
+			expect((error as Error).message).toContain("renderer_upgrade");
+		}
+		expect(readFileSync(variantAssignmentPath(e1.siteRoot), "utf8")).toBe(e1Bytes);
+		expect(readFileSync(variantAssignmentPath(e2.siteRoot), "utf8")).toBe(e2Bytes);
+		expect(existsSync(variantAssignmentPath(e3.siteRoot))).toBe(false);
 	});
 
 	test("released built seed targets count as uncovered: pair exhaustion halts VARIANT_SPREAD_EXHAUSTED; eligible profile exhaustion halts VARIANT_PROFILE_SPREAD_EXHAUSTED", async () => {
