@@ -1,0 +1,581 @@
+import { afterAll, expect, test } from 'bun:test';
+import { spawnSync } from 'child_process';
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { setTestSpecRoot } from '../infrastructure/paths';
+import { forkPromptEntry } from './harness/paged-prompt';
+
+/**
+ * pruned-child-replay Test
+ *
+ * Criterion proofs for recheck-completion's pruned-child recovery
+ * (Tamdoma/tamdoma-framework#378): a dispatch attempt whose worker's latest
+ * recorded stop is `suspended` because its launched children's lifecycle
+ * entries were pruned under the pre-#361 TTL is re-judged, and each absent
+ * child proves terminal from its own transcript. The seeded pre-prune shape
+ * is written directly into the state file: the worker ledger entry lists
+ * the child in launched_agents while agent_lifecycle holds no entry for it.
+ * The leaf's own transcripts are labelled synthetic; the worker transcript
+ * reuses the forkPromptEntry fingerprint so context delivery stands.
+ */
+
+const SOURCE_ROOT = process.cwd();
+const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'pruned-child-replay-'));
+process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+setTestSpecRoot(path.join(TEMP_ROOT, '.spec'));
+
+const STATE_DIR = path.join(TEMP_ROOT, '.spec', 'orchestrator');
+const STATE_PATH = path.join(STATE_DIR, '.hook-state.json');
+const EVIDENCE_PATH = path.join(STATE_DIR, 'effort-evidence.jsonl');
+const RECHECK = path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'recheck-completion.ts');
+
+const SKILL = 'test-pcr-worker';
+const SESSION = 'sess-pruned-child-replay';
+const WORKER = 'aWorkerPruned01';
+const CHILD = 'aChildPruned01';
+const CHILD2 = 'aChildPruned02';
+const STOP_AT = Date.parse('2027-01-15T00:00:00.000Z');
+const CHILD_OK_TS = '2026-10-20T10:00:00.000Z';
+const CHILD_LATE_TS = new Date(STOP_AT + 60_000).toISOString();
+const CHILD_EQ_TS = new Date(STOP_AT).toISOString();
+const CHILD_MISSING = '__absent_child_transcript__';
+
+function writeFile(filePath: string, content: string): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content, 'utf8');
+}
+
+writeFile(
+  path.join(TEMP_ROOT, '.claude', 'skills', SKILL, 'SKILL.md'),
+  '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill for pruned child replay"\nmodel: claude-haiku-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+);
+fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
+fs.copyFileSync(
+  path.join(SOURCE_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
+  path.join(TEMP_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml')
+);
+writeFile(
+  path.join(TEMP_ROOT, '.spec', 'config.md'),
+  fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'workflow', '.spec-template', 'config.md'), 'utf8')
+);
+
+const { invalidateCache, readHookState, mutateHookStateStrict } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
+const {
+  bindDispatchAgent,
+  lifecycleKey,
+  stampDispatchForked
+} = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');
+const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+const { leaseNow, withLeaseAdmission, withLeaseOwner } = require('../infrastructure/session-lease') as typeof import('../infrastructure/session-lease');
+const { normalizeRepoRelative, resetWorkspaceCache } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths');
+const {
+  getSkillEffortPin,
+  invalidateCache: invalidateSkillRegistryCache
+} = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+
+interface SeededRun {
+  dispatch: import('../infrastructure/hook-state-core').SkillDispatch;
+  workerTranscriptPath: string;
+  childTranscriptPath: string;
+}
+
+function clearStateArtifacts(): void {
+  const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
+  for (const filePath of [
+    STATE_PATH, STATE_PATH + '.bak', STATE_PATH + '.tmp', STATE_PATH + '.lock',
+    EVIDENCE_PATH, leaseFilePath, leaseFilePath + '.lock'
+  ]) {
+    fs.rmSync(filePath, { recursive: true, force: true });
+  }
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  invalidateCache();
+  invalidateSkillRegistryCache();
+  resetWorkspaceCache();
+}
+
+async function inTempRoot(fn: () => Promise<void> | void): Promise<void> {
+  setRepoRootOverride(TEMP_ROOT);
+  try {
+    clearStateArtifacts();
+    await fn();
+  } finally {
+    resetRepoRootCache();
+  }
+}
+
+function readState(): import('../infrastructure/hook-state-core').HookStateData {
+  invalidateCache();
+  return readHookState(true);
+}
+
+function getDispatches(): Record<string, any> {
+  return (readState() as unknown as Record<string, any>).skill_dispatches || {};
+}
+
+function readEvidenceRecords(): Array<Record<string, any>> {
+  if (!fs.existsSync(EVIDENCE_PATH)) return [];
+  return fs.readFileSync(EVIDENCE_PATH, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as Record<string, any>);
+}
+
+function pathsFor(label: string): { handoff: string; log: string } {
+  return {
+    handoff: '/.spec/orchestrator/handoffs/pcr-' + label + '.json',
+    log: '/.spec/testing/logs/' + SKILL + '/pcr-' + label + '.md'
+  };
+}
+
+function writeHandoff(handoffPath: string, logPath: string, id: string): void {
+  writeFile(
+    path.join(TEMP_ROOT, handoffPath.replace(/^\/+/, '')),
+    JSON.stringify({
+      $schema: 'handoff-v1',
+      id: id,
+      mode: 'direct',
+      skill: SKILL,
+      inputs: {},
+      outputs: { log_path: logPath },
+      user_confirmation: { proceed: true }
+    }, null, 2) + '\n'
+  );
+}
+
+function writeSuccessLog(logPath: string): void {
+  writeFile(
+    path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')),
+    '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n'
+  );
+}
+
+// The bound dispatch record through the real bind path: admission plus the
+// forked-receipt bind, matching the shape the live hooks write.
+async function seedBoundDispatch(handoffPath: string, sessionId: string, toolUseId: string): Promise<void> {
+  const parsed = parseHandoffFile(handoffPath);
+  if (parsed === null) throw new Error('unparseable handoff ' + handoffPath);
+  const admission = await withLeaseAdmission(sessionId, leaseNow(), async () => {
+    openDeclaredOutputAuthority(handoffPath, parsed.handoff, { sessionId, toolUseId, skillName: SKILL });
+    return { decision: 'allow' } as const;
+  });
+  if (admission.status !== 'owner') throw new Error('lease refused: ' + admission.reason);
+  const windowKey = normalizeRepoRelative(handoffPath);
+  const receipt = withLeaseOwner(sessionId, leaseNow(), null, () => bindDispatchAgent(windowKey, {
+    agent_id: WORKER,
+    session_id: sessionId,
+    skill: SKILL,
+    tool_use_id: toolUseId,
+    expected_pin: getSkillEffortPin(SKILL) ?? undefined
+  }));
+  if (receipt.status !== 'owner') throw new Error('bind lease refused: ' + receipt.reason);
+  const bound = receipt.value;
+  if (bound.status !== 'bound') throw new Error('bind rejected: ' + bound.reason);
+  stampDispatchForked(windowKey, true);
+}
+
+// The pre-#361 state: the worker's ledger entry lists the child it launched
+// and its latest stop is a judged suspension, while the child's own entry
+// was pruned away. Worker stop `at` is pinned so child transcript stamps
+// compare deterministically.
+function seedSuspendedWorker(opts: {
+  launched: string[];
+  withHandback?: boolean;
+  extraWorkerEvents?: Array<Record<string, unknown>>;
+  suspendedFields?: Record<string, unknown>;
+  launchedShells?: string[];
+}): void {
+  mutateHookStateStrict((state) => {
+    state.agent_lifecycle = state.agent_lifecycle || {};
+    const workerEvents: Array<Record<string, unknown>> = [
+      { kind: 'start', at: STOP_AT - 2000 },
+      ...(opts.extraWorkerEvents ?? []),
+      {
+        kind: 'stop', at: STOP_AT, outcome: 'suspended',
+        offer: { state: 'offered', detail: 'SubagentHandback was offered to the worker' },
+        message: 'waiting on ' + opts.launched.join(',')
+      }
+    ];
+    state.agent_lifecycle[lifecycleKey(SESSION, WORKER)] = {
+      session_id: SESSION,
+      agent_id: WORKER,
+      launched_agents: opts.launched,
+      launched_shells: opts.launchedShells ?? [],
+      handback: opts.withHandback === false
+        ? undefined
+        : { tool_use_id: 'tu-worker-hb', message: 'WORKER-DONE report', at: STOP_AT - 1 },
+      events: workerEvents,
+      updated_at: Date.now()
+    } as never;
+  });
+}
+
+// A labelled synthetic worker transcript: fingerprinted fork prompt plus a
+// successful SubagentHandback ending (model/effort match the skill pin).
+function writeWorkerTranscript(filePath: string): void {
+  const toolUseId = 'toolu_pcr_worker_hb';
+  writeFile(filePath, [
+    JSON.stringify(forkPromptEntry(WORKER, SESSION)),
+    JSON.stringify({
+      type: 'assistant', agentId: WORKER, sessionId: SESSION, version: '2.1.302', effort: 'medium',
+      timestamp: '2027-01-14T23:59:58.000Z',
+      message: {
+        role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null,
+        content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'WORKER-DONE report' } }]
+      }
+    }),
+    JSON.stringify({
+      type: 'user', agentId: WORKER, sessionId: SESSION, version: '2.1.302',
+      timestamp: '2027-01-14T23:59:59.000Z',
+      toolUseResult: { success: true, message: 'Report delivered to your caller.' },
+      toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: [{ type: 'text', text: '{"success":true}' }] }] }
+    })
+  ].join('\n') + '\n');
+}
+
+// Mirrors deriveAgentTranscriptPath: <dirname(workerTx)>/<session>/subagents/agent-<child>.jsonl
+function childTranscriptPath(workerTranscriptPath: string, childId: string): string {
+  return path.join(path.dirname(workerTranscriptPath), SESSION, 'subagents', 'agent-' + childId + '.jsonl');
+}
+
+interface ChildVariant {
+  kind: 'ok' | 'missing' | 'unparseable' | 'unparseable-ts' | 'at-stop' | 'late-stop'
+    | 'entry-after' | 'launch-agent' | 'launch-bash' | 'no-handback' | 'offer-unknown';
+  childId?: string;
+}
+
+// The recovered child's own transcript. `ok` is the only pass shape: its
+// final attributed entry is the stamped successful handback result, with
+// untimed api-request-blob metadata mid-file like the committed probes.
+function childTranscriptLines(childId: string, variant: ChildVariant['kind']): string[] {
+  const HB = 'toolu_pcr_child_hb';
+  const ts = variant === 'at-stop' ? CHILD_EQ_TS
+    : variant === 'late-stop' ? CHILD_LATE_TS
+    : variant === 'unparseable-ts' ? 'not-a-date'
+    : CHILD_OK_TS;
+  const base: Array<Record<string, unknown>> = [
+    { type: 'user', isSidechain: true, agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:00.000Z', message: { role: 'user', content: 'Do the work.' } },
+    { type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:01.000Z', attachment: { type: 'deferred_tools_delta', addedNames: ['SubagentHandback'], removedNames: [] } },
+    { type: 'api-request-blob', agentId: childId, sessionId: SESSION, requestId: 'req_1' },
+    { type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: '2026-10-20T09:59:30.000Z', message: { role: 'assistant', model: 'claude-haiku-5-5', content: [{ type: 'text', text: 'working' }] } }
+  ];
+  const lines = base.map((e) => JSON.stringify(e));
+  if (variant === 'unparseable') {
+    lines.splice(2, 0, 'not json {');
+  }
+  if (variant === 'launch-agent') {
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:40.000Z',
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_launch_agent', name: 'Agent', input: { run_in_background: true, prompt: 'side work' } }] }
+    }));
+  }
+  if (variant === 'launch-bash') {
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:40.000Z',
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_launch_bash', name: 'Bash', input: { run_in_background: true, command: 'sleep 60' } }] }
+    }));
+  }
+  if (variant === 'offer-unknown') {
+    lines.push(JSON.stringify({
+      type: 'user', isMeta: true, agentId: 'aForeignChild', sessionId: SESSION, timestamp: '2026-10-20T09:59:45.000Z',
+      message: { role: 'user', content: '<system-reminder>\nYour final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}).</system-reminder>' }
+    }));
+  }
+  if (variant === 'no-handback') {
+    // Own call refused by the harness: the offer withdraws and nothing
+    // succeeds — the transcript ends without a successful handback.
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:50.000Z',
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: HB, name: 'SubagentHandback', input: { message: 'child report' } }] }
+    }));
+    lines.push(JSON.stringify({
+      type: 'user', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:51.000Z',
+      toolUseResult: { success: false, message: 'SubagentHandback is not available in this run' },
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: HB, content: [{ type: 'text', text: '{"success":false}' }] }] }
+    }));
+    return lines;
+  }
+  lines.push(JSON.stringify({
+    type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', effort: 'medium', timestamp: '2026-10-20T09:59:55.000Z',
+    message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null, content: [{ type: 'tool_use', id: HB, name: 'SubagentHandback', input: { message: 'CHILD-DONE report' } }] }
+  }));
+  lines.push(JSON.stringify({
+    type: 'user', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
+    toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: HB, content: [{ type: 'text', text: '{"success":true}' }] }] }
+  }));
+  if (variant === 'entry-after') {
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T10:00:01.000Z',
+      message: { role: 'assistant', content: [{ type: 'text', text: 'trailing text after the handback' }] }
+    }));
+  }
+  return lines;
+}
+
+// The one seeded scenario, per replay route: the bound forked dispatch plus
+// the worker's suspended stop, one or two pruned children, and the worker
+// transcript the child paths derive from. Route flags shape only the
+// dispatch record fields the kind selector reads.
+async function seedScenario(label: string, route: 'suspended' | 'deferred' | 'fork', opts: {
+  children?: ChildVariant[];
+  extraWorkerEvents?: Array<Record<string, unknown>>;
+  suspendedFields?: Record<string, unknown>;
+  launchedShells?: string[];
+  withHandback?: boolean;
+  claim?: boolean;
+} = {}): Promise<SeededRun> {
+  const { handoff, log } = pathsFor(label + '-' + Math.random().toString(36).slice(2, 8));
+  const toolUseId = 'tu-' + label;
+  writeHandoff(handoff, log, 'pcr-' + label);
+  writeSuccessLog(log);
+  await seedBoundDispatch(handoff, SESSION, toolUseId);
+
+  const workerTx = path.join(TEMP_ROOT, '.temp', 'transcripts', label, 'agent-' + WORKER + '.jsonl');
+  writeWorkerTranscript(workerTx);
+  const children = opts.children ?? [{ kind: 'ok' }];
+  const launched = children.map((c) => c.childId ?? CHILD);
+  for (const child of children) {
+    const id = child.childId ?? CHILD;
+    if (child.kind === 'missing') continue;
+    writeFile(childTranscriptPath(workerTx, id), childTranscriptLines(id, child.kind).join('\n') + '\n');
+  }
+  seedSuspendedWorker({
+    launched,
+    withHandback: opts.withHandback,
+    extraWorkerEvents: opts.extraWorkerEvents,
+    launchedShells: opts.launchedShells
+  });
+
+  const windowKey = normalizeRepoRelative(handoff);
+  const now = Date.now();
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches![windowKey];
+    dispatch.log_path = log;
+    if (opts.claim === true || route === 'deferred' || route === 'fork') {
+      dispatch.claimed_at = now - 10 * 60 * 1000;
+    }
+    dispatch.suspended_stop = {
+      at: STOP_AT,
+      agent_transcript_path: workerTx,
+      last_assistant_message: 'waiting on ' + launched.join(','),
+      conditions: launched.map((id) => ({ kind: 'child-not-terminal' as const, id, detail: 'background child ' + id + ' not yet terminal' })),
+      ...(opts.suspendedFields ?? {})
+    };
+    if (route === 'fork') {
+      dispatch.completed_at = now - 60 * 60 * 1000;
+    }
+    if (route === 'deferred') {
+      const dispatchId = dispatch.session_id + ':' + (dispatch.tool_use_id ?? dispatch.window_key);
+      state.deferred_progressions = state.deferred_progressions || {};
+      state.deferred_progressions[dispatchId] = {
+        skillName: SKILL,
+        logPath: log,
+        handoff_path: handoff,
+        opened_at: dispatch.opened_at
+      };
+    }
+  });
+  return {
+    dispatch: getDispatches()[windowKey],
+    workerTranscriptPath: workerTx,
+    childTranscriptPath: childTranscriptPath(workerTx, children[0]?.childId ?? CHILD)
+  };
+}
+
+function runRecheck(seeded: SeededRun): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [RECHECK, '--step', SKILL, '--session', SESSION,
+    '--window', seeded.dispatch.window_key, '--opened_at', String(seeded.dispatch.opened_at)], {
+    cwd: TEMP_ROOT, encoding: 'utf8', timeout: 20000,
+    env: {
+      ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true',
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec')
+    }
+  });
+}
+
+function lifecycle(): Record<string, import('../infrastructure/hook-state-core').AgentLifecycleEntry> {
+  return (readState() as any).agent_lifecycle ?? {};
+}
+
+console.log('Pruned Child Replay Tests');
+console.log('==================================================\n');
+
+test('criterion 1: all three replay routes complete a suspended attempt whose pruned child proves terminal from its transcript', async () => {
+  for (const route of ['suspended', 'deferred', 'fork'] as const) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('c1-' + route, route);
+      const result = runRecheck(seeded);
+      expect(result.status, route + ': ' + String(result.stdout) + ' ' + String(result.stderr)).toBe(0);
+      expect(String(result.stdout), route + ': recheck completes').toContain('completed');
+      const dispatch = getDispatches()[seeded.dispatch.window_key];
+      expect(dispatch?.completed_at, route + ': dispatch completed').not.toBeUndefined();
+      expect(dispatch?.completion_outcome, route + ': completion passed').toBe('passed');
+    });
+  }
+}, { timeout: 120000 });
+
+test('criterion 2: every child-proof failure leaves the attempt unresolved naming the child', async () => {
+  const cases: Array<{ label: string; variant: ChildVariant['kind']; expect: string }> = [
+    { label: 'missing transcript', variant: 'missing', expect: 'missing or unreadable' },
+    { label: 'unparseable line', variant: 'unparseable', expect: 'unparseable' },
+    { label: 'unknown offer', variant: 'offer-unknown', expect: 'unknown' },
+    { label: 'unresolved Agent launch', variant: 'launch-agent', expect: 'launch' },
+    { label: 'unresolved Bash launch', variant: 'launch-bash', expect: 'launch' },
+    { label: 'no successful handback', variant: 'no-handback', expect: 'handback' },
+    { label: 'unparseable timestamp', variant: 'unparseable-ts', expect: 'timestamp' },
+    { label: 'stamped at the worker stop', variant: 'at-stop', expect: 'at or after' },
+    { label: 'stamped after the worker stop', variant: 'late-stop', expect: 'at or after' },
+    { label: 'attributed entry after handback', variant: 'entry-after', expect: 'handback' }
+  ];
+  for (const c of cases) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('c2-' + c.variant, 'suspended', { children: [{ kind: c.variant }] });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, c.label + ': ' + out + ' ' + String(result.stderr)).toBe(1);
+      expect(out, c.label + ': unresolved').toContain('unresolved');
+      expect(out, c.label + ': names the child').toContain(CHILD);
+      expect(out.toLowerCase(), c.label + ': names the reason').toContain(c.expect.toLowerCase());
+      expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, c.label + ': not completed').toBeUndefined();
+      for (const record of readEvidenceRecords()) {
+        expect(record.recovered_children, c.label + ': no recovered-child proof written').toBeUndefined();
+      }
+    });
+  }
+  // The deferred and fork routes refuse the same way through the shared re-judge.
+  for (const route of ['deferred', 'fork'] as const) {
+    await inTempRoot(async () => {
+      const seeded = await seedScenario('c2b-' + route, route, { children: [{ kind: 'no-handback' }] });
+      const result = runRecheck(seeded);
+      const out = String(result.stdout);
+      expect(result.status, route + ': ' + out + ' ' + String(result.stderr)).toBe(1);
+      expect(out, route + ': unresolved naming the child').toContain(CHILD);
+      expect(out.toLowerCase(), route + ': names the reason').toContain('handback');
+    });
+  }
+}, { timeout: 180000 });
+
+test('criterion 3: a retained child is judged only by its ledger entry', async () => {
+  await inTempRoot(async () => {
+    // CHILD stays in the ledger with a non-terminal latest stop while its
+    // own transcript would pass the pruned-child proof; CHILD2 was pruned
+    // and its transcript passes. The refusal names only the retained child.
+    const seeded = await seedScenario('c3', 'suspended', {
+      children: [{ kind: 'ok', childId: CHILD2 }, { kind: 'ok', childId: CHILD }]
+    });
+    mutateHookStateStrict((state) => {
+      state.agent_lifecycle![lifecycleKey(SESSION, CHILD)] = {
+        session_id: SESSION,
+        agent_id: CHILD,
+        launched_agents: [],
+        launched_shells: [],
+        events: [
+          { kind: 'start', at: STOP_AT - 3000 },
+          { kind: 'stop', at: STOP_AT - 500, outcome: 'suspended' }
+        ],
+        updated_at: Date.now()
+      };
+    });
+    const result = runRecheck(seeded);
+    const out = String(result.stdout);
+    expect(result.status, out + ' ' + String(result.stderr)).toBe(1);
+    expect(out, 'unresolved names the retained child').toContain(CHILD);
+    expect(out, 'the pruned child was proven, not refused').not.toContain(CHILD2);
+    expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, 'not completed').toBeUndefined();
+  });
+}, { timeout: 120000 });
+
+test('criterion 4: existing refusals hold on the re-judge path', async () => {
+  const cases: Array<{
+    label: string;
+    expect: string;
+    opts: Parameters<typeof seedScenario>[2];
+    mutate?: (label: string) => void;
+  }> = [
+    {
+      label: 'worker SubagentStart after the stop',
+      expect: 'still running',
+      opts: {},
+      mutate: () => {
+        mutateHookStateStrict((state) => {
+          state.agent_lifecycle![lifecycleKey(SESSION, WORKER)].events.push({ kind: 'start', at: STOP_AT + 1000 });
+        });
+      }
+    },
+    {
+      label: 'running background shell',
+      expect: 'still running',
+      opts: {
+        launchedShells: ['shell9running'],
+        suspendedFields: { background_tasks: [{ id: 'shell9running', type: 'bash', status: 'running' }] }
+      }
+    },
+    {
+      label: 'unmet handback obligation',
+      expect: 'has not handed back',
+      opts: { withHandback: false }
+    },
+    {
+      label: 'unknown worker offer',
+      expect: 'unreadable',
+      opts: {},
+      mutate: () => {
+        mutateHookStateStrict((state) => {
+          const events = state.agent_lifecycle![lifecycleKey(SESSION, WORKER)].events;
+          const last = events[events.length - 1];
+          last.offer = { state: 'unknown', detail: 'offer evidence unreadable' };
+        });
+      }
+    }
+  ];
+  for (const c of cases) {
+    for (const route of ['deferred', 'fork'] as const) {
+      await inTempRoot(async () => {
+        const seeded = await seedScenario('c4-' + c.label + '-' + route, route, c.opts);
+        c.mutate?.(c.label);
+        const result = runRecheck(seeded);
+        const out = String(result.stdout);
+        expect(result.status, route + ' ' + c.label + ': ' + out + ' ' + String(result.stderr)).toBe(1);
+        expect(out, route + ' ' + c.label + ': unresolved').toContain('unresolved');
+        expect(out.toLowerCase(), route + ' ' + c.label + ': names the refusal').toContain(c.expect.toLowerCase());
+        expect(getDispatches()[seeded.dispatch.window_key]?.completion_outcome, 'not passed').not.toBe('passed');
+      });
+    }
+  }
+}, { timeout: 240000 });
+
+test('criterion 5: recovery writes no ledger entry or event and the evidence record carries the child proof', async () => {
+  await inTempRoot(async () => {
+    const seeded = await seedScenario('c5', 'suspended');
+    const before = JSON.stringify(lifecycle());
+    const result = runRecheck(seeded);
+    expect(result.status, String(result.stdout) + ' ' + String(result.stderr)).toBe(0);
+
+    const after = lifecycle();
+    expect(JSON.stringify(after), 'recovery created or rewrote no agent_lifecycle entry or event').toBe(before);
+    expect(after[lifecycleKey(SESSION, CHILD)], 'the pruned child entry stays absent').toBeUndefined();
+    const workerStops = after[lifecycleKey(SESSION, WORKER)].events.filter((e) => e.kind === 'stop');
+    expect(workerStops[workerStops.length - 1].outcome, 'the recorded worker stop still reads suspended').toBe('suspended');
+
+    const records = readEvidenceRecords();
+    expect(records.length, 'one evidence record from the replay').toBe(1);
+    const proof = records[0].recovered_children;
+    expect(Array.isArray(proof), 'the replay record names its recovered children').toBe(true);
+    expect(proof.length).toBe(1);
+    expect(proof[0].agent_id).toBe(CHILD);
+    expect(proof[0].transcript_path).toBe(seeded.childTranscriptPath);
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(seeded.childTranscriptPath)).digest('hex');
+    expect(proof[0].transcript_sha256, 'sha256 of the transcript content').toBe(sha);
+    expect(proof[0].handback_timestamp).toBe(CHILD_OK_TS);
+  });
+}, { timeout: 120000 });
+
+afterAll(() => {
+  clearStateArtifacts();
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+});
