@@ -5767,6 +5767,23 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  results.push(await captureCase('variety-prep preserves the request after captures first appear', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-resume-request-2026-q2');
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)
+      ]);
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const requestPath: string = join(networkRoot, '08-review', 'request.json');
+      const before: string = readFileSync(requestPath, 'utf8');
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      if (readFileSync(requestPath, 'utf8') !== before) fail('unchanged capture inputs replaced the request fingerprint');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('variety-prep halts naming the peer whose sitemap is missing', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-peersitemap-2026-q2');
     try {
