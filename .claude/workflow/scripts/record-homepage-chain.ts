@@ -204,9 +204,12 @@ export function spendGate(captureDir: string, spendLedgerPath: string): { ok: bo
     ? readJson<{ cumulative?: unknown }>(spendLedgerPath)
     : {};
   const recorded = typeof ledger.cumulative === 'number' ? ledger.cumulative : 0;
+  // Round actual before comparing: the ledger stores the rounded cumulative,
+  // so the raw result-file sum (0.40767840000000005) reads below itself.
+  const roundedActual = Math.round(actual * 1e6) / 1e6;
   return {
-    ok: recorded + 1e-9 >= actual,
-    actual: Math.round(actual * 1e6) / 1e6,
+    ok: recorded + 1e-9 >= roundedActual,
+    actual: roundedActual,
     recorded,
   };
 }
