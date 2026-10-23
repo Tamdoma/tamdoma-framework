@@ -49,13 +49,13 @@ import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 
 import {
   bodyLinks,
-  pageBodySha256,
   parseMarkdownDocument,
   renderRefusals,
+  sha256,
   type AnchorJudgment,
   type Refusal,
 } from './content-weaver-contract';
-import { ideaSlug, isValidChoiceFile } from './update-units';
+import { ideaSlug, resolveDilutorEntry } from './update-units';
 import { main as assembleMain } from './assemble-page';
 
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -128,7 +128,7 @@ interface SiteContent {
   contentDir: string;
   evidenceBySlug: Map<string, EvidenceDoc>;
   briefsBySlug: Map<string, BriefDoc>;
-  currentHash: Map<string, string>;
+  bodies: Map<string, string>;
 }
 
 function pageFile(contentDir: string, slug: string): string {
@@ -139,13 +139,18 @@ function pageExists(site: SiteContent, slug: string): boolean {
   return existsSync(pageFile(site.contentDir, slug));
 }
 
-function hashOf(site: SiteContent, slug: string): string | null {
-  if (!site.currentHash.has(slug)) {
+function bodyOf(site: SiteContent, slug: string): string | null {
+  if (!site.bodies.has(slug)) {
     const file = pageFile(site.contentDir, slug);
-    site.currentHash.set(slug, existsSync(file) ? pageBodySha256(file) : '');
+    site.bodies.set(slug, existsSync(file) ? parseMarkdownDocument(readFileSync(file, 'utf8')).body : '');
   }
-  const hash = site.currentHash.get(slug) as string;
-  return hash === '' ? null : hash;
+  const body = site.bodies.get(slug) as string;
+  return body === '' ? null : body;
+}
+
+function hashOf(site: SiteContent, slug: string): string | null {
+  const body = bodyOf(site, slug);
+  return body === null ? null : sha256(body);
 }
 
 function loadSite(siteRootAbs: string): SiteContent {
@@ -168,7 +173,7 @@ function loadSite(siteRootAbs: string): SiteContent {
       briefsBySlug.set(file.slice(0, -'.json'.length), readJsonFile<BriefDoc>(join(briefsDir, file)));
     }
   }
-  return { contentDir, evidenceBySlug, briefsBySlug, currentHash: new Map() };
+  return { contentDir, evidenceBySlug, briefsBySlug, bodies: new Map() };
 }
 
 interface ContentManifestUnit {
@@ -267,21 +272,9 @@ function resolveCycleSite(
     const idea = entry.idea;
 
     if (idea.kind === 'dilutor_refresh') {
-      const choiceFile = join(site.contentDir, 'update-choices', cycleId, idea.idea_id + '.json');
-      if (!existsSync(choiceFile)) continue;
-      const choice = readJsonFile<unknown>(choiceFile);
-      const valid = isValidChoiceFile(
-        choice,
-        { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls },
-        (slug) => hashOf(site, slug)
-      );
-      if (!valid) continue;
-      const record = choice as {
-        dilutor_url: string | null;
-        judged_sources: { slug: string; body_sha256: string }[];
-      };
-      const judgedSlugs = record.judged_sources.map((source) => source.slug);
-      if (record.dilutor_url === null) {
+      const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, (slug) => bodyOf(site, slug));
+      if (resolved.choice === null) continue;
+      if (resolved.choice.dilutor_url === null) {
         out.writes.push({
           ideaId: idea.idea_id,
           outcome: {
@@ -292,21 +285,12 @@ function resolveCycleSite(
         });
         continue;
       }
-      out.swaps.push({
-        page_slugs: judgedSlugs,
-        replace_url: idea.replace_url,
-        dilutor_url: record.dilutor_url,
-      });
-      const applied = judgedSlugs.length > 0 && judgedSlugs.every((slug) => {
-        const file = pageFile(site.contentDir, slug);
-        if (!existsSync(file)) return false;
-        const body = parseMarkdownDocument(readFileSync(file, 'utf8')).body;
-        return bodyLinks(body).some((link) => link.target_url === record.dilutor_url);
-      });
-      if (applied) {
+      if (resolved.swap === null) continue;
+      out.swaps.push(resolved.swap);
+      if (resolved.applied) {
         out.writes.push({
           ideaId: idea.idea_id,
-          outcome: { status: 'applied', slugs: judgedSlugs, dilutor_url: record.dilutor_url },
+          outcome: { status: 'applied', slugs: resolved.swap.page_slugs, dilutor_url: resolved.swap.dilutor_url },
         });
       }
       continue;

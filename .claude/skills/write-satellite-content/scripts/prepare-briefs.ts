@@ -328,6 +328,11 @@ function pageHash(siteRootAbs: string, slug: string): string {
   return pageBodySha256(join(siteRootAbs, '04-content', 'pages', slug + '.md'));
 }
 
+function pageBodyOf(siteRootAbs: string, slug: string): string | null {
+  const file = join(siteRootAbs, '04-content', 'pages', slug + '.md');
+  return existsSync(file) ? parseMarkdownDocument(readFileSync(file, 'utf8')).body : null;
+}
+
 function manifestSlugs(siteRootAbs: string): Set<string> {
   const file = join(siteRootAbs, '04-content', 'weave-manifest.json');
   if (!existsSync(file)) return new Set();
@@ -486,8 +491,8 @@ function resolveSiteIdeas(
       const choice = JSON.parse(readFileSync(choiceAbs, 'utf8')) as unknown;
       const valid = isValidChoiceFile(
         choice,
-        { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls },
-        (slug) => (pageExists(siteRootAbs, slug) ? pageHash(siteRootAbs, slug) : null)
+        { cycle_id: cycleId, idea_id: idea.idea_id, candidate_urls: idea.candidate_urls, replace_url: idea.replace_url },
+        (slug) => pageBodyOf(siteRootAbs, slug)
       );
       if (valid) continue;
       out.choiceDeletes.push(choiceAbs);

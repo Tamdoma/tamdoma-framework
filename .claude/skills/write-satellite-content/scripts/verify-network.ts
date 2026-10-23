@@ -44,19 +44,23 @@ import {
 import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
-import { loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import { applyDilutorSwaps } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import { findChromeCollisions } from './dedupe-chrome';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
   affectedSites,
   effectiveIdeas,
   openCycleSite,
+  setIdeaOutcome,
   type CycleIdea,
+  type IdeaOutcome,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
   readNetworkLedger,
   readSatelliteConfig,
+  updateNetworkLedger,
   type NetworkLedger,
   type SatelliteNetworkConfig,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
@@ -81,7 +85,7 @@ import {
   normalizeSuppliedFacts,
   type SuppliedFacts,
 } from './content-weaver-contract';
-import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
+import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
 
@@ -157,7 +161,10 @@ interface Bucket {
 
 interface ManifestLink {
   kind: 'client' | 'dilutor';
+  anchor_text: string;
+  anchor_type: string;
   target_url: string;
+  position: string;
 }
 
 // Read side of the 0.2.0 link plan: the site-level placement decides which
@@ -182,6 +189,9 @@ interface ManifestPage {
 }
 
 interface WeaveManifest {
+  _schema_version: string;
+  site_id: string;
+  placed_dilutor_urls: { site_id: string; page_slug: string; url: string; iso_timestamp: string }[];
   pages: ManifestPage[];
 }
 
@@ -222,6 +232,11 @@ function atomicWrite(file: string, content: string): void {
   const tmp = file + '.' + process.pid + '.tmp';
   writeFileSync(tmp, content);
   renameSync(tmp, file);
+}
+
+function atomicWriteIfChanged(file: string, content: string): void {
+  if (existsSync(file) && readFileSync(file, 'utf8') === content) return;
+  atomicWrite(file, content);
 }
 
 // ---------- inputs ----------
@@ -795,11 +810,6 @@ function choiceBucket(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: stri
   return bucket;
 }
 
-function hashOfPage(site: SiteCtx, slug: string): string | null {
-  const doc = siteBody(site, slug);
-  return doc === null ? null : sha256(doc.body);
-}
-
 // Source pages of a dilutor idea resolved from current content: manifest slugs
 // whose parsed body links replace_url.
 function swapSources(site: SiteCtx, replaceUrl: string): string[] {
@@ -813,41 +823,27 @@ function swapSources(site: SiteCtx, replaceUrl: string): string[] {
 }
 
 function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideas: CycleIdea[]): void {
-  const choiceFor = (entry: CycleIdea): ChoiceFile | null => {
-    if (entry.idea.kind !== 'dilutor_refresh') return null;
-    const file = join(site.contentDir, 'update-choices', cycleId, entry.idea.idea_id + '.json');
-    if (!existsSync(file)) return null;
-    try {
-      return JSON.parse(readFileSync(file, 'utf8')) as ChoiceFile;
-    } catch {
-      return null;
-    }
-  };
-  const choiceValid = (entry: CycleIdea, choice: ChoiceFile | null): boolean => {
-    if (entry.idea.kind !== 'dilutor_refresh' || choice === null) return false;
-    return isValidChoiceFile(
-      choice,
-      { cycle_id: cycleId, idea_id: entry.idea.idea_id, candidate_urls: entry.idea.candidate_urls },
-      (slug) => hashOfPage(site, slug)
-    );
-  };
+  const bodyOf = (slug: string): string | null => siteBody(site, slug)?.body ?? null;
 
   for (const entry of ideas) {
     if (entry.outcome.status !== 'pending') continue;
     if (entry.idea.kind === 'dilutor_refresh') {
-      const choice = choiceFor(entry);
-      if (!choiceValid(entry, choice) || choice === null || choice.dilutor_url === null) {
+      // A null choice is already resolved by the apply pass; only an absent or
+      // invalid file still flags the choice unit stale.
+      const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, bodyOf);
+      if (resolved.choice === null) {
         choiceBucket(buckets, site, cycleId, entry.idea.idea_id).items.push({ code: 'dilutor_choice_stale', detail: 'choice ' + entry.idea.idea_id });
         continue;
       }
-      for (const source of choice.judged_sources) {
+      if (resolved.choice.dilutor_url === null) continue;
+      for (const source of resolved.choice.judged_sources) {
         const doc = siteBody(site, source.slug);
         if (doc === null) {
           add(buckets, site, source.slug, 'page_unreadable', 'swap source missing: ' + source.slug);
           continue;
         }
         if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
-          add(buckets, site, source.slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + choice.dilutor_url);
+          add(buckets, site, source.slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + resolved.choice.dilutor_url);
         }
       }
       continue;
@@ -867,6 +863,98 @@ function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: st
       }
     }
   }
+}
+
+// ---------- pre-deploy swap apply ----------
+
+function evidenceJson(site: SiteCtx, slug: string): EvidenceDoc | null {
+  const file = join(site.contentDir, 'evidence', slug + '.json');
+  if (!existsSync(file)) return null;
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as EvidenceDoc;
+  } catch {
+    return null;
+  }
+}
+
+// The pre-deploy equivalent of finalize's dilutor pass: a pending refresh
+// whose judged sources all carry the swap writes dilutors.json plus the
+// manifest rows and records the applied outcome; a valid null choice records
+// the NO_REPLACEMENT_CHOSEN reject. Returns the written ledger, or null when
+// nothing resolved.
+async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId: string, ideas: CycleIdea[]): Promise<NetworkLedger | null> {
+  const bodyOf = (slug: string): string | null => siteBody(site, slug)?.body ?? null;
+  const resolved = ideas
+    .filter((entry) => entry.idea.kind === 'dilutor_refresh' && entry.outcome.status === 'pending')
+    .map((entry) => ({ entry, resolved: resolveDilutorEntry(site.contentDir, cycleId, entry, bodyOf) }));
+  const appliedSwaps = resolved.flatMap(({ resolved: r }) => (r.swap !== null && r.applied ? [r.swap] : []));
+  const writes: { ideaId: string; outcome: IdeaOutcome }[] = resolved.flatMap(({ entry, resolved: r }) => {
+    if (r.swap !== null && r.applied) {
+      return [{ ideaId: entry.idea.idea_id, outcome: { status: 'applied', slugs: r.swap.page_slugs, dilutor_url: r.swap.dilutor_url } as IdeaOutcome }];
+    }
+    if (r.choice !== null && r.choice.dilutor_url === null) {
+      return [{ ideaId: entry.idea.idea_id, outcome: { status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN', detail: 'choice ' + entry.idea.idea_id + ' chose null' } as IdeaOutcome }];
+    }
+    return [];
+  });
+  if (appliedSwaps.length > 0) {
+    const dilutorsPath = join(site.contentDir, 'dilutors.json');
+    const dilutorsDoc = loadDilutors(dilutorsPath);
+    // A source page with no dilutors row gets a placeholder carrying the URL
+    // being replaced so applyDilutorSwaps rewrites it like a planned swap.
+    for (const swap of appliedSwaps) {
+      for (const slug of swap.page_slugs) {
+        if (dilutorsDoc.pages.some((page) => page.slug === slug)) continue;
+        const anchor = site.manifest.pages
+          .find((page) => page.slug === slug)?.links
+          .find((link) => link.target_url === swap.replace_url)?.anchor_text;
+        dilutorsDoc.pages.push({
+          slug,
+          dilutors: [{ url: swap.replace_url, title: anchor ?? swap.dilutor_url, source: 'fresh', verified_at: new Date().toISOString() }],
+        });
+      }
+    }
+    const plan = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
+    const nextDilutors = parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, appliedSwaps).dilutors, dilutorsPath);
+    atomicWriteIfChanged(dilutorsPath, JSON.stringify(nextDilutors, null, 2) + '\n');
+    const isoNow = new Date().toISOString();
+    for (const swap of appliedSwaps) {
+      for (const slug of swap.page_slugs) {
+        const row = site.manifest.pages.find((page) => page.slug === slug);
+        if (row === undefined) continue;
+        const body = bodyOf(slug);
+        const anchor = body === null ? undefined : bodyLinks(body).find((link) => link.target_url === swap.dilutor_url)?.anchor_text;
+        for (const link of row.links) {
+          if (link.target_url !== swap.replace_url) continue;
+          link.target_url = swap.dilutor_url;
+          if (anchor !== undefined) link.anchor_text = anchor;
+        }
+        const evidence = evidenceJson(site, slug);
+        if (typeof evidence?.generation?.body_sha256 === 'string') row.generation.body_sha256 = evidence.generation.body_sha256;
+        if (typeof evidence?.anchor_judgments_body_sha256 === 'string') row.anchor_judgments_body_sha256 = evidence.anchor_judgments_body_sha256;
+        if (evidence?.anchor_judgments !== undefined) row.anchor_judgments = evidence.anchor_judgments;
+        const kept = site.manifest.placed_dilutor_urls.filter(
+          (entry) => !(entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.replace_url)
+        );
+        if (!kept.some((entry) => entry.site_id === site.siteId && entry.page_slug === slug && entry.url === swap.dilutor_url)) {
+          kept.push({ site_id: site.siteId, page_slug: slug, url: swap.dilutor_url, iso_timestamp: isoNow });
+        }
+        site.manifest.placed_dilutor_urls = kept;
+      }
+    }
+    if (!validateManifest(site.manifest)) {
+      throw haltErr('WEAVE_MANIFEST_INVALID: ' + site.siteId + ': ' + JSON.stringify(validateManifest.errors));
+    }
+    atomicWrite(join(site.contentDir, 'weave-manifest.json'), JSON.stringify(site.manifest, null, 2) + '\n');
+  }
+  if (writes.length === 0) return null;
+  return updateNetworkLedger(networkLedgerPath(networkId), (current) => {
+    let next = current;
+    for (const write of writes) {
+      next = setIdeaOutcome(next, cycleId, site.siteId, write.ideaId, write.outcome);
+    }
+    return next;
+  });
 }
 
 // ---------- cross-site sentence repeats ----------
@@ -1111,14 +1199,20 @@ function repairBrief(
 
   let update: JsonRecord;
   if (bucket.page_unit) {
-    const pageIdeas = cycleIdeas.filter((entry) => {
-      if (entry.outcome.status === 'rejected') return false;
+    const pageIdeas = cycleIdeas.flatMap((entry): CycleIdea[] => {
+      if (entry.outcome.status === 'rejected') return [];
       if (entry.idea.kind === 'dilutor_refresh') {
-        if (entry.outcome.status === 'applied' && (entry.outcome.slugs ?? []).includes(bucket.slug)) return true;
-        if (entry.outcome.status === 'pending') return swapSources(site, entry.idea.replace_url).includes(bucket.slug);
-        return false;
+        if (entry.outcome.status === 'applied') return (entry.outcome.slugs ?? []).includes(bucket.slug) ? [entry] : [];
+        if (entry.outcome.status !== 'pending') return [];
+        // A resolved choice projects the pending idea as applied so assembly's
+        // swap path runs; brief-side only, the ledger outcome stays pending.
+        const resolved = resolveDilutorEntry(site.contentDir, cycleId, entry, (slug) => siteBody(site, slug)?.body ?? null);
+        if (resolved.swap !== null && resolved.swap.page_slugs.includes(bucket.slug)) {
+          return [{ ...entry, outcome: { status: 'applied', slugs: resolved.swap.page_slugs, dilutor_url: resolved.swap.dilutor_url } }];
+        }
+        return swapSources(site, entry.idea.replace_url).includes(bucket.slug) ? [entry] : [];
       }
-      return ideaSlug(entry) === bucket.slug;
+      return ideaSlug(entry) === bucket.slug ? [entry] : [];
     });
     const doc = siteBody(site, bucket.slug);
     update = {
@@ -1175,7 +1269,14 @@ export async function main(args: string[]): Promise<number> {
     for (const siteId of affected) {
       const site = loadSite(artifactRoot, siteId, inputs, inputs.config);
       sites.push(site);
-      const cycle = openCycleSite(inputs.ledger, siteId);
+      let cycle = openCycleSite(inputs.ledger, siteId);
+      if (cycle !== null) {
+        const applied = await applyDilutorResolutions(networkId, site, cycle.cycle_id, cycle.site.ideas);
+        if (applied !== null) {
+          inputs.ledger = applied;
+          cycle = openCycleSite(inputs.ledger, siteId);
+        }
+      }
       cyclesBySite.set(siteId, cycle === null ? null : { cycle_id: cycle.cycle_id, ideas: cycle.site.ideas });
       for (const entry of site.manifest.pages) {
         checkPage(buckets, site, entry, inputs);
