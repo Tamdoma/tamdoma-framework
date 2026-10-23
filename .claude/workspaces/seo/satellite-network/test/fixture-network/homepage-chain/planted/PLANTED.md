@@ -1,0 +1,47 @@
+# planted look-alike
+
+Plan D6/U1. The homepage-chain case needs site-2 to render a homepage that
+reads as its own design while the underlying composition is provably site-1's.
+That is the planted look-alike: the source design is copied verbatim and only
+the palette changes, so every byte-level check on the copy still holds and the
+two rendered pages differ only where the palette reaches.
+
+## Inputs
+
+- A source design dir holding site-1's accepted homepage design:
+  `home.html`, `home.css`, `fonts/`, the licence files, and
+  `manifest.json`.
+- A palette override. The committed `palette.json` beside this document is
+  that override: a `HomepageDesignManifest.palette` shape (token name to
+  colour value) picked to read distinct from a generated palette. It is
+  authored, never derived from the source palette; derivation would couple
+  the two designs.
+- Target site facts for site-2. The caller resolves them; the precondition
+  below is what makes the copy renderable.
+
+## Precondition
+
+Site-2's home body must carry the same copy-group ids as site-1's. The
+binding rule requires every `copy.<id>` marker in `home.html` to resolve
+against a copy group in the site's own body and to be bound exactly once, so
+a body with different section ids would halt on unbound bindings. The
+chain's site-2 content is therefore written to the same section ids; the
+command and the spine may rely on this and do not re-check it.
+
+## The rule
+
+`instantiatePlantedLookalike` in
+`.claude/workflow/scripts/lib/homepage-lookalike.ts` copies `home.html`,
+`home.css`, every file under `fonts/` and every `licence*` entry
+byte-identical into the destination design dir, then writes a rewritten
+`manifest.json`: the source manifest with `palette` replaced by the
+override, `revision` set to the caller's value, `repairs_used` 0 and
+`acceptance` null. Font paths and their sha256 entries survive untouched,
+so verifyDesignFonts accepts the planted copy.
+
+## Guards
+
+The rule throws before writing anything when the palette override equals the
+source palette (a copy that keeps the palette is a duplicate, not a
+look-alike), when the source lacks `home.html`, `home.css` or
+`manifest.json`, or when the destination already holds a `manifest.json`.
