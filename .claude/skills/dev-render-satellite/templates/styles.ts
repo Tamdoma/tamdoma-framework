@@ -279,6 +279,7 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   // scoped hero allowance; no gradient, opacity or blend.
   lines.push('.hero-has-photo { position: relative; background-color: #fff; }');
   lines.push('.hero-has-photo .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }');
+  lines.push('.hero-has-photo > .container { position: relative; z-index: 1; }');
   lines.push('.hero-scrim { position: relative; z-index: 1; display: inline-block; background: rgba(0,0,0,.65); --fg-heading: #fff; --fg-muted: #fff; padding: 1rem 1.5rem; }');
   lines.push('.breadcrumbs { font-size: 0.875rem; margin-bottom: 1rem; }');
   lines.push('.breadcrumbs ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }');
