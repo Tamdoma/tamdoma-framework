@@ -49,6 +49,7 @@ import {
 	SITE_RENDER_PHASE,
 	writeBuildRecord,
 } from "../../_shared/libraries/build-record";
+import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import {
 	type AuditHandoff,
@@ -62,6 +63,12 @@ import {
 	planFavicons,
 	verifyFaviconRecord,
 } from "./favicon-assign";
+import {
+	DESIGN_MIN_RENDERER,
+	designVersionLt,
+	loadDesignFacts,
+	resolveHomepageDesign,
+} from "./homepage-design-render";
 import { renderSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
@@ -69,7 +76,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.10.3";
+export const RENDERER_VERSION = "1.11.0";
 
 const versionTuple = (version: string): number[] =>
 	version.split(".").map((part) => Number.parseInt(part, 10));
@@ -516,6 +523,41 @@ export async function renderSites(
 			);
 		}
 		throw error;
+	}
+	// Homepage-design pre-pass (design-render-path D10/D13): a designed site
+	// on a pre-1.11.0 renderer halts DESIGN_VERSION_UNSUPPORTED, and binding
+	// validation runs here so a design halt precedes the ledger write, the
+	// assignment pre-pass and every site output — the same before-any-write
+	// ordering assertBodyBindings owns. dev_source validates inside the
+	// pipeline instead.
+	if (!devSource) {
+		for (const siteId of targets) {
+			const siteRoot = siteArtifactRoot(networkId, siteId);
+			if (!hasHomepageDesign(siteRoot)) continue;
+			const rendererVersion = versionBySiteId.get(siteId) as string;
+			if (designVersionLt(rendererVersion, DESIGN_MIN_RENDERER)) {
+				throw new RenderNetworkHalt(
+					"DESIGN_VERSION_UNSUPPORTED",
+					siteId,
+					`site ${siteId} carries a homepage design but renderer ${rendererVersion} is below ${DESIGN_MIN_RENDERER}`,
+				);
+			}
+			try {
+				resolveHomepageDesign({
+					siteRoot,
+					facts: loadDesignFacts(siteRoot, siteId),
+				});
+			} catch (error) {
+				if (error instanceof RenderNetworkHalt) throw error;
+				throw new RenderNetworkHalt(
+					typeof (error as { code?: unknown }).code === "string"
+						? (error as { code: string }).code
+						: "DESIGN_RENDER_FAILED",
+					siteId,
+					(error as Error).message,
+				);
+			}
+		}
 	}
 	if (upgrade !== undefined && !devSource) {
 		const fromVersions: string[] = [];

@@ -319,7 +319,7 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
     return (
       '<section class="hero hero-split bg-surface-elevated' +
       photoClass +
-      '">' +
+      ' site-hero">' +
       backgroundImg +
       '<div class="container hero-split-grid">' +
       '<div class="hero-text">' + text(title + lede) + imageHtml + '</div>' +
@@ -328,20 +328,20 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
     );
   }
   if (variant === 'hero-plain') {
-    return '<section class="hero hero-plain' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + '</div></section>';
+    return '<section class="hero hero-plain' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + '</div></section>';
   }
   if (variant === 'hero-band') {
     // Full-bleed elevated band: the h1 starts at the card's left padding (not
     // the container's centred column), which separates it from every sibling
     // even when the lede is empty.
     return (
-      '<section class="hero hero-band bg-surface-elevated' + photoClass + '">' + backgroundImg + '<div class="container">' +
+      '<section class="hero hero-band bg-surface-elevated' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' +
       '<div class="' + (background ? 'hero-band-card hero-scrim' : 'hero-band-card bg-surface-card') + '">' + title + lede + '</div>' + imageHtml +
       '</div></section>'
     );
   }
   if (variant === 'hero-lede') {
-    return '<section class="hero' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + '</div></section>';
+    return '<section class="hero' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + '</div></section>';
   }
   halt('VARIANT_MODULE_UNRENDERED', 'hero module ' + variant + ' has no render case');
 }
@@ -530,8 +530,12 @@ export function renderPage(
 ): { page: RenderedPage } {
   assertNoRawHtml(source.bodyMarkdown, source.urlPath);
   const photos = (ctx.photos ?? []).filter((photo) => photo.page === source.urlPath);
-  const bodyHtml =
-    ctx.assignment.columns === 'cards'
+  // A designed homepage renders its bound fragment inside <main>; the
+  // renderer still owns head, chrome and the skip link (plan D12).
+  const designed = source.urlPath === '/' && ctx.design !== undefined;
+  const bodyHtml = designed
+    ? ''
+    : ctx.assignment.columns === 'cards'
       ? bodyAsCards(source.bodyMarkdown, photos, source.urlPath)
       : photos.length === 0
         ? markdownBodyToHtml(source.bodyMarkdown)
@@ -543,6 +547,10 @@ export function renderPage(
     '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
     (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
     '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
+    (designed ? '<link rel="stylesheet" href="' + escAttr((ctx.design as { stylesheet: string }).stylesheet) + '">' : '') +
+    (designed ? (ctx.design as { fontPreloads: string[] }).fontPreloads : []).map(
+      (href) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + escAttr(href) + '">'
+    ).join('') +
     (ctx.assets.fontPreload ?? []).map(
       (href) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + escAttr(href) + '">'
     ).join('') +
@@ -559,8 +567,10 @@ export function renderPage(
     '<body class="bg-surface-base" data-behaviour="' + escAttr(ctx.chromePlan.headerBehaviour) + '" data-header-variant="' + escAttr(ctx.assignment.header_nav) + '">' +
     '<a class="skip-link text-role-link" href="#main">Skip to content</a>' +
     headerModule(ctx) +
-    heroModule(ctx, source, photos) +
-    '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + '</main>' +
+    (designed ? '' : heroModule(ctx, source, photos)) +
+    (designed
+      ? '<main id="main">' + (ctx.design as { bodyHtml: string }).bodyHtml + '</main>'
+      : '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + '</main>') +
     footerModule(ctx) +
     '</body></html>';
   return {

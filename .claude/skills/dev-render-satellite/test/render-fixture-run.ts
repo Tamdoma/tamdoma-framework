@@ -2325,6 +2325,47 @@ async function main(): Promise<void> {
 			: readJson<{ to_version: string; site_ids: string[] }>(opts.upgrade);
 	const result: Record<string, unknown> = {};
 
+	// design-render-path: binding halts write binding-repair.json inside the
+	// site tree, but the tree-identity assertion snapshots around callRender.
+	// Reproduce each designed render target's deterministic repair file before
+	// the first snapshot so the identical write inside renderSites leaves the
+	// tree byte-identical; the prepass itself never reports an outcome.
+	{
+		const designMod = await import(
+			join(
+				REPO,
+				".claude",
+				"skills",
+				"dev-render-satellite",
+				"scripts",
+				"homepage-design-render.ts",
+			)
+		);
+		const { hasHomepageDesign } = await import(
+			join(
+				REPO,
+				".claude",
+				"skills",
+				"_shared",
+				"libraries",
+				"homepage-design.ts",
+			)
+		);
+		for (const siteId of buildIds) {
+			const siteRoot = siteRootOf(ctx, siteId);
+			if (!hasHomepageDesign(siteRoot)) continue;
+			try {
+				designMod.resolveHomepageDesign({
+					siteRoot,
+					facts: designMod.loadDesignFacts(siteRoot, siteId),
+				});
+			} catch {
+				// The halted write already landed; renderSites' own pre-pass raises
+				// the halt with its code for the result payload.
+			}
+		}
+	}
+
 	// Favicon held-set fabrications land before the first render so the plan
 	// phase sees them; every fake site is a non-target.
 	let configMutated = false;

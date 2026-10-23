@@ -58,6 +58,11 @@ export interface PageContext {
   rendererVersion: string;
   fonts?: StylesheetFontFace[]; // drawn profile faces; drive @font-face + preload links
   photos?: PlacedPhoto[]; // validated photos for this site; absent or [] renders the pre-photo markup
+  design?: {
+    bodyHtml: string; // bound home.html fragment; emitted verbatim inside <main id="main">
+    stylesheet: string; // dist-relative home.<hash>.css href, linked after the site stylesheet
+    fontPreloads: string[]; // dist-relative design woff2 hrefs, one <link preload> each
+  }; // homepage design render path (1.11.0); only the '/' page reads it
 }
 
 export interface RenderedPage {

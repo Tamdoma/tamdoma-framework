@@ -132,6 +132,12 @@ The CLI writes the render report under the network artifact root and appends the
 - `09-network/` network comparison artifacts and `reports/<network>-render-sites.md`.
 - Ledger: `site-render` entry per site, `network-build` entry per run.
 
+## Homepage Design
+
+A site may carry `05-design-system/homepage-design/`: `manifest.json` (v1), `home.html`, `home.css` and `fonts/`. With the design present and the resolved renderer at 1.11.0 or newer, the homepage renders from the bound design instead of the hero and content modules: `tokens.yaml` serializes the manifest palette, design font files plus licences copy to `dist/assets/fonts/<family>/` (sha256-verified), and `home.<hash>.css` carries the faces, the `--design-font-heading|body` vars and verbatim home.css. A designed site pinned below 1.11.0 halts `DESIGN_VERSION_UNSUPPORTED`; `prepare` (photo-gate preview) ignores the design.
+
+`home.html` bindings are `{{ kind.id }}` with optional inner whitespace: `copy.<sectionId>` and `copy.opening` are an element's sole text child and receive that copy group's rendered markdown (every group bound exactly once); `display.headline` and `display.line.<n>` (1-based) are text positions, with the h1 exactly one element whose sole text child is `{{display.headline}}`; `nav.<id>` is a text label (id = url_path minus `/`, so `/` is `home`); `route.<slug>` and `contact` bind `href` only; `photo.<slot>` binds `src`/`href` and `photo.<slot>.alt` binds `alt` (decorative resolves empty). Design halts precede every write: `DESIGN_MANIFEST_VERSION`, `DESIGN_SCRIPT_FORBIDDEN` (`<script`, `on*` attributes, `javascript:` values), `DESIGN_FONT_MISSING`, and the binding halts `DESIGN_BINDING_UNRESOLVED`, `DESIGN_BINDING_UNBOUND`, `DESIGN_BINDING_INVALID` — each binding halt writes `binding-repair.json` {site, binding, evidence, missing `copy|photo|design`} first.
+
 ## Validation Checklist
 
 - [ ] Every emitted page carries exactly one bg-surface ancestor and one text-role class per text element.
