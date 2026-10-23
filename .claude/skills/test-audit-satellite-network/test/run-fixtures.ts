@@ -5403,6 +5403,65 @@ async function run(): Promise<CaseResult[]> {
     }
   ));
 
+  // design-render-path criterion 7 (review-B F1): a designed homepage's
+  // expectation is the saved design's emitted stack — the manifest family
+  // plus its own fallback, not fontStack's profile-pool fallback. The
+  // measured block a real capture of that homepage produces carries the
+  // design stack; spacing and radius still come from the drawn profile.
+  const designedFonts = [
+    { family: 'Fraunces', role: 'heading', fallback: 'Georgia, serif', source: 'fontsource', version: '1', licence: 'OFL-1.1', licence_path: 'fonts/fraunces/LICENSE', files: [] },
+    { family: 'Lora', role: 'body', fallback: 'serif', source: 'fontsource', version: '1', licence: 'OFL-1.1', licence_path: 'fonts/lora/LICENSE', files: [] }
+  ];
+  const designProfileBlock = {
+    heading_family: "'Fraunces', Georgia, serif",
+    body_family: "'Lora', serif",
+    spacing: '1.25rem', // prof-serif-led spacingRem.md
+    radius: '0.5rem' // prof-serif-led radiusRem
+  };
+  const writeHomepageDesignManifest = (networkRoot: string, siteId: string): void => {
+    writeJson(join(networkRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json'), {
+      manifest_version: 1, direction: 'fixture', palette: {}, fonts: designedFonts,
+      revision: 1, repairs_used: 0, acceptance: null
+    });
+  };
+  const overwriteHomeDesignProfile = (networkRoot: string, siteId: string, block: Record<string, unknown> | null): void => {
+    const captureDir = join(networkRoot, siteId, '08-review', 'capture');
+    const captureManifest = readJsonFile<{ pages: Array<{ url_path: string; captures: Array<{ state: string; measured_json: string }> }> }>(join(captureDir, 'manifest.json'));
+    for (const page of captureManifest.pages) {
+      if (page.url_path !== '/') continue;
+      for (const capture of page.captures) {
+        if (capture.state !== 'default') continue;
+        overwriteDesignProfile(networkRoot, siteId, capture.measured_json, block);
+      }
+    }
+  };
+
+  results.push(await captureCase('rendered-review verify passes a designed homepage whose measured block is the design stack', async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-design-profile-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], {}, { updateCycles: [updateCycle] });
+        writeHomepageDesignManifest(networkRoot, 'site-1');
+        overwriteHomeDesignProfile(networkRoot, 'site-1', designProfileBlock);
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+  }));
+
+  results.push(await expectVerifyHalt(
+    'rendered-review verify halts RENDERED_PROFILE_DEFECT when a designed homepage stack differs',
+    'gate-design-defect-2026-q2',
+    [PROFILED_SITE, PEER_SITE],
+    {},
+    ['RENDERED_PROFILE_DEFECT', 'site-1', 'url_path=/', 'heading_family'],
+    { updateCycles: [updateCycle] },
+    async (networkRoot) => {
+      writeHomepageDesignManifest(networkRoot, 'site-1');
+      overwriteHomeDesignProfile(networkRoot, 'site-1', { ...designProfileBlock, heading_family: "'Inter', system-ui, sans-serif" });
+    }
+  ));
+
   results.push(await captureCase('rendered-review verify emits a profile repair carrying the judged tuple', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-repair-2026-q2');
       try {

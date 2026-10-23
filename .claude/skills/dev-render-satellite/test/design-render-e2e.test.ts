@@ -342,7 +342,19 @@ describe("homepage design render path", () => {
     expect(result.first.code).toBe("DESIGN_BINDING_UNRESOLVED");
     expect(result.first.message ?? "").toContain("site-1");
     expect(result.first.message ?? "").toContain("copy.vanished");
-    expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+    // Output preservation (review-B F3): the repair request starts absent,
+    // is created by this render invocation, and is the ONLY tree change —
+    // no token or dist output is written or replaced before the halt.
+    const before = result.treeBeforeHalt ?? {};
+    const after = result.treeAfterHalt ?? {};
+    const repairKey = Object.keys(after).find(
+      (key) => key.endsWith("homepage-design/binding-repair.json"),
+    );
+    expect(repairKey).toBeDefined();
+    expect(before[String(repairKey)]).toBeUndefined();
+    const afterWithoutRepair = { ...after };
+    delete afterWithoutRepair[String(repairKey)];
+    expect(afterWithoutRepair).toEqual(before);
     const repair = JSON.parse(
       readFileSync(
         join(siteDir(root, "site-1"), "05-design-system", "homepage-design", "binding-repair.json"),
@@ -354,6 +366,64 @@ describe("homepage design render path", () => {
     expect(repair.missing).toBe("design");
     expect(repair.evidence.length).toBeGreaterThan(0);
   }, 600_000);
+
+  // criteria 4 and 5 (review-B F4): the named bad inputs halt through the
+  // real production run before tokens.yaml or any dist output is replaced;
+  // none of these halts writes binding-repair.json, so the halted tree is
+  // exactly the tree the render saw.
+  const haltCases = [
+    {
+      name: "design-seed-script",
+      code: "DESIGN_SCRIPT_FORBIDDEN",
+      mutate: (dir: string) => {
+        writeFileSync(
+          join(dir, "home.html"),
+          readFileSync(join(dir, "home.html"), "utf8") + "\n<script>alert(1)</script>",
+        );
+      },
+    },
+    {
+      name: "design-seed-handler",
+      code: "DESIGN_SCRIPT_FORBIDDEN",
+      mutate: (dir: string) => {
+        writeFileSync(
+          join(dir, "home.html"),
+          readFileSync(join(dir, "home.html"), "utf8") + '\n<p onclick="x()">p</p>',
+        );
+      },
+    },
+    {
+      name: "design-seed-jsurl",
+      code: "DESIGN_SCRIPT_FORBIDDEN",
+      mutate: (dir: string) => {
+        writeFileSync(
+          join(dir, "home.html"),
+          readFileSync(join(dir, "home.html"), "utf8") + '\n<a href="javascript:void(0)">x</a>',
+        );
+      },
+    },
+    {
+      name: "design-seed-manifest2",
+      code: "DESIGN_MANIFEST_VERSION",
+      mutate: (dir: string) => {
+        const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { manifest_version: number };
+        manifest.manifest_version = 2;
+        writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2));
+      },
+    },
+  ];
+  for (const haltCase of haltCases) {
+    test(haltCase.name.replace("design-seed-", "a design carrying ") + " halts before outputs are replaced (criteria 4, 5)", async () => {
+      const { seed, upgradePath } = await designedSeed(haltCase.name, haltCase.mutate);
+      const { result } = runChild(haltCase.name + "-run", seed, [
+        "--sites", "site-1",
+        "--upgrade", upgradePath,
+      ]);
+      expect(result.first.ok).toBe(false);
+      expect(result.first.code).toBe(haltCase.code);
+      expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+    }, 600_000);
+  }
 
   test("re-rendering an unchanged design is byte-identical and a design mutation goes stale (criterion 6)", async () => {
     const { seed, upgradePath } = await designedSeed("design-seed-fresh");

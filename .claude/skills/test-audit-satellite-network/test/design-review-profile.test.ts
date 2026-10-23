@@ -76,8 +76,12 @@ test("a designed homepage takes its expectation from the saved design", () => {
   const siteRoot = makeSite();
   writeDesign(siteRoot, DESIGN_FONTS);
   const expected = expectedDesignProfile(siteRoot, "/", PROFILE as never);
-  expect(expected.heading_family).toBe(fontStack("Fraunces"));
-  expect(expected.body_family).toBe(fontStack("Display Sans"));
+  // The expectation is the stack designStylesheet emits into
+  // --design-font-<role>: the manifest family plus its own fallback
+  // (review-B F1 — a serif design must not inherit the profile
+  // sans-serif fallback).
+  expect(expected.heading_family).toBe("'Fraunces', serif");
+  expect(expected.body_family).toBe("'Display Sans', sans-serif");
   // the site stylesheet still emits --profile-* on the homepage, and the
   // design declares no spacing/radius axis (plan D14).
   expect(expected.spacing).toBe("1rem");
@@ -97,7 +101,7 @@ test("a design declaring only a body face falls back to the profile heading", ()
   writeDesign(siteRoot, DESIGN_FONTS.filter((f) => f.role === "body"));
   const expected = expectedDesignProfile(siteRoot, "/", PROFILE as never);
   expect(expected.heading_family).toBe(fontStack("Inter"));
-  expect(expected.body_family).toBe(fontStack("Display Sans"));
+  expect(expected.body_family).toBe("'Display Sans', sans-serif");
 });
 
 test("historical sites without a design keep the profile expectation", () => {
