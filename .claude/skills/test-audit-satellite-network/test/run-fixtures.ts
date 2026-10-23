@@ -5705,7 +5705,10 @@ async function run(): Promise<CaseResult[]> {
       const variety = manifest.units[2];
       if (variety.unit_type !== 'homepage-variety') fail('variety.unit_type');
       if (variety.path !== '08-review/variety-findings.json') fail('variety.path');
-      if (variety.spec_path !== '08-review/variety-spec.json') fail('variety.spec_path');
+      // The request manifest carries the repo-rooted spec_path the emitted
+      // handoff carries: unit-outcomes fingerprints inputs under the repo
+      // root, so an outdir-relative path resolves to nothing on read-back.
+      if (variety.spec_path !== 'seo/satellite-network/variety-2026-q2/08-review/variety-spec.json') fail('variety.spec_path ' + variety.spec_path);
       if (outcome.units !== 3) fail('outcome.units !== 3');
       const spec = readJsonFile<{ sites: Array<{ site_id: string; capture_manifest_path: string }> }>(join(networkRoot, '08-review', 'variety-spec.json'));
       if (spec.sites.map((site) => site.site_id).join(',') !== 'site-1,site-2,site-3') fail('spec sites');
@@ -5872,7 +5875,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
       const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
       if (!existsSync(requestPath)) fail('request not written for site-1');
       const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(requestPath);
@@ -5881,6 +5884,11 @@ async function run(): Promise<CaseResult[]> {
       if (JSON.stringify(request.pairs) !== JSON.stringify([['site-2', 'site-1']])) fail('request.pairs');
       if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for exhausted site-2');
       if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail('blocked report written while one site held allowance');
+      // The named pair holds the gate: an operator-produced design entry
+      // keeps repairs non-empty without dispatching a rendered-review repair.
+      if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1');
+      const designEntry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string };
+      if (designEntry.unit_id !== 'site-1' || designEntry.kind !== 'design' || designEntry.producer !== 'operator') fail('design repair entry ' + JSON.stringify(designEntry));
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -5902,7 +5910,7 @@ async function run(): Promise<CaseResult[]> {
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
       ]));
-      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
       const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
       if (!existsSync(blockedPath)) fail('blocked report not written');
       const rows = readJsonFile<Array<{ site: string; revision: number; reasons: string[] }>>(blockedPath);
@@ -5910,6 +5918,13 @@ async function run(): Promise<CaseResult[]> {
       if (rows.map((row) => row.site).join(',') !== 'site-1,site-2') fail('blocked sites');
       if (rows.some((row) => row.reasons.length !== 4)) fail('blocked reasons');
       if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for blocked site-1');
+      // An exhausted pair blocks both sites before the human gate: one
+      // operator-produced design entry per site, no worker dispatch.
+      if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
+      for (const entry of envelope.repairs as Array<{ unit_id: string; kind: string; producer?: string }>) {
+        if (entry.kind !== 'design' || entry.producer !== 'operator') fail('blocked entry ' + JSON.stringify(entry));
+      }
+      if ((envelope.repairs as Array<{ unit_id: string }>).map((entry) => entry.unit_id).join(',') !== 'site-1,site-2') fail('blocked repair unit_ids');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -5929,13 +5944,14 @@ async function run(): Promise<CaseResult[]> {
         { sites: ['site-1', 'site-3'], same_design: true, reasons: { ...varietyReasons(true), composition: 'mirrored columns' } },
         { sites: ['site-2', 'site-3'], same_design: false, reasons: varietyReasons(false) }
       ]));
-      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
       const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'));
       if (request.reasons.length !== 8) fail('merged reasons.length !== 8, got ' + request.reasons.length);
       if (JSON.stringify(request.pairs) !== JSON.stringify([['site-1', 'site-2'], ['site-1', 'site-3']])) fail('merged pairs');
       for (const siteId of ['site-2', 'site-3']) {
         if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written for ' + siteId);
       }
+      if (envelope.repairs.length !== 1 || (envelope.repairs[0] as { unit_id: string }).unit_id !== 'site-1') fail('merged envelope.repairs');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
