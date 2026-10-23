@@ -12,8 +12,13 @@ two rendered pages differ only where the palette reaches.
   `home.html`, `home.css`, `fonts/`, the licence files, and
   `manifest.json`.
 - A palette override. The committed `palette.json` beside this document is
-  that override: a `HomepageDesignManifest.palette` shape (token name to
-  colour value) picked to read distinct from a generated palette. It is
+  that override: a `HomepageDesignManifest.palette` shape picked to read
+  distinct from a generated palette. That shape is the full
+  `satellite-tokens.schema.json` object (`meta`, `primitive.colors.brand`
+  scales, `semantic.colors.<scheme>.surface` and `.surface_foreground`),
+  because `site-dist.ts` writes `tokens.yaml` as `dumpYaml(manifest.palette)`
+  and stamps it against the contrast contract — a flat token map HALTs the
+  build (`lib-homepage-lookalike.test.ts` asserts the stamp passes). It is
   authored, never derived from the source palette; derivation would couple
   the two designs.
 - Target site facts for site-2. The caller resolves them; the precondition

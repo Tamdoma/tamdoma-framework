@@ -1,5 +1,97 @@
 {
-  "ink": "#1b2a52",
-  "paper": "#f5efe3",
-  "accent": "#8a4b1f"
+  "meta": {
+    "name": "planted night-slate brass",
+    "theme_mode": "dark"
+  },
+  "primitive": {
+    "colors": {
+      "brand": {
+        "primary": {
+          "50": "#eef4f8",
+          "100": "#d8e4ee",
+          "200": "#b3c9dc",
+          "300": "#86a7c4",
+          "400": "#5b83a8",
+          "500": "#3d648c",
+          "600": "#2e5073",
+          "700": "#25405c",
+          "800": "#1d3247",
+          "900": "#142334"
+        },
+        "secondary": {
+          "50": "#f2f4f7",
+          "100": "#e3e7ee",
+          "200": "#c7cfdb",
+          "300": "#a3afc1",
+          "400": "#7d8ba1",
+          "500": "#5f6d85",
+          "600": "#4b576b",
+          "700": "#3c4656",
+          "800": "#2e3642",
+          "900": "#21262e"
+        },
+        "accent": {
+          "50": "#fbf6ea",
+          "100": "#f4e8c8",
+          "200": "#e9d194",
+          "300": "#ddb45e",
+          "400": "#d09a38",
+          "500": "#b57e22",
+          "600": "#94641b",
+          "700": "#754e17",
+          "800": "#5a3c14",
+          "900": "#402a10"
+        }
+      }
+    }
+  },
+  "semantic": {
+    "colors": {
+      "dark": {
+        "surface": {
+          "base": "#10151c",
+          "card": "#1b2531",
+          "elevated": "#c99a45"
+        },
+        "text": {
+          "primary": "#eceff4",
+          "secondary": "#c3ccd9",
+          "muted": "#8f9db1",
+          "inverse": "#1a1408"
+        },
+        "border": {
+          "default": "#3a4a5e",
+          "subtle": "#26303d"
+        },
+        "brand": {
+          "accent": "#d09a38",
+          "accentHover": "#ddb45e",
+          "onAccent": "#1a1408"
+        },
+        "surface_foreground": {
+          "base": {
+            "body": "text.primary",
+            "heading": "text.primary",
+            "muted": "text.muted",
+            "link": "brand.accent",
+            "inverse": "text.primary"
+          },
+          "card": {
+            "body": "text.primary",
+            "heading": "text.primary",
+            "muted": "text.muted",
+            "link": "brand.accent",
+            "inverse": "text.primary"
+          },
+          "elevated": {
+            "body": "text.inverse",
+            "heading": "text.inverse",
+            "muted": "text.inverse",
+            "link": "text.inverse",
+            "inverse": "text.inverse"
+          }
+        }
+      }
+    }
+  }
 }

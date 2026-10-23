@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { dump as dumpYaml } from 'js-yaml';
+import { stampTokensFile } from '../../../skills/design-create-design-system/scripts/verify-token-contrast';
+import { parseTokensYaml } from '../../../skills/dev-render-satellite/scripts/tokens-css';
 
 // Planted look-alike instantiation rule (design leaf architecture, S3): the
 // command and the spine share this library. Site-1's composition, CSS and
@@ -54,6 +57,24 @@ describe('instantiatePlantedLookalike', () => {
       expect(manifest.acceptance).toBeNull();
       expect(manifest.fonts[0].files[0].sha256).toBe(sha('woff2-bytes'));
       expect(result.written.sort()).toEqual(['fonts/inter-400.woff2', 'home.css', 'home.html', 'licence.txt', 'manifest.json'].sort());
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('committed planted palette dump passes the tokens.yaml stamp contract', () => {
+    // site-dist.ts writes tokens.yaml as dumpYaml(manifest.palette); a flat
+    // {ink,paper,accent} override HALTs the build (run Xs7s8b). The committed
+    // override must therefore be a full satellite-tokens object.
+    const palettePath = resolve(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/planted/palette.json');
+    const palette = JSON.parse(readFileSync(palettePath, 'utf8'));
+    const dir = mkdtempSync(join(tmpdir(), 'planted-tokens-'));
+    try {
+      const tokensPath = join(dir, 'tokens.yaml');
+      writeFileSync(tokensPath, dumpYaml(palette, { sortKeys: true, noRefs: true }));
+      expect(() => stampTokensFile(tokensPath)).not.toThrow();
+      const parsed = parseTokensYaml(readFileSync(tokensPath, 'utf8'));
+      expect(['light', 'dark', 'both']).toContain(parsed.themeMode);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
