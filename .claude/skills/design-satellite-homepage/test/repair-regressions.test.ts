@@ -103,3 +103,20 @@ test('F3: a pending repair survives resume and its display-copy prerequisite', (
 		expect(prep(root).design_handoffs).toEqual([]);
 	});
 });
+
+test('F5: operator redesign supersedes the exhausted review request', () => {
+	withNetwork((root: string): void => {
+		writeJson(root, 'site-1/05-design-system/homepage-design/manifest.json', { revision: 2, repairs_used: 1 });
+		writeJson(root, 'site-1/05-design-system/design-review-request.json', { reasons: ['still matches site-2'] });
+		writeJson(root, '00-network/homepage-design-request.json', { operator_named_sites: ['site-1'] });
+		expect(prep(root).blocked).toEqual([]);
+		expect(prep(root).design_handoffs).toEqual(['site-1.json']);
+		expect(spec(root).repair).toBeUndefined();
+		expect(readJson<Handoff>(root, '00-network/homepage-design-handoffs/site-1.json').inputs.repair).toBeUndefined();
+		writeJson(root, 'site-1/05-design-system/homepage-design/manifest.json', { revision: 3, repairs_used: 0 });
+		expect(prep(root).design_handoffs).toEqual([]);
+		writeJson(root, 'site-1/05-design-system/design-review-request.json', { reasons: ['new review finding'] });
+		expect(prep(root).design_handoffs).toEqual(['site-1.json']);
+		expect(spec(root).repair?.revision).toBe(4);
+	});
+});
