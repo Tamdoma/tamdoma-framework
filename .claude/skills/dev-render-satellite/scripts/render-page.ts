@@ -277,6 +277,25 @@ function photoImg(photo: PlacedPhoto, extraClass: string): string {
   );
 }
 
+function heroBgImg(photo: PlacedPhoto): string {
+  const srcset = (photo.srcset ?? [])
+    .map((candidate) => escAttr(candidate.href) + ' ' + String(candidate.width) + 'w')
+    .join(', ');
+  return (
+    '<img class="hero-bg" src="' +
+    escAttr(photo.href) +
+    '" width="' +
+    String(photo.width) +
+    '" height="' +
+    String(photo.height) +
+    '"' +
+    (srcset === '' ? '' : ' srcset="' + srcset + '"') +
+    ' loading="eager" fetchpriority="high" alt="' +
+    escAttr(photo.decorative ? '' : photo.alt) +
+    '">'
+  );
+}
+
 function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[]): string {
   const title = '<h1 class="text-role-heading">' + esc(source.title) + '</h1>';
   const lede =
@@ -287,11 +306,10 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
   const background = photos.find((photo) => photo.placement === 'hero-background');
   const images = photos.filter((photo) => photo.placement === 'hero-image');
   const imageHtml = images.map((photo) => photoImg(photo, 'hero-photo')).join('');
-  const backgroundAttr = background
-    ? ' style="background-image: url(\x27' + escAttr(background.href) + '\x27)"'
-    : '';
+  const backgroundImg = background ? heroBgImg(background) : '';
+  const photoClass = background ? ' hero-has-photo' : '';
   const text = (inner: string): string =>
-    background ? '<div class="bg-surface-card">' + inner + '</div>' : inner;
+    background ? '<div class="hero-scrim">' + inner + '</div>' : inner;
   if (variant === 'hero-split') {
     const sideLinks = ctx.nav
       .slice(0, 3)
@@ -299,29 +317,31 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
       .join('');
     const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + '</ul></aside>';
     return (
-      '<section class="hero hero-split bg-surface-elevated"' +
-      backgroundAttr +
-      '><div class="container hero-split-grid">' +
+      '<section class="hero hero-split bg-surface-elevated' +
+      photoClass +
+      '">' +
+      backgroundImg +
+      '<div class="container hero-split-grid">' +
       '<div class="hero-text">' + text(title + lede) + imageHtml + '</div>' +
       side +
       '</div></section>'
     );
   }
   if (variant === 'hero-plain') {
-    return '<section class="hero hero-plain"' + backgroundAttr + '><div class="container">' + text(title) + imageHtml + '</div></section>';
+    return '<section class="hero hero-plain' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + '</div></section>';
   }
   if (variant === 'hero-band') {
     // Full-bleed elevated band: the h1 starts at the card's left padding (not
     // the container's centred column), which separates it from every sibling
     // even when the lede is empty.
     return (
-      '<section class="hero hero-band bg-surface-elevated"' + backgroundAttr + '><div class="container">' +
-      '<div class="hero-band-card bg-surface-card">' + title + lede + '</div>' + imageHtml +
+      '<section class="hero hero-band bg-surface-elevated' + photoClass + '">' + backgroundImg + '<div class="container">' +
+      '<div class="' + (background ? 'hero-band-card hero-scrim' : 'hero-band-card bg-surface-card') + '">' + title + lede + '</div>' + imageHtml +
       '</div></section>'
     );
   }
   if (variant === 'hero-lede') {
-    return '<section class="hero"' + backgroundAttr + '><div class="container">' + text(title + lede) + imageHtml + '</div></section>';
+    return '<section class="hero' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + '</div></section>';
   }
   halt('VARIANT_MODULE_UNRENDERED', 'hero module ' + variant + ' has no render case');
 }
