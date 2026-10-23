@@ -107,7 +107,7 @@ async function main() {
   const first = pages.includes('index.html') ? 'index.html' : pages[0];
   const selected = [first, ...pages.filter((rel) => rel !== first).slice(0, PAGE_LIMIT - 1)];
 
-  const cliPath = process.env.LIGHTHOUSE_FLOOR_BIN || resolveLighthouseCli();
+  const cliPath = resolveLighthouseCli();
   console.log('lighthouse-floor: lighthouse=' + cliPath);
 
   let chromium;

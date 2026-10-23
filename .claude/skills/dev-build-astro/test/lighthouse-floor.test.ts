@@ -2,9 +2,9 @@
 // Real invocations of the gate script through the same spawn shape
 // runVerificationGates uses (process.execPath, script, args, cwd at checkout
 // root), against scratch projects whose .build-published.json and
-// dist/.build-origin.json share one build_id. Real Lighthouse 12.8.2 and the
-// Playwright Chromium run for criteria 1, 2, 3, 5; a stub binary records the
-// measured URLs for criterion 4's selection-determinism proof.
+// dist/.build-origin.json share one build_id. Real pinned Lighthouse 12.8.2
+// and the Playwright Chromium measure real fixture pages for every
+// measurement criterion (1, 2, 3, 4, 5); criterion 6 reads the registry file.
 
 import { expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,6 @@ import sharp from 'sharp';
 
 const SKILL_DIR = path.join(import.meta.dir, '..');
 const GATE = path.join(SKILL_DIR, 'scripts', 'verify-lighthouse-floor.js');
-const STUB = path.join(import.meta.dir, 'lighthouse-floor', 'stub-lighthouse.js');
 const GATES_JSON = path.join(SKILL_DIR, 'verification-gates.json');
 const CHECKOUT = path.resolve(SKILL_DIR, '..', '..');
 const BUILD_ID = 'lighthouse-floor-fixture';
@@ -155,8 +154,8 @@ test(
 );
 
 test(
-  'criterion 4: more than 5 pages measures home plus exactly 4 others, deterministic across runs',
-  { timeout: 120000 },
+  'criterion 4: more than 5 pages measures home plus exactly 4 others, deterministic across real runs',
+  { timeout: 240000 },
   () => {
     const pages: Record<string, string> = { '/': TINY_PAGE };
     for (const name of ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta']) {
@@ -166,22 +165,22 @@ test(
     // 404 is built by every astro site and must not consume a measured slot.
     fs.writeFileSync(path.join(dist, '404.html'), TINY_PAGE);
 
-    const log1 = path.join(project, 'urls-1.txt');
-    const log2 = path.join(project, 'urls-2.txt');
-    const env = { LIGHTHOUSE_FLOOR_BIN: STUB, LIGHTHOUSE_STUB_LOG: log1 };
-    const first = runGate(project, dist, env);
-    const second = runGate(project, dist, { LIGHTHOUSE_FLOOR_BIN: STUB, LIGHTHOUSE_STUB_LOG: log2 });
+    // Two real gate runs over the unchanged dist: the measured route set must
+    // be identical and hold the home page plus the four first sorted others
+    // (gamma and zeta sort after epsilon and are skipped). Directory index
+    // pages print trailing-slash routes (routeFor strips index.html).
+    const first = runGate(project, dist);
+    const second = runGate(project, dist);
     expect(first.status).toBe(0);
     expect(second.status).toBe(0);
 
-    // The serving port is ephemeral per run; determinism covers which pages
-    // get measured, so compare pathnames rather than whole URLs.
-    const urls1 = fs.readFileSync(log1, 'utf8').trim().split('\n').map((u) => new URL(u).pathname).sort();
-    const urls2 = fs.readFileSync(log2, 'utf8').trim().split('\n').map((u) => new URL(u).pathname).sort();
-    expect(urls1.length).toBe(5);
-    expect(urls1).toEqual(urls2);
-    expect(urls1).toContain('/');
-    expect(urls1.every((u) => !u.includes('404'))).toBe(true);
-    expect((first.stdout + first.stderr)).toMatch(/version=12\.8\.2/);
+    const measured = (out: string) =>
+      [...out.matchAll(/lighthouse-floor: route=(\S+) /g)].map((m) => m[1]).sort();
+    const routes1 = measured(first.stdout);
+    const routes2 = measured(second.stdout);
+    expect(routes1).toEqual(['/', '/alpha/', '/beta/', '/delta/', '/epsilon/']);
+    expect(routes1).toEqual(routes2);
+    expect(first.stdout).toMatch(/version=12\.8\.2/);
+    expect(first.stdout).toMatch(/throttling=simulate/);
   },
 );
