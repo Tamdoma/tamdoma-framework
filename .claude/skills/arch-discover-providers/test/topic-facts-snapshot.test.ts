@@ -20,7 +20,7 @@ const NETWORK_ID = 'fixture-network-2026-q1';
 // off-topic excerpt is copied verbatim from the same capture and judged
 // not to answer the page title.
 const REVIEWED_PAGE = { site_id: 'site-1', slug: 'roto-rooter-jingle-turns-67' };
-const REVIEWED_ANSWERING = 'the Roto-Rooter jingle is the oldest continuously-used jingle in advertising history and it turned 67 years old this year.';
+const REVIEWED_ANSWERING = 'As far as we can tell, the Roto-Rooter jingle is the oldest continuously-used jingle in advertising history and it turned 67 years old this year.';
 const REVIEWED_OFFTOPIC = 'What Is the Statue of Liberty Worth in Scrap Metal?';
 
 const root = mkdtempSync(join(tmpdir(), 'topic-facts-snapshot-'));
