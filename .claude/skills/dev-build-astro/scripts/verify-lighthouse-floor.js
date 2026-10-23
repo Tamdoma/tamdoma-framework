@@ -9,41 +9,24 @@
 //
 // Page selection: every **/*.html except 404.html at any depth, sorted by
 // POSIX relative path; index.html (or the first sorted path when absent) plus
-// the next four sorted paths. The listen port derives from the dist root path
-// so repeated runs against one dist measure identical URLs (ephemeral port
-// fallback on collision). Fail-closed codes: LIGHTHOUSE_NO_ROUTES,
+// the next four sorted paths. Fail-closed codes: LIGHTHOUSE_NO_ROUTES,
 // LIGHTHOUSE_PLAYWRIGHT_MISSING, LIGHTHOUSE_CHROME_MISSING,
 // LIGHTHOUSE_RUN_FAILED, LIGHTHOUSE_REPORT_MISSING, LIGHTHOUSE_SCORE_MISSING.
 
 const fs = require('node:fs');
-const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { createRequire } = require('node:module');
+const { pathToFileURL } = require('node:url');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 
 const FLOOR = 85;
 const PAGE_LIMIT = 5;
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.xml': 'application/xml; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8'
-};
+const STATIC_HTTP = pathToFileURL(
+  path.resolve(__dirname, '..', '..', '_shared', 'libraries', 'static-http.mjs')
+).href;
 
 const frameworkRequire = createRequire(path.resolve(__dirname, '..', '..', '..', 'package.json'));
 
@@ -65,71 +48,6 @@ function resolveLighthouseCli() {
   const pkgPath = frameworkRequire.resolve('lighthouse/package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
   return path.join(path.dirname(pkgPath), pkg.bin.lighthouse);
-}
-
-// Stable port per dist root below the Linux ephemeral range, skipping ports
-// whose digits contain '404' (they would masquerade as the dropped route).
-function preferredPort(distRoot) {
-  let hash = 0;
-  for (const ch of distRoot) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  for (let offset = 0; offset < 20000; offset += 1) {
-    const port = 10000 + ((hash + offset) % 20000);
-    if (!String(port).includes('404')) return port;
-  }
-  return 0;
-}
-
-function resolveFile(distRoot, pathname) {
-  const filePath = path.join(distRoot, ...pathname.split('/'));
-  const candidates = [filePath, filePath + '.html', path.join(filePath, 'index.html')];
-  for (const candidate of candidates) {
-    if (candidate.startsWith(distRoot + path.sep)
-      && fs.existsSync(candidate)
-      && fs.statSync(candidate).isFile()) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
-function serveDist(distRoot) {
-  const notFoundPath = path.join(distRoot, '404.html');
-  const server = http.createServer((request, response) => {
-    const requestUrl = new URL(request.url, 'http://127.0.0.1');
-    let pathname;
-    try {
-      pathname = decodeURIComponent(requestUrl.pathname);
-    } catch {
-      response.writeHead(400).end('Bad request');
-      return;
-    }
-    const normalized = path.posix.normalize(pathname);
-    if (normalized === '..' || normalized.startsWith('../') || normalized.startsWith('..\\')) {
-      response.writeHead(404).end('Not found');
-      return;
-    }
-    const file = resolveFile(distRoot, normalized.replace(/^\/+/, ''));
-    if (file === null) {
-      response.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-      response.end(fs.existsSync(notFoundPath) ? fs.readFileSync(notFoundPath) : 'Not found');
-      return;
-    }
-    const contentType = MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    response.writeHead(200, { 'Content-Type': contentType }).end(fs.readFileSync(file));
-  });
-  return new Promise((resolvePromise, rejectPromise) => {
-    let port = preferredPort(distRoot);
-    server.on('error', (error) => {
-      if (error && error.code === 'EADDRINUSE' && port !== 0) {
-        port = 0;
-        server.listen(0, '127.0.0.1');
-      } else {
-        rejectPromise(error);
-      }
-    });
-    server.once('listening', () => resolvePromise(server));
-    server.listen(port, '127.0.0.1');
-  });
 }
 
 function runLighthouse(cliPath, url, reportPath, chromePath) {
@@ -207,8 +125,9 @@ async function main() {
     return 1;
   }
 
-  const server = await serveDist(distRoot);
-  const origin = 'http://127.0.0.1:' + server.address().port;
+  const { serveStatic } = await import(STATIC_HTTP);
+  const server = await serveStatic(distRoot, null);
+  const origin = server.origin;
   const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lighthouse-floor-'));
   let belowFloor = 0;
   try {
@@ -244,7 +163,7 @@ async function main() {
         return 1;
       }
       const score = Math.round(rawScore * 100);
-      if (score < FLOOR) {
+      if (rawScore * 100 < FLOOR) {
         belowFloor += 1;
         const lcp = report.audits['largest-contentful-paint'];
         const lcpMs = lcp && typeof lcp.numericValue === 'number' ? Math.round(lcp.numericValue) : 0;
@@ -262,7 +181,7 @@ async function main() {
     }
   } finally {
     fs.rmSync(reportDir, { recursive: true, force: true });
-    await new Promise((resolve) => server.close(resolve));
+    await server.close();
   }
 
   if (belowFloor > 0) {

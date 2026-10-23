@@ -171,11 +171,13 @@ test(
     expect(first.status).toBe(0);
     expect(second.status).toBe(0);
 
-    const urls1 = fs.readFileSync(log1, 'utf8').trim().split('\n').sort();
-    const urls2 = fs.readFileSync(log2, 'utf8').trim().split('\n').sort();
+    // The serving port is ephemeral per run; determinism covers which pages
+    // get measured, so compare pathnames rather than whole URLs.
+    const urls1 = fs.readFileSync(log1, 'utf8').trim().split('\n').map((u) => new URL(u).pathname).sort();
+    const urls2 = fs.readFileSync(log2, 'utf8').trim().split('\n').map((u) => new URL(u).pathname).sort();
     expect(urls1.length).toBe(5);
     expect(urls1).toEqual(urls2);
-    expect(urls1.some((u) => u.endsWith('/'))).toBe(true);
+    expect(urls1).toContain('/');
     expect(urls1.every((u) => !u.includes('404'))).toBe(true);
     expect((first.stdout + first.stderr)).toMatch(/version=12\.8\.2/);
   },
