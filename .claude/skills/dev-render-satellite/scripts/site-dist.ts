@@ -935,15 +935,27 @@ async function runPipeline(input: {
 			);
 			if (photo.placement !== "hero-background") return { ...photo, href };
 			// Hero backgrounds emit WebP derivatives at the fixed widths below
-			// the source; the copied source stays the largest candidate.
+			// the source; the copied source stays the largest candidate. A
+			// file the dimension parser accepts but the decoder rejects keeps
+			// only the copied source, matching the small-photo path.
 			const srcset: { width: number; href: string }[] = [];
 			for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
-				const bytes = new Uint8Array(
-					await new Bun.Image(readFileSync(filePath))
-						.resize(w, 0, { fit: "inside", withoutEnlargement: true })
-						.webp({ quality: 80 })
-						.buffer(),
-				);
+				let bytes: Uint8Array;
+				try {
+					bytes = new Uint8Array(
+						await new Bun.Image(readFileSync(filePath))
+							.resize(w, 0, { fit: "inside", withoutEnlargement: true })
+							.webp({ quality: 80 })
+							.buffer(),
+					);
+				} catch (error) {
+					if (srcset.length === 0) {
+						console.warn(
+							`render: ${siteId} ${path.basename(filePath)}: derivative decode failed (${error instanceof Error ? error.message : String(error)}); emitting source only`,
+						);
+					}
+					break;
+				}
 				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(Buffer.from(bytes)).slice(0, 16)}.webp`;
 				writeFileSync(path.join(assetsDir, name), bytes);
 				srcset.push({ width: w, href: `/assets/${name}` });
