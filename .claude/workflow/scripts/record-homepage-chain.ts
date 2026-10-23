@@ -1,0 +1,994 @@
+#!/usr/bin/env bun
+/**
+ * RECORD HOMEPAGE CHAIN - runs the one granted two-site paid run inside a
+ * replay consumer and writes the homepage-chain spine recordings (plan
+ * D1-D8/U3).
+ *
+ * The committed homepage-chain seed (fixture-network/homepage-chain/seed) is
+ * placed in a consumer built from this worktree's committed HEAD and entered
+ * at network-homepage-design. W1 plans directions, W2 writes display copy
+ * (two write-satellite-content sessions side by side), W3 designs site-1 on a
+ * slot while site-2 gets the planted look-alike (lib/homepage-lookalike.ts),
+ * W4 builds + reviews + verifies into the site-2 design-review-request, W5
+ * repairs site-2, and W6 rebuilds + re-reviews into both manifests'
+ * acceptance. Every launch wave is spend-gated (USD 15 cap plus a
+ * ledger-vs-result-files tamper check) and every dispatch is tier-checked.
+ * The run root plus its ~/.claude.json trust keys are removed on success and
+ * failure.
+ *
+ * Usage: bun .claude/workflow/scripts/record-homepage-chain.ts
+ *          --grant "G1: the one two-site paid run plus the charting launch proof (2026-10-23)"
+ * A refused or failed run exits non-zero after removing its run root and
+ * trust keys; usage errors exit 2.
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { execFileSync } from 'child_process';
+import {
+  checkChildTier,
+  launchSkillSessionAsync,
+  type SessionRecord,
+  type SkillDispatchRecord,
+  type TranscriptEntry,
+} from './lib/session-trace';
+import {
+  createReplayConsumer,
+  readTrapHits,
+  slotGroupMembers,
+  type ReplayConsumer,
+} from './lib/satellite-replay-consumer';
+import {
+  advanceChecked,
+  advanceOrdinary,
+  applyConsumerEnv,
+  bootstrapWorkspaceState,
+  consumerPaths,
+  readPinnedTier,
+  releaseLease,
+  repoRel,
+  runBatchChunk,
+  runBun,
+  runGatePhase,
+  skillPrompt,
+  watchDispatchCapture,
+  writeAuditEvidence,
+  type BatchChunkJob,
+  type BatchChunkSeams,
+  type BatchDispatchWatch,
+  type ConsumerPaths,
+  type PhaseEvent,
+} from './run-satellite-live-replay';
+import { instantiatePlantedLookalike } from './lib/homepage-lookalike';
+
+const ROOT: string = path.resolve(__dirname, '../../..');
+export const CHAIN_ROOT: string = path.join(ROOT, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain');
+export const SEED_ROOT: string = path.join(CHAIN_ROOT, 'seed');
+export const PLANTED_ROOT: string = path.join(CHAIN_ROOT, 'planted');
+export const RECORDINGS_ROOT: string = path.join(CHAIN_ROOT, 'recordings');
+
+const BLUEPRINT = 'satellite-network-v2';
+const ENTER_BLUEPRINT = '.claude/workflow/scripts/enter-blueprint.ts';
+const DESIGN_PREP_SCRIPT = '.claude/skills/design-satellite-homepage/scripts/design-prep.ts';
+const RECORD_DESIGN_SCRIPT = '.claude/skills/design-satellite-homepage/scripts/record-design-step.ts';
+const BUILD_SCRIPT = '.claude/skills/dev-render-satellite/scripts/run-sites.ts';
+const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts';
+const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
+const UNIT_OUTCOMES_MODULE = '.claude/skills/_shared/scripts/unit-outcomes.ts';
+const DESIGN_MANIFEST_REL = '00-network/homepage-design-manifest.yaml';
+const REVIEW_MANIFEST_REL = '08-review/review-manifest.yaml';
+const DISPATCH_MANIFEST_REL = '08-review/_dispatch-manifest.yaml';
+const DESIGN_PHASE = 'network-homepage-design';
+const REVIEW_PHASE = 'network-rendered-review';
+const VERIFY_PHASE = 'network-review-verify';
+const DESIGN_SKILL = 'design-satellite-homepage';
+const CONTENT_SKILL = 'write-satellite-content';
+const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
+const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
+const SITE1 = 'site-1';
+const SITE2 = 'site-2';
+const SLOT_TIER: Tier = { model: 'claude-opus-5-5', effort: 'medium' };
+const CONTENT_TIER: Tier = { model: 'claude-sonnet-5-5', effort: 'high' };
+const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
+const SPEND_LIMIT_USD = 15;
+const GRANT_LITERAL = 'G1: the one two-site paid run plus the charting launch proof (2026-10-23)';
+const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-homepage-chain.ts'];
+const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
+const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
+const AUDIT_EXIFTOOL_VERSION = '13.10';
+const USAGE =
+  'usage: record-homepage-chain.ts --grant "' + GRANT_LITERAL + '"';
+
+interface SeedConfig { network_id: string; sites: { site_id: string }[] }
+const SEED_CONFIG: SeedConfig = JSON.parse(fs.readFileSync(path.join(SEED_ROOT, 'control', 'satellite-network-config.json'), 'utf8')) as SeedConfig;
+export const NETWORK_ID: string = SEED_CONFIG.network_id;
+const SITE_IDS: string[] = SEED_CONFIG.sites.map((site) => site.site_id);
+
+interface Tier { model: string; effort: string }
+
+interface TierRecord { pass: boolean; failure: string | null; model: string; effort: string }
+
+const BLOCKED_DISPATCH_HINT = ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)';
+// Forked slots bind agent_id at worker completion; the default dispatch watch
+// is too short for a design/review child (record-satellite-write-stage's fix).
+const DISPATCH_BIND_TIMEOUT_MS: number = 900_000;
+const BIND_SEAMS: BatchChunkSeams = {
+  launch: (job) => launchSkillSessionAsync(job.launch).then((handle) => ({
+    done: handle.done.catch((error: unknown) => {
+      throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
+    }),
+  })).catch((error: unknown) => {
+    throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
+  }),
+  watchDispatch: (_job, watch) => watchDispatchCapture({ ...watch, timeoutMs: DISPATCH_BIND_TIMEOUT_MS }),
+  release: releaseLease,
+};
+
+let RUN_ROOT = '';
+let CAPTURE_DIR = '';
+let SPEND_PATH = '';
+
+class UsageError extends Error {}
+
+function fail(message: string): never {
+  throw new Error('[record-homepage-chain] ' + message);
+}
+
+function usageFail(message: string): never {
+  throw new UsageError('[record-homepage-chain] ' + message);
+}
+
+function log(message: string): void {
+  console.log('[record-homepage-chain] ' + message);
+}
+
+function writeText(absPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, content);
+}
+
+function writeJson(absPath: string, value: unknown): void {
+  writeText(absPath, JSON.stringify(value, null, 2) + '\n');
+}
+
+function readJson<T>(absPath: string): T {
+  return JSON.parse(fs.readFileSync(absPath, 'utf8')) as T;
+}
+
+// ---------------------------------------------------------------------------
+// Test seams (committed record-homepage-chain.test.ts)
+// ---------------------------------------------------------------------------
+
+// The grant literal is the run's only authorization: absent --grant, an empty
+// value or any other literal refuses before any consumer work.
+export function parseGrantFlag(argv: string[]): string {
+  const index = argv.indexOf('--grant');
+  if (index === -1) usageFail('missing --grant; ' + USAGE);
+  const value = argv[index + 1];
+  if (value === undefined || value === '') usageFail('--grant takes the run literal; ' + USAGE);
+  if (value !== GRANT_LITERAL) usageFail('grant literal mismatch; this command runs only under: ' + GRANT_LITERAL);
+  return value;
+}
+
+// The paid run's source_revision must be the committed tree: any uncommitted
+// change refuses before a consumer is ever built (createReplayConsumer's own
+// DirtyWorktreeError is the same rule one step later).
+export function runPreflight(sourceRoot: string): void {
+  const status = execFileSync('git', ['status', '--porcelain'], { cwd: sourceRoot, encoding: 'utf8' });
+  if (status !== '') fail('source worktree is dirty; commit or stash before the paid run:\n' + status);
+}
+
+// Spend gate: actual = the sum of total_cost_usd over every result-<id>.json
+// the session launcher wrote under captureDir; recorded = the ledger's
+// cumulative. ok=false when the ledger records less than the result files
+// prove (the tamper line).
+export function spendGate(captureDir: string, spendLedgerPath: string): { ok: boolean; actual: number; recorded: number } {
+  const actual = fs.existsSync(captureDir)
+    ? fs.readdirSync(captureDir)
+      .filter((file) => /^result-.+\.json$/.test(file))
+      .reduce((sum, file) => {
+        const result = readJson<{ total_cost_usd?: unknown }>(path.join(captureDir, file));
+        if (typeof result.total_cost_usd !== 'number') fail('result file carries no numeric total_cost_usd: ' + file);
+        return sum + result.total_cost_usd;
+      }, 0)
+    : 0;
+  const ledger = fs.existsSync(spendLedgerPath)
+    ? readJson<{ cumulative?: unknown }>(spendLedgerPath)
+    : {};
+  const recorded = typeof ledger.cumulative === 'number' ? ledger.cumulative : 0;
+  return {
+    ok: recorded + 1e-9 >= actual,
+    actual: Math.round(actual * 1e6) / 1e6,
+    recorded,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Consumer setup
+// ---------------------------------------------------------------------------
+
+// Seed layout: seed/control -> the workspace control root, seed/00-network
+// plus seed/sites/<site> -> the artifact root (consumer seo/satellite-network/<id>).
+function placeSeed(paths: ConsumerPaths): void {
+  fs.cpSync(path.join(SEED_ROOT, 'control'), paths.controlRoot, { recursive: true });
+  fs.cpSync(path.join(SEED_ROOT, '00-network'), path.join(paths.artifactRoot, '00-network'), { recursive: true });
+  for (const siteDir of fs.readdirSync(path.join(SEED_ROOT, 'sites'))) {
+    fs.cpSync(path.join(SEED_ROOT, 'sites', siteDir), path.join(paths.artifactRoot, siteDir), { recursive: true });
+  }
+}
+
+function clearSessionEnv(): void {
+  for (const key of STRIPPED_SESSION_ENV) delete process.env[key];
+}
+
+function claudeVersion(): string {
+  return execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim();
+}
+
+function readTranscript(transcriptPath: string): TranscriptEntry[] {
+  return fs.readFileSync(transcriptPath, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as TranscriptEntry);
+}
+
+function tierCheck(dispatch: SkillDispatchRecord, expected: Tier): TierRecord {
+  const verdict = checkChildTier(
+    dispatch,
+    { path: dispatch.child_transcript_path, entries: readTranscript(dispatch.child_transcript_path) },
+    expected,
+  );
+  return { pass: verdict.pass, failure: verdict.failure, ...expected };
+}
+
+// ---------------------------------------------------------------------------
+// Spend ledger (criterion 2j): the gate reads result files plus the ledger
+// before every launch wave; after each wave it records the wave's added spend
+// and the recomputed cumulative.
+// ---------------------------------------------------------------------------
+
+interface SpendLedger { rounds: { wave: string; added: number }[]; cumulative: number }
+
+function readSpend(): SpendLedger {
+  return fs.existsSync(SPEND_PATH) ? readJson<SpendLedger>(SPEND_PATH) : { rounds: [], cumulative: 0 };
+}
+
+function spendBeforeWave(wave: string): void {
+  const verdict = spendGate(CAPTURE_DIR, SPEND_PATH);
+  if (!verdict.ok) {
+    fail('spend ledger ' + verdict.recorded + ' is below the result-file sum ' + verdict.actual + ' before ' + wave);
+  }
+  if (verdict.actual > SPEND_LIMIT_USD) {
+    fail('spend ' + verdict.actual + ' passed USD ' + SPEND_LIMIT_USD + ' before ' + wave);
+  }
+  log('spend before ' + wave + ': ' + verdict.actual + ' (cap ' + SPEND_LIMIT_USD + ')');
+}
+
+function settleWave(wave: string): void {
+  const verdict = spendGate(CAPTURE_DIR, SPEND_PATH);
+  const ledger = readSpend();
+  const added = Math.max(0, Math.round((verdict.actual - ledger.cumulative) * 1e6) / 1e6);
+  ledger.rounds.push({ wave, added });
+  ledger.cumulative = verdict.actual;
+  writeJson(SPEND_PATH, ledger);
+}
+
+// ---------------------------------------------------------------------------
+// Launch waves. runBatchChunk covers the sequential slot waves; W2's two
+// display-copy sessions launch side by side (the wave's own shape): each
+// launcher holds the session lease only until its dispatch binds.
+// ---------------------------------------------------------------------------
+
+function slotJob(consumer: ReplayConsumer, slot: string, handoffAbs: string): BatchChunkJob {
+  const pin = readPinnedTier(consumer.root, slot);
+  if (pin.model !== SLOT_TIER.model || pin.effort !== SLOT_TIER.effort) {
+    fail('slot ' + slot + ' pins ' + pin.model + '/' + pin.effort + ', expected ' + SLOT_TIER.model + '/' + SLOT_TIER.effort);
+  }
+  const handoffRel = path.relative(consumer.root, handoffAbs);
+  return {
+    slot,
+    handoff_rel: handoffRel,
+    launch: { consumer: consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
+  };
+}
+
+function directJob(consumer: ReplayConsumer, skill: string, handoffAbs: string): BatchChunkJob {
+  const pin = readPinnedTier(consumer.root, skill);
+  if (pin.model !== CONTENT_TIER.model || pin.effort !== CONTENT_TIER.effort) {
+    fail('skill ' + skill + ' pins ' + pin.model + '/' + pin.effort + ', expected ' + CONTENT_TIER.model + '/' + CONTENT_TIER.effort);
+  }
+  const handoffRel = path.relative(consumer.root, handoffAbs);
+  return {
+    slot: skill,
+    handoff_rel: handoffRel,
+    launch: { consumer: consumer.root, prompt: skillPrompt(skill, handoffRel), model: pin.model, effort: pin.effort },
+  };
+}
+
+function expectedFor(job: BatchChunkJob): Tier {
+  return job.slot.startsWith('meta-batch-slot-') ? SLOT_TIER : CONTENT_TIER;
+}
+
+// Side-by-side wave (W2 only): launch each session, bind its dispatch and
+// release the lease between binds, then settle them all. A launch, bind or
+// settle failure stops the run — the grant forbids relaunches.
+async function runSideBySide(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  jobs: BatchChunkJob[],
+): Promise<SessionRecord[]> {
+  const pending: { done: Promise<SessionRecord> }[] = [];
+  for (const job of jobs) {
+    const watch: BatchDispatchWatch = {
+      slot: job.slot,
+      handoff_rel: job.handoff_rel,
+      captureDir: CAPTURE_DIR,
+      knownPretools: new Set(fs.existsSync(CAPTURE_DIR) ? fs.readdirSync(CAPTURE_DIR).filter((f) => f.startsWith('pretool-')) : []),
+      hookStateFile: paths.hookStateFile,
+      phaseName: DESIGN_PHASE,
+      timeoutMs: DISPATCH_BIND_TIMEOUT_MS,
+    };
+    const handle = await BIND_SEAMS.launch(job);
+    pending.push({ done: handle.done });
+    const outcome: unknown = await Promise.race([
+      BIND_SEAMS.watchDispatch(job, watch),
+      handle.done.then((): string => 'ended', (error: unknown) => error),
+    ]);
+    BIND_SEAMS.release(consumer.root);
+    if (outcome !== null) {
+      const settled = await Promise.allSettled(pending.map((entry) => entry.done));
+      for (const result of settled) if (result.status === 'rejected') log('side-by-side sibling failure: ' + String(result.reason));
+      throw outcome instanceof Error
+        ? outcome
+        : new Error('session ended before its ' + job.slot + ' dispatch was captured');
+    }
+  }
+  const settled = await Promise.allSettled(pending.map((entry) => entry.done));
+  const records: SessionRecord[] = [];
+  let firstError: unknown = null;
+  for (const result of settled) {
+    if (result.status === 'fulfilled') records.push(result.value);
+    else if (firstError === null) firstError = result.reason;
+  }
+  if (firstError !== null) throw firstError;
+  return records;
+}
+
+function checkWaveTiers(jobs: BatchChunkJob[], records: SessionRecord[]): void {
+  const expectedByHandoff = new Map(jobs.map((job) => [job.handoff_rel, expectedFor(job)]));
+  for (const record of records) {
+    const dispatch = record.dispatches.find((entry) => expectedByHandoff.has(entry.handoff_path));
+    if (dispatch === undefined) fail('session ' + record.session_id + ' captured no dispatch for its wave');
+    const expected = expectedByHandoff.get(dispatch.handoff_path) as Tier;
+    const check = tierCheck(dispatch, expected);
+    if (!check.pass) fail('child tier check failed for ' + dispatch.skill + ': ' + JSON.stringify(check));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Design prep + step recording (mirrors runDesignPhase's readPrep/recordStep)
+// ---------------------------------------------------------------------------
+
+interface DesignPrep {
+  needs_display_copy: string[];
+  needs_photo_gate: string[];
+  design_handoffs: string[];
+  network_plan_handoff: string | null;
+  display_copy_handoffs: string[];
+  blocked: string[];
+}
+
+interface DesignHandoffDoc {
+  id?: string;
+  inputs?: { repair?: unknown };
+  outputs?: { log_path?: unknown };
+  work?: { items?: { unit_id?: unknown; path?: unknown }[] };
+}
+
+function designPaths(paths: ConsumerPaths): { net00: string; handoffsDir: string; displayCopyDir: string } {
+  const net00 = path.join(paths.artifactRoot, '00-network');
+  return { net00, handoffsDir: path.join(net00, 'homepage-design-handoffs'), displayCopyDir: path.join(net00, 'display-copy-handoffs') };
+}
+
+function readPrep(paths: ConsumerPaths): DesignPrep {
+  return readJson<DesignPrep>(path.join(paths.artifactRoot, '00-network', 'homepage-design-prep.json'));
+}
+
+function runPrep(consumer: ReplayConsumer, paths: ConsumerPaths, runId: string): DesignPrep {
+  runBun([DESIGN_PREP_SCRIPT, NETWORK_ID], consumer.root, 'design-prep ' + runId);
+  return readPrep(paths);
+}
+
+function readHandoff(abs: string): DesignHandoffDoc {
+  return readJson<DesignHandoffDoc>(abs);
+}
+
+// record-design-step appends one spend row per settled dispatch; the planted
+// unit was never dispatched (no effort-evidence record exists for it), so its
+// row is written directly with planted:true and session/agent ids null.
+function recordStep(consumer: ReplayConsumer, paths: ConsumerPaths, handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy'): void {
+  const doc = readHandoff(handoffAbs);
+  const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
+  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+  const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
+    ? readJson<{ revision?: unknown }>(manifestAbs).revision
+    : undefined;
+  const idTail = /-(\d+)$/.exec(String(doc.id ?? ''))?.[1];
+  const revision = typeof siteRevision === 'number' ? String(siteRevision) : (idTail ?? 'null');
+  runBun(
+    [RECORD_DESIGN_SCRIPT, '--handoff', handoffAbs, '--step', step, '--site', site, '--revision', revision, '--network', NETWORK_ID],
+    consumer.root,
+    'record-design-step ' + step + ' ' + site,
+  );
+}
+
+function recordPlantedStep(consumer: ReplayConsumer, paths: ConsumerPaths, handoffAbs: string): void {
+  const doc = readHandoff(handoffAbs);
+  const site = String(doc.work?.items?.[0]?.unit_id ?? SITE2);
+  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+  const revision = fs.existsSync(manifestAbs) ? readJson<{ revision?: unknown }>(manifestAbs).revision ?? null : null;
+  const row = {
+    site,
+    step: 'design',
+    revision,
+    total_cost_usd: 0,
+    elapsed_ms: null,
+    session_id: null,
+    agent_id: null,
+    handoff_path: repoRel(consumer.root, handoffAbs),
+    planted: true,
+  };
+  const logPath = path.join(paths.artifactRoot, '00-network', 'homepage-design-log.jsonl');
+  fs.mkdirSync(path.dirname(logPath), { recursive: true });
+  fs.appendFileSync(logPath, JSON.stringify(row) + '\n');
+}
+
+// ---------------------------------------------------------------------------
+// The planted unit (plan D6/D7): instantiate the look-alike, write the log the
+// handoff declares, record its outcome through evaluateAttempt inside the
+// consumer (its path resolution reads repoRoot()), then close the phase.
+// ---------------------------------------------------------------------------
+
+function plantSite2(paths: ConsumerPaths): void {
+  const srcDesignDir = path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design');
+  const dstDesignDir = path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design');
+  const palette = readJson<Record<string, unknown>>(path.join(PLANTED_ROOT, 'palette.json'));
+  const result = instantiatePlantedLookalike({ srcDesignDir, dstDesignDir, paletteOverride: palette, revision: 1 });
+  log('planted site-2 look-alike: ' + result.written.length + ' files from site-1');
+}
+
+// The planted unit's own log: log-facts contract shape, result done for unit
+// site-2 — the honest record a dispatched worker would have written, minus
+// the session that never ran (the jsonl spend row carries planted: true).
+function writePlantedLog(consumer: ReplayConsumer, handoffAbs: string): string {
+  const doc = readHandoff(handoffAbs);
+  const logRel = doc.outputs?.log_path;
+  if (typeof logRel !== 'string' || logRel === '') fail('planted handoff declares no outputs.log_path: ' + handoffAbs);
+  const unitPath = String(doc.work?.items?.[0]?.path ?? '');
+  const lines = [
+    '---',
+    'skill: ' + DESIGN_SKILL,
+    'result: DONE',
+    'coverage: complete',
+    'units:',
+    '  - unit_id: ' + SITE2,
+    '    result: done',
+    '    kind: planted',
+    '    outputs: [' + JSON.stringify(unitPath) + ']',
+    '    findings: []',
+    '---',
+    '',
+    '# planted site-2 homepage design',
+    '',
+    'site-2 was never dispatched: its homepage design is the planted look-alike',
+    'instantiated from site-1 by lib/homepage-lookalike.ts under palette override',
+    'planted/palette.json (plan D6/D7).',
+    '',
+  ];
+  const logAbs = path.join(consumer.root, logRel.replace(/^\/+/, ''));
+  writeText(logAbs, lines.join('\n'));
+  return logAbs;
+}
+
+// evaluateAttempt must resolve declared paths against the consumer root, so
+// it runs as a consumer-cwd subprocess; the reply reports whether the unit
+// holds a complete, current record.
+function evaluatePlanted(consumer: ReplayConsumer, handoffAbs: string, logAbs: string): 'complete' | 'other' {
+  const manifestDirAbs = path.join(consumer.root, 'seo', 'satellite-network', NETWORK_ID, '00-network');
+  const code =
+    'const m=await import(' + JSON.stringify('file://' + path.join(consumer.root, UNIT_OUTCOMES_MODULE)) + ');' +
+    'm.evaluateAttempt(' + JSON.stringify(handoffAbs) + ',' + JSON.stringify(logAbs) + ');' +
+    'const s=m.readOutcomes(' + JSON.stringify(manifestDirAbs) + ');' +
+    'const live=Object.values(s.requests).flatMap((r)=>Object.values(r.units)).find((u)=>u.unit_id===' + JSON.stringify(SITE2) + '&&u.current===true);' +
+    'process.stdout.write(JSON.stringify({disposition:live===undefined?null:live.disposition}));';
+  const result = runBun(['-e', code], consumer.root, 'evaluateAttempt planted ' + SITE2);
+  const lastLine = result.stdout.trim().split('\n').pop() ?? '';
+  try {
+    const parsed = JSON.parse(lastLine) as { disposition?: string | null };
+    return parsed.disposition === 'complete' ? 'complete' : 'other';
+  } catch {
+    return 'other';
+  }
+}
+
+// Phase close after a design wave. advance-phase --manifest is the honest
+// close; when the outcome path cannot produce a complete record for the
+// planted unit the plan's D7 fallback is the in-process advancePhase, with
+// the refusal logged. A refusal for any other reason propagates.
+function closeDesignPhase(consumer: ReplayConsumer, paths: ConsumerPaths, reason: string): void {
+  try {
+    advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes('missing unit outputs')) throw error;
+    log('manifest close refused (' + reason + '): ' + error.message.split('\n').pop() + ' — advanceOrdinary fallback (plan D7)');
+    advanceOrdinary(consumer.root, DESIGN_PHASE, 'network-build');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cleanup: drop the run root and every ~/.claude.json projects key under it,
+// on success AND failure, then assert both absences (record-satellite-write-stage shape).
+// ---------------------------------------------------------------------------
+
+function removeTrustKeys(): void {
+  const store = path.join(os.homedir(), '.claude.json');
+  const data = readJson<{ projects?: Record<string, unknown> }>(store);
+  const kept = Object.entries(data.projects ?? {}).filter(([key]) => key !== RUN_ROOT && !key.startsWith(RUN_ROOT + path.sep));
+  writeText(store, JSON.stringify({ ...data, projects: Object.fromEntries(kept) }, null, 2) + '\n');
+}
+
+function cleanup(): void {
+  fs.rmSync(RUN_ROOT, { recursive: true, force: true });
+  const store = path.join(os.homedir(), '.claude.json');
+  if (fs.existsSync(store)) removeTrustKeys();
+  const remaining = fs.existsSync(store)
+    ? Object.keys(readJson<{ projects?: Record<string, unknown> }>(store).projects ?? {})
+      .filter((key) => key === RUN_ROOT || key.startsWith(RUN_ROOT + path.sep)).length
+    : 0;
+  log('cleanup check: test ! -e ' + RUN_ROOT + ' -> ' + (fs.existsSync(RUN_ROOT) ? 'FAIL (exists)' : 'ok (absent)'));
+  log('cleanup check: ~/.claude.json projects keys under ' + RUN_ROOT + ' -> ' + remaining);
+  if (fs.existsSync(RUN_ROOT) || remaining !== 0) fail('cleanup incomplete');
+}
+
+// ---------------------------------------------------------------------------
+// Recordings (plan D8). Design dirs copy raw (the spine byte-compares them);
+// everything else rewrites the scratch consumer root to {{CONSUMER_ROOT}}.
+// ---------------------------------------------------------------------------
+
+function rewriteConsumerPaths(text: string, consumerRoot: string): string {
+  return text.split(consumerRoot).join(CONSUMER_PLACEHOLDER);
+}
+
+function copyRewritten(src: string, dest: string, consumerRoot: string): void {
+  writeText(dest, rewriteConsumerPaths(fs.readFileSync(src, 'utf8'), consumerRoot));
+}
+
+function sessionCostUsd(session: SessionRecord): number {
+  const result = readJson<{ total_cost_usd?: unknown }>(path.join(CAPTURE_DIR, 'result-' + session.session_id + '.json'));
+  if (typeof result.total_cost_usd !== 'number') fail('result file for session ' + session.session_id + ' carries no numeric total_cost_usd');
+  return result.total_cost_usd;
+}
+
+interface WaveRecord { sessions: SessionRecord[]; expectedTierFor: (handoffRel: string) => Tier }
+
+// Per-dispatch transcripts + captures, one dispatch-N dir each, the
+// record-satellite-write-stage shape.
+function writeDispatchDirs(destDir: string, wave: WaveRecord): void {
+  let index = 0;
+  for (const session of wave.sessions) {
+    for (const dispatch of session.dispatches) {
+      index += 1;
+      const dir = path.join(destDir, 'dispatch-' + index);
+      writeJson(path.join(dir, 'session.json'), {
+        argv: session.argv,
+        cwd: session.cwd,
+        session_id: session.session_id,
+        dispatch,
+        tier_check: tierCheck(dispatch, wave.expectedTierFor(dispatch.handoff_path)),
+      });
+      fs.copyFileSync(dispatch.child_transcript_path, path.join(dir, 'transcript.jsonl'));
+      for (const name of [
+        'pretool-' + dispatch.tool_use_id + '.json',
+        'posttool-' + dispatch.tool_use_id + '.json',
+        'subagentstop-' + dispatch.agent_id + '.json',
+      ]) {
+        fs.copyFileSync(path.join(CAPTURE_DIR, name), path.join(dir, name));
+      }
+    }
+  }
+}
+
+function writeMeta(destDir: string, input: {
+  caseName: string;
+  wave: string;
+  sessions: SessionRecord[];
+}): void {
+  writeJson(path.join(destDir, 'meta.json'), {
+    case: input.caseName,
+    capture_command: CAPTURE_COMMAND,
+    claude_version: claudeVersion(),
+    source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
+    recorded_at_utc: new Date().toISOString(),
+    grant: GRANT_LITERAL,
+    total_cost_usd: input.sessions.reduce((sum, session) => sum + sessionCostUsd(session), 0),
+    session_ids: input.sessions.map((session) => session.session_id),
+    wave: input.wave,
+  });
+}
+
+// The negative pass's artifacts are snapshotted into round1Dir right after
+// gate 1: W5 consumes the request file and W6 overwrites findings, site
+// reviews and repairs, so the recordings read the snapshots, not the lanes.
+interface Round1Snapshot { findings: string | null; reviews: Record<string, string>; request: string }
+
+function writeRecordingSet(input: {
+  consumer: ReplayConsumer;
+  paths: ConsumerPaths;
+  waves: Record<string, WaveRecord>;
+  reviewGate1RepairsAbs: string;
+  reviewGate2RepairsAbs: string;
+  round1: Round1Snapshot;
+}): void {
+  const { consumer, paths, waves } = input;
+  const designDir = (site: string): string => path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design');
+  const reviewDirOf = (site: string): string => path.join(paths.artifactRoot, site, '08-review');
+  fs.rmSync(RECORDINGS_ROOT, { recursive: true, force: true });
+
+  // s1-display-copy: both sites' home-display.json plus the W2 sessions.
+  const s1 = path.join(RECORDINGS_ROOT, 's1-display-copy');
+  for (const site of SITE_IDS) {
+    copyRewritten(path.join(paths.artifactRoot, site, '04-content', 'home-display.json'), path.join(s1, site, 'home-display.json'), consumer.root);
+  }
+  writeDispatchDirs(s1, waves.W2);
+  writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions });
+
+  // s2-network-design-plan: the directions file the W1 session wrote.
+  const s2 = path.join(RECORDINGS_ROOT, 's2-network-design-plan');
+  copyRewritten(path.join(paths.artifactRoot, '00-network', 'homepage-directions.json'), path.join(s2, 'homepage-directions.json'), consumer.root);
+  writeDispatchDirs(s2, waves.W1);
+  writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions });
+
+  // s3 site designs: raw design dirs (the spine byte-compares them).
+  const s3a = path.join(RECORDINGS_ROOT, 's3-site-1-design');
+  fs.cpSync(designDir(SITE1), path.join(s3a, 'homepage-design'), { recursive: true });
+  writeDispatchDirs(s3a, waves.W3);
+  writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions });
+
+  const s3b = path.join(RECORDINGS_ROOT, 's3-site-2-planted');
+  fs.cpSync(designDir(SITE2), path.join(s3b, 'homepage-design'), { recursive: true });
+  fs.copyFileSync(path.join(PLANTED_ROOT, 'palette.json'), path.join(s3b, 'palette.json'));
+  fs.copyFileSync(path.join(PLANTED_ROOT, 'PLANTED.md'), path.join(s3b, 'PLANTED.md'));
+  writeText(path.join(s3b, 'spec-note.md'), [
+    '# planted spec note',
+    '',
+    'site-2 was never dispatched: this design dir was instantiated from',
+    'site-1 by instantiatePlantedLookalike under planted/palette.json,',
+    'revision 1, repairs_used 0, acceptance null (plan D6).',
+    '',
+  ].join('\n'));
+  writeMeta(s3b, { caseName: 's3-site-2-planted', wave: 'W3', sessions: [] });
+
+  // r4-site-2-repair: the repaired design plus the request that ordered it.
+  const r4 = path.join(RECORDINGS_ROOT, 'r4-site-2-repair');
+  fs.cpSync(designDir(SITE2), path.join(r4, 'homepage-design'), { recursive: true });
+  copyRewritten(input.round1.request, path.join(r4, 'design-review-request.json'), consumer.root);
+  writeDispatchDirs(r4, waves.W5);
+  writeMeta(r4, { caseName: 'r4-site-2-repair', wave: 'W5', sessions: waves.W5.sessions });
+
+  // s5 review passes: findings, both site reviews, the gate envelopes, and
+  // the request file the negative pass emitted.
+  const s5n = path.join(RECORDINGS_ROOT, 's5-review-negative');
+  if (input.round1.findings !== null) {
+    copyRewritten(input.round1.findings, path.join(s5n, 'variety-findings.json'), consumer.root);
+  }
+  for (const site of SITE_IDS) {
+    copyRewritten(input.round1.reviews[site], path.join(s5n, site, 'site-review.json'), consumer.root);
+  }
+  copyRewritten(input.reviewGate1RepairsAbs, path.join(s5n, 'repairs.json'), consumer.root);
+  copyRewritten(input.round1.request, path.join(s5n, 'design-review-request.json'), consumer.root);
+  writeDispatchDirs(s5n, waves.W4);
+  writeMeta(s5n, { caseName: 's5-review-negative', wave: 'W4', sessions: waves.W4.sessions });
+
+  const s5a = path.join(RECORDINGS_ROOT, 's5-review-accept');
+  copyRewritten(path.join(paths.artifactRoot, '08-review', 'variety-findings.json'), path.join(s5a, 'variety-findings.json'), consumer.root);
+  for (const site of SITE_IDS) {
+    copyRewritten(path.join(reviewDirOf(site), 'site-review.json'), path.join(s5a, site, 'site-review.json'), consumer.root);
+  }
+  copyRewritten(input.reviewGate2RepairsAbs, path.join(s5a, 'repairs.json'), consumer.root);
+  writeDispatchDirs(s5a, waves.W6);
+  writeMeta(s5a, { caseName: 's5-review-accept', wave: 'W6', sessions: waves.W6.sessions });
+
+  fs.copyFileSync(SPEND_PATH, path.join(RECORDINGS_ROOT, 'spend.json'));
+  log('recordings written to ' + path.relative(ROOT, RECORDINGS_ROOT));
+}
+
+// ---------------------------------------------------------------------------
+// The run
+// ---------------------------------------------------------------------------
+
+// prepare-rendered-review prints repo-rooted paths (/seo/...) one per line
+// after the summary; resolve them against the consumer root.
+function reviewHandoffs(stdout: string, consumer: ReplayConsumer): string[] {
+  return stdout.split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('/') && line.endsWith('.json'))
+    .map((line) => path.join(consumer.root, line.slice(1)));
+}
+
+function assertDesignRequest(paths: ConsumerPaths): void {
+  const requestAbs = path.join(paths.artifactRoot, SITE2, '05-design-system', 'design-review-request.json');
+  if (!fs.existsSync(requestAbs)) {
+    fail('verify emitted no ' + SITE2 + '/05-design-system/design-review-request.json');
+  }
+  const request = readJson<{ source?: unknown; pairs?: unknown }>(requestAbs);
+  const pairs = Array.isArray(request.pairs) ? request.pairs : [];
+  const namesPlantedPair = pairs.some((pair) => Array.isArray(pair) && pair.length === 2
+    && pair.includes(SITE1) && pair.includes(SITE2));
+  if (request.source !== 'homepage-variety' || !namesPlantedPair) {
+    fail('design-review-request does not name the planted pair [' + SITE1 + ', ' + SITE2 + ']: ' + JSON.stringify(request));
+  }
+}
+
+function assertAcceptance(paths: ConsumerPaths): void {
+  for (const site of SITE_IDS) {
+    const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+    const manifest = readJson<{ acceptance?: unknown }>(manifestAbs);
+    if (manifest.acceptance === null || manifest.acceptance === undefined) {
+      fail('acceptance missing on ' + site + ' design manifest after the accept gate');
+    }
+  }
+}
+
+function npmInstallChromium(consumer: ReplayConsumer): void {
+  const result = Bun.spawnSync(['npm', 'exec', '--', 'playwright', 'install', 'chromium'], {
+    cwd: consumer.root,
+    stdout: 'pipe',
+    stderr: 'pipe',
+    env: { ...process.env },
+  });
+  if (result.exitCode !== 0) {
+    fail('playwright install chromium failed (exit ' + result.exitCode + '): ' + result.stderr.toString().slice(0, 1000));
+  }
+}
+
+function enterAtDesignPhase(consumer: ReplayConsumer, label: string): void {
+  runBun([ENTER_BLUEPRINT, BLUEPRINT, '--bind', 'network_id=' + NETWORK_ID, '--at', DESIGN_PHASE], consumer.root, label);
+}
+
+async function recordAttempt(startedAt: number): Promise<void> {
+  const evidenceDir = path.join(RUN_ROOT, 'evidence');
+  const consumer: ReplayConsumer = await createReplayConsumer(evidenceDir);
+  applyConsumerEnv(consumer);
+  clearSessionEnv(); // consumer.env carries the launcher's copies; delete after applyConsumerEnv
+  delete process.env.SATELLITE_REVIEW_CAPTURE_STUB; // the review passes capture through the real browser
+  CAPTURE_DIR = path.join(consumer.root, '.temp', 'hook-capture');
+  SPEND_PATH = path.join(RUN_ROOT, 'spend.json');
+
+  const paths: ConsumerPaths = consumerPaths(consumer.root, NETWORK_ID);
+  bootstrapWorkspaceState(paths);
+  placeSeed(paths);
+  enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE);
+
+  const waves: Record<string, WaveRecord> = {};
+  const { handoffsDir, displayCopyDir, net00 } = designPaths(paths);
+  const designSlots = slotGroupMembers(consumer.root, DESIGN_SKILL);
+  const reviewSlots = slotGroupMembers(consumer.root, REVIEW_BATCH_SKILL);
+  const phaseEvents: PhaseEvent[] = [];
+
+  // W1: directions absent → prep run 1 emits only the network-plan handoff.
+  spendBeforeWave('W1');
+  const prep1 = runPrep(consumer, paths, 'run1');
+  if (prep1.network_plan_handoff === null) fail('prep run1 emitted no network-plan handoff: ' + JSON.stringify(prep1));
+  const planAbs = path.join(handoffsDir, prep1.network_plan_handoff);
+  const w1Jobs = [slotJob(consumer, designSlots[0], planAbs)];
+  waves.W1 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w1Jobs, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  checkWaveTiers(w1Jobs, waves.W1.sessions);
+  recordStep(consumer, paths, planAbs, 'plan');
+  const parkedDir = path.join(net00, 'homepage-design-handoffs-dispatched');
+  fs.mkdirSync(parkedDir, { recursive: true });
+  fs.renameSync(planAbs, path.join(parkedDir, prep1.network_plan_handoff));
+  settleWave('W1');
+
+  // W2: sites lack home-display.json → prep emits one display-copy handoff
+  // per site; both write-satellite-content sessions launch side by side.
+  spendBeforeWave('W2');
+  const prep2 = runPrep(consumer, paths, 'run2');
+  if (prep2.display_copy_handoffs.length === 0) fail('prep run2 emitted no display-copy handoffs: ' + JSON.stringify(prep2));
+  const copyAbsList = prep2.display_copy_handoffs.map((file) => path.join(displayCopyDir, file)).sort();
+  const w2Jobs = copyAbsList.map((abs) => directJob(consumer, CONTENT_SKILL, abs));
+  waves.W2 = { sessions: await runSideBySide(consumer, paths, w2Jobs), expectedTierFor: () => CONTENT_TIER };
+  checkWaveTiers(w2Jobs, waves.W2.sessions);
+  for (const abs of copyAbsList) recordStep(consumer, paths, abs, 'display-copy');
+  settleWave('W2');
+
+  // W3: prep emits one design handoff per site. site-1 dispatches on the
+  // design slot; site-2 is never dispatched — the planted look-alike is
+  // instantiated from site-1 and its outcome recorded honestly.
+  spendBeforeWave('W3');
+  const prep3 = runPrep(consumer, paths, 'run3');
+  const site1File = prep3.design_handoffs.find((file) => file === SITE1 + '.json');
+  const site2File = prep3.design_handoffs.find((file) => file === SITE2 + '.json');
+  if (site1File === undefined || site2File === undefined) {
+    fail('prep run3 emitted ' + JSON.stringify(prep3.design_handoffs) + ', expected both site handoffs');
+  }
+  const site1Abs = path.join(handoffsDir, site1File);
+  const site2Abs = path.join(handoffsDir, site2File);
+  const w3Jobs = [slotJob(consumer, designSlots[0], site1Abs)];
+  waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  checkWaveTiers(w3Jobs, waves.W3.sessions);
+  recordStep(consumer, paths, site1Abs, 'design');
+  plantSite2(paths);
+  const plantedLogAbs = writePlantedLog(consumer, site2Abs);
+  const plantedOutcome = evaluatePlanted(consumer, site2Abs, plantedLogAbs);
+  if (plantedOutcome !== 'complete') {
+    log('evaluateAttempt produced no complete current record for unit ' + SITE2 + ' (planted); advanceOrdinary fallback armed (plan D7)');
+  }
+  recordPlantedStep(consumer, paths, site2Abs);
+  closeDesignPhase(consumer, paths, 'planted unit ' + SITE2 + ' outcome ' + plantedOutcome);
+  settleWave('W3');
+
+  // Chromium for review-prep's real page captures; install before first use.
+  npmInstallChromium(consumer);
+
+  // Build, two passes (live-replay shape): --dev-source dists feed the audit
+  // evidence sample; the audited pass runs with that evidence plus the
+  // renderer upgrade pin design-prep wrote. Tool version pins stay set
+  // through the review-verify gates (pre-flight pins; deleted at the end).
+  runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass');
+  const auditEvidenceDir = await writeAuditEvidence(consumer, paths, NETWORK_ID, evidenceDir);
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
+  const upgradePath = path.join(net00, 'renderer-upgrade.json');
+  runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--audit-evidence-dir', auditEvidenceDir, '--upgrade', upgradePath], consumer.root, 'network-build audited pass');
+  advanceOrdinary(consumer.root, 'network-build', 'review-prep');
+  advanceOrdinary(consumer.root, 'review-prep', REVIEW_PHASE);
+
+  // W4: real captures, the review batch wave, then the verify gate that must
+  // emit site-2's design-review-request naming the planted pair.
+  spendBeforeWave('W4');
+  const prepReview1 = runBun([REVIEW_PREP_SCRIPT, NETWORK_ID], consumer.root, 'prepare-rendered-review wave1');
+  const reviewJobs1 = reviewHandoffs(prepReview1.stdout, consumer)
+    .map((abs, i) => slotJob(consumer, reviewSlots[i % reviewSlots.length], abs));
+  if (reviewJobs1.length === 0) fail('prepare-rendered-review wave1 emitted no handoffs');
+  waves.W4 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs1, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  checkWaveTiers(reviewJobs1, waves.W4.sessions);
+  const reviewManifest1 = fs.existsSync(path.join(paths.artifactRoot, DISPATCH_MANIFEST_REL))
+    ? paths.networkOut + '/' + DISPATCH_MANIFEST_REL
+    : paths.networkOut + '/' + REVIEW_MANIFEST_REL;
+  advanceChecked(consumer.root, REVIEW_PHASE, '--manifest', reviewManifest1, VERIFY_PHASE);
+  const gate1 = runGatePhase(consumer, paths, {
+    networkId: NETWORK_ID,
+    phaseName: VERIFY_PHASE,
+    gateSkill: REVIEW_GATE_SKILL,
+    gateScript: REVIEW_VERIFY_SCRIPT,
+    gateId: 'network-review-verify-gate-1',
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: repoRel(consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-1.log.json')),
+    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-1.json'),
+    receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
+  }, phaseEvents);
+  assertDesignRequest(paths);
+  // Snapshot the negative pass's artifacts now that the gate wrote them:
+  // W5 consumes the request file and W6 rewrites findings, site reviews and
+  // repairs, so the recordings read the snapshots, not the lanes.
+  const findingsAbs = path.join(paths.artifactRoot, '08-review', 'variety-findings.json');
+  const round1Dir = path.join(RUN_ROOT, 'round1');
+  const requestAbs = path.join(paths.artifactRoot, SITE2, '05-design-system', 'design-review-request.json');
+  const round1: Round1Snapshot = {
+    findings: fs.existsSync(findingsAbs) ? path.join(round1Dir, 'variety-findings.json') : null,
+    reviews: {},
+    request: path.join(round1Dir, 'design-review-request.json'),
+  };
+  if (round1.findings !== null) fs.copyFileSync(findingsAbs, round1.findings);
+  for (const site of SITE_IDS) {
+    const reviewAbs = path.join(paths.artifactRoot, site, '08-review', 'site-review.json');
+    round1.reviews[site] = path.join(round1Dir, 'site-review-' + site + '.json');
+    fs.copyFileSync(reviewAbs, round1.reviews[site]);
+  }
+  fs.copyFileSync(requestAbs, round1.request);
+  settleWave('W4');
+
+  // W5: re-enter the design phase; prep consumes the review request and emits
+  // the site-2 repair handoff, dispatched on a design slot.
+  spendBeforeWave('W5');
+  enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE + ' (repair)');
+  const prep4 = runPrep(consumer, paths, 'run4');
+  const repairFile = prep4.design_handoffs.find((file) => file === SITE2 + '.json');
+  if (repairFile === undefined || prep4.design_handoffs.length !== 1) {
+    fail('prep run4 emitted ' + JSON.stringify(prep4.design_handoffs) + ', expected only the ' + SITE2 + ' repair handoff');
+  }
+  const repairAbs = path.join(handoffsDir, repairFile);
+  const w5Jobs = [slotJob(consumer, designSlots[0], repairAbs)];
+  waves.W5 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w5Jobs, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  checkWaveTiers(w5Jobs, waves.W5.sessions);
+  recordStep(consumer, paths, repairAbs, 'repair');
+  closeDesignPhase(consumer, paths, 'repair wave for ' + SITE2);
+  settleWave('W5');
+
+  // Rebuild both sites (same two passes), then recapture: the request
+  // fingerprint changes with the fresh dist hashes, so both sites recapture.
+  runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass 2');
+  const auditEvidenceDir2 = await writeAuditEvidence(consumer, paths, NETWORK_ID, evidenceDir);
+  runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--audit-evidence-dir', auditEvidenceDir2, '--upgrade', upgradePath], consumer.root, 'network-build audited pass 2');
+  advanceOrdinary(consumer.root, 'network-build', 'review-prep');
+  advanceOrdinary(consumer.root, 'review-prep', REVIEW_PHASE);
+
+  // W6: second review wave + the accept gate; both manifests must carry
+  // acceptance before the phase closes on the gate handoff.
+  spendBeforeWave('W6');
+  const prepReview2 = runBun([REVIEW_PREP_SCRIPT, NETWORK_ID], consumer.root, 'prepare-rendered-review wave2');
+  const reviewJobs2 = reviewHandoffs(prepReview2.stdout, consumer)
+    .map((abs, i) => slotJob(consumer, reviewSlots[i % reviewSlots.length], abs));
+  if (reviewJobs2.length === 0) fail('prepare-rendered-review wave2 emitted no handoffs');
+  waves.W6 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs2, BIND_SEAMS), expectedTierFor: () => SLOT_TIER };
+  checkWaveTiers(reviewJobs2, waves.W6.sessions);
+  const reviewManifest2 = fs.existsSync(path.join(paths.artifactRoot, DISPATCH_MANIFEST_REL))
+    ? paths.networkOut + '/' + DISPATCH_MANIFEST_REL
+    : paths.networkOut + '/' + REVIEW_MANIFEST_REL;
+  advanceChecked(consumer.root, REVIEW_PHASE, '--manifest', reviewManifest2, VERIFY_PHASE);
+  const gate2 = runGatePhase(consumer, paths, {
+    networkId: NETWORK_ID,
+    phaseName: VERIFY_PHASE,
+    gateSkill: REVIEW_GATE_SKILL,
+    gateScript: REVIEW_VERIFY_SCRIPT,
+    gateId: 'network-review-verify-gate-2',
+    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+    scriptLogRel: repoRel(consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-2.log.json')),
+    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-2.json'),
+    receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-2.log.json')),
+  }, phaseEvents);
+  if (gate2.repairUnitIds.length !== 0) fail('verify did not accept; repairs for ' + JSON.stringify(gate2.repairUnitIds));
+  assertAcceptance(paths);
+  advanceChecked(consumer.root, VERIFY_PHASE, '--gate-handoff', gate2.handoffRel, 'network-human-gate');
+  settleWave('W6');
+
+  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+
+  // Zero trap hits is the pass state: a hit means a paid API call left a bun
+  // subprocess and the run is invalid.
+  const trapHits = await readTrapHits(consumer);
+  if (trapHits.length > 0) fail('fetch trap recorded ' + trapHits.length + ' api.anthropic.com hit(s): ' + JSON.stringify(trapHits));
+
+  writeRecordingSet({
+    consumer,
+    paths,
+    waves,
+    reviewGate1RepairsAbs: gate1.repairsPath,
+    reviewGate2RepairsAbs: gate2.repairsPath,
+    round1,
+  });
+  log('wall time so far: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
+}
+
+async function record(): Promise<void> {
+  const grant = parseGrantFlag(process.argv.slice(2));
+  runPreflight(ROOT);
+  const startedAt = Date.now();
+  RUN_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'homepage-variety-run-'));
+  log('run root: ' + RUN_ROOT + ' (grant: ' + grant + ')');
+  try {
+    await recordAttempt(startedAt);
+  } catch (error) {
+    try {
+      cleanup();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Homepage chain recording and cleanup failed');
+    }
+    throw error;
+  }
+  cleanup();
+  log('wall time: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
+}
+
+if (import.meta.main) {
+  try {
+    await record();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(message.startsWith('[record-homepage-chain]') ? message : '[record-homepage-chain] ' + message);
+    if (error instanceof UsageError) console.error(USAGE);
+    process.exitCode = error instanceof UsageError ? 2 : 1;
+  }
+}
