@@ -944,7 +944,7 @@ async function runPipeline(input: {
 						.webp({ quality: 80 })
 						.buffer(),
 				);
-				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(bytes).slice(0, 16)}.webp`;
+				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(Buffer.from(bytes)).slice(0, 16)}.webp`;
 				writeFileSync(path.join(assetsDir, name), bytes);
 				srcset.push({ width: w, href: `/assets/${name}` });
 			}
