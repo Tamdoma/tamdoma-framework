@@ -358,3 +358,31 @@ describe('criterion 4: mark height unchanged and no overflow backstop', () => {
     expect(offenders, 'rules declaring overflow on html/body/.container: ' + offenders.join(' | ')).toEqual([]);
   });
 });
+
+describe('criterion 5: a long unbreakable word wraps inside its box at 360 (#364)', () => {
+  const LONG_WORD = 'www.advancedskinandbodysolutions.com';
+  const body =
+    'Clients cite ' + LONG_WORD + ' as their example reference domain in briefs.\n\n' +
+    '- ' + LONG_WORD + '\n- Shorter entry\n';
+  const html = htmlFor(fixtureCtx({ hero: 'hero-plain' }), source('/fit-word', 'Word wrap', body));
+
+  test('paragraph and list item wrap the long word with no element or page overflow at 360x800', async () => {
+    await withPage(360, 800, html, async (page) => {
+      const report = await page.evaluate((word) => {
+        const matches = (root: ParentNode) =>
+          [...root.querySelectorAll('main p, main li')].filter((el) => (el.textContent ?? '').includes(word));
+        const els = matches(document);
+        return {
+          count: els.length,
+          offenders: els
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.tagName + ':' + el.scrollWidth + '>' + el.clientWidth),
+          doc: { scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }
+        };
+      }, LONG_WORD);
+      expect(report.count, 'long word must appear in a paragraph and a list item').toBe(2);
+      expect(report.offenders, 'elements overflowing their box: ' + report.offenders.join(', ')).toEqual([]);
+      expectNoOverflow('long-word@360', report.doc);
+    });
+  }, TEST_TIMEOUT_MS);
+});

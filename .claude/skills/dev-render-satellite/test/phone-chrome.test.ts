@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
@@ -185,12 +185,14 @@ const openMenu = (page: Page): Promise<void> =>
 let browser: Browser | null = null;
 let context: BrowserContext | null = null;
 let noJsContext: BrowserContext | null = null;
+let touchContext: BrowserContext | null = null;
 const ready = (async () => {
   fontServer = await serveStatic(resolve(__dirname, '..', 'fonts'), null);
   browser = await launchTestBrowser(chromium);
   context = await browser.newContext({ viewport: { width: 360, height: 800 } });
   await context.tracing.start({ screenshots: true, snapshots: true });
   noJsContext = await browser.newContext({ viewport: { width: 360, height: 800 }, javaScriptEnabled: false });
+  touchContext = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true });
 })();
 
 describe('criterion 1: the open menu closes from its own toggle in every menu kind', () => {
@@ -422,6 +424,88 @@ describe('criterion 3: the phone header never clips the brand and keeps the togg
   }
 });
 
+describe('criterion 8: the open menu never covers its toggle or its links (#373)', () => {
+  // Links must land below the toggle, hit-test to themselves, and take a real
+  // tap to their href; the toggle must stay visible and take a real tap that
+  // closes the menu. Served over http so taps navigate for real.
+  const linkRectsEval = `(() => {
+    const summary = document.querySelector('details.site-menu > summary');
+    const nav = document.querySelector('details.site-menu nav');
+    const links = [...nav.querySelectorAll('a')];
+    const rectOf = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, right: r.right };
+    };
+    const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+    const hit = (el) => {
+      const r = el.getBoundingClientRect();
+      const cx = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
+      const cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
+      const el2 = document.elementFromPoint(cx, cy);
+      return el2 === el || el.contains(el2);
+    };
+    const sRect = rectOf(summary);
+    const linkRows = links.map((a) => ({ href: a.getAttribute('href'), rect: rectOf(a), hit: hit(a), inView: (() => { const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth; })() }));
+    return {
+      summaryVisible: sRect.y >= 0 && sRect.bottom <= window.innerHeight && sRect.x >= 0 && sRect.right <= window.innerWidth,
+      toggleHit: hit(summary),
+      linksBelowToggle: linkRows.every((l) => l.rect.y >= sRect.bottom - 1),
+      linksOverlapToggle: linkRows.filter((l) => overlap(l.rect, sRect)).length,
+      linksOverlapEachOther: linkRows.filter((l, i) => linkRows.some((o, j) => i !== j && overlap(l.rect, o.rect))).length,
+      linksNotHit: linkRows.filter((l) => !l.hit).map((l) => l.href),
+      linksOutOfView: linkRows.filter((l) => !l.inView).map((l) => l.href)
+    };
+  })()`;
+
+  for (const kind of MENU_KINDS) {
+    for (const variant of HEADER_VARIANTS) {
+      test(kind + ' ' + variant + ': toggle and links stay visible, hit-testable and tappable at 360 and 390', async () => {
+        await ready;
+        const dir = mkdtempSync(join(tmpdir(), 'menu-tap-'));
+        writeFileSync(join(dir, 'index.html'), htmlFor({ mobileMenu: kind, header_nav: variant }));
+        const site = await serveStatic(dir, null);
+        try {
+          for (const width of [360, 390]) {
+            const page = await (touchContext as BrowserContext).newPage();
+            try {
+              await page.setViewportSize({ width, height: 800 });
+              await page.goto(site.origin + '/');
+              const label = kind + '/' + variant + '@' + width;
+              await page.evaluate(() => { (document.querySelector('details.site-menu') as HTMLDetailsElement).open = true; });
+              const report = await page.evaluate(linkRectsEval);
+              expect(report.summaryVisible, label + ': toggle off screen').toBe(true);
+              expect(report.toggleHit, label + ': toggle not topmost').toBe(true);
+              expect(report.linksBelowToggle, label + ': a link starts above the toggle bottom').toBe(true);
+              expect(report.linksOverlapToggle, label + ': a link rect overlaps the toggle').toBe(0);
+              expect(report.linksOverlapEachOther, label + ': link rects overlap each other').toBe(0);
+              expect(report.linksNotHit, label + ': links not hit-testable: ' + report.linksNotHit.join(',')).toEqual([]);
+              expect(report.linksOutOfView, label + ': links out of view: ' + report.linksOutOfView.join(',')).toEqual([]);
+              for (const href of ['/', '/services', '/contact']) {
+                await page.evaluate(() => { (document.querySelector('details.site-menu') as HTMLDetailsElement).open = true; });
+                const link = page.locator('details.site-menu nav a[href="' + href + '"]');
+                await Promise.all([
+                  page.waitForNavigation({ timeout: 10000 }).catch(() => null),
+                  link.tap()
+                ]);
+                expect(new URL(page.url()).pathname, label + ': tap on ' + href + ' navigates').toBe(href);
+                if (new URL(page.url()).pathname !== '/') await page.goto(site.origin + '/');
+              }
+              await page.evaluate(() => { (document.querySelector('details.site-menu') as HTMLDetailsElement).open = true; });
+              await page.tap('details.site-menu > summary');
+              const state = await menuState(page);
+              expect(state.open, label + ': tap on the toggle must close the open menu').toBe(false);
+            } finally {
+              await page.close();
+            }
+          }
+        } finally {
+          await site.close();
+        }
+      }, TEST_TIMEOUT_MS);
+    }
+  }
+});
+
 test('criterion 7: the change ships as a new frozen renderer version over 1.9.2', async () => {
   const { RENDERER_VERSION } = await import('../scripts/render-sites');
   const [major, minor, patch] = RENDERER_VERSION.split('.').map(Number);
@@ -451,5 +535,6 @@ test('retains trace and closes browser', async () => {
     await context.close();
   }
   if (noJsContext) await noJsContext.close();
+  if (touchContext) await touchContext.close();
   if (browser) await browser.close();
 }, TEST_TIMEOUT_MS);

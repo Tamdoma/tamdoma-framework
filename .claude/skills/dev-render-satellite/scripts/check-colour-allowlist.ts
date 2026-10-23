@@ -872,6 +872,43 @@ const NEGATIVES: Array<{
 		html: '<svg><rect fill="#ff0000"/></svg>',
 		want: /literal colour/,
 	},
+	// #366+#371 hero: the allowance is scoped to the hero scrim's fixed
+	// literals; the same literal off-hero, an arbitrary literal on the hero,
+	// an alias literal off the scrim, and a wrong scrim value must all keep
+	// producing findings.
+	{
+		name: "hero literal rejected off-hero",
+		css: ".site-footer { background-color: #fff; }",
+		html: "",
+		want: /literal colour/,
+	},
+	{
+		name: "hero scrim arbitrary literal",
+		css: ".hero-scrim { color: #123456; }",
+		html: "",
+		want: /literal colour/,
+	},
+	{
+		name: "hero alias literal off-scrim",
+		css: ".hero-lede { --fg-heading: #fff; }",
+		html: "",
+		want: /token redefinition|literal colour/,
+	},
+	{
+		name: "hero scrim wrong scrim value",
+		css: ".hero-scrim { background: rgba(1,2,3,.5); }",
+		html: "",
+		want: /literal colour|unknown colour|colour value must be var/,
+	},
+];
+
+// Rules that must produce no findings: the hero photo backing and scrim
+// literals the render now emits (design.md #371+#366).
+const POSITIVES: Array<{ name: string; css: string }> = [
+	{
+		name: "hero scrim literals",
+		css: ".hero-has-photo{position:relative;background-color:#fff}.hero-scrim{position:relative;background:rgba(0,0,0,.65);background-color:rgba(0,0,0,.65);--fg-heading:#fff;--fg-muted:#fff}.hero-scrim .hero-title{color:var(--fg-heading)}",
+	},
 ];
 
 function selfTest(): number {
@@ -912,8 +949,17 @@ function selfTest(): number {
 			);
 		}
 	}
+	for (const pos of POSITIVES) {
+		const findings = checkStylesheet(pos.css, tokensYamlText, pos.name);
+		if (findings.length > 0) {
+			failures++;
+			console.error(
+				`self-test positive "${pos.name}" produced findings: ${JSON.stringify(findings)}`,
+			);
+		}
+	}
 	if (failures === 0)
-		console.log("[PASS] colour allowlist self-test (positive + 6 negatives)");
+		console.log(`[PASS] colour allowlist self-test (positive + ${POSITIVES.length} scoped positives + ${NEGATIVES.length} negatives)`);
 	return failures === 0 ? 0 : 1;
 }
 
