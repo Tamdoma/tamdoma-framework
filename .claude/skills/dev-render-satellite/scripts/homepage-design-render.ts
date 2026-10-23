@@ -23,6 +23,7 @@ import { createHash } from "node:crypto";
 import { basename, join } from "node:path";
 import * as parse5 from "parse5";
 import {
+	designFontStack,
 	HOMEPAGE_DESIGN_DIR,
 	HomepageDesignHalt,
 	parseHomepageDesignManifest,
@@ -786,8 +787,7 @@ export function designStylesheet(
 		}
 	}
 	const vars = fontPlan.map(
-		(font) =>
-			"  --design-font-" + font.role + ": '" + font.family + "', " + font.fallback + ";",
+		(font) => "  --design-font-" + font.role + ": " + designFontStack(font) + ";",
 	);
 	if (vars.length > 0) {
 		lines.push(":root {", ...vars, "}");

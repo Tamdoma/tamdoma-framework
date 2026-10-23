@@ -141,6 +141,14 @@ export function hasHomepageDesign(siteRoot: string): boolean {
   return existsSync(join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"));
 }
 
+// The font stack designStylesheet emits into --design-font-<role>: the
+// manifest family plus its declared fallback. verify-rendered-review derives
+// the measured-profile expectation for a designed homepage from the same
+// shape so expectation and emission can never diverge on fallback.
+export function designFontStack(font: Pick<HomepageDesignFont, "family" | "fallback">): string {
+  return `'${font.family}', ${font.fallback}`;
+}
+
 const canonicalJson = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (isRecord(value)) {
