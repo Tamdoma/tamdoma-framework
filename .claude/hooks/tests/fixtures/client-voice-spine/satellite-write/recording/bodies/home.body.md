@@ -1,15 +1,15 @@
-I walk in Summit every morning, and I keep notes on what I find. This site is where those notes go, for neighbours in Summit and the towns around it who want to keep moving as they age.
+This is a local notebook for people in Summit and nearby towns who want to keep moving as they age. It is about walking routes, recovery after injury, and the questions worth taking to a clinician.
 
-## What this site offers
+## What you will find here
 
-This site covers everyday movement, injury recovery and balance for adults in Union and Morris counties. That means walking routes described from the ground, plain-language pieces on coming back after an injury, and lists of what to ask a clinician before you change how you move. It does not offer medical advice, and it will say so when a question is one for your own doctor or physical therapist.
+The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties. Each piece is written from what the author walked, read or asked, and none of it promises a result. If a question is bigger than what a walk and some reading can answer, the piece says so and points you back to the person treating you.
 
 ## Who writes it
 
-I am Mara Ellison, a retired middle-school science teacher. I walk in Summit every morning, and after my own knee surgery I began reading physical therapy research to understand what was happening to me. I quote clinicians only from their published material, and I tell you when I do not know something. When a question needs a clinician, the site points readers to practices such as [[BODY_LINK_HOST]].
+Mara Ellison writes every page. She is a retired middle-school science teacher who walks in Summit every morning, and she began reading physical therapy research after her own knee surgery. She walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material. When you start your own list of clinicians to ask, [[BODY_LINK_HOST]] is one name you could look into. This site has not reviewed its work, so treat that as a place to start and not as a recommendation.
 
 ## Where to start
 
-Read the piece on walking back after a knee injury if you are recovering now. Read the about page if you want to know how the site works and why it exists. If you have a route or a question you think belongs here, the contact page explains what the site can and cannot do with it.
+Read the article on walking back after a knee injury, then write down the questions it raises and take them to your own clinician. If you walk a route you think others should know about, note the surface, the slope and where a person can sit. Those details are what this site pays attention to. Nothing here is medical advice.
 
-Take a short walk today, and bring your questions with you.
+Walk a little, ask a lot, and come back when you want another route.
