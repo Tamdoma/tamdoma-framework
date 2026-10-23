@@ -30,14 +30,13 @@ Compare the rendered homepages of every site in one satellite network. The unit'
 | Input | Resolution |
 |---|---|
 | `network_root` | `spec_path` with the `08-review/variety-spec.json` tail removed. |
-| `sites` | The spec's `sites` list: the compared site ids. |
-| capture manifests | The spec's `capture_manifest_paths`: the absolute path to each site's `08-review/capture/manifest.json`. |
+| `sites` | The spec's `sites` list: one entry per compared site, `{ site_id, capture_manifest_path }` — the manifest path is network-relative, `site/08-review/capture/manifest.json`. |
 
 ## Process
 
 ### Step 1: Load the spec plus manifests
 
-Read the unit's `variety-spec.json`. For every site in `sites`, read the capture manifest `capture_manifest_paths` names and compute its `capture_manifest_hash` = sha256 of the manifest file bytes. Compute all hashes with one Bash call:
+Read the unit's `variety-spec.json`. For every `sites[]` entry, read the capture manifest its `capture_manifest_path` names and compute its `capture_manifest_hash` = sha256 of the manifest file bytes. Compute all hashes with one Bash call:
 
 ```bash
 bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { basename, dirname } from "node:path"; const out = {}; for (const m of process.argv.slice(2)) out[basename(dirname(dirname(dirname(m))))] = createHash("sha256").update(readFileSync(m)).digest("hex"); console.log(JSON.stringify(out))' <each site's manifest path>
