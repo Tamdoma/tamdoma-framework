@@ -39,7 +39,7 @@ Each run writes one record under `<output_path>/captures/` carrying the normaliz
 
 One entry per topic page, each carrying at least one fact; pages of other kinds carry no entry. The `source_url` of every fact must name a URL with a usable capture on disk.
 
-4. Targeted search, only for topic pages no citation capture answers. Run a WebSearch for the page's subject, capture each chosen source with `--capture --url <url> --publisher <name>`, and add its facts to the judgments. A searched source stays out of `citations.json` so dilutor eligibility is not re-judged. A topic page still unanswered after the search is reported, not silently passed: the freeze halts `TOPIC_FACTS_UNCOVERED` naming every uncovered site, slug and display title together.
+4. Targeted search, only for topic pages no citation capture answers. Run a WebSearch for the page's subject, capture each chosen source with `--capture --url <url> --publisher <name>` (`--publisher` records the publisher for credit; the minimum-size floor still applies), and add its facts to the judgments. A searched source stays out of `citations.json` so dilutor eligibility is not re-judged. A topic page still unanswered after the search is reported, not silently passed: the freeze halts `TOPIC_FACTS_UNCOVERED` naming every uncovered site, slug and display title together.
 
 5. Freeze:
 

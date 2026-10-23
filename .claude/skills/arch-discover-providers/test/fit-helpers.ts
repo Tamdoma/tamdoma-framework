@@ -4,10 +4,11 @@
 // produces, through the producer's own composition (scripts/dilutor-fit.ts) and
 // the shared contract, never a copy of either.
 //
-// writeEligibility also seeds a bound topic-facts.json — one entry per drawn
-// topic page with facts: [] — through the facts producer's own composition
-// (boundFactsInput + buildTopicFactsFile + writeJsonFile). build-pools --check
-// gates on the facts binding, so every seed site needs both bound artifacts.
+// writeEligibility also seeds a bound topic-facts.json — one fact per drawn
+// topic page sourced from a seeded usable capture — through the facts
+// producer's own composition (boundFactsInput + buildTopicFactsFile +
+// writeJsonFile). build-pools --check gates on the facts binding, so every
+// seed site needs both bound artifacts.
 
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,7 +18,13 @@ import {
   type FitJudgments
 } from '../../arch-plan-satellite-network/scripts/dilutor-contract';
 import { boundFitInput, writeJsonFile } from '../scripts/dilutor-fit';
-import { boundFactsInput, buildTopicFactsFile } from '../scripts/topic-facts';
+import {
+  boundFactsInput,
+  buildCaptureRecord,
+  buildTopicFactsFile,
+  captureFileName,
+  type FactsJudgments
+} from '../scripts/topic-facts';
 
 export type { FitJudgments };
 
@@ -29,17 +36,33 @@ export async function previewFitInput(configPath: string, outputDir: string): Pr
   return bound.input;
 }
 
-async function writeEmptyFacts(configPath: string, outputDir: string, ledgerPath: string, now: string): Promise<void> {
-  const bound = await boundFactsInput(configPath, outputDir, ledgerPath);
-  mkdirSync(join(outputDir, 'captures'), { recursive: true });
+const SEEDED_EXCERPT = 'Seeded fixture fact text.';
+
+async function writeSeededFacts(configPath: string, outputDir: string, ledgerPath: string, now: string): Promise<void> {
+  let bound = await boundFactsInput(configPath, outputDir, ledgerPath);
+  const judgments: FactsJudgments = { pages: [] };
+  if (bound.topic_pages.length > 0) {
+    const citation = bound.citations[0];
+    if (citation === undefined) {
+      throw new Error('fit-helpers seed: ' + bound.topic_pages.length + ' drawn topic pages but no citations to source a fact capture from');
+    }
+    const capturesDir = join(outputDir, 'captures');
+    mkdirSync(capturesDir, { recursive: true });
+    writeJsonFile(
+      join(capturesDir, captureFileName(citation.url)),
+      buildCaptureRecord({ url: citation.url, final_url: citation.url, status: 200, captured_at: now, text: (SEEDED_EXCERPT + ' ').repeat(80) })
+    );
+    // Rebind after writing the capture so captures_sha256 covers it.
+    bound = await boundFactsInput(configPath, outputDir, ledgerPath);
+    judgments.pages = bound.topic_pages.map((page) => ({
+      site_id: page.site_id,
+      slug: page.slug,
+      facts: [{ excerpt: SEEDED_EXCERPT, source_url: citation.url }]
+    }));
+  }
   writeJsonFile(
     join(outputDir, TOPIC_FACTS_FILENAME),
-    buildTopicFactsFile(
-      { pages: bound.topic_pages.map((page) => ({ site_id: page.site_id, slug: page.slug, facts: [] })) },
-      bound,
-      now,
-      bound.networkId
-    )
+    buildTopicFactsFile(judgments, bound, now, bound.networkId)
   );
 }
 
@@ -59,7 +82,7 @@ export async function writeEligibility(
     : judgmentsOrNow;
   const now = typeof judgmentsOrNow === 'string' ? judgmentsOrNow : (nowArg ?? '');
   writeJsonFile(join(outputDir, ELIGIBILITY_FILENAME), buildEligibilityFile(judgments, bound.input, now, bound.networkId));
-  await writeEmptyFacts(configPath, outputDir, ledgerPath, now);
+  await writeSeededFacts(configPath, outputDir, ledgerPath, now);
 }
 
 // writeAllEligible seeds the eligibility artifact every sandbox fresh-plan run

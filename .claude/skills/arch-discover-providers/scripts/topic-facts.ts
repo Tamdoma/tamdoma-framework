@@ -198,11 +198,8 @@ export function captureFileName(url: string): string {
   return sha256(url) + '.json';
 }
 
-// usable means the capture may supply facts: a 2xx status and either
-// normalized text at or above the floor a bot-check page stays under, or a
-// recorded publisher — the floor guards unvetted citation captures, while a
-// --publisher capture is a deliberate targeted-search find the session
-// already vetted.
+// usable means the capture may supply facts: a 2xx status and normalized
+// text at or above the floor, the floor marks bot-check pages unusable.
 export function buildCaptureRecord(args: {
   url: string;
   final_url: string;
@@ -220,7 +217,7 @@ export function buildCaptureRecord(args: {
     captured_at: args.captured_at,
     sha256: sha256(text),
     chars: text.length,
-    usable: args.status >= 200 && args.status < 300 && (text.length >= CAPTURE_MIN_CHARS || args.publisher !== undefined),
+    usable: args.status >= 200 && args.status < 300 && text.length >= CAPTURE_MIN_CHARS,
     text,
     url_sha256: sha256(args.url),
     ...(args.publisher === undefined ? {} : { publisher: args.publisher })
@@ -395,9 +392,9 @@ function factId(siteId: string, slug: string, sourceUrl: string): string {
 
 // Exact coverage of the drawn topic pages and only those pages, every fact's
 // capture present and usable, every excerpt verbatim in its capture's
-// normalized text, then the schema. A topic page judged with an empty facts
-// array freezes with none; a topic page with no judgment entry at all is
-// uncovered.
+// normalized text, then the schema. One judgment entry per topic page, each
+// carrying at least one fact: an absent entry and an entry with an empty
+// facts array are both uncovered.
 export function buildTopicFactsFile(judgments: FactsJudgments, input: BoundFactsInput, now: string, networkId: string): TopicFactsFile {
   const topicKeys = new Map(input.topic_pages.map((page) => [page.site_id + '/' + page.slug, page]));
   const capturesByUrl = new Map(input.captures.map((entry) => [entry.record.url_sha256, entry.record]));
@@ -424,7 +421,10 @@ export function buildTopicFactsFile(judgments: FactsJudgments, input: BoundFacts
     judged.set(key, page);
   }
 
-  const uncovered = input.topic_pages.filter((page) => !judged.has(page.site_id + '/' + page.slug));
+  const uncovered = input.topic_pages.filter((page) => {
+    const entry = judged.get(page.site_id + '/' + page.slug);
+    return entry === undefined || entry.facts.length === 0;
+  });
   if (uncovered.length > 0) {
     throw new Error(
       'HALT: TOPIC_FACTS_UNCOVERED: '
