@@ -536,6 +536,21 @@ async function runCheck(args: CliArgs, stdout: (chunk: string) => void): Promise
   return 0;
 }
 
+// Only a textual body normalizes into usable capture text; binary media
+// (application/pdf, image/*, ...) decodes to garbage that could pass the
+// size floor, so it records unusable with no stored text. A missing
+// content-type stays readable.
+function isTextualContentType(contentType: string | null): boolean {
+  if (contentType === null) return true;
+  const mime = contentType.split(';')[0].trim().toLowerCase();
+  return mime === ''
+    || mime.startsWith('text/')
+    || mime.endsWith('+xml')
+    || mime === 'application/xhtml+xml'
+    || mime === 'application/xml'
+    || mime === 'application/json';
+}
+
 export async function runCapture(
   args: CliArgs,
   stdout: (chunk: string) => void,
@@ -548,7 +563,7 @@ export async function runCapture(
   } catch (error) {
     throw new Error('HALT: TOPIC_FACTS_CAPTURE_FAILED: ' + url + ': ' + (error as Error).message);
   }
-  const html = await response.text();
+  const html = isTextualContentType(response.headers.get('content-type')) ? await response.text() : '';
   const record = buildCaptureRecord({
     url,
     final_url: response.url.length > 0 ? response.url : url,

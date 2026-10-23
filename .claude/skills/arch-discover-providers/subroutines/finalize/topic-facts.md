@@ -29,7 +29,7 @@ bun scripts/topic-facts.ts --capture \
   --output-dir <output_path>
 ```
 
-Each run writes one record under `<output_path>/captures/` carrying the normalized text, its digest and a `usable` flag; a record below the minimum text size is unusable. A transport failure exits 1 and writes nothing; a non-2xx page still writes an unusable record, which counts as an observation, not a source.
+Each run writes one record under `<output_path>/captures/` carrying the normalized text, its digest and a `usable` flag; a record below the minimum text size is unusable. A transport failure exits 1 and writes nothing; a non-2xx page still writes an unusable record, which counts as an observation, not a source. A non-text body (a PDF, an image, any content-type that is not `text/*` or an XML/JSON type) records an unusable record with no stored text; a PDF is never a usable fact source.
 
 3. Judge every `topic_pages` entry against the captured sources, applying the excerpt rule above, and write `<output_path>/topic-facts-judgments.json`:
 
