@@ -279,7 +279,7 @@
   "sitemap_lastmod_band_days_min": 30,
   "sitemap_lastmod_band_days_max": 90,
   "dilutor_liveness_concurrency": 4,
-  "network_comparison_min_sites": 4,
+  "network_comparison_min_sites": 2,
   "network_concurrency_cap": 2,
   "sites": [
     {

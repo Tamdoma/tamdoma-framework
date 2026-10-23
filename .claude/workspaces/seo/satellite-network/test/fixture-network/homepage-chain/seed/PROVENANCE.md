@@ -60,3 +60,5 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
   (non-path fixture value left verbatim).
 - `network_comparison_min_sites: 4` exceeds this tree's 2 sites; it is kept
   verbatim from the source config.
+
+Amendment (2026-10-23, slot A): `network_comparison_min_sites` corrected to 2 — at 4 the network comparison reports INSUFFICIENT_SITES ("skipped"), and `verifyRenderedReview` halts on any overall_status other than "pass".
