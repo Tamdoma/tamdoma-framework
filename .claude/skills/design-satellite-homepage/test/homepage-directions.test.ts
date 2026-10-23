@@ -22,7 +22,7 @@ function setup(directions: unknown): { directionsPath: string; configPath: strin
 	writeFileSync(
 		configPath,
 		JSON.stringify({
-			client: { name: "Bright Smile Dental" },
+			client: { name: "Bright Smile Dental", industry: "dental clinics" },
 			sites: [
 				{ site_id: "site-1", business_name_override: "Sunset Family Dentistry", domain: { preferred_name: "sunset-family.example" } },
 				{ site_id: "site-2", domain: { preferred_name: "smile-guide.example" } },
@@ -65,6 +65,17 @@ describe("check-homepage-directions", () => {
 		const result = run([directionsPath, configPath]);
 		expect(result.status).toBe(1);
 		expect(result.out).toContain("site-1");
+	});
+
+	test("accepts a direction naming only industry vocabulary the client name shares", () => {
+		// A.F4 realistic source: a client name carrying the industry word
+		// ("Bright Smile Dental"). Criterion 3 requires directions name only
+		// industry-derived ideas, so the industry token must not be denied.
+		const { directionsPath, configPath } = setup([
+			{ site_id: "site-1", direction: "dental clinical warmth" },
+			{ site_id: "site-2", direction: "swiss grid minimalism" },
+		]);
+		expect(run([directionsPath, configPath]).status).toBe(0);
 	});
 
 	test("refuses duplicate directions", () => {

@@ -126,6 +126,28 @@ describe("design-prep classification", () => {
 		const handoff = JSON.parse(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8"));
 		expect(handoff.route).toBe("default");
 	});
+
+	test("a stale handoff for a site with no emitted unit is pruned", () => {
+		// A.F1 realistic source: phase re-entry after a completed design run.
+		// runBatchPhase dispatches every .json in the handoff dir, so a file
+		// left by the earlier run redispatches an unchanged site's paid unit.
+		const root = fixtureNetwork({ "site-1": { hasDesign: true } });
+		mkdirSync(join(root, "00-network", "homepage-design-handoffs"), { recursive: true });
+		writeFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "{}");
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toEqual([]);
+	});
+
+	test("the renderer upgrade pin lists every designed site", () => {
+		// D10: site_ids is every designed site, not this run's emitted units —
+		// an unchanged designed site with a below-floor renderer still halts
+		// the build without the upgrade.
+		const root = fixtureNetwork({ "site-1": { hasDesign: true }, "site-2": {} });
+		expect(run("test-network", root).status).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toContain("site-1");
+		expect(pin.site_ids).toContain("site-2");
+	});
 });
 
 describe("design-prep repair bound", () => {
