@@ -126,7 +126,7 @@ export interface BoundFactsInput {
 
 type Mode = 'capture' | 'preview' | 'freeze' | 'check';
 
-interface CliArgs {
+export interface CliArgs {
   mode: Mode;
   networkConfig?: string;
   outputDir: string;
@@ -536,11 +536,15 @@ async function runCheck(args: CliArgs, stdout: (chunk: string) => void): Promise
   return 0;
 }
 
-async function runCapture(args: CliArgs, stdout: (chunk: string) => void): Promise<number> {
+export async function runCapture(
+  args: CliArgs,
+  stdout: (chunk: string) => void,
+  fetchImpl: typeof fetch = fetch
+): Promise<number> {
   const url = args.url as string;
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), redirect: 'follow' });
+    response = await fetchImpl(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), redirect: 'follow' });
   } catch (error) {
     throw new Error('HALT: TOPIC_FACTS_CAPTURE_FAILED: ' + url + ': ' + (error as Error).message);
   }

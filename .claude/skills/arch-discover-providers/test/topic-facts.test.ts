@@ -21,8 +21,11 @@ import { writeEligibility } from './fit-helpers';
 import {
   CAPTURE_MIN_CHARS,
   buildCaptureRecord,
+  captureFileName,
   main as topicFactsMain,
-  type CaptureRecord
+  runCapture,
+  type CaptureRecord,
+  type CliArgs
 } from '../scripts/topic-facts';
 
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
@@ -258,6 +261,27 @@ test('C5: a targeted-search source freezes into topic-facts.json without enterin
 
 test('captures directory names one file per captured URL', () => {
   expect(readdirSync(capturesDir).length).toBeGreaterThan(0);
+});
+
+test('a non-text body (PDF) captures as unusable; a text body does not', async () => {
+  const pdfUrl = 'https://example.com/guidance.pdf';
+  const bytes = '%PDF-1.4\n\u0000\u0001\u0002' + 'binary padding '.repeat(4000);
+  const stub = (contentType: string, body: string): typeof fetch =>
+    (() => Promise.resolve(new Response(body, { status: 200, headers: { 'content-type': contentType } }))) as unknown as typeof fetch;
+  const args = (url: string): CliArgs => ({ mode: 'capture', outputDir: net00, url });
+
+  const pdfCode = await runCapture(args(pdfUrl), () => undefined, stub('application/pdf', bytes));
+  expect(pdfCode).toBe(0);
+  const pdfRecord = JSON.parse(readFileSync(join(capturesDir, captureFileName(pdfUrl)), 'utf8')) as CaptureRecord;
+  expect(pdfRecord.usable, 'a PDF is not readable source text and must be unusable').toBe(false);
+  rmSync(join(capturesDir, pdfRecord.url_sha256 + '.json'), { force: true });
+
+  const htmlUrl = 'https://example.com/real-article';
+  const htmlCode = await runCapture(args(htmlUrl), () => undefined, stub('text/html', '<p>' + 'Article body text. '.repeat(200) + '</p>'));
+  expect(htmlCode).toBe(0);
+  const htmlRecord = JSON.parse(readFileSync(join(capturesDir, captureFileName(htmlUrl)), 'utf8')) as CaptureRecord;
+  expect(htmlRecord.usable, 'a text/html page above the floor stays usable').toBe(true);
+  rmSync(join(capturesDir, htmlRecord.url_sha256 + '.json'), { force: true });
 });
 
 afterAll(() => {
