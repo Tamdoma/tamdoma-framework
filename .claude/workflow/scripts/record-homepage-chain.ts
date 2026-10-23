@@ -50,6 +50,7 @@ import {
   runBatchChunk,
   runBun,
   runGatePhase,
+  spawnBun,
   skillPrompt,
   watchDispatchCapture,
   writeAuditEvidence,
@@ -842,7 +843,36 @@ async function recordAttempt(startedAt: number): Promise<void> {
   // evidence sample; the audited pass runs with that evidence plus the
   // renderer upgrade pin design-prep wrote. Tool version pins stay set
   // through the review-verify gates (pre-flight pins; deleted at the end).
-  runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass');
+  // The planted copy can carry bindings site-1's sitemap resolved but
+  // site-2's does not; the binding halt writes binding-repair.json, and the
+  // designed repair wave (re-enter the phase, dispatch the repair handoff)
+  // heals the markers before the real passes.
+  const devBuild1 = spawnBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root);
+  if (devBuild1.code !== 0) {
+    const bindingRepairAbs = path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design', 'binding-repair.json');
+    if (!devBuild1.stderr.includes('NETWORK_BUILD_FAILED') || !fs.existsSync(bindingRepairAbs)) {
+      fail('network-build dev-source pass failed (exit ' + devBuild1.code + '): ' + devBuild1.stderr.slice(0, 2000));
+    }
+    const bindingRepair = readJson<{ binding?: unknown }>(bindingRepairAbs);
+    log('planted site-2 binding repair required: ' + JSON.stringify(bindingRepair.binding));
+
+    // W-binding: the binding-repair wave, same lane shape as W5.
+    spendBeforeWave('W-binding');
+    enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE + ' (binding repair)');
+    const prepBind = runPrep(consumer, paths, 'binding-repair');
+    const bindFile = prepBind.design_handoffs.find((file) => file === SITE2 + '.json');
+    if (bindFile === undefined || prepBind.design_handoffs.length !== 1) {
+      fail('prep binding-repair emitted ' + JSON.stringify(prepBind.design_handoffs) + ', expected only the ' + SITE2 + ' repair handoff');
+    }
+    const bindAbs = path.join(handoffsDir, bindFile);
+    const wBindJobs = [workerJob(consumer, bindAbs)];
+    waves['W-binding'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, wBindJobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
+    checkWaveTiers(wBindJobs, waves['W-binding'].sessions);
+    recordStep(consumer, paths, bindAbs, 'repair');
+    closeDesignPhase(consumer, paths, 'binding repair wave for ' + SITE2);
+    settleWave('W-binding');
+    runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass (after binding repair)');
+  }
   const auditEvidenceDir = await writeAuditEvidence(consumer, paths, NETWORK_ID, evidenceDir);
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
