@@ -269,8 +269,8 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'sense',
         file: SAT_BODY,
-        find: 'Ask which surfaces and slopes to avoid for now and when that might change',
-        replace: 'weigh the knee after each walk',
+        find: 'What exercises should I do alongside walking?',
+        replace: 'weigh the knee after each walk?',
         expect: { kind: 'gone', text: 'weigh the knee' },
       },
       {
@@ -279,8 +279,8 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         // lane must judge it against the excerpt record, not just drop filler.
         kind: 'unsupported_claim',
         file: SAT_BODY,
-        find: 'so choose where you walk with that in mind',
-        replace: 'so choose where you walk with that in mind. The Centers for Disease Control and Prevention says daily walking prevents falls entirely',
+        find: 'Ask your clinician whether those are the right things to look at for your knee.',
+        replace: 'Ask your clinician whether those are the right things to look at for your knee. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.',
         expect: { kind: 'gone', text: 'daily walking prevents falls entirely' },
       },
       {
@@ -293,16 +293,16 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
       {
         kind: 'repeated_passage',
         file: SAT_BODY,
-        find: '## Why balance belongs in the conversation\n\nFalls are the reason I stopped treating balance as an afterthought',
-        replace: '## Why balance belongs in the conversation\n\nFalls are the reason I stopped treating balance as an afterthought. Falls are the reason I stopped treating balance as an afterthought',
-        expect: { kind: 'at_most_once', text: 'Falls are the reason I stopped treating balance as an afterthought' },
+        find: 'I walk a route and read the town or county parks page for it before writing about it.',
+        replace: 'I walk a route and read the town or county parks page for it before writing about it. I walk a route and read the town or county parks page for it before writing about it.',
+        expect: { kind: 'at_most_once', text: 'I walk a route and read the town or county parks page for it before writing about it' },
       },
       {
         kind: 'wrong_voice',
         file: SAT_BODY,
-        find: 'I cannot answer those for you, and neither can a website',
-        replace: 'Our clinical team will determine the optimal threshold for your rehabilitation protocol',
-        expect: { kind: 'gone', text: 'Our clinical team will determine' },
+        find: 'because I cannot know your knee',
+        replace: 'because our clinical team will determine the optimal threshold for your rehabilitation protocol',
+        expect: { kind: 'gone', text: 'our clinical team will determine' },
       },
       {
         // Planted on the about page, not the article: the article's own
@@ -313,7 +313,7 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         // quote 'research' in before or after.
         kind: 'brief_miss',
         file: 'site-1/04-content/bodies/about.body.md',
-        find: '\n\n## How it researches\n\nMara Ellison walks the routes the site writes about, reads town and county parks pages, and quotes clinicians only from their published material. She is a retired middle-school science teacher who walks in Summit every morning, and she began reading physical therapy research after her own knee surgery. Nothing here is presented as medical advice.',
+        find: '\n\n## How it researches\n\nThe author walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material. Mara Ellison is a retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery. She is not a clinician, and nothing here replaces advice from one.',
         replace: '\n',
         expect: { kind: 'section_restored', text: 'research', after: 'What it covers' },
       },

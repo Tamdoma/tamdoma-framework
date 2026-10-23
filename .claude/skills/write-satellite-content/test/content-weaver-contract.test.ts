@@ -571,9 +571,9 @@ test("recorded writer bodies yield the same links in the same order", () => {
   const rec = path.join(root, ".claude", "hooks", "tests", "fixtures", "client-voice-spine", "satellite-write", "recording");
   const expected: Record<string, { anchor_text: string; target_url: string }[]> = {
     home: [{ anchor_text: "Hollow Brook Physical Therapy", target_url: "https://hollowbrookpt.example/" }],
-    about: [{ anchor_text: "National Institute on Aging's page on exercise and physical activity", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
+    about: [{ anchor_text: "this page on exercise and physical activity", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
     contact: [],
-    "walking-back-after-a-knee-injury": [{ anchor_text: "CDC's page on preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
+    "walking-back-after-a-knee-injury": [{ anchor_text: "page on preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
   };
   for (const [slug, links] of Object.entries(expected)) {
     const page = parseMarkdownDocument(fs.readFileSync(path.join(rec, "pages", slug + ".md"), "utf8"));
@@ -1087,10 +1087,10 @@ describe("topic-binding check (assertTopicBindings)", () => {
     assert.doesNotThrow(() => assertTopicBindings([], facts, body));
   });
 
-  test("a fact id not supplied to the page names the id", () => {
+  test("a fact id not supplied to the page names the id and the passage", () => {
     assert.throws(
       () => assertTopicBindings([{ fact_id: "9999999999999999", passage: "falls are the leading cause of injury for adults 65 and older" }], facts, body),
-      /TOPIC_BINDING_UNKNOWN_FACT: 9999999999999999/
+      /TOPIC_BINDING_UNKNOWN_FACT: 9999999999999999: falls are the leading cause of injury for adults 65 and older\./
     );
   });
 

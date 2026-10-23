@@ -1739,7 +1739,7 @@ describe('topic-facts assembly', () => {
       topic_bindings: [{ fact_id: '9999999999999999', passage: 'falls are the leading cause of injury for adults 65 and older' }],
     });
     expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('topic_binding_unknown_fact: 9999999999999999');
+    expect(res.stdout).toContain('topic_binding_unknown_fact: 9999999999999999: falls are the leading cause of injury for adults 65 and older');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
