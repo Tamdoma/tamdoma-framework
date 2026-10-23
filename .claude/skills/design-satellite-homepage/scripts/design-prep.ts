@@ -243,6 +243,10 @@ function siteHandoff(unit: SiteUnit): Handoff {
 		network_id: networkId,
 		manifest_path: manifestRel,
 		directions_path: directionsRel,
+		// The receiving manifest for route default (units/site-design) requires
+		// inputs.spec_path; the unit copy under work.items is the spec the
+		// worker reads.
+		spec_path: netRel + '/00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 	};
 	if (unit.repair !== null) {
 		inputs.repair = { kind: 'design', items: unit.repair.reasons };
