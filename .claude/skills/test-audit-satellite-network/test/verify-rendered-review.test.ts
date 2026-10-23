@@ -1,17 +1,30 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type {
   P1Result,
   ReviewFinding,
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
 import {
+  loadVariantModuleTable,
+  type VariantModuleTable,
+} from "../../dev-render-satellite/scripts/variant-assignment";
+import {
   measuredProfileFailures,
   measuredStateFailures,
   mergeReviewFindings,
   requireMenuOpenEvidence,
 } from "../scripts/verify-rendered-review";
+
+// satellite-review-pinned-modules: merge's pinned-map argument uses real
+// frozen tables; fixture proposals pick ids out of those tables, never a
+// hand-copied copy of another file's entries.
+const TEST_TABLE_VERSION = "1.8.7";
+const TEST_TABLE = loadVariantModuleTable(TEST_TABLE_VERSION);
+const pinned = (siteIds: string[]): ReadonlyMap<string, { version: string; table: VariantModuleTable }> =>
+  new Map(siteIds.map((siteId) => [siteId, { version: TEST_TABLE_VERSION, table: TEST_TABLE }]));
 
 const review = (result: "pass" | "fail", findings: ReviewFinding[]): SiteReview => ({
   _schema_version: "1.0.0",
@@ -42,7 +55,7 @@ test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path a
   ]);
   let thrown: unknown;
   try {
-    mergeReviewFindings("net-1", ["site-1"], reviews);
+    mergeReviewFindings("net-1", ["site-1"], reviews, pinned(["site-1"]));
   } catch (error) {
     thrown = error;
   }
@@ -64,7 +77,7 @@ test("mergeReviewFindings ignores photo findings on a passing review", () => {
     ],
     "pass",
   );
-  expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
+  expect(mergeReviewFindings("net-1", ["site-1"], reviews, pinned(["site-1"]))).toEqual([]);
 });
 
 test("requireMenuOpenEvidence halts REVIEW_MENU_EVIDENCE_MISSING naming the site", () => {
@@ -239,7 +252,7 @@ test("mergeReviewFindings passes an assignment finding's profile tuple through v
     failure: "home identical to site-2",
     profile,
   };
-  const repairs = mergeReviewFindings("net-1", ["site-1"], reviewsWith([finding]));
+  const repairs = mergeReviewFindings("net-1", ["site-1"], reviewsWith([finding]), pinned(["site-1"]));
   expect(repairs[0].items).toEqual([finding]);
 });
 
@@ -247,12 +260,12 @@ test("mergeReviewFindings still merges assignment findings into one repair entry
   const assignments: Extract<ReviewFinding, { kind: "assignment" }>[] = [
     {
       kind: "assignment",
-      slots: { hero: "mod-a" },
+      slots: { hero: TEST_TABLE.hero[0] },
       failure: "chrome identical to site-2",
     },
     {
       kind: "assignment",
-      slots: { footer: "mod-b" },
+      slots: { footer: TEST_TABLE.footer[0] },
       failure: "footer identical to site-3",
     },
   ];
@@ -260,6 +273,7 @@ test("mergeReviewFindings still merges assignment findings into one repair entry
     "net-1",
     ["site-1"],
     reviewsWith(assignments),
+    pinned(["site-1"]),
   );
   expect(repairs).toEqual([
     {
@@ -271,4 +285,25 @@ test("mergeReviewFindings still merges assignment findings into one repair entry
         "seo/satellite-network/net-1/site-1/08-review/capture/manifest.json",
     },
   ]);
+});
+
+// satellite-review-pinned-modules (criterion 3): the subroutine enumerates no
+// module ids — every proposal is directed at the item's handed pinned_modules
+// list. The union is built from the frozen renderer tables themselves, so a
+// new renderer release can never make the doc silently legal again.
+test("rendered-satellite-review.md enumerates no module ids and directs proposals at pinned_modules", () => {
+  const skillDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "dev-render-satellite");
+  const doc = readFileSync(
+    join(skillDir, "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
+    "utf8",
+  );
+  const allIds = new Set(
+    readdirSync(join(skillDir, "renderers")).flatMap((version) =>
+      Object.values(loadVariantModuleTable(version)).flat(),
+    ),
+  );
+  for (const id of allIds) {
+    expect(new RegExp(`\\b${id}\\b`).test(doc), `doc must not enumerate module id ${id}`).toBe(false);
+  }
+  expect(doc).toContain("pinned_modules");
 });
