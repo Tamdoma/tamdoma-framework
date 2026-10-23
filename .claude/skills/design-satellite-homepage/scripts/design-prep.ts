@@ -373,9 +373,10 @@ for (const siteId of siteIds) {
 
 	if (repair === 'not-repair') {
 		if (operatorNamed.has(siteId)) {
-			// Operator-named redesign: the only new allowance (D5) — the worker
-			// writes repairs_used 0 and revision prev+1 off this spec repair.
-			repair = { reasons: [], revision: (manifest?.revision ?? 0) + 1, repairs_used: 0 };
+			// Operator-named redesign: a create spec (no repair object). The
+			// worker writes revision prev+1 and repairs_used 0 off the saved
+			// manifest — the only fresh allowance (D5).
+			repair = null;
 			requestPath = join(networkRel, 'homepage-design-request.json');
 		} else if (manifest === null) {
 			repair = null;
@@ -400,7 +401,9 @@ for (const siteId of siteIds) {
 
 	const unit: SiteUnit = {
 		siteId,
-		revision: repair === null ? 1 : repair.revision,
+		// revision feeds only the handoff id: creates and operator-named redesigns
+		// get prev+1, repairs get the spec's raised revision.
+		revision: repair === null ? (manifest?.revision ?? 0) + 1 : repair.revision,
 		repair: repair === 'not-repair' ? null : repair,
 	};
 	if (!existsSync(join(handoffsDir, siteId + '.json'))) {
