@@ -16,7 +16,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 const { createRequire } = require('node:module');
 const { pathToFileURL } = require('node:url');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
@@ -124,6 +124,11 @@ async function main() {
       chromePath + ' does not exist; run npx playwright install chromium');
     return 1;
   }
+
+  const lighthouseVersion = frameworkRequire('lighthouse/package.json').version;
+  const chromeVersion = execFileSync(chromePath, ['--version'], { encoding: 'utf8' }).trim();
+  console.log('lighthouse-floor: version=' + lighthouseVersion
+    + ' chrome="' + chromeVersion + '" throttling=simulate');
 
   const { serveStatic } = await import(STATIC_HTTP);
   const server = await serveStatic(distRoot, null);
