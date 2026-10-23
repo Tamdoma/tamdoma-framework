@@ -153,6 +153,11 @@ describe('assertHomeDisplayField', () => {
     const errors = homeDisplayFieldErrors(field('See [our page](https://client.example/)'), CTX);
     expect(errors.some((e) => e.code === 'DISPLAY_LINK_FORBIDDEN')).toBe(true);
   });
+
+  test('an image inside a field is rejected DISPLAY_LINK_FORBIDDEN', () => {
+    const errors = homeDisplayFieldErrors(field('![Acme Consolidated](/logo.png)'), CTX);
+    expect(errors).toContainEqual({ code: 'DISPLAY_LINK_FORBIDDEN', detail: 'Acme Consolidated -> /logo.png' });
+  });
 });
 
 describe('DISPLAY_COPY_RULE', () => {
