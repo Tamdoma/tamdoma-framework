@@ -964,7 +964,7 @@ export function assertTopicBindings(bindings: TopicBinding[], facts: TopicFact[]
   const factIds = new Set(facts.map((fact) => fact.id));
   for (const binding of bindings) {
     if (!factIds.has(binding.fact_id)) {
-      throw new Error(`TOPIC_BINDING_UNKNOWN_FACT: ${binding.fact_id}`);
+      throw new Error(`TOPIC_BINDING_UNKNOWN_FACT: ${binding.fact_id}: ${binding.passage}`);
     }
     if (!body.includes(binding.passage)) {
       throw new Error(`TOPIC_BINDING_PASSAGE_ABSENT: ${binding.fact_id}: ${binding.passage}`);
