@@ -34,7 +34,7 @@ const record: BuildRecord = {
   input_hashes: {
     persona: "1", sitemap: "2", page_schema: "3", link_plan: "4", dilutors: "5",
     content: "6", weave_manifest: "7", tokens: "8", images: "9", variant_assignment: "10",
-    chrome: "11", chrome_plan: "12",
+    chrome: "11", chrome_plan: "12", design: "13",
   },
   built_at: "2026-09-27T00:00:00.000Z",
 };
@@ -85,13 +85,13 @@ test("parseBuildRecord halts on an unknown schema version", async () => {
   expect((failure as BuildRecordHalt).field).toBe("_schema_version");
 });
 
-test("currentBuildInputHashes returns all twelve keys", async () => {
+test("currentBuildInputHashes returns all thirteen keys", async () => {
   const siteRoot = makeSite();
   const hashes: BuildInputHashes = await currentBuildInputHashes(siteRoot);
   expect(Object.keys(hashes).sort()).toEqual([
-    "chrome", "chrome_plan", "content", "dilutors", "images", "link_plan",
-    "page_schema", "persona", "sitemap", "tokens", "variant_assignment",
-    "weave_manifest",
+    "chrome", "chrome_plan", "content", "design", "dilutors", "images",
+    "link_plan", "page_schema", "persona", "sitemap", "tokens",
+    "variant_assignment", "weave_manifest",
   ]);
 });
 
