@@ -579,6 +579,63 @@ describe('verify-network', () => {
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
+  // #368: a finalized page whose body carries h1s emits one body_h1 item per
+  // h1 in a paragraphs repair; h2-and-deeper headings and a '#' inside a code
+  // fence emit nothing, and once the h1 lines are deleted the page verifies
+  // clean.
+  test('body_h1 finding: one item per h1, none for h2/fence, clean after deletion', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }, { slug: 'page-03' }], 'page-01');
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    const h1Body = 'intro paragraph one.\n\n# page two title\n\nmiddle paragraph two.\n\n## a section\n\nmore text.\n\n# nested heading\n\nclosing paragraph.\n';
+    const cleanBody = 'intro paragraph one.\n\n## a section\n\nmore text.\n\n### deep heading\n\n```\n# not a heading\n```\n\nclosing paragraph.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', h1Body);
+    writePage(repo, 'site-1', 'page-03', 'article', cleanBody);
+    writeBrief(repo, 'site-1', 'page-03', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeEvidence(repo, 'site-1', 'page-03');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' },
+      { slug: 'page-03', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    const h1Entry = envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-02') as Record<string, unknown> | undefined;
+    expect(h1Entry, 'page-02 repair entry').not.toBeUndefined();
+    expect(h1Entry!.kind).toBe('paragraphs');
+    // doc.body is the assembled-page canonical form with a leading newline,
+    // so the two h1s sit at body lines 4 and 12 (findBodyH1s is 1-based).
+    expect(h1Entry!.items).toEqual(['body_h1: body line 4 page two title', 'body_h1: body line 12 nested heading']);
+    expect(envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-03'), 'page-03 emits nothing').toBeUndefined();
+    expect(envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-01'), 'page-01 emits nothing').toBeUndefined();
+    // The repair brief the paragraphs worker reads is written at spec_path.
+    expect(fs.existsSync(repairSpecAbs(repo, h1Entry!)), 'repair brief written at spec_path').toBe(true);
+
+    // Deleting the h1 lines and restamping makes the page verify clean.
+    writePage(repo, 'site-1', 'page-02', 'article', cleanBody);
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' },
+      { slug: 'page-03', kind: 'article' }
+    ]);
+    const rerun = await runVerify(repo, handoff);
+    expect(rerun.code, 'rerun: ' + rerun.code + ': ' + rerun.stderr + rerun.stdout).toBe(0);
+    const rerunEnvelope = readRepairs(repo);
+    expect(rerunEnvelope.repairs.find((entry) => entry.unit_id === 'site-1/page-02'), 'page-02 clean after deletion').toBeUndefined();
+    expect(rerunEnvelope.repairs).toEqual([]);
+  });
+
   test('AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
