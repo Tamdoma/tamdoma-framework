@@ -2646,3 +2646,163 @@ describe('predeploy dilutor swap on --at content-review (criterion 4)', () => {
     expect(bodyLinks(finalBody).filter((link) => link.target_url === NEW_A).length).toBe(1);
   });
 });
+
+// home-display sidecar (home-display-copy): verify checks each field with the
+// content lane's proper-noun and claim rule, emits a display-kind repair when
+// a field fails, and leaves sites without the file byte-identical.
+describe('home-display', () => {
+  // Tucson dossier matching the fixture's site target_city.
+  const DISPLAY_GEO = {
+    target_city: 'Tucson',
+    providers: [{
+      name: 'Client Co',
+      website: { value: 'https://client.example/', source_url: 'https://dossier.example/client', observed_at: '2026-09-01' },
+      city: { value: 'Tucson', source_url: 'https://dossier.example/client-city', observed_at: '2026-09-01' },
+      google_rating: { value: 4.9, source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01' },
+      google_review_count: null,
+      google_business_profile: null,
+      facts: [{ claim: 'Serves Tucson homes since 2019', source_url: 'https://dossier.example/client-fact', observed_at: '2026-09-01' }]
+    }],
+    ranking: {
+      criterion: 'google_rating',
+      direction: 'desc',
+      label: 'top rated',
+      order: ['Client Co'],
+      evidence: [{ provider: 'Client Co', value: 4.9, source_url: 'https://dossier.example/client-rating', observed_at: '2026-09-01' }]
+    }
+  };
+
+  const RATING_BINDING = {
+    claim: 'rated 4.9',
+    provider: 'Client Co',
+    dossier_ref: { kind: 'google_rating', key: 'google_rating' },
+    source_url: 'https://dossier.example/client-rating',
+    observed_at: '2026-09-01'
+  };
+
+  function writeDisplay(repo: RepoFixture, siteId: string, value: unknown): void {
+    writeJson(path.join(contentDir(repo, siteId), 'home-display.json'), value);
+  }
+
+  function passSite(repo: RepoFixture): void {
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo, [DISPLAY_GEO]);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+  }
+
+  test('a sourced valid sidecar emits no display finding and writes only it under 04-content', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Plain help for Tucson homes', claims: [] },
+      lines: [{ text: 'Rated 4.9 by Tucson reviewers', claims: [RATING_BINDING] }]
+    });
+    const handoff = writeGateHandoff(repo);
+    const before = fs.readdirSync(contentDir(repo, 'site-1')).sort();
+    const bytes = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'home-display.json'));
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+    expect(fs.readdirSync(contentDir(repo, 'site-1')).sort()).toEqual(before);
+    expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'home-display.json'))).toEqual(bytes);
+  });
+
+  test('an unknown proper noun in the headline emits a display-kind repair naming the field and term', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Trust Acme Consolidated for care', claims: [] },
+      lines: []
+    });
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.unit_id).toBe('site-1/home-display');
+    expect(entry.kind).toBe('display');
+    expect(entry.path).toBe('site-1/04-content/home-display.json');
+    expect((entry.items as string[]).some((item) =>
+      item.startsWith('unknown_proper_noun:') && item.includes('headline') && item.includes('Acme Consolidated')
+    )).toBe(true);
+    const spec = repairSpecAbs(repo, entry);
+    expect(fs.existsSync(spec), 'display repair brief written at spec_path').toBe(true);
+    const brief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
+    expect(brief.site_id).toBe('site-1');
+    expect(brief.provider_context).not.toBeNull();
+    expect(Array.isArray(brief.proper_noun_allowlist)).toBe(true);
+  });
+
+  test('a printed dossier number with no binding emits claim_binding_missing on the field', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Plain help for Tucson homes', claims: [] },
+      lines: [{ text: 'Rated 4.9 by local reviewers', claims: [] }]
+    });
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs[0];
+    expect(entry.kind).toBe('display');
+    expect((entry.items as string[]).some((item) =>
+      item.startsWith('claim_binding_missing:') && item.includes('lines[0]')
+    )).toBe(true);
+  });
+
+  test('a binding whose fact the dossier does not know emits claim_binding_unknown_fact', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    writeDisplay(repo, 'site-1', {
+      schema_version: 1,
+      headline: { text: 'Plain help for Tucson homes', claims: [] },
+      lines: [{
+        text: 'Serving Tucson for 2019 years',
+        claims: [{
+          claim: 'serving since 2019',
+          provider: 'Client Co',
+          dossier_ref: { kind: 'fact', key: 'Invented fact no dossier carries' },
+          source_url: 'https://dossier.example/client-fact',
+          observed_at: '2026-09-01'
+        }]
+      }]
+    });
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs[0];
+    expect(entry.kind).toBe('display');
+    expect((entry.items as string[]).some((item) => item.startsWith('claim_binding_unknown_fact:'))).toBe(true);
+  });
+
+  test('a malformed sidecar emits home_display_invalid', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    writeDisplay(repo, 'site-1', { schema_version: 2, headline: { text: 'x', claims: [] }, lines: [] });
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const entry = readRepairs(repo).repairs[0];
+    expect(entry.kind).toBe('display');
+    expect((entry.items as string[]).some((item) => item.startsWith('home_display_invalid:'))).toBe(true);
+  });
+
+  test('a site with no sidecar verifies exactly as before and ignores other JSON under 04-content', async () => {
+    const repo = makeRepo();
+    passSite(repo);
+    writeJson(path.join(contentDir(repo, 'site-1'), 'unrelated.json'), { note: 'not part of the lane' });
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+});
