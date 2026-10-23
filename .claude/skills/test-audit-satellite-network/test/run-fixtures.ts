@@ -49,7 +49,7 @@ import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from '../.
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
-import { evaluateAttempt, requestIdFor } from '../../_shared/scripts/unit-outcomes';
+import { evaluateAttempt, requestIdFor, unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
 import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
 import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
@@ -5761,6 +5761,39 @@ async function run(): Promise<CaseResult[]> {
       if (second.units !== 3) fail('second.units !== 3, got ' + second.units);
       const manifest = reviewManifest(networkRoot);
       if (manifest.units.length !== 3 || manifest.units[2].unit_id !== 'homepage-variety') fail('resumed manifest lost the variety unit');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('variety-prep completes its variety unit and invalidates changed peer captures', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('variety-outcome-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)
+      ], {}, {});
+      const prep: { handoffs: string[] } = await withCaptureStub(() => prepareRenderedReview(networkId));
+      const findingsPath: string = join(networkRoot, '08-review', 'variety-findings.json');
+      writeJson(findingsPath, varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
+      ]));
+      const logPath: string = join(networkRoot, '08-review', 'variety-worker.md');
+      writeText(logPath, '---\n' + dumpYaml({
+        skill: 'test-rendered-satellite-batch', result: 'DONE', coverage: 'complete',
+        units: ['site-1', 'site-2', 'homepage-variety'].map((siteId: string) => ({
+          unit_id: siteId, result: 'done', findings: [],
+          outputs: [siteId === 'homepage-variety' ? findingsPath : join(networkRoot, siteId, '08-review', 'site-review.json')]
+        }))
+      }) + '---\n');
+      const outcomes: ReturnType<typeof evaluateAttempt> = evaluateAttempt(prep.handoffs[0], logPath);
+      if (outcomes.some((outcome) => outcome.disposition !== 'complete')) fail('valid worker artifacts did not complete every unit');
+      const reviewDir: string = join(networkRoot, '08-review');
+      if (unfinishedUnits(reviewDir, reviewManifest(networkRoot)).has('homepage-variety')) fail('completed variety unit remains unfinished');
+      appendFileSync(join(networkRoot, 'site-2', '08-review', 'capture', 'manifest.json'), ' ');
+      if (!unfinishedUnits(reviewDir, reviewManifest(networkRoot)).has('homepage-variety')) fail('changed peer capture retained variety completion');
+      const retry: ReturnType<typeof evaluateAttempt> = evaluateAttempt(prep.handoffs[0], logPath);
+      if (retry.find((outcome) => outcome.unit_id === 'homepage-variety')!.disposition !== 'unresolved') fail('stale variety findings completed on retry');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
