@@ -900,7 +900,7 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     enterBlueprint(ctx.consumer.root, ctx.networkId);
   }
   const at = readWorkspacePhase(paths);
-  const updateReached = ['foundation-init', 'network-research', 'network-plan', 'content-prep', 'content-writing', 'content-finalize', 'content-review', 'content-verify', 'network-photo-gate', 'network-build', 'review-prep', 'network-rendered-review', 'network-review-verify', LOCAL_BOUNDARY];
+  const updateReached = ['foundation-init', 'network-research', 'network-plan', 'content-prep', 'content-writing', 'content-finalize', 'content-review', 'content-verify', 'network-photo-gate', 'network-homepage-design', 'network-build', 'review-prep', 'network-rendered-review', 'network-review-verify', LOCAL_BOUNDARY];
   const atIndex = updateReached.indexOf(at.phase);
   if (atIndex === -1) {
     throw new Error('update-run resume at unexpected workspace phase ' + at.phase);
