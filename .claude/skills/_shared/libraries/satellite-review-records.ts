@@ -1109,6 +1109,17 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
   };
 }
 
+export function varietyCoverageComplete(findings: VarietyFindings, sites: readonly string[]): boolean {
+  const listedSites: Set<string> = new Set(findings.sites);
+  const pairs: Set<string> = new Set(
+    findings.pairs.map((pair) => JSON.stringify([...pair.sites].sort())),
+  );
+  return findings.sites.length === sites.length
+    && sites.every((site) => listedSites.has(site))
+    && pairs.size === findings.pairs.length
+    && pairs.size === sites.length * (sites.length - 1) / 2;
+}
+
 const sortedRecord = (value: Record<string, string>): Record<string, string> =>
   Object.fromEntries(
     Object.entries(value).sort(([left], [right]) => left.localeCompare(right)),

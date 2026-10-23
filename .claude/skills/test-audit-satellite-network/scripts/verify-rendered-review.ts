@@ -62,6 +62,7 @@ import {
   siteReviewPath,
   type VarietyFindings,
   varietyFindingsPath,
+  varietyCoverageComplete,
 } from "../../_shared/libraries/satellite-review-records";
 import { readSitemap } from "../../_shared/libraries/satellite-site-capture";
 import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
@@ -1041,6 +1042,12 @@ export async function verifyRenderedReview(
           `site=${siteId}: not listed in ${findingsPath}`,
         );
       }
+    }
+    if (!varietyCoverageComplete(findings, siteIds)) {
+      throw new GateHalt(
+        "VARIETY_COVERAGE_MISSING",
+        `${findingsPath}: expected every unordered pair of network sites exactly once`,
+      );
     }
     for (const siteId of findings.sites) {
       if (findings.capture_manifest_hashes[siteId] !== currentCaptureHash.get(siteId)) {
