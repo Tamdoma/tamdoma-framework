@@ -165,7 +165,7 @@ export function homeDisplayFieldErrors(field: HomeDisplayField, ctx: DisplayChec
   if (term !== null) {
     errors.push({ code: 'UNKNOWN_PROPER_NOUN', detail: term });
   }
-  for (const link of scanPageLinks(field.text).links.filter((entry) => !entry.image)) {
+  for (const link of scanPageLinks(field.text).links) {
     errors.push({ code: 'DISPLAY_LINK_FORBIDDEN', detail: `${link.anchor} -> ${link.target}` });
   }
   return errors;
