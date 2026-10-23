@@ -14,6 +14,7 @@ import {
 	parseVariantAssignment,
 	resolveVariantAssignment,
 	seededAssignment,
+	siteThemeModeForId,
 	VARIANT_MODULES,
 	VARIANT_SLOTS,
 	VariantAssignmentHalt,
@@ -809,5 +810,403 @@ describe("ensureNetworkAssignments pre-pass", () => {
 			expect((error as Error).message).toContain("s-2");
 		}
 		expect(existsSync(variantAssignmentPath(missingRoot))).toBe(false);
+	});
+
+	test("built seed targets release colliding pairs and profiles under renderer_upgrade (same and newer version)", async () => {
+		// Collisions: main pair s-1&s-2, chrome pair s-3&s-4, profile s-1&s-4.
+		// Every holder is a built seed target listed in the upgrade.
+		const profileId = (index: number): string => (POOL[index] as { id: string }).id;
+		const pairOf = (doc: { slots: Record<string, string> }): string =>
+			doc.slots.hero + "|" + doc.slots.columns;
+		const chromeOf = (doc: { slots: Record<string, string> }): string =>
+			doc.slots.header_nav + "|" + doc.slots.footer;
+		const plantedSlots = (): Record<string, Record<string, string>> => ({
+			"s-1": { ...validSlots, hero: "hero-plain", columns: "two-col", header_nav: "brand-left", footer: "grid" },
+			"s-2": { ...validSlots, hero: "hero-plain", columns: "two-col", header_nav: "brand-center", footer: "single-line" },
+			"s-3": { ...validSlots, hero: "hero-lede", columns: "single", header_nav: "nav-minimal", footer: "centered" },
+			"s-4": { ...validSlots, hero: "hero-split", columns: "two-col-left", header_nav: "nav-minimal", footer: "centered" },
+			"s-5": { ...validSlots, hero: "hero-band", columns: "cards", header_nav: "brand-right", footer: "cta" },
+		});
+		const siteIds = ["s-1", "s-2", "s-3", "s-4", "s-5"];
+
+		// Same-version leg: files and build records at CURRENT, upgrade to CURRENT.
+		{
+			const targets = siteIds.map(seedTargetAt);
+			const slots = plantedSlots();
+			const profiles: Record<string, string> = {
+				"s-1": profileId(0),
+				"s-2": profileId(1),
+				"s-3": profileId(2),
+				"s-4": profileId(0),
+				"s-5": profileId(3),
+			};
+			for (const target of targets) {
+				writeBuildRecord(target.siteRoot, target.siteId, CURRENT);
+				writeAssignment(target.siteRoot, {
+					_schema_version: "1.1.0",
+					site_id: target.siteId,
+					renderer_version: CURRENT,
+					source: "seed",
+					profile: profiles[target.siteId],
+					slots: slots[target.siteId],
+				});
+			}
+			const before = new Map(
+				targets.map((target) => [
+					target.siteId,
+					readFileSync(variantAssignmentPath(target.siteRoot), "utf8"),
+				]),
+			);
+			const upgrade = { to_version: CURRENT, site_ids: [...siteIds] };
+			const written = await runPrepass("net-ur-a", targets, { upgrade });
+			expect(written.sort()).toEqual(["s-2", "s-4"]);
+			// keepers and the non-colliding site keep byte-identical files
+			for (const siteId of ["s-1", "s-3", "s-5"]) {
+				expect(readFileSync(variantAssignmentPath(targets[siteIds.indexOf(siteId)]!.siteRoot), "utf8")).toBe(before.get(siteId));
+			}
+			const files = new Map(
+				targets.map((target) => [
+					target.siteId,
+					JSON.parse(readFileSync(variantAssignmentPath(target.siteRoot), "utf8")) as {
+						slots: Record<string, string>;
+					profile: string;
+					},
+				]),
+			);
+			expect(new Set([...files.values()].map(pairOf)).size).toBe(5);
+			expect(new Set([...files.values()].map(chromeOf)).size).toBe(5);
+			expect(new Set([...files.values()].map((file) => file.profile)).size).toBe(5);
+			// losers drew fresh values; uncollided dimensions keep the planted ones
+			expect(pairOf(files.get("s-2")!)).not.toBe("hero-plain|two-col");
+			expect(chromeOf(files.get("s-4")!)).not.toBe("nav-minimal|centered");
+			expect(files.get("s-4")!.profile).not.toBe(profileId(0));
+			for (const [siteId, file] of files) {
+				expect(file.slots.hierarchy, siteId).toBe(slots[siteId]!.hierarchy);
+			}
+			await expect(runPrepass("net-ur-a", targets, { upgrade })).resolves.toEqual([]);
+		}
+
+		// Newer-version leg: files and build records at OLD, upgrade to CURRENT;
+		// files migrate, the release still applies, profiles draw from the pool.
+		{
+			const targets = siteIds.map(seedTargetAt);
+			const slots = plantedSlots();
+			for (const target of targets) {
+				writeBuildRecord(target.siteRoot, target.siteId, OLD);
+				writeAssignment(target.siteRoot, {
+					_schema_version: "1.0.0",
+					site_id: target.siteId,
+					renderer_version: OLD,
+					source: "seed",
+					slots: slots[target.siteId],
+				});
+			}
+			const upgrade = { to_version: CURRENT, site_ids: [...siteIds] };
+			const written = await runPrepass("net-ur-b", targets, { upgrade });
+			expect(written.sort()).toEqual([...siteIds].sort());
+			const files = new Map(
+				targets.map((target) => [
+					target.siteId,
+					JSON.parse(readFileSync(variantAssignmentPath(target.siteRoot), "utf8")) as {
+						slots: Record<string, string>;
+					profile: string;
+					renderer_version: string;
+					},
+				]),
+			);
+			for (const file of files.values()) {
+				expect(file.renderer_version).toBe(CURRENT);
+				expect(typeof file.profile).toBe("string");
+			}
+			expect(new Set([...files.values()].map(pairOf)).size).toBe(5);
+			expect(new Set([...files.values()].map(chromeOf)).size).toBe(5);
+			expect(new Set([...files.values()].map((file) => file.profile)).size).toBe(5);
+			for (const siteId of ["s-1", "s-3", "s-5"]) {
+				expect(files.get(siteId)!.slots, siteId).toEqual(slots[siteId]);
+			}
+			expect(pairOf(files.get("s-2")!)).not.toBe("hero-plain|two-col");
+			expect(chromeOf(files.get("s-4")!)).not.toBe("nav-minimal|centered");
+			for (const [siteId, file] of files) {
+				expect(file.slots.hierarchy, siteId).toBe(slots[siteId]!.hierarchy);
+			}
+			await expect(runPrepass("net-ur-b", targets, { upgrade })).resolves.toEqual([]);
+		}
+	});
+
+	test("protected holders win and keep bytes against releasable upgrade targets; listed protected collision halts naming renderer_upgrade", async () => {
+		const fileDoc = (siteId: string, source: string, profile: string, slots: Record<string, string>) => ({
+			_schema_version: "1.1.0",
+			site_id: siteId,
+			renderer_version: CURRENT,
+			source,
+			profile,
+			slots,
+		});
+		const pairOf = (doc: { slots: Record<string, string> }): string =>
+			doc.slots.hero + "|" + doc.slots.columns;
+
+		// A review-source listed target is not releasable: it keeps its pair and
+		// the colliding seed target redraws.
+		const a1 = seedTargetAt("r-1");
+		const a2 = seedTargetAt("x-2");
+		writeBuildRecord(a1.siteRoot, "r-1", CURRENT);
+		writeBuildRecord(a2.siteRoot, "x-2", CURRENT);
+		const sharedA = { ...validSlots, hero: "hero-plain", columns: "single" };
+		writeAssignment(a1.siteRoot, fileDoc("r-1", "review", (POOL[0] as { id: string }).id, sharedA));
+		writeAssignment(a2.siteRoot, fileDoc("x-2", "seed", (POOL[1] as { id: string }).id, sharedA));
+		const reviewBytes = readFileSync(variantAssignmentPath(a1.siteRoot), "utf8");
+		const upgradeA = { to_version: CURRENT, site_ids: ["r-1", "x-2"] };
+		const writtenA = await runPrepass("net-sr-a", [a1, a2], { upgrade: upgradeA });
+		expect(writtenA).toEqual(["x-2"]);
+		expect(readFileSync(variantAssignmentPath(a1.siteRoot), "utf8")).toBe(reviewBytes);
+		const released = JSON.parse(readFileSync(variantAssignmentPath(a2.siteRoot), "utf8")) as {
+			slots: Record<string, string>;
+			profile: string;
+			source: string;
+		};
+		expect(pairOf(released)).not.toBe("hero-plain|single");
+		expect(released.profile).toBe((POOL[1] as { id: string }).id);
+		expect(released.source).toBe("seed");
+		await expect(runPrepass("net-sr-a", [a1, a2], { upgrade: upgradeA })).resolves.toEqual([]);
+
+		// Built holders outside the selected upgrade targets stay protected: an
+		// unlisted built target and an upgrade-listed non-target both keep their
+		// pair and their file bytes while their listed target colliders redraw.
+		const b1 = seedTargetAt("c-1");
+		const b2 = seedTargetAt("c-2");
+		const b3root = siteRoot("c-3");
+		const b4 = seedTargetAt("c-4");
+		for (const [siteId, root] of [
+			["c-1", b1.siteRoot],
+			["c-2", b2.siteRoot],
+			["c-3", b3root],
+			["c-4", b4.siteRoot],
+		] as const) {
+			writeBuildRecord(root, siteId, CURRENT);
+		}
+		const mainA = { hero: "hero-lede", columns: "two-col" };
+		const mainB = { hero: "hero-split", columns: "cards" };
+		writeAssignment(b1.siteRoot, fileDoc("c-1", "seed", (POOL[0] as { id: string }).id, { ...validSlots, ...mainA, header_nav: "brand-left", footer: "grid" }));
+		writeAssignment(b2.siteRoot, fileDoc("c-2", "seed", (POOL[1] as { id: string }).id, { ...validSlots, ...mainA, header_nav: "brand-center", footer: "single-line" }));
+		writeAssignment(b3root, fileDoc("c-3", "seed", (POOL[2] as { id: string }).id, { ...validSlots, ...mainB, header_nav: "nav-minimal", footer: "centered" }));
+		writeAssignment(b4.siteRoot, fileDoc("c-4", "seed", (POOL[3] as { id: string }).id, { ...validSlots, ...mainB, header_nav: "brand-right", footer: "cta" }));
+		const rootsB = new Map<string, string>([
+			["c-1", b1.siteRoot],
+			["c-2", b2.siteRoot],
+			["c-3", b3root],
+			["c-4", b4.siteRoot],
+		]);
+		const b1Bytes = readFileSync(variantAssignmentPath(b1.siteRoot), "utf8");
+		const b3Bytes = readFileSync(variantAssignmentPath(b3root), "utf8");
+		const upgradeB = { to_version: CURRENT, site_ids: ["c-2", "c-3", "c-4"] };
+		const writtenB = await ensureNetworkAssignments({
+			networkId: "net-sr-b",
+			configSiteIds: ["c-1", "c-2", "c-3", "c-4"],
+			targets: [b1, b2, b4],
+			siteRootFor: (siteId: string): string =>
+				rootsB.get(siteId) ?? join(tmpdir(), "va-no-such-site"),
+			upgrade: upgradeB,
+			currentVersion: CURRENT,
+		});
+		expect(writtenB.sort()).toEqual(["c-2", "c-4"]);
+		expect(readFileSync(variantAssignmentPath(b1.siteRoot), "utf8")).toBe(b1Bytes);
+		expect(readFileSync(variantAssignmentPath(b3root), "utf8")).toBe(b3Bytes);
+		const releasedB2 = JSON.parse(readFileSync(variantAssignmentPath(b2.siteRoot), "utf8")) as { slots: Record<string, string> };
+		const releasedB4 = JSON.parse(readFileSync(variantAssignmentPath(b4.siteRoot), "utf8")) as { slots: Record<string, string> };
+		expect(pairOf(releasedB2)).not.toBe(mainA.hero + "|" + mainA.columns);
+		expect(pairOf(releasedB4)).not.toBe(mainB.hero + "|" + mainB.columns);
+		expect(pairOf(releasedB2)).not.toBe(pairOf(releasedB4));
+		await expect(
+			ensureNetworkAssignments({
+				networkId: "net-sr-b",
+				configSiteIds: ["c-1", "c-2", "c-3", "c-4"],
+				targets: [b1, b2, b4],
+				siteRootFor: (siteId: string): string =>
+					rootsB.get(siteId) ?? join(tmpdir(), "va-no-such-site"),
+				upgrade: upgradeB,
+				currentVersion: CURRENT,
+			}),
+		).resolves.toEqual([]);
+
+		// Two protected holders sharing a pair under an active upgrade still
+		// halt, naming both sites and the renderer_upgrade route.
+		const d1 = seedTargetAt("d-1");
+		const d2 = seedTargetAt("d-2");
+		const d3 = seedTargetAt("d-3");
+		writeBuildRecord(d1.siteRoot, "d-1", CURRENT);
+		writeBuildRecord(d2.siteRoot, "d-2", CURRENT);
+		const sharedD = { ...validSlots, hero: "hero-band", columns: "cards" };
+		writeAssignment(d1.siteRoot, fileDoc("d-1", "review", (POOL[0] as { id: string }).id, sharedD));
+		writeAssignment(d2.siteRoot, fileDoc("d-2", "review", (POOL[1] as { id: string }).id, sharedD));
+		try {
+			await runPrepass("net-sr-c", [d1, d2, d3], {
+				upgrade: { to_version: CURRENT, site_ids: ["d-1", "d-2", "d-3"] },
+			});
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_ASSIGNMENT_INVALID");
+			expect((error as Error).message).toContain("d-1");
+			expect((error as Error).message).toContain("d-2");
+			expect((error as Error).message).toContain("renderer_upgrade");
+		}
+		expect(existsSync(variantAssignmentPath(d3.siteRoot))).toBe(false);
+	});
+
+	test("released built seed targets count as uncovered: pair exhaustion halts VARIANT_SPREAD_EXHAUSTED; eligible profile exhaustion halts VARIANT_PROFILE_SPREAD_EXHAUSTED", async () => {
+		const table = loadVariantModuleTable(CURRENT);
+		const mains = table.hero.flatMap((hero) => table.columns.map((columns) => hero + "|" + columns));
+		const chromes = table.header_nav.flatMap((nav) => table.footer.map((footer) => nav + "|" + footer));
+		const profileId = (index: number): string => (POOL[index] as { id: string }).id;
+
+		// Pair pool saturated by protected review records: the two released
+		// targets plus one fileless target exceed the remaining capacity.
+		const rootsA = new Map<string, string>();
+		const beforeA = new Map<string, string>();
+		for (const [index, main] of mains.entries()) {
+			const siteId = "p-" + index;
+			const root = siteRoot(siteId);
+			const [hero, columns] = main.split("|") as [string, string];
+			const [nav, footer] = (chromes[index] as string).split("|") as [string, string];
+			writeAssignment(root, {
+				_schema_version: "1.1.0",
+				site_id: siteId,
+				renderer_version: CURRENT,
+				source: "review",
+				profile: profileId(index),
+				slots: { hero, columns, hierarchy: "standard", header_nav: nav, footer },
+			});
+			rootsA.set(siteId, root);
+			beforeA.set(siteId, readFileSync(variantAssignmentPath(root), "utf8"));
+		}
+		const t1 = seedTargetAt("t-1");
+		const t2 = seedTargetAt("t-2");
+		const t3 = seedTargetAt("t-3");
+		writeBuildRecord(t1.siteRoot, "t-1", CURRENT);
+		writeBuildRecord(t2.siteRoot, "t-2", CURRENT);
+		const [hero0, columns0] = (mains[0] as string).split("|") as [string, string];
+		const [nav0, footer0] = (chromes[0] as string).split("|") as [string, string];
+		const collidingSlots = { hero: hero0, columns: columns0, hierarchy: "standard", header_nav: nav0, footer: footer0 };
+		writeAssignment(t1.siteRoot, {
+			_schema_version: "1.1.0",
+			site_id: "t-1",
+			renderer_version: CURRENT,
+			source: "seed",
+			profile: profileId(0),
+			slots: collidingSlots,
+		});
+		writeAssignment(t2.siteRoot, {
+			_schema_version: "1.1.0",
+			site_id: "t-2",
+			renderer_version: CURRENT,
+			source: "seed",
+			profile: profileId(0),
+			slots: collidingSlots,
+		});
+		rootsA.set("t-1", t1.siteRoot);
+		rootsA.set("t-2", t2.siteRoot);
+		const t1Bytes = readFileSync(variantAssignmentPath(t1.siteRoot), "utf8");
+		const t2Bytes = readFileSync(variantAssignmentPath(t2.siteRoot), "utf8");
+		const configA = [...rootsA.keys(), "t-3"];
+		try {
+			await ensureNetworkAssignments({
+				networkId: "net-ex-a",
+				configSiteIds: configA,
+				targets: [t1, t2, t3],
+				siteRootFor: (siteId: string): string =>
+					rootsA.get(siteId) ?? join(tmpdir(), "va-no-such-site"),
+				upgrade: { to_version: CURRENT, site_ids: ["t-1", "t-2", "t-3"] },
+				currentVersion: CURRENT,
+			});
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_SPREAD_EXHAUSTED");
+			expect((error as Error).message).toContain("hero x columns");
+		}
+		// the halt precedes every assignment write
+		expect(readFileSync(variantAssignmentPath(t1.siteRoot), "utf8")).toBe(t1Bytes);
+		expect(readFileSync(variantAssignmentPath(t2.siteRoot), "utf8")).toBe(t2Bytes);
+		expect(existsSync(variantAssignmentPath(t3.siteRoot))).toBe(false);
+		for (const [siteId, bytes] of beforeA) {
+			expect(readFileSync(variantAssignmentPath(rootsA.get(siteId) as string), "utf8"), siteId).toBe(bytes);
+		}
+
+		// Eligible profile capacity saturated: dark-capable profiles are all
+		// recorded by protected review holders whose files carry no pair slots,
+		// so the two released dark targets exceed the free capacity.
+		const darkIds = POOL.filter((profile) => profile.themeModes.includes("dark")).map((profile) => profile.id);
+		let darkPersona: string | null = null;
+		for (let index = 0; index < 2000; index += 1) {
+			const candidate = "upgrade-dark-" + String(index);
+			if (siteThemeModeForId(candidate) === "dark") {
+				darkPersona = candidate;
+				break;
+			}
+		}
+		expect(darkPersona, "pool probe needs a dark persona id").not.toBeNull();
+		const rootsB = new Map<string, string>();
+		for (const [index, held] of darkIds.entries()) {
+			const siteId = "q-" + index;
+			const root = siteRoot(siteId);
+			writeAssignment(root, {
+				_schema_version: "1.1.0",
+				site_id: siteId,
+				renderer_version: CURRENT,
+				source: "review",
+				profile: held,
+				// pairless on both dimensions: the site occupies a profile only
+				slots: { hierarchy: "standard", columns: "two-col", footer: "grid" },
+			});
+			rootsB.set(siteId, root);
+		}
+		const u1 = seedTargetAt("u-1");
+		const u2 = seedTargetAt("u-2");
+		writeBuildRecord(u1.siteRoot, "u-1", CURRENT);
+		writeBuildRecord(u2.siteRoot, "u-2", CURRENT);
+		for (const target of [u1, u2]) {
+			mkdirSync(join(target.siteRoot, "01-persona"), { recursive: true });
+			writeFileSync(
+				join(target.siteRoot, "01-persona", "persona.json"),
+				JSON.stringify({ persona_id: darkPersona }),
+			);
+		}
+		writeAssignment(u1.siteRoot, {
+			_schema_version: "1.1.0",
+			site_id: "u-1",
+			renderer_version: CURRENT,
+			source: "seed",
+			profile: darkIds[0],
+			slots: { ...validSlots, hero: "hero-plain", columns: "two-col", header_nav: "brand-left", footer: "grid" },
+		});
+		writeAssignment(u2.siteRoot, {
+			_schema_version: "1.1.0",
+			site_id: "u-2",
+			renderer_version: CURRENT,
+			source: "seed",
+			profile: darkIds[0],
+			slots: { ...validSlots, hero: "hero-lede", columns: "single", header_nav: "brand-center", footer: "single-line" },
+		});
+		rootsB.set("u-1", u1.siteRoot);
+		rootsB.set("u-2", u2.siteRoot);
+		const u1Bytes = readFileSync(variantAssignmentPath(u1.siteRoot), "utf8");
+		const u2Bytes = readFileSync(variantAssignmentPath(u2.siteRoot), "utf8");
+		try {
+			await ensureNetworkAssignments({
+				networkId: "net-ex-b",
+				configSiteIds: [...rootsB.keys()],
+				targets: [u1, u2],
+				siteRootFor: (siteId: string): string =>
+					rootsB.get(siteId) ?? join(tmpdir(), "va-no-such-site"),
+				upgrade: { to_version: CURRENT, site_ids: ["u-1", "u-2"] },
+				currentVersion: CURRENT,
+			});
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_PROFILE_SPREAD_EXHAUSTED");
+		}
+		expect(readFileSync(variantAssignmentPath(u1.siteRoot), "utf8")).toBe(u1Bytes);
+		expect(readFileSync(variantAssignmentPath(u2.siteRoot), "utf8")).toBe(u2Bytes);
 	});
 });
