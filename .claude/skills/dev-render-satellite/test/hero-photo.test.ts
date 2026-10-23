@@ -262,7 +262,7 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 										const img = hero?.querySelector("img.hero-bg") as HTMLImageElement | null;
 										const h1 = hero?.querySelector("h1") as HTMLElement | null;
 										const title = hero?.querySelector(".hero-title") as HTMLElement | null;
-										const lede = hero?.querySelector(".hero-lede-text") as HTMLElement | null;
+										const lede = hero?.querySelector(".lede") as HTMLElement | null;
 										const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null);
 										return {
 											heroRect: rect(hero),
@@ -283,6 +283,10 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 									expect(probe.scrimBg, label + " scrim background").toBe("rgba(0, 0, 0, 0.65)");
 									expect(probe.h1WidthOk, label + " title fits its box").not.toBe(false);
 									if (variant === "hero-lede") {
+										expect(probe.ledeInScrim, label + " lede inside scrim").toBe(true);
+										expect(probe.ledeColor, label + " lede color").toBe("rgb(255, 255, 255)");
+									}
+									if (variant === "hero-band") {
 										expect(probe.ledeInScrim, label + " lede inside scrim").toBe(true);
 										expect(probe.ledeColor, label + " lede color").toBe("rgb(255, 255, 255)");
 									}
@@ -341,21 +345,32 @@ describe("criterion 3: hero text sits white on the dark scrim over the photo", (
 						rmSync(dir, { recursive: true, force: true });
 					}
 				};
+				// blepsis selectors are tag paths without classes; the hero copy is
+				// identified by its text. "Home" also names the nav link, but the
+				// mutations only change hero rules so only the h1 can find there.
+				const HERO_COPY = ["Home", "Same-day dispatch", "fixture line"];
 				const heroFindings = (records: TextStyleEvidence[]) =>
-					evaluateTextStyleEvidence(records).filter((f) => f.measuredRatio !== undefined && /hero/.test(f.selector));
+					evaluateTextStyleEvidence(records).filter(
+						(f) =>
+							(f.measuredRatio !== undefined || f.unresolvedReason !== undefined) &&
+							HERO_COPY.some((copy) => f.excerpt.includes(copy)),
+					);
 				// Weakened scrim: .65 -> .35; white text over a photo now fails.
 				const weakened = css.replaceAll("rgba(0,0,0,.65)", "rgba(0,0,0,.35)").replaceAll("rgba(0, 0, 0, 0.65)", "rgba(0, 0, 0, 0.35)");
 				expect(weakened !== css, "scrim mutation applied").toBe(true);
 				const weakRecords = await evidenceFor(weakened);
 				expect(weakRecords.length, "blepsis emitted records").toBeGreaterThan(0);
 				expect(heroFindings(weakRecords).length, "weakened scrim fails the audit evaluator").toBeGreaterThan(0);
-				// Dark default foreground on the hero copy.
+				// Dark default foreground: drop the scrim's --fg-* overrides so the
+				// copy inherits the scheme's dark text. On the scrim-over-white
+				// composite (~#a6) the default dark foreground fails AA for
+				// normal-size text (the lede) — the #366 defect shape.
 				const dark = css.replace(/\.hero-scrim\{([^}]*)\}/, (rule, decls: string) =>
-					rule.replace(decls, decls.replace(/#fff/g, "#111").replace(/white/g, "#111")),
+					rule.replace(decls, decls.replace(/--fg-heading:\s*#fff;?/g, "").replace(/--fg-muted:\s*#fff;?/g, "")),
 				);
 				expect(dark !== css, "foreground mutation applied").toBe(true);
 				const darkRecords = await evidenceFor(dark);
-				expect(heroFindings(darkRecords).length, "dark foreground on scrim fails").toBeGreaterThan(0);
+				expect(heroFindings(darkRecords).length, "dark default foreground on scrim fails").toBeGreaterThan(0);
 			} finally {
 				rmSync(dirname(siteRoot), { recursive: true, force: true });
 			}
