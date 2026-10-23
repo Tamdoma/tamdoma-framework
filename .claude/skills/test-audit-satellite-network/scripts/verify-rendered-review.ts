@@ -26,11 +26,16 @@ import {
   readNetworkLedger,
   readSatelliteConfig,
 } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
-import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import {
+  readJsonFile,
+  writeJsonAtomic,
+} from "../../_shared/libraries/atomic-write";
+import {
+  DESIGN_REPAIR_ALLOWANCE,
   designFontStack,
   hasHomepageDesign,
   HOMEPAGE_DESIGN_DIR,
+  homepageDesignHash,
   parseHomepageDesignManifest,
 } from "../../_shared/libraries/homepage-design";
 import { loadProfilePool, profileById } from "../../dev-render-satellite/scripts/profiles";
@@ -43,9 +48,11 @@ import {
 import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import {
+  type DesignReviewRequest,
   type FindingProfile,
   type PairCoverage,
   parseSiteReview,
+  parseVarietyFindings,
   type RenderedReviewEnvelope,
   type ReviewFinding,
   ReviewRecordHalt,
@@ -53,6 +60,8 @@ import {
   reviewFreshness,
   type SiteReview,
   siteReviewPath,
+  type VarietyFindings,
+  varietyFindingsPath,
 } from "../../_shared/libraries/satellite-review-records";
 import { readSitemap } from "../../_shared/libraries/satellite-site-capture";
 import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
@@ -675,6 +684,132 @@ export function mergeReviewFindings(
   return repairs;
 }
 
+// ---------------------------------------------------------------------------
+// network-variety-review (plan D8/D10): same_design pairs route to one
+// design-review request per picked site; a pair whose members both spent the
+// repair allowance blocks them in 00-network/homepage-design-blocked.json
+// instead. Merge rows dedup on site so a re-block keeps one row per site.
+// ---------------------------------------------------------------------------
+
+export interface BlockedVarietyRow {
+  site: string;
+  revision: number;
+  reasons: string[];
+  at: string;
+}
+
+const DESIGN_REVIEW_REQUEST_SCHEMA = {
+  type: "object",
+  required: ["reasons", "pairs", "source"],
+  properties: {
+    reasons: { type: "array" },
+    pairs: { type: "array" },
+    source: { const: "homepage-variety" },
+  },
+};
+
+export const BLOCKED_VARIETY_ROWS_SCHEMA = {
+  type: "array",
+  items: {
+    type: "object",
+    required: ["site", "revision", "reasons", "at"],
+    properties: {
+      site: { type: "string", minLength: 1 },
+      revision: { type: "number" },
+      reasons: { type: "array" },
+      at: { type: "string", minLength: 1 },
+    },
+  },
+};
+
+// A site named in a same_design pair appears in at most one request (first
+// pick wins); a later pair naming that site folds into the existing request.
+export function mergeVarietyFindings(
+  findings: VarietyFindings,
+  sites: ReadonlyMap<string, { repairs_used?: number; revision?: number }>,
+): {
+  requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][] }>;
+  blocked: Array<{ site: string; revision: number; reasons: string[] }>;
+} {
+  const requests = new Map<
+    string,
+    { reasons: string[]; pairs: [string, string][] }
+  >();
+  const blocked = new Map<
+    string,
+    { site: string; revision: number; reasons: string[] }
+  >();
+  const siteOrder = new Map(findings.sites.map((siteId, index) => [siteId, index]));
+  // A site that already used its allowance (the pending request spends the
+  // slot) cannot take another repair; a site absent from the map holds the
+  // full allowance.
+  const holdsAllowance = (siteId: string): boolean =>
+    (sites.get(siteId)?.repairs_used ?? 0) + 1 < DESIGN_REPAIR_ALLOWANCE;
+  for (const pair of findings.pairs) {
+    if (!pair.same_design) continue;
+    const reasons = Object.entries(pair.reasons).map(
+      ([aspect, text]) => `${aspect}: ${text}`,
+    );
+    const holder = pair.sites.find((siteId) => requests.has(siteId));
+    if (holder !== undefined) {
+      const request = requests.get(holder)!;
+      request.pairs.push([pair.sites[0], pair.sites[1]]);
+      request.reasons.push(...reasons);
+      continue;
+    }
+    const picked = [...pair.sites]
+      .sort(
+        (a, b) =>
+          (siteOrder.get(a) ?? findings.sites.length) -
+          (siteOrder.get(b) ?? findings.sites.length),
+      )
+      .find(holdsAllowance);
+    if (picked !== undefined) {
+      requests.set(picked, {
+        reasons: [...reasons],
+        pairs: [[pair.sites[0], pair.sites[1]]],
+      });
+      continue;
+    }
+    for (const siteId of pair.sites) {
+      const row = blocked.get(siteId);
+      if (row === undefined) {
+        blocked.set(siteId, {
+          site: siteId,
+          revision: sites.get(siteId)?.revision ?? 0,
+          reasons: [...reasons],
+        });
+      } else {
+        row.reasons.push(...reasons);
+      }
+    }
+  }
+  return { requests, blocked: [...blocked.values()] };
+}
+
+// design-prep shares this merge (plan D10): rows key on site, an existing row
+// keeps its `at` and gains the new reasons, dedup'd; no row is ever replaced.
+export function mergeBlockedVarietyRows(
+  existing: BlockedVarietyRow[],
+  additions: BlockedVarietyRow[],
+): BlockedVarietyRow[] {
+  const merged = new Map<string, BlockedVarietyRow>();
+  for (const row of existing) {
+    merged.set(row.site, { ...row, reasons: [...row.reasons] });
+  }
+  for (const addition of additions) {
+    const row = merged.get(addition.site);
+    if (row === undefined) {
+      merged.set(addition.site, { ...addition, reasons: [...addition.reasons] });
+      continue;
+    }
+    for (const reason of addition.reasons) {
+      if (!row.reasons.includes(reason)) row.reasons.push(reason);
+    }
+  }
+  return [...merged.values()];
+}
+
 export async function verifyRenderedReview(
   networkId: string,
   gateHandoffPath: string,
@@ -871,6 +1006,105 @@ export async function verifyRenderedReview(
 
   const repairs = mergeReviewFindings(networkId, siteIds, reviews, pinned);
 
+  // network-variety-review (D7/D8/D10): once any site carries a saved
+  // homepage design the gate consumes the review's variety findings before
+  // the envelope. Order inside the block is fixed (N3): coverage, staleness,
+  // merge, then the request/blocked writes — every halt below leaves no
+  // envelope.
+  const designedSiteIds = siteIds.filter((siteId) =>
+    hasHomepageDesign(siteArtifactRoot(networkId, siteId)),
+  );
+  const sameDesignNamed = new Set<string>();
+  if (designedSiteIds.length > 0) {
+    const findingsPath = varietyFindingsPath(networkRoot);
+    if (!existsSync(findingsPath)) {
+      throw new GateHalt(
+        "VARIETY_FINDINGS_MISSING",
+        `${findingsPath}: required when a site is designed`,
+      );
+    }
+    let findings: VarietyFindings;
+    try {
+      findings = parseVarietyFindings(
+        JSON.parse(readFileSync(findingsPath, "utf8")),
+      );
+    } catch (error) {
+      throw new GateHalt(
+        "VARIETY_FINDINGS_INVALID",
+        `${findingsPath}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    for (const siteId of siteIds) {
+      if (!findings.sites.includes(siteId)) {
+        throw new GateHalt(
+          "VARIETY_COVERAGE_MISSING",
+          `site=${siteId}: not listed in ${findingsPath}`,
+        );
+      }
+    }
+    for (const siteId of findings.sites) {
+      if (findings.capture_manifest_hashes[siteId] !== currentCaptureHash.get(siteId)) {
+        throw new GateHalt(
+          "VARIETY_FINDINGS_STALE",
+          `site=${siteId}: capture hash in ${findingsPath} differs from the current capture manifest`,
+        );
+      }
+    }
+    for (const pair of findings.pairs) {
+      if (pair.same_design) {
+        for (const siteId of pair.sites) sameDesignNamed.add(siteId);
+      }
+    }
+    const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
+    for (const siteId of findings.sites) {
+      const siteRoot = siteArtifactRoot(networkId, siteId);
+      if (!hasHomepageDesign(siteRoot)) continue;
+      const manifest = parseHomepageDesignManifest(
+        readFileSync(path.join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"), "utf8"),
+      );
+      mergeSites.set(siteId, {
+        repairs_used: manifest.repairs_used,
+        revision: manifest.revision,
+      });
+    }
+    const merged = mergeVarietyFindings(findings, mergeSites);
+    for (const [siteId, request] of merged.requests) {
+      const body: DesignReviewRequest = {
+        reasons: request.reasons,
+        pairs: request.pairs,
+        source: "homepage-variety",
+      };
+      await writeJsonAtomic(
+        path.join(
+          siteArtifactRoot(networkId, siteId),
+          "05-design-system",
+          "design-review-request.json",
+        ),
+        body,
+        DESIGN_REVIEW_REQUEST_SCHEMA,
+      );
+    }
+    if (merged.blocked.length > 0) {
+      const blockedPath = path.join(
+        networkRoot,
+        "00-network",
+        "homepage-design-blocked.json",
+      );
+      const at = new Date().toISOString();
+      const existing = existsSync(blockedPath)
+        ? await readJsonFile<BlockedVarietyRow[]>(blockedPath)
+        : [];
+      await writeJsonAtomic(
+        blockedPath,
+        mergeBlockedVarietyRows(
+          existing,
+          merged.blocked.map((row) => ({ ...row, at })),
+        ),
+        BLOCKED_VARIETY_ROWS_SCHEMA,
+      );
+    }
+  }
+
   const reviewResults: ReviewResult[] = siteIds.map((siteId) => {
     const review = reviews.get(siteId)!.review;
     return {
@@ -899,6 +1133,41 @@ export async function verifyRenderedReview(
     "repairs.json",
   );
   await writeJsonAtomic(envelopePath, envelope, ENVELOPE_SCHEMA);
+
+  // network-variety-review (D9): a passing verify accepts each designed site
+  // no same_design pair named — the envelope is written, so acceptance can
+  // cite it as the review record. Paired sites keep acceptance: null.
+  for (const siteId of designedSiteIds) {
+    if (sameDesignNamed.has(siteId)) continue;
+    const siteRoot = siteArtifactRoot(networkId, siteId);
+    const designDir = path.join(siteRoot, HOMEPAGE_DESIGN_DIR);
+    // Acceptance hashes the render sources; a manifest without home.html and
+    // home.css has no design hash to record.
+    if (
+      !existsSync(path.join(designDir, "home.html")) ||
+      !existsSync(path.join(designDir, "home.css"))
+    ) {
+      continue;
+    }
+    const manifestPath = path.join(designDir, "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    const review = reviews.get(siteId)!.review;
+    await writeJsonAtomic(
+      manifestPath,
+      {
+        ...manifest,
+        acceptance: {
+          design_hash: await homepageDesignHash(siteRoot),
+          build_record_hash: review.build_record_hash,
+          review_record: "08-review/repairs.json",
+        },
+      },
+      { type: "object" },
+    );
+  }
 
   // D4: the bound record lands only after the envelope — a pre-envelope halt
   // records nothing, and the record proves a repair was emitted.
