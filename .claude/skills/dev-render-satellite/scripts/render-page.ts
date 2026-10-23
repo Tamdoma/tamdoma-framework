@@ -319,7 +319,7 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
     return (
       '<section class="hero hero-split bg-surface-elevated' +
       photoClass +
-      ' site-hero">' +
+      '">' +
       backgroundImg +
       '<div class="container hero-split-grid">' +
       '<div class="hero-text">' + text(title + lede) + imageHtml + '</div>' +
@@ -328,20 +328,20 @@ function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[])
     );
   }
   if (variant === 'hero-plain') {
-    return '<section class="hero hero-plain' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + '</div></section>';
+    return '<section class="hero hero-plain' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + '</div></section>';
   }
   if (variant === 'hero-band') {
     // Full-bleed elevated band: the h1 starts at the card's left padding (not
     // the container's centred column), which separates it from every sibling
     // even when the lede is empty.
     return (
-      '<section class="hero hero-band bg-surface-elevated' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' +
+      '<section class="hero hero-band bg-surface-elevated' + photoClass + '">' + backgroundImg + '<div class="container">' +
       '<div class="' + (background ? 'hero-band-card hero-scrim' : 'hero-band-card bg-surface-card') + '">' + title + lede + '</div>' + imageHtml +
       '</div></section>'
     );
   }
   if (variant === 'hero-lede') {
-    return '<section class="hero' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + '</div></section>';
+    return '<section class="hero' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + '</div></section>';
   }
   halt('VARIANT_MODULE_UNRENDERED', 'hero module ' + variant + ' has no render case');
 }

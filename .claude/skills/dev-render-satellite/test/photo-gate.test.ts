@@ -834,8 +834,16 @@ describe("network pre-pass through the photo gate", () => {
 			}
 			writeJson(configPath, config);
 			for (const [index, id] of steeringSites.entries()) {
-				const [nav, footer] = (steerChrome[index] ?? plantedChrome).split("|") as [string, string];
-				const [hero, columns] = (steerMain[index] ?? "hero-lede|two-col").split("|") as [string, string];
+				// Spare steering sites (steerMain longer than steerChrome) must NOT
+				// hold plantedChrome — a second holder releases site-3's migrated pair
+				// and it redraws. Give them the pair after planted instead.
+				const chromeFor = steerChrome[index] ?? chromePairs[(chromeIdx + 1) % chromePairs.length];
+				const [nav, footer] = chromeFor.split("|") as [string, string];
+				// Same rule on the main dimension: a fixed fallback pair can equal
+				// plantedMain on another renderer's rotation — use the pair after
+				// planted so spare sites never sit on site-3's pair either.
+				const mainFor = steerMain[index] ?? mainPairs[(mainPairs.indexOf(plantedMain) + 1) % mainPairs.length];
+				const [hero, columns] = mainFor.split("|") as [string, string];
 				assignmentFile(id, "seed", {
 					header_nav: nav,
 					hero,

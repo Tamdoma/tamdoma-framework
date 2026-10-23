@@ -268,7 +268,7 @@ describe("homepage design render path", () => {
     // design body: h1 from the sidecar, sections bound through markdown
     expect(html).toContain(">Fixture display headline<");
     expect(html).toContain("Fixture display line");
-    expect(html).not.toContain("site-hero");
+    expect(html).not.toContain('<section class="hero');
     // markdown-rendered copy keeps link classes
     expect(html).toContain('class="text-role-link"');
     // renderer chrome kept
@@ -325,8 +325,8 @@ describe("homepage design render path", () => {
       join(siteDir(designed.root, "site-1"), "07-build", "dist", contactPath, "index.html"),
       "utf8",
     );
-    expect(inner).toContain("site-hero");
-    expect(inner).not.toContain("home.");
+    expect(inner).toContain('<section class="hero');
+    expect(inner).not.toContain('/assets/home.');
   }, 600_000);
 
   test("a broken binding halts the build before any output and writes binding-repair.json (criterion 3)", async () => {

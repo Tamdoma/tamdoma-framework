@@ -25820,16 +25820,16 @@ function heroModule(ctx, source, photos) {
   if (variant === "hero-split") {
     const sideLinks = ctx.nav.slice(0, 3).map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + "</a></li>").join("");
     const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + "</ul></aside>";
-    return '<section class="hero hero-split bg-surface-elevated' + photoClass + ' site-hero">' + backgroundImg + '<div class="container hero-split-grid">' + '<div class="hero-text">' + text(title + lede) + imageHtml + "</div>" + side + "</div></section>";
+    return '<section class="hero hero-split bg-surface-elevated' + photoClass + '">' + backgroundImg + '<div class="container hero-split-grid">' + '<div class="hero-text">' + text(title + lede) + imageHtml + "</div>" + side + "</div></section>";
   }
   if (variant === "hero-plain") {
-    return '<section class="hero hero-plain' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + "</div></section>";
+    return '<section class="hero hero-plain' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + "</div></section>";
   }
   if (variant === "hero-band") {
-    return '<section class="hero hero-band bg-surface-elevated' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + '<div class="' + (background ? "hero-band-card hero-scrim" : "hero-band-card bg-surface-card") + '">' + title + lede + "</div>" + imageHtml + "</div></section>";
+    return '<section class="hero hero-band bg-surface-elevated' + photoClass + '">' + backgroundImg + '<div class="container">' + '<div class="' + (background ? "hero-band-card hero-scrim" : "hero-band-card bg-surface-card") + '">' + title + lede + "</div>" + imageHtml + "</div></section>";
   }
   if (variant === "hero-lede") {
-    return '<section class="hero' + photoClass + ' site-hero">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + "</div></section>";
+    return '<section class="hero' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + "</div></section>";
   }
   halt4("VARIANT_MODULE_UNRENDERED", "hero module " + variant + " has no render case");
 }
