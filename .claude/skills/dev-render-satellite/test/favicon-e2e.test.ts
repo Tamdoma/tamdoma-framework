@@ -55,6 +55,20 @@ beforeAll(() => {
 const NETWORK_ID = "fixture-network-2026-q1";
 const TIMEOUT = 300_000;
 
+/** Tree compare that drops the ledger: a plan halt now appends its failed
+ * network-build entry there on purpose, so byte-identity covers every other
+ * file. */
+const LEDGER_REL =
+	`.spec/workspaces/seo/satellite-network/${NETWORK_ID}/ledger.json`;
+const treeSansLedger = (
+	tree: Record<string, string> | undefined,
+): Record<string, string> | undefined =>
+	tree === undefined
+		? undefined
+		: Object.fromEntries(
+				Object.entries(tree).filter(([rel]) => rel !== LEDGER_REL),
+			);
+
 interface FaviconEntry {
 	record: {
 		site_id: string;
@@ -359,7 +373,7 @@ describe("favicon e2e", () => {
 	);
 
 	test(
-		"--favicon-reassign of a non-target halts before any write (criterion 4)",
+		"--favicon-reassign of a non-target halts before any artifact write (criterion 4)",
 		() => {
 			const { result } = runChild("fav-reassign-off", [
 				"--sites",
@@ -370,13 +384,17 @@ describe("favicon e2e", () => {
 			expect(result.first.ok).toBe(true);
 			expect(result.second?.ok).toBe(false);
 			expect(result.second?.code).toBe("FAVICON_REASSIGN_NOT_TARGET");
-			expect(result.treeBeforeHalt).toEqual(result.treeAfterHalt);
+			// The plan halt appends its failed network-build ledger entry; every
+			// other file stays byte-identical.
+			expect(treeSansLedger(result.treeBeforeHalt)).toEqual(
+				treeSansLedger(result.treeAfterHalt),
+			);
 		},
 		TIMEOUT,
 	);
 
 	test(
-		"exhausted upgrade leaves the ledger and all artifacts unchanged",
+		"exhausted upgrade leaves all artifacts unchanged (ledger gains the failed entry)",
 		() => {
 			const upgradePath: string = join(RUNS, "exhausted-upgrade.json");
 			// The upgraded site must stay a current-renderer target: the favicon
@@ -405,13 +423,15 @@ describe("favicon e2e", () => {
 			expect(result.first.ok).toBe(false);
 			expect(result.first.code).toBe("FAVICON_MARKS_EXHAUSTED");
 			expect(result.treeBeforeHalt).toBeDefined();
-			expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+			expect(treeSansLedger(result.treeAfterHalt)).toEqual(
+				treeSansLedger(result.treeBeforeHalt),
+			);
 		},
 		TIMEOUT,
 	);
 
 	test(
-		"exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any write (criterion 5)",
+		"exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any artifact write (criterion 5)",
 		() => {
 			const { result } = runChild("fav-exhausted", [
 				"--sites",
@@ -422,13 +442,15 @@ describe("favicon e2e", () => {
 			expect(result.first.ok).toBe(false);
 			expect(result.first.code).toBe("FAVICON_MARKS_EXHAUSTED");
 			expect(result.first.message ?? "").toContain("site-1");
-			expect(result.treeBeforeHalt).toEqual(result.treeAfterHalt);
+			expect(treeSansLedger(result.treeBeforeHalt)).toEqual(
+				treeSansLedger(result.treeAfterHalt),
+			);
 		},
 		TIMEOUT,
 	);
 
 	test(
-		"exhausted pool for a reassigned site's letter halts with no writes (criterion 5)",
+		"exhausted pool for a reassigned site's letter halts with no artifact writes (criterion 5)",
 		() => {
 			const { result } = runChild("fav-exhausted-ra", [
 				"--sites",
@@ -443,7 +465,9 @@ describe("favicon e2e", () => {
 			expect(result.second?.ok).toBe(false);
 			expect(result.second?.code).toBe("FAVICON_MARKS_EXHAUSTED");
 			expect(result.second?.message ?? "").toContain("site-1");
-			expect(result.treeBeforeHalt).toEqual(result.treeAfterHalt);
+			expect(treeSansLedger(result.treeBeforeHalt)).toEqual(
+				treeSansLedger(result.treeAfterHalt),
+			);
 		},
 		TIMEOUT,
 	);

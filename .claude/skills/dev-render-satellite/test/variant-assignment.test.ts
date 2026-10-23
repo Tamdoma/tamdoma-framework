@@ -786,6 +786,85 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		expect(released.slots.hero + "|" + released.slots.columns).not.toBe("hero-lede|single");
 	});
 
+	test("upgrade-listed built site with file matching neither record nor target migrates to the target version (every source); rerun writes nothing", async () => {
+		for (const source of ["seed", "review", "fixture"] as const) {
+			const targets = [seedTargetAt(`s-${source}`)];
+			writeBuildRecord(targets[0]!.siteRoot, `s-${source}`, "1.7.0");
+			writeAssignment(targets[0]!.siteRoot, {
+				_schema_version: "1.0.0",
+				site_id: `s-${source}`,
+				renderer_version: "1.8.4",
+				source,
+				slots: validSlots,
+			});
+			const upgrade = { to_version: CURRENT, site_ids: [`s-${source}`] };
+			const written = await runPrepass(`net-rec-${source}`, targets, { upgrade });
+			expect(written).toEqual([`s-${source}`]);
+			const file = JSON.parse(readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8")) as {
+				renderer_version: string;
+				source: string;
+				slots: Record<string, string>;
+			};
+			expect(file.renderer_version).toBe(CURRENT);
+			expect(file.source).toBe(source);
+			expect(file.slots).toEqual(validSlots);
+			const before = readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8");
+			const again = await runPrepass(`net-rec-${source}`, targets, { upgrade });
+			expect(again).toEqual([]);
+			expect(readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8")).toBe(before);
+		}
+	});
+
+	test("built upgrade-listed site halts when a slot module is absent from the upgrade target table, before any write", async () => {
+		// 1.9.0's hero-band is absent from the 1.7.0 table: the step-2
+		// migration check, not the deleted matches-neither halt, must fire.
+		const targets = [seedTargetAt("s-1"), seedTargetAt("s-2")];
+		writeBuildRecord(targets[0]!.siteRoot, "s-1", "1.6.3");
+		writeAssignment(targets[0]!.siteRoot, {
+			_schema_version: "1.0.0",
+			site_id: "s-1",
+			renderer_version: "1.9.0",
+			source: "seed",
+			slots: { ...validSlots, hero: "hero-band" },
+		});
+		const before = readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8");
+		try {
+			await runPrepass("net-rec-drop", targets, { upgrade: { to_version: "1.7.0", site_ids: ["s-1"] } });
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_ASSIGNMENT_INVALID");
+			expect((error as Error).message).toContain("s-1");
+			expect((error as Error).message).toContain("hero-band");
+		}
+		expect(readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8")).toBe(before);
+		expect(existsSync(variantAssignmentPath(targets[1]!.siteRoot))).toBe(false);
+	});
+
+	test("built target outside the upgrade list still halts when its file differs from its resolved version", async () => {
+		const targets = [seedTargetAt("s-1"), seedTargetAt("s-2")];
+		writeBuildRecord(targets[0]!.siteRoot, "s-1", "1.7.0");
+		writeAssignment(targets[0]!.siteRoot, {
+			_schema_version: "1.0.0",
+			site_id: "s-1",
+			renderer_version: "1.8.4",
+			source: "seed",
+			slots: validSlots,
+		});
+		const before = readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8");
+		try {
+			await runPrepass("net-rec-unlisted", targets, { upgrade: { to_version: CURRENT, site_ids: ["s-2"] } });
+			expect.unreachable();
+		} catch (error) {
+			expect(error).toBeInstanceOf(VariantAssignmentHalt);
+			expect((error as VariantAssignmentHalt).code).toBe("VARIANT_ASSIGNMENT_INVALID");
+			expect((error as Error).message).toContain("s-1");
+			expect((error as Error).message).toContain("1.8.4");
+		}
+		expect(readFileSync(variantAssignmentPath(targets[0]!.siteRoot), "utf8")).toBe(before);
+		expect(existsSync(variantAssignmentPath(targets[1]!.siteRoot))).toBe(false);
+	});
+
 	test("two protected sites sharing a pair halt VARIANT_ASSIGNMENT_INVALID naming both and write nothing", async () => {
 		const targets = [seedTargetAt("s-1"), seedTargetAt("s-2"), seedTargetAt("s-3")];
 		writeBuildRecord(targets[0]!.siteRoot, "s-1", CURRENT);

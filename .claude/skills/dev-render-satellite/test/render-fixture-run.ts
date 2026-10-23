@@ -104,6 +104,8 @@ interface Args {
 	moduleDrop: string | null;
 	spreadUpgrade: string | null;
 	staleBody: string | null;
+	upgradeRecovery: boolean;
+	upgradeRecoveryHalts: boolean;
 }
 
 function args(): Args {
@@ -136,6 +138,8 @@ function args(): Args {
 		staleRecover: null,
 		moduleDrop: null,
 		spreadUpgrade: null,
+		upgradeRecovery: false,
+		upgradeRecoveryHalts: false,
 	};
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] as string;
@@ -177,6 +181,9 @@ function args(): Args {
 			out.moduleDrop = argv[++index] as string;
 		else if (arg === "--spread-upgrade")
 			out.spreadUpgrade = argv[++index] as string;
+		else if (arg === "--upgrade-recovery") out.upgradeRecovery = true;
+		else if (arg === "--upgrade-recovery-halts")
+			out.upgradeRecoveryHalts = true;
 		else if (arg === "--prepare-seed") out.prepareSeed = true;
 		else if (arg === "--seed") out.seed = argv[++index] as string;
 		else out.root = arg;
@@ -1784,6 +1791,363 @@ async function runSpreadUpgrade(
 	};
 }
 
+/**
+ * satellite-upgrade-recovery criterion 1 (green lane): three built sites with
+ * build record 0.5.0 and an assignment file on MID (a CURRENT copy resealed
+ * as 1.99.0 so it parses and carries a pool), one per source, upgrade to
+ * CURRENT: each migrates keeping slots, source and profile and renders at
+ * CURRENT; a repeat upgrade writes no assignment file.
+ */
+async function runUpgradeRecovery(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: RenderCall,
+): Promise<Record<string, unknown>> {
+	const skillRoot = join(
+		ctx.runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+	);
+	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
+	const profilesMod = await import(join(skillRoot, "scripts", "profiles.ts"));
+	const CURRENT = readJson<{ renderer_version: string }>(
+		join(skillRoot, "modules.json"),
+	).renderer_version;
+	const MID = "1.99.0";
+	const RECORD = "0.5.0";
+	injectRendererVersion(ctx.runRoot, CURRENT, MID);
+	const table = va.loadVariantModuleTable(MID) as Record<string, string[]>;
+	const pool = profilesMod.loadProfilePool(MID) as Array<{
+		id: string;
+		themeModes: string[];
+	}>;
+	const mainPairs = table.hero.flatMap((hero: string) =>
+		table.columns.map((columns: string) => hero + "|" + columns),
+	);
+	const chromePairs = table.header_nav.flatMap((nav: string) =>
+		table.footer.map((footer: string) => nav + "|" + footer),
+	);
+	const laneSites = ["site-1", "site-2", "site-3"];
+	const sources: Record<string, string> = {
+		"site-1": "seed",
+		"site-2": "review",
+		"site-3": "fixture",
+	};
+	const usedProfiles = new Set<string>();
+	const planted: Record<
+		string,
+		{ profile: string; slots: Record<string, string>; source: string }
+	> = {};
+	for (const [index, siteId] of laneSites.entries()) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const mode = va.siteThemeMode(siteRoot) as string | null;
+		const profile = pool.find(
+			(entry) =>
+				!usedProfiles.has(entry.id) &&
+				(mode === null || entry.themeModes.includes(mode)),
+		);
+		if (profile === undefined)
+			throw new Error("no unused mode-compatible profile for " + siteId);
+		usedProfiles.add(profile.id);
+		const [hero, columns] = (mainPairs[index] as string).split("|") as [
+			string,
+			string,
+		];
+		const [nav, footer] = (chromePairs[index] as string).split("|") as [
+			string,
+			string,
+		];
+		const slots = {
+			header_nav: nav,
+			hero,
+			hierarchy: "standard",
+			columns,
+			footer,
+		};
+		writeJson(join(siteRoot, "07-build", "variant-assignment.json"), {
+			_schema_version: "1.1.0",
+			site_id: siteId,
+			renderer_version: MID,
+			source: sources[siteId],
+			profile: profile.id,
+			slots,
+		});
+		writeBuildRecord(ctx, siteId, RECORD);
+		planted[siteId] = { profile: profile.id, slots, source: sources[siteId] as string };
+	}
+	const upgrade = { to_version: CURRENT, site_ids: laneSites };
+	const options = {
+		audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+		frozen_time_iso: FROZEN,
+		renderer_upgrade: upgrade,
+	};
+	const first = await callRenderSafe(render, NETWORK_ID, laneSites, options);
+	const after: Record<
+		string,
+		{
+			renderer_version: string;
+			source: string;
+			profile: string | null;
+			slots: Record<string, string>;
+			recordVersion: string;
+			dist: boolean;
+			sha: string;
+		}
+	> = {};
+	for (const siteId of laneSites) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const file = readJson<{
+			renderer_version: string;
+			source: string;
+			profile: string | null;
+			slots: Record<string, string>;
+		}>(join(siteRoot, "07-build", "variant-assignment.json"));
+		after[siteId] = {
+			...file,
+			recordVersion: readJson<{ renderer_version: string }>(
+				join(siteRoot, "07-build", "build-record.json"),
+			).renderer_version,
+			dist: existsSync(join(siteRoot, "07-build", "dist", "index.html")),
+			sha: shaFile(join(siteRoot, "07-build", "variant-assignment.json")),
+		};
+	}
+	const second = await callRenderSafe(render, NETWORK_ID, laneSites, options);
+	const repeatIdentical = Object.fromEntries(
+		laneSites.map((siteId) => [
+			siteId,
+			shaFile(
+				join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),
+			) === (after[siteId] as { sha: string }).sha,
+		]),
+	);
+	const kept = laneSites.every((siteId) => {
+		const want = planted[siteId] as {
+			profile: string;
+			slots: Record<string, string>;
+			source: string;
+		};
+		const got = after[siteId] as {
+			renderer_version: string;
+			source: string;
+			profile: string | null;
+			slots: Record<string, string>;
+			recordVersion: string;
+			dist: boolean;
+		};
+		return (
+			got.renderer_version === CURRENT &&
+			got.source === want.source &&
+			got.profile === want.profile &&
+			JSON.stringify(got.slots) === JSON.stringify(want.slots) &&
+			got.recordVersion === CURRENT &&
+			got.dist
+		);
+	});
+	const unchanged = laneSites.every(
+		(siteId) => repeatIdentical[siteId] === true,
+	);
+	return {
+		ok:
+			first.ok === true &&
+			second.ok === true &&
+			kept &&
+			unchanged,
+		mid: MID,
+		current: CURRENT,
+		planted,
+		first,
+		second,
+		after,
+		repeatIdentical,
+	};
+}
+
+/**
+ * satellite-upgrade-recovery criteria 2+3 (halts lane): every leg snapshots
+ * the ledger before the render call and reports appended entries plus raised
+ * outcome so the test judges one failed network-build entry, the carried
+ * site_id, zero site-render entries and unchanged planted files.
+ */
+async function runUpgradeRecoveryHalts(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: RenderCall,
+): Promise<Record<string, unknown>> {
+	const skillRoot = join(
+		ctx.runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+	);
+	const CURRENT = readJson<{ renderer_version: string }>(
+		join(skillRoot, "modules.json"),
+	).renderer_version;
+	const MID = "1.99.0";
+	const RECORD = "0.5.0";
+	injectRendererVersion(ctx.runRoot, CURRENT, MID);
+	const ledgerPath = join(ctx.controlRoot, "ledger.json");
+	const phaseLog = (): Array<Record<string, unknown>> =>
+		(readJson<{ phase_log: Array<Record<string, unknown>> }>(ledgerPath)
+			.phase_log ?? []);
+	const runLeg = async (
+		name: string,
+		args: {
+			targets: string[];
+			options?: Record<string, unknown>;
+			watched?: string[];
+		},
+	): Promise<Record<string, unknown>> => {
+		const watched = args.watched ?? args.targets;
+		const before = phaseLog();
+		const shas = Object.fromEntries(
+			watched.map((siteId) => {
+				const root = siteRootOf(ctx, siteId);
+				return [
+					siteId,
+					{
+						file: existsSync(join(root, "07-build", "variant-assignment.json"))
+							? shaFile(join(root, "07-build", "variant-assignment.json"))
+							: null,
+						record: existsSync(join(root, "07-build", "build-record.json"))
+							? shaFile(join(root, "07-build", "build-record.json"))
+							: null,
+					},
+				];
+			}),
+		);
+		const outcome = await callRenderSafe(render, NETWORK_ID, args.targets, {
+			audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+			frozen_time_iso: FROZEN,
+			...args.options,
+		});
+		const after = phaseLog();
+		const unchanged = watched.every((siteId) => {
+			const root = siteRootOf(ctx, siteId);
+			const want = (shas as Record<string, { file: string | null; record: string | null }>)[siteId];
+			if (want === undefined) return false;
+			const fileNow = existsSync(join(root, "07-build", "variant-assignment.json"))
+				? shaFile(join(root, "07-build", "variant-assignment.json"))
+				: null;
+			const recordNow = existsSync(join(root, "07-build", "build-record.json"))
+				? shaFile(join(root, "07-build", "build-record.json"))
+				: null;
+			return fileNow === want.file && recordNow === want.record;
+		});
+		return {
+			name,
+			outcome,
+			entries: after.slice(before.length),
+			unchanged,
+		};
+	};
+	const legs: Record<string, unknown> = {};
+	// planFavicons halt: reassigning an ineligible site names it in the entry.
+	legs.planFavicons = await runLeg("planFavicons", {
+		targets: ["site-1"],
+		options: { favicon_reassign: ["site-4"] },
+		watched: ["site-1"],
+	});
+	// Prepass module drop: a shared module is deleted from the CURRENT table,
+	// the planted file still parses on MID but cannot migrate.
+	const modulesPath = join(skillRoot, "renderers", CURRENT, "modules.json");
+	const modules = readJson<{
+		renderer_version: string;
+		variant_modules: Record<string, string[]>;
+	}>(modulesPath);
+	const droppedHero = (modules.variant_modules.hero as string[])[0] as string;
+	writeAssignmentFile(ctx, "site-1", "seed", {
+		header_nav: "brand-left",
+		hero: droppedHero,
+		hierarchy: "standard",
+		columns: "single",
+		footer: "grid",
+	}, MID);
+	writeBuildRecord(ctx, "site-1", RECORD);
+	writeJson(modulesPath, {
+		...modules,
+		variant_modules: {
+			...modules.variant_modules,
+			hero: modules.variant_modules.hero.filter((id) => id !== droppedHero),
+		},
+	});
+	try {
+		legs.moduleDrop = await runLeg("moduleDrop", {
+			targets: ["site-1", "site-2"],
+			options: {
+				renderer_upgrade: { to_version: CURRENT, site_ids: ["site-1"] },
+			},
+			watched: ["site-1", "site-2"],
+		});
+	} finally {
+		writeJson(modulesPath, modules);
+	}
+	// dev_source: the same un-migratable state halts with zero ledger writes.
+	legs.devSource = await runLeg("devSource", {
+		targets: ["site-1"],
+		options: { dev_source: true },
+		watched: ["site-1"],
+	});
+	// Profile unknown to the target pool: MID gets an extra profile C lacks.
+	const profilesPath = join(skillRoot, "renderers", MID, "profiles.json");
+	const profiles = readJson<{ profiles: Array<Record<string, unknown>> }>(
+		profilesPath,
+	);
+	const ghost = JSON.parse(
+		JSON.stringify(profiles.profiles[0]),
+	) as Record<string, unknown>;
+	ghost.id = "prof-ghost";
+	ghost.radiusRem = "1.5rem";
+	writeJson(profilesPath, { ...profiles, profiles: [...profiles.profiles, ghost] });
+	writeJson(
+		join(siteRootOf(ctx, "site-2"), "07-build", "variant-assignment.json"),
+		{
+			_schema_version: "1.1.0",
+			site_id: "site-2",
+			renderer_version: MID,
+			source: "seed",
+			profile: "prof-ghost",
+			slots: {
+				header_nav: "brand-center",
+				hero: "hero-split",
+				hierarchy: "standard",
+				columns: "two-col",
+				footer: "single-line",
+			},
+		},
+	);
+	writeBuildRecord(ctx, "site-2", RECORD);
+	legs.profileUnknown = await runLeg("profileUnknown", {
+		targets: ["site-2"],
+		options: {
+			renderer_upgrade: { to_version: CURRENT, site_ids: ["site-2"] },
+		},
+		watched: ["site-2"],
+	});
+	// Unlisted built site inside an active upgrade: file differs from resolved.
+	writeAssignmentFile(ctx, "site-3", "seed", {
+		header_nav: "nav-minimal",
+		hero: "hero-lede",
+		hierarchy: "standard",
+		columns: "single",
+		footer: "grid",
+	}, MID);
+	writeBuildRecord(ctx, "site-3", RECORD);
+	legs.unlisted = await runLeg("unlisted", {
+		targets: ["site-3"],
+		options: {
+			renderer_upgrade: { to_version: CURRENT, site_ids: [] },
+		},
+		watched: ["site-3"],
+	});
+	// Deferred RVU: the pinned version has no frozen table, so the prepass
+	// defers and the per-site loop raises it without a network-build entry.
+	writeBuildRecord(ctx, "site-4", "0.0.0");
+	legs.deferredRvu = await runLeg("deferredRvu", {
+		targets: ["site-4"],
+		watched: ["site-4"],
+	});
+	return { ok: true, current: CURRENT, mid: MID, droppedHero, legs };
+}
+
 async function main(): Promise<void> {
 	const opts = args();
 	const ctx = makeRunRoot(resolve(opts.root));
@@ -1796,7 +2160,9 @@ async function main(): Promise<void> {
 	const sandboxSkills =
 		opts.twoVersionUpgrade !== null ||
 		opts.faviconBreakDraw !== null ||
-		opts.moduleDrop !== null
+		opts.moduleDrop !== null ||
+		opts.upgradeRecovery ||
+		opts.upgradeRecoveryHalts
 			? ["dev-render-satellite"]
 			: null;
 	const sandboxShared =
@@ -2033,6 +2399,15 @@ async function main(): Promise<void> {
 			render,
 			opts.twoVersionUpgrade,
 		);
+	} else if (opts.upgradeRecovery) {
+		archiveUnrenderedHeldSites(ctx, baselineIds, [
+			"site-1",
+			"site-2",
+			"site-3",
+		]);
+		result.first = await runUpgradeRecovery(ctx, render);
+	} else if (opts.upgradeRecoveryHalts) {
+		result.first = await runUpgradeRecoveryHalts(ctx, render);
 	} else {
 		archiveUnrenderedHeldSites(ctx, baselineIds, opts.sites ?? baselineIds);
 		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
