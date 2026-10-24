@@ -3187,8 +3187,8 @@ async function run(): Promise<CaseResult[]> {
         fail(`${variant.scheme}: runPerSite did not halt`);
       } catch (error) {
         if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
-        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ foreground: string; background: string; measuredRatio?: number; requiredRatio?: number }> }).findings;
-        const mutedFinding = findings.find((finding) => finding.foreground === 'text.secondary' && finding.background === 'surface.elevated');
+        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ foreground: string; selector: string; measuredRatio?: number; requiredRatio?: number }> }).findings;
+        const mutedFinding = findings.find((finding) => finding.foreground === 'text.muted' && finding.selector === 'muted');
         const expectedRatio = Number(contrastRatio(parseColor(variant.foreground), parseColor(variant.background)).toFixed(3));
         if (mutedFinding === undefined || mutedFinding.measuredRatio !== expectedRatio) {
           fail(`${variant.scheme}: findings carry the same measured ratio the model passed through`);
