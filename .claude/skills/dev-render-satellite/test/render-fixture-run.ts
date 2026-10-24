@@ -550,9 +550,10 @@ function archiveHeldSite(ctx: RunRoot, fakeId: string): void {
 
 /**
  * Rewriting the config or a persona changes what the audit's identity check
- * derives (config canonical hash seeds siteSeed; persona_id feeds the
- * binding), so every rendered site's 02-schema _identity_binding_hash is
- * re-derived and rewritten to stay audit-consistent.
+ * derives (persona_id feeds the binding), so every rendered site's 02-schema
+ * _identity_binding_hash is re-derived and rewritten to stay audit-consistent.
+ * The seed is the ledger's recorded plan-time config_hash, exactly what the
+ * audit re-derives from — the live config's hash is a post-mutation value.
  */
 async function reconcileIdentityBindings(
 	ctx: RunRoot,
@@ -563,12 +564,16 @@ async function reconcileIdentityBindings(
 		sites: Array<Record<string, unknown>>;
 		geography: { country?: string };
 	}>(configPath);
-	const { sha256: sha256Hex } = await import(
-		join(REPO, ".claude", "hooks", "infrastructure", "hash-canonical.ts")
-	);
-	const { stableJsonForHash } = await import(
-		join(REPO, ".claude", "hooks", "infrastructure", "hash-canonical.ts")
-	);
+	const ledgerPath = join(ctx.controlRoot, "ledger.json");
+	const configHash = readJson<{ config_hash?: unknown }>(ledgerPath)
+		.config_hash;
+	if (typeof configHash !== "string")
+		throw new Error(
+			`fixture ledger ${ledgerPath}: config_hash ` +
+				(configHash === undefined
+					? "missing"
+					: `expected string, got ${typeof configHash}`),
+		);
 	const { identityBindingHash } = await import(
 		join(
 			REPO,
@@ -579,7 +584,6 @@ async function reconcileIdentityBindings(
 			"schema-mapper.ts",
 		)
 	);
-	const configHash = sha256Hex(stableJsonForHash(config as never));
 	for (const siteId of siteIds ?? config.sites.map((s) => String(s.site_id))) {
 		const schemaPath = join(
 			siteRootOf(ctx, siteId),
