@@ -29,6 +29,18 @@ const SKILL_TREE: string = Bun.spawnSync(['git', '-C', repoRoot, 'rev-parse', 'H
 const PIN = skillPinFromFile(path.join(repoRoot, '.claude', 'skills', 'design-create-components', 'SKILL.md'));
 const FIXTURE_DIR = path.join(repoRoot, '.claude', 'hooks', 'tests', 'fixtures', 'shape-inline-trace');
 
+// Files the checker script transitively imports; the mini source repo below
+// copies them from HEAD preserving relative layout so the replayed script runs
+// from inside the shallow clone.
+const CHECKER_CLOSURE: string[] = [
+  '.claude/workflow/scripts/check-shape-inline-trace.ts',
+  '.claude/workflow/scripts/shared-utils.ts',
+  '.claude/workflow/scripts/lib/session-trace.ts',
+  '.claude/hooks/infrastructure/frontmatter-utils.ts',
+  '.claude/hooks/types/index.ts',
+  '.claude/hooks/types/contracts.ts',
+];
+
 const cleanupPaths: string[] = [];
 
 afterAll(() => {
@@ -229,13 +241,33 @@ test('recorded skill source replays in a fresh shallow checkout without the sour
   const recorded: Receipt = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'trace-receipt.json'), 'utf8')) as Receipt;
   fixture.receipt.source_revision = recorded.source_revision;
   fixture.save();
-  const checkout: string = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'shape-inline-checkout-')), 'checkout');
-  cleanupPaths.push(path.dirname(checkout));
-  const clone: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(
-    ['git', 'clone', '--no-local', '--no-tags', '--depth', '1', repoRoot, checkout],
-    { stdout: 'pipe', stderr: 'pipe' }
-  );
-  expect(clone.exitCode, clone.stderr.toString()).toBe(0);
+  expect(
+    recorded.extension.source_skill_tree,
+    'recorded source_skill_tree drifted from HEAD:.claude/skills/design-create-components',
+  ).toBe(SKILL_TREE);
+  const spawnOk = (cmd: string, args: string[], stdin?: Uint8Array): ReturnType<typeof Bun.spawnSync> => {
+    const proc = Bun.spawnSync([cmd, ...args], { stdin, stdout: 'pipe', stderr: 'pipe' });
+    expect(proc.exitCode, cmd + ' ' + args.join(' ') + ': ' + proc.stderr.toString()).toBe(0);
+    return proc;
+  };
+  const scratch: string = fs.mkdtempSync(path.join(os.tmpdir(), 'shape-inline-mini-src-'));
+  cleanupPaths.push(scratch);
+  const miniSrc: string = path.join(scratch, 'mini-src');
+  const skillDest: string = path.join(miniSrc, '.claude', 'skills', 'design-create-components');
+  fs.mkdirSync(skillDest, { recursive: true });
+  spawnOk('git', ['init', '-q', miniSrc]);
+  const archive = spawnOk('git', ['-C', repoRoot, 'archive', recorded.extension.source_skill_tree]);
+  spawnOk('tar', ['-x', '-C', skillDest], archive.stdout);
+  for (const rel of CHECKER_CLOSURE) {
+    const blob = spawnOk('git', ['-C', repoRoot, 'show', 'HEAD:' + rel]);
+    const dest = path.join(miniSrc, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, blob.stdout);
+  }
+  spawnOk('git', ['-C', miniSrc, 'add', '-A']);
+  spawnOk('git', ['-C', miniSrc, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'x']);
+  const checkout: string = path.join(scratch, 'checkout');
+  spawnOk('git', ['clone', '--no-local', '--no-tags', '--depth', '1', miniSrc, checkout]);
   const source: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync(['git', '-C', checkout, 'cat-file', '-e', recorded.source_revision + '^{commit}']);
   expect(source.exitCode).not.toBe(0);
   fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(checkout, 'node_modules'), 'dir');
@@ -243,9 +275,11 @@ test('recorded skill source replays in a fresh shallow checkout without the sour
     ['bun', path.join(checkout, '.claude/workflow/scripts/check-shape-inline-trace.ts'), '--receipt', fixture.receiptPath],
     { cwd: checkout, stdout: 'pipe', stderr: 'pipe' }
   );
+  const checkedOut: number = Bun.spawnSync(['git', '-C', checkout, 'ls-tree', '-r', '--name-only', 'HEAD']).stdout.toString().split('\n').filter(Boolean).length;
+  expect(checkedOut, 'the replay checkout must be a minimal shallow repo, got ' + checkedOut + ' files').toBeLessThan(200);
   expect(replay.exitCode, replay.stderr.toString()).toBe(0);
   expect(JSON.parse(replay.stdout.toString())).toEqual({ pass: true, failure: null });
-}, { timeout: 120000 });
+}, { timeout: 30000 });
 
 test('changed skill source is rejected even when the source revision is HEAD', () => {
   const fixture: Fixture = writePassingFixture();

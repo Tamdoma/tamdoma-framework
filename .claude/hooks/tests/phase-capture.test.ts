@@ -3,10 +3,14 @@
  *
  * Covers the shared stage-capture entry
  * .claude/workflow/scripts/lib/phase-capture.ts end to end at the smallest
- * real boundary: a scratch consumer archived from HEAD, seeded .spec state,
- * the real handoff-resolver draft subprocess, the real validate-handoff and
- * release-session-lease scripts, and an injected launch seam so the session
- * it starts can be asserted without a live model call.
+ * real boundary: a minimal private consumer (mkdtemp root, git init, a
+ * .claude symlink to this checkout's .claude, launcher vars stripped),
+ * seeded .spec state, the real handoff-resolver draft subprocess, the real
+ * validate-handoff and release-session-lease scripts, and an injected
+ * launch seam so the session it starts can be asserted without a live
+ * model call. Spawned scripts resolve .claude paths through the symlink
+ * and bare imports (js-yaml) through the script's real path, so no
+ * archive, install or node_modules copy is needed.
  *
  * Proves the leaf's done-criteria at machinery level:
  *   - a RESOLVED draft writes the resolver handoff and launches (criterion 1's
@@ -18,8 +22,7 @@
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -48,18 +51,16 @@ function runGit(args: string[], cwd: string): string {
   return run.stdout.trim();
 }
 
-// Scratch consumer: HEAD archive + git init + bun install, the same surface
-// createReplayConsumer materializes, minus the live-session trust machinery.
+// Minimal private consumer: an empty mkdtemp root with git init and a
+// .claude symlink to this checkout. Resolver subprocesses walkUpFind the
+// root through the symlink; bun resolves their bare imports from each
+// script's real path, so no node_modules is installed or linked.
 function makeConsumer(scratch: string): ReplayConsumer {
   const root = join(scratch, 'consumer');
   mkdirSync(root, { recursive: true });
-  const archive = join(scratch, 'head.tar');
-  runGit(['archive', '-o', archive, 'HEAD'], REPO);
-  execFileSync('tar', ['-xf', archive, '-C', root]);
   runGit(['init', '-q'], root);
+  symlinkSync(join(REPO, '.claude'), join(root, '.claude'), 'dir');
   const env: Record<string, string | undefined> = { ...process.env, CLAUDE_PROJECT_DIR: undefined, TAMDOMA_TEST_SPEC_ROOT: undefined, ANTHROPIC_API_KEY: undefined };
-  const install = spawnSync('bun', ['install', '--frozen-lockfile'], { cwd: root, env: env as Record<string, string>, encoding: 'utf8' });
-  if (install.status !== 0) throw new Error('bun install in scratch consumer failed: ' + install.stderr);
   return { root, revision: runGit(['rev-parse', 'HEAD'], REPO), env: env as Record<string, string>, trap_log_path: join(scratch, 'trap.log'), trap_preload_flag: '--preload=nope', tracked_bytes: [] };
 }
 
@@ -133,6 +134,16 @@ describe('phase-capture captureStage', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'phase-capture-'));
   const consumer = makeConsumer(scratch);
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+  test('the consumer fixture carries no whole-checkout archive or install', () => {
+    const entries = readdirSync(consumer.root);
+    expect(entries.length, 'minimal private consumer root, got ' + entries.join(', ')).toBeLessThanOrEqual(8);
+    const nm = join(consumer.root, 'node_modules');
+    expect(
+      !existsSync(nm) || lstatSync(nm).isSymbolicLink(),
+      'consumer must not hold an installed node_modules',
+    ).toBe(true);
+  });
 
   test('resolved research draft writes the handoff, launches, and every required input is draft- or operator-sourced', async () => {
     seed(consumer, [BUSINESS_REL + '/']);

@@ -49,7 +49,9 @@ const ledgerPath = join(controlRoot, 'ledger.json');
 const net00 = join(artifactRoot, '00-network');
 const eligibilityPath = join(net00, 'dilutor-eligibility.json');
 
+let stageCalls = 0;
 function stage(): void {
+  stageCalls += 1;
   process.env.CLAUDE_PROJECT_DIR = project.root;
   process.env.TAMDOMA_TEST_SPEC_ROOT = join(project.root, '.spec');
   resetRepoRootCache();
@@ -220,18 +222,39 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
 });
 
 test('criterion 3: a missing artifact or a stale config, citations or pages hash fails naming the stale axis', async () => {
+  const stageBase = stageCalls;
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+
+  // Each arm replays one prepared evidence state: a file copy of the control
+  // and artifact roots, not a re-staged network.
+  type Evidence = { control: string; artifact: string };
+  const snapshot = (name: string): Evidence => {
+    const dir = join(project.root, 'c3-templates', name);
+    rmSync(dir, { recursive: true, force: true });
+    cpSync(controlRoot, join(dir, 'control'), { recursive: true });
+    cpSync(artifactRoot, join(dir, 'artifact'), { recursive: true });
+    return { control: join(dir, 'control'), artifact: join(dir, 'artifact') };
+  };
+  const restore = (tpl: Evidence): void => {
+    rmSync(controlRoot, { recursive: true, force: true });
+    rmSync(artifactRoot, { recursive: true, force: true });
+    cpSync(tpl.control, controlRoot, { recursive: true });
+    cpSync(tpl.artifact, artifactRoot, { recursive: true });
+  };
+
+  const tplPreEligibility = snapshot('pre-eligibility');
+  await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
+  const tplEligible = snapshot('eligible');
+
+  restore(tplPreEligibility);
   const missing = await planError();
   const missingText = missing.message + ' ' + JSON.stringify((missing as { details?: unknown }).details ?? {});
   expect(missingText.includes('missing') || missingText.includes('MISSING'), 'absent artifact should halt naming the missing fit evidence, got: ' + missingText).toBe(true);
 
   for (const [field, axis] of [['config_sha256', 'config'], ['citations_sha256', 'citations'], ['pages_sha256', 'pages']] as const) {
-    stage();
-    await buildInputs();
-    await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
-    await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
+    restore(tplEligible);
     const file = JSON.parse(readFileSync(eligibilityPath, 'utf8')) as { binding: Record<string, string> };
     file.binding[field] = '0'.repeat(64);
     writeFileSync(eligibilityPath, JSON.stringify(file, null, 2) + '\n');
@@ -240,16 +263,17 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
     expect(text.includes(axis), 'tampered ' + field + ' should halt naming ' + axis + ', got: ' + text).toBe(true);
   }
 
-  stage();
-  await buildInputs();
-  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
-  await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
+  restore(tplEligible);
   const citationsDoc = JSON.parse(readFileSync(join(net00, 'citations.json'), 'utf8')) as { citations: unknown[] };
   citationsDoc.citations = citationsDoc.citations.slice(1);
   writeFileSync(join(net00, 'citations.json'), JSON.stringify(citationsDoc, null, 2) + '\n');
   const staleCitations = await planError();
   const staleText = staleCitations.message + ' ' + JSON.stringify((staleCitations as { details?: unknown }).details ?? {});
   expect(staleText.includes('citations'), 'a changed citations.json should halt naming citations, got: ' + staleText).toBe(true);
+  expect(
+    stageCalls - stageBase,
+    'stale-axis arms must restore one prepared evidence template, not re-stage the whole network per arm',
+  ).toBe(1);
 });
 
 async function pushCycle(sites: Array<{ site_id: string; ideas: CycleIdea[] }>): Promise<void> {
