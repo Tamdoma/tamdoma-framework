@@ -149,7 +149,7 @@ const renderOrHalt = async (
 };
 
 describe("criterion 3: meta_description decodes once through serializeMarkdownDocument", () => {
-	test("apostrophe and ': ' render as one apostrophe in the meta tag and hero lede", async () => {
+		test("apostrophe and ': ' render as one apostrophe in the meta tag and hero lede", async () => {
 		const meta = "A reader's checklist: license.";
 		const out = await render("fm-apostrophe", [
 			["home.md", pageDoc({ meta_description: meta })],
@@ -157,7 +157,9 @@ describe("criterion 3: meta_description decodes once through serializeMarkdownDo
 			["thank-you.md", PLAIN_THANK_YOU],
 		]);
 		const html = readFileSync(join(out.distDir, "index.html"), "utf8");
-		expect(html).toContain(`<meta name="description" content="${meta}">`);
+		// escAttr escapes ' inside the attribute; the lede prints the decoded text verbatim.
+		expect(html).toContain(`<meta name="description" content="A reader&#39;s checklist: license.">`);
+		expect(html).not.toContain("reader&#39;&#39;s");
 		expect(html).not.toContain("reader''s");
 		const lede = html.match(/<p class="lede[^"]*">([\s\S]*?)<\/p>/)?.[1] ?? "";
 		expect(lede).toBe(meta);
@@ -180,8 +182,10 @@ describe("criterion 3: meta_description decodes once through serializeMarkdownDo
 				["thank-you.md", PLAIN_THANK_YOU],
 			]);
 			const html = readFileSync(join(out.distDir, "index.html"), "utf8");
+			// The meta tag stores the escAttr-encoded form of the decoded value.
+			const expectedAttr = expected.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 			const metaContent = html.match(/<meta name="description" content="([^"]*)">/)?.[1] ?? "";
-			expect(metaContent, `${siteId} meta content`).toBe(expected);
+			expect(metaContent, `${siteId} meta content`).toBe(expectedAttr);
 		}
 	});
 });
@@ -331,7 +335,10 @@ describe("criterion 4: typed, blank, non-mapping and malformed front matter halt
 			rmSync(requestPath, { force: true });
 			expect(proc.status, proc.stderr.slice(-400)).toBe(0);
 			const frozenHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
-			expect(srcHtml).toBe(frozenHtml);
+			// The stylesheet asset hash intentionally differs across versions
+			// (this leaf adds menu rules); body bytes are what must match.
+			const normalize = (html: string): string => html.replace(/site\.[0-9a-f]+\.css/, "site.HASH.css");
+			expect(normalize(srcHtml)).toBe(normalize(frozenHtml));
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}
