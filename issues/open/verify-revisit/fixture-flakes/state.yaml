@@ -1,0 +1,32 @@
+slug: fixture-flakes
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tSE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JN
+  B: wA:p1JP
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T16:00:00.000Z
+frozen:
+  .claude/hooks/tests/capture-failure-mode.test.ts: 9a65d803ec28a3d21f3acbdbff14d65dd2fab1e9
+  .claude/hooks/tests/check-shape-inline-trace.test.ts: ac4884c613a8227f2e179fd9a95dfd9b0aa0d75f
+  .claude/hooks/tests/phase-capture.test.ts: 787982f9544ed28d3dac8e423cc18b028e494d16
+  .claude/hooks/tests/validate-phase-sequence.test.ts: 9e2242578ff7fc7cf24812d990600a55b772bcd6
+  .claude/skills/arch-plan-satellite-network/test/dilutor-fit.test.ts: 20534c2cb553cb350f3a75f666eeba1fded291cb
+frozen_cited: []

@@ -1,0 +1,48 @@
+slug: factory-update-one-process
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tSH
+worktree: /home/ivan/.akrogon/worktrees/framework/factory-update-one-process
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JV
+  B: wA:p1JW
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T20:05:23.413Z
+batch:
+  attempt: 6679b339-f9cc-4d31-8deb-5618d5589751
+  started: 2026-10-24T20:34:06.165Z
+  pressure_start:
+    cpu: 4536649933
+    memory: 539888271
+    io: 11466856950
+    boot_id: 75480481-f657-4ca7-84cf-724a6947906e
+  recorded: true
+  built_on: d6368bf3bf192ed143257463708a62a788490e07
+  holder:
+    base: 448d255fe1a0069d19fccc562582b290376f595e
+    head: 18851dace479ad5593374f8c88bd412ec0975ae8
+  top: a12f5014fb3482439c91063dd700eba0d41532e5
+  tested_top: a12f5014fb3482439c91063dd700eba0d41532e5
+  tested_main: d6368bf3bf192ed143257463708a62a788490e07
+  candidate: a12f5014fb3482439c91063dd700eba0d41532e5
+  applied: true
+  owner: command
+frozen:
+  .claude/skills/admin-factory-update/test/run-fixtures-proof.test.ts: 285ce92d2ddb12708295df7b11b92aa214764564
+frozen_cited: []

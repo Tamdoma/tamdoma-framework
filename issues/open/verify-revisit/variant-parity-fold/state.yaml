@@ -1,0 +1,29 @@
+slug: variant-parity-fold
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tSF
+worktree: /home/ivan/.akrogon/worktrees/framework/variant-parity-fold
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JQ
+  B: wA:p1JR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T18:34:02.491Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts: 7116ba177a5d85beef613bf6263feb088b7c0042
+frozen_cited: []

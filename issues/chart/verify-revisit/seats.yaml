@@ -1,0 +1,33 @@
+opened: '2026-10-24T16:48:33Z'
+seats:
+  - seat: A
+    pane: w8:pNP
+    harness: claude
+    session: bacd17ee-47fd-4d72-9f7c-ee61ee8698cf
+  - seat: B
+    pane: w8:pV5
+    harness: codex
+    session: 01a16e80-3263-7341-a54f-b41f030bab93
+  - seat: C
+    pane: w8:pV6
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-10-24T15-21-05-326Z_01a16e80-502e-7009-b6e4-9d1ed2a75658.jsonl
+  - seat: B
+    pane: w8:pV5
+    harness: codex
+    session: 01a16ed1-052a-7020-808d-81feb5910182
+  - seat: C
+    pane: w8:pV6
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-10-24T16-49-19-821Z_01a16ed1-19cd-75c8-bbef-63cdf196c4a6.jsonl
+  - seat: B
+    pane: w8:pV5
+    harness: codex
+    session: 01a16edd-bbc5-79c1-8765-79d82f49129f
+  - seat: C
+    pane: w8:pV6
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-10-24T17-03-13-368Z_01a16edd-d1d8-759f-9041-95e3f435cce1.jsonl
+spans:
+  - from: '2026-10-24T16:48:33Z'
+    to: '2026-10-24T17:49:02Z'

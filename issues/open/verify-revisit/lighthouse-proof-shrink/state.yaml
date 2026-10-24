@@ -1,0 +1,31 @@
+slug: lighthouse-proof-shrink
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tSC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JH
+  B: wA:p1JJ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T18:26:39.393Z
+frozen:
+  .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts: 229d416d77fc0d8ec48673b1ffc445661c0ec4c7
+  .claude/skills/dev-build-astro/test/lighthouse-floor/below-floor-index.json: cde9b51e4ce66b4adf982b6905b93114e49e7760
+  .claude/skills/dev-build-astro/test/lighthouse-floor/capture-fixture.mjs: 4beab9b0290ca49174dcc7f1adc2add64db96b35
+  .claude/skills/dev-build-astro/test/lighthouse-floor/pass-index.json: f879aca34046d37d01c7dc43a6c092b760cc1dab
+frozen_cited: []

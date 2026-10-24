@@ -1,0 +1,7 @@
+slug: verify-lanes-rebalance
+phase: plan.synthesis
+created: '2026-10-24'
+repo: framework
+debate: 'no'
+blocked-by: [lighthouse-proof-shrink, spaced-checkout-shrink, fixture-flakes, variant-parity-fold, verify-dedup-guard, factory-update-one-process]
+sources: []

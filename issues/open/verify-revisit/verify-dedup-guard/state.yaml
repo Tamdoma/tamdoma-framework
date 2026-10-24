@@ -1,0 +1,31 @@
+slug: verify-dedup-guard
+phase: check.fix
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tSG
+worktree: /home/ivan/.akrogon/worktrees/framework/verify-dedup-guard
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JS
+  B: wA:p1JT
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-verify-dedup-guard--/2026-10-24T18-02-18-697Z_01a16f13-eac9-77a4-aa8d-f4034e99f3e9.jsonl
+prompted_at:
+  A: 2026-10-24T19:56:45.907Z
+delivery_error: {}
+merge_stamp: 2026-10-24T18:23:09.178Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: 6e53e5d53472053f33d56d292abc1bad76f37c14
+frozen_cited: []
