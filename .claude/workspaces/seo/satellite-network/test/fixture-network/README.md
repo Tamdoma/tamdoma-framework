@@ -95,7 +95,7 @@ inventory.
 ## Command inventory
 
 - Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
-- Paid capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G1: the one two-site paid run plus the charting launch proof (2026-10-23)" --keep-root`
-  — one paid run under grant G1, spend bounded at USD 15, `--keep-root` keeps
-  the run root as evidence. The grant permits a single run; a rerun needs a
-  new operator grant. Writes `homepage-chain/recordings/`.
+- Recorded G20 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G20: the two-site paid run replacing failed run r3HfMC under G19 (operator, 2026-10-24)"`
+  — spend bounded at USD 15. Wrote `homepage-chain/recordings/` and removed
+  the run root and trust entries. G20 is consumed; any rerun requires a new
+  operator grant and the command's grant literal must match that approval.
