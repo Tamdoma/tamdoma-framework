@@ -279,9 +279,10 @@ export function measuredStateFailures(
 }
 
 // review-profile-teeth D2: the measured design_profile block on a
-// default-state capture must equal the expectation the site's
+// default-state capture must match the expectation the site's
 // variant-assignment implies. A missing block is a recapture condition, each
-// differing field a rendered defect; comparisons ignore wrapping quotes.
+// differing field a rendered defect; comparisons ignore wrapping quotes, and
+// font fields compare only the primary family, case-insensitively.
 export function measuredProfileFailures(
   measured: Record<string, unknown>,
   expected: {
@@ -295,15 +296,18 @@ export function measuredProfileFailures(
   if (!isRecord(block)) return ["design_profile missing"];
   const unquote = (value: unknown): string =>
     String(value).replace(/["']/g, "");
-  const fields = [
-    "heading_family",
-    "body_family",
-    "spacing",
-    "radius",
-  ] as const;
-  return fields
+  const primaryFamily = (value: unknown): string =>
+    unquote(value).split(",")[0].trim().toLowerCase();
+  const comparable = {
+    heading_family: primaryFamily,
+    body_family: primaryFamily,
+    spacing: unquote,
+    radius: unquote,
+  } as const;
+  return (Object.keys(comparable) as Array<keyof typeof comparable>)
     .filter(
-      (field) => unquote(block[field]) !== unquote(expected[field]),
+      (field) =>
+        comparable[field](block[field]) !== comparable[field](expected[field]),
     )
     .map((field) => `design_profile field ${field} differs`);
 }

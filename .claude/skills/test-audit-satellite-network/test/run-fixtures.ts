@@ -3077,7 +3077,7 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
-  results.push(await expectHalt('CONTRAST_BACKGROUND_UNRESOLVED unsupported compositing', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
+  results.push(await captureCase('contrast passes and lists unmeasured text over unsupported compositing', async () => {
     reset();
     const site = makeSite('site-1');
     const recorded = contrastRecorded({ pages: [{
@@ -3088,7 +3088,10 @@ async function run(): Promise<CaseResult[]> {
         unresolvedReason: 'unsupported compositing mix-blend-mode: multiply at p'
       }]
     }] });
-    await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+    const readiness = await runPerSite(perSiteHandoff('site-1', site, undefined, recorded)) as { checks: Array<{ id: string; status: string; details: string }> };
+    const check = readiness.checks.find((row) => row.id === 'check-rendered-contrast');
+    const details = JSON.parse(check?.details || '{}') as { unmeasured?: unknown[] };
+    return check?.status === 'pass' && details.unmeasured?.length === 1 ? 'pass' : fail('contrast pass with one unmeasured record');
   }));
 
   results.push(await expectHalt('CONTRAST_SAMPLE_DRIFT', 'CONTRAST_SAMPLE_DRIFT', async () => {

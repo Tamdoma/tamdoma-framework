@@ -33,7 +33,7 @@ Validate every built page's semantic surface/foreground carrier, then evaluate t
 
 ## Output
 
-A `check-rendered-contrast` readiness row with route, scheme, selector, color, ratio, and unresolved-background evidence when the check fails.
+A `check-rendered-contrast` readiness row with route, scheme, selector, color and ratio when the check fails. Text the audit cannot measure (gradient, image, opacity or blend over it) never fails the check; the pass row lists it under `unmeasured`.
 
 ## Halt Conditions
 

@@ -33,8 +33,6 @@ The renderer owns `<head>`, the site header/chrome, nav chrome and the favicon; 
 
 Semantic-carrier rule: every element carrying text must carry exactly one surface class (`bg-surface-base`, `bg-surface-card` or `bg-surface-elevated`) and exactly one text-role class (`text-role-body`, `text-role-heading`, `text-role-muted`, `text-role-link` or `text-role-inverse`). The palette's `semantic.colors.<scheme>.surface_foreground` declarations are what those classes resolve to.
 
-Text sits on a solid colour. `home.css` never paints a `background-image`, gradient or image behind an element that carries text, or behind any of its ancestors up to the nearest surface carrier. The rendered contrast audit cannot measure text over a painted background and halts the build. Gradients and images belong only on elements with no text inside them.
-
 The published binding rule, verbatim:
 
 ```

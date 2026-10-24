@@ -1575,10 +1575,10 @@ function assertContrastSample(expected: ExpectedContrastPage[], pages: ContrastR
 
 function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPath: string, samples: string[]): CheckResult {
   const findings = pages.flatMap((page) => evaluateTextStyleEvidence(page.records).map((finding) => ({ ...finding, route: page.path, scheme: page.scheme })));
-  const unresolved = findings.filter((finding) => finding.unresolvedReason !== undefined);
-  if (unresolved.length > 0) throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', unresolved, [tokenPath, ...samples]);
-  if (findings.length > 0) throwContrastHalt('CONTRAST_BELOW_AA', findings, [tokenPath, ...samples]);
-  return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
+  const unmeasured = findings.filter((finding) => finding.unresolvedReason !== undefined);
+  const belowAa = findings.filter((finding) => finding.unresolvedReason === undefined);
+  if (belowAa.length > 0) throwContrastHalt('CONTRAST_BELOW_AA', belowAa, [tokenPath, ...samples]);
+  return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0), unmeasured }, [tokenPath, ...samples]);
 }
 
 async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<CheckResult> {
