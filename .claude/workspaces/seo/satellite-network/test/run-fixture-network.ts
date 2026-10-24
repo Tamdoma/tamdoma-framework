@@ -998,6 +998,15 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
     throw new Error('CHAIN_REVIEW_REQUEST_INVALID: ' + JSON.stringify(request));
   }
   rmSync(requestPath);
+  // Review finding B-F1: the recorded stages precede the review, so no
+  // manifest may enter the accept leg pre-accepted, and the negative gate
+  // must have kept acceptance null on the named pair.
+  for (const siteId of siteIds) {
+    const manifest = readJson<{ acceptance?: unknown }>(join(chainRoot(ctx), siteId, designRel, 'manifest.json'));
+    if (manifest.acceptance !== null && manifest.acceptance !== undefined) {
+      throw new Error('CHAIN_ACCEPTANCE_PRELOADED: ' + siteId + ' carries acceptance before the accept leg');
+    }
+  }
   // Accept leg: the repaired site-2 design lands, both sites rebuild and
   // recapture, and the recorded accept reviews let verify write acceptance
   // into both manifests.
@@ -1006,10 +1015,24 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   copyTree(findDesignSource(repairStage), join(chainRoot(ctx), 'site-2', designRel));
   await chainRunBuild(ctx);
   await replayChainReviewLeg(ctx, 's5-review-accept', 's5-accept');
+  const designHash = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'homepage-design.ts'));
+  const reviewRecords2 = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
   for (const siteId of siteIds) {
-    const manifest = readJson<{ acceptance: unknown }>(join(chainRoot(ctx), siteId, designRel, 'manifest.json'));
+    const siteRoot = join(chainRoot(ctx), siteId);
+    const manifest = readJson<{ acceptance?: { design_hash?: unknown; build_record_hash?: unknown } | null }>(join(siteRoot, designRel, 'manifest.json'));
+    // Verify's acceptance must cite this replay's design and build record,
+    // not a preloaded record (review finding B-F1's "acceptance issued for
+    // the replay's current design/build" leg).
     if (manifest.acceptance === null || manifest.acceptance === undefined) {
       throw new Error('CHAIN_ACCEPTANCE_MISSING: ' + siteId + ' manifest carries no acceptance');
+    }
+    const expectedDesignHash = await designHash.homepageDesignHash(siteRoot);
+    if (manifest.acceptance.design_hash !== expectedDesignHash) {
+      throw new Error('CHAIN_ACCEPTANCE_STALE: ' + siteId + ' acceptance.design_hash does not match the replayed design');
+    }
+    const buildHash = await reviewRecords2.hashFileBytes(join(siteRoot, '07-build', 'build-record.json'));
+    if (manifest.acceptance.build_record_hash !== buildHash) {
+      throw new Error('CHAIN_ACCEPTANCE_STALE: ' + siteId + ' acceptance.build_record_hash does not match the replayed build record');
     }
   }
   return 'variety negative + accept legs x' + siteIds.length;

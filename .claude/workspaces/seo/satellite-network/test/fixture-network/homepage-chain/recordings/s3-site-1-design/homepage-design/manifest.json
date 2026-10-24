@@ -284,9 +284,5 @@
   ],
   "revision": 1,
   "repairs_used": 0,
-  "acceptance": {
-    "design_hash": "6b21a8e5ecaade79733e1b918d6d093d4ef883c849f6a5881d62fbbdc5a3569b",
-    "build_record_hash": "971c3d877220c56a3213824bc0a7bfe9fd201801570a0e3afaa2017238e4c9f3",
-    "review_record": "08-review/repairs.json"
-  }
+  "acceptance": null
 }

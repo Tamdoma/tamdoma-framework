@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, injectDisplayLineBound, parseAuditContrastHalt } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, injectDisplayLineBound, parseAuditContrastHalt, buildSessionRoot } from '../record-homepage-chain';
 import { displayLineOverruns } from '../lib/homepage-lookalike';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 import type { WaveRecord } from '../record-homepage-chain';
@@ -147,6 +147,40 @@ describe('displayLineOverruns', () => {
   });
 });
 
+// Criterion 1 / review F2: each session launches under its own working root,
+// a fresh dir whose top level links the consumer's tree (shared artifacts and
+// .spec lane state resolve through it) with a real .temp holding the
+// session's own hook-capture dir.
+describe('buildSessionRoot', () => {
+  test('links the consumer entries and carries a real .temp/hook-capture', () => {
+    const consumer = mkdtempSync(join(tmpdir(), 'record-chain-consumer-'));
+    const runRoot = mkdtempSync(join(tmpdir(), 'record-chain-runroot-'));
+    try {
+      mkdirSync(join(consumer, 'seo'), { recursive: true });
+      mkdirSync(join(consumer, '.spec'), { recursive: true });
+      mkdirSync(join(consumer, '.temp'), { recursive: true });
+      writeFileSync(join(consumer, 'package.json'), '{}');
+      const root = buildSessionRoot({ root: consumer } as ReplayConsumer, runRoot, 'W2-site-1');
+      expect(root.startsWith(join(runRoot, 'sessions') + '/')).toBe(true);
+      expect(root !== consumer).toBe(true);
+      expect(lstatSync(join(root, 'seo')).isSymbolicLink()).toBe(true);
+      expect(lstatSync(join(root, '.spec')).isSymbolicLink()).toBe(true);
+      // .temp is a real per-session dir with the capture dir ready.
+      expect(lstatSync(join(root, '.temp')).isSymbolicLink()).toBe(false);
+      expect(existsSync(join(root, '.temp', 'hook-capture'))).toBe(true);
+      // Writes through the linked tree land in the consumer.
+      writeFileSync(join(root, 'seo', 'out.json'), '{}');
+      expect(existsSync(join(consumer, 'seo', 'out.json'))).toBe(true);
+      // A second session root shares the consumer but not the .temp dir.
+      const root2 = buildSessionRoot({ root: consumer } as ReplayConsumer, runRoot, 'W2-site-2');
+      expect(root2 !== root).toBe(true);
+    } finally {
+      rmSync(consumer, { recursive: true, force: true });
+      rmSync(runRoot, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('runPreflight dirty-worktree refusal', () => {
   test('refuses a worktree with uncommitted changes before any consumer work', () => {
     const root = mkdtempSync(join(tmpdir(), 'record-chain-dirty-'));
@@ -177,7 +211,7 @@ describe('spendGate', () => {
   test('stops when the ledger total is below the recorded result-file sum', () => {
     const dir = fixture(1.0, [0.8, 0.5]);
     try {
-      const verdict = spendGate(join(dir, 'capture'), join(dir, 'spend.json'));
+      const verdict = spendGate([join(dir, 'capture')], join(dir, 'spend.json'));
       expect(verdict.ok).toBe(false);
       expect(verdict.actual).toBeCloseTo(1.3);
       expect(verdict.recorded).toBeCloseTo(1.0);
@@ -189,7 +223,7 @@ describe('spendGate', () => {
   test('passes when the ledger equals the recorded result-file sum', () => {
     const dir = fixture(1.3, [0.8, 0.5]);
     try {
-      expect(spendGate(join(dir, 'capture'), join(dir, 'spend.json')).ok).toBe(true);
+      expect(spendGate([join(dir, 'capture')], join(dir, 'spend.json')).ok).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -326,11 +360,16 @@ describe('writeRecordingSet stub-run', () => {
       dispatched_at: 't0',
       stopped_at: 't1',
     };
-    writeFileSync(join(capDir, 'pretool-tu-' + id + '.json'), '{}');
-    writeFileSync(join(capDir, 'posttool-tu-' + id + '.json'), '{}');
-    writeFileSync(join(capDir, 'subagentstop-ag-' + id + '.json'), '{}');
-    writeFileSync(join(capDir, 'result-' + id + '.json'), JSON.stringify({ total_cost_usd: 0.5 }));
-    return { argv: ['claude'], cwd: consumerRoot, session_id: id, dispatches: [dispatch] };
+    // Per-session working roots (criterion 1 / review F2): captures live
+    // under <cwd>/.temp/hook-capture, so fabricate that shape per session.
+    const root = join(capDir, 'session-' + id);
+    mkdirSync(join(root, '.temp', 'hook-capture'), { recursive: true });
+    const cap = join(root, '.temp', 'hook-capture');
+    writeFileSync(join(cap, 'pretool-tu-' + id + '.json'), '{}');
+    writeFileSync(join(cap, 'posttool-tu-' + id + '.json'), '{}');
+    writeFileSync(join(cap, 'subagentstop-ag-' + id + '.json'), '{}');
+    writeFileSync(join(cap, 'result-' + id + '.json'), JSON.stringify({ total_cost_usd: 0.5 }));
+    return { argv: ['claude'], cwd: root, session_id: id, dispatches: [dispatch] };
   };
 
   test('writes every stage dir, dispatch capture, meta and spend ledger', () => {
@@ -360,9 +399,18 @@ describe('writeRecordingSet stub-run', () => {
       writeFileSync(join(artifactRoot, 'site-2', '05-design-system', 'design-review-request.json'), '{"q":1}');
       // The planted snapshot is captured at plant time, separate from the
       // live design dir the W5 repair later rewrites.
-      const plantedSnapshot = join(dir, 'planted-snapshot');
-      mkdirSync(plantedSnapshot, { recursive: true });
-      writeFileSync(join(plantedSnapshot, 'manifest.json'), '{"revision":1}');
+      const snapshotDir = join(dir, 'snapshots');
+      const stageSnapshot = (stage: string, body: string): string => {
+        const d = join(snapshotDir, stage);
+        mkdirSync(d, { recursive: true });
+        writeFileSync(join(d, 'manifest.json'), body);
+        return d;
+      };
+      const snapshots = {
+        site1: stageSnapshot('s3-site-1-design', '{"revision":1,"acceptance":null}'),
+        planted: stageSnapshot('s3-site-2-planted', '{"revision":1,"acceptance":null}'),
+        repair: stageSnapshot('r4-site-2-repair', '{"revision":2,"repairs_used":1,"acceptance":null}'),
+      };
       mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
       writeFileSync(join(artifactRoot, '08-review', 'variety-findings.json'), '{"f":1}');
       mkdirSync(join(controlRoot, 'network-review-verify'), { recursive: true });
@@ -390,12 +438,18 @@ describe('writeRecordingSet stub-run', () => {
         reviewGate1RepairsAbs: join(controlRoot, 'network-review-verify', 'gate1.json'),
         reviewGate2RepairsAbs: join(controlRoot, 'network-review-verify', 'gate2.json'),
         round1,
-        plantedDesignAbs: plantedSnapshot,
-        out: { recordingsRoot, plantedRoot: planted, spendPath, captureDir: capDir },
+        designSnapshotsAbs: snapshots,
+        out: { recordingsRoot, plantedRoot: planted, spendPath },
       });
       // The planted stage carries the plant-time snapshot, not the repaired dir.
       const plantedManifest = JSON.parse(readFileSync(join(recordingsRoot, 's3-site-2-planted/homepage-design/manifest.json'), 'utf8')) as { revision: number };
       expect(plantedManifest.revision).toBe(1);
+      // Stage-boundary state (review F1): the recorded manifests carry no
+      // post-gate acceptance, and r4 reads the repair snapshot's revision 2.
+      const s3aManifest = JSON.parse(readFileSync(join(recordingsRoot, 's3-site-1-design/homepage-design/manifest.json'), 'utf8')) as { acceptance: unknown };
+      const r4Manifest = JSON.parse(readFileSync(join(recordingsRoot, 'r4-site-2-repair/homepage-design/manifest.json'), 'utf8')) as { revision: number; repairs_used: number };
+      expect(s3aManifest.acceptance).toBeNull();
+      expect(r4Manifest.revision).toBe(2);
 
       // Stage dirs and their pinned files exist; dispatch captures landed.
       for (const rel of [
@@ -465,12 +519,16 @@ describe('writeRecordingSet stub-run', () => {
       expect(() => writeRecordingSet({
         consumer,
         paths,
-        plantedDesignAbs: join(dir, 'absent-planted'),
+        designSnapshotsAbs: {
+          site1: join(dir, 'absent-site1'),
+          planted: join(dir, 'absent-planted'),
+          repair: join(dir, 'absent-repair'),
+        },
         waves: {},
         reviewGate1RepairsAbs: join(dir, 'g1.json'),
         reviewGate2RepairsAbs: join(dir, 'g2.json'),
         round1: { findings: null, reviews: {}, request: join(dir, 'req.json') },
-        out: { recordingsRoot, plantedRoot: planted, spendPath: join(dir, 'spend.json'), captureDir: capDir },
+        out: { recordingsRoot, plantedRoot: planted, spendPath: join(dir, 'spend.json') },
       })).toThrow();
       expect(existsSync(join(recordingsRoot, 'prior', 'meta.json'))).toBe(true);
     } finally {

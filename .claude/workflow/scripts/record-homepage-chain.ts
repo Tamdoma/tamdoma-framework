@@ -34,6 +34,7 @@ import {
   type TranscriptEntry,
 } from './lib/session-trace';
 import {
+  acceptConsumerTrust,
   createReplayConsumer,
   readTrapHits,
   type ReplayConsumer,
@@ -131,12 +132,18 @@ const BIND_SEAMS: BatchChunkSeams = {
   })).catch((error: unknown) => {
     throw new Error((error as Error).message + BLOCKED_DISPATCH_HINT);
   }),
-  watchDispatch: (_job, watch) => watchDispatchCapture({ ...watch, timeoutMs: DISPATCH_BIND_TIMEOUT_MS }),
+  // Each session's capture dir is its own working root's .temp/hook-capture
+  // (TAMDOMA_CAPTURE_DIR keys off the launch cwd), not consumer.root's.
+  watchDispatch: (job, watch) => watchDispatchCapture({
+    ...watch,
+    captureDir: sessionCaptureDir(job.launch.consumer),
+    knownPretools: new Set(),
+    timeoutMs: DISPATCH_BIND_TIMEOUT_MS,
+  }),
   release: releaseLease,
 };
 
 let RUN_ROOT = '';
-let CAPTURE_DIR = '';
 let SPEND_PATH = '';
 
 class UsageError extends Error {}
@@ -190,11 +197,11 @@ export function runPreflight(sourceRoot: string): void {
 }
 
 // Spend gate: actual = the sum of total_cost_usd over every result-<id>.json
-// the session launcher wrote under captureDir; recorded = the ledger's
-// cumulative. ok=false when the ledger records less than the result files
-// prove (the tamper line).
-export function spendGate(captureDir: string, spendLedgerPath: string): { ok: boolean; actual: number; recorded: number } {
-  const actual = fs.existsSync(captureDir)
+// the session launcher wrote under each session's capture dir; recorded =
+// the ledger's cumulative. ok=false when the ledger records less than the
+// result files prove (the tamper line).
+export function spendGate(captureDirs: string[], spendLedgerPath: string): { ok: boolean; actual: number; recorded: number } {
+  const resultSum = (captureDir: string): number => fs.existsSync(captureDir)
     ? fs.readdirSync(captureDir)
       .filter((file) => /^result-.+\.json$/.test(file))
       .reduce((sum, file) => {
@@ -203,6 +210,7 @@ export function spendGate(captureDir: string, spendLedgerPath: string): { ok: bo
         return sum + result.total_cost_usd;
       }, 0)
     : 0;
+  const actual = captureDirs.reduce((sum, dir) => sum + resultSum(dir), 0);
   const ledger = fs.existsSync(spendLedgerPath)
     ? readJson<{ cumulative?: unknown }>(spendLedgerPath)
     : {};
@@ -272,7 +280,7 @@ function readSpend(): SpendLedger {
 }
 
 function spendBeforeWave(wave: string): void {
-  const verdict = spendGate(CAPTURE_DIR, SPEND_PATH);
+  const verdict = spendGate([...SESSION_ROOTS].map(sessionCaptureDir), SPEND_PATH);
   if (!verdict.ok) {
     fail('spend ledger ' + verdict.recorded + ' is below the result-file sum ' + verdict.actual + ' before ' + wave);
   }
@@ -283,7 +291,7 @@ function spendBeforeWave(wave: string): void {
 }
 
 function settleWave(wave: string): void {
-  const verdict = spendGate(CAPTURE_DIR, SPEND_PATH);
+  const verdict = spendGate([...SESSION_ROOTS].map(sessionCaptureDir), SPEND_PATH);
   const ledger = readSpend();
   const added = Math.max(0, Math.round((verdict.actual - ledger.cumulative) * 1e6) / 1e6);
   ledger.rounds.push({ wave, added });
@@ -299,7 +307,30 @@ function settleWave(wave: string): void {
 
 // The handoff declares its worker; the job dispatches that skill directly and
 // asserts the skill's frontmatter pin equals the expected tier for it.
-function workerJob(consumer: ReplayConsumer, handoffAbs: string): BatchChunkJob {
+// Criterion 1's "own working root": each session runs cwd=<sessionRoot>, a
+// fresh dir under the run root whose top level links into the consumer (so
+// repo-relative paths, the shared .spec lane state and the artifact tree all
+// resolve into the run) except .temp, which is a real dir: hook captures,
+// result files and scratch writes land per session. Trust is pre-accepted
+// per root; cleanup strips every projects[] key under RUN_ROOT.
+export function buildSessionRoot(consumer: ReplayConsumer, runRoot: string, label: string): string {
+  const sessionsRoot = path.join(runRoot, 'sessions');
+  fs.mkdirSync(sessionsRoot, { recursive: true });
+  const root = fs.mkdtempSync(path.join(sessionsRoot, label + '-'));
+  for (const entry of fs.readdirSync(consumer.root)) {
+    if (entry === '.temp') continue;
+    fs.symlinkSync(path.join(consumer.root, entry), path.join(root, entry));
+  }
+  fs.mkdirSync(path.join(root, '.temp', 'hook-capture'), { recursive: true });
+  return root;
+}
+
+const SESSION_ROOTS = new Set<string>();
+function sessionCaptureDir(root: string): string {
+  return path.join(root, '.temp', 'hook-capture');
+}
+
+function workerJob(consumer: ReplayConsumer, handoffAbs: string, wave: string): BatchChunkJob {
   const skill = String(readHandoff(handoffAbs).skill ?? '');
   const expected = SKILL_TIER[skill];
   if (expected === undefined) fail('handoff names an untracked worker skill ' + skill + ': ' + handoffAbs);
@@ -308,10 +339,13 @@ function workerJob(consumer: ReplayConsumer, handoffAbs: string): BatchChunkJob 
     fail('skill ' + skill + ' pins ' + pin.model + '/' + pin.effort + ', expected ' + expected.model + '/' + expected.effort);
   }
   const handoffRel = path.relative(consumer.root, handoffAbs);
+  const sessionRoot = buildSessionRoot(consumer, RUN_ROOT, wave + '-' + path.basename(handoffAbs, '.json'));
+  acceptConsumerTrust(sessionRoot);
+  SESSION_ROOTS.add(sessionRoot);
   return {
     slot: skill,
     handoff_rel: handoffRel,
-    launch: { consumer: consumer.root, prompt: skillPrompt(skill, handoffRel), model: pin.model, effort: pin.effort },
+    launch: { consumer: sessionRoot, prompt: skillPrompt(skill, handoffRel), model: pin.model, effort: pin.effort },
   };
 }
 
@@ -332,8 +366,8 @@ async function runSideBySide(
     const watch: BatchDispatchWatch = {
       slot: job.slot,
       handoff_rel: job.handoff_rel,
-      captureDir: CAPTURE_DIR,
-      knownPretools: new Set(fs.existsSync(CAPTURE_DIR) ? fs.readdirSync(CAPTURE_DIR).filter((f) => f.startsWith('pretool-')) : []),
+      captureDir: sessionCaptureDir(job.launch.consumer),
+      knownPretools: new Set(),
       hookStateFile: paths.hookStateFile,
       phaseName: DESIGN_PHASE,
       timeoutMs: DISPATCH_BIND_TIMEOUT_MS,
@@ -495,13 +529,21 @@ async function plantSite2(paths: ConsumerPaths): Promise<void> {
   log('planted site-2 look-alike: ' + result.written.length + ' files from site-1');
   // Snapshot the planted tree now: W5's repair rewrites designDir(SITE2), so
   // copying at writeRecordingSet time would record the repaired revision.
-  fs.rmSync(plantedSnapshotDir(), { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(plantedSnapshotDir()), { recursive: true });
-  fs.cpSync(dstDesignDir, plantedSnapshotDir(), { recursive: true });
+  snapshotDesignDir(dstDesignDir, 's3-site-2-planted');
 }
 
-function plantedSnapshotDir(): string {
-  return path.join(RUN_ROOT, 'planted-snapshot');
+// Stage-boundary design snapshots: a recording carries the design dir the
+// way the stage left it, not the post-W6 live dir (whose manifest holds the
+// verify-written acceptance). Snapshots land under <runRoot>/snapshots/.
+function snapshotDesignDir(designDir: string, stage: string): void {
+  const dest = stageSnapshotDir(stage);
+  fs.rmSync(dest, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.cpSync(designDir, dest, { recursive: true });
+}
+
+function stageSnapshotDir(stage: string): string {
+  return path.join(RUN_ROOT, 'snapshots', stage);
 }
 
 // ---------------------------------------------------------------------------
@@ -675,7 +717,7 @@ async function routeContrastRepair(
     fail('prep contrast-repair emitted ' + JSON.stringify(prep) + ', expected only ' + site + '.json');
   }
   const abs = path.join(handoffsDir, site + '.json');
-  const jobs = [workerJob(consumer, abs)];
+  const jobs = [workerJob(consumer, abs, 'W-contrast')];
   waves['W-contrast'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(jobs, waves['W-contrast'].sessions);
   recordStep(consumer, paths, abs, 'repair');
@@ -794,8 +836,8 @@ function copyRewritten(src: string, dest: string, consumerRoot: string): void {
   writeText(dest, rewriteConsumerPaths(fs.readFileSync(src, 'utf8'), consumerRoot));
 }
 
-function sessionCostUsd(captureDir: string, session: SessionRecord): number {
-  const result = readJson<{ total_cost_usd?: unknown }>(path.join(captureDir, 'result-' + session.session_id + '.json'));
+function sessionCostUsd(session: SessionRecord): number {
+  const result = readJson<{ total_cost_usd?: unknown }>(path.join(sessionCaptureDir(session.cwd), 'result-' + session.session_id + '.json'));
   if (typeof result.total_cost_usd !== 'number') fail('result file for session ' + session.session_id + ' carries no numeric total_cost_usd');
   return result.total_cost_usd;
 }
@@ -803,10 +845,12 @@ function sessionCostUsd(captureDir: string, session: SessionRecord): number {
 export interface WaveRecord { sessions: SessionRecord[]; expectedTierFor: (handoffRel: string) => Tier }
 
 // Per-dispatch transcripts + captures, one dispatch-N dir each, the
-// record-satellite-write-stage shape.
-function writeDispatchDirs(destDir: string, wave: WaveRecord, captureDir: string): void {
+// record-satellite-write-stage shape. Captures live under each session's own
+// working root (session.cwd/.temp/hook-capture).
+function writeDispatchDirs(destDir: string, wave: WaveRecord): void {
   let index = 0;
   for (const session of wave.sessions) {
+    const captureDir = sessionCaptureDir(session.cwd);
     for (const dispatch of session.dispatches) {
       index += 1;
       const dir = path.join(destDir, 'dispatch-' + index);
@@ -833,7 +877,7 @@ function writeMeta(destDir: string, input: {
   caseName: string;
   wave: string;
   sessions: SessionRecord[];
-}, captureDir: string): void {
+}): void {
   writeJson(path.join(destDir, 'meta.json'), {
     case: input.caseName,
     capture_command: CAPTURE_COMMAND,
@@ -841,7 +885,7 @@ function writeMeta(destDir: string, input: {
     source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
     recorded_at_utc: new Date().toISOString(),
     grant: GRANT_LITERAL,
-    total_cost_usd: input.sessions.reduce((sum, session) => sum + sessionCostUsd(captureDir, session), 0),
+    total_cost_usd: input.sessions.reduce((sum, session) => sum + sessionCostUsd(session), 0),
     session_ids: input.sessions.map((session) => session.session_id),
     wave: input.wave,
   });
@@ -881,11 +925,10 @@ export function writeRecordingSet(input: {
   reviewGate1RepairsAbs: string;
   reviewGate2RepairsAbs: string;
   round1: Round1Snapshot;
-  plantedDesignAbs: string;
-  out: { recordingsRoot: string; plantedRoot: string; spendPath: string; captureDir: string };
+  designSnapshotsAbs: { site1: string; planted: string; repair: string };
+  out: { recordingsRoot: string; plantedRoot: string; spendPath: string };
 }): void {
   const { consumer, paths, waves, out } = input;
-  const designDir = (site: string): string => path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design');
   const reviewDirOf = (site: string): string => path.join(paths.artifactRoot, site, '08-review');
   // Copy into a sibling and swap in, so a mid-copy failure keeps the last
   // landed recordings instead of a half-written tree.
@@ -899,25 +942,27 @@ export function writeRecordingSet(input: {
   for (const site of SITE_IDS) {
     copyRewritten(path.join(paths.artifactRoot, site, '04-content', 'home-display.json'), path.join(s1, site, '04-content', 'home-display.json'), consumer.root);
   }
-  writeDispatchDirs(s1, waves.W2, out.captureDir);
-  writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions }, out.captureDir);
+  writeDispatchDirs(s1, waves.W2);
+  writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions });
 
   // s2-network-design-plan: the directions file the W1 session wrote plus the
   // renderer-upgrade pin design-prep emits, which the build pass consumes.
   const s2 = path.join(RECORDINGS_ROOT, 's2-network-design-plan');
   copyRewritten(path.join(paths.artifactRoot, '00-network', 'homepage-directions.json'), path.join(s2, 'homepage-directions.json'), consumer.root);
   copyRewritten(path.join(paths.artifactRoot, '00-network', 'renderer-upgrade.json'), path.join(s2, 'renderer-upgrade.json'), consumer.root);
-  writeDispatchDirs(s2, waves.W1, out.captureDir);
-  writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions }, out.captureDir);
+  writeDispatchDirs(s2, waves.W1);
+  writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions });
 
-  // s3 site designs: raw design dirs (the spine byte-compares them).
+  // s3 site designs: the stage-boundary snapshots (the spine byte-compares
+  // them); the live dirs now carry the post-W6 acceptance the stages never
+  // saw (review finding B-F1).
   const s3a = path.join(RECORDINGS_ROOT, 's3-site-1-design');
-  fs.cpSync(designDir(SITE1), path.join(s3a, 'homepage-design'), { recursive: true });
-  writeDispatchDirs(s3a, waves.W3, out.captureDir);
-  writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions }, out.captureDir);
+  fs.cpSync(input.designSnapshotsAbs.site1, path.join(s3a, 'homepage-design'), { recursive: true });
+  writeDispatchDirs(s3a, waves.W3);
+  writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions });
 
   const s3b = path.join(RECORDINGS_ROOT, 's3-site-2-planted');
-  fs.cpSync(input.plantedDesignAbs, path.join(s3b, 'homepage-design'), { recursive: true });
+  fs.cpSync(input.designSnapshotsAbs.planted, path.join(s3b, 'homepage-design'), { recursive: true });
   fs.copyFileSync(path.join(out.plantedRoot, 'palette.json'), path.join(s3b, 'palette.json'));
   fs.copyFileSync(path.join(out.plantedRoot, 'PLANTED.md'), path.join(s3b, 'PLANTED.md'));
   writeText(path.join(s3b, 'spec-note.md'), [
@@ -928,14 +973,15 @@ export function writeRecordingSet(input: {
     'revision 1, repairs_used 0, acceptance null (plan D6).',
     '',
   ].join('\n'));
-  writeMeta(s3b, { caseName: 's3-site-2-planted', wave: 'W3', sessions: [] }, out.captureDir);
+  writeMeta(s3b, { caseName: 's3-site-2-planted', wave: 'W3', sessions: [] });
 
-  // r4-site-2-repair: the repaired design plus the request that ordered it.
+  // r4-site-2-repair: the repaired design (its stage-time snapshot, before
+  // the accept gate wrote acceptance) plus the request that ordered it.
   const r4 = path.join(RECORDINGS_ROOT, 'r4-site-2-repair');
-  fs.cpSync(designDir(SITE2), path.join(r4, 'homepage-design'), { recursive: true });
+  fs.cpSync(input.designSnapshotsAbs.repair, path.join(r4, 'homepage-design'), { recursive: true });
   copyRewritten(input.round1.request, path.join(r4, 'design-review-request.json'), consumer.root);
-  writeDispatchDirs(r4, waves.W5, out.captureDir);
-  writeMeta(r4, { caseName: 'r4-site-2-repair', wave: 'W5', sessions: waves.W5.sessions }, out.captureDir);
+  writeDispatchDirs(r4, waves.W5);
+  writeMeta(r4, { caseName: 'r4-site-2-repair', wave: 'W5', sessions: waves.W5.sessions });
 
   // s5 review passes: findings, both site reviews, the gate envelopes, and
   // the request file the negative pass emitted.
@@ -948,8 +994,8 @@ export function writeRecordingSet(input: {
   }
   copyRewritten(input.reviewGate1RepairsAbs, path.join(s5n, 'repairs.json'), consumer.root);
   copyRewritten(input.round1.request, path.join(s5n, 'design-review-request.json'), consumer.root);
-  writeDispatchDirs(s5n, waves.W4, out.captureDir);
-  writeMeta(s5n, { caseName: 's5-review-negative', wave: 'W4', sessions: waves.W4.sessions }, out.captureDir);
+  writeDispatchDirs(s5n, waves.W4);
+  writeMeta(s5n, { caseName: 's5-review-negative', wave: 'W4', sessions: waves.W4.sessions });
 
   const s5a = path.join(RECORDINGS_ROOT, 's5-review-accept');
   copyRewritten(path.join(paths.artifactRoot, '08-review', 'variety-findings.json'), path.join(s5a, 'variety-findings.json'), consumer.root);
@@ -957,8 +1003,8 @@ export function writeRecordingSet(input: {
     copyRewritten(path.join(reviewDirOf(site), 'site-review.json'), path.join(s5a, site, 'site-review.json'), consumer.root);
   }
   copyRewritten(input.reviewGate2RepairsAbs, path.join(s5a, 'repairs.json'), consumer.root);
-  writeDispatchDirs(s5a, waves.W6, out.captureDir);
-  writeMeta(s5a, { caseName: 's5-review-accept', wave: 'W6', sessions: waves.W6.sessions }, out.captureDir);
+  writeDispatchDirs(s5a, waves.W6);
+  writeMeta(s5a, { caseName: 's5-review-accept', wave: 'W6', sessions: waves.W6.sessions });
 
   fs.copyFileSync(out.spendPath, path.join(RECORDINGS_ROOT, 'spend.json'));
   fs.rmSync(out.recordingsRoot, { recursive: true, force: true });
@@ -1035,7 +1081,6 @@ async function recordAttempt(startedAt: number): Promise<void> {
   applyConsumerEnv(consumer);
   clearSessionEnv(); // consumer.env carries the launcher's copies; delete after applyConsumerEnv
   delete process.env.SATELLITE_REVIEW_CAPTURE_STUB; // the review passes capture through the real browser
-  CAPTURE_DIR = path.join(consumer.root, '.temp', 'hook-capture');
   SPEND_PATH = path.join(RUN_ROOT, 'spend.json');
 
   const paths: ConsumerPaths = consumerPaths(consumer.root, NETWORK_ID);
@@ -1054,7 +1099,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const prep1 = runPrep(consumer, paths, 'run1');
   if (prep1.network_plan_handoff === null) fail('prep run1 emitted no network-plan handoff: ' + JSON.stringify(prep1));
   const planAbs = path.join(handoffsDir, prep1.network_plan_handoff);
-  const w1Jobs = [workerJob(consumer, planAbs)];
+  const w1Jobs = [workerJob(consumer, planAbs, 'W1')];
   waves.W1 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w1Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w1Jobs, waves.W1.sessions);
   recordStep(consumer, paths, planAbs, 'plan');
@@ -1069,7 +1114,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const prep2 = runPrep(consumer, paths, 'run2');
   if (prep2.display_copy_handoffs.length === 0) fail('prep run2 emitted no display-copy handoffs: ' + JSON.stringify(prep2));
   const copyAbsList = prep2.display_copy_handoffs.map((file) => path.join(displayCopyDir, file)).sort();
-  const w2Jobs = copyAbsList.map((abs) => workerJob(consumer, abs));
+  const w2Jobs = copyAbsList.map((abs) => workerJob(consumer, abs, 'W2'));
   waves.W2 = { sessions: await runSideBySide(consumer, paths, w2Jobs), expectedTierFor: () => SKILL_TIER[CONTENT_SKILL] as Tier };
   checkWaveTiers(w2Jobs, waves.W2.sessions);
   for (const abs of copyAbsList) recordStep(consumer, paths, abs, 'display-copy');
@@ -1095,10 +1140,13 @@ async function recordAttempt(startedAt: number): Promise<void> {
   }
   const site1Abs = path.join(handoffsDir, site1File);
   const site2Abs = path.join(handoffsDir, site2File);
-  const w3Jobs = [workerJob(consumer, site1Abs)];
+  const w3Jobs = [workerJob(consumer, site1Abs, 'W3')];
   waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w3Jobs, waves.W3.sessions);
   recordStep(consumer, paths, site1Abs, 'design');
+  // Stage-boundary snapshot (review F1): the W6 accept gate writes
+  // acceptance into this dir later; s3-site-1-design records it as it stood.
+  snapshotDesignDir(path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design'), 's3-site-1-design');
   await plantSite2(paths);
   const plantedLogAbs = writePlantedLog(consumer, site2Abs);
   const plantedOutcome = evaluatePlanted(consumer, site2Abs, plantedLogAbs);
@@ -1150,7 +1198,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     if (prepBind.design_handoffs.length !== expected.size || !prepBind.design_handoffs.every((file) => expected.has(file))) {
       fail('prep binding-repair emitted ' + JSON.stringify(prepBind.design_handoffs) + ', expected ' + JSON.stringify([...expected]));
     }
-    const wBindJobs = prepBind.design_handoffs.map((file) => workerJob(consumer, path.join(handoffsDir, file)));
+    const wBindJobs = prepBind.design_handoffs.map((file) => workerJob(consumer, path.join(handoffsDir, file), 'W-binding'));
     waves['W-binding'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, wBindJobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
     checkWaveTiers(wBindJobs, waves['W-binding'].sessions);
     for (const file of prepBind.design_handoffs) recordStep(consumer, paths, path.join(handoffsDir, file), 'repair');
@@ -1184,7 +1232,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   spendBeforeWave('W4');
   const prepReview1 = runBun([REVIEW_PREP_SCRIPT, NETWORK_ID], consumer.root, 'prepare-rendered-review wave1');
   const reviewJobs1 = reviewHandoffs(prepReview1.stdout, consumer)
-    .map((abs) => workerJob(consumer, abs));
+    .map((abs) => workerJob(consumer, abs, 'W4'));
   if (reviewJobs1.length === 0) fail('prepare-rendered-review wave1 emitted no handoffs');
   waves.W4 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs1, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[REVIEW_BATCH_SKILL] as Tier };
   checkWaveTiers(reviewJobs1, waves.W4.sessions);
@@ -1218,10 +1266,13 @@ async function recordAttempt(startedAt: number): Promise<void> {
     fail('prep run4 emitted ' + JSON.stringify(prep4.design_handoffs) + ', expected only the ' + SITE2 + ' repair handoff');
   }
   const repairAbs = path.join(handoffsDir, repairFile);
-  const w5Jobs = [workerJob(consumer, repairAbs)];
+  const w5Jobs = [workerJob(consumer, repairAbs, 'W5')];
   waves.W5 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w5Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w5Jobs, waves.W5.sessions);
   recordStep(consumer, paths, repairAbs, 'repair');
+  // Same stage-boundary rule: the accept gate writes acceptance into the
+  // repaired dir after W6; r4 records the post-repair pre-acceptance state.
+  snapshotDesignDir(path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design'), 'r4-site-2-repair');
   closeDesignPhase(consumer, paths, 'repair wave for ' + SITE2);
   settleWave('W5');
 
@@ -1238,7 +1289,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   spendBeforeWave('W6');
   const prepReview2 = runBun([REVIEW_PREP_SCRIPT, NETWORK_ID], consumer.root, 'prepare-rendered-review wave2');
   const reviewJobs2 = reviewHandoffs(prepReview2.stdout, consumer)
-    .map((abs) => workerJob(consumer, abs));
+    .map((abs) => workerJob(consumer, abs, 'W6'));
   if (reviewJobs2.length === 0) fail('prepare-rendered-review wave2 emitted no handoffs');
   waves.W6 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs2, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[REVIEW_BATCH_SKILL] as Tier };
   checkWaveTiers(reviewJobs2, waves.W6.sessions);
@@ -1275,8 +1326,12 @@ async function recordAttempt(startedAt: number): Promise<void> {
     reviewGate1RepairsAbs: gate1.repairsPath,
     reviewGate2RepairsAbs: gate2.repairsPath,
     round1,
-    plantedDesignAbs: plantedSnapshotDir(),
-    out: { recordingsRoot: RECORDINGS_ROOT, plantedRoot: PLANTED_ROOT, spendPath: SPEND_PATH, captureDir: CAPTURE_DIR },
+    designSnapshotsAbs: {
+      site1: stageSnapshotDir('s3-site-1-design'),
+      planted: stageSnapshotDir('s3-site-2-planted'),
+      repair: stageSnapshotDir('r4-site-2-repair'),
+    },
+    out: { recordingsRoot: RECORDINGS_ROOT, plantedRoot: PLANTED_ROOT, spendPath: SPEND_PATH },
   });
   log('wall time so far: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
 }
