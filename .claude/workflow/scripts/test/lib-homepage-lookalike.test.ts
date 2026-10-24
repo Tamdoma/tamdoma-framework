@@ -85,12 +85,13 @@ describe('instantiatePlantedLookalike', () => {
       const validate = ajv.compile(schema);
       expect(validate(palette)).toBe(true);
 
-      // Rehearsal G6: the audit's measured pair table halts on any role below
-      // the 4.5/3.5 margin; the committed palette must satisfy every pair in
-      // both schemes, not just the schema.
+      // The audited build no longer halts on the declared pair table (G8
+      // fix); the committed palette still satisfies every pair in both
+      // schemes, so the negative input stays audit-measurable.
       const { checkSatellitePairs } = await import('../../../skills/test-audit-satellite-network/scripts/contrast-core');
       const { load: loadYaml } = await import('js-yaml');
-      expect(checkSatellitePairs(loadYaml(dumpYaml(palette, { sortKeys: true, noRefs: true })))).toEqual([]);
+      const yaml = loadYaml(dumpYaml(palette, { sortKeys: true, noRefs: true })) as import('../../../skills/test-audit-satellite-network/scripts/contrast-core').YamlValue;
+      expect(checkSatellitePairs(yaml)).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
