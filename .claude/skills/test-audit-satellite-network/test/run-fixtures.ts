@@ -3026,7 +3026,7 @@ async function run(): Promise<CaseResult[]> {
     if (result.status !== 'pass') fail(result.detail ?? 'expectHalt returned fail');
   }));
 
-  results.push(await expectHalt('CONTRAST_BELOW_AA dark foreground/background desync', 'CONTRAST_BELOW_AA', async () => {
+  results.push(await captureCase('CONTRAST_BELOW_AA dark foreground/background desync names the element', async () => {
     reset();
     const site = makeSite('site-1');
     const recorded = contrastRecorded({ pages: [{
@@ -3037,7 +3037,17 @@ async function run(): Promise<CaseResult[]> {
         backgrounds: [{ selector: 'body', color: '#000000', image: 'none', opacity: 1 }]
       }]
     }] });
-    await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+    try {
+      await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+      fail('runPerSite did not halt');
+    } catch (error) {
+      if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
+      const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ selector: string; measuredRatio?: number }> }).findings;
+      const finding = findings.find((entry) => entry.selector === 'p');
+      if (finding === undefined || finding.measuredRatio === undefined || finding.measuredRatio >= 4.5) {
+        fail('findings name selector p with a measuredRatio below 4.5');
+      }
+    }
   }));
 
   results.push(await expectHalt('CONTRAST_BELOW_AA link on dark section', 'CONTRAST_BELOW_AA', async () => {
@@ -3091,7 +3101,7 @@ async function run(): Promise<CaseResult[]> {
     await runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
   }));
 
-  results.push(await expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
+  results.push(await expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BELOW_AA', async () => {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
@@ -3144,6 +3154,82 @@ async function run(): Promise<CaseResult[]> {
     reset();
     const site = makeSite('site-1', { themeMode: 'both', malformedDarkTokens: true });
     await runPerSite(perSiteHandoff('site-1', site));
+  }));
+
+  // A declared surface x role pair below 4.5 no longer halts the token parse:
+  // the model reaches checkSatellitePairs unchanged, where the pair table
+  // still reports the same pair with the same measured ratio.
+  results.push(await captureCase('token parse accepts a declared pair below 4.5 and passes its colours through', async () => {
+    const belowAaSchemes: Array<{ siteId: string; mode: 'light' | 'dark'; scheme: Scheme; secondary: [string, string]; foreground: string; background: string }> = [
+      { siteId: 'site-1', mode: 'light', scheme: 'light', secondary: ['#222222', '#9a9a9a'], foreground: '#9a9a9a', background: '#eeeeee' },
+      { siteId: 'site-2', mode: 'dark', scheme: 'dark', secondary: ['#eeeeee', '#7a7a7a'], foreground: '#7a7a7a', background: '#333333' }
+    ];
+    for (const variant of belowAaSchemes) {
+      reset();
+      const site = makeSite(variant.siteId, { themeMode: variant.mode });
+      const tokenPath = join(site, '05-design-system', 'tokens.yaml');
+      const yaml = readFileSync(tokenPath, 'utf8')
+        .replace(`secondary: "${variant.secondary[0]}"`, `secondary: "${variant.secondary[1]}"`)
+        .replace('elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted"', 'elevated: { body: "text.primary", heading: "text.primary", muted: "text.secondary"');
+      writeText(tokenPath, yaml);
+      const parsed = parseContrastTokens(loadYaml(yaml) as Parameters<typeof parseContrastTokens>[0]);
+      const parsedMuted = parsed.schemes[variant.scheme]?.foregroundBySurface.elevated.muted;
+      const expectedMuted = parseColor(variant.foreground);
+      if (parsedMuted === undefined
+          || parsedMuted.red !== expectedMuted.red
+          || parsedMuted.green !== expectedMuted.green
+          || parsedMuted.blue !== expectedMuted.blue
+          || parsedMuted.alpha !== expectedMuted.alpha) {
+        fail(`${variant.scheme}: model carries the declared muted colour unchanged`);
+      }
+      try {
+        await runPerSite(perSiteHandoff(variant.siteId, site));
+        fail(`${variant.scheme}: runPerSite did not halt`);
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
+        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ foreground: string; background: string; measuredRatio?: number; requiredRatio?: number }> }).findings;
+        const mutedFinding = findings.find((finding) => finding.foreground === 'text.secondary' && finding.background === 'surface.elevated');
+        const expectedRatio = Number(contrastRatio(parseColor(variant.foreground), parseColor(variant.background)).toFixed(3));
+        if (mutedFinding === undefined || mutedFinding.measuredRatio !== expectedRatio) {
+          fail(`${variant.scheme}: findings carry the same measured ratio the model passed through`);
+        }
+      }
+    }
+  }));
+
+  // Shape, reference and colour failures keep the same CONTRAST_BACKGROUND_UNRESOLVED
+  // route through readContrastTokenModel after the ratio throw is gone.
+  results.push(await captureCase('token parse keeps opaque surface, reference and colour throws', async () => {
+    reset();
+    const site = makeSite('site-1');
+    const tokenPath = join(site, '05-design-system', 'tokens.yaml');
+    const original = readFileSync(tokenPath, 'utf8');
+    writeText(tokenPath, original.replace('base: "#ffffff"', 'base: "rgba(255, 255, 255, 0.5)"'));
+    try {
+      await runPerSite(perSiteHandoff('site-1', site));
+      fail('runPerSite did not halt');
+    } catch (error) {
+      if (!(error instanceof AuditHalt) || error.code !== 'CONTRAST_BACKGROUND_UNRESOLVED') throw error;
+    }
+    writeText(tokenPath, original);
+    const mutations: Array<{ name: string; edit: (text: string) => string; message: string }> = [
+      { name: 'translucent surface', edit: (text) => text.replace('base: "#ffffff"', 'base: "rgba(255, 255, 255, 0.5)"'), message: 'must be opaque' },
+      { name: 'missing role key', edit: (text) => text.replace(' inverse: "text.inverse" }', ' }'), message: 'keys body,heading,inverse,link,muted' },
+      { name: 'unknown role reference', edit: (text) => text.replace('elevated: { body: "text.primary"', 'elevated: { body: "text.ghost"'), message: 'non-empty string' },
+      { name: 'unparsable colour', edit: (text) => text.replace('muted: "#444444"', 'muted: "not-a-colour"'), message: 'Unsupported color' }
+    ];
+    for (const mutation of mutations) {
+      const yaml = mutation.edit(original);
+      writeText(tokenPath, yaml);
+      let parseThrown = false;
+      try {
+        parseContrastTokens(loadYaml(yaml) as Parameters<typeof parseContrastTokens>[0]);
+      } catch (error) {
+        parseThrown = true;
+        if (!(error instanceof Error && error.message.includes(mutation.message))) fail(`${mutation.name}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      if (!parseThrown) fail(`${mutation.name}: parseContrastTokens accepted the malformed tokens`);
+    }
   }));
 
   results.push(await withEnv({ AUDIT_SATELLITE_RECORDED_SKILL_VERSION: '0.9.0' }, () => expectHalt('AUDIT_SKILL_VERSION_DRIFT', 'AUDIT_SKILL_VERSION_DRIFT', async () => {
