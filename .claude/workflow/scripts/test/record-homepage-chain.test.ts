@@ -9,14 +9,15 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, parseAuditContrastHalt } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, injectDisplayLineBound, parseAuditContrastHalt } from '../record-homepage-chain';
+import { displayLineOverruns } from '../lib/homepage-lookalike';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 import type { WaveRecord } from '../record-homepage-chain';
 import type { ConsumerPaths } from '../run-satellite-live-replay';
 import type { SessionRecord } from '../lib/session-trace';
 import { existsSync, readdirSync } from 'node:fs';
 
-const GRANT = 'G18: the two-site paid run replacing failed run SGRVoU under G17 (operator, 2026-10-24)';
+const GRANT = 'G19: the two-site paid run replacing killed run hTRSB5 under G18 (operator, 2026-10-24)';
 
 describe('parseGrantFlag', () => {
   test('accepts the exact grant literal', () => {
@@ -95,6 +96,54 @@ describe('parseAuditContrastHalt', () => {
     expect(parseAuditContrastHalt('HALT NETWORK_BUILD_FAILED site=site-1: BODY_H1_PRESENT')).toBeNull();
     expect(parseAuditContrastHalt('some other failure')).toBeNull();
     expect(parseAuditContrastHalt(stderr('{findings: not-json}'))).toBeNull();
+  });
+});
+
+// Operator direction 2026-10-24 (G19 postmortem): a planted look-alike dies
+// when site-1's authored home.html binds {{display.line.<n>}} past site-2's
+// display lines. Design sessions get the peer bound plus a self-check, and
+// the overrange scan is shared with the planted precondition.
+describe('injectDisplayLineBound', () => {
+  const RELS = [
+    '.claude/skills/design-satellite-homepage/subroutines/units/site-design.md',
+    '.claude/skills/design-satellite-homepage/subroutines/repairs/site-design-repair.md',
+  ];
+
+  test('appends the bound and self-check to both design subroutines', () => {
+    const root = mkdtempSync(join(tmpdir(), 'record-chain-lines-'));
+    try {
+      for (const rel of RELS) {
+        mkdirSync(join(root, rel, '..'), { recursive: true });
+        writeFileSync(join(root, rel), '# Subroutine\n');
+      }
+      injectDisplayLineBound({ root } as ReplayConsumer, join(root, 'artifacts'));
+      for (const rel of RELS) {
+        const text = readFileSync(join(root, rel), 'utf8');
+        expect(text).toContain('check-homepage-line-bindings.ts');
+        expect(text).toContain('injected-line-bound-by-record-homepage-chain');
+        expect(text).toContain('home-display.json');
+      }
+      injectDisplayLineBound({ root } as ReplayConsumer, join(root, 'artifacts'));
+      const text = readFileSync(join(root, RELS[0]), 'utf8');
+      expect(text.split('injected-line-bound-by-record-homepage-chain').length - 1).toBe(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('displayLineOverruns', () => {
+  test('flags only indexes beyond the display lines count', () => {
+    const html = '<h1>{{display.headline}}</h1><p>{{display.line.1}}</p><p>{{display.line.2}}</p><p>{{display.line.3}}</p>';
+    expect(displayLineOverruns(html, 3)).toEqual([]);
+    expect(displayLineOverruns(html, 2)).toEqual([3]);
+    expect(displayLineOverruns(html, 1)).toEqual([2, 3]);
+    expect(displayLineOverruns(html, 0)).toEqual([1, 2, 3]);
+  });
+
+  test('ignores non-line display bindings and other kinds', () => {
+    const html = '<h1>{{display.headline}}</h1><a href="{{route.about}}">x</a>{{copy.opening}}';
+    expect(displayLineOverruns(html, 0)).toEqual([]);
   });
 });
 

@@ -57,6 +57,21 @@ export interface LookalikePrecondition {
 const TOKEN_RE = /\{\{\s*([^{}]+?)\s*\}\}/g;
 const OPENING = 'opening';
 
+// Every 1-based {{display.line.<n>}} index the html binds that exceeds the
+// given lines[] count. Shared by the planted precondition and the run-local
+// line-bindings self-check (check-homepage-line-bindings.ts).
+export const displayLineOverruns = (homeHtml: string, lineCount: number): number[] => {
+  const indexes = new Set<number>();
+  for (const match of homeHtml.matchAll(TOKEN_RE)) {
+    const normalized = match[1]!.trim();
+    const lineMatch = /^display\.line\.(\d+)$/.exec(normalized);
+    if (lineMatch !== null && Number.parseInt(lineMatch[1] as string, 10) > lineCount) {
+      indexes.add(Number.parseInt(lineMatch[1] as string, 10));
+    }
+  }
+  return [...indexes].sort((a, b) => a - b);
+};
+
 interface BindingToken { raw: string; normalized: string; kind: string; id: string | null }
 
 const parseToken = (normalized: string): { kind: string; id: string | null } => {

@@ -88,7 +88,6 @@ const DESIGN_SKILL = 'design-satellite-homepage';
 const CONTENT_SKILL = 'write-satellite-content';
 const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
-const CONTRAST_CHECK_SCRIPT = '.claude/workflow/scripts/check-homepage-contrast.ts';
 const SITE1 = 'site-1';
 const SITE2 = 'site-2';
 // The expected child tier per worker skill, matching each skill's own
@@ -506,6 +505,9 @@ async function plantSite2(paths: ConsumerPaths): Promise<void> {
 // ---------------------------------------------------------------------------
 
 const SELF_CHECK_MARKER = '<!-- injected-by-record-homepage-chain -->';
+const LINE_BOUND_MARKER = '<!-- injected-line-bound-by-record-homepage-chain -->';
+const CONTRAST_CHECK_SCRIPT = '.claude/workflow/scripts/check-homepage-contrast.ts';
+const LINE_CHECK_SCRIPT = '.claude/workflow/scripts/check-homepage-line-bindings.ts';
 const DESIGN_SUBROUTINE_RELS = [
   '.claude/skills/design-satellite-homepage/subroutines/units/site-design.md',
   '.claude/skills/design-satellite-homepage/subroutines/repairs/site-design-repair.md',
@@ -535,6 +537,48 @@ export function injectDesignSelfCheck(consumer: ReplayConsumer): void {
     const abs = path.join(consumer.root, rel);
     const text = fs.readFileSync(abs, 'utf8');
     if (text.includes(SELF_CHECK_MARKER)) continue;
+    fs.writeFileSync(abs, text.replace(/\s*$/, '') + block);
+  }
+}
+
+// Operator direction 2026-10-24 (G19 postmortem): the planted look-alike dies
+// whenever site-1's authored home.html binds a {{display.line.<n>}} beyond
+// site-2's display lines — a pairing the model cannot know while authoring.
+// After W2 both home-display.json files exist, so every design/repair session
+// this run dispatches self-checks its bindings against both sites' line
+// counts and fixes out-of-range ones before logging (feedback, not a rule).
+// Appended to the consumer's subroutine copies under the line-bound marker;
+// committed skill files stay untouched.
+export function injectDisplayLineBound(consumer: ReplayConsumer, artifactRoot: string): void {
+  const displayFor = (site: string): string =>
+    path.join(artifactRoot, site, '04-content', 'home-display.json');
+  const block = [
+    '',
+    LINE_BOUND_MARKER,
+    '## Display line bound',
+    '',
+    'This run plants your design onto the sibling site verbatim. Only bind `{{display.line.<n>}}`',
+    'indexes that exist in both your unit\'s `home_display_path` and the sibling site\'s display JSON.',
+    'Before writing the log, verify every display.line binding resolves under both:',
+    '',
+    '```bash',
+    'bun ' + path.join(consumer.root, LINE_CHECK_SCRIPT)
+      + ' --html <output_dir>/home.html'
+      + ' --display <unit home_display_path>'
+      + ' --display <sibling home_display_path>',
+    '```',
+    '',
+    'Exit 0: pass. Exit 1: a {{display.line.<n>}} exceeds a display\'s lines[] count — edit `home.html` to',
+    'bind only lines present under both files, then rerun. Exit 3: unreadable input — finish anyway;',
+    'the build halts an unresolvable binding. Sibling display path this run:',
+    '',
+    '- `site-1` ↔ `site-2`: `' + displayFor(SITE1) + '` / `' + displayFor(SITE2) + '`',
+    '',
+  ].join('\n');
+  for (const rel of DESIGN_SUBROUTINE_RELS) {
+    const abs = path.join(consumer.root, rel);
+    const text = fs.readFileSync(abs, 'utf8');
+    if (text.includes(LINE_BOUND_MARKER)) continue;
     fs.writeFileSync(abs, text.replace(/\s*$/, '') + block);
   }
 }
@@ -1017,6 +1061,10 @@ async function recordAttempt(startedAt: number): Promise<void> {
   checkWaveTiers(w2Jobs, waves.W2.sessions);
   for (const abs of copyAbsList) recordStep(consumer, paths, abs, 'display-copy');
   settleWave('W2');
+
+  // Both home-display.json files exist now — inject the display-line bound
+  // before W3 dispatches the design session (G19 postmortem).
+  injectDisplayLineBound(consumer, paths.artifactRoot);
 
   // W3: prep emits one design handoff per site. site-1 dispatches on the
   // design slot; site-2 is never dispatched — the planted look-alike is
