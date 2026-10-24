@@ -356,6 +356,7 @@ describe('writeRecordingSet stub-run', () => {
       }
       mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
       writeFileSync(join(artifactRoot, '00-network', 'homepage-directions.json'), '{"d":1}');
+      writeFileSync(join(artifactRoot, '00-network', 'renderer-upgrade.json'), '{"to_version":"1.11.0","site_ids":["site-2","site-1"]}');
       writeFileSync(join(artifactRoot, 'site-2', '05-design-system', 'design-review-request.json'), '{"q":1}');
       mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
       writeFileSync(join(artifactRoot, '08-review', 'variety-findings.json'), '{"f":1}');
@@ -389,12 +390,13 @@ describe('writeRecordingSet stub-run', () => {
 
       // Stage dirs and their pinned files exist; dispatch captures landed.
       for (const rel of [
-        's1-display-copy/site-1/home-display.json',
-        's1-display-copy/site-2/home-display.json',
+        's1-display-copy/site-1/04-content/home-display.json',
+        's1-display-copy/site-2/04-content/home-display.json',
         's1-display-copy/meta.json',
         's1-display-copy/dispatch-1/session.json',
         's1-display-copy/dispatch-1/transcript.jsonl',
         's2-network-design-plan/homepage-directions.json',
+        's2-network-design-plan/renderer-upgrade.json',
         's2-network-design-plan/meta.json',
         's3-site-1-design/homepage-design/manifest.json',
         's3-site-1-design/meta.json',
@@ -422,7 +424,7 @@ describe('writeRecordingSet stub-run', () => {
         expect(existsSync(join(recordingsRoot, rel))).toBe(true);
       }
       // Consumer paths are rewritten to the placeholder.
-      const display = JSON.parse(readFileSync(join(recordingsRoot, 's1-display-copy/site-1/home-display.json'), 'utf8')) as { consumer: string };
+      const display = JSON.parse(readFileSync(join(recordingsRoot, 's1-display-copy/site-1/04-content/home-display.json'), 'utf8')) as { consumer: string };
       expect(display.consumer).toBe('{{CONSUMER_ROOT}}/x');
       // The staged dir does not survive the swap.
       expect(existsSync(recordingsRoot + '.next')).toBe(false);

@@ -883,17 +883,20 @@ export function writeRecordingSet(input: {
   fs.rmSync(staged, { recursive: true, force: true });
   const RECORDINGS_ROOT = staged;
 
-  // s1-display-copy: both sites' home-display.json plus the W2 sessions.
+  // s1-display-copy: both sites' home-display.json plus the W2 sessions,
+  // laid out per site under 04-content/ the way the spine executor reads it.
   const s1 = path.join(RECORDINGS_ROOT, 's1-display-copy');
   for (const site of SITE_IDS) {
-    copyRewritten(path.join(paths.artifactRoot, site, '04-content', 'home-display.json'), path.join(s1, site, 'home-display.json'), consumer.root);
+    copyRewritten(path.join(paths.artifactRoot, site, '04-content', 'home-display.json'), path.join(s1, site, '04-content', 'home-display.json'), consumer.root);
   }
   writeDispatchDirs(s1, waves.W2, out.captureDir);
   writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions }, out.captureDir);
 
-  // s2-network-design-plan: the directions file the W1 session wrote.
+  // s2-network-design-plan: the directions file the W1 session wrote plus the
+  // renderer-upgrade pin design-prep emits, which the build pass consumes.
   const s2 = path.join(RECORDINGS_ROOT, 's2-network-design-plan');
   copyRewritten(path.join(paths.artifactRoot, '00-network', 'homepage-directions.json'), path.join(s2, 'homepage-directions.json'), consumer.root);
+  copyRewritten(path.join(paths.artifactRoot, '00-network', 'renderer-upgrade.json'), path.join(s2, 'renderer-upgrade.json'), consumer.root);
   writeDispatchDirs(s2, waves.W1, out.captureDir);
   writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions }, out.captureDir);
 
