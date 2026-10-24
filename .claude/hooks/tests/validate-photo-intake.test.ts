@@ -208,7 +208,7 @@ test('C3: unfinished run refuses approval and keeps the previous revision', asyn
 
 test('F4: post-switch interruption refuses approval until retired outputs are removed', async () => {
   activateWorkspace('website', 'local-business-website');
-  seedSource('a.png', await solidPng(3));
+  seedSource('a.png', await largePng(3));
   const previous: Awaited<ReturnType<typeof runPhotoIntake>> = await runPhotoIntake(tempRoot);
   const sourceDir: string = path.join(tempRoot, '.spec/shared/business/media/photos');
   fs.renameSync(path.join(sourceDir, 'a.png'), path.join(sourceDir, 'b.png'));
