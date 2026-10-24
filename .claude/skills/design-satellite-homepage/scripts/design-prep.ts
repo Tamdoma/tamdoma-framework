@@ -137,10 +137,12 @@ function renderManifest(units: ManifestUnit[], updated: string): string {
 interface Handoff {
 	$schema: 'handoff-v1';
 	id: string;
-	mode: 'blueprint';
+	mode: 'blueprint' | 'direct';
 	skill: string;
-	blueprint: string;
-	phase: string;
+	// blueprint-mode handoffs carry the blueprint and phase the gate routes
+	// through; direct-mode dispatches inside a phase carry neither.
+	blueprint?: string;
+	phase?: string;
 	route: string;
 	objective: string;
 	inputs: Record<string, unknown>;
