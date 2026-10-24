@@ -27,6 +27,12 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
    duplicated the frontmatter `title`; its removal changes no visible
    output. Guarded by the `homepage-chain seed pages` test in
    `test/homepage-chain-spine.test.ts`.
+   `04-content/bodies/` is absent by design: `lib/session-bodies.ts`
+   rebuilds the bound session bodies at placement (client links re-entered
+   as `[[BODY_LINK_HOST]]`) and rebases each `generation.body_sha256`
+   through the real `finalBodyFor`, so `assertBodyBindings` accepts the
+   recorded network (paid run jbvtg1 under G4 halted
+   `SATELLITE_BODY_BINDING_STALE` when an edit skipped that staging).
 5. `06-images/photos.json` written as an empty stub
    `{"_schema_version":"1.0.0","entries":[],"_content_hashes":{}}`.
 6. `control/satellite-network-config.json`: fixture config trimmed to
