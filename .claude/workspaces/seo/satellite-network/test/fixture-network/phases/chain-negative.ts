@@ -1,9 +1,10 @@
 // Planted-pair tamper negative (homepage-chain plan D11). The s5 verify leg
-// runs on a fresh seeded chain network with the planted same_design pair
-// deleted from the recorded findings: verify must emit no
-// design-review-request.json — if it still does, the planted pair was not
-// what held the gate. Skips while the paid run's recordings/ tree is absent,
-// same contract as the chain steps.
+// runs on a fresh seeded chain network with the planted same_design flag
+// cleared from the recorded findings — pairs stay (verify requires every
+// unordered site pair exactly once) but no pair is marked same_design, so
+// verify must emit no design-review-request.json; if it still does, the
+// planted pair was not what held the gate. Skips while the paid run's
+// recordings/ tree is absent, same contract as the chain steps.
 //
 // Usage: bun .claude/workspaces/seo/satellite-network/test/fixture-network/phases/chain-negative.ts
 
@@ -22,11 +23,11 @@ const REQUEST_PATH = (ctx: Ctx): string =>
   join(chainRoot(ctx), 'site-2', '05-design-system', 'design-review-request.json');
 
 const dropPlantedPairs = (findings: VarietyFindings): void => {
-  const kept = findings.pairs.filter((pair) => !pair.same_design);
-  if (kept.length === findings.pairs.length) {
-    fail('NEGATIVE_SETUP', 's5-review-negative findings carry no same_design pair to delete');
+  const planted = findings.pairs.filter((pair) => pair.same_design);
+  if (planted.length === 0) {
+    fail('NEGATIVE_SETUP', 's5-review-negative findings carry no same_design pair to clear');
   }
-  findings.pairs = kept;
+  for (const pair of planted) pair.same_design = false;
 };
 
 export async function runPhase(): Promise<void> {

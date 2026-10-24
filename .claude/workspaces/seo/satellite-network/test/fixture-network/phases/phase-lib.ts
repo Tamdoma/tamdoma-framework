@@ -4,6 +4,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { resetRepoRootCache } from '../../../../../../skills/_shared/libraries/repo-paths';
 import {
   buildSteps,
   executeSteps,
@@ -97,6 +98,11 @@ export const insideRun = async <T>(
   process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
+  // detectRepoRoot pins CLAUDE_PROJECT_DIR in a module-level cache the first
+  // time any code resolves a repo path; without a reset the first phase's run
+  // root leaks into every later phase (spine g20-r3: chain-negative rendered
+  // inside phases/contract-test).
+  resetRepoRootCache();
   try {
     process.chdir(ctx.runRoot);
     return await fn();
@@ -107,6 +113,7 @@ export const insideRun = async <T>(
       if (saved === undefined) delete process.env[key];
       else process.env[key] = saved;
     }
+    resetRepoRootCache();
     restore();
   }
 };
