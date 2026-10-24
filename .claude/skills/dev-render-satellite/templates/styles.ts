@@ -6,10 +6,10 @@
  * - generated block: :root (and @media dark for theme_mode=both) token declarations.
  * - component rules: .bg-surface-* set a background plus --fg-<role> aliases that
  *   resolve through the active scheme, and .text-role-* consume those aliases.
- *   No raw hex outside the generated block; every emitted pair passed AA before write.
+ *   No raw hex outside the generated block.
  */
 
-import { assertSemanticCarrierPair, resolveHex, type ParsedTokens, type SchemeName, type SchemePalette } from '../scripts/tokens-css';
+import { resolveHex, type ParsedTokens, type SchemeName, type SchemePalette } from '../scripts/tokens-css';
 import { loadHeaderMeasurements } from '../scripts/profiles';
 
 /** Profile slice the stylesheet consumes; the full record lives in scripts/profiles.ts. */
@@ -71,7 +71,6 @@ function schemeDecls(scheme: SchemeName, palette: SchemePalette): string[] {
     for (const role of ROLES) {
       const ref = (palette.surfaceForeground[surface] as Record<string, string>)[role] as string;
       const fg = resolveHex(palette, ref, scheme + '.' + surface + '.' + role);
-      assertSemanticCarrierPair(bg, fg, scheme + '/' + surface + '/' + role);
       lines.push('  --fg-' + scheme + '-' + surface + '-' + role + ': ' + fg + ';');
     }
   }

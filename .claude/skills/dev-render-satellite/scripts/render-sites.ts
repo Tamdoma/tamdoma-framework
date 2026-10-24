@@ -76,7 +76,7 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.11.0";
+export const RENDERER_VERSION = "1.11.1";
 
 const versionTuple = (version: string): number[] =>
 	version.split(".").map((part) => Number.parseInt(part, 10));
