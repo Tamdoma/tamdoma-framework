@@ -29,6 +29,14 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
    through network-plan of run-fixture-network.ts against the committed
    fixture inputs; site-1 holds placement `home`/`partial_match`, site-2
    `rank`/`branded` — the allocation the recorded bodies were woven for.
+   Exception (2026-10-24): site-2 dilutors.json cites
+   `energy.gov/energysaver/tankless-or-demand-type-water-heaters?nrg_redirect=307962`
+   18 times and that URL now returns 404; `check-dilutor-liveness` halts on any
+   dead citation. The citation is swapped entry-for-entry to
+   `energy.gov/cmei/femp/purchasing-energy-efficient-residential-water-heaters`
+   (verified 200 today, an unused pool citation with the same publisher),
+   mimicking a dilutor_refresh outcome: dilutors.json is the audit's liveness
+   input while bodies and weave-manifest keep the recorded placement.
    Exception (2026-10-24): the leading `# ` line was stripped from 19 page
    bodies — renderer 1.11.0 prints the planned title as the hero h1 and
    halts `BODY_H1_PRESENT` on a body h1, and the recorded bodies predate
