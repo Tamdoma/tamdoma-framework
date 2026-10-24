@@ -8,3 +8,11 @@ The merge review classified remote-image's printed FAIL as M5. The command actua
 Evidence: .claude/skills/dev-build-astro/test/remote-image/proxy-control.js asserts result.status === 1; replay-cases/implementation/check-checkfix%20remote-image-1792339940011-2921302.log contains both “proxy control: attempted fetch rejected” and the normal “all assertions passed”. B corrected M5 during the repair re-check.
 
 Learning: inspect the owning command's status and the control's intended outcome before treating nested failure text as a failed check. This is review judgment, not a product defect or a new automated-check requirement.
+
+## 2026-10-22 — phone-chrome-fit recurrence
+
+B initially listed remote-image's deliberate rejection as merge finding M4. During the repair re-check, `proxy-control.js` confirmed it injects a fetch and requires child status 1. The repaired full-suite log `phone-chrome-fit/implementation/check-merge-verify-rerun-1792623738091-818480.log` contains `remote-image proxy control: attempted fetch rejected`, the normal `all assertions passed`, and a successful owning command. The later stderr FAIL line is the buffered negative-control output, not a second failing normal invocation. A's transient/inconsistent explanation is also superseded by this trace. B withdrew M4. Same cause and scope as the existing lesson, so no new active line or issue.
+
+## 2026-10-22 — lifecycle-prune-references recurrence
+
+B's merge review treated remote-image's forwarded negative-control stderr as an additional failed unit. During the round-2 re-check, the unchanged `proxy-control.js` showed it injects an image fetch and asserts child status 1 before the normal run. The successful full-suite log `issues/open/lifecycle-prune-references/lifecycle-prune-references/implementation/check-verify-1792699268186-2468530.log` contains `remote-image proxy control: attempted fetch rejected`, `[PASS] no network attempts during build` and `remote-image: all assertions passed`. The later stderr FAIL is the expected injected fetch. B withdrew the remote-image failure classification and superseded A's network-flake interpretation. The actual hook timeouts had made the earlier merge check red and passed on the full unchanged-head rerun. Same mechanism as the active lesson, so no additional lesson line or issue.

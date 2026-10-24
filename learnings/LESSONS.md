@@ -1,5 +1,9 @@
 # Lessons
 
+- When media conversion changes an extension, review consumers that join source basenames to published basenames, and trace a real producer before expanding legacy alias behavior. 2026-10-23. History: [brand raster basename aliases](history/2026-10-23-brand-raster-basename-aliases.md).
+
+- 2026-11-01: bind a defect-plant to a state a checker or reviewer can verify from its declared inputs — mechanism: custom-page-unit planted a mid-sentence deletion ("skilled, therapeutic exercise") the reviewer could not verify because it appeared in no spec or record, so the first two review recordings reported nothing and burned two paid captures; plants modelled on deletions must target structure another artifact asserts (e.g. a spec's `location_details.services` bullet list), or the plant is invisible by construction.
+
 - 2026-10-18: review uniqueness after resolving emitted references through the real consumer. Selecting distinct pool rows can still publish duplicate labels that both consumers resolve to one account. History: [frozen hosting label resolution](history/2026-10-18-frozen-hosting-label-resolution.md).
 
 - 2026-10-17: when lifecycle correctness depends on event order, review the persisted event identity across separate writes. A later hold timestamp and equal-millisecond events can hide a resume after a stop. Use ledger order to judge supersession. See learnings/history/2026-10-17-held-stop-event-order.md.
@@ -230,3 +234,10 @@
 
 - 2026-10-18: expected negative controls can print FAIL while the owning check passes; inspect the owning exit status and control assertions before classifying nested output as a failure. History: [expected negative-control output](history/2026-10-18-expected-negative-control-output.md).
 - 2026-10-23: `RENDERER_RUNTIME_UNTESTED` on pinned renderers after a host Bun upgrade is an environment mismatch, not a leaf defect — mechanism: `resolveRendererVersion` halts when `Bun.version` is absent from the frozen `runtimes.json`, which can only name runtimes the expectation sweep proved; reproduce under a pinned Bun passed through PATH before classifying; see learnings/history/2026-10-23-frozen-renderer-untested-runtime.md.
+- 2026-10-19: stream-window fixtures under one source chunk hide skip-path stalls — mechanism: a ReadableStream `pull` that discards a chunk and returns without enqueuing is never called again, and fixtures read inside chunk 1 never reach that path; test skipping transforms with multi-chunk input and windows past chunk 1; see learnings/history/2026-10-19-stream-window-fixture-under-one-chunk.md.
+- 2026-10-21 Source-regex hook-shape pins (e.g. `teardown-timeout.test.ts` scanning sibling files for `afterAll(..., timeout)`): smallest check for a per-callsite convention, but reads red on any restructure of the pinned shape — keep pattern and window tight; prefer a behavioral repro alongside when one exists. History: learnings/history/2026-10-21-source-regex-hook-shape.md
+- 2026-10-21: a script-written log accepted by a null-context reader can still fail the dispatch completion hook. Mechanism: `parseLogFacts(..., null)` skips the skill check that `contextFromHandoff` enforces, so verify-rendered-review's JSON stamp fed repairs but never closed the phase. Prove script logs through the dispatch context. See learnings/history/2026-10-21-null-context-log-reader-masks-hook-rejection.md.
+
+- 2026-10-22: Expected results derived from the checker under test can make a gate assertion pass for uniformly wrong classifications. Review fixture inputs and expected outcomes independently. History: [case and evidence](history/2026-10-22-derived-test-expectations.md).
+
+- 2026-10-22: A closed state after a click does not prove that the intended control closed it. Navigation can replace the page with a new closed instance. Review the action and its independent evidence together. History: [case and evidence](history/2026-10-22-state-after-navigation.md).
