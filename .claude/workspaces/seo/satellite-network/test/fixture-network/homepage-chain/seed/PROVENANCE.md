@@ -52,7 +52,12 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
    `SATELLITE_BODY_BINDING_STALE` when an edit skipped that staging).
 5. `06-images/photos.json` written as an empty stub
    `{"_schema_version":"1.0.0","entries":[],"_content_hashes":{}}`.
-6. `control/satellite-network-config.json`: fixture config trimmed to
+6. `02-schema/schema.json`: `_identity_binding_hash` re-derived under the
+   trimmed config (2026-10-24): the hash binds entity_intake, persona_id,
+   effective geography and siteSeed(configHash, site_id), so trimming the
+   config invalidated the recorded value the audit re-derives. All other
+   bytes unchanged.
+7. `control/satellite-network-config.json`: fixture config trimmed to
    `[site-2, site-1]` (verify picks the first `findings.sites` member holding
    the repair allowance; the order is load-bearing), `network_id` and the
    three ledger/pool paths rebased to `homepage-chain-2026-q4`,
