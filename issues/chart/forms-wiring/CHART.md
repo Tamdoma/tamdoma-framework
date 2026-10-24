@@ -34,7 +34,7 @@ None.
 ## Pending steps
 - G7c granted 2026-10-18 (Q3): formspark-settings-update may run its update on one disposable form per pass, deleted and absence-checked. Operator 2026-10-18, verbatim: "1 - yes | 2 - yes | 3 yes | 4a - yes, 4b - yes one ledger, token name - I don't have it yet, tell me what exactly to create, and exact permissions, then you can create a throwaway database |".
 - G7a granted 2026-10-18 (forks G1): one disposable Formspark form, settings PATCH, read-back, delete. Operator 2026-10-18T06:10Z, verbatim: "Q1 one, Q2 yes, Q3 1a, G1 yes, G2 yes, G3 yes, G4 yes, G5 later, G6 yes, G7a yes, G7b later. Just make sure to delete the throwayas carefully when youre done. I want to keep my cloudlfare account fully clean." Cleanup is mandatory on success and failure, with an authenticated absence read-back for every created resource. No retention. Charting proof done 2026-10-18T06:31Z, cleaned up ([settings-update](forks/settings-update.md) Proof records).
-- G7b deferred by the operator 2026-10-18 (forks G2, "G7b later"). emdash-forms stays held.
+- G7b dropped by the operator 2026-10-24, verbatim: "for the contact forms, drop that one as well, let's continue moving onwards". emdash-forms is not written; #269 is closed on GitHub as dropped.
 - Sonnet 5.5 high launch probe: recorded 2026-10-18 by the operator in [satellite-plan-fit live-proofs](../satellite-plan-fit/forks/live-proofs.md). satellite-no-inert-form transfers.
 
 ## Mode record
@@ -48,4 +48,6 @@ None.
 ## Handoff
 - 2026-10-18: transferred at origin/main 5c32d6c4b: formspark-settings-update, grant G7c and the G7a proof in readiness.yaml. B review F1-F4 applied, final check "agree" ([formspark-settings-update-final-B](slots/formspark-settings-update-final-B.md)). Gaps empty, no collisions. emdash-forms stays held for G7b.
 - 2026-10-18: transferred at origin/main 10aa51d88: satellite-no-inert-form, after the Sonnet 5.5 high probe record. Citation refreshed (`network-plan.ts:296-306`). Gaps empty, no collisions. formspark-settings-update waits on the G7a proof, emdash-forms on G7b (deferred). Usage unmeasured (null session).
+- 2026-10-24: emdash-forms dropped by the operator with grant G7b; every other leaf was transferred on 2026-10-18.
 
+Closed 2026-10-24

@@ -24,7 +24,7 @@ None. `require is not defined` is a launch-inputs proof, and #274 is the admin-c
 
 ## Off route
 - Moving an existing D1 database to another location stays out (B).
-- #232 live-site adoption has its own chart, [emdash-live-adoption](../emdash-live-adoption/CHART.md) (operator 1a).
+- #232 live-site adoption had its own chart, emdash-live-adoption (operator 1a); the operator dropped it on 2026-10-24 and #232 is closed.
 
 ## Pending steps
 - G4c granted 2026-10-18 (Q5): each fresh-bringup and launch-recovery run may create one private throwaway GitHub repo `Tamdoma/probe-<YYYYMMDD>-<leaf>-<n>` with `TAMDOMA_GITHUB_REPO_TOKEN`, deleted and read back 404 every run. Q6: the Access gate is tested on workers.dev first, and a throwaway custom domain needs a new approval only if that fails. Q7 ok: recovery deletes the production trigger before closing Access and the rerun recreates it (changes recovery.md Taken, B reviews). Operator 2026-10-18, verbatim: "5 yes | 6 yes | 7 ok".
