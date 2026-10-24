@@ -22,7 +22,6 @@ import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { auditRuleFor } from './audit-rules';
 import {
   checkSatellitePairs,
@@ -1734,6 +1733,9 @@ function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConf
 
 // #50.1: the renderer binds emitted JSON-LD to intake-or-null, persona_id, geography
 // and seed. The audit re-derives it with the plan script's live identityBindingHash.
+// audit-ledger-seed: the seed input is the ledger's recorded config_hash — the
+// value the planner seeded from — never a hash of the live config, so a
+// post-plan calibration edit (which the quickref demands) still verifies.
 function identityBindingFor(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): string {
   const schemaPath = join(siteRoot, '02-schema', 'schema.json');
   if (!existsSync(schemaPath)) throw new AuditHalt('MISSING_INPUTS', schemaPath);
@@ -1742,7 +1744,11 @@ function identityBindingFor(siteRoot: string, siteId: string, config: AuditConfi
   if (site === undefined || typeof site.target_city !== 'string' || typeof config.geography?.region !== 'string' || typeof config.geography.country !== 'string' || typeof persona.persona_id !== 'string') {
     throw new AuditHalt('IDENTITY_BINDING_MISMATCH', siteId + ': config site, geography or persona_id unavailable for re-derivation');
   }
-  const configHash = sha256(stableJsonForHash(readJson<object>(resolveRepoPathField(handoff.inputs.network_config_path)) as never));
+  const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path as string);
+  const configHash = readJson<{ config_hash?: unknown }>(ledgerPath).config_hash;
+  if (typeof configHash !== 'string') {
+    throw new AuditHalt('IDENTITY_BINDING_MISMATCH', ledgerPath + ': config_hash ' + (configHash === undefined ? 'missing' : 'expected string, got ' + typeof configHash));
+  }
   // network-build-audit-repairs D5: the shared effective-site rule supplies
   // override city and inherited region, matching the writer's binding. The
   // guards above narrow geography.region/country and site.target_city for the
