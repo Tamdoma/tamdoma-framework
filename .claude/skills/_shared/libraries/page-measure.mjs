@@ -154,7 +154,8 @@ const EXPR_DESIGN_PROFILE = `JSON.stringify((() => {
     }
     return false;
   };
-  const heading = surface ? surface.querySelector('h1, h2, h3') : null;
+  const heading = (surface ? surface.querySelector('h1, h2, h3') : null)
+    || (document.body ? document.body.querySelector('h1, h2, h3') : null);
   const counts = new Map();
   if (surface) {
     const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);

@@ -401,6 +401,35 @@ const FIXTURE_HTML = [
       expect(plainProfile).not.toBeNull();
       expect(primary(plainProfile!.heading_family)).toBe("profilehead");
       expect(primary(plainProfile!.body_family)).toBe("profilebody");
+
+      // Undesigned 404 shape: the hero h1 sits before <main> and main
+      // carries no heading; heading_family is the hero's font.
+      writeFileSync(
+        join(root, "notfound.html"),
+        [
+          "<!doctype html><html><head><style>",
+          ":root { --profile-spacing: 1rem; --profile-radius: 0.5rem; }",
+          "body { font-family: 'ProfileBody', system-ui, sans-serif; }",
+          "h1, h2, h3 { font-family: 'ProfileHead', serif; }",
+          "</style></head><body>",
+          "<header><a href=\"/\">Brand</a></header>",
+          "<h1>Nothing here</h1>",
+          "<main><p>That page does not exist.</p><a href=\"/\">Home</a></main>",
+          "</body></html>",
+        ].join("\n"),
+      );
+      const notFound = await pageMeasure.measurePage(
+        browser,
+        server.origin + "/notfound.html",
+        1440,
+      );
+      const notFoundProfile = notFound.design_profile as {
+        heading_family: string;
+        body_family: string;
+      } | null;
+      expect(notFoundProfile).not.toBeNull();
+      expect(primary(notFoundProfile!.heading_family)).toBe("profilehead");
+      expect(primary(notFoundProfile!.body_family)).toBe("profilebody");
     } finally {
       await server.close();
       await pageMeasure.closeBrowser(browser);
