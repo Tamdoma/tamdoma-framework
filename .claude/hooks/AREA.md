@@ -4,7 +4,7 @@
 
 - `bun run hooks:typecheck` typechecks `tsconfig.hooks.json`.
 - `bun run hooks:parity` runs the enforcement parity test.
-- `bun run hooks:selftest` runs the full hook test suite in parallel through `hooks:selftest:1`/`hooks:selftest:2`, each `bun test --isolate --parallel=4 --shard=<n>/2 --timings=.claude/hooks/selftest-timings.json` (8 workers total, files balanced by the committed timings file, slowest first).
+- `bun run hooks:selftest` runs the full hook test suite via `bun test --isolate --parallel=<n> --timings=.claude/hooks/selftest-timings.json` (files run on parallel workers, slowest first).
 - `bun run hooks:verify` runs typecheck, selftest, parity and library scans under the root state guard.
 
 ## Key files

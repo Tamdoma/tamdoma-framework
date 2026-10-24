@@ -5,9 +5,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "hooks:selftest": "bun run --parallel --no-exit-on-error hooks:selftest:1 hooks:selftest:2",
-    "hooks:selftest:1": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate --parallel=4 --timings=.claude/hooks/selftest-timings.json --path-ignore-patterns=.claude/hooks/tests/backlink-audit-spine.test.ts --shard=1/2 ./.claude/hooks/tests",
-    "hooks:selftest:2": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate --parallel=4 --timings=.claude/hooks/selftest-timings.json --path-ignore-patterns=.claude/hooks/tests/backlink-audit-spine.test.ts --shard=2/2 ./.claude/hooks/tests",
+    "hooks:selftest": "bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test --timeout=30000 --isolate --parallel=8 --timings=.claude/hooks/selftest-timings.json --path-ignore-patterns=.claude/hooks/tests/backlink-audit-spine.test.ts ./.claude/hooks/tests",
     "hooks:parity": "bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts",
     "contracts:verify": "bun .claude/workflow/scripts/contracts-verify.ts",
     "skills:scan": "bun .claude/hooks/scripts/scan-skill-shape.ts",

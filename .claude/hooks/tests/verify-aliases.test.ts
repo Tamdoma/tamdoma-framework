@@ -145,8 +145,6 @@ function isTestFileName(fileName: string): boolean {
 interface BunTestInvocation {
   paths: string[];
   ignorePatterns: string[];
-  // `--shard=<n>/<m>` in = or space form; null when the invocation is unsharded.
-  shard: { index: number; total: number } | null;
 }
 
 // bun matches --path-ignore-patterns against cwd-relative paths without a
@@ -160,19 +158,9 @@ function bunTestInvocations(body: string): BunTestInvocation[] {
     // A wrapper (hooks:selftest's checkout guard) may precede the bun test call.
     const start = tokens.findIndex((token, index) => token === 'bun' && tokens[index + 1] === 'test');
     if (start === -1) continue;
-    const invocation: BunTestInvocation = { paths: [], ignorePatterns: [], shard: null };
+    const invocation: BunTestInvocation = { paths: [], ignorePatterns: [] };
     for (let index = start + 2; index < tokens.length; index += 1) {
       const token = tokens[index];
-      if (token === '--shard' || token.startsWith('--shard=')) {
-        const value = token === '--shard' ? tokens[index + 1] : token.slice('--shard='.length);
-        const parsed = value?.match(/^(\d+)\/(\d+)$/);
-        if (parsed === null) {
-          throw new Error(`Malformed --shard value in a bun test invocation: ${value}`);
-        }
-        invocation.shard = { index: Number(parsed[1]), total: Number(parsed[2]) };
-        if (token === '--shard') index += 1;
-        continue;
-      }
       if (token === '--path-ignore-patterns') {
         const value = tokens[index + 1];
         if (value !== undefined) {
@@ -194,51 +182,28 @@ function ignoredByPatterns(entry: string, patterns: string[]): boolean {
   return patterns.some((pattern) => new Bun.Glob(pattern).match(entry));
 }
 
-interface TaggedFile {
-  file: string;
-  // Coverer label: the script name, or `name#i/m` for a sharded invocation.
-  key: string;
-  // Sharded invocations partitioning one path set share a family identity;
-  // complementary indices collapse to one coverer in coreCoverage.
-  family: string | null;
-}
-
-function expandScriptFilesTagged(scripts: Record<string, string>, name: string, tree: TreeAccess): TaggedFile[] {
+function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
   const body = scripts[name];
   if (typeof body !== 'string') return [];
-  const out: TaggedFile[] = [];
+  const files = new Set<string>();
   for (const invocation of bunTestInvocations(body)) {
-    const family = invocation.shard === null
-      ? null
-      : `${invocation.paths.map(normalizeTestArg).sort().join(' ')}|${[...invocation.ignorePatterns].sort().join(' ')}|/${invocation.shard.total}`;
     for (const arg of invocation.paths) {
       const entry = normalizeTestArg(arg);
       if (entry === '') {
         throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
       }
       if (ignoredByPatterns(entry, invocation.ignorePatterns)) continue;
-      const tag = (file: string): void => {
-        out.push({
-          file,
-          key: invocation.shard === null ? name : `${name}#${invocation.shard.index}/${invocation.shard.total}`,
-          family,
-        });
-      };
       if (tree.isFile(entry)) {
-        tag(entry);
+        files.add(entry);
       } else if (tree.isDirectory(entry)) {
         for (const file of tree.listTestFiles(entry)) {
-          if (!ignoredByPatterns(file, invocation.ignorePatterns)) tag(file);
+          if (!ignoredByPatterns(file, invocation.ignorePatterns)) files.add(file);
         }
       }
       // Anything else is a name filter or flag value, not a path.
     }
   }
-  return out;
-}
-
-function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
-  return [...new Set(expandScriptFilesTagged(scripts, name, tree).map((entry) => entry.file))].sort();
+  return [...files].sort();
 }
 
 function worktreeTree(root: string): TreeAccess {
@@ -306,38 +271,13 @@ function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
 }
 
 function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
-  const raw = new Map<string, TaggedFile[]>();
-  for (const name of effectiveSteps(manifest, coreRoot)) {
-    for (const tagged of expandScriptFilesTagged(manifest.scripts, name, tree)) {
-      const entries = raw.get(tagged.file) ?? [];
-      if (!entries.some((entry) => entry.key === tagged.key)) entries.push(tagged);
-      raw.set(tagged.file, entries);
-    }
-  }
   const coverage = new Map<string, string[]>();
-  for (const [file, entries] of raw) {
-    const coverers: string[] = [];
-    const shardGroups = new Map<string, string[]>();
-    for (const entry of entries) {
-      if (entry.family === null) {
-        if (!coverers.includes(entry.key)) coverers.push(entry.key);
-      } else {
-        const group = shardGroups.get(entry.family) ?? [];
-        group.push(entry.key);
-        shardGroups.set(entry.family, group);
-      }
+  for (const name of effectiveSteps(manifest, coreRoot)) {
+    for (const file of expandScriptFiles(manifest.scripts, name, tree)) {
+      const covering = coverage.get(file) ?? [];
+      if (!covering.includes(name)) covering.push(name);
+      coverage.set(file, covering);
     }
-    // Complementary indices (distinct i in name#i/m over one family) partition
-    // the file set and count as one coverer, labelled by the member names.
-    for (const group of shardGroups.values()) {
-      const indices = new Set(group.map((key) => key.split('#')[1].split('/')[0]));
-      coverers.push(
-        indices.size > 1
-          ? group.map((key) => key.split('#')[0]).sort().join('+')
-          : group[0]
-      );
-    }
-    coverage.set(file, coverers);
   }
   return coverage;
 }
@@ -348,38 +288,6 @@ function findConflicts(coverage: Map<string, string[]>): string[] {
     .filter(([, scripts]) => scripts.length > 1)
     .map(([file, scripts]) => `${file}: ${[...scripts].sort().join(', ')}`)
     .sort();
-}
-
-// Every sharded bun-test step in a stage closure contributes its index to a
-// family keyed by (paths, ignore patterns, shard total); the family is complete
-// only when indices 1..total are all present. Missing indices mean files the
-// shards were meant to split never run anywhere.
-function findShardGaps(manifest: PackageManifest, roots: string[]): string[] {
-  const families = new Map<string, { total: number; indices: Map<number, string> }>();
-  const members = new Set<string>();
-  for (const root of roots) {
-    for (const name of reachableScriptNames(manifest.scripts, root)) members.add(name);
-  }
-  for (const name of [...members].sort()) {
-    for (const invocation of bunTestInvocations(manifest.scripts[name] ?? '')) {
-      if (invocation.shard === null) continue;
-      const key = `${invocation.paths.map(normalizeTestArg).sort().join(' ')}|${invocation.ignorePatterns.sort().join(' ')}|/${invocation.shard.total}`;
-      const family = families.get(key) ?? { total: invocation.shard.total, indices: new Map() };
-      family.indices.set(invocation.shard.index, name);
-      families.set(key, family);
-    }
-  }
-  const gaps: string[] = [];
-  for (const [key, family] of families) {
-    const missing: number[] = [];
-    for (let index = 1; index <= family.total; index += 1) {
-      if (!family.indices.has(index)) missing.push(index);
-    }
-    if (missing.length > 0) {
-      gaps.push(`shard family ${key} missing indices ${missing.join(',')} (has ${[...family.indices.values()].sort().join(', ')})`);
-    }
-  }
-  return gaps.sort();
 }
 
 function findOrphaned(baseFiles: Set<string>, currentFiles: Set<string>): string[] {
@@ -394,8 +302,6 @@ const base = manifestAt(akrogonBase);
 test('hooks:selftest is a direct framework:verify:core member reached exactly once', () => {
   // selftest-in-core: selftest moved out of the retired framework:verify:fast
   // stage into core's parallel set; cheap alone stays the stage before core.
-  // lanes-rebalance: it composes two shard members; the alias itself must stay
-  // a pure bun-run composition so the shards are the counted steps.
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
   expect(
     coreTokens.filter((member) => member === 'hooks:selftest').length,
@@ -407,16 +313,6 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
     'hooks:selftest occurrences in the framework:verify closure'
   ).toBe(1);
   expect(
-    isCompositionAlias(script(current, 'hooks:selftest')),
-    'hooks:selftest is a pure composition over its shard members'
-  ).toBe(true);
-  const shardMembers = directTokens(script(current, 'hooks:selftest'));
-  expect(shardMembers, 'hooks:selftest shard members').toEqual(['hooks:selftest:1', 'hooks:selftest:2']);
-  for (const member of shardMembers) {
-    const invocations = bunTestInvocations(script(current, member));
-    expect(invocations.length, `${member} carries one bun test invocation`).toBe(1);
-  }
-  expect(
     script(current, 'framework:verify:cheap'),
     'framework:verify:cheap runner'
   ).toStartWith('bun run --sequential --no-exit-on-error ');
@@ -424,19 +320,6 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
     script(current, 'framework:verify').includes('framework:verify:fast'),
     'no framework:verify:fast stage remains'
   ).toBe(false);
-});
-
-test('every shard family in the verify closure is complete', () => {
-  const shards = ['hooks:selftest:1', 'hooks:selftest:2']
-    .map((name) => bunTestInvocations(current.scripts[name] ?? '')[0]?.shard ?? null);
-  expect(shards, 'hooks:selftest shard indices').toEqual([
-    { index: 1, total: 2 },
-    { index: 2, total: 2 },
-  ]);
-  expect(
-    findShardGaps(current, ['framework:verify:cheap', 'framework:verify:core']),
-    'shard indices missing across cheap+core'
-  ).toEqual([]);
 });
 
 test('test:schema-version-bumps is reached exactly once in the framework:verify closure', () => {
@@ -506,10 +389,8 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
   const tree = worktreeTree(sourceRoot);
   expect(expandScriptFiles(current.scripts, 'test:backlink-audit-spine', tree))
     .toEqual([spineFile]);
-  for (const member of directTokens(script(current, 'hooks:selftest'))) {
-    expect(expandScriptFiles(current.scripts, member, tree), `${member} expanded files`)
-      .not.toContain(spineFile);
-  }
+  expect(expandScriptFiles(current.scripts, 'hooks:selftest', tree), 'hooks:selftest expanded files')
+    .not.toContain(spineFile);
 });
 
 test('alias conflict detector names the twice-reached script and both referrers', () => {
