@@ -1157,6 +1157,44 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(pageBody).not.toContain(OLD2_URL);
   });
 
+  // content-length-caps D1: a non-empty meta_description carries no length
+  // cap; the check refuses only the absent or empty case.
+  test('a meta_description over 180 characters assembles clean', async () => {
+    const fx = makeSite();
+    const longDescription = 'Practical notes on frozen pipes for Tucson homes written for owners who want the full diagnostic picture before they call a crew and pay for the same visit a second time around the calendar year.';
+    expect(longDescription.length).toBeGreaterThan(180);
+    const { finalBody } = seedClean(fx);
+    writeDraft(fx, finalBody, { meta_description: longDescription });
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).not.toContain('meta_description_missing_or_invalid');
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.frontmatter.meta_description).toBe(longDescription);
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(evidence.meta_description).toBe(longDescription);
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+  });
+
+  test.each([
+    ['empty', { meta_description: '' }],
+    ['missing', { meta_description: null }],
+  ])('a %s meta_description refuses with meta_description_missing_or_invalid', async (_label, override) => {
+    const fx = makeSite();
+    const { finalBody } = seedClean(fx);
+    const overrides: Record<string, unknown> = override.meta_description === null ? {} : { meta_description: override.meta_description };
+    const draftPath = fx.evidencePath;
+    writeDraft(fx, finalBody, overrides);
+    if (override.meta_description === null) {
+      const draft = JSON.parse(fs.readFileSync(draftPath, 'utf8')) as Record<string, unknown>;
+      delete draft.meta_description;
+      writeJson(draftPath, draft);
+    }
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('meta_description_missing_or_invalid: meta_description');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
   test('a marked disclaimer sentence verbatim in the session body passes', async () => {
     const fx = makeSite();
     const disclaimer = 'This site is published independently of the companies it covers.';
@@ -1175,7 +1213,9 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
   });
 
-  test('two marked disclaimer sentences refuse', async () => {
+  // content-length-caps D2: marked disclaimer sentences carry no count cap;
+  // the kept rules are verbatim presence and the body hash.
+  test('two marked disclaimer sentences verbatim in the body assemble', async () => {
     const fx = makeSite();
     const one = 'This site is published independently of the companies it covers.';
     const two = 'It is run by one person.';
@@ -1186,10 +1226,11 @@ describe('AC5.6 swap-repair assembly', () => {
       disclaimer_body_sha256: sha256(body),
     });
     const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
-    expect(res.exit).toBe(1);
-    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0');
-    expect(res.stdout).toContain('disclaimer_sentence_count: 2');
-    expect(fs.existsSync(fx.pagePath)).toBe(false);
+    expect(res.stderr).toBe('');
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(evidence.disclaimer_sentences).toEqual([one, two]);
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
   });
 
   test('a marked disclaimer sentence absent from the session body refuses', async () => {

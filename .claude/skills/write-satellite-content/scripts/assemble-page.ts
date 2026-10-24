@@ -396,7 +396,7 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (draft.slug !== slug) {
     addFinding('links', 0, 'evidence_slug_mismatch: ' + String(draft.slug));
   }
-  if (typeof draft.meta_description !== 'string' || draft.meta_description.length === 0 || draft.meta_description.length > 180) {
+  if (typeof draft.meta_description !== 'string' || draft.meta_description.length === 0) {
     addFinding('review', 0, 'meta_description_missing_or_invalid: meta_description');
   }
   if (!Array.isArray(draft.anchor_judgments)) {
@@ -413,14 +413,11 @@ function assemble(briefPath: string, bodyPath: string): number {
   if (typeof draft.anchor_judgments_body_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(draft.anchor_judgments_body_sha256)) {
     addFinding('links', 0, 'anchor_judgments_body_sha256_missing');
   }
-  // Disclaimer marking: at most one marked sentence, each marked sentence must
-  // appear verbatim in the session body, and disclaimer_body_sha256 pins the
-  // session body the marking was written against. Only marked sentences count;
-  // prose alone never implies a disclaimer.
+  // Disclaimer marking: each marked sentence must appear verbatim in the
+  // session body, and disclaimer_body_sha256 pins the session body the marking
+  // was written against. Only marked sentences count; prose alone never
+  // implies a disclaimer.
   const disclaimerSentences = Array.isArray(draft.disclaimer_sentences) ? draft.disclaimer_sentences : [];
-  if (disclaimerSentences.length > 1) {
-    addFinding('paragraphs', 0, 'disclaimer_sentence_count: ' + disclaimerSentences.length);
-  }
   disclaimerSentences.forEach((sentence) => {
     if (typeof sentence !== 'string' || !sessionBody.includes(sentence)) {
       addFinding('paragraphs', 0, 'disclaimer_sentence_absent: ' + String(sentence));

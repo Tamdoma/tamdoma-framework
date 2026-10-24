@@ -46,8 +46,7 @@
     },
     "meta_description": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 180
+      "minLength": 1
     },
     "schema_payload_path": {
       "type": "string",

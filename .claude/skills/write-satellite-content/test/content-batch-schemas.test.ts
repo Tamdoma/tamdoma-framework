@@ -173,6 +173,11 @@ test('page-evidence schema accepts a final evidence record', () => {
   expect(validateEvidence(VALID_EVIDENCE), JSON.stringify(validateEvidence.errors)).toBe(true);
 });
 
+test('page-evidence schema accepts a meta_description over 180 characters', () => {
+  const long = { ...VALID_EVIDENCE, meta_description: 'x'.repeat(200) };
+  expect(validateEvidence(long), JSON.stringify(validateEvidence.errors)).toBe(true);
+});
+
 test('page-evidence schema rejects evidence without anchor judgments', () => {
   const invalid = { ...VALID_EVIDENCE } as Record<string, unknown>;
   delete invalid.anchor_judgments;
@@ -232,7 +237,8 @@ test('page-evidence schema gates disclaimer_sentences on disclaimer_body_sha256'
     ...VALID_EVIDENCE,
     disclaimer_sentences: [...VALID_EVIDENCE.disclaimer_sentences, 'A second disclaimer sentence.']
   };
-  expect(validateEvidence(twoSentences)).toBe(false);
+  // content-length-caps D2: marked sentences carry no count cap.
+  expect(validateEvidence(twoSentences), JSON.stringify(validateEvidence.errors)).toBe(true);
   const badHash = { ...VALID_EVIDENCE, disclaimer_body_sha256: 'not-a-hash' };
   expect(validateEvidence(badHash)).toBe(false);
   const unmarked = { ...VALID_EVIDENCE } as Record<string, unknown>;

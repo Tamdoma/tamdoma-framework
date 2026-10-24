@@ -28,8 +28,7 @@
     },
     "meta_description": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 180
+      "minLength": 1
     },
     "anchor_judgments_body_sha256": {
       "type": "string",
@@ -69,7 +68,6 @@
     },
     "disclaimer_sentences": {
       "type": "array",
-      "maxItems": 1,
       "items": { "type": "string", "minLength": 1 }
     },
     "disclaimer_body_sha256": {

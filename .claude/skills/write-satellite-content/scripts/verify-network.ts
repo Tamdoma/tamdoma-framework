@@ -523,7 +523,7 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   if (evidence !== null && evidence.slug !== undefined && evidence.slug !== slug) {
     add(buckets, site, slug, 'evidence_slug_mismatch', String(evidence.slug));
   }
-  if (evidence !== null && (typeof evidence.meta_description !== 'string' || evidence.meta_description.length === 0 || evidence.meta_description.length > 180)) {
+  if (evidence !== null && (typeof evidence.meta_description !== 'string' || evidence.meta_description.length === 0)) {
     add(buckets, site, slug, 'meta_description_missing_or_invalid', 'meta_description');
   }
   if (evidence !== null && evidence.claim_bindings !== undefined && !Array.isArray(evidence.claim_bindings)) {
