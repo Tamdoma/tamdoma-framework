@@ -27,6 +27,13 @@ export const PHOTO_INTAKE_BLUEPRINTS: ReadonlySet<string> = new Set([
   'advertising-landing-page'
 ]);
 export const PHOTO_INTAKE_OBLIGATION = 'photo-intake-convert';
+export const PHOTO_SIZE_OBLIGATION = 'photo-intake-size';
+/** Longest-side floor (px) for an approved photo derivative: under it the
+ * gate asks for the full-size original (undersized-photo-hold leaf, plan D1).
+ * Matches the optimizer's `width: 1920` resize bound, which passes sources
+ * under it through unresized, so the derivative's longest side equals the
+ * source's. Logo entries are exempt at any size. */
+export const PHOTO_MIN_LONGEST_SIDE_PX = 1920;
 
 export type PhotoIntakeGateResult = { approved: true } | { approved: false; message: string };
 
@@ -56,6 +63,9 @@ interface MapEntry {
   source_hash: string;
   output_path: string;
   output_hash: string;
+  width: number;
+  height: number;
+  kind: 'photo' | 'logo';
 }
 
 interface MapExcluded {
@@ -76,7 +86,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isMapEntry = (value: unknown): value is MapEntry => {
   if (!isRecord(value)) return false;
   return typeof value.source_path === 'string' && typeof value.source_hash === 'string'
-    && typeof value.output_path === 'string' && typeof value.output_hash === 'string';
+    && typeof value.output_path === 'string' && typeof value.output_hash === 'string'
+    && typeof value.width === 'number' && typeof value.height === 'number'
+    && (value.kind === 'photo' || value.kind === 'logo');
 };
 
 const isMapExcluded = (value: unknown): value is MapExcluded => {
@@ -119,6 +131,21 @@ const walkSourceFiles = (sourceDir: string, root: string): string[] => {
     .filter((rel) => !path.posix.basename(rel).startsWith('.'))
     .sort();
 };
+
+const sizeLeftoversFor = (map: ParsedMap, root: string): LeftoverInput[] =>
+  map.entries
+    .filter((entry) => entry.kind === 'photo' && Math.max(entry.width, entry.height) < PHOTO_MIN_LONGEST_SIDE_PX)
+    .map((entry) => ({
+      location: entry.source_path,
+      obligation: PHOTO_SIZE_OBLIGATION,
+      effect: `photo ${entry.source_path} is ${entry.width}x${entry.height}, under the ${PHOTO_MIN_LONGEST_SIDE_PX}px floor; approval holds until the operator supplies the full-size original or answers proceed to use it as is`,
+      evidence: `${entry.width}x${entry.height} longest side below ${PHOTO_MIN_LONGEST_SIDE_PX}px; fix: rerun intake with the full-size original`,
+      // Empty uncertainty keeps the recommendation at "fix": publishing a
+      // photo that small blurs at display size, so asking for the original
+      // is the default.
+      uncertainty: '',
+      evidence_revision: sha256File(path.join(root, entry.source_path)) ?? 'missing'
+    }));
 
 const leftoversFor = (map: ParsedMap, root: string): LeftoverInput[] =>
   map.excluded.map((excl) => ({
@@ -223,7 +250,7 @@ export function evaluatePhotoIntakeGate(state: HookStateData): PhotoIntakeGateRe
   if (map.entries.length === 0 && map.excluded.length === 0) {
     return { approved: true };
   }
-  const leftovers = leftoversFor(map, root);
+  const leftovers = [...leftoversFor(map, root), ...sizeLeftoversFor(map, root)];
   applyTriageProblems(state, buildTriageProblems(
     { leftovers, gateFindings: [], unrunChecks: [], hardBreaks: [] },
     { phase: PHOTO_INTAKE_PHASE }
