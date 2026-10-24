@@ -301,7 +301,14 @@ describe("homepage design render path", () => {
       "--upgrade", upgradePath,
     ]);
     expect(designed.result.first.ok, designed.stderr).toBe(true);
-    const plain = runChild("design-plain", SEED, ["--sites", "site-1"]);
+    // parity is meaningful only at the designed site's renderer version; the
+    // default moves with RENDERER_VERSION, so pin the plain branch to the
+    // upgrade's to_version (the historical designed-site contract).
+    const parityVersion = (JSON.parse(readFileSync(upgradePath, "utf8")) as { to_version: string }).to_version;
+    const plain = runChild("design-plain", SEED, [
+      "--sites", "site-1",
+      "--pin-version", `${parityVersion}:site-1`,
+    ]);
     expect(plain.result.first.ok, plain.stderr).toBe(true);
     const block = (html: string, open: RegExp, close: string): string =>
       html.slice(html.search(open), html.indexOf(close) + close.length);
