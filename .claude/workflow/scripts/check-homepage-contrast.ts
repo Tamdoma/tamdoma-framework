@@ -6,6 +6,10 @@
  *
  * Steps, mirroring checkRenderedContrast in test-audit-satellite-network's
  * audit-core.ts, scoped to dist/index.html:
+ *   0. static palette-pair check over the design manifest's palette (or
+ *      tokens.yaml when no design exists): the frozen render bundles halt
+ *      SEMANTIC_CONTRAST on scheme/surface/role pairs below 4.5 while the
+ *      dev-source stylesheet skips that assertion (G21's light/base/inverse);
  *   1. unless --dist is given, render the site through the real pipeline
  *      (run-sites.ts --dev-source --sites <site>, no build record);
  *   2. assert the emitted CSS's scheme emission matches tokens.yaml;
@@ -26,11 +30,15 @@ import * as path from 'path';
 import { spawn, spawnSync } from 'child_process';
 import { load as loadYaml } from 'js-yaml';
 import {
+  contrastRatio,
   evaluateTextStyleEvidence,
   parseContrastTokens,
   schemePasses,
   validateStaticSemanticCarrier,
   type ContrastFinding,
+  type ContrastTokenModel,
+  type Rgba,
+  type SurfaceRole,
   type TextStyleEvidence,
 } from '../../skills/test-audit-satellite-network/scripts/contrast-core';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
@@ -73,6 +81,37 @@ function printFindings(findings: (ContrastFinding & { route?: string; scheme?: s
   process.stdout.write(JSON.stringify({ findings }, null, 2) + '\n');
 }
 
+// Leg 0, static palette pairs: the frozen render bundles halt SEMANTIC_
+// CONTRAST on every scheme/surface/role pair below 4.5, but the dev-source
+// stylesheet (templates/styles.ts) skips that assertion — the G21 audited
+// build died on light/base/inverse the session's own check never saw. The
+// palette of record for a designed site is homepage-design/manifest.json's
+// palette (the build regenerates tokens.yaml from it); without a design,
+// tokens.yaml stands. Mirrors the bundle's flat 4.5 rule.
+export function palettePairFindings(model: ContrastTokenModel): ContrastFinding[] {
+  const findings: ContrastFinding[] = [];
+  for (const scheme of Object.keys(model.schemes)) {
+    const tokens = model.schemes[scheme as keyof typeof model.schemes];
+    if (tokens === undefined) continue;
+    for (const [surface, background] of Object.entries(tokens.surfaces) as [SurfaceRole, Rgba][]) {
+      for (const [role, foreground] of Object.entries(tokens.foregroundBySurface[surface] ?? {}) as [string, Rgba][]) {
+        const ratio = Math.round(contrastRatio(foreground, background) * 100) / 100;
+        if (ratio < 4.5) {
+          findings.push({
+            selector: 'semantic.colors.' + scheme + '.surface_foreground.' + surface + '.' + role,
+            excerpt: scheme + '/' + surface + '/' + role,
+            foreground: role,
+            background: 'surface.' + surface,
+            measuredRatio: ratio,
+            requiredRatio: 4.5,
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
   const root = ROOT;
@@ -106,7 +145,20 @@ async function main(): Promise<number> {
   if (!fs.existsSync(indexHtml)) throw new InfraError('no rendered homepage at ' + indexHtml);
   if (!fs.existsSync(tokenPath)) throw new InfraError('no tokens.yaml at ' + tokenPath);
 
-  const model = parseContrastTokens(loadYaml(fs.readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0]);
+  // The designed site's palette of record is manifest.json's palette: the
+  // build regenerates tokens.yaml from it (site-dist.ts), so checking the
+  // stale committed tokens would clear a palette the renderer will halt on.
+  const manifestPath = siteRoot === '' ? '' : path.join(siteRoot, '05-design-system', 'homepage-design', 'manifest.json');
+  const tokensDoc = fs.existsSync(manifestPath)
+    ? (JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as { palette?: unknown }).palette
+    : loadYaml(fs.readFileSync(tokenPath, 'utf8'));
+  const model = parseContrastTokens(tokensDoc as Parameters<typeof parseContrastTokens>[0]);
+
+  const paletteFindings = palettePairFindings(model);
+  if (paletteFindings.length > 0) {
+    printFindings(paletteFindings);
+    return 1;
+  }
 
   // Leg 2: scheme emission must match the token model's theme_mode.
   const emittedCss = walkCss(dist) + '\n' + inlineStyleHtml(dist);
@@ -198,13 +250,15 @@ function extractEvidence(url: string, scheme: 'light' | 'dark'): Promise<TextSty
   });
 }
 
-try {
-  process.exitCode = await main();
-} catch (error) {
-  if (error instanceof InfraError) {
-    console.error('[check-homepage-contrast] infra: ' + error.message);
-    process.exitCode = 3;
-  } else {
-    throw error;
+if (import.meta.main) {
+  try {
+    process.exitCode = await main();
+  } catch (error) {
+    if (error instanceof InfraError) {
+      console.error('[check-homepage-contrast] infra: ' + error.message);
+      process.exitCode = 3;
+    } else {
+      throw error;
+    }
   }
 }

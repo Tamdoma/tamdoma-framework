@@ -10,6 +10,8 @@ import { join } from 'node:path';
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
 import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, injectDisplayLineBound, parseAuditContrastHalt, buildSessionRoot } from '../record-homepage-chain';
+import { palettePairFindings } from '../check-homepage-contrast';
+import { parseContrastTokens } from '../../../skills/test-audit-satellite-network/scripts/contrast-core';
 import { displayLineOverruns } from '../lib/homepage-lookalike';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 import type { WaveRecord } from '../record-homepage-chain';
@@ -534,5 +536,33 @@ describe('writeRecordingSet stub-run', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// G21 postmortem: the audited frozen bundle halts SEMANTIC_CONTRAST on every
+// scheme/surface/role pair below 4.5 while the dev-source stylesheet never
+// asserts them — site-1's palette died on light/base/inverse (1.03) after the
+// session's own contrast check passed. palettePairFindings mirrors the
+// bundle's flat 4.5 rule over the token model.
+describe('palettePairFindings', () => {
+  // The committed G20 s3-site-1 palette passed the audited frozen bundle;
+  // mutating light.base/inverse reproduces G21's halted pair.
+  const recordedPalette = (): Parameters<typeof parseContrastTokens>[0] => (JSON.parse(readFileSync(
+    join(__dirname, '..', '..', '..', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'recordings', 's3-site-1-design', 'homepage-design', 'manifest.json'),
+    'utf8',
+  )) as { palette: Parameters<typeof parseContrastTokens>[0] }).palette;
+
+  test('passes the committed G20 palette', () => {
+    expect(palettePairFindings(parseContrastTokens(recordedPalette()))).toEqual([]);
+  });
+
+  test('flags the G21 inverse-on-base pair at 1.03', () => {
+    const palette = recordedPalette() as { semantic: { colors: Record<string, { surface: Record<string, string>; surface_foreground: Record<string, Record<string, string>>; text: Record<string, string> }> } };
+    palette.semantic.colors.light.surface.base = '#fbf5ea';
+    palette.semantic.colors.light.surface_foreground.base.inverse = 'text.inverse';
+    palette.semantic.colors.light.text.inverse = '#fff8ee';
+    const findings = palettePairFindings(parseContrastTokens(palette));
+    expect(findings.some((f) => f.selector === 'semantic.colors.light.surface_foreground.base.inverse')).toBe(true);
+    expect(findings.every((f) => (f.measuredRatio ?? 99) < 4.5)).toBe(true);
   });
 });
