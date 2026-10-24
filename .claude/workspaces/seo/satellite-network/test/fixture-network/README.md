@@ -95,7 +95,7 @@ inventory.
 ## Command inventory
 
 - Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
-- Recorded G20 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G20: the two-site paid run replacing failed run r3HfMC under G19 (operator, 2026-10-24)"`
+- Recorded G21 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G21: the two-site rerun after consumed G20 so criterion 1 recordings show the per-session working roots (operator, 2026-10-24)"`
   — spend bounded at USD 15. Wrote `homepage-chain/recordings/` and removed
-  the run root and trust entries. G20 is consumed; any rerun requires a new
+  the run root and trust entries. G21 is consumed; any rerun requires a new
   operator grant and the command's grant literal must match that approval.
