@@ -41,7 +41,7 @@ export const rebuildSessionBodies = (contentDir: string): void => {
     }
     const pageBody = raw.slice(bodyStart + 5);
     const rawClientLink = (entry.links ?? []).find(
-      (link): link is ClientLink & { kind: string } =>
+      (link) =>
         link.kind === 'client' &&
         link.position === 'body' &&
         typeof link.anchor_text === 'string' &&
