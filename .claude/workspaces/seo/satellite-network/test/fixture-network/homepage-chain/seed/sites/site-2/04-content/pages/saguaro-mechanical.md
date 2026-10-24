@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: saguaro-mechanical
 title: Saguaro Mechanical
 url_path: /water-heater-installers/saguaro-mechanical
----
-
-# Saguaro Mechanical
 
 ## Verdict
 

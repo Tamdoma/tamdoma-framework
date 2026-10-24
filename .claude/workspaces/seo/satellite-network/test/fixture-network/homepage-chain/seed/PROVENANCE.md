@@ -20,6 +20,13 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
 4. `04-content/` copied verbatim from the committed fixture recording
    (`test/fixture-network/sites/site-{1,2}/04-content`); the source tree
    carries no `home-display.json`, and the seed carries none (asserted).
+   Exception (2026-10-24): the leading `# ` line was stripped from 19 page
+   bodies — renderer 1.11.0 prints the planned title as the hero h1 and
+   halts `BODY_H1_PRESENT` on a body h1, and the recorded bodies predate
+   that contract (paid run sLbZxh under G3 failed on it). The leading h1
+   duplicated the frontmatter `title`; its removal changes no visible
+   output. Guarded by the `homepage-chain seed pages` test in
+   `test/homepage-chain-spine.test.ts`.
 5. `06-images/photos.json` written as an empty stub
    `{"_schema_version":"1.0.0","entries":[],"_content_hashes":{}}`.
 6. `control/satellite-network-config.json`: fixture config trimmed to

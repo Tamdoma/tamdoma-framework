@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: copper-state-rooter
 title: Copper State Rooter
 url_path: /leak-detection-services/copper-state-rooter
----
-
-# Copper State Rooter
 
 ## Verdict
 

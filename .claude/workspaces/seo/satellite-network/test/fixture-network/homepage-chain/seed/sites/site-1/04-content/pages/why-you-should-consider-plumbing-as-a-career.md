@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: why-you-should-consider-plumbing-as-a-career
 title: Why You Should Consider Plumbing As A Career
 url_path: /why-you-should-consider-plumbing-as-a-career
----
-
-# Why You Should Consider Plumbing As A Career
 
 This site follows how homes age and which systems ask for attention at each stage. This post looks at the same subject from the other side of the wall: the person who reads those systems and decides what happens next. If you are weighing plumbing as a career, the useful move is to plan past the first job and look at the whole span of the work.
 

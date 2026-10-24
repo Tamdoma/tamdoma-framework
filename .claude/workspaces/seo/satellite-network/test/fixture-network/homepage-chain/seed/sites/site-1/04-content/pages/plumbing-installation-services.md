@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: plumbing-installation-services
 title: Plumbing Installation Services
 url_path: /plumbing-installation-services
----
-
-# Plumbing Installation Services
 
 ## The problem
 

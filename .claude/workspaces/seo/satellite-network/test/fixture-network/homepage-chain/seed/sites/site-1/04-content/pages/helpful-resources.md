@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: helpful-resources
 title: Helpful Resources
 url_path: /helpful-resources
----
-
-# Helpful Resources
 
 ## Invitation
 

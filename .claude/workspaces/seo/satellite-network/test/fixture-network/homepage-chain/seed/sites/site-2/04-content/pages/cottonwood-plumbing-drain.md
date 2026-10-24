@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: cottonwood-plumbing-drain
 title: Cottonwood Plumbing Drain
 url_path: /drain-specialists/cottonwood-plumbing-drain
----
-
-# Cottonwood Plumbing & Drain
 
 ## Verdict
 

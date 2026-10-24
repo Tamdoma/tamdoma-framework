@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: mission-district-plumbing
 title: Mission District Plumbing
 url_path: /tank-water-heater-sizing/mission-district-plumbing
----
-
-# Mission District Plumbing
 
 ## Verdict
 

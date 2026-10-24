@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: iron-horse
 title: Iron Horse
 url_path: /water-heater-services/iron-horse
----
-
-# Water heater service in Iron Horse
 
 ## Local context
 

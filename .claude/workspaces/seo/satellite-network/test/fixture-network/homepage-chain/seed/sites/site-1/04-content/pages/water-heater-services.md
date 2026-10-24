@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: water-heater-services
 title: Water Heater Services
 url_path: /water-heater-services
----
-
-# Water Heater Services
 
 ## The problem
 

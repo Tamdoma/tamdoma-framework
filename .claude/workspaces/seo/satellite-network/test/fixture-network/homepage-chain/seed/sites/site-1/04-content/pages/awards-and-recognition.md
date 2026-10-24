@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: awards-and-recognition
 title: Awards And Recognition
 url_path: /awards-and-recognition
----
-
-# Awards And Recognition
 
 ## Why this site exists
 

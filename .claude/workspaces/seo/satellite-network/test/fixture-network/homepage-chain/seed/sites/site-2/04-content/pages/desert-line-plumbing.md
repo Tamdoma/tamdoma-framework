@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: desert-line-plumbing
 title: Desert Line Plumbing
 url_path: /tank-water-heater-sizing/desert-line-plumbing
----
-
-# Desert Line Plumbing
 
 ## Verdict
 

@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: home
 title: Home
 url_path: /
----
-
-# Tucson homes age in stages, and each stage has its own plumbing questions
 
 This site follows how a house ages and which systems ask for attention at each stage. In Tucson, that means looking past the next repair and asking what the pipes, heaters and fixtures will need after it.
 

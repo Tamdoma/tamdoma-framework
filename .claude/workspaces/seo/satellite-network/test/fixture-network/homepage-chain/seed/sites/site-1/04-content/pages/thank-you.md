@@ -9,9 +9,6 @@ schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
 url_path: /helpful-resources/thank-you
----
-
-# Thank You
 
 Your message went through. It reached the form on the helpful resources page, and we will read it as part of looking at how homes age.
 
