@@ -226,6 +226,9 @@ interface SiteOptions {
   forceDarkMedia?: boolean;
   weakBorder?: boolean;
   tamperBindingHash?: boolean;
+  // audit-ledger-seed: embed the site binding hash into each page's JSON-LD so
+  // check-schema-validity's ld+json assertion exercises both binding surfaces.
+  ldBinding?: boolean;
   city?: string;
   region?: string;
   entityIntake?: EntityIntake;
@@ -721,7 +724,10 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
   const city = options.city ?? override?.target_city ?? site?.target_city ?? 'Tucson';
   const geography: SiteGeography = { city, region: options.region ?? site?.region ?? config.geography?.region ?? 'AZ', country: config.geography?.country ?? 'US' };
   const intake = options.entityIntake ?? site?.entity_intake ?? null;
-  const seed = siteSeed(sha256(stableJsonForHash(config as never)), siteId);
+  // audit-ledger-seed D5: the fixture's plan-time seed is the ledger's recorded
+  // config_hash, the value the planner seeded from — never a hash of the live
+  // config — so expectations stay independent of the code under test.
+  const seed = siteSeed(readJsonFile<{ config_hash?: string }>(ledgerPath).config_hash as string, siteId);
   const bindingHash = options.tamperBindingHash
     ? sha256('tampered')
     : identityBindingHash(intake, `persona-${siteId}`, geography, seed);
@@ -733,6 +739,12 @@ function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteO
     pages: []
   });
   const distRoot = join(siteRoot, '07-build', 'dist');
+  if (options.ldBinding) {
+    for (const filePath of walkFiles(distRoot).filter((name) => name.endsWith('.html'))) {
+      writeText(filePath, readFileSync(filePath, 'utf8')
+        .replaceAll('<script type="application/ld+json">{', `<script type="application/ld+json">{"_identity_binding_hash":"${bindingHash}",`));
+    }
+  }
   const distHash = sha256(readdirSync(distRoot, { recursive: true }).map(String).filter((name) => statSync(join(distRoot, name)).isFile()).sort().map((name) => sha256(readFileSync(join(distRoot, name), 'utf8'))).join('|'));
   writeJson(join(siteRoot, '07-build', 'build-record.json'), {
     _schema_version: '1.0.0',
@@ -1240,12 +1252,12 @@ function canonicalNetworkHandoff(payloads: string[], suffix: string): AuditHando
   };
 }
 
-async function expectHalt(name: string, expectedCode: string, action: () => unknown | Promise<unknown>): Promise<CaseResult> {
+async function expectHalt(name: string, expectedCode: string, action: () => unknown | Promise<unknown>, messageIncludes?: string): Promise<CaseResult> {
   return captureCase(name, async () => {
     try {
       await action();
     } catch (error) {
-      if (error instanceof AuditHalt && error.code === expectedCode) return;
+      if (error instanceof AuditHalt && error.code === expectedCode && (messageIncludes === undefined || error.message.includes(messageIncludes))) return;
       throw error;
     }
     fail(`action did not halt with ${expectedCode}`);
@@ -2999,8 +3011,9 @@ async function run(): Promise<CaseResult[]> {
       const siteRoot = makeSite(siteId);
       await runPerSiteExpecting(siteId, siteRoot);
     }
-    // Independent expectation for the overridden-city binding.
-    const configHash = sha256(stableJsonForHash(readJsonFile<object>(configPath) as never));
+    // Independent expectation for the overridden-city binding: the seed is the
+    // ledger's recorded plan-time config_hash (audit-ledger-seed D5).
+    const configHash = readJsonFile<{ config_hash: string }>(ledgerPath).config_hash;
     const expected = identityBindingHash(null, 'persona-site-3', { city: 'Flagstaff', region: 'WA', country: 'US' }, siteSeed(configHash, 'site-3'));
     const recorded = readJsonFile<{ _identity_binding_hash?: string }>(join(tempRoot, 'site-3', '02-schema', 'schema.json'))._identity_binding_hash;
     if (recorded !== expected) fail('site-3 binding hash matches the override-city independent expectation');
@@ -3733,6 +3746,112 @@ async function run(): Promise<CaseResult[]> {
   results.push(await expectHalt('IDENTITY_BINDING_MISMATCH', 'IDENTITY_BINDING_MISMATCH', async () => {
     reset();
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { tamperBindingHash: true })));
+  }));
+
+  // audit-ledger-seed C1: a network calibrated after planning differs from the
+  // plan-time config only in non-identity fields; each site's schema and
+  // JSON-LD binding still verify because the audit re-derives from the ledger's
+  // recorded config_hash, not the live hash (#384).
+  results.push(await captureCase('identity binding passes after non-identity config edit', async () => {
+    reset();
+    writeLedger('0.4.0', [ledgerSiteRow('site-1', 'built'), ledgerSiteRow('site-2', 'built')]);
+    const site1 = makeSite('site-1', { ldBinding: true });
+    const site2 = makeSite('site-2', { pages: 2, ldBinding: true });
+    await faviconize(site1, 'site-1');
+    await faviconize(site2, 'site-2');
+    const config = readJsonFile<Record<string, unknown>>(configPath);
+    writeJson(configPath, {
+      ...config,
+      lighthouse_sample_size_per_site: 12,
+      sitemap_lastmod_band_days_min: 45,
+      drip_cadence: { min_days_between_sends: 3 }
+    });
+    const first = await runPerSite(perSiteHandoff('site-1', site1)) as { overall_status: string };
+    const second = await runPerSite(perSiteHandoff('site-2', site2)) as { overall_status: string };
+    const comparison = await runNetworkComparison(networkHandoff([
+      join(site1, '08-audit', 'per-site-comparison-payload.json'),
+      join(site2, '08-audit', 'per-site-comparison-payload.json')
+    ], 'drifted-config')) as { overall_status: string };
+    if (!(first.overall_status === 'pass' && second.overall_status === 'pass' && comparison.overall_status === 'pass')) {
+      fail('drifted network audit passes for every site');
+    }
+  }));
+
+  // audit-ledger-seed C2: identity inputs stay live — a post-plan edit to
+  // target_city, a region override, entity intake or persona_id still halts
+  // IDENTITY_BINDING_MISMATCH naming the site.
+  results.push(await captureCase('identity binding halts on identity edits', async () => {
+    const edits: Array<{ name: string; apply: (siteRoot: string) => void }> = [
+      { name: 'target_city', apply: () => {
+        const config = readJsonFile<{ sites: Array<Record<string, unknown>> }>(configPath);
+        config.sites[0].target_city = 'Sierra Vista';
+        writeJson(configPath, config);
+      } },
+      { name: 'region override', apply: () => {
+        const config = readJsonFile<{ sites: Array<Record<string, unknown>> }>(configPath);
+        config.sites[0].region = 'WA';
+        writeJson(configPath, config);
+      } },
+      { name: 'entity_intake', apply: () => {
+        const config = readJsonFile<{ sites: Array<Record<string, unknown>> }>(configPath);
+        config.sites[0].entity_intake = { streetAddress: '4411 E Speedway Blvd', addressLocality: 'Tucson', addressRegion: 'AZ', addressCountry: 'US', postalCode: '85712', telephone: '+15205550117', relationship_to_client: 'authorized_partner' };
+        writeJson(configPath, config);
+      } },
+      { name: 'persona_id', apply: (siteRoot) => {
+        const personaPath = join(siteRoot, '01-persona', 'persona.json');
+        writeJson(personaPath, { ...readJsonFile<Record<string, unknown>>(personaPath), persona_id: 'persona-renamed' });
+      } }
+    ];
+    for (const edit of edits) {
+      reset();
+      const siteRoot = makeSite('site-1');
+      edit.apply(siteRoot);
+      try {
+        await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+      } catch (error) {
+        if (error instanceof AuditHalt && error.code === 'IDENTITY_BINDING_MISMATCH' && error.message.includes('site-1')) continue;
+        throw error;
+      }
+      fail(`identity binding held after ${edit.name} edit`);
+    }
+  }));
+
+  // audit-ledger-seed C3: the seed source is the ledger's config_hash; a
+  // missing or non-string field halts naming it, with no live-config fallback.
+  results.push(await expectHalt('missing config_hash halts naming the field', 'IDENTITY_BINDING_MISMATCH', async () => {
+    reset();
+    const siteRoot = makeSite('site-1');
+    const ledger = readJsonFile<Record<string, unknown>>(ledgerPath);
+    delete ledger.config_hash;
+    writeJson(ledgerPath, ledger);
+    await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+  }, 'config_hash'));
+
+  results.push(await expectHalt('non-string config_hash halts naming the field even when the live hash would match', 'IDENTITY_BINDING_MISMATCH', async () => {
+    reset();
+    // The site is bound under the live config hash, so a live-hash audit would
+    // accept it; only the ledger-seed rule reaches the field check.
+    const liveHash = sha256(stableJsonForHash(readJsonFile<object>(configPath) as never));
+    writeJson(ledgerPath, { ...readJsonFile<Record<string, unknown>>(ledgerPath), config_hash: liveHash });
+    const siteRoot = makeSite('site-1');
+    writeJson(ledgerPath, { ...readJsonFile<Record<string, unknown>>(ledgerPath), config_hash: 42 });
+    await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot));
+  }, 'config_hash'));
+
+  // audit-ledger-seed C4: the binding check reads only — config, ledger and
+  // schema bytes are identical across a drifted-config run.
+  results.push(await captureCase('identity binding audit writes no config, ledger or schema bytes', async () => {
+    reset();
+    const siteRoot = makeSite('site-1');
+    const config = readJsonFile<Record<string, unknown>>(configPath);
+    writeJson(configPath, { ...config, drip_cadence: { min_days_between_sends: 3 } });
+    const schemaPath = join(siteRoot, '02-schema', 'schema.json');
+    const before = [configPath, ledgerPath, schemaPath].map((path) => readFileSync(path, 'utf8'));
+    const check = await runNamedCheck('check-schema-validity', perSiteHandoff('site-1', siteRoot)) as { status: string };
+    const after = [configPath, ledgerPath, schemaPath].map((path) => readFileSync(path, 'utf8'));
+    if (!(check.status === 'pass' && JSON.stringify(before) === JSON.stringify(after))) {
+      fail('drifted-config check passed with ledger, config and schema byte-identical');
+    }
   }));
 
   results.push(await expectHalt('MISSING_INPUTS renderer build record', 'MISSING_INPUTS', async () => {
