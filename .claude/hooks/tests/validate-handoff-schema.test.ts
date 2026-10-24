@@ -3500,6 +3500,7 @@ test('work.parallel_max bound stays disabled when the pool file is unreadable', 
     assertNotContains(result.errors, 'unknown-batch-worker', 'unreadable pool disables worker resolution');
   } finally {
     resetRepoRootCache();
+    invalidateSkillRegistryCache();
     fs.rmSync(mirrorRoot, { recursive: true, force: true });
   }
 });

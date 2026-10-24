@@ -21,5 +21,7 @@ const shopifyPreWidth = shopifyPlain + '?width=900&v=1690000000';
     <OptimizedImage src={shopifyPlain} alt="ShopifyLcp" width={1200} height={1200} priority sizes="100vw" />
     <OptimizedImage src="https://images.unsplash.com/photo-1" alt="Unsplash" width={800} height={600} sizes="50vw" />
     <OptimizedImage src={hero} alt="Local" width={800} height={450} sizes="100vw" />
+    <!-- Width below half the 1600px source: the object-fit: cover case -->
+    <OptimizedImage src={hero} alt="CoverLocal" width={640} height={360} sizes="50vw" />
   </body>
 </html>

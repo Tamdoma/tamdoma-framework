@@ -227,6 +227,46 @@ if (local) {
   check('Local: width attr', attr(local, 'width') === '800', attr(local, 'width'));
 }
 
+// Criterion 5: a local image wired with width below half its source still
+// offers a candidate at the source's own width (the object-fit: cover
+// fetch), while the existing candidates stay.
+const coverLocal = imgTag('CoverLocal');
+check('CoverLocal: img tag present', !!coverLocal);
+if (coverLocal) {
+  const coverRequire = createRequire(path.join(siteDir, 'package.json'));
+  const sharp = coverRequire('sharp');
+  const sourceMeta = await sharp(
+    fs.readFileSync(path.join(siteDir, 'src', 'assets', 'hero.jpg')),
+  ).metadata();
+  const sourceWidth = sourceMeta.width;
+  check('CoverLocal: fixture source width readable', Number.isFinite(sourceWidth), String(sourceWidth));
+  const coverWidths = srcsetEntries(coverLocal)
+    .map((e) => Number.parseInt(e.descriptor))
+    .filter((n) => Number.isFinite(n));
+  check(
+    'CoverLocal: srcset offers a candidate at the source width',
+    coverWidths.includes(sourceWidth),
+    `${attr(coverLocal, 'srcset')} vs source ${sourceWidth}`,
+  );
+  check(
+    'CoverLocal: painted-width candidate kept',
+    coverWidths.includes(640),
+    attr(coverLocal, 'srcset'),
+  );
+  check(
+    'CoverLocal: small candidate kept',
+    coverWidths.includes(400),
+    attr(coverLocal, 'srcset'),
+  );
+  for (const w of coverWidths) {
+    check(`CoverLocal: candidate ${w}w does not exceed the source`, w <= sourceWidth, String(w));
+  }
+  const coverSrc = attr(coverLocal, 'src');
+  const relCoverSrc = coverSrc.startsWith('/') ? coverSrc : '/' + coverSrc;
+  check('CoverLocal: src exists in dist', fs.existsSync(path.join(distDir, relCoverSrc)), coverSrc);
+  check('CoverLocal: width attr', attr(coverLocal, 'width') === '640', attr(coverLocal, 'width'));
+}
+
 // Criterion 6: the checklist's remote example uses the pattern, not a raw
 // <img>. Section: performance-checklist.md "For remote images".
 const checklist = fs.readFileSync(
