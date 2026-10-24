@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "direction": "Editorial consumer-report layout: crisp off-white paper ground, ink-navy text with a single copper accent drawn from pipe fittings, a condensed grotesque headline face paired with a readable serif for body copy, ruled comparison tables and scorecard grids, numbered criteria blocks, measured and impartial mood with generous whitespace and a strict multi-column grid.",
+  "direction": "Warm workshop-trade look: sun-baked terracotta and adobe sand tones with a deep teal water accent, a sturdy slab serif for headings and a rounded humanist sans for body, hand-drawn line icons of valves, wrenches and pipe runs, full-bleed photo hero of a technician at work, stacked service cards with friendly rounded corners, approachable and neighborly mood with an asymmetric single-column flow.",
   "palette": {
     "accessibility": {
       "contrast": {
@@ -21,9 +21,9 @@
       }
     },
     "meta": {
-      "business_type": "plumbing",
-      "name": "site-2 ink-copper report",
-      "project": "County Keystone Answers Ratings",
+      "business_type": "",
+      "name": "planted look-alike slate-brass",
+      "project": "planted look-alike",
       "scale": "single",
       "theme_mode": "both",
       "version": "1.0.0"
@@ -31,79 +31,79 @@
     "primitive": {
       "colors": {
         "brand": {
+          "accent": {
+            "50": "#fbf6ea",
+            "100": "#f4e8c8",
+            "200": "#e9d194",
+            "300": "#ddb45e",
+            "400": "#d09a38",
+            "500": "#b57e22",
+            "600": "#94641b",
+            "700": "#754e17",
+            "800": "#5a3c14",
+            "900": "#402a10",
+            "950": "#271a0a"
+          },
           "primary": {
-            "50": "#eef1f6",
-            "100": "#d9dfea",
-            "200": "#b3bfd4",
-            "300": "#8496b5",
-            "400": "#5a6e93",
-            "500": "#3e5175",
-            "600": "#2e3e5d",
-            "700": "#23304a",
-            "800": "#1a2439",
-            "900": "#121a2b",
-            "950": "#0b101c"
+            "50": "#eef4f8",
+            "100": "#d8e4ee",
+            "200": "#b3c9dc",
+            "300": "#86a7c4",
+            "400": "#5b83a8",
+            "500": "#3d648c",
+            "600": "#2e5073",
+            "700": "#25405c",
+            "800": "#1d3247",
+            "900": "#142334",
+            "950": "#0b1520"
           },
           "secondary": {
-            "50": "#f5f4f0",
-            "100": "#e8e6df",
-            "200": "#d2cec3",
-            "300": "#b4afa1",
-            "400": "#938d7e",
-            "500": "#777163",
-            "600": "#5f5a4f",
-            "700": "#4b4740",
-            "800": "#373430",
-            "900": "#25231f",
-            "950": "#161513"
-          },
-          "accent": {
-            "50": "#fbf2ec",
-            "100": "#f5dfd0",
-            "200": "#ebbea0",
-            "300": "#df976b",
-            "400": "#d27744",
-            "500": "#b85e2c",
-            "600": "#984a22",
-            "700": "#7a3b1c",
-            "800": "#5e2e17",
-            "900": "#432111",
-            "950": "#291409"
+            "50": "#f2f4f7",
+            "100": "#e3e7ee",
+            "200": "#c7cfdb",
+            "300": "#a3afc1",
+            "400": "#7d8ba1",
+            "500": "#5f6d85",
+            "600": "#4b576b",
+            "700": "#3c4656",
+            "800": "#2e3642",
+            "900": "#21262e",
+            "950": "#14171d"
           }
         },
         "neutral": {
-          "50": "#f8f7f3",
-          "100": "#efede7",
-          "200": "#dedbd2",
-          "300": "#c2beb3",
-          "400": "#9e9a8f",
-          "500": "#7d796f",
-          "600": "#625f57",
-          "700": "#4c4a44",
-          "800": "#363530",
-          "900": "#24231f",
-          "950": "#151412"
+          "50": "#f4f6f8",
+          "100": "#e5eaf0",
+          "200": "#cdd6e0",
+          "300": "#a9b8c8",
+          "400": "#7e94aa",
+          "500": "#5e768d",
+          "600": "#4a5f74",
+          "700": "#3d4e60",
+          "800": "#2c3947",
+          "900": "#1e2732",
+          "950": "#12181f"
         },
         "semantic": {
           "error": {
-            "DEFAULT": "#c0392b",
-            "dark": "#7d241b",
-            "light": "#f8ddd9"
+            "DEFAULT": "#d64525",
+            "dark": "#8a2e1a",
+            "light": "#fbdfd8"
           },
           "info": {
-            "DEFAULT": "#2f5fa8",
-            "dark": "#1e3d6e",
-            "light": "#dbe5f5"
+            "DEFAULT": "#2f6fd0",
+            "dark": "#20487e",
+            "light": "#dae6fa"
           },
           "success": {
-            "DEFAULT": "#2a7a4f",
-            "dark": "#1b5034",
-            "light": "#d8eee1"
+            "DEFAULT": "#1f9e5f",
+            "dark": "#146843",
+            "light": "#d6f2e3"
           },
           "warning": {
-            "DEFAULT": "#a8740d",
-            "dark": "#6a4908",
-            "light": "#f5eacb"
+            "DEFAULT": "#b8860b",
+            "dark": "#6f5206",
+            "light": "#f6ecc8"
           }
         }
       },
@@ -121,65 +121,65 @@
     },
     "semantic": {
       "colors": {
-        "light": {
-          "border": {
-            "default": "#23304a",
-            "subtle": "#9e9a8f"
-          },
-          "brand": {
-            "accent": "#984a22",
-            "accentHover": "#7a3b1c",
-            "onAccent": "#fbf2ec"
-          },
-          "surface": {
-            "base": "#f8f7f3",
-            "card": "#ffffff",
-            "elevated": "#efede7"
-          },
-          "surface_foreground": {
-            "base": {
-              "body": "text.primary",
-              "heading": "text.primary",
-              "muted": "text.muted",
-              "link": "brand.accent",
-              "inverse": "text.inverse"
-            },
-            "card": {
-              "body": "text.primary",
-              "heading": "text.primary",
-              "muted": "text.muted",
-              "link": "brand.accent",
-              "inverse": "text.inverse"
-            },
-            "elevated": {
-              "body": "text.primary",
-              "heading": "text.primary",
-              "muted": "text.muted",
-              "link": "brand.accent",
-              "inverse": "text.inverse"
-            }
-          },
-          "text": {
-            "primary": "#121a2b",
-            "secondary": "#23304a",
-            "muted": "#4b4f5c",
-            "inverse": "#23304a"
-          }
-        },
         "dark": {
           "border": {
-            "default": "#b3bfd4",
-            "subtle": "#5a6e93"
+            "default": "#7e92a8",
+            "subtle": "#54677c"
           },
           "brand": {
-            "accent": "#df976b",
-            "accentHover": "#ebbea0",
-            "onAccent": "#121a2b"
+            "accent": "#d09a38",
+            "accentHover": "#ddb45e",
+            "onAccent": "#1a1408"
           },
           "surface": {
-            "base": "#0f1420",
-            "card": "#161d2c",
-            "elevated": "#1d2638"
+            "base": "#10151c",
+            "card": "#1b2531",
+            "elevated": "#263240"
+          },
+          "surface_foreground": {
+            "base": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.inverse"
+            },
+            "card": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.primary"
+            },
+            "elevated": {
+              "body": "text.inverse",
+              "heading": "text.inverse",
+              "muted": "text.inverse",
+              "link": "text.inverse",
+              "inverse": "text.inverse"
+            }
+          },
+          "text": {
+            "inverse": "#e8e4d5",
+            "muted": "#8f9db1",
+            "primary": "#eceff4",
+            "secondary": "#c3ccd9"
+          }
+        },
+        "light": {
+          "border": {
+            "default": "#5f768c",
+            "subtle": "#7288a0"
+          },
+          "brand": {
+            "accent": "#7a5810",
+            "accentHover": "#5a400c",
+            "onAccent": "#fbf6ea"
+          },
+          "surface": {
+            "base": "#f2f5f8",
+            "card": "#ffffff",
+            "elevated": "#e6ecf2"
           },
           "surface_foreground": {
             "base": {
@@ -205,10 +205,10 @@
             }
           },
           "text": {
-            "primary": "#ecebe6",
-            "secondary": "#d2cec3",
-            "muted": "#a9b0bf",
-            "inverse": "#d9dfea"
+            "inverse": "#2c3947",
+            "muted": "#4a5f74",
+            "primary": "#16222e",
+            "secondary": "#33465a"
           }
         }
       }
@@ -216,169 +216,73 @@
   },
   "fonts": [
     {
-      "family": "Barlow Condensed",
+      "family": "Zilla Slab",
       "role": "heading",
-      "fallback": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+      "fallback": "Rockwell, 'Roboto Slab', Georgia, serif",
       "source": "fontsource",
       "version": "5.3.0",
       "licence": "OFL-1.1",
-      "licence_path": "fonts/barlow-condensed/LICENSE",
+      "licence_path": "fonts/zilla-slab/LICENSE",
       "files": [
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-100-italic.woff2",
-          "sha256": "8ad568ab97b0f1ed42fa9815d0dacbc1893bdde7436ddefe3fa478b6fcab2e9f"
+          "path": "fonts/zilla-slab/zilla-slab-latin-300-italic.woff2",
+          "sha256": "50f54c6c97c78fb4f86db691b4dcf3d683f85176df8b63d004c449ecf0231880"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-100-normal.woff2",
-          "sha256": "5e5a1945dfe3b8bb9b4af89b45502a902bcfcaff52e324a6ef8aa475f2eb3370"
+          "path": "fonts/zilla-slab/zilla-slab-latin-300-normal.woff2",
+          "sha256": "90a57d8ea01966aad234fbf0de6f58f94352d2f01b8fe1d5807f6aa0318fdd0e"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-200-italic.woff2",
-          "sha256": "4af6bdbd38553fdc8fd288e9d417aec5ad89498cafc54a3e88f06682bc9b3452"
+          "path": "fonts/zilla-slab/zilla-slab-latin-400-italic.woff2",
+          "sha256": "1285db803447f43de11d51677826b43cd0b9a4ddf76adc5a1c2514b8c0e6c00a"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-200-normal.woff2",
-          "sha256": "20420ca7a89ea93c481533abdbc0f06f4aa3c32f693907149b81c53f5c7748e2"
+          "path": "fonts/zilla-slab/zilla-slab-latin-400-normal.woff2",
+          "sha256": "ab2607313bc04e82a53aca235853a0b83463e99b3ae88b17cc963e371f8fe91c"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-300-italic.woff2",
-          "sha256": "56bccdb6e0f2bc2b8c61f51958c5e34b43d634a1b92353d4b332a8cc85a0d767"
+          "path": "fonts/zilla-slab/zilla-slab-latin-500-italic.woff2",
+          "sha256": "674e16b3ba178326565f2aca17e55f3ceaf0831ebac6bdb7238be64fc3667720"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-300-normal.woff2",
-          "sha256": "8e0eaa0d5d8912e268261f0efc92dec3efb8811200ee35ac29ec757943d45d04"
+          "path": "fonts/zilla-slab/zilla-slab-latin-500-normal.woff2",
+          "sha256": "993eac5cf2c8439fc1d781e6de24bbac2885b089e9f170795b8bcad280ca4790"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-400-italic.woff2",
-          "sha256": "6296ca0857e312134865254fbdea079f91ad3baaec646f0a294c26877a9e622d"
+          "path": "fonts/zilla-slab/zilla-slab-latin-600-italic.woff2",
+          "sha256": "1343fc14be8a00da60e3aab9b63d30bb268ded750981be4ddfdc38e9985fc0c1"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-400-normal.woff2",
-          "sha256": "7fff1bb22e5773f0d1a55d3093068b6dac4539e8bb3ac23fb9f0a729df2c7bb4"
+          "path": "fonts/zilla-slab/zilla-slab-latin-600-normal.woff2",
+          "sha256": "fd78ed94061d91a141bf6be05559398e21a3d8aab8f7e21594d434573fcf3305"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-500-italic.woff2",
-          "sha256": "ff26c778804191a90de9f048839ac63dcdf04ebaad475bfbbddffae998cded74"
+          "path": "fonts/zilla-slab/zilla-slab-latin-700-italic.woff2",
+          "sha256": "81dad87e98f037656238d0e49e98bbe93be520917c71e3871cb232226f98d6cc"
         },
         {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-500-normal.woff2",
-          "sha256": "460f141ec8f6c9a1516bfd2bd9fe71656246d7a9d04a0955faf53158d8970c4c"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-600-italic.woff2",
-          "sha256": "b0f01d0751e8eacf09ca2f00e2cac351ecbd2df661b334bbcc63d070c4b95cc2"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-600-normal.woff2",
-          "sha256": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-700-italic.woff2",
-          "sha256": "3e91132781a58039c31d419b741d75de86107897428f95680323ff5ce279fee6"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-700-normal.woff2",
-          "sha256": "3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-800-italic.woff2",
-          "sha256": "59b48100622b2dea5b10bbf9e98d02eecf20ea8ae000821877f2d470ec16ee55"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-800-normal.woff2",
-          "sha256": "2515494e8cc2ca07c86ea78766cfa104b796aa6ed5d66821c01d51dbb0b52bce"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-900-italic.woff2",
-          "sha256": "b58672f4b405724353d140e19cfead74fefc9004271e846d4884cd9b76f36dbf"
-        },
-        {
-          "path": "fonts/barlow-condensed/barlow-condensed-latin-900-normal.woff2",
-          "sha256": "aa01966de3f608a765a172237a3ffc6161fe4c7e3870b1a904dc6437e54c4e24"
+          "path": "fonts/zilla-slab/zilla-slab-latin-700-normal.woff2",
+          "sha256": "896b6ebb8cd10aca90bdff88a5a1b648cbc0d50751740bd5a6d012007aef9ebe"
         }
       ]
     },
     {
-      "family": "Source Serif 4",
+      "family": "Varela Round",
       "role": "body",
-      "fallback": "Georgia, 'Times New Roman', serif",
+      "fallback": "'Trebuchet MS', 'Segoe UI', Arial, sans-serif",
       "source": "fontsource",
       "version": "5.3.0",
       "licence": "OFL-1.1",
-      "licence_path": "fonts/source-serif-4/LICENSE",
+      "licence_path": "fonts/varela-round/LICENSE",
       "files": [
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-200-italic.woff2",
-          "sha256": "2ff84ac35fd7ea21eac49f19460e51f493983e2d34b25124c45ea91d918c03c2"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-200-normal.woff2",
-          "sha256": "4ece92233b890b765727e0512275255b35ad8398284428fd83187e88e0f794f9"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-300-italic.woff2",
-          "sha256": "0f33b8242aa22d67c3afb1480ba2ba1afa460f4ccc19ff65eafa221dcb54e3d4"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-300-normal.woff2",
-          "sha256": "4643b116b3cff93fe315f7f8b849e36ef7e68e050ee4c52d6d60f183fc92c870"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-400-italic.woff2",
-          "sha256": "882b7c150c29f29d4f8daae6b8dcae8662aac7f28ca34b34615305154136ecfd"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-400-normal.woff2",
-          "sha256": "02194deb92d3975dd30e11a3824a1f1db32b48c93654e60560cb81ce8e7b5f95"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-500-italic.woff2",
-          "sha256": "df3dca6c4e58f28f1f3d81b0640afb100dad7bef4d6a0ecd719c0a94da082fa3"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-500-normal.woff2",
-          "sha256": "d3e119de0b756d9fa6d368de570f7168bb74eedf3289aaeae22dd97b900918d1"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-600-italic.woff2",
-          "sha256": "cdee523b89692709393643e25fdc066be137d5b0b9782548779e8382c3c11ce7"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-600-normal.woff2",
-          "sha256": "f2b7e1cf1d277b7608231868135648f8ad8e2b58d8e97ca088bee15dc357bee7"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-700-italic.woff2",
-          "sha256": "700a80f147fe1cf69dac97c3fe0245efbbff8b46fc41d2d46d6ef0b0a4ab22d8"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-700-normal.woff2",
-          "sha256": "7691c51bc286a9014db0048277d2c3f2ad0a90b533dc8adfb16cb22a95390d39"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-800-italic.woff2",
-          "sha256": "06a1127f4e6fa67ff32c4ababe243260b5d20f17fb344d851bb6645684ccc50d"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-800-normal.woff2",
-          "sha256": "96c9b28d61407078182d1d11ce2838ae99e035c44e9c29471ecf1148914ba16b"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-900-italic.woff2",
-          "sha256": "1344d45a95cb1b2b06230b09b55fde610dc4aea5eaeacaa9d0af8fab4503948e"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-900-normal.woff2",
-          "sha256": "386810b1b84e593720558cff87346c661f412e0b75346bb12f290c381232c7a4"
+          "path": "fonts/varela-round/varela-round-latin-400-normal.woff2",
+          "sha256": "03871f86c86fc776f89d0cb947502f3957181b63327fecaec724bc39d082319f"
         }
       ]
     }
   ],
-  "revision": 2,
-  "repairs_used": 1,
-  "acceptance": {
-    "design_hash": "b68188b4e27d1a3e1f1432e63620698599973ca74376b9b20ca87bc778d31800",
-    "build_record_hash": "827165714ccc5a36fd972b6332c4ccf20cad82cd07cae63504319cf98f963c9b",
-    "review_record": "08-review/repairs.json"
-  }
+  "revision": 1,
+  "repairs_used": 0,
+  "acceptance": null
 }

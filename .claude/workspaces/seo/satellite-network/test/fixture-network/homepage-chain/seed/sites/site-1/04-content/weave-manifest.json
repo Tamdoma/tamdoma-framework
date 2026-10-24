@@ -209,7 +209,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "home",
-        "body_sha256": "d936d53f90c1462f23875c1cfcbf04111f11f1926fc1c854e8e60b3a7572f1a7"
+        "body_sha256": "2e0083ba67b126fc6da5f9300d6d42c1159a994cf5a75f4f65dc23a6f204d554"
       },
       "links": [
         {
@@ -299,7 +299,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "water-heater-services",
-        "body_sha256": "d38df65f553ca88a6292be7cfd4800fc509eabb3b59659c6f5d8e457eb6a3fc0"
+        "body_sha256": "27e0d283e1bf854596e2572a9ca71ff306226b14170262c1de97fcf7c3f5b3ae"
       },
       "links": [
         {
@@ -359,7 +359,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "appliance-installation",
-        "body_sha256": "c4e4a2224a40c97e138e4881a19971d9172f72f5c9c41ccb7ec4d0b646d1eb54"
+        "body_sha256": "3a53ae00479a70131266ee29d18cf412c1803287ded5d265519d3f2d254e382d"
       },
       "links": [
         {
@@ -419,7 +419,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "plumbing-installation-services",
-        "body_sha256": "400c9ac68bccc346686618c0167a02d15dc52f60cb8bf2d0a6840c383843f995"
+        "body_sha256": "609053ad118bc1d263c4035bd2e562f6f5ab3ef9feca3a268402ec82fa942c63"
       },
       "links": [
         {
@@ -464,7 +464,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "iron-horse",
-        "body_sha256": "1865a496a446fd6537df981de6c967423e4d74645e05c34424c93f361b025f12"
+        "body_sha256": "05754efeb9c20e3b30463374896184b6151ed4d5aac9b27389382fb1398c2461"
       },
       "links": [
         {
@@ -509,7 +509,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "poets-square",
-        "body_sha256": "c9272847ce38b8d2e2ea0fce496660fd2c948353e47c517c1a3db5629957997e"
+        "body_sha256": "728df4ca51a974b3dddf9ac0345c1e55023ff80080254ff0932e58f4ef873509"
       },
       "links": [
         {
@@ -554,7 +554,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "awards-and-recognition",
-        "body_sha256": "05b128332bb78714df08a70b871f28b3315f91a7f17da339dcb311aed9b09e88"
+        "body_sha256": "3bba015a89586114f1d2545daf81c9743f3b85272ec56dee76dadc8c84bac5af"
       },
       "links": [
         {
@@ -629,7 +629,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "helpful-resources",
-        "body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617"
+        "body_sha256": "3df6f9675639b0aa0458470f765ab061fe38051f0c828a8bc255d0a9155c0e92"
       },
       "links": [
         {
@@ -689,7 +689,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b2",
         "tool_use_id": "write-satellite-batch:why-you-should-consider-plumbing-as-a-career",
-        "body_sha256": "1c3e6db7c3089f508f6e8aa7aa87ed0b72f3ce48e4e39db58cd469e62b628bb9"
+        "body_sha256": "42dd40f7a5e4cb56a5c25c529db6053c805968705ec7af9331fc4d6d5c58fc77"
       },
       "links": [
         {
@@ -764,7 +764,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b2",
         "tool_use_id": "write-satellite-batch:roto-rooter-jingle-turns-67",
-        "body_sha256": "d1f3c0d5476f8a201556a421e0f42bcf66e2a81d96bf50bc7a9d8ec1eb54587f"
+        "body_sha256": "80d410e0b27b43696929349ccb84a57f5da5a69378ee2a559fd29837aa6d6dc9"
       },
       "links": [
         {
@@ -824,7 +824,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b2",
         "tool_use_id": "write-satellite-batch:thank-you",
-        "body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9"
+        "body_sha256": "4c4190542176ffe2c8a535177417aff1cf7ad27abcbd3abe7511131c6a8f92c0"
       },
       "links": [
         {

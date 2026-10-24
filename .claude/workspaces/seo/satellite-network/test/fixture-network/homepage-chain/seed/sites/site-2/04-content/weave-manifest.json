@@ -293,7 +293,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:home",
-        "body_sha256": "0747b17c900cba52d924e99ce3d17174df8d5bd96d2cf67138081abf359bd82d"
+        "body_sha256": "f738b0cba7d7a48969385edf861b451e0b3059eff84533cca2bbe4b131f6b38c"
       },
       "links": [
         {
@@ -608,7 +608,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:cottonwood-plumbing-drain",
-        "body_sha256": "148b8c9aeb20a0115c80a3f1fee784715c35ae275a5e2098f127f873f9ebf984"
+        "body_sha256": "07729b4e3ca58c05af041e7ddede0009ab961aafe7951bb232ffe2a599758cab"
       },
       "links": [
         {
@@ -668,7 +668,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:copper-state-rooter",
-        "body_sha256": "ae95253342c5e78517dd99ceb8de69a1fcea771e04990db1ed4c9d8ef31efb6d"
+        "body_sha256": "68a1e6b7bedfc7b997a682c4a98c1b9962d03d1bfed2d3cb885b2a305a998328"
       },
       "links": [
         {
@@ -713,7 +713,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:sonoran-flow-works",
-        "body_sha256": "938896d3f1b0a5b94c0448f46b2b9234be37ef953eaaecb22e4be1bd04658ee5"
+        "body_sha256": "f761bc50f1afba5adfd75c3d0e24545f01f7fea5f2f72d72205d3a5278a1e0a2"
       },
       "links": [
         {
@@ -758,7 +758,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:desert-line-plumbing",
-        "body_sha256": "88eb4fee142f8f7f0409c45338bb13b7e7399d6b3116a4ac9644207e4b7cfd9c"
+        "body_sha256": "2171433492556f97fc7c722bc54ebc02deb25e93fb9a38364729629b487cde46"
       },
       "links": [
         {
@@ -803,7 +803,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:catalina-pipe-services",
-        "body_sha256": "2562b28e6c895f323ba9197c177ced74763cbc24823ac8c0fd1284f7ae91d771"
+        "body_sha256": "724c14e8a62c27600fe17b4a1e7119b97ee8edc4a8ccc8ea8fa0d1aaa301ecfe"
       },
       "links": [
         {
@@ -863,7 +863,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:old-pueblo-drain-co",
-        "body_sha256": "a4d3ec8d6f892e138e40f9633e7cf6bc065e5dd4a5394cd3b2f4425e8da67cbb"
+        "body_sha256": "df58a874edfc87d1b87ae362a867cfacec42977663b28639e78efdedf8553be0"
       },
       "links": [
         {
@@ -925,7 +925,7 @@
           "anchor_text": "Consumer Reports water heater reviews",
           "target_url": "https://www.consumerreports.org/appliances/water-heaters/",
           "verdict": "YES",
-          "rationale": "Anchor restates the subject of the target titled 'Best Water Heater Reviews \u2013 Consumer Reports'.",
+          "rationale": "Anchor restates the subject of the target titled 'Best Water Heater Reviews – Consumer Reports'.",
           "session_id": "content-fixture-network-2026-q1-r1-b4",
           "tool_use_id": "write-satellite-batch:old-pueblo-drain-co"
         }
@@ -938,7 +938,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:saguaro-mechanical",
-        "body_sha256": "06cbd9b0ce40e8f67817366d399ce10be1f053eed84c0090c695ce2d1a53efb1"
+        "body_sha256": "19839aa5006e0f198de59309b7931a4b86913e21fb8694437ee40beebfd2e1ba"
       },
       "links": [
         {
@@ -998,7 +998,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b4",
         "tool_use_id": "write-satellite-batch:mission-district-plumbing",
-        "body_sha256": "62229ae1c3d2f11056c23b1110afe639b1fe52a0ab730f80256dd57d9139be80"
+        "body_sha256": "9d8dac5d358e3922d8b6266cec04bb2bb799a8d83fb47ca68513d80c71d82ee5"
       },
       "links": [
         {
@@ -1022,7 +1022,7 @@
           "anchor_text": "Arizona Registrar of Contractors on what you need to know about contracting in Arizona",
           "target_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
           "verdict": "YES",
-          "rationale": "Anchor restates the subject of the target titled 'Contracting in Arizona? Here\u2019s What You Need to Know! | Arizona Registrar of Contractors'.",
+          "rationale": "Anchor restates the subject of the target titled 'Contracting in Arizona? Here’s What You Need to Know! | Arizona Registrar of Contractors'.",
           "session_id": "content-fixture-network-2026-q1-r1-b4",
           "tool_use_id": "write-satellite-batch:mission-district-plumbing"
         },
@@ -1180,7 +1180,7 @@
           "anchor_text": "NSF/ANSI 61 on drinking water system components and health effects",
           "target_url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
           "verdict": "YES",
-          "rationale": "Anchor restates the subject of the target titled 'NSF/ANSI 61: Drinking Water System Components \u2013 Health Effects | NSF'.",
+          "rationale": "Anchor restates the subject of the target titled 'NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF'.",
           "session_id": "content-fixture-network-2026-q1-r1-b4",
           "tool_use_id": "write-satellite-batch:licensed-bonded-and-insured"
         }
