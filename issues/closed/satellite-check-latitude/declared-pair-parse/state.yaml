@@ -1,0 +1,28 @@
+slug: declared-pair-parse
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tRK
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1GZ
+  B: wA:p1G0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T10:21:24.857Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 45a97d1dc0a8fa6c7619ddac3fb211382cef3560
+frozen_cited: []

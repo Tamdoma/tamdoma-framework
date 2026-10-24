@@ -1,0 +1,28 @@
+slug: renderer-pair-release
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tRN
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1H3
+  B: wA:p1H4
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T10:50:47.096Z
+frozen:
+  .claude/skills/dev-render-satellite/test/renderer-pair-release.test.ts: e28d91356db37e9f72549851f44dd7df7a7ea401
+frozen_cited: []

@@ -7,7 +7,8 @@ blocked-by:
   - network-variety-review
 sources:
   - "Tamdoma/tamdoma-framework#366"
-busy_since: {}
+busy_since:
+  A: 2026-10-24T13:21:35.614Z
 busy_notified: {}
 attempts:
   A: 0
@@ -15,15 +16,17 @@ attempts:
 done: []
 fix_rounds: 0
 verdict: {}
-tab: wA:tRB
+tab: wA:tS1
 worktree: /home/ivan/.akrogon/worktrees/framework/homepage-chain-recording
 env_names: []
-env_generation: 2
+env_generation: 10
 pane:
-  A: wA:p1GD
-  B: wA:p1GE
-prompted: {}
-prompted_at: {}
+  A: wA:p1HV
+  B: wA:p1HW
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-homepage-chain-recording--/2026-10-24T13-12-45-900Z_01a16e0a-d44c-739c-818f-e74b9418df40.jsonl
+prompted_at:
+  A: 2026-10-24T13:21:35.614Z
 delivery_error: {}
 frozen:
   .claude/workflow/scripts/test/lib-homepage-lookalike.test.ts: df57d59140fe094d42cdea4537fdef5484c027b1

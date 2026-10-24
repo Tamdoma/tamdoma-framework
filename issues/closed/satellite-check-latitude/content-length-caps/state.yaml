@@ -1,0 +1,31 @@
+slug: content-length-caps
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tRM
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1H1
+  B: wA:p1H2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T10:16:00.166Z
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 25dd380f35e863f5f2cd89fa25dfcc8a045f1d03
+  .claude/skills/write-satellite-content/test/content-batch-schemas.test.ts: e30726ba69aa5f8e60ea3c1c552d46d3cc16df3e
+  .claude/skills/write-satellite-content/test/topic-fact-docs.test.ts: ce6c68ca9ba10b7eea1efb0be82202fda4863ca4
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 2c13a7018dda9d2aedb63ae3086af1ec5c48b959
+frozen_cited: []

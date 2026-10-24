@@ -1,0 +1,17 @@
+# Brief: satellite-renderer-1-11-2
+
+## What
+
+Freeze renderer 1.11.2 as the current `dev-render-satellite` version, carrying two output fixes. The open phone menu paints one opaque surface over the whole viewport, toggle row included, so its "× Menu" toggle never draws over the header brand name or logo (#382). Page front matter is read with YAML semantics, so a quoted value such as `'A reader''s checklist: license.'` renders once as `A reader's checklist: license.`, and a required key YAML types as anything but a non-empty string halts by name (#383). Frozen 1.0.0 through 1.11.1 stay byte-identical.
+
+## Why
+
+1.11.1 is frozen and pinned by consumer networks. On 6 of 10 sites of one network the open menu toggle covers the brand at 390px, and on another network 6 pages show `reader''s` in the meta description and lede. Both surface as rendered-review `page_content` findings, `verify-rendered-review.ts` halts `PAGE_CONTENT_REPAIR_REQUIRED`, and consumers have no repair route inside the workflow. The fixes reach them only through a new frozen version and `run-sites.ts --upgrade`.
+
+## Done-criteria
+
+1. With the phone menu open at 320, 360 and 390px, for every menu kind (drawer, overlay, sheet), header variant (brand-left, brand-center, brand-right, nav-minimal) and behaviour (static, pinned, pinned-bar), on the longest fixture brand and on the logo fixture: the open menu container's computed background is an opaque stamped surface, its box covers the whole viewport including the toggle row, and a hit test at the header or topbar brand text and logo returns the open menu or one of its descendants, never a header or topbar node. The same check fails on the 1.11.1 CSS for brand-center with the longest brand.
+2. With the menu open on a `themeMode: both` profile, in the browser's light and dark colour schemes, the toggle's glyph and label render in the computed foreground colour the open surface's stamped foreground alias gives in that scheme, never a colour inherited from the header or page behind. The closed phone header and the desktop header render as on 1.11.1, the existing open-menu tap-close, Escape, focusout and JS-off behaviour and the closed longest-brand fit hold, and the emitted stylesheet adds no colour literal. (B,C)
+3. A page written through the real `serializeMarkdownDocument` whose `meta_description` holds an apostrophe and `: ` renders one apostrophe in `<meta name="description">` and in the hero lede. A double-quoted value with escapes, and a quoted number-like or date-like string, render as their decoded text, and a value holding two consecutive apostrophes in the decoded copy still renders two.
+4. A front-matter block whose required key (`slug`, `kind`, `url_path`, `title`, `meta_description`) is a number, date, null, list, an empty string or a string holding only whitespace, a block that is not a mapping, and malformed YAML each halt `CONTENT_FRONTMATTER` naming the file and the key or the parser message. Extra keys are ignored. Photo content hashes and the rendered body of a page whose front matter needs no decoding match 1.11.1.
+5. `RENDERER_VERSION` and `modules.json` name 1.11.2. `renderers/1.11.2/` is a complete freeze whose recorded expectations reproduce, current source agrees with it, and every file under `renderers/1.0.0` through `renderers/1.11.1` matches the branch base. A site pinned to an earlier version renders unchanged until it is upgraded. (C: criteria 1 to 4 are proven on source; source agreement carries them to the frozen bundle)

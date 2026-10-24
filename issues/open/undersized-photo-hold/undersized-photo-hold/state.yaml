@@ -1,0 +1,33 @@
+slug: undersized-photo-hold
+phase: check.fix
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#385"
+busy_since:
+  A: 2026-10-24T13:15:04.468Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tS2
+worktree: /home/ivan/.akrogon/worktrees/framework/undersized-photo-hold
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p1HX
+  B: wA:p1HY
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-undersized-photo-hold--/2026-10-24T13-15-01-157Z_01a16e0c-e4a5-754d-ab52-35a6d87c1316.jsonl
+prompted_at:
+  A: 2026-10-24T13:15:04.468Z
+delivery_error: {}
+merge_stamp: 2026-10-24T12:23:13.340Z
+frozen:
+  .claude/hooks/tests/validate-photo-intake.test.ts: 9e03dc0eb8a22a804e1f0745611983a203477261
+frozen_cited: []

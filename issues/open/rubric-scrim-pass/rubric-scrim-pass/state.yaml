@@ -1,0 +1,29 @@
+slug: rubric-scrim-pass
+phase: plan.synthesis
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#381"
+busy_since:
+  A: 2026-10-24T13:41:45.187Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tS4
+worktree: /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1J1
+  B: wA:p1J2
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-rubric-scrim-pass--/2026-10-24T13-41-32-860Z_01a16e25-2e3c-72e1-9709-dc0eee43676b.jsonl
+prompted_at:
+  A: 2026-10-24T13:41:45.187Z
+delivery_error: {}
