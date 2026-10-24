@@ -1,0 +1,359 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "build_record_hash": "827165714ccc5a36fd972b6332c4ccf20cad82cd07cae63504319cf98f963c9b",
+  "dist_tree_hash": "1b2e7127a224927b39e7495f778e354d3dcb74aa37d74c146095a4c595f1a2b8",
+  "capture_manifest_hash": "c0be1e227ed3d775406b9d6e2760e7bc1fb7e6660d19e079e972472b1336b63c",
+  "review_session_id": "rendered-review-r2-b1/site-2",
+  "p1": [
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "menu-open",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 360,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 390,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1024,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/",
+      "width": 1440,
+      "state": "header",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/leak-detection-services",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/leak-detection-services",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/drain-specialists/cottonwood-plumbing-drain",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/drain-specialists/cottonwood-plumbing-drain",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/water-heater-installers/standard-vs-high-efficiency-heaters",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/water-heater-installers/standard-vs-high-efficiency-heaters",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/licensed-bonded-and-insured",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/licensed-bonded-and-insured",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/24-7-services",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/24-7-services",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/24-7-services/thank-you",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/24-7-services/thank-you",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 360,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/404",
+      "width": 1440,
+      "state": "default",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tank-water-heater-sizing",
+      "width": 1440,
+      "state": "scrolled",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "url_path": "/tank-water-heater-sizing",
+      "width": 1440,
+      "state": "anchor",
+      "result": "pass",
+      "evidence": []
+    }
+  ],
+  "p2": [
+    {
+      "page_kind": "home",
+      "region": "chrome",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png",
+          "selector": null,
+          "note": "Shares a brand-left header (logo mark and brand text left, inline nav right at 1440, Menu toggle at 360/390) with site-1, but the footer differs: site-2 is a left-aligned bordered Contact box above copyright and location lines in 404-1440.png, site-1 is a centered single column. One of two chrome slots shared, so chrome passes."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "home",
+      "region": "main",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png",
+          "selector": null,
+          "note": "Different hero and columns: site-2 is a rule-topped condensed all-caps Barlow Condensed headline with a right-side Source Serif standfirst and pull quote, then a numbered four-column strip; site-1 is a peach band with a slab headline, pill CTA and line illustration. Not the same site."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "about",
+      "region": "chrome",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/licensed-bonded-and-insured-1440.png",
+          "selector": null,
+          "note": "Shares a brand-left header (logo mark and brand text left, inline nav right at 1440, Menu toggle at 360/390) with site-1, but the footer differs: site-2 is a left-aligned bordered Contact box above copyright and location lines in 404-1440.png, site-1 is a centered single column. One of two chrome slots shared, so chrome passes."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/awards-and-recognition-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "about",
+      "region": "main",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/licensed-bonded-and-insured-1440.png",
+          "selector": null,
+          "note": "site-2 uses a grey band with title left and an Explore sidebar box right, then flat headed prose; site-1 uses a plain title over a bordered card stack. Neither hero nor columns match."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/awards-and-recognition-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "contact",
+      "region": "chrome",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/24-7-services-1440.png",
+          "selector": null,
+          "note": "Shares a brand-left header (logo mark and brand text left, inline nav right at 1440, Menu toggle at 360/390) with site-1, but the footer differs: site-2 is a left-aligned bordered Contact box above copyright and location lines in 404-1440.png, site-1 is a centered single column. One of two chrome slots shared, so chrome passes."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "contact",
+      "region": "main",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/24-7-services-1440.png",
+          "selector": null,
+          "note": "site-2 grey band with Explore sidebar plus flat prose; site-1 plain title plus card stack. Neither hero nor columns match."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "thank_you",
+      "region": "chrome",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/24-7-services-thank-you-1440.png",
+          "selector": null,
+          "note": "Shares a brand-left header (logo mark and brand text left, inline nav right at 1440, Menu toggle at 360/390) with site-1, but the footer differs: site-2 is a left-aligned bordered Contact box above copyright and location lines in 404-1440.png, site-1 is a centered single column. One of two chrome slots shared, so chrome passes."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-thank-you-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    },
+    {
+      "page_kind": "thank_you",
+      "region": "main",
+      "result": "pass",
+      "compared_with": [
+        {
+          "site_id": "site-1",
+          "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+        }
+      ],
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/24-7-services-thank-you-1440.png",
+          "selector": null,
+          "note": "site-2 grey band with Explore sidebar plus flat prose; site-1 plain title plus two bordered cards. Neither hero nor columns match."
+        },
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-thank-you-1440.png",
+          "selector": null,
+          "note": "peer capture compared"
+        }
+      ]
+    }
+  ],
+  "result": "pass",
+  "findings": []
+}

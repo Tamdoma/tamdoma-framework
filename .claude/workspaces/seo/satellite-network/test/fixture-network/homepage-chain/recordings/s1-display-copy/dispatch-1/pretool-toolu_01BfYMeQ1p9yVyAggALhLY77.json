@@ -1,0 +1,17 @@
+{
+  "session_id": "76c7664d-9484-43d8-a99b-9944e0d4805a",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-mreRIu-homepage-variety-run-UPdJX5-evidence-consumer/76c7664d-9484-43d8-a99b-9944e0d4805a.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-mreRIu/homepage-variety-run-UPdJX5/evidence/consumer",
+  "prompt_id": "7b5db587-3425-4004-b19f-9b9e1c60381e",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-satellite-content",
+    "args": "seo/satellite-network/homepage-chain-2026-q4/00-network/display-copy-handoffs/site-1.json"
+  },
+  "tool_use_id": "toolu_01BfYMeQ1p9yVyAggALhLY77"
+}

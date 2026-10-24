@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"write-satellite-content\" and args \"seo/satellite-network/homepage-chain-2026-q4/00-network/display-copy-handoffs/site-1.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-mreRIu/homepage-variety-run-UPdJX5/evidence/consumer",
+  "session_id": "76c7664d-9484-43d8-a99b-9944e0d4805a",
+  "dispatch": {
+    "session_id": "76c7664d-9484-43d8-a99b-9944e0d4805a",
+    "skill": "write-satellite-content",
+    "handoff_path": "seo/satellite-network/homepage-chain-2026-q4/00-network/display-copy-handoffs/site-1.json",
+    "tool_use_id": "toolu_01BfYMeQ1p9yVyAggALhLY77",
+    "agent_id": "a571582f5b68778e7",
+    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-mreRIu-homepage-variety-run-UPdJX5-evidence-consumer/76c7664d-9484-43d8-a99b-9944e0d4805a/subagents/agent-a571582f5b68778e7.jsonl",
+    "dispatched_at": "2026-10-24T14:23:39.430Z",
+    "stopped_at": "2026-10-24T14:24:02.583Z"
+  },
+  "tier_check": {
+    "pass": true,
+    "failure": null,
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "s5-review-accept",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/record-homepage-chain.ts"
+  ],
+  "claude_version": "2.1.310 (Claude Code)",
+  "source_revision": "c15e2bdeef4019db5a1081e8d2269fb7f6f8d2aa",
+  "recorded_at_utc": "2026-10-24T14:44:37.136Z",
+  "grant": "G20: the two-site paid run replacing failed run r3HfMC under G19 (operator, 2026-10-24)",
+  "total_cost_usd": 1.5499578000000003,
+  "session_ids": [
+    "bfeea441-a42f-47f8-aa21-6158dad97e68"
+  ],
+  "wave": "W6"
+}

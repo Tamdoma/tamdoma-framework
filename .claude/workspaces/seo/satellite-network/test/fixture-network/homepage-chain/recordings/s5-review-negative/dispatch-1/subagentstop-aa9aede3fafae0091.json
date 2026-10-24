@@ -1,0 +1,18 @@
+{
+  "session_id": "487d247d-957a-4d46-a1ac-3a2fd09a10f7",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-mreRIu-homepage-variety-run-UPdJX5-evidence-consumer/487d247d-957a-4d46-a1ac-3a2fd09a10f7.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-mreRIu/homepage-variety-run-UPdJX5/evidence/consumer",
+  "prompt_id": "9c1f06a3-bac5-4217-8120-eef8e44e0836",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "aa9aede3fafae0091",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-mreRIu-homepage-variety-run-UPdJX5-evidence-consumer/487d247d-957a-4d46-a1ac-3a2fd09a10f7/subagents/agent-aa9aede3fafae0091.jsonl",
+  "last_assistant_message": "DONE\nLog: /var/tmp/akr-1000/6855/6d8da862/run-mreRIu/homepage-variety-run-UPdJX5/evidence/consumer/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-rendered-review-r1-b1.md",
+  "background_tasks": [],
+  "session_crons": []
+}

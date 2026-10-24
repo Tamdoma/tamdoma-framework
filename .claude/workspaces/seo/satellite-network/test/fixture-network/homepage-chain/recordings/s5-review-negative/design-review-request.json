@@ -1,0 +1,15 @@
+{
+  "reasons": [
+    "composition: Both home-1440.png captures show the same layout: brand-left header with inline nav, a full-width tinted hero with a large multi-line headline and lede on the left, an outline pill CTA with arrow, and a line illustration on the right. At 360 both stack headline, lede, CTA, then illustration. Both measure the same section stack services-summary, about-this-site, local-proof, next-step, footer.",
+    "type: Both use the same Zilla Slab heavy slab headline over Varela Round body and CTA text at the same sizes and line breaks, loaded from the same home.486367a96b148b6b.css.",
+    "colour: Same distribution (light tinted hero band, dark headline, accent-coloured outline CTA and nav links, dark-teal or slate illustration) with different hues: site-1 peach and rust, site-2 pale blue-grey and ochre. The hue swap does not change how colour is placed.",
+    "imagery: Both heroes use the identical line-drawn faucet, pipe and wrench illustration with dotted inner line and drip, in the same position and scale. Neither uses photos."
+  ],
+  "pairs": [
+    [
+      "site-2",
+      "site-1"
+    ]
+  ],
+  "source": "homepage-variety"
+}

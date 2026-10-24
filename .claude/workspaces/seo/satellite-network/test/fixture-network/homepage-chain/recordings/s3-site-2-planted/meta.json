@@ -1,0 +1,14 @@
+{
+  "case": "s3-site-2-planted",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/record-homepage-chain.ts"
+  ],
+  "claude_version": "2.1.310 (Claude Code)",
+  "source_revision": "c15e2bdeef4019db5a1081e8d2269fb7f6f8d2aa",
+  "recorded_at_utc": "2026-10-24T14:44:36.969Z",
+  "grant": "G20: the two-site paid run replacing failed run r3HfMC under G19 (operator, 2026-10-24)",
+  "total_cost_usd": 0,
+  "session_ids": [],
+  "wave": "W3"
+}

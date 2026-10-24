@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-opus-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-rendered-satellite-batch\" and args \"seo/satellite-network/homepage-chain-2026-q4/08-review/handoffs/rendered-review-r1-b1.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-mreRIu/homepage-variety-run-UPdJX5/evidence/consumer",
+  "session_id": "487d247d-957a-4d46-a1ac-3a2fd09a10f7",
+  "dispatch": {
+    "session_id": "487d247d-957a-4d46-a1ac-3a2fd09a10f7",
+    "skill": "test-rendered-satellite-batch",
+    "handoff_path": "seo/satellite-network/homepage-chain-2026-q4/08-review/handoffs/rendered-review-r1-b1.json",
+    "tool_use_id": "toolu_01RR6TmRoWA1j8BDAw9kzgMF",
+    "agent_id": "aa9aede3fafae0091",
+    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-mreRIu-homepage-variety-run-UPdJX5-evidence-consumer/487d247d-957a-4d46-a1ac-3a2fd09a10f7/subagents/agent-aa9aede3fafae0091.jsonl",
+    "dispatched_at": "2026-10-24T14:29:58.907Z",
+    "stopped_at": "2026-10-24T14:34:41.060Z"
+  },
+  "tier_check": {
+    "pass": true,
+    "failure": null,
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  }
+}

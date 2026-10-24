@@ -1,0 +1,99 @@
+{
+  "blueprint": "satellite-network-v2",
+  "output_dir": "/seo/satellite-network/homepage-chain-2026-q4",
+  "units_per_batch": 10,
+  "gate_handoff_id": "network-review-verify-gate-2",
+  "repairs": [],
+  "review_results": [
+    {
+      "site_id": "site-2",
+      "result": "pass",
+      "evidence_path": "site-2/08-review/site-review.json",
+      "build_record_hash": "827165714ccc5a36fd972b6332c4ccf20cad82cd07cae63504319cf98f963c9b",
+      "dist_tree_hash": "1b2e7127a224927b39e7495f778e354d3dcb74aa37d74c146095a4c595f1a2b8",
+      "capture_manifest_hash": "c0be1e227ed3d775406b9d6e2760e7bc1fb7e6660d19e079e972472b1336b63c"
+    },
+    {
+      "site_id": "site-1",
+      "result": "pass",
+      "evidence_path": "site-1/08-review/site-review.json",
+      "build_record_hash": "971c3d877220c56a3213824bc0a7bfe9fd201801570a0e3afaa2017238e4c9f3",
+      "dist_tree_hash": "fc1444adbbd6ed37123db5a275872d3ef78822eaca8247b3070806b096373c01",
+      "capture_manifest_hash": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f"
+    }
+  ],
+  "p2_coverage": [
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "home",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "home",
+      "region": "main",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "about",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "about",
+      "region": "main",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "contact",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "contact",
+      "region": "main",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "thank_you",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "thank_you",
+      "region": "main",
+      "covered_by": "site-2"
+    }
+  ]
+}

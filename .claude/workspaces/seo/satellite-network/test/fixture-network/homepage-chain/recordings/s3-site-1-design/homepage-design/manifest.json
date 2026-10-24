@@ -1,0 +1,292 @@
+{
+  "manifest_version": 1,
+  "direction": "Warm workshop-trade look: sun-baked terracotta and adobe sand tones with a deep teal water accent, a sturdy slab serif for headings and a rounded humanist sans for body, hand-drawn line icons of valves, wrenches and pipe runs, full-bleed photo hero of a technician at work, stacked service cards with friendly rounded corners, approachable and neighborly mood with an asymmetric single-column flow.",
+  "palette": {
+    "accessibility": {
+      "contrast": {
+        "body_text": "4.5:1",
+        "large_text": "3:1",
+        "ui_components": "3:1"
+      },
+      "focus": {
+        "ring_offset": "2px",
+        "ring_width": "2px"
+      },
+      "reduced_motion": {
+        "duration": "0.01ms",
+        "transform": "none"
+      },
+      "touch_target": {
+        "min_size": "44px"
+      }
+    },
+    "meta": {
+      "business_type": "plumbing",
+      "name": "satellite-4d4f178eaedca733",
+      "project": "Local Column Column Alder Works",
+      "scale": "single",
+      "theme_mode": "both",
+      "version": "1.0.0"
+    },
+    "primitive": {
+      "colors": {
+        "brand": {
+          "primary": {
+            "50": "#fdf4ef",
+            "100": "#fbe3d6",
+            "200": "#f6c4ab",
+            "300": "#ee9f7b",
+            "400": "#e07a50",
+            "500": "#cc5a30",
+            "600": "#b04824",
+            "700": "#963a1c",
+            "800": "#742b13",
+            "900": "#55200f",
+            "950": "#331207"
+          },
+          "secondary": {
+            "50": "#fdf9f3",
+            "100": "#fbf4e9",
+            "200": "#f3e4cf",
+            "300": "#e8cfae",
+            "400": "#d9b68b",
+            "500": "#c69a6a",
+            "600": "#a97c4e",
+            "700": "#86603b",
+            "800": "#64472c",
+            "900": "#45311f",
+            "950": "#271c12"
+          },
+          "accent": {
+            "50": "#effaf9",
+            "100": "#d3f0ed",
+            "200": "#a8e0db",
+            "300": "#8fd1cb",
+            "400": "#4fb0a9",
+            "500": "#2c8f89",
+            "600": "#1f726e",
+            "700": "#1b5155",
+            "800": "#173f42",
+            "900": "#122f31",
+            "950": "#0b1d1f"
+          }
+        },
+        "neutral": {
+          "50": "#faf7f3",
+          "100": "#f1ebe3",
+          "200": "#e2d7ca",
+          "300": "#cbbbaa",
+          "400": "#ab9886",
+          "500": "#8a7664",
+          "600": "#6d5b4c",
+          "700": "#54453a",
+          "800": "#3d322a",
+          "900": "#2a221c",
+          "950": "#1d1611"
+        },
+        "semantic": {
+          "error": {
+            "DEFAULT": "#c53c20",
+            "dark": "#762819",
+            "light": "#f7dad4"
+          },
+          "info": {
+            "DEFAULT": "#1f726e",
+            "dark": "#173f42",
+            "light": "#d3f0ed"
+          },
+          "success": {
+            "DEFAULT": "#3f8a4f",
+            "dark": "#24532e",
+            "light": "#dcefdf"
+          },
+          "warning": {
+            "DEFAULT": "#c59c20",
+            "dark": "#765f19",
+            "light": "#f7eed4"
+          }
+        }
+      },
+      "typography": {
+        "client_fonts": {
+          "assets_root": "",
+          "fonts": []
+        },
+        "font_family": {
+          "body": "Varela Round",
+          "heading": "Zilla Slab",
+          "mono": ""
+        }
+      }
+    },
+    "semantic": {
+      "colors": {
+        "light": {
+          "border": {
+            "default": "#8c5b3c",
+            "subtle": "#c49a7a"
+          },
+          "brand": {
+            "accent": "#963a1c",
+            "accentHover": "#742b13",
+            "onAccent": "#fdf7ef"
+          },
+          "surface": {
+            "base": "#f3e4cf",
+            "card": "#fbf4e9",
+            "elevated": "#f7ddca"
+          },
+          "surface_foreground": {
+            "base": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "inverse": "text.inverse",
+              "link": "brand.accent",
+              "muted": "text.muted"
+            },
+            "card": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "inverse": "text.inverse",
+              "link": "brand.accent",
+              "muted": "text.muted"
+            },
+            "elevated": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "inverse": "text.inverse",
+              "link": "brand.accent",
+              "muted": "text.muted"
+            }
+          },
+          "text": {
+            "primary": "#3a2216",
+            "secondary": "#5a3826",
+            "muted": "#1b5155",
+            "inverse": "#1e3a3c"
+          }
+        },
+        "dark": {
+          "border": {
+            "default": "#b38a6b",
+            "subtle": "#6b4f3d"
+          },
+          "brand": {
+            "accent": "#f0a07e",
+            "accentHover": "#f7c0a6",
+            "onAccent": "#1d1611"
+          },
+          "surface": {
+            "base": "#1d1611",
+            "card": "#271d16",
+            "elevated": "#33261d"
+          },
+          "surface_foreground": {
+            "base": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "inverse": "text.inverse",
+              "link": "brand.accent",
+              "muted": "text.muted"
+            },
+            "card": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "inverse": "text.inverse",
+              "link": "brand.accent",
+              "muted": "text.muted"
+            },
+            "elevated": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "inverse": "text.inverse",
+              "link": "brand.accent",
+              "muted": "text.muted"
+            }
+          },
+          "text": {
+            "primary": "#f3e4cf",
+            "secondary": "#e4c9ab",
+            "muted": "#8fd1cb",
+            "inverse": "#f6d3b9"
+          }
+        }
+      }
+    }
+  },
+  "fonts": [
+    {
+      "family": "Zilla Slab",
+      "role": "heading",
+      "fallback": "Rockwell, 'Roboto Slab', Georgia, serif",
+      "source": "fontsource",
+      "version": "5.3.0",
+      "licence": "OFL-1.1",
+      "licence_path": "fonts/zilla-slab/LICENSE",
+      "files": [
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-300-italic.woff2",
+          "sha256": "50f54c6c97c78fb4f86db691b4dcf3d683f85176df8b63d004c449ecf0231880"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-300-normal.woff2",
+          "sha256": "90a57d8ea01966aad234fbf0de6f58f94352d2f01b8fe1d5807f6aa0318fdd0e"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-400-italic.woff2",
+          "sha256": "1285db803447f43de11d51677826b43cd0b9a4ddf76adc5a1c2514b8c0e6c00a"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-400-normal.woff2",
+          "sha256": "ab2607313bc04e82a53aca235853a0b83463e99b3ae88b17cc963e371f8fe91c"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-500-italic.woff2",
+          "sha256": "674e16b3ba178326565f2aca17e55f3ceaf0831ebac6bdb7238be64fc3667720"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-500-normal.woff2",
+          "sha256": "993eac5cf2c8439fc1d781e6de24bbac2885b089e9f170795b8bcad280ca4790"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-600-italic.woff2",
+          "sha256": "1343fc14be8a00da60e3aab9b63d30bb268ded750981be4ddfdc38e9985fc0c1"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-600-normal.woff2",
+          "sha256": "fd78ed94061d91a141bf6be05559398e21a3d8aab8f7e21594d434573fcf3305"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-700-italic.woff2",
+          "sha256": "81dad87e98f037656238d0e49e98bbe93be520917c71e3871cb232226f98d6cc"
+        },
+        {
+          "path": "fonts/zilla-slab/zilla-slab-latin-700-normal.woff2",
+          "sha256": "896b6ebb8cd10aca90bdff88a5a1b648cbc0d50751740bd5a6d012007aef9ebe"
+        }
+      ]
+    },
+    {
+      "family": "Varela Round",
+      "role": "body",
+      "fallback": "'Trebuchet MS', 'Segoe UI', Arial, sans-serif",
+      "source": "fontsource",
+      "version": "5.3.0",
+      "licence": "OFL-1.1",
+      "licence_path": "fonts/varela-round/LICENSE",
+      "files": [
+        {
+          "path": "fonts/varela-round/varela-round-latin-400-normal.woff2",
+          "sha256": "03871f86c86fc776f89d0cb947502f3957181b63327fecaec724bc39d082319f"
+        }
+      ]
+    }
+  ],
+  "revision": 1,
+  "repairs_used": 0,
+  "acceptance": {
+    "design_hash": "6b21a8e5ecaade79733e1b918d6d093d4ef883c849f6a5881d62fbbdc5a3569b",
+    "build_record_hash": "971c3d877220c56a3213824bc0a7bfe9fd201801570a0e3afaa2017238e4c9f3",
+    "review_record": "08-review/repairs.json"
+  }
+}

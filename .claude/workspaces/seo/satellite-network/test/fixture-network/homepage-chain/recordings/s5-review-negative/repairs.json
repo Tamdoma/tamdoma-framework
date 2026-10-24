@@ -1,0 +1,164 @@
+{
+  "blueprint": "satellite-network-v2",
+  "output_dir": "/seo/satellite-network/homepage-chain-2026-q4",
+  "units_per_batch": 10,
+  "gate_handoff_id": "network-review-verify-gate-1",
+  "repairs": [
+    {
+      "unit_id": "site-2",
+      "path": "site-2/08-review/site-review.json",
+      "kind": "assignment",
+      "items": [
+        {
+          "kind": "assignment",
+          "slots": {},
+          "failure": "P2 look-alike: site-2 and site-1 home main region read as the same site. Captures seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png and seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png show the same hero composition, illustration, type pairing and section stack; only colour differs.",
+          "profile": {
+            "peer": "site-1",
+            "page_kind": "home",
+            "region": "main",
+            "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png",
+            "peer_capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png"
+          }
+        }
+      ],
+      "spec_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/manifest.json"
+    },
+    {
+      "unit_id": "site-1",
+      "path": "site-1/08-review/site-review.json",
+      "kind": "assignment",
+      "items": [
+        {
+          "kind": "assignment",
+          "slots": {},
+          "failure": "P2 look-alike: site-1 and site-2 home main region read as the same site. Captures seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png and seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png show the same hero composition, illustration, type pairing and section stack; only colour differs.",
+          "profile": {
+            "peer": "site-2",
+            "page_kind": "home",
+            "region": "main",
+            "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
+            "peer_capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png"
+          }
+        }
+      ],
+      "spec_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/manifest.json"
+    },
+    {
+      "unit_id": "site-2",
+      "path": "site-2/05-design-system/design-review-request.json",
+      "kind": "design",
+      "items": [
+        {
+          "reasons": [
+            "composition: Both home-1440.png captures show the same layout: brand-left header with inline nav, a full-width tinted hero with a large multi-line headline and lede on the left, an outline pill CTA with arrow, and a line illustration on the right. At 360 both stack headline, lede, CTA, then illustration. Both measure the same section stack services-summary, about-this-site, local-proof, next-step, footer.",
+            "type: Both use the same Zilla Slab heavy slab headline over Varela Round body and CTA text at the same sizes and line breaks, loaded from the same home.486367a96b148b6b.css.",
+            "colour: Same distribution (light tinted hero band, dark headline, accent-coloured outline CTA and nav links, dark-teal or slate illustration) with different hues: site-1 peach and rust, site-2 pale blue-grey and ochre. The hue swap does not change how colour is placed.",
+            "imagery: Both heroes use the identical line-drawn faucet, pipe and wrench illustration with dotted inner line and drip, in the same position and scale. Neither uses photos."
+          ],
+          "pairs": [
+            [
+              "site-2",
+              "site-1"
+            ]
+          ]
+        }
+      ],
+      "producer": "operator",
+      "judgment": "design-repair",
+      "spec_path": "08-review/variety-findings.json"
+    }
+  ],
+  "review_results": [
+    {
+      "site_id": "site-2",
+      "result": "fail",
+      "evidence_path": "site-2/08-review/site-review.json",
+      "build_record_hash": "bd2030501248b3eff329cfc6969d2498a42499b3573958e57361487982eec418",
+      "dist_tree_hash": "beaf3cb3cd4ce6bba0efed1b3043a3c29de55c36646af8dc77ef96a5cf9b8f5f",
+      "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+    },
+    {
+      "site_id": "site-1",
+      "result": "fail",
+      "evidence_path": "site-1/08-review/site-review.json",
+      "build_record_hash": "05db4392a7d691673436b3b442255de4d505500831f874c496d8320720d06bf7",
+      "dist_tree_hash": "fc1444adbbd6ed37123db5a275872d3ef78822eaca8247b3070806b096373c01",
+      "capture_manifest_hash": "6e49d8019e817319ff699debaabffab1b1f2c7a5288fbed0cb694f4ffba150dc"
+    }
+  ],
+  "p2_coverage": [
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "home",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "home",
+      "region": "main",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "about",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "about",
+      "region": "main",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "contact",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "contact",
+      "region": "main",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "thank_you",
+      "region": "chrome",
+      "covered_by": "site-2"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "page_kind": "thank_you",
+      "region": "main",
+      "covered_by": "site-2"
+    }
+  ]
+}

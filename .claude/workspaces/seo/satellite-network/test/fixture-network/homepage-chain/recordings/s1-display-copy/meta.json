@@ -1,0 +1,17 @@
+{
+  "case": "s1-display-copy",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/record-homepage-chain.ts"
+  ],
+  "claude_version": "2.1.310 (Claude Code)",
+  "source_revision": "c15e2bdeef4019db5a1081e8d2269fb7f6f8d2aa",
+  "recorded_at_utc": "2026-10-24T14:44:36.870Z",
+  "grant": "G20: the two-site paid run replacing failed run r3HfMC under G19 (operator, 2026-10-24)",
+  "total_cost_usd": 0.46164360000000004,
+  "session_ids": [
+    "76c7664d-9484-43d8-a99b-9944e0d4805a",
+    "720cd067-81e5-4d5b-a79f-77cce6b9114c"
+  ],
+  "wave": "W2"
+}
