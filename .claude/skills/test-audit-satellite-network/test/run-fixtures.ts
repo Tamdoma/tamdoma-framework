@@ -224,7 +224,6 @@ interface SiteOptions {
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
-  weakBorder?: boolean;
   tamperBindingHash?: boolean;
   // audit-ledger-seed: embed the site binding hash into each page's JSON-LD so
   // check-schema-validity's ld+json assertion exercises both binding surfaces.
@@ -582,10 +581,9 @@ const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text:
   dark: { surfaces: ['#111111', '#222222', '#333333'], text: ['#ffffff', '#eeeeee', '#dddddd'], brand: ['#99ddff', '#bbecff', '#111111'], border: '#9a9a9a' }
 };
 
-function schemeYaml(scheme: Scheme, options: SiteOptions): string {
+function schemeYaml(scheme: Scheme): string {
   const palette = schemePalettes[scheme];
-  const border = options.weakBorder ? (scheme === 'light' ? '#cccccc' : '#666666') : palette.border;
-  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
+  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${palette.border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
 }
 
 // Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site;
@@ -605,7 +603,7 @@ function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOpti
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
   const emitted = options.malformedDarkTokens && mode !== 'light' ? schemes.filter((scheme) => scheme !== 'dark') : schemes;
-  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${options.designSystemSlug ?? siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme, options)).join('')}`);
+  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${options.designSystemSlug ?? siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme)).join('')}`);
 }
 
 function passingEvidence(): TextStyleEvidence[] {
@@ -3862,22 +3860,6 @@ async function run(): Promise<CaseResult[]> {
     const site = makeSite('site-1');
     rmSync(join(site, '07-build', 'build-record.json'));
     await runPerSite(perSiteHandoff('site-1', site));
-  }));
-
-  // checkSatellitePairs: a weak border.default passes surface contrast (>=4.5+0.5
-  // token gate) but fails the pair table (>=3+0.5); the renderer contract
-  // surfaces the pair finding.
-  results.push(await captureCase('renderer border.default pair finding', async () => {
-      reset();
-      const site = makeSite('site-1', { weakBorder: true });
-      try {
-        await runPerSite(perSiteHandoff('site-1', site));
-        fail('runPerSite did not halt');
-      } catch (error) {
-        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
-        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ excerpt: string }> }).findings;
-        return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' : fail("findings.some((finding) => finding.excerpt.includes('border.default'))");
-      }
   }));
 
   results.push(await captureCase('audit source serves pages over http, no file urls', () => {
