@@ -67,7 +67,10 @@ Generated 2026-10-23 from source revision 77c567b4f7c65ed1aff4c6d2f30dda3fe0a268
    `[site-2, site-1]`; `network_id`, `hosting_network_key` and
    `artifact_root` rebased; `config_hash` recomputed as
    `sha256(stableJsonForHash(config))` over the seed config
-   (`2859de7b8cc40235ec8f040d6b960034916f9622967b372070373285e1478d6d`);
+   (`808e0b947ffa02d04b751d02e36550cbbda7f3548b2149149a941ba9dc5a3471`,
+   corrected 2026-10-24 after the audit began reading the ledger hash as the
+   seed of record — the earlier value predated a config trim and left the
+   re-derived `_identity_binding_hash` mismatched);
    the network-init phase-log `input_hash` matches it.
 8. Path normalization for criterion 3: every embedded run-root path
    (`<tmpdir>/...`) was rewritten to the consumer-relative form
