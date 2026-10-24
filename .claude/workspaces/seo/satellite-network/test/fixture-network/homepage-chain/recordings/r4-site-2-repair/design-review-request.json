@@ -1,9 +1,9 @@
 {
   "reasons": [
-    "composition: Both home-1440.png captures show the same layout: brand-left header with inline nav, a full-width tinted hero with a large multi-line headline and lede on the left, an outline pill CTA with arrow, and a line illustration on the right. At 360 both stack headline, lede, CTA, then illustration. Both measure the same section stack services-summary, about-this-site, local-proof, next-step, footer.",
-    "type: Both use the same Zilla Slab heavy slab headline over Varela Round body and CTA text at the same sizes and line breaks, loaded from the same home.486367a96b148b6b.css.",
-    "colour: Same distribution (light tinted hero band, dark headline, accent-coloured outline CTA and nav links, dark-teal or slate illustration) with different hues: site-1 peach and rust, site-2 pale blue-grey and ochre. The hue swap does not change how colour is placed.",
-    "imagery: Both heroes use the identical line-drawn faucet, pipe and wrench illustration with dotted inner line and drip, in the same position and scale. Neither uses photos."
+    "composition: home-1440.png on both: brand-left header with underlined nav right, then a split hero with a large headline, bold subhead, pill phone CTA and orange left-bordered lede on the left and the illustration on the right. home-360.png stacks the same blocks in the same order on both.",
+    "type: Both pair a Young Serif display headline with bold Figtree subhead and lede at the same sizes and weights (design_profile heading/body families match). Header brand and nav use the same underlined sans links.",
+    "colour: Same warm accent system: orange CTA under-shadow and lede border, dark ink headline. Only the ground tint differs (site-1 cream with teal CTA fill, site-2 pale blue-grey with light CTA fill and ochre link colour), which does not change the overall read.",
+    "imagery: Both use the identical flat illustration of a plumber at a teal sink cabinet with a peach sun disc, same size and position on the right of the hero. No photos on either."
   ],
   "pairs": [
     [

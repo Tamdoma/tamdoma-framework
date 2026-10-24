@@ -1,9 +1,9 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-1",
-  "build_record_hash": "05db4392a7d691673436b3b442255de4d505500831f874c496d8320720d06bf7",
-  "dist_tree_hash": "fc1444adbbd6ed37123db5a275872d3ef78822eaca8247b3070806b096373c01",
-  "capture_manifest_hash": "6e49d8019e817319ff699debaabffab1b1f2c7a5288fbed0cb694f4ffba150dc",
+  "build_record_hash": "8f2e975808201da88bfd7add28d4495cda3d10d37cb4bcafe4f349ff65b57da5",
+  "dist_tree_hash": "44e87b55c18b5407dc27940f6974684c70ed184d45c2d0fde4b1392ac97735d5",
+  "capture_manifest_hash": "9b281bfcc7f1a991e772ec5cbc7b44ddde6044e3d4865e9ab9f14d19384ea346",
   "review_session_id": "rendered-review-r1-b1/site-1",
   "p1": [
     {
@@ -11,21 +11,39 @@
       "width": 360,
       "state": "default",
       "result": "pass",
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-360.png",
+          "selector": null,
+          "note": "Advisory side-tab (impeccable, advisory, non-blocking): the hero lede block carries a thick coloured left border. Measured fields clean: overflow 0, no console errors or failed requests, contrast min >= 4.5, focus order reaches nav and CTA, no JS-off or reduced-motion loss."
+        }
+      ]
     },
     {
       "url_path": "/",
       "width": 1440,
       "state": "default",
       "result": "pass",
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
+          "selector": null,
+          "note": "Advisory side-tab (impeccable, advisory, non-blocking): the hero lede block carries a thick coloured left border. Measured fields clean: overflow 0, no console errors or failed requests, contrast min >= 4.5, focus order reaches nav and CTA, no JS-off or reduced-motion loss."
+        }
+      ]
     },
     {
       "url_path": "/",
       "width": 390,
       "state": "menu-open",
       "result": "pass",
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-390-menu-open.png",
+          "selector": null,
+          "note": "Open menu presents 5 controls, last link visible, tap closes with focus on toggle, JS-off open/close true. The close toggle sits against the end of the brand text; not a fail ground."
+        }
+      ]
     },
     {
       "url_path": "/",
@@ -176,10 +194,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
+          "selector": null,
+          "note": "Both headers are brand-left with underlined nav right, but footers differ (site-1 centered copyright/contact line, site-2 boxed Contact link with left-aligned copyright, seen on 404 captures) and only site-2 pins its header; styling overlap alone is not a fail."
+        }
+      ]
     },
     {
       "page_kind": "home",
@@ -188,24 +212,24 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
       "evidence": [
         {
           "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
-          "selector": "main",
-          "note": "Home main region reads as the same site as site-2: identical hero composition (large slab headline left, outline pill CTA, the same line-drawn faucet-and-wrench illustration right at 1440 and stacked below at 360), the same Zilla Slab / Varela Round type pairing on the same shared home.486367a96b148b6b.css, and the same section stack services-summary, about-this-site, local-proof, next-step. Only the palette differs."
+          "selector": null,
+          "note": "Homepage main reads as the same site as site-2: identical split hero (large Young Serif headline left, same plumber-at-sink illustration with peach sun disc right), same bold Figtree subhead, same pill phone CTA with orange under-shadow, same orange left-bordered lede block. Only the background tint and CTA fill differ."
         },
         {
           "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png",
-          "selector": "main",
-          "note": "Peer site-2 home at 1440 shows the same hero layout and illustration."
+          "selector": null,
+          "note": "Peer site-2 home at 1440 shows the same hero composition, illustration, CTA and lede block."
         },
         {
           "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-360.png",
-          "selector": "main",
-          "note": "Phone shape matches the peer home-360.png: headline, lede, pill CTA, illustration stacked below."
+          "selector": null,
+          "note": "Phone shape matches site-2's home-360.png: same stacked headline, subhead, pill CTA, left-bordered lede."
         }
       ]
     },
@@ -216,10 +240,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/awards-and-recognition-1440.png",
+          "selector": null,
+          "note": "Both headers are brand-left with underlined nav right, but footers differ (site-1 centered copyright/contact line, site-2 boxed Contact link with left-aligned copyright, seen on 404 captures) and only site-2 pins its header; styling overlap alone is not a fail."
+        }
+      ]
     },
     {
       "page_kind": "about",
@@ -228,10 +258,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/awards-and-recognition-1440.png",
+          "selector": null,
+          "note": "Main differs: site-1 uses a plain title intro over stacked cards, site-2 a tinted intro band with an Explore aside box and an unboxed body."
+        }
+      ]
     },
     {
       "page_kind": "contact",
@@ -240,10 +276,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-1440.png",
+          "selector": null,
+          "note": "Both headers are brand-left with underlined nav right, but footers differ (site-1 centered copyright/contact line, site-2 boxed Contact link with left-aligned copyright, seen on 404 captures) and only site-2 pins its header; styling overlap alone is not a fail."
+        }
+      ]
     },
     {
       "page_kind": "contact",
@@ -252,10 +294,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-1440.png",
+          "selector": null,
+          "note": "Main differs: site-1 uses a plain title intro over stacked cards, site-2 a tinted intro band with an Explore aside box and an unboxed body."
+        }
+      ]
     },
     {
       "page_kind": "thank_you",
@@ -264,10 +312,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-thank-you-1440.png",
+          "selector": null,
+          "note": "Both headers are brand-left with underlined nav right, but footers differ (site-1 centered copyright/contact line, site-2 boxed Contact link with left-aligned copyright, seen on 404 captures) and only site-2 pins its header; styling overlap alone is not a fail."
+        }
+      ]
     },
     {
       "page_kind": "thank_you",
@@ -276,10 +330,16 @@
       "compared_with": [
         {
           "site_id": "site-2",
-          "capture_manifest_hash": "8af30a7c1611d29dca28cfce55ef6f4999a2ab292c7e744f49e8dc2662ea6299"
+          "capture_manifest_hash": "1680fcab950ec08ece4dc71df8ae4a47dbfa931a01080fe7d4de429474612f01"
         }
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/helpful-resources-thank-you-1440.png",
+          "selector": null,
+          "note": "Main differs: site-1 uses a plain title intro over stacked cards, site-2 a tinted intro band with an Explore aside box and an unboxed body."
+        }
+      ]
     }
   ],
   "result": "fail",
@@ -287,14 +347,14 @@
     {
       "kind": "assignment",
       "slots": {},
+      "failure": "Home main region looks like the same site as site-2 (same split hero with identical illustration, same CTA and lede treatment, same type pairing): seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png vs seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png.",
       "profile": {
         "peer": "site-2",
         "page_kind": "home",
         "region": "main",
         "capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png",
         "peer_capture_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png"
-      },
-      "failure": "P2 look-alike: site-1 and site-2 home main region read as the same site. Captures seo/satellite-network/homepage-chain-2026-q4/site-1/08-review/capture/home-1440.png and seo/satellite-network/homepage-chain-2026-q4/site-2/08-review/capture/home-1440.png show the same hero composition, illustration, type pairing and section stack; only colour differs."
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "direction": "Editorial consumer-report layout: crisp off-white paper ground, ink-navy text with a single copper accent drawn from pipe fittings, a condensed grotesque headline face paired with a readable serif for body copy, ruled comparison tables and scorecard grids, numbered criteria blocks, measured and impartial mood with generous whitespace and a strict multi-column grid.",
+  "direction": "Technical field-guide editorial: cool slate and copper-pipe accent palette on off-white, a condensed grotesk for headings paired with a monospace for spec labels and ratings, blueprint-style hairline rules and pipe-schematic line icons, a dense comparison-table composition with side-by-side provider cards and clear score bars. Mood is neutral, analytical, and trustworthy.",
   "palette": {
     "accessibility": {
       "contrast": {
@@ -21,9 +21,9 @@
       }
     },
     "meta": {
-      "business_type": "plumbing",
-      "name": "site-2 ink-copper report",
-      "project": "County Keystone Answers Ratings",
+      "business_type": "",
+      "name": "field-guide slate-copper",
+      "project": "site-2 field guide",
       "scale": "single",
       "theme_mode": "both",
       "version": "1.0.0"
@@ -32,78 +32,78 @@
       "colors": {
         "brand": {
           "primary": {
-            "50": "#eef1f6",
-            "100": "#d9dfea",
-            "200": "#b3bfd4",
-            "300": "#8496b5",
-            "400": "#5a6e93",
-            "500": "#3e5175",
-            "600": "#2e3e5d",
-            "700": "#23304a",
-            "800": "#1a2439",
-            "900": "#121a2b",
-            "950": "#0b101c"
+            "50": "#f1f4f6",
+            "100": "#dfe5ea",
+            "200": "#c0cbd4",
+            "300": "#97a8b6",
+            "400": "#6e8496",
+            "500": "#526a7d",
+            "600": "#405567",
+            "700": "#344555",
+            "800": "#283543",
+            "900": "#1c2631",
+            "950": "#11181f"
           },
           "secondary": {
-            "50": "#f5f4f0",
-            "100": "#e8e6df",
-            "200": "#d2cec3",
-            "300": "#b4afa1",
-            "400": "#938d7e",
-            "500": "#777163",
-            "600": "#5f5a4f",
-            "700": "#4b4740",
-            "800": "#373430",
-            "900": "#25231f",
-            "950": "#161513"
+            "50": "#f7f7f4",
+            "100": "#eeede7",
+            "200": "#dcdad0",
+            "300": "#c2bfb1",
+            "400": "#a29e8c",
+            "500": "#85816f",
+            "600": "#6a6758",
+            "700": "#535146",
+            "800": "#3d3b33",
+            "900": "#292822",
+            "950": "#191813"
           },
           "accent": {
-            "50": "#fbf2ec",
-            "100": "#f5dfd0",
-            "200": "#ebbea0",
-            "300": "#df976b",
-            "400": "#d27744",
-            "500": "#b85e2c",
-            "600": "#984a22",
-            "700": "#7a3b1c",
-            "800": "#5e2e17",
-            "900": "#432111",
-            "950": "#291409"
+            "50": "#fcf3ec",
+            "100": "#f7e1d0",
+            "200": "#eec1a0",
+            "300": "#e39b6b",
+            "400": "#d47a43",
+            "500": "#b9602b",
+            "600": "#9a4c21",
+            "700": "#7b3c1c",
+            "800": "#5e2f18",
+            "900": "#422113",
+            "950": "#28140b"
           }
         },
         "neutral": {
-          "50": "#f8f7f3",
-          "100": "#efede7",
-          "200": "#dedbd2",
-          "300": "#c2beb3",
-          "400": "#9e9a8f",
-          "500": "#7d796f",
-          "600": "#625f57",
-          "700": "#4c4a44",
-          "800": "#363530",
-          "900": "#24231f",
-          "950": "#151412"
+          "50": "#f4f6f8",
+          "100": "#e5eaf0",
+          "200": "#cdd6e0",
+          "300": "#a9b8c8",
+          "400": "#7e94aa",
+          "500": "#5e768d",
+          "600": "#4a5f74",
+          "700": "#3d4e60",
+          "800": "#2c3947",
+          "900": "#1e2732",
+          "950": "#12181f"
         },
         "semantic": {
           "error": {
-            "DEFAULT": "#c0392b",
-            "dark": "#7d241b",
-            "light": "#f8ddd9"
+            "DEFAULT": "#d64525",
+            "dark": "#8a2e1a",
+            "light": "#fbdfd8"
           },
           "info": {
-            "DEFAULT": "#2f5fa8",
-            "dark": "#1e3d6e",
-            "light": "#dbe5f5"
+            "DEFAULT": "#2f6fd0",
+            "dark": "#20487e",
+            "light": "#dae6fa"
           },
           "success": {
-            "DEFAULT": "#2a7a4f",
-            "dark": "#1b5034",
-            "light": "#d8eee1"
+            "DEFAULT": "#1f9e5f",
+            "dark": "#146843",
+            "light": "#d6f2e3"
           },
           "warning": {
-            "DEFAULT": "#a8740d",
-            "dark": "#6a4908",
-            "light": "#f5eacb"
+            "DEFAULT": "#b8860b",
+            "dark": "#6f5206",
+            "light": "#f6ecc8"
           }
         }
       },
@@ -121,65 +121,20 @@
     },
     "semantic": {
       "colors": {
-        "light": {
-          "border": {
-            "default": "#23304a",
-            "subtle": "#9e9a8f"
-          },
-          "brand": {
-            "accent": "#984a22",
-            "accentHover": "#7a3b1c",
-            "onAccent": "#fbf2ec"
-          },
-          "surface": {
-            "base": "#f8f7f3",
-            "card": "#ffffff",
-            "elevated": "#efede7"
-          },
-          "surface_foreground": {
-            "base": {
-              "body": "text.primary",
-              "heading": "text.primary",
-              "muted": "text.muted",
-              "link": "brand.accent",
-              "inverse": "text.inverse"
-            },
-            "card": {
-              "body": "text.primary",
-              "heading": "text.primary",
-              "muted": "text.muted",
-              "link": "brand.accent",
-              "inverse": "text.inverse"
-            },
-            "elevated": {
-              "body": "text.primary",
-              "heading": "text.primary",
-              "muted": "text.muted",
-              "link": "brand.accent",
-              "inverse": "text.inverse"
-            }
-          },
-          "text": {
-            "primary": "#121a2b",
-            "secondary": "#23304a",
-            "muted": "#4b4f5c",
-            "inverse": "#23304a"
-          }
-        },
         "dark": {
           "border": {
-            "default": "#b3bfd4",
-            "subtle": "#5a6e93"
+            "default": "#8a9cad",
+            "subtle": "#3a4a59"
           },
           "brand": {
-            "accent": "#df976b",
-            "accentHover": "#ebbea0",
-            "onAccent": "#121a2b"
+            "accent": "#e8a06e",
+            "accentHover": "#f2bf98",
+            "onAccent": "#1c1009"
           },
           "surface": {
-            "base": "#0f1420",
-            "card": "#161d2c",
-            "elevated": "#1d2638"
+            "base": "#12181e",
+            "card": "#1a232c",
+            "elevated": "#2a3846"
           },
           "surface_foreground": {
             "base": {
@@ -187,28 +142,73 @@
               "heading": "text.primary",
               "muted": "text.muted",
               "link": "brand.accent",
-              "inverse": "text.inverse"
+              "inverse": "text.primary"
             },
             "card": {
               "body": "text.primary",
               "heading": "text.primary",
               "muted": "text.muted",
               "link": "brand.accent",
-              "inverse": "text.inverse"
+              "inverse": "text.primary"
             },
             "elevated": {
               "body": "text.primary",
               "heading": "text.primary",
               "muted": "text.muted",
               "link": "brand.accent",
-              "inverse": "text.inverse"
+              "inverse": "text.primary"
             }
           },
           "text": {
-            "primary": "#ecebe6",
-            "secondary": "#d2cec3",
-            "muted": "#a9b0bf",
-            "inverse": "#d9dfea"
+            "primary": "#e9edf1",
+            "secondary": "#c3cdd6",
+            "muted": "#a3b1be",
+            "inverse": "#f3f6f8"
+          }
+        },
+        "light": {
+          "border": {
+            "default": "#526a7d",
+            "subtle": "#c0cbd4"
+          },
+          "brand": {
+            "accent": "#93461c",
+            "accentHover": "#6f3415",
+            "onAccent": "#fcf3ec"
+          },
+          "surface": {
+            "base": "#f6f5f1",
+            "card": "#ffffff",
+            "elevated": "#e4eaef"
+          },
+          "surface_foreground": {
+            "base": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.primary"
+            },
+            "card": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.primary"
+            },
+            "elevated": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.primary"
+            }
+          },
+          "text": {
+            "primary": "#17212b",
+            "secondary": "#344555",
+            "muted": "#46586a",
+            "inverse": "#eef2f5"
           }
         }
       }
@@ -218,7 +218,7 @@
     {
       "family": "Barlow Condensed",
       "role": "heading",
-      "fallback": "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",
+      "fallback": "\"Arial Narrow\", \"Roboto Condensed\", sans-serif",
       "source": "fontsource",
       "version": "5.3.0",
       "licence": "OFL-1.1",
@@ -299,77 +299,69 @@
       ]
     },
     {
-      "family": "Source Serif 4",
+      "family": "IBM Plex Sans",
       "role": "body",
-      "fallback": "Georgia, 'Times New Roman', serif",
+      "fallback": "system-ui, \"Segoe UI\", sans-serif",
       "source": "fontsource",
       "version": "5.3.0",
       "licence": "OFL-1.1",
-      "licence_path": "fonts/source-serif-4/LICENSE",
+      "licence_path": "fonts/ibm-plex-sans/LICENSE",
       "files": [
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-200-italic.woff2",
-          "sha256": "2ff84ac35fd7ea21eac49f19460e51f493983e2d34b25124c45ea91d918c03c2"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-100-italic.woff2",
+          "sha256": "fe1b7825b5dee34387016e477e57b227d8b77add790fe83c73568ae67358d556"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-200-normal.woff2",
-          "sha256": "4ece92233b890b765727e0512275255b35ad8398284428fd83187e88e0f794f9"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-100-normal.woff2",
+          "sha256": "59000e6dc9451873375a7831fd9546d069b576f353ecb4848092a40daf4ba4f7"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-300-italic.woff2",
-          "sha256": "0f33b8242aa22d67c3afb1480ba2ba1afa460f4ccc19ff65eafa221dcb54e3d4"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-200-italic.woff2",
+          "sha256": "a20df08ea5023df93ea10a3b0254caff1a677f0f466249b1d014f385f9cb077e"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-300-normal.woff2",
-          "sha256": "4643b116b3cff93fe315f7f8b849e36ef7e68e050ee4c52d6d60f183fc92c870"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-200-normal.woff2",
+          "sha256": "c833796fdabe4792da42802d0f69bc37356ba7d9a9970cf8c94773c54d63eebb"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-400-italic.woff2",
-          "sha256": "882b7c150c29f29d4f8daae6b8dcae8662aac7f28ca34b34615305154136ecfd"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-300-italic.woff2",
+          "sha256": "bf698dfc9394e0d89f0ade3b3af3b2ebc27fd00bbab681bfaea5a9f30f39d4f9"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-400-normal.woff2",
-          "sha256": "02194deb92d3975dd30e11a3824a1f1db32b48c93654e60560cb81ce8e7b5f95"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-300-normal.woff2",
+          "sha256": "c4557c8a3ca4284da9445c144dd302689b723a6b95e5e4e140211a6132d8e0be"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-500-italic.woff2",
-          "sha256": "df3dca6c4e58f28f1f3d81b0640afb100dad7bef4d6a0ecd719c0a94da082fa3"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-400-italic.woff2",
+          "sha256": "6de912e531b6c98084f1b2d5e5a91bad77be4e68bc4e396e43c46fc435e5f3d9"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-500-normal.woff2",
-          "sha256": "d3e119de0b756d9fa6d368de570f7168bb74eedf3289aaeae22dd97b900918d1"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-400-normal.woff2",
+          "sha256": "3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-600-italic.woff2",
-          "sha256": "cdee523b89692709393643e25fdc066be137d5b0b9782548779e8382c3c11ce7"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-500-italic.woff2",
+          "sha256": "f68312ae7d4df9f223ee0a563d9823e1c2d2a1783f290e14fbca8d0534e8aeef"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-600-normal.woff2",
-          "sha256": "f2b7e1cf1d277b7608231868135648f8ad8e2b58d8e97ca088bee15dc357bee7"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-500-normal.woff2",
+          "sha256": "0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-700-italic.woff2",
-          "sha256": "700a80f147fe1cf69dac97c3fe0245efbbff8b46fc41d2d46d6ef0b0a4ab22d8"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-600-italic.woff2",
+          "sha256": "a18bdcbc7aaeb2ee3fb50b9af5d689111e9a79767d75e40f22d70de8ded5e4ba"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-700-normal.woff2",
-          "sha256": "7691c51bc286a9014db0048277d2c3f2ad0a90b533dc8adfb16cb22a95390d39"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-600-normal.woff2",
+          "sha256": "8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-800-italic.woff2",
-          "sha256": "06a1127f4e6fa67ff32c4ababe243260b5d20f17fb344d851bb6645684ccc50d"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-700-italic.woff2",
+          "sha256": "3a6a2d7d529a192d52245a69c637c2144aa8e6227ac8a9b21c878939cdc7a7e7"
         },
         {
-          "path": "fonts/source-serif-4/source-serif-4-latin-800-normal.woff2",
-          "sha256": "96c9b28d61407078182d1d11ce2838ae99e035c44e9c29471ecf1148914ba16b"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-900-italic.woff2",
-          "sha256": "1344d45a95cb1b2b06230b09b55fde610dc4aea5eaeacaa9d0af8fab4503948e"
-        },
-        {
-          "path": "fonts/source-serif-4/source-serif-4-latin-900-normal.woff2",
-          "sha256": "386810b1b84e593720558cff87346c661f412e0b75346bb12f290c381232c7a4"
+          "path": "fonts/ibm-plex-sans/ibm-plex-sans-latin-700-normal.woff2",
+          "sha256": "42e7b0c143c19df9d99fd896e76b48f846edf0902d200bc29796b34d12c33aa7"
         }
       ]
     }

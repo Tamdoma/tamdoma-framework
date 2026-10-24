@@ -1,71 +1,89 @@
-<div class="tw-home bg-surface-base text-role-body">
-  <section class="tw-hero bg-surface-elevated">
-    <div class="tw-hero__inner">
-      <div class="tw-hero__text">
-        <h1 class="tw-hero__title text-role-heading">{{display.headline}}</h1>
-        <p class="tw-hero__lede text-role-body">{{display.line.1}}</p>
-        <a class="tw-btn text-role-link" href="{{route.tank-water-heater-sizing}}">{{nav.tank-water-heater-sizing}}</a>
+<div class="ws-home">
+  <section class="ws-hero bg-surface-base text-role-body">
+    <div class="ws-wrap ws-hero-grid">
+      <div class="ws-hero-copy">
+        <h1 class="ws-title text-role-heading">{{display.headline}}</h1>
+        <p class="ws-lede text-role-body">{{display.line.1}}</p>
+        <p class="ws-hero-actions">
+          <a class="ws-call bg-surface-elevated text-role-link" href="{{contact}}">
+            <svg class="ws-call-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.4c.6-.4 1.4-.3 1.8.3l2 2.9c.4.6.3 1.3-.2 1.8l-1.3 1.1c-.3.3-.4.7-.2 1.1 1 2 2.6 3.7 4.7 4.8.4.2.8.1 1.1-.2l1.2-1.3c.5-.5 1.2-.6 1.8-.2l2.9 2c.6.4.8 1.2.4 1.8l-1 1.6c-.6 1-1.8 1.5-2.9 1.2C10.6 19.1 4.9 13.4 3.6 7.1c-.2-1.1.2-2.2 1.2-2.9z"/></svg>
+            <span>Talk to a local plumber</span>
+          </a>
+        </p>
+        <div class="ws-opening text-role-body">{{copy.opening}}</div>
       </div>
-      <svg class="tw-hero__art" viewBox="0 0 360 300" aria-hidden="true" focusable="false">
-        <path class="tw-line" d="M10 228 C 60 226, 92 230, 128 228 L 128 150 C 129 120, 150 104, 182 104 L 262 105 C 292 104, 312 122, 312 152 L 311 214"/>
-        <path class="tw-line tw-line--thin" d="M10 244 C 60 242, 96 246, 144 244 L 144 152 C 145 132, 160 120, 182 120 L 262 121 C 284 120, 296 134, 296 152 L 295 214"/>
-        <rect class="tw-line" x="104" y="210" width="64" height="48" rx="8"/>
-        <path class="tw-line" d="M136 210 L 136 186 M116 184 L 156 186"/>
-        <circle class="tw-line" cx="136" cy="234" r="11"/>
-        <path class="tw-line tw-line--thin" d="M290 214 L 316 214 L 314 236 L 292 236 Z"/>
-        <path class="tw-drop" d="M304 248 C 298 258, 298 266, 304 268 C 310 266, 310 258, 304 248 Z"/>
-        <path class="tw-drop tw-drop--late" d="M304 274 C 300 281, 300 286, 304 288 C 308 286, 308 281, 304 274 Z"/>
-        <path class="tw-line" d="M196 30 L 238 72 M228 62 C 240 74, 258 74, 266 62 C 274 50, 270 36, 262 30 L 252 44 L 240 40 L 238 28 L 252 20 C 240 14, 224 18, 220 30 C 216 40, 218 50, 228 62"/>
-        <path class="tw-line" d="M196 30 C 188 22, 176 24, 174 34 C 172 44, 182 50, 190 44"/>
-      </svg>
+      <figure class="ws-hero-art" aria-hidden="true">
+        <svg viewBox="0 0 520 480" focusable="false">
+          <path class="ws-ink-sun" d="M398 70c34-3 62 22 64 55 3 34-22 62-56 64-33 2-61-23-63-56-2-34 22-61 55-63z"/>
+          <path class="ws-ink-wall" d="M34 128c88-10 196-14 300-8 50 3 98 8 150 16l4 300c-150 8-300 8-452 0z"/>
+          <path class="ws-ink-tile" d="M60 160h80M60 200h80M60 240h80M100 140v120M380 170h80M380 210h80M420 150v100"/>
+          <path class="ws-ink-counter" d="M24 318c160-6 316-6 472 0l-2 26c-156 4-312 4-468 0z"/>
+          <path class="ws-ink-cabinet" d="M50 346h420l-6 120H56z"/>
+          <path class="ws-ink-line" d="M260 352v104M120 392h40M360 392h40"/>
+          <path class="ws-ink-basin" d="M168 318c4 30 40 48 92 48s88-18 92-48"/>
+          <path class="ws-ink-faucet" d="M246 318v-62c0-24 18-40 40-40s38 14 40 34l2 20"/>
+          <path class="ws-ink-faucet" d="M230 296h34M318 270h22"/>
+          <path class="ws-ink-water" d="M328 282c-3 10-6 18-2 26M336 292c2 8 2 14-1 20"/>
+          <path class="ws-ink-person" d="M118 120c18-2 32 12 33 30s-12 33-30 34-33-12-34-30 13-33 31-34z"/>
+          <path class="ws-ink-cap" d="M86 146c4-22 22-34 42-32 18 2 30 14 30 30-24-4-48-4-72 2z"/>
+          <path class="ws-ink-body" d="M70 318c-4-60 10-104 52-118 30-10 58 4 72 30l28 46 26 4"/>
+          <path class="ws-ink-arm" d="M150 236l40 58 44 10"/>
+          <path class="ws-ink-wrench" d="M226 300l26-10c6-10 18-14 28-8l-10 8 4 10 10-2c2 12-6 22-18 24-6 2-12 0-16-4l-24 12z"/>
+          <path class="ws-ink-strap" d="M96 214c8 30 10 66 6 104M142 206c-4 34-2 72 6 112"/>
+        </svg>
+      </figure>
     </div>
   </section>
 
-  <section class="tw-band tw-band--intro bg-surface-base">
-    <div class="tw-copy tw-shift-start">{{copy.opening}}</div>
-  </section>
-
-  <section class="tw-band tw-band--services bg-surface-card" data-section="services-summary">
-    <div class="tw-copy tw-shift-end">{{copy.services-summary}}</div>
-    <ul class="tw-cards">
-      <li class="tw-card bg-surface-elevated">
-        <svg class="tw-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-          <rect x="13" y="6" width="22" height="34" rx="9"/>
-          <path d="M18 40 L 18 44 M30 40 L 30 44 M13 18 L 35 18 M24 25 C 21 29, 21 32, 24 33 C 27 32, 27 29, 24 25 Z"/>
+  <section class="ws-services bg-surface-card text-role-body">
+    <div class="ws-wrap ws-services-grid">
+      <div class="ws-spot" aria-hidden="true">
+        <svg viewBox="0 0 120 120" focusable="false">
+          <path class="ws-spot-fill" d="M60 10c28-1 50 20 50 48 1 30-20 52-50 52S10 90 10 60 32 11 60 10z"/>
+          <path class="ws-spot-ink" d="M34 88l34-34c-4-10-1-22 8-28 6-4 13-5 20-3l-12 12 2 10 10 2 12-12c2 7 1 14-3 20-6 9-18 12-28 8L43 97c-3 3-7 3-9 0z"/>
         </svg>
-        <a class="tw-card__link text-role-link" href="{{route.tank-water-heater-sizing}}">{{nav.tank-water-heater-sizing}}</a>
-      </li>
-      <li class="tw-card bg-surface-elevated">
-        <svg class="tw-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-          <path d="M6 30 L 18 30 M30 30 L 42 30 M18 24 L 30 24 L 30 36 L 18 36 Z M24 24 L 24 14 M16 12 L 32 13"/>
+      </div>
+      <div class="ws-services-copy text-role-body">{{copy.services-summary}}</div>
+    </div>
+  </section>
+
+  <section class="ws-story bg-surface-elevated text-role-body">
+    <div class="ws-wrap ws-story-grid">
+      <div class="ws-spot ws-spot-story" aria-hidden="true">
+        <svg viewBox="0 0 120 120" focusable="false">
+          <path class="ws-spot-ring" d="M60 12c27 0 48 21 48 48s-21 48-48 48-48-21-48-48 21-48 48-48z"/>
+          <path class="ws-spot-ink-light" d="M40 58V44c0-10 8-16 18-16h6c10 0 16 6 16 16v6M30 58h20M74 50h14M84 62c-2 6-4 10-1 16M92 66c1 6 1 10-1 14M26 78c20 6 46 8 68 2"/>
         </svg>
-        <a class="tw-card__link text-role-link" href="{{route.leak-detection-services}}">{{nav.leak-detection-services}}</a>
-      </li>
-      <li class="tw-card bg-surface-elevated">
-        <svg class="tw-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-          <path d="M8 40 L 26 22 M22 26 C 18 18, 22 8, 32 7 L 28 14 L 34 20 L 41 16 C 40 26, 30 30, 22 26"/>
-        </svg>
-        <a class="tw-card__link text-role-link" href="{{route.water-heater-installers}}">{{nav.water-heater-installers}}</a>
-      </li>
-    </ul>
+      </div>
+      <div class="ws-story-copy text-role-body">{{copy.about-this-site}}</div>
+      <p class="ws-story-note text-role-muted">{{display.line.2}}</p>
+    </div>
   </section>
 
-  <section class="tw-band tw-band--about bg-surface-base" data-section="about-this-site">
-    <p class="tw-pull tw-shift-end text-role-muted">{{display.line.2}}</p>
-    <div class="tw-copy tw-shift-start">{{copy.about-this-site}}</div>
+  <section class="ws-proof bg-surface-card text-role-body">
+    <div class="ws-wrap ws-proof-card">
+      <div class="ws-proof-copy text-role-body">{{copy.local-proof}}</div>
+    </div>
   </section>
 
-  <section class="tw-band tw-band--proof bg-surface-elevated" data-section="local-proof">
-    <div class="tw-copy tw-shift-end">{{copy.local-proof}}</div>
-    <a class="tw-more tw-shift-end text-role-link" href="{{route.licensed-bonded-and-insured}}">{{nav.licensed-bonded-and-insured}}</a>
+  <section class="ws-next bg-surface-base text-role-body">
+    <div class="ws-wrap ws-next-grid">
+      <div class="ws-next-copy text-role-body">{{copy.next-step}}</div>
+      <div class="ws-next-aside">
+        <p class="ws-next-line text-role-heading">{{display.line.3}}</p>
+        <p class="ws-hero-actions">
+          <a class="ws-call bg-surface-elevated text-role-link" href="{{contact}}">
+            <svg class="ws-call-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.4c.6-.4 1.4-.3 1.8.3l2 2.9c.4.6.3 1.3-.2 1.8l-1.3 1.1c-.3.3-.4.7-.2 1.1 1 2 2.6 3.7 4.7 4.8.4.2.8.1 1.1-.2l1.2-1.3c.5-.5 1.2-.6 1.8-.2l2.9 2c.6.4.8 1.2.4 1.8l-1 1.6c-.6 1-1.8 1.5-2.9 1.2C10.6 19.1 4.9 13.4 3.6 7.1c-.2-1.1.2-2.2 1.2-2.9z"/></svg>
+            <span>Talk to a local plumber</span>
+          </a>
+        </p>
+      </div>
+    </div>
   </section>
 
-  <section class="tw-band tw-band--next bg-surface-card" data-section="next-step">
-    <div class="tw-copy tw-shift-start">{{copy.next-step}}</div>
-    <a class="tw-btn tw-shift-start text-role-link" href="{{contact}}">{{display.line.3}}</a>
-  </section>
-
-  <section class="tw-band tw-band--signoff bg-surface-base" data-section="footer">
-    <div class="tw-copy tw-signoff tw-shift-end">{{copy.footer}}</div>
+  <section class="ws-sign bg-surface-base text-role-muted">
+    <div class="ws-wrap ws-sign-row">
+      <div class="ws-sign-copy text-role-muted">{{copy.footer}}</div>
+    </div>
   </section>
 </div>

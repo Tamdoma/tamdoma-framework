@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "direction": "Warm workshop-trade look: sun-baked terracotta and adobe sand tones with a deep teal water accent, a sturdy slab serif for headings and a rounded humanist sans for body, hand-drawn line icons of valves, wrenches and pipe runs, full-bleed photo hero of a technician at work, stacked service cards with friendly rounded corners, approachable and neighborly mood with an asymmetric single-column flow.",
+  "direction": "Warm neighborhood workshop: sun-baked terracotta, sand, and deep teal water-blue palette, a rounded humanist serif for headings with a friendly sans for body, hand-drawn wrench and faucet spot illustrations, a large photo-led hero of a tradesperson at a home sink with a prominent call button, then stacked service tiles and a short family-crew story band. Mood is approachable, reliable, and local.",
   "palette": {
     "accessibility": {
       "contrast": {
@@ -216,68 +216,84 @@
   },
   "fonts": [
     {
-      "family": "Zilla Slab",
+      "family": "Young Serif",
       "role": "heading",
-      "fallback": "Rockwell, 'Roboto Slab', Georgia, serif",
+      "fallback": "Georgia, serif",
       "source": "fontsource",
       "version": "5.3.0",
       "licence": "OFL-1.1",
-      "licence_path": "fonts/zilla-slab/LICENSE",
+      "licence_path": "fonts/young-serif/LICENSE",
       "files": [
         {
-          "path": "fonts/zilla-slab/zilla-slab-latin-300-italic.woff2",
-          "sha256": "50f54c6c97c78fb4f86db691b4dcf3d683f85176df8b63d004c449ecf0231880"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-300-normal.woff2",
-          "sha256": "90a57d8ea01966aad234fbf0de6f58f94352d2f01b8fe1d5807f6aa0318fdd0e"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-400-italic.woff2",
-          "sha256": "1285db803447f43de11d51677826b43cd0b9a4ddf76adc5a1c2514b8c0e6c00a"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-400-normal.woff2",
-          "sha256": "ab2607313bc04e82a53aca235853a0b83463e99b3ae88b17cc963e371f8fe91c"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-500-italic.woff2",
-          "sha256": "674e16b3ba178326565f2aca17e55f3ceaf0831ebac6bdb7238be64fc3667720"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-500-normal.woff2",
-          "sha256": "993eac5cf2c8439fc1d781e6de24bbac2885b089e9f170795b8bcad280ca4790"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-600-italic.woff2",
-          "sha256": "1343fc14be8a00da60e3aab9b63d30bb268ded750981be4ddfdc38e9985fc0c1"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-600-normal.woff2",
-          "sha256": "fd78ed94061d91a141bf6be05559398e21a3d8aab8f7e21594d434573fcf3305"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-700-italic.woff2",
-          "sha256": "81dad87e98f037656238d0e49e98bbe93be520917c71e3871cb232226f98d6cc"
-        },
-        {
-          "path": "fonts/zilla-slab/zilla-slab-latin-700-normal.woff2",
-          "sha256": "896b6ebb8cd10aca90bdff88a5a1b648cbc0d50751740bd5a6d012007aef9ebe"
+          "path": "fonts/young-serif/young-serif-latin-400-normal.woff2",
+          "sha256": "6ba68b9927ad2a640d32cbea050ffc2b5d0ae6cbaa785afe470da9d6bf0ef39f"
         }
       ]
     },
     {
-      "family": "Varela Round",
+      "family": "Figtree",
       "role": "body",
-      "fallback": "'Trebuchet MS', 'Segoe UI', Arial, sans-serif",
+      "fallback": "system-ui, sans-serif",
       "source": "fontsource",
       "version": "5.3.0",
       "licence": "OFL-1.1",
-      "licence_path": "fonts/varela-round/LICENSE",
+      "licence_path": "fonts/figtree/LICENSE",
       "files": [
         {
-          "path": "fonts/varela-round/varela-round-latin-400-normal.woff2",
-          "sha256": "03871f86c86fc776f89d0cb947502f3957181b63327fecaec724bc39d082319f"
+          "path": "fonts/figtree/figtree-latin-300-italic.woff2",
+          "sha256": "63f7198905a11a6c809ee6479de9f9ad88573984876abb9cf3b4dcb0e4a7a859"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-300-normal.woff2",
+          "sha256": "3a8ad337223d2760675984a6cec88cb26e2de4f2699a0f5b6a3650ba0fa2d2ed"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-400-italic.woff2",
+          "sha256": "3a2b7966f6d36cb6b6d1b71ca83668a9234e8cf1b9adaf733d7439885c314d57"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-400-normal.woff2",
+          "sha256": "8f98dd642986f1fa39c45b89665a57372897c235b36028e0e4a136e43dc5f8ab"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-500-italic.woff2",
+          "sha256": "03049837a6c5e103764193f3bae5597eb4e9524599476ee8aa021f5773cc7392"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-500-normal.woff2",
+          "sha256": "953a6a4294b1205a1b4d4b9e5529478e8c9e1c5a67a9aa24a551414cd85b6f51"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-600-italic.woff2",
+          "sha256": "7c38d5536cfeccdf160306bb53f5bbf2502d068200dc627a5ffec07a77490c77"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-600-normal.woff2",
+          "sha256": "367d713287918784702563518f59239989da815c80d3c7337686b9816635a08b"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-700-italic.woff2",
+          "sha256": "9d0a2a92613201db6fa0c5a7c9e21939b29e5b8e6d9f9946ab21673584e617cf"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-700-normal.woff2",
+          "sha256": "7ec4f08d09f91d349917dd6592f6aaae66d8fe1bbd58fa24707961e79236616e"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-800-italic.woff2",
+          "sha256": "64059311ae5f128ee7caf0058714430987b207c055405df07e69c4032ff9c627"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-800-normal.woff2",
+          "sha256": "90f6908a05e4dc417647be6d0637eb8ecb7977cab9e577ab284d02c2092111e3"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-900-italic.woff2",
+          "sha256": "1888b05c09b1a845a1a80879561c36336bcd737d55b55900fa8d80f31ca453bd"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-900-normal.woff2",
+          "sha256": "99f507c1146794f83367b2371266bb8b19f2d7d6740092f3b38bacc752481911"
         }
       ]
     }

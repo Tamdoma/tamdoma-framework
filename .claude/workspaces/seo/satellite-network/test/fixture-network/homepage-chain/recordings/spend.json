@@ -2,28 +2,28 @@
   "rounds": [
     {
       "wave": "W1",
-      "added": 0.459813
+      "added": 0.448709
     },
     {
       "wave": "W2",
-      "added": 0.461643
+      "added": 0.493096
     },
     {
       "wave": "W3",
-      "added": 1.552934
+      "added": 1.619434
     },
     {
       "wave": "W4",
-      "added": 1.252546
+      "added": 1.377118
     },
     {
       "wave": "W5",
-      "added": 1.363452
+      "added": 1.216237
     },
     {
       "wave": "W6",
-      "added": 1.549958
+      "added": 1.102103
     }
   ],
-  "cumulative": 6.640346
+  "cumulative": 6.256697
 }

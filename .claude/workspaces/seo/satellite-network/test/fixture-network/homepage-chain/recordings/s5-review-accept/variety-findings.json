@@ -1,8 +1,8 @@
 {
   "_schema_version": "1.0.0",
   "capture_manifest_hashes": {
-    "site-1": "c205d0c4b200e25e9a23ae51b41f165ccf8072172a94b9509ad21ffa7ca5a43f",
-    "site-2": "c0be1e227ed3d775406b9d6e2760e7bc1fb7e6660d19e079e972472b1336b63c"
+    "site-1": "62a7634d7f4bd4dbc163a9e389b31418d62b91f75d4cf2338d0476448837b404",
+    "site-2": "43471e1086409eee4ee42d0061df31f000f9ff7887ef4ffe65a7e6cb146b25ea"
   },
   "pairs": [
     {
@@ -12,10 +12,10 @@
       ],
       "same_design": false,
       "reasons": {
-        "composition": "site-2 home-1440.png opens with a full-width dark rule over a five-line all-caps headline on the left and a ruled standfirst plus bordered pull quote low on the right, then a small-caps label over a numbered four-column strip; at 360 it stacks headline, standfirst, quote, label. site-1 home-1440.png is a full-width tinted band with a three-line headline, lede and outline pill CTA on the left and a line illustration on the right, closed by a thick accent rule; at 360 it stacks headline, lede, CTA, illustration. Different hero structure and different first content block. Only the brand-left header is shared.",
-        "type": "site-2 uses Barlow Condensed heavy all-caps for the headline and labels over Source Serif 4 bold for the standfirst and quote. site-1 uses Zilla Slab heavy sentence-case for the headline over Varela Round for lede and CTA. Different pairing and different treatment (condensed uppercase versus slab sentence case).",
-        "colour": "site-2 is near-monochrome: white header, off-white hero, near-black navy headline and rules, with a rust accent only on nav links and the quote bar. site-1 places colour in large fields: cream header, a peach hero band, dark brown headline, rust CTA outline and divider, and a teal illustration. Different palette and different distribution.",
-        "imagery": "site-2 has no image in the hero; its visual weight comes from type and rules. site-1 carries a teal line-drawn faucet, pipe and wrench illustration at the right of the hero (below the CTA at 360). Neither uses photos."
+        "composition": "home-1440.png: site-1 is a two-column split hero (headline, subhead, pill CTA and side-bordered lede left, illustration right); site-2 is a full-width field-guide stack (boxed breadcrumb tag, oversized headline block, heavy rule, then three numbered columns Scope/Method/Before you call). home-360.png keeps the difference: site-1 headline, CTA, lede; site-2 tag, headline, rule, numbered sections.",
+        "type": "site-1 sets the headline in a soft mixed-case display serif with bold sans subhead and lede; site-2 uses a heavy condensed uppercase sans headline with monospaced uppercase labels and a plain sans body.",
+        "colour": "site-1 is a warm cream ground with a dark teal pill CTA and orange accents; site-2 is a cool off-white grid-paper ground with near-black ink and small rust labels, no filled CTA.",
+        "imagery": "site-1 carries a large flat illustration of a plumber at a sink with a peach sun disc; site-2 has no illustration or photo, only the grid-paper background texture."
       }
     }
   ],

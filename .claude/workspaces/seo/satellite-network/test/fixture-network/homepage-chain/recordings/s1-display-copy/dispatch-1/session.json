@@ -11,17 +11,17 @@
     "Invoke the Skill tool with skill \"write-satellite-content\" and args \"seo/satellite-network/homepage-chain-2026-q4/00-network/display-copy-handoffs/site-1.json\". Then stop.",
     "--dangerously-skip-permissions"
   ],
-  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-mreRIu/homepage-variety-run-UPdJX5/evidence/consumer",
-  "session_id": "76c7664d-9484-43d8-a99b-9944e0d4805a",
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-uHlYD0/homepage-variety-run-WYxfjk/sessions/W2-site-1-1YzAY5",
+  "session_id": "09993364-7b4a-416b-af51-ea6eb4748770",
   "dispatch": {
-    "session_id": "76c7664d-9484-43d8-a99b-9944e0d4805a",
+    "session_id": "09993364-7b4a-416b-af51-ea6eb4748770",
     "skill": "write-satellite-content",
     "handoff_path": "seo/satellite-network/homepage-chain-2026-q4/00-network/display-copy-handoffs/site-1.json",
-    "tool_use_id": "toolu_01BfYMeQ1p9yVyAggALhLY77",
-    "agent_id": "a571582f5b68778e7",
-    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-mreRIu-homepage-variety-run-UPdJX5-evidence-consumer/76c7664d-9484-43d8-a99b-9944e0d4805a/subagents/agent-a571582f5b68778e7.jsonl",
-    "dispatched_at": "2026-10-24T14:23:39.430Z",
-    "stopped_at": "2026-10-24T14:24:02.583Z"
+    "tool_use_id": "toolu_01CM9v9eGPMn3E2HTKjHgM2E",
+    "agent_id": "ac4fd4ab27d4a904b",
+    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-uHlYD0-homepage-variety-run-WYxfjk-sessions-W2-site-1-1YzAY5/09993364-7b4a-416b-af51-ea6eb4748770/subagents/agent-ac4fd4ab27d4a904b.jsonl",
+    "dispatched_at": "2026-10-24T17:44:24.400Z",
+    "stopped_at": "2026-10-24T17:44:47.249Z"
   },
   "tier_check": {
     "pass": true,
