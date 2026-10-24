@@ -32,6 +32,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot, resetWorkspaceCache } from '../infrastructure/paths';
+import { hashCanonicalContent } from '../infrastructure/hash-canonical';
 import { resetRepoRootCache } from '../../skills/_shared/libraries/repo-paths';
 import { treeHash } from '../../skills/_shared/libraries/tree-hash';
 import { parseSiteReview } from '../../skills/_shared/libraries/satellite-review-records';
@@ -129,14 +130,20 @@ const withPinnedRoot = async <T>(root: string, fn: () => Promise<T>): Promise<T>
 
 // The ledger mirrors the seeder's config rows one-to-one; update_cycles
 // opens the reviewed site so verify treats it as affected (run-fixtures
-// shape: readNetworkLedger does no schema pass).
+// shape: readNetworkLedger does no schema pass). config_hash records the
+// case's plan-time seed hash: build-review-cases derived every committed
+// schema _identity_binding_hash from sha256(stableJsonForHash(config)) over
+// the committed network-config.json, so the synthetic ledger must carry that
+// hash or the audit's ledger-seeded re-derivation halts
+// IDENTITY_BINDING_MISMATCH.
 const writeLedger = async (kase: RenderedReviewCase, affected: string[]): Promise<void> => {
   const config = await readSatelliteConfig(kase.network_id);
+  const planConfigHash = hashCanonicalContent(fs.readFileSync(path.join(kase.dir, 'network-config.json')), '.json');
   const now = FROZEN;
   const ledger = {
     _schema_version: '0.4.0',
     network_id: kase.network_id,
-    config_hash: 'spine',
+    config_hash: planConfigHash,
     current_state: 'audited',
     created_at: now,
     updated_at: now,
