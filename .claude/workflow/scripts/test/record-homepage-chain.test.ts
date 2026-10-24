@@ -9,8 +9,12 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1 } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet } from '../record-homepage-chain';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
+import type { WaveRecord } from '../record-homepage-chain';
+import type { ConsumerPaths } from '../run-satellite-live-replay';
+import type { SessionRecord } from '../lib/session-trace';
+import { existsSync, readdirSync } from 'node:fs';
 
 const GRANT = 'G12: the two-site paid run replacing failed run iqs2kU under G11 (operator, 2026-10-24)';
 
@@ -135,6 +139,211 @@ describe('snapshotRound1', () => {
     try {
       const snap = snapshotRound1(artifactRoot(dir, false), join(dir, 'round1'));
       expect(snap.findings).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('reviewManifestRel', () => {
+  test('prefers the dispatch manifest the review wave wrote', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-manifest-'));
+    try {
+      mkdirSync(join(dir, '08-review'), { recursive: true });
+      writeFileSync(join(dir, '08-review', '_dispatch-manifest.yaml'), 'dispatch: true\n');
+      expect(reviewManifestRel(dir, '/seo/satellite-network/net')).toBe('/seo/satellite-network/net/08-review/_dispatch-manifest.yaml');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test('falls back to the prep review-manifest when the wave wrote none', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-manifest-'));
+    try {
+      expect(reviewManifestRel(dir, '/seo/satellite-network/net')).toBe('/seo/satellite-network/net/08-review/review-manifest.yaml');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('assertAcceptance', () => {
+  const pathsWith = (dir: string, acceptance: Record<string, unknown>): ConsumerPaths => {
+    const artifactRoot = join(dir, 'artifact');
+    for (const site of ['site-1', 'site-2']) {
+      const dir2 = join(artifactRoot, site, '05-design-system', 'homepage-design');
+      mkdirSync(dir2, { recursive: true });
+      writeFileSync(join(dir2, 'manifest.json'), JSON.stringify({ acceptance: acceptance[site] ?? null }));
+    }
+    return { artifactRoot } as ConsumerPaths;
+  };
+  test('passes when both design manifests carry acceptance', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-accept-'));
+    try {
+      expect(() => assertAcceptance(pathsWith(dir, { 'site-1': { pass: true }, 'site-2': { pass: true } }))).not.toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test('fails when a manifest carries acceptance null', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-accept-'));
+    try {
+      expect(() => assertAcceptance(pathsWith(dir, { 'site-1': { pass: true } }))).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// G11 died on the first copy of this block; the post-gate path must be
+// fully stub-run before another paid run burns.
+describe('writeRecordingSet stub-run', () => {
+  const consumerRoot = '/virtual/consumer';
+
+  const session = (id: string, capDir: string, transcript: string): SessionRecord => {
+    const dispatch = {
+      session_id: id,
+      skill: 'dev-render-satellite',
+      handoff_path: 'handoffs/' + id + '.json',
+      tool_use_id: 'tu-' + id,
+      agent_id: 'ag-' + id,
+      child_transcript_path: transcript,
+      dispatched_at: 't0',
+      stopped_at: 't1',
+    };
+    writeFileSync(join(capDir, 'pretool-tu-' + id + '.json'), '{}');
+    writeFileSync(join(capDir, 'posttool-tu-' + id + '.json'), '{}');
+    writeFileSync(join(capDir, 'subagentstop-ag-' + id + '.json'), '{}');
+    writeFileSync(join(capDir, 'result-' + id + '.json'), JSON.stringify({ total_cost_usd: 0.5 }));
+    return { argv: ['claude'], cwd: consumerRoot, session_id: id, dispatches: [dispatch] };
+  };
+
+  test('writes every stage dir, dispatch capture, meta and spend ledger', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-set-'));
+    try {
+      const artifactRoot = join(dir, 'artifact');
+      const controlRoot = join(dir, 'control');
+      const planted = join(dir, 'planted');
+      const capDir = join(dir, 'capture');
+      const round1Dir = join(dir, 'round1');
+      mkdirSync(capDir, { recursive: true });
+      mkdirSync(planted, { recursive: true });
+      writeFileSync(join(planted, 'palette.json'), '{}');
+      writeFileSync(join(planted, 'PLANTED.md'), '# planted\n');
+
+      for (const site of ['site-1', 'site-2']) {
+        mkdirSync(join(artifactRoot, site, '04-content'), { recursive: true });
+        writeFileSync(join(artifactRoot, site, '04-content', 'home-display.json'), '{"consumer":"' + consumerRoot + '/x"}');
+        mkdirSync(join(artifactRoot, site, '05-design-system', 'homepage-design'), { recursive: true });
+        writeFileSync(join(artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json'), '{"a":1}');
+        mkdirSync(join(artifactRoot, site, '08-review'), { recursive: true });
+        writeFileSync(join(artifactRoot, site, '08-review', 'site-review.json'), '{"r":1}');
+      }
+      mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
+      writeFileSync(join(artifactRoot, '00-network', 'homepage-directions.json'), '{"d":1}');
+      writeFileSync(join(artifactRoot, 'site-2', '05-design-system', 'design-review-request.json'), '{"q":1}');
+      mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
+      writeFileSync(join(artifactRoot, '08-review', 'variety-findings.json'), '{"f":1}');
+      mkdirSync(join(controlRoot, 'network-review-verify'), { recursive: true });
+      writeFileSync(join(controlRoot, 'network-review-verify', 'gate1.json'), '{"g":1}');
+      writeFileSync(join(controlRoot, 'network-review-verify', 'gate2.json'), '{"g":2}');
+
+      const transcript = join(capDir, 'transcript.jsonl');
+      writeFileSync(transcript, '{"type":"assistant"}\n');
+      const wave = (id: string): WaveRecord => ({
+        sessions: [session(id, capDir, transcript)],
+        expectedTierFor: () => ({ model: 'm', effort: 'e' }),
+      });
+      const waves: Record<string, WaveRecord> = { W1: wave('w1'), W2: wave('w2'), W3: wave('w3'), W4: wave('w4'), W5: wave('w5'), W6: wave('w6') };
+      const spendPath = join(dir, 'spend.json');
+      writeFileSync(spendPath, JSON.stringify({ cumulative: 1 }));
+      const round1 = snapshotRound1(artifactRoot, round1Dir);
+      const recordingsRoot = join(dir, 'recordings');
+
+      const consumer = { root: consumerRoot } as ReplayConsumer;
+      const paths = { artifactRoot, networkOut: '/seo/satellite-network/net' } as ConsumerPaths;
+      writeRecordingSet({
+        consumer,
+        paths,
+        waves,
+        reviewGate1RepairsAbs: join(controlRoot, 'network-review-verify', 'gate1.json'),
+        reviewGate2RepairsAbs: join(controlRoot, 'network-review-verify', 'gate2.json'),
+        round1,
+        out: { recordingsRoot, plantedRoot: planted, spendPath, captureDir: capDir },
+      });
+
+      // Stage dirs and their pinned files exist; dispatch captures landed.
+      for (const rel of [
+        's1-display-copy/site-1/home-display.json',
+        's1-display-copy/site-2/home-display.json',
+        's1-display-copy/meta.json',
+        's1-display-copy/dispatch-1/session.json',
+        's1-display-copy/dispatch-1/transcript.jsonl',
+        's2-network-design-plan/homepage-directions.json',
+        's2-network-design-plan/meta.json',
+        's3-site-1-design/homepage-design/manifest.json',
+        's3-site-1-design/meta.json',
+        's3-site-2-planted/homepage-design/manifest.json',
+        's3-site-2-planted/palette.json',
+        's3-site-2-planted/PLANTED.md',
+        's3-site-2-planted/spec-note.md',
+        's3-site-2-planted/meta.json',
+        'r4-site-2-repair/homepage-design/manifest.json',
+        'r4-site-2-repair/design-review-request.json',
+        'r4-site-2-repair/meta.json',
+        's5-review-negative/variety-findings.json',
+        's5-review-negative/site-1/site-review.json',
+        's5-review-negative/site-2/site-review.json',
+        's5-review-negative/repairs.json',
+        's5-review-negative/design-review-request.json',
+        's5-review-negative/meta.json',
+        's5-review-accept/variety-findings.json',
+        's5-review-accept/site-1/site-review.json',
+        's5-review-accept/site-2/site-review.json',
+        's5-review-accept/repairs.json',
+        's5-review-accept/meta.json',
+        'spend.json',
+      ]) {
+        expect(existsSync(join(recordingsRoot, rel))).toBe(true);
+      }
+      // Consumer paths are rewritten to the placeholder.
+      const display = JSON.parse(readFileSync(join(recordingsRoot, 's1-display-copy/site-1/home-display.json'), 'utf8')) as { consumer: string };
+      expect(display.consumer).toBe('{{CONSUMER_ROOT}}/x');
+      // The staged dir does not survive the swap.
+      expect(existsSync(recordingsRoot + '.next')).toBe(false);
+      // Six waves, one dispatch each: three dispatch dirs per stage with a
+      // wave; site-2 planted carries no dispatches.
+      expect(readdirSync(join(recordingsRoot, 's5-review-accept')).filter((n) => n.startsWith('dispatch-'))).toEqual(['dispatch-1']);
+      expect(readdirSync(join(recordingsRoot, 's3-site-2-planted')).filter((n) => n.startsWith('dispatch-'))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('keeps landed recordings when a copy mid-set fails', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-set-'));
+    try {
+      const recordingsRoot = join(dir, 'recordings');
+      mkdirSync(join(recordingsRoot, 'prior'), { recursive: true });
+      writeFileSync(join(recordingsRoot, 'prior', 'meta.json'), '{}');
+      const artifactRoot = join(dir, 'artifact');
+      mkdirSync(artifactRoot, { recursive: true });
+      const capDir = join(dir, 'capture');
+      mkdirSync(capDir, { recursive: true });
+      const planted = join(dir, 'planted');
+      mkdirSync(planted, { recursive: true });
+      const consumer = { root: consumerRoot } as ReplayConsumer;
+      const paths = { artifactRoot, networkOut: '/n' } as ConsumerPaths;
+      // site-1 display copy missing → the first copyRewritten throws.
+      expect(() => writeRecordingSet({
+        consumer,
+        paths,
+        waves: {},
+        reviewGate1RepairsAbs: join(dir, 'g1.json'),
+        reviewGate2RepairsAbs: join(dir, 'g2.json'),
+        round1: { findings: null, reviews: {}, request: join(dir, 'req.json') },
+        out: { recordingsRoot, plantedRoot: planted, spendPath: join(dir, 'spend.json'), captureDir: capDir },
+      })).toThrow();
+      expect(existsSync(join(recordingsRoot, 'prior', 'meta.json'))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

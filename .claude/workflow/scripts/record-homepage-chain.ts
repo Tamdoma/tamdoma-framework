@@ -590,17 +590,17 @@ function copyRewritten(src: string, dest: string, consumerRoot: string): void {
   writeText(dest, rewriteConsumerPaths(fs.readFileSync(src, 'utf8'), consumerRoot));
 }
 
-function sessionCostUsd(session: SessionRecord): number {
-  const result = readJson<{ total_cost_usd?: unknown }>(path.join(CAPTURE_DIR, 'result-' + session.session_id + '.json'));
+function sessionCostUsd(captureDir: string, session: SessionRecord): number {
+  const result = readJson<{ total_cost_usd?: unknown }>(path.join(captureDir, 'result-' + session.session_id + '.json'));
   if (typeof result.total_cost_usd !== 'number') fail('result file for session ' + session.session_id + ' carries no numeric total_cost_usd');
   return result.total_cost_usd;
 }
 
-interface WaveRecord { sessions: SessionRecord[]; expectedTierFor: (handoffRel: string) => Tier }
+export interface WaveRecord { sessions: SessionRecord[]; expectedTierFor: (handoffRel: string) => Tier }
 
 // Per-dispatch transcripts + captures, one dispatch-N dir each, the
 // record-satellite-write-stage shape.
-function writeDispatchDirs(destDir: string, wave: WaveRecord): void {
+function writeDispatchDirs(destDir: string, wave: WaveRecord, captureDir: string): void {
   let index = 0;
   for (const session of wave.sessions) {
     for (const dispatch of session.dispatches) {
@@ -619,7 +619,7 @@ function writeDispatchDirs(destDir: string, wave: WaveRecord): void {
         'posttool-' + dispatch.tool_use_id + '.json',
         'subagentstop-' + dispatch.agent_id + '.json',
       ]) {
-        fs.copyFileSync(path.join(CAPTURE_DIR, name), path.join(dir, name));
+        fs.copyFileSync(path.join(captureDir, name), path.join(dir, name));
       }
     }
   }
@@ -629,7 +629,7 @@ function writeMeta(destDir: string, input: {
   caseName: string;
   wave: string;
   sessions: SessionRecord[];
-}): void {
+}, captureDir: string): void {
   writeJson(path.join(destDir, 'meta.json'), {
     case: input.caseName,
     capture_command: CAPTURE_COMMAND,
@@ -637,7 +637,7 @@ function writeMeta(destDir: string, input: {
     source_revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
     recorded_at_utc: new Date().toISOString(),
     grant: GRANT_LITERAL,
-    total_cost_usd: input.sessions.reduce((sum, session) => sum + sessionCostUsd(session), 0),
+    total_cost_usd: input.sessions.reduce((sum, session) => sum + sessionCostUsd(captureDir, session), 0),
     session_ids: input.sessions.map((session) => session.session_id),
     wave: input.wave,
   });
@@ -646,7 +646,7 @@ function writeMeta(destDir: string, input: {
 // The negative pass's artifacts are snapshotted into round1Dir right after
 // gate 1: W5 consumes the request file and W6 overwrites findings, site
 // reviews and repairs, so the recordings read the snapshots, not the lanes.
-interface Round1Snapshot { findings: string | null; reviews: Record<string, string>; request: string }
+export interface Round1Snapshot { findings: string | null; reviews: Record<string, string>; request: string }
 
 // Copies gate-1's negative-pass artifacts into round1Dir, which need not
 // exist yet (G11): findings may be absent, the request and both reviews are
@@ -670,43 +670,48 @@ export function snapshotRound1(artifactRoot: string, round1Dir: string): Round1S
   return round1;
 }
 
-function writeRecordingSet(input: {
+export function writeRecordingSet(input: {
   consumer: ReplayConsumer;
   paths: ConsumerPaths;
   waves: Record<string, WaveRecord>;
   reviewGate1RepairsAbs: string;
   reviewGate2RepairsAbs: string;
   round1: Round1Snapshot;
+  out: { recordingsRoot: string; plantedRoot: string; spendPath: string; captureDir: string };
 }): void {
-  const { consumer, paths, waves } = input;
+  const { consumer, paths, waves, out } = input;
   const designDir = (site: string): string => path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design');
   const reviewDirOf = (site: string): string => path.join(paths.artifactRoot, site, '08-review');
-  fs.rmSync(RECORDINGS_ROOT, { recursive: true, force: true });
+  // Copy into a sibling and swap in, so a mid-copy failure keeps the last
+  // landed recordings instead of a half-written tree.
+  const staged = out.recordingsRoot + '.next';
+  fs.rmSync(staged, { recursive: true, force: true });
+  const RECORDINGS_ROOT = staged;
 
   // s1-display-copy: both sites' home-display.json plus the W2 sessions.
   const s1 = path.join(RECORDINGS_ROOT, 's1-display-copy');
   for (const site of SITE_IDS) {
     copyRewritten(path.join(paths.artifactRoot, site, '04-content', 'home-display.json'), path.join(s1, site, 'home-display.json'), consumer.root);
   }
-  writeDispatchDirs(s1, waves.W2);
-  writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions });
+  writeDispatchDirs(s1, waves.W2, out.captureDir);
+  writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions }, out.captureDir);
 
   // s2-network-design-plan: the directions file the W1 session wrote.
   const s2 = path.join(RECORDINGS_ROOT, 's2-network-design-plan');
   copyRewritten(path.join(paths.artifactRoot, '00-network', 'homepage-directions.json'), path.join(s2, 'homepage-directions.json'), consumer.root);
-  writeDispatchDirs(s2, waves.W1);
-  writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions });
+  writeDispatchDirs(s2, waves.W1, out.captureDir);
+  writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions }, out.captureDir);
 
   // s3 site designs: raw design dirs (the spine byte-compares them).
   const s3a = path.join(RECORDINGS_ROOT, 's3-site-1-design');
   fs.cpSync(designDir(SITE1), path.join(s3a, 'homepage-design'), { recursive: true });
-  writeDispatchDirs(s3a, waves.W3);
-  writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions });
+  writeDispatchDirs(s3a, waves.W3, out.captureDir);
+  writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions }, out.captureDir);
 
   const s3b = path.join(RECORDINGS_ROOT, 's3-site-2-planted');
   fs.cpSync(designDir(SITE2), path.join(s3b, 'homepage-design'), { recursive: true });
-  fs.copyFileSync(path.join(PLANTED_ROOT, 'palette.json'), path.join(s3b, 'palette.json'));
-  fs.copyFileSync(path.join(PLANTED_ROOT, 'PLANTED.md'), path.join(s3b, 'PLANTED.md'));
+  fs.copyFileSync(path.join(out.plantedRoot, 'palette.json'), path.join(s3b, 'palette.json'));
+  fs.copyFileSync(path.join(out.plantedRoot, 'PLANTED.md'), path.join(s3b, 'PLANTED.md'));
   writeText(path.join(s3b, 'spec-note.md'), [
     '# planted spec note',
     '',
@@ -715,14 +720,14 @@ function writeRecordingSet(input: {
     'revision 1, repairs_used 0, acceptance null (plan D6).',
     '',
   ].join('\n'));
-  writeMeta(s3b, { caseName: 's3-site-2-planted', wave: 'W3', sessions: [] });
+  writeMeta(s3b, { caseName: 's3-site-2-planted', wave: 'W3', sessions: [] }, out.captureDir);
 
   // r4-site-2-repair: the repaired design plus the request that ordered it.
   const r4 = path.join(RECORDINGS_ROOT, 'r4-site-2-repair');
   fs.cpSync(designDir(SITE2), path.join(r4, 'homepage-design'), { recursive: true });
   copyRewritten(input.round1.request, path.join(r4, 'design-review-request.json'), consumer.root);
-  writeDispatchDirs(r4, waves.W5);
-  writeMeta(r4, { caseName: 'r4-site-2-repair', wave: 'W5', sessions: waves.W5.sessions });
+  writeDispatchDirs(r4, waves.W5, out.captureDir);
+  writeMeta(r4, { caseName: 'r4-site-2-repair', wave: 'W5', sessions: waves.W5.sessions }, out.captureDir);
 
   // s5 review passes: findings, both site reviews, the gate envelopes, and
   // the request file the negative pass emitted.
@@ -735,8 +740,8 @@ function writeRecordingSet(input: {
   }
   copyRewritten(input.reviewGate1RepairsAbs, path.join(s5n, 'repairs.json'), consumer.root);
   copyRewritten(input.round1.request, path.join(s5n, 'design-review-request.json'), consumer.root);
-  writeDispatchDirs(s5n, waves.W4);
-  writeMeta(s5n, { caseName: 's5-review-negative', wave: 'W4', sessions: waves.W4.sessions });
+  writeDispatchDirs(s5n, waves.W4, out.captureDir);
+  writeMeta(s5n, { caseName: 's5-review-negative', wave: 'W4', sessions: waves.W4.sessions }, out.captureDir);
 
   const s5a = path.join(RECORDINGS_ROOT, 's5-review-accept');
   copyRewritten(path.join(paths.artifactRoot, '08-review', 'variety-findings.json'), path.join(s5a, 'variety-findings.json'), consumer.root);
@@ -744,11 +749,13 @@ function writeRecordingSet(input: {
     copyRewritten(path.join(reviewDirOf(site), 'site-review.json'), path.join(s5a, site, 'site-review.json'), consumer.root);
   }
   copyRewritten(input.reviewGate2RepairsAbs, path.join(s5a, 'repairs.json'), consumer.root);
-  writeDispatchDirs(s5a, waves.W6);
-  writeMeta(s5a, { caseName: 's5-review-accept', wave: 'W6', sessions: waves.W6.sessions });
+  writeDispatchDirs(s5a, waves.W6, out.captureDir);
+  writeMeta(s5a, { caseName: 's5-review-accept', wave: 'W6', sessions: waves.W6.sessions }, out.captureDir);
 
-  fs.copyFileSync(SPEND_PATH, path.join(RECORDINGS_ROOT, 'spend.json'));
-  log('recordings written to ' + path.relative(ROOT, RECORDINGS_ROOT));
+  fs.copyFileSync(out.spendPath, path.join(RECORDINGS_ROOT, 'spend.json'));
+  fs.rmSync(out.recordingsRoot, { recursive: true, force: true });
+  fs.renameSync(staged, out.recordingsRoot);
+  log('recordings written to ' + path.relative(ROOT, out.recordingsRoot));
 }
 
 // ---------------------------------------------------------------------------
@@ -766,6 +773,14 @@ export function reviewHandoffs(stdout: string, consumer: ReplayConsumer): string
     .map((line) => line.startsWith(consumer.root + '/') ? line : path.join(consumer.root, line.slice(1)));
 }
 
+// The review-phase manifest advance reads _dispatch-manifest.yaml when the
+// batch wave wrote one, else the review-manifest the prep emitted; the
+// returned path is repo-rooted because phase-advance consumes handoff-style
+// paths.
+export function reviewManifestRel(artifactRoot: string, networkOut: string): string {
+  return networkOut + '/' + (fs.existsSync(path.join(artifactRoot, DISPATCH_MANIFEST_REL)) ? DISPATCH_MANIFEST_REL : REVIEW_MANIFEST_REL);
+}
+
 function assertDesignRequest(paths: ConsumerPaths): void {
   const requestAbs = path.join(paths.artifactRoot, SITE2, '05-design-system', 'design-review-request.json');
   if (!fs.existsSync(requestAbs)) {
@@ -780,7 +795,7 @@ function assertDesignRequest(paths: ConsumerPaths): void {
   }
 }
 
-function assertAcceptance(paths: ConsumerPaths): void {
+export function assertAcceptance(paths: ConsumerPaths): void {
   for (const site of SITE_IDS) {
     const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
     const manifest = readJson<{ acceptance?: unknown }>(manifestAbs);
@@ -946,9 +961,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   if (reviewJobs1.length === 0) fail('prepare-rendered-review wave1 emitted no handoffs');
   waves.W4 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs1, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[REVIEW_BATCH_SKILL] as Tier };
   checkWaveTiers(reviewJobs1, waves.W4.sessions);
-  const reviewManifest1 = fs.existsSync(path.join(paths.artifactRoot, DISPATCH_MANIFEST_REL))
-    ? paths.networkOut + '/' + DISPATCH_MANIFEST_REL
-    : paths.networkOut + '/' + REVIEW_MANIFEST_REL;
+  const reviewManifest1 = reviewManifestRel(paths.artifactRoot, paths.networkOut);
   advanceChecked(consumer.root, REVIEW_PHASE, '--manifest', reviewManifest1, VERIFY_PHASE);
   const gate1 = runGatePhase(consumer, paths, {
     networkId: NETWORK_ID,
@@ -1002,9 +1015,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   if (reviewJobs2.length === 0) fail('prepare-rendered-review wave2 emitted no handoffs');
   waves.W6 = { sessions: await runBatchChunk(consumer, paths, REVIEW_PHASE, reviewJobs2, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[REVIEW_BATCH_SKILL] as Tier };
   checkWaveTiers(reviewJobs2, waves.W6.sessions);
-  const reviewManifest2 = fs.existsSync(path.join(paths.artifactRoot, DISPATCH_MANIFEST_REL))
-    ? paths.networkOut + '/' + DISPATCH_MANIFEST_REL
-    : paths.networkOut + '/' + REVIEW_MANIFEST_REL;
+  const reviewManifest2 = reviewManifestRel(paths.artifactRoot, paths.networkOut);
   advanceChecked(consumer.root, REVIEW_PHASE, '--manifest', reviewManifest2, VERIFY_PHASE);
   const gate2 = runGatePhase(consumer, paths, {
     networkId: NETWORK_ID,
@@ -1037,6 +1048,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     reviewGate1RepairsAbs: gate1.repairsPath,
     reviewGate2RepairsAbs: gate2.repairsPath,
     round1,
+    out: { recordingsRoot: RECORDINGS_ROOT, plantedRoot: PLANTED_ROOT, spendPath: SPEND_PATH, captureDir: CAPTURE_DIR },
   });
   log('wall time so far: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
 }
