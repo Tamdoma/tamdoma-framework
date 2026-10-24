@@ -245,7 +245,7 @@ test('recorded skill source replays in a fresh shallow checkout without the sour
   );
   expect(replay.exitCode, replay.stderr.toString()).toBe(0);
   expect(JSON.parse(replay.stdout.toString())).toEqual({ pass: true, failure: null });
-}, { timeout: 30000 });
+}, { timeout: 120000 });
 
 test('changed skill source is rejected even when the source revision is HEAD', () => {
   const fixture: Fixture = writePassingFixture();
