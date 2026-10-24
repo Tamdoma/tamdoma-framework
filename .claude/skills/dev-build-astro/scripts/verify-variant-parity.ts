@@ -41,8 +41,9 @@ type Page = Awaited<ReturnType<Browser['newPage']>>;
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 
 // Every browser this module launches goes through here, counted on entry;
-// selfTest reads the count to fail a per-fixture relaunch.
-const launchStats = { attempts: 0 };
+// selfTest reads the count to fail a per-fixture relaunch. Exported so an
+// importer can prove a bare import launched nothing.
+export const launchStats = { attempts: 0 };
 const launchParityBrowser = (): Promise<Browser> => {
   launchStats.attempts += 1;
   return launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
@@ -274,7 +275,10 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
     distServer.server.close();
   }
 
-  if (report.failures.length) report.status = 'fail';
+  if (report.failures.length) {
+    report.status = 'fail';
+    log('variant: ' + opts.variant);
+  }
   for (const u of report.untested) log('[UNTESTED] ' + u.section + '/' + u.scenario);
   log('parity: ' + report.status.toUpperCase() + ' — report: ' + path.join(opts.out, 'parity-report.json'));
   writeFileSync(path.join(opts.out, 'parity-report.json'), JSON.stringify(report, null, 2));
@@ -306,7 +310,12 @@ export async function selfTest(fixturesDir: string): Promise<number> {
         variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
         code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
         out: path.join(outRoot, name),
-      }, { browser });
+      }, {
+        browser,
+        // The injected browser is authoritative: a runParity that falls back
+        // to deps.launch must throw, not silently relaunch.
+        launch: () => Promise.reject(new Error('launch must not be called: browser is injected')),
+      });
       if (exp.expect === 'pass') {
         if (code === 0) console.log('[PASS] fixture ' + name);
         else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
