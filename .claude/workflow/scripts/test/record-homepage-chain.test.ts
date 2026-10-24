@@ -11,7 +11,7 @@ import { join } from 'node:path';
 // red until record-homepage-chain.ts exists.
 import { parseGrantFlag, runPreflight, spendGate } from '../record-homepage-chain';
 
-const GRANT = 'G3: the two-site paid run replacing failed run Xs7s8b under G2 (operator, 2026-10-24)';
+const GRANT = 'G4: the two-site paid run replacing failed run sLbZxh under G3 (operator, 2026-10-24)';
 
 describe('parseGrantFlag', () => {
   test('accepts the exact grant literal', () => {
