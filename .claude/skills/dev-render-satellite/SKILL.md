@@ -154,7 +154,7 @@ A site may carry `05-design-system/homepage-design/`: `manifest.json` (v1), `hom
 Good outputs:
 - Render is deterministic given identical inputs and renderer version.
 - Audit passes without skill edits on the audit side.
-- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, SEMANTIC_CONTRAST, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE).
+- Halts are typed and named (RAW_HTML_IN_PAGE, BODY_H1_PRESENT, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, RENDERER_VERSION_UNAVAILABLE, SATELLITE_BODY_BINDING_STALE; SEMANTIC_CONTRAST only in frozen versions <= 1.11.0).
 
 Bad outputs:
 - Silently skipping raw HTML, missing schema payloads, or contrast failures.

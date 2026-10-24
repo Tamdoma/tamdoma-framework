@@ -1,10 +1,9 @@
 /**
- * tokens.yaml parsing and contrast-safe CSS emission helpers.
+ * tokens.yaml parsing and CSS emission helpers.
  *
- * The renderer asserts every semantic carrier pair (bg-surface-*, text-role-*) against
- * WCAG 2.1 AA at build time, so unrenderable palettes halt with SEMANTIC_CONTRAST
- * instead of shipping low-contrast pages. Token references (text.primary, brand.accent)
- * resolve within their own scheme block.
+ * Token references (text.primary, brand.accent) resolve within their own scheme
+ * block; unresolvable references and non-#rrggbb values halt at parse. Rendered
+ * contrast on emitted pages is judged by the audit's measured check.
  */
 
 import { load as loadYaml } from 'js-yaml';
@@ -117,25 +116,3 @@ export function resolveHex(palette: SchemePalette, ref: string, label: string): 
   return value;
 }
 
-function luminance(hex: string): number {
-  const channel = (index: number): number => {
-    const raw = parseInt(hex.slice(index, index + 2), 16) / 255;
-    return raw <= 0.03928 ? raw / 12.92 : Math.pow((raw + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-
-export function contrastRatio(foregroundHex: string, backgroundHex: string): number {
-  const l1 = luminance(foregroundHex);
-  const l2 = luminance(backgroundHex);
-  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** WCAG AA gate for one carrier pair; halts SEMANTIC_CONTRAST on failure. */
-export function assertSemanticCarrierPair(backgroundHex: string, foregroundHex: string, label: string): void {
-  const ratio = contrastRatio(foregroundHex, backgroundHex);
-  if (ratio < 4.5) {
-    halt('SEMANTIC_CONTRAST', label + ' pair fails WCAG AA: ' + ratio.toFixed(2) + ' < 4.5 (' + foregroundHex + ' on ' + backgroundHex + ')');
-  }
-}
