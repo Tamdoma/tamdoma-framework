@@ -194,28 +194,51 @@ function ignoredByPatterns(entry: string, patterns: string[]): boolean {
   return patterns.some((pattern) => new Bun.Glob(pattern).match(entry));
 }
 
-function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
+interface TaggedFile {
+  file: string;
+  // Coverer label: the script name, or `name#i/m` for a sharded invocation.
+  key: string;
+  // Sharded invocations partitioning one path set share a family identity;
+  // complementary indices collapse to one coverer in coreCoverage.
+  family: string | null;
+}
+
+function expandScriptFilesTagged(scripts: Record<string, string>, name: string, tree: TreeAccess): TaggedFile[] {
   const body = scripts[name];
   if (typeof body !== 'string') return [];
-  const files = new Set<string>();
+  const out: TaggedFile[] = [];
   for (const invocation of bunTestInvocations(body)) {
+    const family = invocation.shard === null
+      ? null
+      : `${invocation.paths.map(normalizeTestArg).sort().join(' ')}|${[...invocation.ignorePatterns].sort().join(' ')}|/${invocation.shard.total}`;
     for (const arg of invocation.paths) {
       const entry = normalizeTestArg(arg);
       if (entry === '') {
         throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
       }
       if (ignoredByPatterns(entry, invocation.ignorePatterns)) continue;
+      const tag = (file: string): void => {
+        out.push({
+          file,
+          key: invocation.shard === null ? name : `${name}#${invocation.shard.index}/${invocation.shard.total}`,
+          family,
+        });
+      };
       if (tree.isFile(entry)) {
-        files.add(entry);
+        tag(entry);
       } else if (tree.isDirectory(entry)) {
         for (const file of tree.listTestFiles(entry)) {
-          if (!ignoredByPatterns(file, invocation.ignorePatterns)) files.add(file);
+          if (!ignoredByPatterns(file, invocation.ignorePatterns)) tag(file);
         }
       }
       // Anything else is a name filter or flag value, not a path.
     }
   }
-  return [...files].sort();
+  return out;
+}
+
+function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
+  return [...new Set(expandScriptFilesTagged(scripts, name, tree).map((entry) => entry.file))].sort();
 }
 
 function worktreeTree(root: string): TreeAccess {
@@ -282,30 +305,39 @@ function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
   return targets.length > 0 && targets.every((target) => !tree.isFile(target));
 }
 
-// Sharded invocations partition their path args across `--shard=n/m` members,
-// so coverage keys carry the shard index: `hooks:selftest:1#1/2`. Complementary
-// indices in one shard family cover disjoint files and never conflict.
-function coverageKey(name: string, invocations: BunTestInvocation[], file: string): string {
-  const shard = invocations.find((invocation) => {
-    const hit = invocation.paths.some((arg) => {
-      const entry = normalizeTestArg(arg);
-      return entry === file || file.startsWith(`${entry}/`);
-    });
-    return hit && !ignoredByPatterns(file, invocation.ignorePatterns);
-  })?.shard;
-  return shard === null || shard === undefined ? name : `${name}#${shard.index}/${shard.total}`;
-}
-
 function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
-  const coverage = new Map<string, string[]>();
+  const raw = new Map<string, TaggedFile[]>();
   for (const name of effectiveSteps(manifest, coreRoot)) {
-    const invocations = bunTestInvocations(manifest.scripts[name] ?? '');
-    for (const file of expandScriptFiles(manifest.scripts, name, tree)) {
-      const key = coverageKey(name, invocations, file);
-      const covering = coverage.get(file) ?? [];
-      if (!covering.includes(key)) covering.push(key);
-      coverage.set(file, covering);
+    for (const tagged of expandScriptFilesTagged(manifest.scripts, name, tree)) {
+      const entries = raw.get(tagged.file) ?? [];
+      if (!entries.some((entry) => entry.key === tagged.key)) entries.push(tagged);
+      raw.set(tagged.file, entries);
     }
+  }
+  const coverage = new Map<string, string[]>();
+  for (const [file, entries] of raw) {
+    const coverers: string[] = [];
+    const shardGroups = new Map<string, string[]>();
+    for (const entry of entries) {
+      if (entry.family === null) {
+        if (!coverers.includes(entry.key)) coverers.push(entry.key);
+      } else {
+        const group = shardGroups.get(entry.family) ?? [];
+        group.push(entry.key);
+        shardGroups.set(entry.family, group);
+      }
+    }
+    // Complementary indices (distinct i in name#i/m over one family) partition
+    // the file set and count as one coverer, labelled by the member names.
+    for (const group of shardGroups.values()) {
+      const indices = new Set(group.map((key) => key.split('#')[1].split('/')[0]));
+      coverers.push(
+        indices.size > 1
+          ? group.map((key) => key.split('#')[0]).sort().join('+')
+          : group[0]
+      );
+    }
+    coverage.set(file, coverers);
   }
   return coverage;
 }
