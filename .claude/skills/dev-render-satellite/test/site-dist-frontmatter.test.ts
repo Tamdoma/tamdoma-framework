@@ -39,7 +39,7 @@ const bodyOf = (doc: string): string =>
 	(doc.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n([\s\S]*)$/) as RegExpMatchArray)[1];
 
 /** Minimal renderable site root; `pages` is [filename, file contents]. */
-function makeSite(siteId: string, pages: Array<[string, string]>): string {
+function makeSite(siteId: string, pages: Array<[string, string]>, rendererVersion = RENDERER_VERSION): string {
 	const root = join(mkdtempSync(join(tmpdir(), "fm-")), siteId);
 	const put = (rel: string, content: string): void => {
 		const p = join(root, rel);
@@ -90,7 +90,7 @@ function makeSite(siteId: string, pages: Array<[string, string]>): string {
 		JSON.stringify({
 			_schema_version: "1.1.0",
 			site_id: siteId,
-			renderer_version: RENDERER_VERSION,
+			renderer_version: rendererVersion,
 			source: "fixture",
 			profile: "prof-editorial",
 			slots: { header_nav: "brand-left", hero: "hero-lede", hierarchy: "standard", columns: "single", footer: "single-line" },
@@ -329,6 +329,12 @@ describe("criterion 4: typed, blank, non-mapping and malformed front matter halt
 		try {
 			const src = await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
 			const srcHtml = readFileSync(join(src.distDir, "index.html"), "utf8");
+			// The frozen 1.11.1 bundle validates the assignment pin; flip the
+			// fixture pin to 1.11.1 after the source render.
+			const assignmentPath = join(siteRoot, "07-build", "variant-assignment.json");
+			const assignment = JSON.parse(readFileSync(assignmentPath, "utf8")) as { renderer_version: string };
+			assignment.renderer_version = "1.11.1";
+			writeFileSync(assignmentPath, JSON.stringify(assignment));
 			const requestPath = join(siteRoot, "07-build", ".render-request.json");
 			writeFileSync(requestPath, JSON.stringify({ site_root: siteRoot, site_id: siteId, site_url: `https://${siteId}.test`, seed: siteId + "-seed" }));
 			const proc = spawnSync("bun", [join(SKILL_DIR, "renderers", "1.11.1", "render.js"), requestPath], { encoding: "utf8" });
