@@ -237,11 +237,24 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
   lines.push('  .site-topbar + .site-header { display: none; }');
   // Open menu owns the fixed viewport box: DOM order puts the summary toggle
   // first in the column so links flow below it (#373), and z-index 60 clears
-  // the z-index-50 sticky chrome. ::details-content is the flex item that
-  // fills the rest of the column and itself columns the nav.
-  lines.push('  .site-menu[open] { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; }');
-  lines.push('  body[data-header-variant="brand-right"] .site-menu[open] { align-items: flex-start; }');
-  lines.push('  body[data-header-variant="brand-center"] .site-menu[open] { align-items: center; }');
+  // the z-index-50 sticky chrome. The box paints one opaque card surface over
+  // the whole viewport, toggle row included, and the card carrier rule
+  // restamps the --fg-* aliases so the toggle's glyph and label sit on the
+  // card foreground in every scheme (#382). ::details-content is the flex
+  // item that fills the rest of the column and itself columns the nav.
+  const openMenuRules = (scheme: SchemeName): string[] => {
+    const aliases = ROLES.map((role) => '--fg-' + role + ': var(--fg-' + scheme + '-card-' + role + ')').join('; ');
+    return [
+      '.site-menu[open] { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; background: var(--bg-' + scheme + '-card); }',
+      '.bg-surface-card .site-menu[open] { ' + aliases + '; }'
+    ];
+  };
+  lines.push(...openMenuRules(primary).map((rule) => '  ' + rule));
+  if (tokens.themeMode === 'both') {
+    lines.push('  @media (prefers-color-scheme: dark) {');
+    lines.push(...openMenuRules('dark').map((rule) => '    ' + rule));
+    lines.push('  }');
+  }
   lines.push('  .site-menu[open]::details-content { flex: 1; min-height: 0; display: flex; flex-direction: column; align-self: stretch; }');
   lines.push('  .site-menu > nav { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1rem; margin: 0; }');
   lines.push('  .site-menu.menu-drawer > nav { width: 22rem; max-width: 85vw; }');

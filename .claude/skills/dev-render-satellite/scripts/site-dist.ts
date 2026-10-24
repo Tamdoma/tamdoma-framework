@@ -17,7 +17,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
-import { dump as dumpYaml } from "js-yaml";
+import { dump as dumpYaml, load as loadYaml, YAMLException } from "js-yaml";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
 import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
@@ -202,20 +202,24 @@ function parseFrontmatter(
 	const match = raw.match(FM_RE);
 	if (!match)
 		halt(siteId, "CONTENT_FRONTMATTER", `missing frontmatter block in ${file}`);
-	const fm: Record<string, string> = {};
-	for (const line of (match[1] as string).split(/\r?\n/)) {
-		const idx = line.indexOf(":");
-		if (idx < 0) continue;
-		const key = line.slice(0, idx).trim();
-		let value = line.slice(idx + 1).trim();
-		if (
-			(value.startsWith('"') && value.endsWith('"')) ||
-			(value.startsWith("'") && value.endsWith("'"))
-		) {
-			value = value.slice(1, -1);
-		}
-		fm[key] = value;
+	let fm: unknown;
+	try {
+		fm = loadYaml(match[1] as string);
+	} catch (error) {
+		if (error instanceof YAMLException)
+			halt(
+				siteId,
+				"CONTENT_FRONTMATTER",
+				`frontmatter parse failed in ${file}: ${(error as Error).message}`,
+			);
+		throw error;
 	}
+	if (!isRecord(fm))
+		halt(
+			siteId,
+			"CONTENT_FRONTMATTER",
+			`frontmatter block in ${file} must be a mapping`,
+		);
 	for (const key of [
 		"slug",
 		"kind",
@@ -223,7 +227,8 @@ function parseFrontmatter(
 		"title",
 		"meta_description",
 	] as const) {
-		if (typeof fm[key] !== "string" || (fm[key] as string).length === 0) {
+		const value = fm[key];
+		if (typeof value !== "string" || value.trim().length === 0) {
 			halt(
 				siteId,
 				"CONTENT_FRONTMATTER",
