@@ -67,6 +67,24 @@ import teamPhoto from '../assets/team.jpg';
 - Default lazy loading prevents priority conflicts
 - Single `priority` prop for LCP images
 
+**`sizes` for `object-fit: cover` images:**
+
+`sizes` is the painted CSS width of the image at each breakpoint. For a cover image that width is not the box width: the source must also cover the box height, so the painted width is `max(box width, box height × image width / image height)`. Take the box height from the real layout constraint (the height the layout actually gives the box, not a copied `min-height`) and the aspect ratio from the active source.
+
+Worked example: a 3:2 photo covering a cell `335px` wide and `clamp(680px, 52vw, 900px)` tall reuses the cell's own height expression:
+
+```astro
+<OptimizedImage
+  src={photo}
+  alt="Team photo"
+  sizes="(max-width: 768px) 100vw, max(335px, calc(clamp(680px, 52vw, 900px) * 1.5))"
+/>
+```
+
+- Never multiply `sizes` by device pixel ratio; the srcset already carries resolution variants.
+- Contained (non-cover) images keep a plain box-width `sizes`.
+- `sizes` above 1920 is ineffective: photo intake resizes every source to a maximum width of 1920px, so no larger candidate exists.
+
 ### Precise LCP Preloading (Head Slot Pattern)
 
 String-based preloads (`preloadImage="/hero.jpg"`) are dangerous:
@@ -665,7 +683,7 @@ lhci autorun
 - [ ] LCP/hero image uses `priority` prop
 - [ ] Only ONE image per page has `priority={true}`
 - [ ] All other images use default lazy loading
-- [ ] Provide `sizes` attribute for responsive images
+- [ ] `sizes` attribute set per "OptimizedImage Component (Recommended)"
 - [ ] All images have meaningful `alt` text
 - [ ] Serve WebP/AVIF with fallbacks
 - [ ] Size images appropriately (not oversized)
