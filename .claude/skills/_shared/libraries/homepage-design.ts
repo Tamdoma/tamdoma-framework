@@ -4,7 +4,7 @@
 // fields (revision, repairs_used, acceptance) and binding-repair.json.
 
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { listFiles } from "./tree-hash";
@@ -185,6 +185,32 @@ export function hasHomepageDesign(siteRoot: string): boolean {
 // shape so expectation and emission can never diverge on fallback.
 export function designFontStack(font: Pick<HomepageDesignFont, "family" | "fallback">): string {
   return `'${font.family}', ${font.fallback}`;
+}
+
+// design-render-path D14: on a designed homepage (urlPath "/" with a saved
+// manifest) the heading/body family expectation is the stack the design
+// stylesheet emits into --design-font-<role> (manifest fallback); any other
+// page keeps the caller's profile-derived families. verify-rendered-review
+// builds its gate expectation and satellite-site-capture's stub emits its
+// design_profile through this one rule so the two can never diverge
+// (homepage-chain-recording).
+export function homepageDesignFamilies(
+  siteRoot: string,
+  urlPath: string,
+  base: { heading_family: string; body_family: string },
+): { heading_family: string; body_family: string } {
+  if (urlPath !== "/" || !hasHomepageDesign(siteRoot)) return base;
+  const manifest = parseHomepageDesignManifest(
+    readFileSync(join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"), "utf8"),
+  );
+  const heading = manifest.fonts.find((font) => font.role === "heading");
+  const body = manifest.fonts.find((font) => font.role === "body");
+  return {
+    heading_family:
+      heading === undefined ? base.heading_family : designFontStack(heading),
+    body_family:
+      body === undefined ? base.body_family : designFontStack(body),
+  };
 }
 
 const canonicalJson = (value: unknown): string => {

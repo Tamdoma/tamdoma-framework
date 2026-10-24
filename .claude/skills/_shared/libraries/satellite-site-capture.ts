@@ -14,6 +14,7 @@ import { loadProfilePool } from "../../dev-render-satellite/scripts/profiles";
 import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { writeJsonAtomic } from "./atomic-write";
 import { buildRecordPath } from "./build-record";
+import { homepageDesignFamilies } from "./homepage-design";
 import {
   captureAnchor,
   captureMenuOpen,
@@ -223,7 +224,13 @@ const firstHeadingId = async (file: string): Promise<string | null> =>
 // same way the renderer wrote it. No record, no recorded profile, or a
 // profile unknown to its version's pool means no expectation exists, so the
 // field is null (a stale record never crashes the stub).
-const stubDesignProfile = (siteRoot: string): Record<string, unknown> | null => {
+// homepage-chain-recording: the stub's homepage family fields go through
+// the same homepageDesignFamilies rule verify reads, so a designed "/"
+// measures the design stack instead of the profile stack.
+const stubDesignProfile = (
+  siteRoot: string,
+  urlPath: string,
+): Record<string, unknown> | null => {
   const filePath = path.join(siteRoot, "07-build", "variant-assignment.json");
   if (!existsSync(filePath)) return null;
   let record: unknown;
@@ -244,9 +251,13 @@ const stubDesignProfile = (siteRoot: string): Record<string, unknown> | null => 
     (entry) => entry.id === profileId,
   );
   if (profile === undefined) return null;
-  return {
+  const base = {
     heading_family: fontStack(profile.fonts.heading.family),
     body_family: fontStack(profile.fonts.body.family),
+  };
+  return {
+    ...base,
+    ...homepageDesignFamilies(siteRoot, urlPath, base),
     spacing: profile.spacingRem.md + "rem",
     radius: profile.radiusRem + "rem",
   };
@@ -271,7 +282,7 @@ const stubMeasuredJson = (
   motion_observed: [],
   root_absolute_refs: [],
   structure_signature: { section_order: [], sections: [] },
-  design_profile: stubDesignProfile(siteRoot),
+  design_profile: stubDesignProfile(siteRoot, urlPath),
   stub: true,
 });
 

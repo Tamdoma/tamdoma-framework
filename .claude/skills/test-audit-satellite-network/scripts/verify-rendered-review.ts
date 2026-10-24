@@ -32,9 +32,9 @@ import {
 } from "../../_shared/libraries/atomic-write";
 import {
   DESIGN_REPAIR_ALLOWANCE,
-  designFontStack,
   hasHomepageDesign,
   HOMEPAGE_DESIGN_DIR,
+  homepageDesignFamilies,
   homepageDesignHash,
   parseHomepageDesignManifest,
 } from "../../_shared/libraries/homepage-design";
@@ -337,26 +337,13 @@ export function expectedDesignProfile(
     spacing: profile.spacingRem.md + "rem",
     radius: profile.radiusRem + "rem",
   };
-  if (urlPath !== "/" || !hasHomepageDesign(siteRoot)) return expected;
-  const manifest = parseHomepageDesignManifest(
-    readFileSync(
-      path.join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"),
-      "utf8",
-    ),
-  );
-  const heading = manifest.fonts.find((font) => font.role === "heading");
-  const body = manifest.fonts.find((font) => font.role === "body");
   // review-B F1: the expectation is the stack the design stylesheet emits
   // into --design-font-<role> (manifest fallback), not fontStack's profile
-  // fallback.
+  // fallback; homepage-design.ts owns the rule so capture stubs emit the
+  // same expectation.
   return {
     ...expected,
-    heading_family:
-      heading === undefined
-        ? expected.heading_family
-        : designFontStack(heading),
-    body_family:
-      body === undefined ? expected.body_family : designFontStack(body),
+    ...homepageDesignFamilies(siteRoot, urlPath, expected),
   };
 }
 
