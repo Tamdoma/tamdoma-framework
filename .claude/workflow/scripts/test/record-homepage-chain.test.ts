@@ -9,7 +9,8 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs } from '../record-homepage-chain';
+import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 
 const GRANT = 'G8: the two-site paid run replacing failed run 1dcd4a0a under G7 (operator, 2026-10-24)';
 
@@ -72,5 +73,22 @@ describe('spendGate', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('reviewHandoffs', () => {
+  const consumer = { root: '/var/tmp/run-root/evidence/consumer', revision: '', env: {}, trap_log_path: '', trap_preload_flag: '', tracked_bytes: [] } as ReplayConsumer;
+
+  // batch-lane.ts prints absolute handoff paths (join(handoffDirAbs, file)) —
+  // proven by run fkz9tx under G8, where joining consumer.root onto the
+  // printed line produced the doubled path the run died on.
+  test('passes absolute handoff lines through unchanged', () => {
+    const line = consumer.root + '/seo/satellite-network/net/08-review/handoffs/rendered-review-r1-b1.json';
+    expect(reviewHandoffs('units=3\n' + line + '\n', consumer)).toEqual([line]);
+  });
+
+  test('resolves repo-rooted handoff lines against the consumer root', () => {
+    const line = '/seo/satellite-network/net/08-review/handoffs/rendered-review-r1-b1.json';
+    expect(reviewHandoffs(line + '\n', consumer)).toEqual([consumer.root + line]);
   });
 });

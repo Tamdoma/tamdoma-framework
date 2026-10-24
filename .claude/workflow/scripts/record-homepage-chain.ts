@@ -735,7 +735,7 @@ function writeRecordingSet(input: {
 
 // prepare-rendered-review prints repo-rooted paths (/seo/...) one per line
 // after the summary; resolve them against the consumer root.
-function reviewHandoffs(stdout: string, consumer: ReplayConsumer): string[] {
+export function reviewHandoffs(stdout: string, consumer: ReplayConsumer): string[] {
   return stdout.split('\n')
     .map((line) => line.trim())
     .filter((line) => line.startsWith('/') && line.endsWith('.json'))
