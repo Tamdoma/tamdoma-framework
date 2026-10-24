@@ -28,7 +28,8 @@
  * the injected browser and never closes it; without one it launches its own
  * via deps.launch and closes it in finally.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,8 +41,9 @@ type Page = Awaited<ReturnType<Browser['newPage']>>;
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 
 // Every browser this module launches goes through here, counted on entry;
-// selfTest reads the count to fail a per-fixture relaunch.
-const launchStats = { attempts: 0 };
+// selfTest reads the count to fail a per-fixture relaunch. Exported so an
+// importer can prove a bare import launched nothing.
+export const launchStats = { attempts: 0 };
 const launchParityBrowser = (): Promise<Browser> => {
   launchStats.attempts += 1;
   return launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
@@ -273,7 +275,10 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
     distServer.server.close();
   }
 
-  if (report.failures.length) report.status = 'fail';
+  if (report.failures.length) {
+    report.status = 'fail';
+    log('variant: ' + opts.variant);
+  }
   for (const u of report.untested) log('[UNTESTED] ' + u.section + '/' + u.scenario);
   log('parity: ' + report.status.toUpperCase() + ' — report: ' + path.join(opts.out, 'parity-report.json'));
   writeFileSync(path.join(opts.out, 'parity-report.json'), JSON.stringify(report, null, 2));
@@ -305,7 +310,12 @@ export async function selfTest(fixturesDir: string): Promise<number> {
         variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
         code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
         out: path.join(outRoot, name),
-      }, { browser });
+      }, {
+        browser,
+        // The injected browser is authoritative: a runParity that falls back
+        // to deps.launch must throw, not silently relaunch.
+        launch: () => Promise.reject(new Error('launch must not be called: browser is injected')),
+      });
       if (exp.expect === 'pass') {
         if (code === 0) console.log('[PASS] fixture ' + name);
         else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
@@ -321,6 +331,43 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   if (launchStats.attempts !== 1) {
     console.error('[FAIL] launch budget: ' + launchStats.attempts + ' browser launch attempts, expected 1 shared'); failures += 1;
   }
+
+  // Import safety: importing the module runs no browser launch; the imported
+  // counter must read 0 after import. Exits 9 when the counter is missing.
+  {
+    const res = spawnSync(process.execPath, [
+      '-e',
+      'const mod = await import(' + JSON.stringify(import.meta.url) + ');' +
+      'if (!mod.launchStats || mod.launchStats.attempts !== 0) process.exit(9);',
+    ], { encoding: 'utf8', timeout: 60_000 });
+    if (res.status === 0) console.log('[PASS] import launches no browser');
+    else { console.error('[FAIL] import launches no browser (exit ' + res.status + ') ' + (res.stderr || '').trim().slice(-500)); failures += 1; }
+  }
+
+  // Failure visibility: a real parity failure through the CLI prints the
+  // variant and the differing values, not only an exit code.
+  {
+    const failDir = path.join(fixturesDir, 'fail-layout-box');
+    const failOut = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-cli-'));
+    const res = spawnSync(process.execPath, [
+      fileURLToPath(import.meta.url),
+      '--variant', path.join(failDir, 'variant.html'),
+      '--dist', path.join(failDir, 'dist'),
+      '--code', path.join(failDir, 'manifest.json'),
+      '--record', path.join(failDir, 'record.json'),
+      '--out', failOut,
+    ], { encoding: 'utf8', timeout: 120_000 });
+    const out = (res.stdout || '') + (res.stderr || '');
+    const namesVariant = out.includes('fail-layout-box/variant.html');
+    const namesValues = out.includes('variant=') && out.includes('dist=');
+    if (res.status === 1 && namesVariant && namesValues) console.log('[PASS] parity failure prints variant and differing values');
+    else {
+      console.error('[FAIL] parity failure output: exit ' + res.status + ' namesVariant=' + namesVariant + ' namesValues=' + namesValues);
+      failures += 1;
+    }
+    rmSync(failOut, { recursive: true, force: true });
+  }
+
   console.log('self-test artifacts (removed at exit): ' + outRoot);
   return failures ? 1 : 0;
 }
