@@ -57,14 +57,14 @@ describe("verify-promotion-map", () => {
 
 describe("promotion smoke removal and wiring", () => {
   // Prevents the retired smoke-promotion lane from returning, or the map test
-  // from dropping out of rest-b so promotion runs unchecked at merge. Accepts
-  // other scripts added to rest-b.
+  // from dropping out of the verify closure so promotion runs unchecked at
+  // merge. The once-run copy lives in framework:verify:cheap (dedup leaf).
   test("smoke-promotion.ts is deleted and its package lane replaced", () => {
     expect(existsSync(join(skillRoot, "scripts", "smoke-promotion.ts"))).toBe(false);
     const scripts = (JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
     expect(Object.keys(scripts)).not.toContain("test:backlink-promotion-smoke");
     expect(scripts["test:backlink-promotion-map"]).toContain("promotion-map.test.ts");
-    expect(scripts["framework:verify:rest-b"]).toContain("test:backlink-promotion-map");
-    expect(scripts["framework:verify:rest-b"]).not.toContain("test:backlink-promotion-smoke");
+    expect(scripts["framework:verify:cheap"]).toContain("test:backlink-promotion-map");
+    expect(scripts["framework:verify:cheap"]).not.toContain("test:backlink-promotion-smoke");
   });
 });
