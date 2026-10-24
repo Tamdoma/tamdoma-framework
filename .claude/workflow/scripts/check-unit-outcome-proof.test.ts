@@ -364,6 +364,7 @@ const dryRun = (args: string[]): { exitCode: number; stdout: string; stderr: str
 // under files/ is a seeded input whose bytes the case seeding must reproduce.
 const POST_RUN = new Set([
   'seo/satellite-network/u7-review-net/08-review/unit-outcomes.json',
+  'seo/satellite-network/u7-review-net/08-review/unit-outcomes.json.lock',
   'seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json',
 ]);
 
