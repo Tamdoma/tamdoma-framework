@@ -16,7 +16,7 @@ import type { ConsumerPaths } from '../run-satellite-live-replay';
 import type { SessionRecord } from '../lib/session-trace';
 import { existsSync, readdirSync } from 'node:fs';
 
-const GRANT = 'G16: the two-site paid run replacing failed run 0I5Yl3 under G15 (operator, 2026-10-24)';
+const GRANT = 'G17: the two-site paid run replacing killed run dhJHnu under G16 (operator, 2026-10-24)';
 
 describe('parseGrantFlag', () => {
   test('accepts the exact grant literal', () => {
