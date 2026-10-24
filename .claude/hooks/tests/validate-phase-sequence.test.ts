@@ -50,23 +50,55 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
   resetCaches();
 }
 
-beforeAll(() => {
-  project = createTempProjectRoot('validate-phase-sequence-');
-  tempRoot = project.root;
-  for (const subtree of [
-    ['workspaces', 'global'],
-    ['workspaces', 'seo'],
-    ['extensions'],
-    ['schemas'],
-    ['skills'],
-    ['workflow']
-  ]) {
+// Small subtrees copied verbatim; validators read these under tempRoot/.claude.
+const COPIED_SUBTREES: string[][] = [
+  ['extensions'],
+  ['schemas'],
+  ['workflow', '.spec-template'],
+  ['workflow', 'templates'],
+  ['workspaces', 'global'],
+  ['workspaces', 'website']
+];
+
+// Skills the cases name; symlinked into sourceRoot instead of copied (~99 MiB
+// for the whole skills dir). resetRepo() clears .claude, so every seed rebuilds
+// the links.
+const LINKED_SKILLS = [
+  'test-verify',
+  'dev-build-astro',
+  'dev-assemble-batch',
+  'write-satellite-content',
+  'write-satellite-batch'
+];
+
+function seedClaude(): void {
+  const claudeRoot = path.join(tempRoot, '.claude');
+  fs.rmSync(claudeRoot, { recursive: true, force: true });
+  for (const subtree of COPIED_SUBTREES) {
     fs.cpSync(
       path.join(sourceRoot, '.claude', ...subtree),
-      path.join(tempRoot, '.claude', ...subtree),
+      path.join(claudeRoot, ...subtree),
       { recursive: true }
     );
   }
+  const skillsDir = path.join(claudeRoot, 'skills');
+  fs.mkdirSync(skillsDir, { recursive: true });
+  for (const name of LINKED_SKILLS) {
+    fs.symlinkSync(path.join(sourceRoot, '.claude', 'skills', name), path.join(skillsDir, name), 'dir');
+  }
+  // write-content stays a real dir: resetRepo writes its SKILL.md into it.
+  const writeContentDir = path.join(skillsDir, 'write-content');
+  fs.mkdirSync(writeContentDir, { recursive: true });
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', 'skills', 'write-content', 'SKILL.md'),
+    path.join(writeContentDir, 'SKILL.md')
+  );
+}
+
+beforeAll(() => {
+  project = createTempProjectRoot('validate-phase-sequence-');
+  tempRoot = project.root;
+  seedClaude();
   ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
   WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'global', 'orchestrator', 'state.md');
   invalidatePhaseSkillCache = (require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor')).invalidatePhaseSkillCache;
@@ -152,9 +184,10 @@ describe('workspace-state-scoping', () => {
   }
 
   function resetRepo(): void {
-    for (const entry of ['.spec', 'website', '.claude']) {
+    for (const entry of ['.spec', 'website']) {
       fs.rmSync(path.join(tempRoot, entry), { recursive: true, force: true });
     }
+    seedClaude();
 
     fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator'), { recursive: true });
     fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'patches'), { recursive: true });
@@ -374,18 +407,7 @@ const LOG_PATH_FIELD = '/.spec/workspaces/website/logs/development-data-extracti
 const ORIGINAL_STATE_ENV = process.env.TAMDOMA_STATE_PATH;
 
 beforeAll(() => {
-  for (const subtree of [
-    ['workspaces', 'website'],
-    ['extensions'],
-    ['schemas'],
-    ['skills', 'dev-build-astro']
-  ]) {
-    fs.cpSync(
-      path.join(sourceRoot, '.claude', ...subtree),
-      path.join(tempRoot, '.claude', ...subtree),
-      { recursive: true }
-    );
-  }
+  seedClaude();
   ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
   WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
   HANDOFFS_DIR = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
