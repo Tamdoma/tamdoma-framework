@@ -648,6 +648,28 @@ function writeMeta(destDir: string, input: {
 // reviews and repairs, so the recordings read the snapshots, not the lanes.
 interface Round1Snapshot { findings: string | null; reviews: Record<string, string>; request: string }
 
+// Copies gate-1's negative-pass artifacts into round1Dir, which need not
+// exist yet (G11): findings may be absent, the request and both reviews are
+// always present after a passing gate.
+export function snapshotRound1(artifactRoot: string, round1Dir: string): Round1Snapshot {
+  fs.mkdirSync(round1Dir, { recursive: true });
+  const findingsAbs = path.join(artifactRoot, '08-review', 'variety-findings.json');
+  const requestAbs = path.join(artifactRoot, SITE2, '05-design-system', 'design-review-request.json');
+  const round1: Round1Snapshot = {
+    findings: fs.existsSync(findingsAbs) ? path.join(round1Dir, 'variety-findings.json') : null,
+    reviews: {},
+    request: path.join(round1Dir, 'design-review-request.json'),
+  };
+  if (round1.findings !== null) fs.copyFileSync(findingsAbs, round1.findings);
+  for (const site of SITE_IDS) {
+    const reviewAbs = path.join(artifactRoot, site, '08-review', 'site-review.json');
+    round1.reviews[site] = path.join(round1Dir, 'site-review-' + site + '.json');
+    fs.copyFileSync(reviewAbs, round1.reviews[site]);
+  }
+  fs.copyFileSync(requestAbs, round1.request);
+  return round1;
+}
+
 function writeRecordingSet(input: {
   consumer: ReplayConsumer;
   paths: ConsumerPaths;
@@ -943,21 +965,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   // Snapshot the negative pass's artifacts now that the gate wrote them:
   // W5 consumes the request file and W6 rewrites findings, site reviews and
   // repairs, so the recordings read the snapshots, not the lanes.
-  const findingsAbs = path.join(paths.artifactRoot, '08-review', 'variety-findings.json');
-  const round1Dir = path.join(RUN_ROOT, 'round1');
-  const requestAbs = path.join(paths.artifactRoot, SITE2, '05-design-system', 'design-review-request.json');
-  const round1: Round1Snapshot = {
-    findings: fs.existsSync(findingsAbs) ? path.join(round1Dir, 'variety-findings.json') : null,
-    reviews: {},
-    request: path.join(round1Dir, 'design-review-request.json'),
-  };
-  if (round1.findings !== null) fs.copyFileSync(findingsAbs, round1.findings);
-  for (const site of SITE_IDS) {
-    const reviewAbs = path.join(paths.artifactRoot, site, '08-review', 'site-review.json');
-    round1.reviews[site] = path.join(round1Dir, 'site-review-' + site + '.json');
-    fs.copyFileSync(reviewAbs, round1.reviews[site]);
-  }
-  fs.copyFileSync(requestAbs, round1.request);
+  const round1 = snapshotRound1(paths.artifactRoot, path.join(RUN_ROOT, 'round1'));
   settleWave('W4');
 
   // W5: re-enter the design phase; prep consumes the review request and emits

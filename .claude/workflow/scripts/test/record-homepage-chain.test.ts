@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1 } from '../record-homepage-chain';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 
 const GRANT = 'G11: the two-site paid run replacing failed run 1qwadg under G10 (operator, 2026-10-24)';
@@ -90,5 +90,53 @@ describe('reviewHandoffs', () => {
   test('resolves repo-rooted handoff lines against the consumer root', () => {
     const line = '/seo/satellite-network/net/08-review/handoffs/rendered-review-r1-b1.json';
     expect(reviewHandoffs(line + '\n', consumer)).toEqual([consumer.root + line]);
+  });
+});
+
+describe('snapshotRound1', () => {
+  // G11: the run died at the snapshot with ENOENT because round1/ was never
+  // created before the first copyFileSync.
+  const artifactRoot = (dir: string, withFindings: boolean): string => {
+    const root = join(dir, 'artifact');
+    for (const site of ['site-1', 'site-2']) {
+      mkdirSync(join(root, site, '08-review'), { recursive: true });
+      writeFileSync(join(root, site, '08-review', 'site-review.json'), JSON.stringify({ site }));
+    }
+    mkdirSync(join(root, 'site-2', '05-design-system'), { recursive: true });
+    writeFileSync(join(root, 'site-2', '05-design-system', 'design-review-request.json'), '{}');
+    if (withFindings) {
+      mkdirSync(join(root, '08-review'), { recursive: true });
+      writeFileSync(join(root, '08-review', 'variety-findings.json'), '{}');
+    }
+    return root;
+  };
+
+  test('creates the round1 directory and copies findings, reviews and request', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-round1-'));
+    try {
+      const root = artifactRoot(dir, true);
+      const target = join(dir, 'round1');
+      const snap = snapshotRound1(root, target);
+      expect(snap.findings).toBe(join(target, 'variety-findings.json'));
+      expect(snap.request).toBe(join(target, 'design-review-request.json'));
+      expect(snap.reviews['site-1']).toBe(join(target, 'site-review-site-1.json'));
+      expect(snap.reviews['site-2']).toBe(join(target, 'site-review-site-2.json'));
+      for (const file of [snap.findings!, snap.request, snap.reviews['site-1'], snap.reviews['site-2']]) {
+        expect(file.startsWith(target)).toBe(true);
+        expect(readFileSync(file, 'utf8').length).toBeGreaterThan(0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('records findings null when the gate emitted none', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'record-chain-round1-'));
+    try {
+      const snap = snapshotRound1(artifactRoot(dir, false), join(dir, 'round1'));
+      expect(snap.findings).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
