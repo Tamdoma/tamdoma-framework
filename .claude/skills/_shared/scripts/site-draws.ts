@@ -460,6 +460,18 @@ export function readPlanCitations(path: string): FrozenCitation[] {
   });
 }
 
+// The one seed rule (update-cycle-seed): wherever a ledger exists its
+// recorded config_hash is the draw seed of record; the live hash seeds only a
+// ledger-less preview. A ledger without a string config_hash halts naming the
+// field — there is no live fallback once a ledger exists.
+export function drawSeedHash(ledger: NetworkLedger | null, liveConfigHash: string, ledgerPath: string): string {
+  if (ledger === null) return liveConfigHash;
+  if (typeof ledger.config_hash !== 'string') {
+    throw new Error('HALT: LEDGER_CONFIG_HASH_INVALID: ' + ledgerPath + ': config_hash');
+  }
+  return ledger.config_hash;
+}
+
 export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> {
   const { config, artifact_root } = args;
   const configSiteIds = config.sites.map((site) => site.site_id);

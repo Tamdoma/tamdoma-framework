@@ -7,7 +7,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
-import { previewSiteDraws, type DrawPreview } from '../../_shared/scripts/site-draws';
+import { previewSiteDraws, drawSeedHash, type DrawPreview } from '../../_shared/scripts/site-draws';
 import {
   configHash,
   eligibleBySlug,
@@ -274,12 +274,13 @@ interface SitePlan {
 // network-plan.ts): each site's seed is siteSeed(configHash, site_id) and the
 // persona geography string is 'city, region'. Reproduce both here so the
 // provisioned counts match what the plan draws, not a parallel seeding scheme.
-function planSites(config: NetworkConfig): SitePlan[] {
-  const configHash = sha256(stableJsonForHash(config as never));
+// update-cycle-seed: seedHash is the draw seed of record — the ledger
+// config_hash once a ledger exists, the live hash only before init writes one.
+function planSites(config: NetworkConfig, seedHash: string): SitePlan[] {
   const blacklist: BlacklistCell[] = [];
   return config.sites.map((site) => {
     const geography = siteGeography(config, site);
-    const seed = `${configHash}|${site.site_id}`;
+    const seed = `${seedHash}|${site.site_id}`;
     const inputs: HandoffInputs = {
       niche: config.client.industry,
       geography: `${site.target_city}, ${siteRegion(site, config.geography.region)}`,
@@ -819,6 +820,7 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
   const ledger = existsSync(args.ledgerPath)
     ? (JSON.parse(readFileSync(args.ledgerPath, 'utf8')) as NetworkLedger)
     : null;
+  const seedHash = drawSeedHash(ledger, configHashValue, args.ledgerPath);
   const rawConfig = args.configRaw as SatelliteNetworkConfig & {
     dilutor_count_range?: { min: number; max: number };
   };
@@ -830,7 +832,7 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
       dilutor_count_range: rawConfig.dilutor_count_range ?? { min: 0, max: 0 },
       per_site_overrides: rawConfig.per_site_overrides ?? []
     } as Parameters<typeof previewSiteDraws>[0]['config'],
-    config_hash: configHashValue,
+    config_hash: seedHash,
     artifact_root: args.artifactRoot,
     ledger
   });
@@ -973,10 +975,14 @@ export async function main(
   try {
     const config = readJsonFile(args.networkConfig);
     validateConfig(config);
-    const plans = planSites(config);
+    const ledgerPath = join(dirname(args.networkConfig), 'ledger.json');
+    const preLedger = existsSync(ledgerPath)
+      ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger)
+      : null;
+    const seedHash = drawSeedHash(preLedger, configHash(config), ledgerPath);
+    const plans = planSites(config, seedHash);
     const expected = expectedFiles(args.outputDir, plans);
 
-    const ledgerPath = join(dirname(args.networkConfig), 'ledger.json');
     if (args.check) {
       return await runCheck(args.outputDir, expected, config, args.networkConfig, ledgerPath, stdout);
     }

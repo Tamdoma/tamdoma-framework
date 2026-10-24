@@ -310,6 +310,42 @@ test('an all-terminal ledger with an open cycle is a matching-hash no-op', async
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'an open cycle should turn the rerun into a no-op').toBe(true);
 });
 
+test('an open-cycle ledger drifted since planning is a zero-write init no-op', async () => {
+  resetRoots();
+  writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')], [openCycle(['site-1'])]);
+  const ledgerBytes = readFileSync(ledgerPath);
+  const changed = { ...defaultConfig, network_concurrency_cap: 2 };
+  const result = await runInit({ config: writeConfig(changed), controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(result, 'a drifted config on a cycled ledger still resolves the ledger path').toBe(ledgerPath);
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the update init must write nothing').toBe(true);
+});
+
+test('a cycled ledger with a missing or non-string config_hash halts naming the field', async () => {
+  resetRoots();
+  const variants: Array<Record<string, unknown> | number> = [{ missing: true }, 42];
+  for (const variant of variants) {
+    const ledger = existingLedger(
+      [ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')],
+      [openCycle(['site-1'])]
+    ) as unknown as Record<string, unknown>;
+    if (variant === 42) ledger.config_hash = 42;
+    else delete ledger.config_hash;
+    writeJson(ledgerPath, ledger);
+    const message = await haltMessage(writeConfig(defaultConfig));
+    expect(message.includes('LEDGER_CONFIG_HASH_INVALID'), 'a bad ledger config_hash must halt naming the field, got: ' + message).toBe(true);
+    expect(message.includes('config_hash'), 'the halt must name the field, got: ' + message).toBe(true);
+  }
+});
+
+test('a drifted all-terminal ledger with a closed last cycle still halts NO_UPDATE_TARGET', async () => {
+  resetRoots();
+  writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'live')], [closedCycle(['site-1'])]);
+  const changed = { ...defaultConfig, network_concurrency_cap: 2 };
+  const message = await haltMessage(writeConfig(changed));
+  expect(message.includes('NO_UPDATE_TARGET'), 'drift on a closed-cycle all-terminal ledger still has no update target, got: ' + message).toBe(true);
+  expect(message.includes('CONFIG_HASH_MISMATCH'), 'the drift halt must not outrank the cycle-aware ordering, got: ' + message).toBe(false);
+});
+
 test('a partly unfinished ledger with no cycle is a matching-hash no-op', async () => {
   resetRoots();
   writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'deploying')]);

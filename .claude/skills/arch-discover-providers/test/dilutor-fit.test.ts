@@ -8,10 +8,11 @@ import { afterAll, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { stableJsonForHash, sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
-import { main as dilutorFitMain } from '../scripts/dilutor-fit';
+import { boundFitInput, main as dilutorFitMain } from '../scripts/dilutor-fit';
+import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -112,6 +113,47 @@ test('--freeze refuses a judgment citing a URL outside the citation pool and one
   writeFileSync(judgmentsPath, JSON.stringify({ pages: [] }, null, 2) + '\n');
   const empty = await runCliAsync(['--freeze', '--network-config', configPath, '--output-dir', net00, '--judgments', judgmentsPath, '--now', NOW]);
   expect(empty.code, '--freeze should refuse coverage gaps').not.toBe(0);
+});
+
+// update-cycle-seed criterion 1: boundFitInput must seed the update preview
+// from the ledger's recorded config_hash once cycle history exists, never the
+// live config bytes. A synthetic cycled ledger whose config_hash does not match
+// the fixture config proves the seed source through each drawn site's seed.
+test('boundFitInput seeds the update preview from the ledger config_hash', async () => {
+  const config = JSON.parse(readFileSync(configPath, 'utf8')) as { network_id: string; sites: Array<{ site_id: string }> };
+  const staleHash = sha256(stableJsonForHash({ ...config, update_cycle_seed_marker: 'drifted' } as never));
+  const ledgerPath = join(controlRoot, 'ledger.json');
+  writeFileSync(ledgerPath, stableJsonForHash({
+    _schema_version: '0.4.0',
+    network_id: config.network_id,
+    config_hash: staleHash,
+    current_state: 'building',
+    sites: config.sites.map((site) => ({ site_id: site.site_id, current_state: 'building' })),
+    phase_log: [],
+    update_cycles: [{
+      cycle_id: 'cycle-1',
+      opened_at: NOW,
+      sites: config.sites.map((site) => ({
+        site_id: site.site_id,
+        suggestions_sha256: 'a'.repeat(64),
+        baseline_revision: 'b'.repeat(64),
+        baseline_dist_tree_hash: 'c'.repeat(64),
+        ideas: [],
+        state: 'open'
+      })),
+      gate_intent: null
+    }]
+  } as never), 'utf8');
+  try {
+    const bound = await boundFitInput(configPath, net00, ledgerPath);
+    const seeded = bound.preview.sites.filter((site) => site.seed !== undefined);
+    expect(seeded.length, 'the update preview should draw at least one affected site').toBeGreaterThan(0);
+    for (const site of seeded) {
+      expect(site.seed, site.site_id + ' must draw under the ledger seed').toBe(siteSeed(staleHash, site.site_id));
+    }
+  } finally {
+    rmSync(ledgerPath, { force: true });
+  }
 });
 
 afterAll(() => {

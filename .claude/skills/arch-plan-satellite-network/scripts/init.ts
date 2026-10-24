@@ -137,9 +137,15 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
   const ledgerPath = join(cli.controlRoot, 'ledger.json');
   if (existsSync(ledgerPath)) {
     const ledger = JSON.parse(await readFile(ledgerPath, 'utf8')) as NetworkLedger;
+    const cycles = (ledger.update_cycles as InitUpdateCycle[] | null | undefined) ?? [];
     const recordedHash = typeof ledger.config_hash === 'string' ? ledger.config_hash : '<missing>';
-    if (recordedHash !== configHash) {
+    // The ledger hash is the seed of record once cycle history exists; the
+    // live-vs-ledger halt guards only the pre-cycle ledger it recorded.
+    if (cycles.length === 0 && recordedHash !== configHash) {
       throw new Error('HALT: CONFIG_HASH_MISMATCH: ' + ledgerPath + ': recorded ' + recordedHash + ' != config ' + configHash);
+    }
+    if (cycles.length > 0 && typeof ledger.config_hash !== 'string') {
+      throw new Error('HALT: LEDGER_CONFIG_HASH_INVALID: ' + ledgerPath + ': config_hash');
     }
     // Non-blocking: an existing ledger may already share accounts across sites.
     // Surface it on stderr and leave the write path alone.
@@ -159,7 +165,6 @@ export async function runInit(cli: InitCli, deps?: InitDeps): Promise<string> {
     const tracked = ledger.sites.filter((site) => configSiteIds.has(site.site_id));
     const allTerminal = tracked.length === config.sites.length
       && tracked.every((site) => site.current_state === 'live' || site.current_state === 'handed_off');
-    const cycles = (ledger.update_cycles as InitUpdateCycle[] | null | undefined) ?? [];
     const openCycle = cycles.length > 0 && cycles[cycles.length - 1].sites.some((site) => site.state === 'open');
     if (ledger._schema_version === '0.4.0' && allTerminal && !openCycle) {
       throw new Error('HALT: NO_UPDATE_TARGET: ' + networkId + ': every config site is live or handed_off and no update cycle is open');

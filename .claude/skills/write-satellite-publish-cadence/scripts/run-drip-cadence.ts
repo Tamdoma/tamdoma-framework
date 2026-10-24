@@ -427,7 +427,6 @@ const main = async (): Promise<void> => {
     if (openCycle !== null) {
       throw new DripCadenceError("UPDATE_CYCLE_OPEN", `cycle=${openCycle}`);
     }
-    assert(ledger.config_hash === configHash, "CONFIG_HASH_MISMATCH", `${ledgerPath}: recorded ${ledger.config_hash ?? "<missing>"} != config ${configHash}`);
   }
 
   // D2: the one recorded producer output, at the canonical network path.

@@ -15,6 +15,7 @@ import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical'
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
   previewSiteDraws,
+  drawSeedHash,
   readPlanCitations,
   type DrawPreview
 } from '../../_shared/scripts/site-draws';
@@ -109,7 +110,9 @@ export async function boundFitInput(networkConfig: string, outputDir: string, le
   const ledger = existsSync(ledgerPath) ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger) : null;
   const preview = await previewSiteDraws({
     config,
-    config_hash: configHash(configRaw),
+    // update-cycle-seed: the update preview draws under the ledger's recorded
+    // config_hash once a ledger exists; only a ledger-less run seeds live.
+    config_hash: drawSeedHash(ledger, configHash(configRaw), ledgerPath),
     artifact_root: artifactRoot,
     ledger
   });
