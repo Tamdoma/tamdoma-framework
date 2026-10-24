@@ -30,10 +30,11 @@ import {
   affectedSites,
   effectiveIdeas,
   openCycleSite,
-  type CycleIdea
+  type CycleIdea,
+  type UpdateCycle
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { currentSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
-import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
+import { canonicalHostname, effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 import {
   assertIdentityPoolFits,
   generatePersona,
@@ -45,6 +46,7 @@ import {
 import { assertPoolPathsExist } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import {
   applyIdeaDecisions,
+  drawSeedHash,
   previewSiteDraws,
   readPlanCitations,
   type SiteDrawResult
@@ -62,6 +64,7 @@ import {
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
   renderSiteSchema,
+  identityBindingHash,
   type EntityIntake,
   type Sitemap
 } from './schema-mapper';
@@ -529,10 +532,19 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   const ledgerPath = join(cli.controlRoot, 'ledger.json');
   if (!existsSync(ledgerPath)) halt('PLAN_LEDGER_MISSING', ledgerPath + ': run init first');
   const ledger = JSON.parse(await readFile(ledgerPath, 'utf8')) as NetworkLedger;
+  const cycles = (ledger.update_cycles as UpdateCycle[] | undefined) ?? [];
   const recordedHash = typeof ledger.config_hash === 'string' ? ledger.config_hash : '<missing>';
-  if (recordedHash !== configHash) {
+  // Once cycle history exists the ledger hash is the seed of record and the
+  // whole-config drift halt no longer applies; identity, domain and deployed
+  // pages are refused where they are read. Before any cycle the ledger hash
+  // still binds the live config.
+  if (cycles.length === 0 && recordedHash !== configHash) {
     halt('CONFIG_HASH_MISMATCH', ledgerPath + ': recorded ' + recordedHash + ' != config ' + configHash);
   }
+  if (cycles.length > 0 && typeof ledger.config_hash !== 'string') {
+    halt('LEDGER_CONFIG_HASH_INVALID', ledgerPath + ': config_hash');
+  }
+  const seedHash = drawSeedHash(ledger, configHash, ledgerPath);
 
   const affected = affectedSites(ledger, config);
 
@@ -573,7 +585,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   });
 
   try {
-    const result = await planSites(cli, config, ledger, affected, citations, providers, now, ledgerPath, configHash);
+    const result = await planSites(cli, config, ledger, affected, citations, providers, now, ledgerPath, seedHash);
     await appendPlanEntry(ledgerPath, entryFor('completed', result.outputHash, result.deliverables, null, null));
     return ledgerPath;
   } catch (error) {
@@ -598,7 +610,7 @@ async function planSites(
   providers: ProvidersFile,
   now: string,
   ledgerPath: string,
-  configHash: string
+  seedHash: string
 ): Promise<PlanResult> {
   let ledger = initialLedger;
   const networkId = config.network_id;
@@ -762,7 +774,7 @@ async function planSites(
   // its run_failures stay empty; checked anyway so a silent deviation fails.
   const preview = await previewSiteDraws({
     config: config as Parameters<typeof previewSiteDraws>[0]['config'],
-    config_hash: configHash,
+    config_hash: seedHash,
     artifact_root: cli.artifactRoot,
     ledger
   });
@@ -777,6 +789,59 @@ async function planSites(
     const error = failedDraw.failure?.error ?? new Error('HALT: DRAW_FAILED: ' + failedDraw.site_id);
     (error as { planSiteId?: string }).planSiteId = failedDraw.site_id;
     throw error;
+  }
+
+  // update-cycle-seed: with the whole-config drift halt gone, an update run
+  // refuses the edits that would move a deployed identity before the first
+  // mutation. Across every affected site it re-derives the recorded identity
+  // binding, the used persona and the served domain (canonical hostnames);
+  // any drift halts naming the site and its class (binding, persona or
+  // domain). A recorded input a site lacks (no persona file, no schema
+  // binding) is a mismatch, never a pass.
+  if (updateRun) {
+    const refuse = (siteId: string, detail: string): never => {
+      const error = new Error('HALT: PLAN_UPDATE_INPUT_REFUSED: ' + siteId + ': ' + detail) as Error & { planSiteId?: string };
+      error.planSiteId = siteId;
+      throw error;
+    };
+    for (const siteId of affected) {
+      try {
+        const snapshot = await currentSnapshot(networkId, siteId);
+        const recordRoot = snapshot?.tree_root ?? siteRoot(cli.artifactRoot, siteId);
+        const personaPath = join(recordRoot, '01-persona', 'persona.json');
+        let recordedPersonaId: string | null = null;
+        if (existsSync(personaPath)) {
+          try {
+            recordedPersonaId = loadPersona(personaPath).persona_id;
+          } catch (error) {
+            if (!(error instanceof ArtifactLoadStop)) throw error;
+          }
+        }
+        const usedPersonaId = keptPersonas.get(siteId)?.doc.persona_id ?? draws.get(siteId)?.persona_cell?.persona_id;
+        if (recordedPersonaId === null || usedPersonaId === undefined || recordedPersonaId !== usedPersonaId) {
+          refuse(siteId, 'persona: recorded ' + (recordedPersonaId ?? '<missing>') + ' != ' + (usedPersonaId ?? '<missing>'));
+        }
+        const schemaPath = join(recordRoot, '02-schema', 'schema.json');
+        let recordedBinding: string | null = null;
+        if (existsSync(schemaPath)) {
+          const parsed = JSON.parse(readFileSync(schemaPath, 'utf8')) as { _identity_binding_hash?: unknown };
+          recordedBinding = typeof parsed._identity_binding_hash === 'string' ? parsed._identity_binding_hash : null;
+        }
+        const site = effectiveSite(config, siteId);
+        const derived = identityBindingHash(site.entity_intake, usedPersonaId, effectiveSiteGeography(config, siteId), siteSeed(seedHash, siteId));
+        if (recordedBinding !== derived) refuse(siteId, 'binding');
+        const ledgerDomain = ledger.sites.find((entry) => entry.site_id === siteId)?.domain?.name;
+        if (typeof ledgerDomain === 'string') {
+          const preferred = effectiveSiteDomain(config, siteId).preferred_name;
+          if (canonicalHostname(preferred) !== canonicalHostname(ledgerDomain)) {
+            refuse(siteId, 'domain: ' + preferred + ' != ' + ledgerDomain);
+          }
+        }
+      } catch (error) {
+        (error as { planSiteId?: string }).planSiteId = (error as { planSiteId?: string }).planSiteId ?? siteId;
+        throw error;
+      }
+    }
   }
 
   // D5/D7: a fresh plan allocates dilutors only from the fit evidence, and only
@@ -796,7 +861,7 @@ async function planSites(
       halt('PLAN_FIT_INVALID', fitPath + ': ' + error.message);
     }
     assertFitCurrent(fitFile, {
-      configHash,
+      configHash: seedHash,
       citationsSha256: sha256(readFileSync(join(cli.artifactRoot, '00-network', 'citations.json'))),
       pagesHash: pagesHash(preview.sites)
     });
@@ -943,7 +1008,7 @@ async function planSites(
       const state = perSite.get(siteId)!;
       return { site_id: siteId, site_type: state.site.site_type, sitemap: state.drawnSitemap, seed: state.seed };
     }
-    return { site_id: siteId, site_type: effectiveSite(config, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(configHash, siteId) };
+    return { site_id: siteId, site_type: effectiveSite(config, siteId).site_type, sitemap: peers.get(siteId)!.sitemap, seed: siteSeed(seedHash, siteId) };
   });
   const placements = planSitePlacements(placementInputs, pickSeed);
   const plannedTotal = placementInputs.length;

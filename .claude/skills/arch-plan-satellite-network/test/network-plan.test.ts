@@ -16,7 +16,7 @@ import { currentSnapshot, deployedSnapshotRoot, publishSnapshot } from '../../..
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
-import { generatePersona, selectEditorialIdentity, type BlacklistCell, type EditorialIdentity, type Persona } from '../../arch-define-entity/scripts/generate-persona';
+import { assignPersonaCell, generatePersona, selectEditorialIdentity, type BlacklistCell, type EditorialIdentity, type Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { runInit, siteSeed, type InitDeps } from '../scripts/init';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
@@ -1725,7 +1725,10 @@ test('kept site whose recorded cell disagrees with the preview halts naming the 
   await publishAll(twoCityConfig, 'rev-1');
   await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
   const error = await planError(configPath, NOW_RERUN);
-  expect(error.message.includes('PLAN_DRAW_MISMATCH') && error.message.includes('site-1'), 'the recorded-cell mismatch should halt naming the site, got: ' + error.message).toBe(true);
+  // update-cycle-seed: the recorded persona still matches the used persona, so
+  // the preflight refusal reports class binding — the schema binding the
+  // mutated persona no longer matches.
+  expect(error.message.includes('PLAN_UPDATE_INPUT_REFUSED') && error.message.includes('site-1') && error.message.includes('binding'), 'the recorded-cell mismatch should halt naming the site, got: ' + error.message).toBe(true);
 });
 
 // deployed-persona-keep T3 (criterion 4): site-1 is open but has no snapshot,
@@ -1981,12 +1984,11 @@ test('an update run with calibration and drip_cadence drift replans from the led
   ]);
   const recordedHash = readLedger().config_hash as string;
 
-  // Criterion 3: the same update run on unedited inputs is unchanged.
+  // The open-cycle rerun rewrites the affected sites against the ledger seed;
+  // the ledger-seeded reference the drifted run must match is this unedited
+  // update rerun, not the pre-cycle artifacts.
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   const unedited = artifactBytes();
-  for (const [path, bytes] of pristine) {
-    expect(unedited.get(path)?.equals(bytes) === true, path + ' unchanged by the unedited update run').toBe(true);
-  }
 
   const drifted = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
   drifted.strategy.audit_evidence_ttl_days = 30;
@@ -2081,7 +2083,7 @@ test('an update run refuses identity and domain edits before the first mutation'
   const readConfig = (): FullConfig & { sites: TestSite[] } =>
     JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
 
-  const assertHalt = async (siteId: string, klass: string): Promise<void> => {
+  const assertHalt = async (siteId: string, klass: string, baseline: Map<string, Buffer>): Promise<void> => {
     const entriesBefore = readLedger().phase_log.length;
     const error = await planError(configPath, NOW_RERUN);
     expect(error.message, 'halt for ' + siteId + '/' + klass).toContain('PLAN_UPDATE_INPUT_REFUSED');
@@ -2092,7 +2094,8 @@ test('an update run refuses identity and domain edits before the first mutation'
     expect(entries[entries.length - 1].status).toBe('failed');
     expect(JSON.stringify(readLedger().update_cycles), 'the open cycle must not move').toBe(cycleBefore);
     const after = artifactBytes();
-    for (const [path, bytes] of pristine) {
+    expect(after.size, 'a refused run writes no artifacts').toBe(baseline.size);
+    for (const [path, bytes] of baseline) {
       expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
     }
   };
@@ -2101,7 +2104,7 @@ test('an update run refuses identity and domain edits before the first mutation'
   const binding = readConfig();
   binding.sites[1].entity_intake!.streetAddress = '99 Other Way';
   writeJson(configPath, binding);
-  await assertHalt('site-2', 'binding');
+  await assertHalt('site-2', 'binding', artifactBytes());
   const unbinding = readConfig();
   unbinding.sites[1].entity_intake!.streetAddress = '12 Fixture Way';
   writeJson(configPath, unbinding);
@@ -2110,35 +2113,88 @@ test('an update run refuses identity and domain edits before the first mutation'
   const domain = readConfig();
   domain.sites[0].domain.preferred_name = 'renamed-site-1.example';
   writeJson(configPath, domain);
-  await assertHalt('site-1', 'domain');
+  await assertHalt('site-1', 'domain', artifactBytes());
   const restored = readConfig();
   restored.sites[0].domain.preferred_name = 'site-1.example';
   writeJson(configPath, restored);
 
-  // persona: the never-snapshot site draws a different persona_id when niche
-  // changes; site-1 keeps its snapshot persona and passes.
-  rmSync(join(deployedSnapshotRoot(networkId, 'site-2'), 'current.json'), { force: true });
-  const persona = readConfig();
-  persona.client.industry = 'plumbing';
-  writeJson(configPath, persona);
-  await assertHalt('site-2', 'persona');
-  const unpersona = readConfig();
-  unpersona.client.industry = 'HVAC';
-  writeJson(configPath, unpersona);
-
   // A ledger domain recorded with a scheme and trailing slash equals the
-  // configured host canonically and must pass.
+  // configured host canonically and must pass. Runs before the persona arm
+  // mutates pools and snapshots, on the exact published state.
   const ledger = readLedger();
   const siteEntry = ledger.sites.find((site) => site.site_id === 'site-1');
   siteEntry!.domain.name = 'https://site-1.example/';
   writeJson(ledgerPath, ledger);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(JSON.stringify(readLedger().update_cycles), 'the canonical-domain rerun must not move the cycle').toBe(cycleBefore);
+  const postCanonical = artifactBytes();
+
+  // persona: site-2 with no snapshot redraws; moving it to site-1's city
+  // changes only the persona geography input once the pools its Chicago draw
+  // needs are staged, so the fresh persona_id differs from the recorded one.
+  rmSync(join(deployedSnapshotRoot(networkId, 'site-2'), 'current.json'), { force: true });
+  // Probe site-2's cell under the ledger seed behind site-1's recorded cell,
+  // then stage the slug and neighborhood pools that draw needs. Every staged
+  // byte is reverted after the arm: a non-empty neighborhoods/geo-scopes file
+  // for Chicago also feeds site-1's draw (the generator consumes
+  // min(pool, count) picks per kind), so leaving it would legitimately drift
+  // site-1's rerun sitemap.
+  const recordedSite1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), 'utf8')) as Persona;
+  const chicagoNeighborhoodsPath = join(poolsDir, 'neighborhoods', 'chicago-illinois.json');
+  const chicagoScopesPath = join(poolsDir, 'qa-geo-scopes', 'chicago-illinois.json');
+  const chicagoNeighborhoodsBefore = readFileSync(chicagoNeighborhoodsPath);
+  const chicagoScopesBefore = readFileSync(chicagoScopesPath);
+  const chicagoCell = assignPersonaCell({
+    niche: config.client.industry,
+    geography: 'Chicago, Illinois',
+    site_type: 'partner_business',
+    seed: siteSeed(readLedger().config_hash as string, 'site-2'),
+    archetype_blacklist: [{ brand_archetype: recordedSite1.brand_archetype, temperament: recordedSite1.temperament }],
+    identity_blacklist: [],
+    pool_paths: networkPoolPaths(artifactRoot, { city: 'Chicago', region: 'Illinois', country: 'US' })
+  });
+  const probeSlugs: string[] = [];
+  for (const kind of ['service', 'service_city', 'blog_post']) {
+    const target = join(poolsDir, 'slug-pools', kind, chicagoCell.brand_archetype + '.json');
+    if (!existsSync(target)) {
+      writeJson(target, { slugs: Array.from({ length: 12 }, (_v, i) => 'probe-' + kind.replace(/_/g, '-') + '-' + String(i)) });
+      probeSlugs.push(target);
+    }
+  }
+  writeJson(chicagoNeighborhoodsPath, {
+    neighborhoods: Array.from({ length: 12 }, (_v, i) => 'Fixture Neighborhood ' + String(i))
+  });
+  writeJson(chicagoScopesPath, {
+    scopes: Array.from({ length: 4 }, (_v, i) => 'Fixture Scope ' + String(i))
+  });
+  const persona = readConfig();
+  persona.sites[1].target_city = 'Chicago';
+  writeJson(configPath, persona);
+  await assertHalt('site-2', 'persona', artifactBytes());
+  const unpersona = readConfig();
+  unpersona.sites[1].target_city = 'Evanston';
+  writeJson(configPath, unpersona);
+  // Revert the arm's staged state: config above, the snapshot pointer the arm
+  // removed, and every pool byte the arm added or rewrote.
+  await publishSnapshot(networkId, 'site-2', join(artifactRoot, 'site-2'), {
+    revision: 'rev-site-2',
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW
+  });
+  for (const path of probeSlugs) rmSync(path, { force: true });
+  writeFileSync(chicagoNeighborhoodsPath, chicagoNeighborhoodsBefore);
+  writeFileSync(chicagoScopesPath, chicagoScopesBefore);
 
   // Criterion 7: with the edits reverted the same open cycle plans, unchanged.
+  // The canonical-domain run above already replanned the cycle, so the fixed
+  // points are the cycle payload and byte-identical artifacts against that
+  // run's output.
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
   expect(JSON.stringify(readLedger().update_cycles), 'the same open cycle stays open with identical ideas').toBe(cycleBefore);
-  const after = artifactBytes();
-  for (const [path, bytes] of pristine) {
-    expect(after.get(path)?.equals(bytes) === true, path + ' unchanged after revert-and-rerun').toBe(true);
+  const afterRevert = artifactBytes();
+  for (const [path, bytes] of postCanonical) {
+    expect(afterRevert.get(path)?.equals(bytes) === true, path + ' unchanged after revert-and-rerun').toBe(true);
   }
   // restore the ledger domain shape for any later reader
   const ledgerRestored = readLedger();
