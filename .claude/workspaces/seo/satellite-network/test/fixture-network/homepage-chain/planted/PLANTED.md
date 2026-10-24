@@ -18,9 +18,12 @@ two rendered pages differ only where the palette reaches.
   scales, `semantic.colors.<scheme>.surface` and `.surface_foreground`),
   because `site-dist.ts` writes `tokens.yaml` as `dumpYaml(manifest.palette)`
   and stamps it against the contrast contract — a flat token map HALTs the
-  build (`lib-homepage-lookalike.test.ts` asserts the stamp passes). It is
-  authored, never derived from the source palette; derivation would couple
-  the two designs.
+  build, and the renderer's image bootstrap validates the same schema, whose
+  `semantic.colors` requires a `light` scheme, so a dark-only override HALTs
+  the bootstrap. The palette therefore declares `theme_mode: both` with full
+  light and dark schemes (`lib-homepage-lookalike.test.ts` asserts the stamp
+  and the schema both pass). It is authored, never derived from the source
+  palette; derivation would couple the two designs.
 - Target site facts for site-2. The caller resolves them; the precondition
   below is what makes the copy renderable.
 

@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { dump as dumpYaml } from 'js-yaml';
+import Ajv2020 from 'ajv/dist/2020';
 import { stampTokensFile } from '../../../skills/design-create-design-system/scripts/verify-token-contrast';
 import { parseTokensYaml } from '../../../skills/dev-render-satellite/scripts/tokens-css';
 
@@ -62,10 +63,12 @@ describe('instantiatePlantedLookalike', () => {
     }
   });
 
-  test('committed planted palette dump passes the tokens.yaml stamp contract', () => {
+  test('committed planted palette dump passes the tokens.yaml stamp contract and the renderer drift schema', () => {
     // site-dist.ts writes tokens.yaml as dumpYaml(manifest.palette); a flat
-    // {ink,paper,accent} override HALTs the build (run Xs7s8b). The committed
-    // override must therefore be a full satellite-tokens object.
+    // {ink,paper,accent} override HALTs the build (run Xs7s8b), and a dark-only
+    // semantic block HALTs the image bootstrap on the renderer's
+    // satellite-tokens schema (run XUXsIZ: /semantic/colors must have 'light').
+    // The committed override must therefore be a full satellite-tokens object.
     const palettePath = resolve(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/planted/palette.json');
     const palette = JSON.parse(readFileSync(palettePath, 'utf8'));
     const dir = mkdtempSync(join(tmpdir(), 'planted-tokens-'));
@@ -75,6 +78,12 @@ describe('instantiatePlantedLookalike', () => {
       expect(() => stampTokensFile(tokensPath)).not.toThrow();
       const parsed = parseTokensYaml(readFileSync(tokensPath, 'utf8'));
       expect(['light', 'dark', 'both']).toContain(parsed.themeMode);
+
+      const schemaPath = resolve(import.meta.dir, '../../../workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json');
+      const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
+      const ajv = new Ajv2020({ allErrors: true, strict: false });
+      const validate = ajv.compile(schema);
+      expect(validate(palette)).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

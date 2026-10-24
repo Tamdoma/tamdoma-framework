@@ -1,11 +1,46 @@
 {
+  "accessibility": {
+    "contrast": {
+      "body_text": "4.5:1",
+      "large_text": "3:1",
+      "ui_components": "3:1"
+    },
+    "focus": {
+      "ring_offset": "2px",
+      "ring_width": "2px"
+    },
+    "reduced_motion": {
+      "duration": "0.01ms",
+      "transform": "none"
+    },
+    "touch_target": {
+      "min_size": "44px"
+    }
+  },
   "meta": {
-    "name": "planted night-slate brass",
-    "theme_mode": "dark"
+    "business_type": "",
+    "name": "planted look-alike slate-brass",
+    "project": "planted look-alike",
+    "scale": "single",
+    "theme_mode": "both",
+    "version": "1.0.0"
   },
   "primitive": {
     "colors": {
       "brand": {
+        "accent": {
+          "50": "#fbf6ea",
+          "100": "#f4e8c8",
+          "200": "#e9d194",
+          "300": "#ddb45e",
+          "400": "#d09a38",
+          "500": "#b57e22",
+          "600": "#94641b",
+          "700": "#754e17",
+          "800": "#5a3c14",
+          "900": "#402a10",
+          "950": "#271a0a"
+        },
         "primary": {
           "50": "#eef4f8",
           "100": "#d8e4ee",
@@ -16,7 +51,8 @@
           "600": "#2e5073",
           "700": "#25405c",
           "800": "#1d3247",
-          "900": "#142334"
+          "900": "#142334",
+          "950": "#0b1520"
         },
         "secondary": {
           "50": "#f2f4f7",
@@ -28,37 +64,61 @@
           "600": "#4b576b",
           "700": "#3c4656",
           "800": "#2e3642",
-          "900": "#21262e"
-        },
-        "accent": {
-          "50": "#fbf6ea",
-          "100": "#f4e8c8",
-          "200": "#e9d194",
-          "300": "#ddb45e",
-          "400": "#d09a38",
-          "500": "#b57e22",
-          "600": "#94641b",
-          "700": "#754e17",
-          "800": "#5a3c14",
-          "900": "#402a10"
+          "900": "#21262e",
+          "950": "#14171d"
         }
+      },
+      "neutral": {
+        "50": "#f4f6f8",
+        "100": "#e5eaf0",
+        "200": "#cdd6e0",
+        "300": "#a9b8c8",
+        "400": "#7e94aa",
+        "500": "#5e768d",
+        "600": "#4a5f74",
+        "700": "#3d4e60",
+        "800": "#2c3947",
+        "900": "#1e2732",
+        "950": "#12181f"
+      },
+      "semantic": {
+        "error": {
+          "DEFAULT": "#d64525",
+          "dark": "#8a2e1a",
+          "light": "#fbdfd8"
+        },
+        "info": {
+          "DEFAULT": "#2f6fd0",
+          "dark": "#20487e",
+          "light": "#dae6fa"
+        },
+        "success": {
+          "DEFAULT": "#1f9e5f",
+          "dark": "#146843",
+          "light": "#d6f2e3"
+        },
+        "warning": {
+          "DEFAULT": "#b8860b",
+          "dark": "#6f5206",
+          "light": "#f6ecc8"
+        }
+      }
+    },
+    "typography": {
+      "client_fonts": {
+        "assets_root": "",
+        "fonts": []
+      },
+      "font_family": {
+        "body": "",
+        "heading": "",
+        "mono": ""
       }
     }
   },
   "semantic": {
     "colors": {
       "dark": {
-        "surface": {
-          "base": "#10151c",
-          "card": "#1b2531",
-          "elevated": "#c99a45"
-        },
-        "text": {
-          "primary": "#eceff4",
-          "secondary": "#c3ccd9",
-          "muted": "#8f9db1",
-          "inverse": "#1a1408"
-        },
         "border": {
           "default": "#3a4a5e",
           "subtle": "#26303d"
@@ -68,13 +128,18 @@
           "accentHover": "#ddb45e",
           "onAccent": "#1a1408"
         },
+        "surface": {
+          "base": "#10151c",
+          "card": "#1b2531",
+          "elevated": "#c99a45"
+        },
         "surface_foreground": {
           "base": {
             "body": "text.primary",
             "heading": "text.primary",
             "muted": "text.muted",
             "link": "brand.accent",
-            "inverse": "text.primary"
+            "inverse": "text.inverse"
           },
           "card": {
             "body": "text.primary",
@@ -90,6 +155,57 @@
             "link": "text.inverse",
             "inverse": "text.inverse"
           }
+        },
+        "text": {
+          "inverse": "#1a1408",
+          "muted": "#8f9db1",
+          "primary": "#eceff4",
+          "secondary": "#c3ccd9"
+        }
+      },
+      "light": {
+        "border": {
+          "default": "#8fa6bf",
+          "subtle": "#b9c6d4"
+        },
+        "brand": {
+          "accent": "#7a5810",
+          "accentHover": "#5a400c",
+          "onAccent": "#fbf6ea"
+        },
+        "surface": {
+          "base": "#f2f5f8",
+          "card": "#ffffff",
+          "elevated": "#e6ecf2"
+        },
+        "surface_foreground": {
+          "base": {
+            "body": "text.primary",
+            "heading": "text.primary",
+            "muted": "text.muted",
+            "link": "brand.accent",
+            "inverse": "text.inverse"
+          },
+          "card": {
+            "body": "text.primary",
+            "heading": "text.primary",
+            "muted": "text.muted",
+            "link": "brand.accent",
+            "inverse": "text.inverse"
+          },
+          "elevated": {
+            "body": "text.primary",
+            "heading": "text.primary",
+            "muted": "text.muted",
+            "link": "brand.accent",
+            "inverse": "text.inverse"
+          }
+        },
+        "text": {
+          "inverse": "#f2f5f8",
+          "muted": "#4a5f74",
+          "primary": "#16222e",
+          "secondary": "#33465a"
         }
       }
     }
