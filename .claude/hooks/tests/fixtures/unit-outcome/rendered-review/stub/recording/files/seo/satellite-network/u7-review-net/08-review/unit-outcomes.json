@@ -17,15 +17,15 @@
           },
           "input_revision": "sha256:3e24e4748f69fbe4e0790ca70d0db280fba3ec4130c74a9a32ec048e07b09af0",
           "evidence": {
-            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
+            "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
             "result": "done",
             "outputs": [
               "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-22T03:33:53.103Z",
-          "log_fingerprint": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e",
+          "recorded_at": "2026-10-24T13:57:16.792Z",
+          "log_fingerprint": "ea934c54f55aa9c9e145a182a554404362a48d9c92cc08840914dfdea89c210d",
           "attempts": [
             {
               "kind": "rendered-review",
@@ -37,15 +37,15 @@
               },
               "input_revision": "sha256:3e24e4748f69fbe4e0790ca70d0db280fba3ec4130c74a9a32ec048e07b09af0",
               "evidence": {
-                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
+                "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
                 "result": "done",
                 "outputs": [
                   "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json"
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-22T03:33:53.103Z",
-              "log_fingerprint": "478e6a04fdab3297d319d4478d8b8804414dfb3223a6e033ba39003bd52bd73e"
+              "recorded_at": "2026-10-24T13:57:16.792Z",
+              "log_fingerprint": "ea934c54f55aa9c9e145a182a554404362a48d9c92cc08840914dfdea89c210d"
             }
           ]
         }
