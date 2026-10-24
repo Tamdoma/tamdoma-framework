@@ -44,6 +44,7 @@ interface TestSite {
   working_title: string;
   persona_angle: string;
   target_city: string;
+  region?: string;
   target_keywords: string[];
   domain: SiteDomainConfig;
   business_name_override?: string;
@@ -2200,4 +2201,74 @@ test('an update run refuses identity and domain edits before the first mutation'
   const ledgerRestored = readLedger();
   ledgerRestored.sites.find((site) => site.site_id === 'site-1')!.domain.name = 'site-1.example';
   writeJson(ledgerPath, ledgerRestored);
+});
+
+// criterion 6, region arm: an affected site's sites[].region change moves its
+// effective geography into the binding derivation. On a kept site the persona
+// compare still passes, so the classed refusal must name binding. A local_qa
+// site keeps the staged surface small: its draws touch only default-route
+// slugs (shared with the plan's own sizing), the network-keyed qa pools and
+// the geo files, all of which this arm stages and reverts.
+test('an update run refuses a region override before the first mutation', async () => {
+  const config = testConfig([
+    testSite('site-1', 'local_qa', 'Chicago'),
+    testSite('site-2', 'info_or_blog', 'Evanston')
+  ]);
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(config, 'rev');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const cycleBefore = JSON.stringify(readLedger().update_cycles);
+
+  const geoFiles = ['neighborhoods/chicago-il.json', 'qa-geo-scopes/chicago-il.json']
+    .map((rel) => ({ path: join(poolsDir, rel), neighborhoods: rel.startsWith('neighborhoods') }));
+  for (const { path, neighborhoods } of geoFiles) {
+    writeJson(path, neighborhoods ? { neighborhoods: ['Fixture Borough 0'] } : { scopes: Array.from({ length: 8 }, (_v, i) => 'Fixture Scope ' + String(i)) });
+  }
+  const qaTopicsPath = join(poolsDir, 'qa-topics.json');
+  const qaQuestionsPath = join(poolsDir, 'qa-questions.json');
+  const qaTopicsBefore = readFileSync(qaTopicsPath);
+  const qaQuestionsBefore = readFileSync(qaQuestionsPath);
+  const topics = Array.from({ length: 12 }, (_v, i) => 'Fixture Region Topic ' + String.fromCharCode(65 + i));
+  writeJson(qaTopicsPath, { topics });
+  writeJson(qaQuestionsPath, {
+    questions: Array.from({ length: 72 }, (_v, i) => ({
+      slug: 'region-arm-question-' + String(i),
+      question: 'Region arm question ' + String(i) + '?',
+      group: topics[i % topics.length]
+    }))
+  });
+
+  const baseline = artifactBytes();
+  const entriesBefore = readLedger().phase_log.length;
+  const edited = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+  edited.sites[0].region = 'IL';
+  writeJson(configPath, edited);
+  const error = await planError(configPath, NOW_RERUN);
+  expect(error.message, 'the region edit must refuse naming site and class').toContain('PLAN_UPDATE_INPUT_REFUSED');
+  expect(error.message).toContain('site-1');
+  expect(error.message).toContain('binding');
+  const entries = readLedger().phase_log;
+  expect(entries.length, 'only the failed phase entry may be appended').toBe(entriesBefore + 1);
+  expect(entries[entries.length - 1].status).toBe('failed');
+  expect(JSON.stringify(readLedger().update_cycles), 'the open cycle must not move').toBe(cycleBefore);
+  const afterHalt = artifactBytes();
+  expect(afterHalt.size, 'a refused run writes no artifacts').toBe(baseline.size);
+  for (const [path, bytes] of baseline) {
+    expect(afterHalt.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
+  }
+
+  // Revert config and every staged byte, then rerun: the same open cycle
+  // plans and produces byte-identical artifacts (criterion 7).
+  const reverted = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+  delete reverted.sites[0].region;
+  writeJson(configPath, reverted);
+  for (const { path } of geoFiles) rmSync(path, { force: true });
+  writeFileSync(qaTopicsPath, qaTopicsBefore);
+  writeFileSync(qaQuestionsPath, qaQuestionsBefore);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(JSON.stringify(readLedger().update_cycles), 'the same open cycle plans after revert').toBe(cycleBefore);
 });

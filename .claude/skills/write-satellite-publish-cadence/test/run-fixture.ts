@@ -325,7 +325,6 @@ runExpectFailure(engineArgs(), "CAP_OVERFLOW");
 // commits the cycle under the byte-identical recorded hash.
 regenerate();
 const recordedHashBefore = readJson<{ readonly config_hash: string }>(ledgerPath).config_hash;
-const configBeforeEdit = readFileSync(configPath, "utf8");
 writeJson(configPath, {
   ...readJson<Record<string, unknown>>(configPath),
   drip_cadence: {
@@ -337,9 +336,21 @@ writeJson(configPath, {
 runExpectFailure(engineArgs(), "PROPOSAL_BINDING_MISMATCH");
 writeProposal(readProposal());
 runExpectFailure(engineArgs(), "CAP_OVERFLOW");
-writeFileSync(configPath, configBeforeEdit);
+// The successful arm: the same stale-hash state with a cap the proposals fit
+// commits the cycle under the edited cadence — two live full sites each
+// emitting one internal_link under the [0,1] cap proves the edited value ran.
+writeJson(configPath, {
+  ...readJson<Record<string, unknown>>(configPath),
+  drip_cadence: {
+    ...(readJson<{ drip_cadence: Record<string, unknown> }>(configPath).drip_cadence),
+    internal_link_count_per_quarter: [0, 1]
+  }
+});
 writeProposal(readProposal());
 runEngine(["--apply", "--force"]);
+const seedApplyLog = readAuditLog().at(-1);
+assert(seedApplyLog !== undefined && seedApplyLog.cycle_id !== null, "the edited-cadence apply must commit a cycle");
+assert(seedApplyLog.suggestions_emitted_per_class.internal_links === 3, "the three full sites each emit one internal_link under the edited cap");
 const seedLedger = readJson<{ readonly update_cycles: readonly UpdateCycle[]; readonly config_hash: string }>(ledgerPath);
 assert(seedLedger.update_cycles.length === 1, "the apply must commit exactly one update cycle");
 assert(seedLedger.config_hash === recordedHashBefore, "ledger.config_hash must stay byte-identical");
