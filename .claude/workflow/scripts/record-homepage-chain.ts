@@ -733,13 +733,15 @@ function writeRecordingSet(input: {
 // The run
 // ---------------------------------------------------------------------------
 
-// prepare-rendered-review prints repo-rooted paths (/seo/...) one per line
-// after the summary; resolve them against the consumer root.
+// prepare-rendered-review prints the batch-lane create output: absolute
+// handoff paths, one per line after the summary. Older contract guesses
+// printed repo-rooted /seo/... lines; accept both, resolving the repo-rooted
+// form against the consumer root and passing absolute paths through.
 export function reviewHandoffs(stdout: string, consumer: ReplayConsumer): string[] {
   return stdout.split('\n')
     .map((line) => line.trim())
     .filter((line) => line.startsWith('/') && line.endsWith('.json'))
-    .map((line) => path.join(consumer.root, line.slice(1)));
+    .map((line) => line.startsWith(consumer.root + '/') ? line : path.join(consumer.root, line.slice(1)));
 }
 
 function assertDesignRequest(paths: ConsumerPaths): void {
