@@ -17,7 +17,7 @@
  * failure.
  *
  * Usage: bun .claude/workflow/scripts/record-homepage-chain.ts
- *          --grant "G15: the two-site paid run replacing failed run ei3j2G under G14 (operator, 2026-10-24)"
+ *          --grant "G16: the two-site paid run replacing failed run 0I5Yl3 under G15 (operator, 2026-10-24)"
  * A refused or failed run exits non-zero after removing its run root and
  * trust keys; usage errors exit 2.
  */
@@ -60,7 +60,7 @@ import {
   type ConsumerPaths,
   type PhaseEvent,
 } from './run-satellite-live-replay';
-import { instantiatePlantedLookalike } from './lib/homepage-lookalike';
+import { instantiatePlantedLookalike, ensurePlantedPhotoSlots } from './lib/homepage-lookalike';
 import { loadDesignFacts } from '../../skills/dev-render-satellite/scripts/homepage-design-render';
 import { rebuildSessionBodies } from '../../workspaces/seo/satellite-network/lib/session-bodies';
 
@@ -102,7 +102,7 @@ const SKILL_TIER: Record<string, Tier> = {
 };
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const SPEND_LIMIT_USD = 15;
-const GRANT_LITERAL = 'G15: the two-site paid run replacing failed run ei3j2G under G14 (operator, 2026-10-24)';
+const GRANT_LITERAL = 'G16: the two-site paid run replacing failed run 0I5Yl3 under G15 (operator, 2026-10-24)';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-homepage-chain.ts'];
 const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
 const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
@@ -460,18 +460,29 @@ function recordPlantedStep(consumer: ReplayConsumer, paths: ConsumerPaths, hando
 // consumer (its path resolution reads repoRoot()), then close the phase.
 // ---------------------------------------------------------------------------
 
-function plantSite2(paths: ConsumerPaths): void {
+async function plantSite2(paths: ConsumerPaths): Promise<void> {
   const srcDesignDir = path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design');
   const dstDesignDir = path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design');
   const palette = readJson<Record<string, unknown>>(path.join(PLANTED_ROOT, 'palette.json'));
-  const remap = readJson<Record<string, string>>(path.join(PLANTED_ROOT, 'bindings.json'));
+  const committedRemap = readJson<Record<string, string>>(path.join(PLANTED_ROOT, 'bindings.json'));
+  // Photo bindings need placed assets, not just remapped names: plant the
+  // missing slots on site-2 (generated jpg + photos.json entry) so the run
+  // holds whichever {{photo.*}} the site-1 model bound (G15).
+  const plantedPhotos = await ensurePlantedPhotoSlots({
+    siteRoot: path.join(paths.artifactRoot, SITE2),
+    srcDesignDir,
+    bindingRemap: committedRemap,
+  });
+  if (plantedPhotos.planted.length > 0) {
+    log('planted site-2 photo slots: ' + JSON.stringify(plantedPhotos.planted));
+  }
   const facts = loadDesignFacts(path.join(paths.artifactRoot, SITE2), SITE2);
   const result = instantiatePlantedLookalike({
     srcDesignDir,
     dstDesignDir,
     paletteOverride: palette,
     revision: 1,
-    bindingRemap: remap,
+    bindingRemap: plantedPhotos.remap,
     precondition: {
       copyGroupIds: facts.copySections,
       displayLineCount: facts.lines.length,
@@ -882,7 +893,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w3Jobs, waves.W3.sessions);
   recordStep(consumer, paths, site1Abs, 'design');
-  plantSite2(paths);
+  await plantSite2(paths);
   const plantedLogAbs = writePlantedLog(consumer, site2Abs);
   const plantedOutcome = evaluatePlanted(consumer, site2Abs, plantedLogAbs);
   if (plantedOutcome !== 'complete') {

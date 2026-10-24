@@ -23,7 +23,10 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, copyFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
+import sharp from 'sharp';
 import { parseHomepageDesignManifest, type HomepageDesignManifest } from '../../../skills/_shared/libraries/homepage-design';
+import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
+import { listPhotoTargets } from '../../../skills/dev-render-satellite/scripts/photo-targets';
 
 const fail = (message: string): never => {
   throw new Error('[homepage-lookalike] ' + message);
@@ -115,6 +118,111 @@ const remapAndCheck = (
   }
   return { html, tokens };
 };
+
+// Photo placements for the planted site: a source design may bind any
+// {{photo.<target>}} its model picked (G15 died on {{photo.hero}}), so every
+// bound target the destination lacks is planted — a generated jpg under
+// 06-images/pages/<home>/ plus the photos.json entry and the home body's
+// content hash. Bound targets the destination's home catalog cannot serve
+// remap onto 'hero' (always legal); the returned map merges those entries
+// into the command's committed bindingRemap.
+export async function ensurePlantedPhotoSlots(input: {
+  siteRoot: string;
+  srcDesignDir: string;
+  bindingRemap: Record<string, string>;
+}): Promise<{ remap: Record<string, string>; planted: string[] }> {
+  const homeHtml = readFileSync(join(input.srcDesignDir, 'home.html'), 'utf8');
+  const remap = { ...input.bindingRemap };
+
+  // Bound photo tokens post-remap; .alt tokens bind the same slot as their
+  // base id and must keep their .alt suffix when remapped.
+  const photoTokens: { trimmed: string; slotId: string; alt: boolean }[] = [];
+  const bound = new Set<string>();
+  for (const match of homeHtml.matchAll(TOKEN_RE)) {
+    const trimmed = (match[1] as string).trim();
+    const remapped = remap[trimmed] ?? trimmed;
+    const { kind, id } = parseToken(remapped);
+    if (kind !== 'photo') continue;
+    const slotId = id === null ? null : id.endsWith('.alt') ? id.slice(0, -4) : id;
+    if (slotId === null) { fail('planted precondition: photo binding ' + trimmed + ' carries no target'); continue; }
+    photoTokens.push({ trimmed, slotId, alt: id!.endsWith('.alt') });
+    bound.add(slotId);
+  }
+  if (bound.size === 0) return { remap, planted: [] };
+
+  // Destination's home slug from the sitemap (url_path "/").
+  const sitemap = JSON.parse(readFileSync(join(input.siteRoot, '03-ia', 'sitemap.json'), 'utf8')) as {
+    pages: { slug: string; url_path: string }[];
+  };
+  const homeSlug = (sitemap.pages.find((page) => page.url_path === '/') ?? sitemap.pages[0])?.slug;
+  if (typeof homeSlug !== 'string') fail('destination sitemap carries no home slug');
+  const catalog = listPhotoTargets(input.siteRoot, homeSlug);
+  const legalTargets = new Set<string>([
+    'hero',
+    ...catalog.sections.map((section) => section.id),
+    ...catalog.blocks.map((block) => block.index + ':before'),
+    ...catalog.blocks.map((block) => block.index + ':after'),
+  ]);
+  // Existing photos.json entries for the home page occupy their targets.
+  const photosPath = join(input.siteRoot, '06-images', 'photos.json');
+  const photosDoc = existsSync(photosPath)
+    ? (JSON.parse(readFileSync(photosPath, 'utf8')) as { entries: unknown[]; _content_hashes: Record<string, string> })
+    : { entries: [] as unknown[], _content_hashes: {} as Record<string, string> };
+  const occupied = new Set(
+    (photosDoc.entries as { page?: unknown; target?: unknown }[])
+      .filter((entry) => entry.page === homeSlug && typeof entry.target === 'string')
+      .map((entry) => entry.target as string),
+  );
+
+  const pageDir = join(input.siteRoot, '06-images', 'pages', homeSlug);
+  const planted: string[] = [];
+  const ensureTarget = async (target: string): Promise<void> => {
+    if (occupied.has(target)) return;
+    const file = 'planted-' + target.replace(/[^a-z0-9]+/g, '-') + '.jpg';
+    mkdirSync(pageDir, { recursive: true });
+    await sharp({
+      create: { width: 1280, height: 720, channels: 3, background: { r: 94, g: 96, b: 102 } },
+    }).jpeg({ quality: 80 }).toFile(join(pageDir, file));
+    const placement = target === 'hero' ? 'hero-image' : /^\d+:(before|after)$/.test(target) ? 'inline' : 'section-background';
+    (photosDoc.entries as Record<string, unknown>[]).push({
+      file,
+      page: homeSlug,
+      placement,
+      target,
+      decorative: true,
+    });
+    occupied.add(target);
+    planted.push('06-images/pages/' + homeSlug + '/' + file);
+  };
+
+  for (const slotId of bound) {
+    const target = legalTargets.has(slotId) ? slotId : 'hero';
+    await ensureTarget(target);
+  }
+  // Redirect tokens whose resolved target the destination cannot serve
+  // (unknown sections, foreign block indexes) onto 'hero', preserving .alt.
+  for (const token of photoTokens) {
+    if (legalTargets.has(token.slotId)) continue;
+    remap[token.trimmed] = 'photo.hero' + (token.alt ? '.alt' : '');
+  }
+  if (planted.length === 0) return { remap, planted };
+
+  // _content_hashes pins photos.json to the destination's current home body.
+  const pagesDir = join(input.siteRoot, '04-content', 'pages');
+  let homeBody: string | null = null;
+  for (const file of readdirSync(pagesDir)) {
+    if (!file.endsWith('.md')) continue;
+    const match = readFileSync(join(pagesDir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+    if (match === null) continue;
+    if (!new RegExp('^slug:\\s*"?' + homeSlug + '"?\\s*$', 'm').test(match[1] as string)) continue;
+    homeBody = match[2] as string;
+    break;
+  }
+  if (homeBody === null) { fail('planted photo placement: no home page body under ' + pagesDir); return { remap, planted }; }
+  photosDoc._content_hashes[homeSlug] = sha256(homeBody);
+  writeFileSync(photosPath, JSON.stringify(photosDoc, null, 2) + '\n');
+  return { remap, planted };
+}
 
 export function instantiatePlantedLookalike(input: {
   srcDesignDir: string;

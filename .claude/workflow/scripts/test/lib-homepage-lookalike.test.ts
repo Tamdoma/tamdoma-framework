@@ -13,9 +13,27 @@ import { parseTokensYaml } from '../../../skills/dev-render-satellite/scripts/to
 // font bytes are copied verbatim; the palette is replaced by the committed
 // override; the manifest resets revision/acceptance. Red until
 // lib/homepage-lookalike.ts exists.
-import { instantiatePlantedLookalike } from '../lib/homepage-lookalike';
+import { instantiatePlantedLookalike, ensurePlantedPhotoSlots } from '../lib/homepage-lookalike';
 
 const sha = (content: string): string => createHash('sha256').update(content).digest('hex');
+
+// Minimal destination site root: sitemap with a home slug, one home.md body
+// block, an empty photos.json — the seed's shape when the model bound a
+// photo slot (G15's {{photo.hero}} failure).
+const destSite = (root: string): void => {
+  mkdirSync(join(root, '03-ia'), { recursive: true });
+  writeFileSync(join(root, '03-ia', 'sitemap.json'), JSON.stringify({
+    pages: [
+      { slug: 'home', url_path: '/' },
+      { slug: 'services', url_path: '/services' },
+    ],
+  }));
+  mkdirSync(join(root, '04-content', 'pages'), { recursive: true });
+  writeFileSync(join(root, '04-content', 'pages', 'home.md'),
+    '---\nslug: home\nkind: home\nurl_path: /\ntitle: T\nmeta_description: D\n---\n\nBody text here.\n\n## Services\n\nSection text.\n');
+  mkdirSync(join(root, '06-images'), { recursive: true });
+  writeFileSync(join(root, '06-images', 'photos.json'), JSON.stringify({ _schema_version: '1.0.0', entries: [], _content_hashes: {} }));
+};
 
 const sourceDesign = (root: string): void => {
   mkdirSync(join(root, 'fonts'), { recursive: true });
@@ -58,6 +76,81 @@ describe('instantiatePlantedLookalike', () => {
       expect(manifest.acceptance).toBeNull();
       expect(manifest.fonts[0].files[0].sha256).toBe(sha('woff2-bytes'));
       expect(result.written.sort()).toEqual(['fonts/inter-400.woff2', 'home.css', 'home.html', 'licence.txt', 'manifest.json'].sort());
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('plants the photo slots the source design binds so the precondition holds', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lookalike-photo-'));
+    try {
+      const src = join(dir, 'src');
+      sourceDesign(src);
+      // The model-bound hero photo site-2 cannot satisfy on its own.
+      writeFileSync(join(src, 'home.html'),
+        '<section><h1>{{display.headline}}</h1><img src="{{photo.hero}}" alt="{{photo.hero.alt}}"><p>{{copy.opening}}</p></section>');
+      const siteRoot = join(dir, 'site-2');
+      destSite(siteRoot);
+      const { remap, planted } = await ensurePlantedPhotoSlots({ siteRoot, srcDesignDir: src, bindingRemap: {} });
+      expect(planted).toEqual(['06-images/pages/home/planted-hero.jpg']);
+      expect(remap).toEqual({}); // hero is a legal target everywhere
+      const photos = JSON.parse(readFileSync(join(siteRoot, '06-images', 'photos.json'), 'utf8'));
+      expect(photos.entries).toEqual([{ file: 'planted-hero.jpg', page: 'home', placement: 'hero-image', target: 'hero', decorative: true }]);
+      expect(typeof photos._content_hashes.home).toBe('string');
+
+      // The instantiation now holds: the precondition sees the planted slot.
+      const dst = join(dir, 'dst');
+      const palette = { ink: '#222266', paper: '#fffef2' };
+      const result = instantiatePlantedLookalike({
+        srcDesignDir: src,
+        dstDesignDir: dst,
+        paletteOverride: palette,
+        revision: 1,
+        bindingRemap: remap,
+        precondition: {
+          copyGroupIds: [null],
+          displayLineCount: 1,
+          hasDisplay: true,
+          navIds: new Set(['home']),
+          routeSlugs: new Set(['home']),
+          photoSlots: new Set(['hero']),
+        },
+      });
+      expect(result.written).toContain('home.html');
+      expect(readFileSync(join(dst, 'home.html'), 'utf8')).toContain('{{photo.hero}}');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('remaps a bound photo id the destination catalog cannot serve onto hero', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lookalike-photo-'));
+    try {
+      const src = join(dir, 'src');
+      sourceDesign(src);
+      writeFileSync(join(src, 'home.html'),
+        '<section><h1>{{display.headline}}</h1><img src="{{photo.foreign-zone}}" alt="x"><p>{{copy.opening}}</p></section>');
+      const siteRoot = join(dir, 'site-2');
+      destSite(siteRoot);
+      const { remap, planted } = await ensurePlantedPhotoSlots({ siteRoot, srcDesignDir: src, bindingRemap: {} });
+      expect(remap['photo.foreign-zone']).toBe('photo.hero');
+      expect(planted).toEqual(['06-images/pages/home/planted-hero.jpg']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('is a no-op when the source binds no photo tokens', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lookalike-photo-'));
+    try {
+      const src = join(dir, 'src');
+      sourceDesign(src);
+      const siteRoot = join(dir, 'site-2');
+      destSite(siteRoot);
+      const { remap, planted } = await ensurePlantedPhotoSlots({ siteRoot, srcDesignDir: src, bindingRemap: { 'copy.opening': 'copy.opening' } });
+      expect(planted).toEqual([]);
+      expect(remap).toEqual({ 'copy.opening': 'copy.opening' });
+      expect(JSON.parse(readFileSync(join(siteRoot, '06-images', 'photos.json'), 'utf8')).entries).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
