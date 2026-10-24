@@ -188,6 +188,34 @@ describe("criterion 3: meta_description decodes once through serializeMarkdownDo
 			expect(metaContent, `${siteId} meta content`).toBe(expectedAttr);
 		}
 	});
+
+	test("a double-quoted scalar with escapes decodes to its literal text", async () => {
+		// serializeMarkdownDocument single-quotes values holding quote
+		// characters, so an escaped double-quoted scalar only reaches
+		// parseFrontmatter through hand-authored YAML (criterion 3).
+		const doc = [
+			"---",
+			"slug: home",
+			"kind: home",
+			"url_path: /",
+			'title: "He said \\"fix it\\": today"',
+			'meta_description: "He said \\"fix it\\": today"',
+			"---",
+			"",
+			"Plain fixture body.",
+			"",
+		].join("\n");
+		const out = await render("fm-dq-escape", [
+			["home.md", doc],
+			["contact.md", PLAIN_CONTACT],
+			["thank-you.md", PLAIN_THANK_YOU],
+		]);
+		const html = readFileSync(join(out.distDir, "index.html"), "utf8");
+		const expectedAttr = 'He said &quot;fix it&quot;: today';
+		const metaContent = html.match(/<meta name="description" content="([^"]*)">/)?.[1] ?? "";
+		expect(metaContent).toBe(expectedAttr);
+		expect(html).not.toContain('\\"');
+	});
 });
 
 describe("criterion 4: typed, blank, non-mapping and malformed front matter halts", () => {
