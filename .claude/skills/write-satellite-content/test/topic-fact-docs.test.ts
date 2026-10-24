@@ -74,6 +74,14 @@ describe('topic-fact docs', () => {
     expect(lane, 'satellite review lane must name the evidence topic_bindings').toContain('topic_bindings');
   });
 
+  test('no satellite instruction states a meta_description length cap or a disclaimer count cap', () => {
+    for (const rel of SCANNED_PROSE) {
+      const text = read(rel);
+      const found = /\b180\b/.test(text) || /at most one\b[^\n]*disclaimer|one\s+disclaimer\s+sentence/i.test(text);
+      expect(found, rel + ' still states the 180-character or one-sentence limit').toBe(false);
+    }
+  });
+
   test('the writer SKILL allowlist names the publishers clause', () => {
     const skill = read('write-satellite-content/SKILL.md');
     expect(skill, 'SKILL.md allowlist must name the supplied-fact publishers clause').toContain('topic_facts');

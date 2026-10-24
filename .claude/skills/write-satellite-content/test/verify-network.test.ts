@@ -225,6 +225,7 @@ interface EvidenceOpts {
   ideaIds?: string[];
   refusals?: unknown[];
   disclaimerSentences?: string[];
+  metaDescription?: string;
 }
 
 function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: EvidenceOpts = {}): void {
@@ -233,7 +234,7 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
   writeJson(path.join(contentDir(repo, siteId), 'evidence', slug + '.json'), {
     _schema_version: '1.0.0',
     slug,
-    meta_description: 'Description for ' + slug,
+    meta_description: opts.metaDescription === undefined ? 'Description for ' + slug : opts.metaDescription,
     anchor_judgments_body_sha256: opts.judgmentsHash ?? bodyHash,
     anchor_judgments: opts.judgments ?? judgmentsFor(body),
     claim_bindings: opts.claimBindings ?? [],
@@ -579,6 +580,49 @@ describe('verify-network', () => {
     const passRun = await runVerify(repo, handoff);
     expect(passRun.code, 'exit ' + passRun.code + ': ' + passRun.stderr + passRun.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  // content-length-caps D1: verify flags only an absent or empty evidence
+  // meta_description; a long one carries no finding.
+  test('a long evidence meta_description verifies clean; an empty one flags meta_description_missing_or_invalid', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }, { slug: 'page-02' }, { slug: 'page-03' }], 'page-01');
+    const longDescription = 'Description for page-01 written long enough to clear the old one-hundred-eighty character cap with several real clauses kept so the search snippet still carries the page argument in full.';
+    expect(longDescription.length).toBeGreaterThan(180);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-03', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
+    writeBrief(repo, 'site-1', 'page-02', 'article', CLIENT);
+    writeBrief(repo, 'site-1', 'page-03', 'article', CLIENT);
+    writeEvidence(repo, 'site-1', 'page-01', { metaDescription: longDescription });
+    writeEvidence(repo, 'site-1', 'page-02', { metaDescription: '' });
+    writeEvidence(repo, 'site-1', 'page-03');
+    // page-03 loses its evidence meta_description outright after writeEvidence.
+    const page3EvidencePath = path.join(contentDir(repo, 'site-1'), 'evidence', 'page-03.json');
+    const page3Evidence = JSON.parse(fs.readFileSync(page3EvidencePath, 'utf8')) as Record<string, unknown>;
+    delete page3Evidence.meta_description;
+    writeJson(page3EvidencePath, page3Evidence);
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' },
+      { slug: 'page-03', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.find((entry) => entry.unit_id === 'site-1/page-01'), 'page-01 long description emits nothing').toBeUndefined();
+    for (const slug of ['page-02', 'page-03']) {
+      const entry = envelope.repairs.find((e) => e.unit_id === 'site-1/' + slug) as Record<string, unknown> | undefined;
+      expect(entry, slug + ' repair entry').not.toBeUndefined();
+      expect(entry!.kind).toBe('review');
+      expect(entry!.items).toContain('meta_description_missing_or_invalid: meta_description');
+    }
   });
 
   // #368: a finalized page whose body carries h1s emits one body_h1 item per
