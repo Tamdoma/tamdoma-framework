@@ -9,6 +9,7 @@ schema_payload_path: 02-schema/schema.json
 slug: roto-rooter-jingle-turns-67
 title: Roto Rooter Jingle Turns 67
 url_path: /roto-rooter-jingle-turns-67
+---
 
 A headline about a jingle turning 67 invites a long-view question for anyone who owns a house: what in a home is still doing its job at that age? This post does not retell the jingle's history. It uses the anniversary as a prompt to plan around the parts of a house that are quietly getting older.
 

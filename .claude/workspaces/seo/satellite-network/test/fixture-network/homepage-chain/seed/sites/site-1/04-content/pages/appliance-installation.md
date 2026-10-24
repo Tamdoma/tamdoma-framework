@@ -9,6 +9,7 @@ schema_payload_path: 02-schema/schema.json
 slug: appliance-installation
 title: Appliance Installation
 url_path: /appliance-installation
+---
 
 ## The problem
 
