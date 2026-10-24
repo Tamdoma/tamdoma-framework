@@ -17,7 +17,7 @@
  * failure.
  *
  * Usage: bun .claude/workflow/scripts/record-homepage-chain.ts
- *          --grant "G2: the two-site paid run replacing stopped run e6fVLD under G1 (operator, 2026-10-23)"
+ *          --grant "G3: the two-site paid run replacing failed run Xs7s8b under G2 (operator, 2026-10-24)"
  * A refused or failed run exits non-zero after removing its run root and
  * trust keys; usage errors exit 2.
  */
@@ -101,7 +101,7 @@ const SKILL_TIER: Record<string, Tier> = {
 };
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const SPEND_LIMIT_USD = 15;
-const GRANT_LITERAL = 'G2: the two-site paid run replacing stopped run e6fVLD under G1 (operator, 2026-10-23)';
+const GRANT_LITERAL = 'G3: the two-site paid run replacing failed run Xs7s8b under G2 (operator, 2026-10-24)';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-homepage-chain.ts'];
 const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
 const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
