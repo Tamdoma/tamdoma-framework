@@ -2377,10 +2377,14 @@ async function main(): Promise<void> {
   try {
     if (parsed.printPlan) {
       const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-live-replay-plan-'));
-      const scratch = await createReplayConsumer(scratchDir);
-      applyConsumerEnv(scratch);
-      const { network_id: networkId } = await seedFixtureNetwork(scratch);
-      await printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
+      try {
+        const scratch = await createReplayConsumer(scratchDir);
+        applyConsumerEnv(scratch);
+        const { network_id: networkId } = await seedFixtureNetwork(scratch);
+        await printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
+      } finally {
+        fs.rmSync(scratchDir, { recursive: true });
+      }
       return;
     }
     await runReplay(evidenceDir, parsed.fixtureRoot);
