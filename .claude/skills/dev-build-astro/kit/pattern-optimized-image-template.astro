@@ -127,7 +127,7 @@ const localWidths = isRemote
   ? []
   : [
       ...new Set(
-        [400, 800, 1200, imageWidth, imageWidth * 2].filter(
+        [400, 800, 1200, imageWidth, imageWidth * 2, (src as ImageMetadata).width].filter(
           (w) => w <= (src as ImageMetadata).width,
         ),
       ),
@@ -208,7 +208,5 @@ const localWidths = isRemote
 
   5. Always provide meaningful alt text for accessibility
 
-  6. Use sizes prop for responsive images:
-     - "100vw" for full-width images
-     - "(max-width: 768px) 100vw, 50vw" for responsive layouts
+  6. sizes: follow the painted-width rules in libraries/performance-checklist.md, "OptimizedImage Component (Recommended)" (object-fit: cover uses painted width, not box width).
 -->
