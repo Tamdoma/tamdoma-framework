@@ -88,6 +88,7 @@ const DESIGN_SKILL = 'design-satellite-homepage';
 const CONTENT_SKILL = 'write-satellite-content';
 const REVIEW_BATCH_SKILL = 'test-rendered-satellite-batch';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
+const CONTRAST_CHECK_SCRIPT = '.claude/workflow/scripts/check-homepage-contrast.ts';
 const SITE1 = 'site-1';
 const SITE2 = 'site-2';
 // The expected child tier per worker skill, matching each skill's own
@@ -102,7 +103,7 @@ const SKILL_TIER: Record<string, Tier> = {
 };
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const SPEND_LIMIT_USD = 15;
-const GRANT_LITERAL = 'G17: the two-site paid run replacing killed run dhJHnu under G16 (operator, 2026-10-24)';
+const GRANT_LITERAL = 'G18: the two-site paid run replacing failed run SGRVoU under G17 (operator, 2026-10-24)';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-homepage-chain.ts'];
 const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
 const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
@@ -495,6 +496,145 @@ async function plantSite2(paths: ConsumerPaths): Promise<void> {
   log('planted site-2 look-alike: ' + result.written.length + ' files from site-1');
 }
 
+// ---------------------------------------------------------------------------
+// Operator direction 2026-10-24 (G17 postmortem): the run must not depend on
+// the model authoring contrast-clean CSS first try. Design sessions self-check
+// with the audited build's rendered-contrast leg before they write their log
+// (feedback, not a rule); when a session could not render, an audited-build
+// contrast halt on a designed site's homepage routes into that site's one
+// design repair instead of killing the run.
+// ---------------------------------------------------------------------------
+
+const SELF_CHECK_MARKER = '<!-- injected-by-record-homepage-chain -->';
+const DESIGN_SUBROUTINE_RELS = [
+  '.claude/skills/design-satellite-homepage/subroutines/units/site-design.md',
+  '.claude/skills/design-satellite-homepage/subroutines/repairs/site-design-repair.md',
+];
+
+// Appends the self-check to the consumer's copy of the design subroutines, so
+// every design or repair session this run dispatches runs it before its log.
+// Committed skill files are untouched; the injection is run-local.
+export function injectDesignSelfCheck(consumer: ReplayConsumer): void {
+  const block = [
+    '',
+    SELF_CHECK_MARKER,
+    '## Rendered contrast self-check',
+    '',
+    'Before writing the log, run the audited build\'s rendered-contrast leg on your homepage:',
+    '',
+    '```bash',
+    'bun ' + path.join(consumer.root, CONTRAST_CHECK_SCRIPT) + ' --network ' + NETWORK_ID + ' --site <unit site_id>',
+    '```',
+    '',
+    'Exit 0: pass. Exit 1: fix `home.css` against the printed findings (JSON) and rerun until it passes;',
+    'fix only colours/carrier pairings, never weaken a check. Exit 3: the check could not render on this',
+    'host — record the stderr line in your log findings and finish; the audited build is the fallback.',
+    '',
+  ].join('\n');
+  for (const rel of DESIGN_SUBROUTINE_RELS) {
+    const abs = path.join(consumer.root, rel);
+    const text = fs.readFileSync(abs, 'utf8');
+    if (text.includes(SELF_CHECK_MARKER)) continue;
+    fs.writeFileSync(abs, text.replace(/\s*$/, '') + block);
+  }
+}
+
+interface AuditContrastHalt { site: string; homepageFindings: unknown[] }
+
+// Parses `HALT NETWORK_BUILD_FAILED site=<id>: <json>` stderr from the audited
+// build and keeps only findings on the homepage route. Non-contrast stderr
+// returns null so every other failure propagates unchanged.
+export function parseAuditContrastHalt(stderr: string): AuditContrastHalt | null {
+  const match = /HALT NETWORK_BUILD_FAILED site=(\S+):/.exec(stderr);
+  if (match === null) return null;
+  const brace = stderr.indexOf('{', match.index + match[0].length);
+  if (brace === -1) return null;
+  let parsed: { findings?: unknown };
+  try {
+    parsed = JSON.parse(stderr.slice(brace)) as { findings?: unknown };
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed.findings)) return null;
+  const homepageFindings = parsed.findings.filter((finding) => {
+    if (typeof finding !== 'object' || finding === null) return false;
+    const row = finding as { route?: unknown; measuredRatio?: unknown };
+    return typeof row.measuredRatio === 'number' && (row.route === 'index' || row.route === '/');
+  });
+  return homepageFindings.length === 0 ? null : { site: match[1], homepageFindings };
+}
+
+// Driver-side probe on an already-rendered dist (the dev-source pass built
+// site-1 by the time the audited pass audits site-2 first). Returns the
+// process exit code: 0 clean, 1 contrast findings, 3 could not measure.
+function probeHomepageContrast(consumer: ReplayConsumer, paths: ConsumerPaths, site: string): number {
+  const result = spawnBun([
+    CONTRAST_CHECK_SCRIPT,
+    '--dist', path.join(paths.artifactRoot, site, '07-build', 'dist'),
+    '--tokens', path.join(paths.artifactRoot, site, '05-design-system', 'tokens.yaml'),
+  ], consumer.root);
+  if (result.stdout.trim() !== '') log('contrast probe ' + site + ': ' + result.stdout.trim().split('\n').pop());
+  return result.code;
+}
+
+// Routes a designed site's homepage contrast halt into its one design repair
+// (the manifest's repairs_used is the real allowance state). A halt on the
+// planted site-2 probes site-1's dist: when site-1's authored CSS carries the
+// same defect, site-1 takes the repair and site-2 is re-planted from it; when
+// site-1's dist is clean the defect belongs to the planted palette and the
+// halt propagates, never repaired around.
+async function routeContrastRepair(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  waves: Record<string, WaveRecord>,
+  handoffsDir: string,
+  halt: AuditContrastHalt,
+): Promise<boolean> {
+  let site = halt.site;
+  let replantSite2 = false;
+  if (site === SITE2) {
+    const probe = probeHomepageContrast(consumer, paths, SITE1);
+    if (probe !== 1) {
+      log('audited-build contrast halt stays planted-only (site-1 probe exit ' + probe + '); the halt propagates');
+      return false;
+    }
+    log('audited-build contrast halt on planted site-2 traced to site-1\'s authored CSS; routing the repair to site-1');
+    site = SITE1;
+    replantSite2 = true;
+  }
+  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+  const manifest = fs.existsSync(manifestAbs) ? readJson<{ repairs_used?: unknown }>(manifestAbs) : null;
+  if (manifest === null || manifest.repairs_used === 1) {
+    log('audited-build contrast halt on ' + site + ' is not routable (no repair allowance left); the halt propagates');
+    return false;
+  }
+  const requestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'design-review-request.json');
+  writeJson(requestAbs, {
+    reasons: ['rendered contrast below WCAG AA on the homepage under the audited build: ' + JSON.stringify(halt.homepageFindings)],
+    pairs: [],
+    source: 'network-build-contrast',
+  });
+  enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE + ' (contrast repair)');
+  const prep = runPrep(consumer, paths, 'contrast-repair');
+  const expected = new Set([site + '.json']);
+  if (prep.design_handoffs.length !== 1 || !prep.design_handoffs.every((file) => expected.has(file))
+    || prep.needs_display_copy.length > 0 || prep.needs_photo_gate.length > 0 || prep.blocked.length > 0) {
+    fail('prep contrast-repair emitted ' + JSON.stringify(prep) + ', expected only ' + site + '.json');
+  }
+  const abs = path.join(handoffsDir, site + '.json');
+  const jobs = [workerJob(consumer, abs)];
+  waves['W-contrast'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
+  checkWaveTiers(jobs, waves['W-contrast'].sessions);
+  recordStep(consumer, paths, abs, 'repair');
+  closeDesignPhase(consumer, paths, 'contrast repair wave for ' + site);
+  settleWave('W-contrast');
+  if (replantSite2) {
+    await plantSite2(paths);
+    log('re-planted site-2 look-alike from repaired site-1');
+  }
+  return true;
+}
+
 // The planted unit's own log: log-facts contract shape, result done for unit
 // site-2 — the honest record a dispatched worker would have written, minus
 // the session that never ran (the jsonl spend row carries planted: true).
@@ -844,6 +984,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const paths: ConsumerPaths = consumerPaths(consumer.root, NETWORK_ID);
   bootstrapWorkspaceState(paths);
   placeSeed(paths);
+  injectDesignSelfCheck(consumer);
   enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE);
 
   const waves: Record<string, WaveRecord> = {};
@@ -880,6 +1021,10 @@ async function recordAttempt(startedAt: number): Promise<void> {
   // W3: prep emits one design handoff per site. site-1 dispatches on the
   // design slot; site-2 is never dispatched — the planted look-alike is
   // instantiated from site-1 and its outcome recorded honestly.
+  // Chromium must exist before the design session so its injected
+  // contrast self-check can render (blepsis's managed render path); the
+  // later review captures reuse the same install.
+  npmInstallChromium(consumer);
   spendBeforeWave('W3');
   const prep3 = runPrep(consumer, paths, 'run3');
   const site1File = prep3.design_handoffs.find((file) => file === SITE1 + '.json');
@@ -902,9 +1047,6 @@ async function recordAttempt(startedAt: number): Promise<void> {
   recordPlantedStep(consumer, paths, site2Abs);
   closeDesignPhase(consumer, paths, 'planted unit ' + SITE2 + ' outcome ' + plantedOutcome);
   settleWave('W3');
-
-  // Chromium for review-prep's real page captures; install before first use.
-  npmInstallChromium(consumer);
 
   // Build, two passes (live-replay shape): --dev-source dists feed the audit
   // evidence sample; the audited pass runs with that evidence plus the
@@ -959,7 +1101,20 @@ async function recordAttempt(startedAt: number): Promise<void> {
   process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
   const upgradePath = path.join(net00, 'renderer-upgrade.json');
-  runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--audit-evidence-dir', auditEvidenceDir, '--upgrade', upgradePath], consumer.root, 'network-build audited pass');
+  let audited = spawnBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--audit-evidence-dir', auditEvidenceDir, '--upgrade', upgradePath], consumer.root);
+  if (audited.code !== 0) {
+    // Operator direction 2026-10-24: a homepage contrast halt on a designed
+    // site (or on site-2 tracing to site-1's authored CSS) routes into the
+    // site's one repair, then the audited pass retries once.
+    const contrast = parseAuditContrastHalt(audited.stderr);
+    if (contrast === null || !(await routeContrastRepair(consumer, paths, waves, handoffsDir, contrast))) {
+      fail('network-build audited pass failed (exit ' + audited.code + '): ' + audited.stderr.slice(0, 2000));
+    }
+    audited = spawnBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--audit-evidence-dir', auditEvidenceDir, '--upgrade', upgradePath], consumer.root);
+    if (audited.code !== 0) {
+      fail('network-build audited pass failed after the contrast repair (exit ' + audited.code + '): ' + audited.stderr.slice(0, 2000));
+    }
+  }
   advanceOrdinary(consumer.root, 'network-build', 'review-prep');
   advanceOrdinary(consumer.root, 'review-prep', REVIEW_PHASE);
 

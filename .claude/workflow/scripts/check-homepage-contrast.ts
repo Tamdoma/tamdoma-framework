@@ -1,0 +1,210 @@
+#!/usr/bin/env bun
+/**
+ * CHECK HOMEPAGE CONTRAST - runs the audited build's rendered-contrast leg on
+ * one site's homepage only (operator direction 2026-10-24: the design session
+ * gets feedback, not a new rule).
+ *
+ * Steps, mirroring checkRenderedContrast in test-audit-satellite-network's
+ * audit-core.ts, scoped to dist/index.html:
+ *   1. unless --dist is given, render the site through the real pipeline
+ *      (run-sites.ts --dev-source --sites <site>, no build record);
+ *   2. assert the emitted CSS's scheme emission matches tokens.yaml;
+ *   3. run the static semantic-carrier check on index.html;
+ *   4. serve dist over HTTP, extract text style evidence per scheme through
+ *      blepsis --color-scheme, evaluate it, print findings.
+ *
+ * Usage: bun check-homepage-contrast.ts --network <id> --site <id>
+ *        bun check-homepage-contrast.ts --dist <dir> --tokens <tokens.yaml>
+ *
+ * Exit 0: pass. Exit 1: contrast findings or a build-time design halt (the
+ * session fixes its CSS). Exit 3: infrastructure failure (blepsis, server,
+ * unreadable tokens) — the caller falls back to the audited build.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { spawn, spawnSync } from 'child_process';
+import { load as loadYaml } from 'js-yaml';
+import {
+  evaluateTextStyleEvidence,
+  parseContrastTokens,
+  schemePasses,
+  validateStaticSemanticCarrier,
+  type ContrastFinding,
+  type TextStyleEvidence,
+} from '../../skills/test-audit-satellite-network/scripts/contrast-core';
+import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
+
+// The script lives at <repo>/.claude/workflow/scripts/, so the root is fixed
+// by its own location — never git rev-parse (a session's cwd is the consumer
+// copy, and rev-parse could walk up to the real repo).
+
+interface CliArgs { network?: string; site?: string; dist?: string; tokens?: string }
+
+function parseArgs(argv: string[]): CliArgs {
+  const out: CliArgs = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    const next = (): string => {
+      const value = argv[++index];
+      if (value === undefined) usage();
+      return value;
+    };
+    if (arg === '--network') out.network = next();
+    else if (arg === '--site') out.site = next();
+    else if (arg === '--dist') out.dist = next();
+    else if (arg === '--tokens') out.tokens = next();
+    else usage();
+  }
+  if (out.dist === undefined && (out.network === undefined || out.site === undefined)) usage();
+  return out;
+}
+
+function usage(): never {
+  console.error('usage: check-homepage-contrast.ts --network <id> --site <id> | --dist <dir> --tokens <tokens.yaml>');
+  process.exit(2);
+}
+
+class InfraError extends Error {}
+
+const ROOT: string = path.resolve(__dirname, '../../..');
+
+function printFindings(findings: (ContrastFinding & { route?: string; scheme?: string })[]): void {
+  process.stdout.write(JSON.stringify({ findings }, null, 2) + '\n');
+}
+
+async function main(): Promise<number> {
+  const args = parseArgs(process.argv.slice(2));
+  const root = ROOT;
+  let siteRoot = '';
+  let dist = '';
+  let tokenPath = '';
+  if (args.dist !== undefined) {
+    dist = path.resolve(args.dist);
+    if (args.tokens === undefined) usage();
+    tokenPath = path.resolve(args.tokens);
+  } else {
+    siteRoot = path.join(root, 'seo', 'satellite-network', args.network as string, args.site as string);
+    tokenPath = path.join(siteRoot, '05-design-system', 'tokens.yaml');
+    const build = spawnSync(
+      'bun',
+      [path.join(root, '.claude/skills/dev-render-satellite/scripts/run-sites.ts'), '--network', args.network as string, '--sites', args.site as string, '--dev-source'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    if (build.status !== 0) {
+      const err = String(build.stderr ?? '');
+      if (/HALT (SEMANTIC_CONTRAST|NETWORK_BUILD_FAILED|TOKEN_)/.test(err)) {
+        // A design-halt the session can fix: print the halt as one finding set.
+        process.stderr.write(err.slice(0, 4000) + '\n');
+        return 1;
+      }
+      throw new InfraError('dev-source render failed (exit ' + build.status + '): ' + err.slice(0, 2000));
+    }
+    dist = path.join(siteRoot, '07-build', 'dist');
+  }
+  const indexHtml = path.join(dist, 'index.html');
+  if (!fs.existsSync(indexHtml)) throw new InfraError('no rendered homepage at ' + indexHtml);
+  if (!fs.existsSync(tokenPath)) throw new InfraError('no tokens.yaml at ' + tokenPath);
+
+  const model = parseContrastTokens(loadYaml(fs.readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0]);
+
+  // Leg 2: scheme emission must match the token model's theme_mode.
+  const emittedCss = walkCss(dist) + '\n' + inlineStyleHtml(dist);
+  const hasDarkMedia = /prefers-color-scheme\s*:\s*dark/i.test(emittedCss);
+  if ((model.themeMode === 'both' && !hasDarkMedia) || (model.themeMode !== 'both' && hasDarkMedia)) {
+    printFindings([{ route: 'index', scheme: model.themeMode === 'light' ? 'light' : 'dark', selector: '@media (prefers-color-scheme: dark)', excerpt: '', foreground: 'n/a', unresolvedReason: model.themeMode === 'both' ? 'dark media output is required' : model.themeMode + '-only output must not emit a dark media block' }]);
+    return 1;
+  }
+
+  // Leg 3: static semantic-carrier check on the homepage.
+  const staticFindings = validateStaticSemanticCarrier(fs.readFileSync(indexHtml, 'utf8'))
+    .map((finding) => ({ ...finding, route: 'index', scheme: schemePasses(model)[0] }));
+  if (staticFindings.length > 0) {
+    printFindings(staticFindings);
+    return 1;
+  }
+
+  // Leg 4: measured contrast, both schemes, served dist. Mirrors
+  // renderedContrastResult: only measured below-AA pairs fail; unmeasurable
+  // records are reported, not fatal.
+  const server = await serveStatic(dist, null);
+  try {
+    const findings: (ContrastFinding & { route: string; scheme: string })[] = [];
+    for (const scheme of schemePasses(model)) {
+      const records = await extractEvidence(server.origin + '/', scheme);
+      for (const finding of evaluateTextStyleEvidence(records)) {
+        findings.push({ ...finding, route: 'index', scheme });
+      }
+    }
+    const belowAa = findings.filter((finding) => finding.unresolvedReason === undefined);
+    if (belowAa.length > 0) {
+      printFindings(findings);
+      return 1;
+    }
+    process.stdout.write(JSON.stringify({ findings: [], unmeasured: findings.length, pages: schemePasses(model).length }) + '\n');
+    return 0;
+  } finally {
+    await server.close();
+  }
+}
+
+function walkCss(dist: string): string {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && entry.name.endsWith('.css')) out.push(fs.readFileSync(full, 'utf8'));
+    }
+  };
+  if (fs.existsSync(dist)) walk(dist);
+  return out.join('\n');
+}
+
+function inlineStyleHtml(dist: string): string {
+  const index = path.join(dist, 'index.html');
+  if (!fs.existsSync(index)) return '';
+  return [...fs.readFileSync(index, 'utf8').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((match) => match[1]).join('\n');
+}
+
+// Async spawn only: the served dist lives on this process's event loop, and a
+// sync spawn would starve it mid-navigation (audit-core's withDistHttp note).
+function extractEvidence(url: string, scheme: 'light' | 'dark'): Promise<TextStyleEvidence[]> {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn('blepsis', ['extract_text_style_evidence', url, '--color-scheme', scheme]);
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
+    child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
+    child.on('error', (error) => reject(new InfraError('blepsis launch failed: ' + error.message)));
+    child.on('close', (code) => {
+      if (code !== 0) {
+        reject(new InfraError('blepsis extract_text_style_evidence exited ' + code + ': ' + Buffer.concat(err).toString('utf8').slice(0, 1000)));
+        return;
+      }
+      let payload: { records?: TextStyleEvidence[] };
+      try {
+        payload = JSON.parse(Buffer.concat(out).toString('utf8')) as { records?: TextStyleEvidence[] };
+      } catch (error) {
+        reject(new InfraError('blepsis evidence parse failed: ' + (error as Error).message));
+        return;
+      }
+      if (!Array.isArray(payload.records)) {
+        reject(new InfraError('blepsis evidence shape is invalid'));
+        return;
+      }
+      resolvePromise(payload.records);
+    });
+  });
+}
+
+try {
+  process.exitCode = await main();
+} catch (error) {
+  if (error instanceof InfraError) {
+    console.error('[check-homepage-contrast] infra: ' + error.message);
+    process.exitCode = 3;
+  } else {
+    throw error;
+  }
+}

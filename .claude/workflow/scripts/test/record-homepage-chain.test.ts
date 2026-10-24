@@ -9,14 +9,14 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, parseAuditContrastHalt } from '../record-homepage-chain';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 import type { WaveRecord } from '../record-homepage-chain';
 import type { ConsumerPaths } from '../run-satellite-live-replay';
 import type { SessionRecord } from '../lib/session-trace';
 import { existsSync, readdirSync } from 'node:fs';
 
-const GRANT = 'G17: the two-site paid run replacing killed run dhJHnu under G16 (operator, 2026-10-24)';
+const GRANT = 'G18: the two-site paid run replacing failed run SGRVoU under G17 (operator, 2026-10-24)';
 
 describe('parseGrantFlag', () => {
   test('accepts the exact grant literal', () => {
@@ -28,6 +28,73 @@ describe('parseGrantFlag', () => {
   });
   test('refuses a different literal', () => {
     expect(() => parseGrantFlag(['--grant', 'anything else'])).toThrow();
+  });
+});
+
+// Operator direction 2026-10-24: design sessions self-check rendered contrast
+// before their log, and an audited-build homepage contrast halt routes into
+// the designed site's one repair instead of killing the run.
+describe('injectDesignSelfCheck', () => {
+  const RELS = [
+    '.claude/skills/design-satellite-homepage/subroutines/units/site-design.md',
+    '.claude/skills/design-satellite-homepage/subroutines/repairs/site-design-repair.md',
+  ];
+  const consumerWithSubroutines = (): { root: string; consumer: ReplayConsumer } => {
+    const root = mkdtempSync(join(tmpdir(), 'record-chain-inject-'));
+    for (const rel of RELS) {
+      mkdirSync(join(root, rel, '..'), { recursive: true });
+      writeFileSync(join(root, rel), '# Subroutine\n');
+    }
+    return { root, consumer: { root } as ReplayConsumer };
+  };
+
+  test('appends the self-check block to both design subroutines', () => {
+    const { root, consumer } = consumerWithSubroutines();
+    try {
+      injectDesignSelfCheck(consumer);
+      for (const rel of RELS) {
+        const text = readFileSync(join(root, rel), 'utf8');
+        expect(text).toContain('check-homepage-contrast.ts');
+        expect(text).toContain('injected-by-record-homepage-chain');
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('is idempotent across re-runs', () => {
+    const { root, consumer } = consumerWithSubroutines();
+    try {
+      injectDesignSelfCheck(consumer);
+      injectDesignSelfCheck(consumer);
+      const text = readFileSync(join(root, RELS[0]), 'utf8');
+      expect(text.split('injected-by-record-homepage-chain').length - 1).toBe(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('parseAuditContrastHalt', () => {
+  const stderr = (body: string): string => 'HALT NETWORK_BUILD_FAILED site=site-2: ' + body;
+
+  test('parses the G17 shape: measured findings on the homepage route', () => {
+    const body = '{"findings":[{"route":"index","scheme":"dark","measuredRatio":1.07,"requiredRatio":4.5}]}';
+    const parsed = parseAuditContrastHalt(stderr(body));
+    expect(parsed).not.toBeNull();
+    expect(parsed!.site).toBe('site-2');
+    expect(parsed!.homepageFindings).toHaveLength(1);
+  });
+
+  test('returns null when no homepage finding is present', () => {
+    const body = '{"findings":[{"route":"/about","measuredRatio":1.07}]}';
+    expect(parseAuditContrastHalt(stderr(body))).toBeNull();
+  });
+
+  test('returns null on non-contrast halts and malformed stderr', () => {
+    expect(parseAuditContrastHalt('HALT NETWORK_BUILD_FAILED site=site-1: BODY_H1_PRESENT')).toBeNull();
+    expect(parseAuditContrastHalt('some other failure')).toBeNull();
+    expect(parseAuditContrastHalt(stderr('{findings: not-json}'))).toBeNull();
   });
 });
 
