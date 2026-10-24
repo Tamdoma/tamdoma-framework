@@ -25,9 +25,12 @@ const RESEARCH_ROUTE = 'finalize';
 
 const cleanupPaths: string[] = [];
 
+// Deleting a print-plan scratch (git archive + bun install inside TMPDIR)
+// exceeds bun's default 5s hook timeout under parallel verify load, surfacing
+// as an unnamed hook failure; budget it like the spaced-checkout cleanup.
 afterAll(() => {
   for (const p of cleanupPaths) fs.rmSync(p, { recursive: true, force: true });
-});
+}, { timeout: 120000 });
 
 function tmpdir(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
