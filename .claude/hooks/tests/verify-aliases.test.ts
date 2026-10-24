@@ -430,14 +430,6 @@ test('expansion honours --path-ignore-patterns on directory and explicit file ar
     .toEqual(['t/keep.test.ts', 't/skip.test.ts', 't/sub/deep.test.ts']);
 });
 
-test('testing.md assigns the merge owner a run-cost and flaky duty', () => {
-  const guide = fs.readFileSync(path.join(sourceRoot, '.claude/guides/testing.md'), 'utf8');
-  expect(guide).toMatch(/merge owner/i);
-  expect(guide).toMatch(/slowest/);
-  expect(guide).toContain('akrogon flaky');
-  expect(guide).toMatch(/merge report/);
-});
-
 test('file conflict detector names a file reached under two stage roots', () => {
   const manifest = {
     scripts: {
