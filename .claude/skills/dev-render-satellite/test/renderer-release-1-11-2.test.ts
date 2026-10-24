@@ -3,7 +3,8 @@
  * name 1.11.2; renderers/1.11.2/ is a complete freeze — closure.json seals
  * every file, runtimes.json records the running Bun, and the recorded
  * expectations file names all four fixture sites — while every file under
- * renderers/1.0.0 through renderers/1.11.1 matches its committed blob.
+ * renderers/1.0.0 through renderers/1.11.1 still matches the branch base
+ * (`git merge-base HEAD origin/main`), deletions included.
  *
  * The reproduction half (each frozen version's expectations replay, source
  * drift vs 1.11.2, and the old-pin scenario proving a pinned site renders
@@ -85,24 +86,28 @@ describe("criterion 5: the 1.11.2 freeze is complete and sealed", () => {
 });
 
 describe("criterion 5: frozen versions 1.0.0 through 1.11.1 match the branch base", () => {
-	test("every tracked renderers/<v>/ file equals its committed blob", () => {
-		const ls = spawnSync("git", ["ls-files", "-s", "--", "renderers/"], {
+	test("every renderers/<v>/ path outside the new version is unchanged from the merge base", () => {
+		const base = spawnSync("git", ["merge-base", "HEAD", "origin/main"], {
 			encoding: "utf8",
 			cwd: SKILL_DIR,
 		});
-		expect(ls.status).toBe(0);
-		const changed: string[] = [];
-		for (const line of ls.stdout.split("\n")) {
-			const match = /^\d+ ([0-9a-f]{40}) \d+\t(.+)$/.exec(line);
-			if (match === null) continue;
-			const rel = match[2] as string;
-			const version = rel.split("/")[1] as string;
-			if (version === NEW_VERSION) continue;
-			const hashed = spawnSync("git", ["hash-object", "--", join(SKILL_DIR, rel)], {
-				encoding: "utf8",
-			});
-			if (hashed.status !== 0 || hashed.stdout.trim() !== match[1]) changed.push(rel);
-		}
-		expect(changed).toEqual([]);
+		expect(base.status, base.stderr).toBe(0);
+		const diff = spawnSync(
+			"git",
+			[
+				"diff",
+				"--name-only",
+				base.stdout.trim(),
+				"--",
+				"renderers/",
+				":(exclude)renderers/" + NEW_VERSION + "/**",
+			],
+			{ encoding: "utf8", cwd: SKILL_DIR },
+		);
+		expect(diff.status, diff.stderr).toBe(0);
+		expect(
+			diff.stdout.trim(),
+			"frozen files outside " + NEW_VERSION + " drifted from the branch base: " + diff.stdout.trim(),
+		).toBe("");
 	});
 });
