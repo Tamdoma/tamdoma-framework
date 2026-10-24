@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
- * CHECK HOMEPAGE CONTRAST - runs the audited build's rendered-contrast leg on
- * one site's homepage only (operator direction 2026-10-24: the design session
- * gets feedback, not a new rule).
+ * CHECK HOMEPAGE CONTRAST - runs the audited build's rendered-contrast leg
+ * for one site (operator direction 2026-10-24: the design session gets
+ * feedback, not a new rule).
  *
  * Steps, mirroring checkRenderedContrast in test-audit-satellite-network's
- * audit-core.ts, scoped to dist/index.html:
+ * audit-core.ts:
  *   0. static palette-pair check over the design manifest's palette (or
  *      tokens.yaml when no design exists): the frozen render bundles halt
  *      SEMANTIC_CONTRAST on scheme/surface/role pairs below 4.5 while the
@@ -13,9 +13,13 @@
  *   1. unless --dist is given, render the site through the real pipeline
  *      (run-sites.ts --dev-source --sites <site>, no build record);
  *   2. assert the emitted CSS's scheme emission matches tokens.yaml;
- *   3. run the static semantic-carrier check on index.html;
- *   4. serve dist over HTTP, extract text style evidence per scheme through
- *      blepsis --color-scheme, evaluate it, print findings.
+ *   3. run the static semantic-carrier check over the audit's sampled page
+ *      set (sampledPageFiles: home + one per page kind + deterministic
+ *      extras) — interior routes halted G22's site-2 audit on
+ *      leak-detection-services while the homepage alone passed;
+ *   4. serve dist over HTTP, extract text style evidence per sampled route
+ *      and scheme through blepsis --color-scheme, evaluate it, print
+ *      findings.
  *
  * Usage: bun check-homepage-contrast.ts --network <id> --site <id>
  *        bun check-homepage-contrast.ts --dist <dir> --tokens <tokens.yaml>
@@ -41,6 +45,9 @@ import {
   type SurfaceRole,
   type TextStyleEvidence,
 } from '../../skills/test-audit-satellite-network/scripts/contrast-core';
+import { sampledPageFiles, type AuditConfig } from '../../skills/test-audit-satellite-network/scripts/audit-core';
+import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { networkConfigPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 
 // The script lives at <repo>/.claude/workflow/scripts/, so the root is fixed
@@ -160,6 +167,16 @@ async function main(): Promise<number> {
     return 1;
   }
 
+  // The audited contrast leg samples the network config's sample set (home +
+  // one page per page kind + deterministic extras); measuring only '/' left
+  // interior-route findings invisible to the session — G22's site-2 repair
+  // passed its own check while the audit halted on leak-detection-services.
+  // --dist callers supply a bare dist, so fall back to the homepage alone.
+  const sampledFiles = args.network !== undefined && siteRoot !== ''
+    ? sampledPageFiles(siteRoot, readAuditConfig(args.network))
+    : [indexHtml];
+  const sampledRoutes = sampledFiles.map((filePath) => ({ route: distRoute(dist, filePath), filePath }));
+
   // Leg 2: scheme emission must match the token model's theme_mode.
   const emittedCss = walkCss(dist) + '\n' + inlineStyleHtml(dist);
   const hasDarkMedia = /prefers-color-scheme\s*:\s*dark/i.test(emittedCss);
@@ -168,24 +185,28 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  // Leg 3: static semantic-carrier check on the homepage.
-  const staticFindings = validateStaticSemanticCarrier(fs.readFileSync(indexHtml, 'utf8'))
-    .map((finding) => ({ ...finding, route: 'index', scheme: schemePasses(model)[0] }));
+  // Leg 3: static semantic-carrier check over the sampled routes.
+  const staticFindings = sampledRoutes.flatMap(({ route, filePath }) =>
+    validateStaticSemanticCarrier(fs.readFileSync(filePath, 'utf8'))
+      .map((finding) => ({ ...finding, route, scheme: schemePasses(model)[0] })),
+  );
   if (staticFindings.length > 0) {
     printFindings(staticFindings);
     return 1;
   }
 
-  // Leg 4: measured contrast, both schemes, served dist. Mirrors
-  // renderedContrastResult: only measured below-AA pairs fail; unmeasurable
-  // records are reported, not fatal.
+  // Leg 4: measured contrast, both schemes, served dist, one pass per sampled
+  // route. Mirrors renderedContrastResult: only measured below-AA pairs fail;
+  // unmeasurable records are reported, not fatal.
   const server = await serveStatic(dist, null);
   try {
     const findings: (ContrastFinding & { route: string; scheme: string })[] = [];
-    for (const scheme of schemePasses(model)) {
-      const records = await extractEvidence(server.origin + '/', scheme);
-      for (const finding of evaluateTextStyleEvidence(records)) {
-        findings.push({ ...finding, route: 'index', scheme });
+    for (const { route } of sampledRoutes) {
+      for (const scheme of schemePasses(model)) {
+        const records = await extractEvidence(server.origin + route, scheme);
+        for (const finding of evaluateTextStyleEvidence(records)) {
+          findings.push({ ...finding, route, scheme });
+        }
       }
     }
     const belowAa = findings.filter((finding) => finding.unresolvedReason === undefined);
@@ -193,11 +214,19 @@ async function main(): Promise<number> {
       printFindings(findings);
       return 1;
     }
-    process.stdout.write(JSON.stringify({ findings: [], unmeasured: findings.length, pages: schemePasses(model).length }) + '\n');
+    process.stdout.write(JSON.stringify({ findings: [], unmeasured: findings.length, pages: sampledRoutes.length * schemePasses(model).length }) + '\n');
     return 0;
   } finally {
     await server.close();
   }
+}
+
+// The audit reads its config from the network's control root; the same path
+// resolves from the session's cwd because the session root symlinks .spec.
+function readAuditConfig(networkId: string): AuditConfig {
+  const configPath = networkConfigPath(networkId);
+  if (!fs.existsSync(configPath)) throw new InfraError('no network config at ' + configPath);
+  return JSON.parse(fs.readFileSync(configPath, 'utf8')) as AuditConfig;
 }
 
 function walkCss(dist: string): string {
