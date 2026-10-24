@@ -44,6 +44,61 @@ function routeFor(rel) {
   return '/' + rel.replace(/index\.html$/, '').replace(/\.html$/, '');
 }
 
+// Eligible pages (every **/*.html except 404.html at any depth, sorted by
+// POSIX relative path): index.html first when present else the first sorted
+// path, plus the next four sorted paths. Returns null when none exist.
+function selectPages(distRoot) {
+  const pages = listHtmlFiles(distRoot)
+    .map((file) => path.relative(distRoot, file).split(path.sep).join('/'))
+    .filter((rel) => path.posix.basename(rel) !== '404.html')
+    .sort();
+  if (pages.length === 0) return null;
+  const first = pages.includes('index.html') ? 'index.html' : pages[0];
+  return [first, ...pages.filter((rel) => rel !== first).slice(0, PAGE_LIMIT - 1)];
+}
+
+// Floor verdict for one parsed Lighthouse report: the exact lines main()
+// prints. scoreMissing carries the fail code when the report has no score.
+function evaluatePage(route, report) {
+  const routeLine = 'lighthouse-floor: route=' + route
+    + ' version=' + report.lighthouseVersion
+    + ' chrome="' + report.environment.hostUserAgent + '"'
+    + ' throttling=' + report.configSettings.throttlingMethod;
+  const rawScore = report.categories.performance.score;
+  if (typeof rawScore !== 'number') {
+    const runtimeCode = report.runtimeError && typeof report.runtimeError.code === 'string'
+      ? report.runtimeError.code
+      : 'UNKNOWN';
+    return {
+      routeLine,
+      floorLine: null,
+      blockingLines: [],
+      scoreMissing: 'LIGHTHOUSE_SCORE_MISSING:' + route + ':runtimeError=' + runtimeCode,
+    };
+  }
+  if (rawScore * 100 < FLOOR) {
+    const lcp = report.audits['largest-contentful-paint'];
+    const lcpMs = lcp && typeof lcp.numericValue === 'number' ? Math.round(lcp.numericValue) : 0;
+    const blocking = report.audits['render-blocking-resources'];
+    const items = blocking && blocking.details && Array.isArray(blocking.details.items)
+      ? blocking.details.items
+      : [];
+    const blockingLines = [];
+    for (const item of items) {
+      if (item && typeof item.url === 'string') {
+        blockingLines.push('LIGHTHOUSE_FLOOR_BLOCKING:' + route + ':' + item.url);
+      }
+    }
+    return {
+      routeLine,
+      floorLine: 'LIGHTHOUSE_FLOOR:' + route + ':score=' + Math.round(rawScore * 100) + ':lcp_ms=' + lcpMs,
+      blockingLines,
+      scoreMissing: null,
+    };
+  }
+  return { routeLine, floorLine: null, blockingLines: [], scoreMissing: null };
+}
+
 function resolveLighthouseCli() {
   const pkgPath = frameworkRequire.resolve('lighthouse/package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -96,16 +151,11 @@ async function main() {
   }
   const distRoot = asserted.distRoot;
 
-  const pages = listHtmlFiles(distRoot)
-    .map((file) => path.relative(distRoot, file).split(path.sep).join('/'))
-    .filter((rel) => path.posix.basename(rel) !== '404.html')
-    .sort();
-  if (pages.length === 0) {
+  const selected = selectPages(distRoot);
+  if (selected === null) {
     fail('LIGHTHOUSE_NO_ROUTES', distRoot + ' contains no eligible .html pages');
     return 1;
   }
-  const first = pages.includes('index.html') ? 'index.html' : pages[0];
-  const selected = [first, ...pages.filter((rel) => rel !== first).slice(0, PAGE_LIMIT - 1)];
 
   const cliPath = resolveLighthouseCli();
   console.log('lighthouse-floor: lighthouse=' + cliPath);
@@ -154,34 +204,16 @@ async function main() {
         return 1;
       }
       const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
-      console.log('lighthouse-floor: route=' + route
-        + ' version=' + report.lighthouseVersion
-        + ' chrome="' + report.environment.hostUserAgent + '"'
-        + ' throttling=' + report.configSettings.throttlingMethod);
-
-      const rawScore = report.categories.performance.score;
-      if (typeof rawScore !== 'number') {
-        const runtimeCode = report.runtimeError && typeof report.runtimeError.code === 'string'
-          ? report.runtimeError.code
-          : 'UNKNOWN';
-        fail('LIGHTHOUSE_SCORE_MISSING:' + route + ':runtimeError=' + runtimeCode);
+      const verdict = evaluatePage(route, report);
+      console.log(verdict.routeLine);
+      if (verdict.scoreMissing) {
+        fail(verdict.scoreMissing);
         return 1;
       }
-      const score = Math.round(rawScore * 100);
-      if (rawScore * 100 < FLOOR) {
+      if (verdict.floorLine) {
         belowFloor += 1;
-        const lcp = report.audits['largest-contentful-paint'];
-        const lcpMs = lcp && typeof lcp.numericValue === 'number' ? Math.round(lcp.numericValue) : 0;
-        console.log('LIGHTHOUSE_FLOOR:' + route + ':score=' + score + ':lcp_ms=' + lcpMs);
-        const blocking = report.audits['render-blocking-resources'];
-        const items = blocking && blocking.details && Array.isArray(blocking.details.items)
-          ? blocking.details.items
-          : [];
-        for (const item of items) {
-          if (item && typeof item.url === 'string') {
-            console.log('LIGHTHOUSE_FLOOR_BLOCKING:' + route + ':' + item.url);
-          }
-        }
+        console.log(verdict.floorLine);
+        for (const line of verdict.blockingLines) console.log(line);
       }
     }
   } finally {
@@ -196,9 +228,13 @@ async function main() {
   return 0;
 }
 
-main()
-  .then((code) => process.exit(code))
-  .catch((error) => {
-    console.error(error instanceof Error ? error.stack || error.message : String(error));
-    process.exit(1);
-  });
+module.exports = { FLOOR, PAGE_LIMIT, routeFor, selectPages, evaluatePage };
+
+if (require.main === module) {
+  main()
+    .then((code) => process.exit(code))
+    .catch((error) => {
+      console.error(error instanceof Error ? error.stack || error.message : String(error));
+      process.exit(1);
+    });
+}
