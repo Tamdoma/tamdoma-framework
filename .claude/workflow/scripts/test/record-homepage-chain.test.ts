@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs } from '../record-homepage-chain';
 import type { ReplayConsumer } from '../lib/satellite-replay-consumer';
 
-const GRANT = 'G8: the two-site paid run replacing failed run 1dcd4a0a under G7 (operator, 2026-10-24)';
+const GRANT = 'G9: the two-site paid run replacing failed run fkz9tx under G8 (operator, 2026-10-24)';
 
 describe('parseGrantFlag', () => {
   test('accepts the exact grant literal', () => {
