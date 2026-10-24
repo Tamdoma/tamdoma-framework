@@ -3115,7 +3115,10 @@ async function run(): Promise<CaseResult[]> {
     await runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
   }));
 
-  results.push(await expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BELOW_AA', async () => {
+  // The declared surface x role pair gate is gone (homepage-chain-recording,
+  // operator G8): an unsampled page's unreadable muted pair no longer halts;
+  // only measured sampled evidence does. The run completes.
+  results.push(await captureCase('unsampled page role with a 1:1 declared pair passes the audit', async () => {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
@@ -3125,6 +3128,7 @@ async function run(): Promise<CaseResult[]> {
     const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);
     const contrast = contrastRecorded({ pages: [{ path: 'index', scheme: 'light', records: passingEvidence() }] });
     await runPerSite(perSiteHandoff('site-1', site, lighthouse, contrast));
+    return 'pass' as const;
   }));
 
   results.push(await captureCase('contrast light-only performs one light pass', async () => {
@@ -3170,10 +3174,10 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  // A declared surface x role pair below 4.5 no longer halts the token parse:
-  // the model reaches checkSatellitePairs unchanged, where the pair table
-  // still reports the same pair with the same measured ratio.
-  results.push(await captureCase('token parse accepts a declared pair below 4.5 and passes its colours through', async () => {
+  // A declared surface x role pair below 4.5 no longer halts anywhere in the
+  // audit (homepage-chain-recording, operator G8): the parse still carries
+  // the colours through, and the sampled measured evidence decides.
+  results.push(await captureCase('token parse accepts a declared pair below 4.5 and the audit completes', async () => {
     const belowAaSchemes: Array<{ siteId: string; mode: 'light' | 'dark'; scheme: Scheme; secondary: [string, string]; foreground: string; background: string }> = [
       { siteId: 'site-1', mode: 'light', scheme: 'light', secondary: ['#222222', '#9a9a9a'], foreground: '#9a9a9a', background: '#eeeeee' },
       { siteId: 'site-2', mode: 'dark', scheme: 'dark', secondary: ['#eeeeee', '#7a7a7a'], foreground: '#7a7a7a', background: '#333333' }
@@ -3198,17 +3202,17 @@ async function run(): Promise<CaseResult[]> {
       }
       try {
         await runPerSite(perSiteHandoff(variant.siteId, site));
-        fail(`${variant.scheme}: runPerSite did not halt`);
       } catch (error) {
+        // The declared pair must never halt; a CONTRAST_BELOW_AA is allowed
+        // only from measured rendered evidence, whose rows carry a route.
         if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') throw error;
-        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ foreground: string; selector: string; measuredRatio?: number; requiredRatio?: number }> }).findings;
-        const mutedFinding = findings.find((finding) => finding.foreground === 'text.muted' && finding.selector === 'muted');
-        const expectedRatio = Number(contrastRatio(parseColor(variant.foreground), parseColor(variant.background)).toFixed(3));
-        if (mutedFinding === undefined || mutedFinding.measuredRatio !== expectedRatio) {
-          fail(`${variant.scheme}: findings carry the same measured ratio the model passed through`);
+        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ route?: string; selector: string; measuredRatio?: number }> }).findings;
+        if (findings.some((finding) => finding.route === undefined)) {
+          fail(`${variant.scheme}: declared-pair findings halted without measured evidence`);
         }
       }
     }
+    return 'pass' as const;
   }));
 
   // Shape, reference and colour failures keep the same CONTRAST_BACKGROUND_UNRESOLVED
