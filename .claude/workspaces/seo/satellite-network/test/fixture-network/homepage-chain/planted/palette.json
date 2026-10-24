@@ -120,8 +120,8 @@
     "colors": {
       "dark": {
         "border": {
-          "default": "#3a4a5e",
-          "subtle": "#26303d"
+          "default": "#7e92a8",
+          "subtle": "#54677c"
         },
         "brand": {
           "accent": "#d09a38",
@@ -131,7 +131,7 @@
         "surface": {
           "base": "#10151c",
           "card": "#1b2531",
-          "elevated": "#c99a45"
+          "elevated": "#263240"
         },
         "surface_foreground": {
           "base": {
@@ -157,7 +157,7 @@
           }
         },
         "text": {
-          "inverse": "#1a1408",
+          "inverse": "#e8e4d5",
           "muted": "#8f9db1",
           "primary": "#eceff4",
           "secondary": "#c3ccd9"
@@ -165,8 +165,8 @@
       },
       "light": {
         "border": {
-          "default": "#8fa6bf",
-          "subtle": "#b9c6d4"
+          "default": "#5f768c",
+          "subtle": "#7288a0"
         },
         "brand": {
           "accent": "#7a5810",
@@ -202,7 +202,7 @@
           }
         },
         "text": {
-          "inverse": "#f2f5f8",
+          "inverse": "#2c3947",
           "muted": "#4a5f74",
           "primary": "#16222e",
           "secondary": "#33465a"
