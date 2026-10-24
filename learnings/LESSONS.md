@@ -241,3 +241,5 @@
 - 2026-10-22: Expected results derived from the checker under test can make a gate assertion pass for uniformly wrong classifications. Review fixture inputs and expected outcomes independently. History: [case and evidence](history/2026-10-22-derived-test-expectations.md).
 
 - 2026-10-22: A closed state after a click does not prove that the intended control closed it. Navigation can replace the page with a new closed instance. Review the action and its independent evidence together. History: [case and evidence](history/2026-10-22-state-after-navigation.md).
+
+- 2026-10-24: seeded draws read pool files by geography key regardless of the drawing site — a test staging pool bytes (neighborhoods, qa-geo-scopes, slug-pools) for one site's arm drifts every sibling redraw until the bytes are restored, surfacing far away as a PLAN_DRIFT-style failure. Revert staged pool bytes inside the arm. History: learnings/history/2026-10-24-staged-pool-bytes-drift-sibling-draws.md
