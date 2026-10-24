@@ -353,8 +353,11 @@ test('DC2: fix keeps the hold, a replaced photo asks again and an unchanged phot
   const reheld = hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string; message?: string };
   expect(reheld.status, 'replaced photo holds again').toBe('invalid-gate');
   const second = sizeProblems();
-  expect(second.map((p) => p.problem_id)).not.toContain(first[0].problem_id);
-  triage.recordAnswer(second[0].problem_id, 'good enough', 'fine anyway', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
+  // Old problems are never deleted (applyTriageProblems upserts); the rerun
+  // opened a new problem id the earlier fix answer does not cover.
+  const reopened = second.filter((p) => p.problem_id !== first[0].problem_id);
+  expect(reopened, 'replaced photo is a new problem').toHaveLength(1);
+  triage.recordAnswer(reopened[0].problem_id, 'good enough', 'fine anyway', 'operator', { phase: 'info-gathering', enteredAt: ENTERED_AT });
   armInfoGate('local-business-website');
   expect((hookState.resolveCheckpointGate({ action: 'approve' }) as { status: string }).status).toBe('resolved');
 }, { timeout: 240000 });
