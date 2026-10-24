@@ -12,9 +12,9 @@
       "bytes": 23
     },
     {
-      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-10-22-unit-outcome-rendered-review-r1-b1.md",
-      "sha256": "05ae5501f1eac320a2c03988425401aac5a0c6c4e091b03c881493367f7f3bd8",
-      "bytes": 2266
+      "path": ".spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
+      "sha256": "391c31a420734c6bc6a26c75fa7b2999f9f80c7a6ad23e730f7dc237255b731e",
+      "bytes": 1927
     },
     {
       "path": ".spec/workspaces/seo/orchestrator/state.md",
@@ -38,8 +38,13 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/08-review/unit-outcomes.json",
-      "sha256": "3ae533f75297fdf4ef0a28e00901d2f53eae35ff6c33c67af37b6b2ccfdf329b",
+      "sha256": "6db544b4aa5955f0866c9d0d4b3c8d76c1c89e7f1a7aae5f3203a04da25fddc8",
       "bytes": 2819
+    },
+    {
+      "path": "seo/satellite-network/u6-review-net-2026-07/08-review/unit-outcomes.json.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-1/01-persona/persona.json",
@@ -603,7 +608,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json",
-      "sha256": "a1770a058a885461b3eff17529f1861efa527e9efed18798ffe84203a8b60613",
+      "sha256": "d2c2fc1f096a8a72f0f02e8f883f0dc3f0ef9e1a5db3c03aa5954d255e325d1d",
       "bytes": 36106
     },
     {
