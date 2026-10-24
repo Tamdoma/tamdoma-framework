@@ -124,6 +124,9 @@ test('print-plan builds the recorded research inputs before planning', () => {
     env: { ...process.env, TMPDIR: scratch },
   });
   expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+  const retainedConsumers: string[] = fs.readdirSync(scratch)
+    .filter((entry: string): boolean => entry.startsWith('satellite-live-replay-plan-'));
+  expect(retainedConsumers, 'print-plan releases its temporary consumer before exiting').toEqual([]);
   // selftest-in-core: --print-plan runs git-archive + bun install in a scratch
   // consumer; 60 s held only while selftest ran alone before core. Under
   // core's parallel set the install shares CPU and I/O with every member.

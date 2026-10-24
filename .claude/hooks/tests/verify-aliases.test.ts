@@ -87,6 +87,43 @@ function directTokens(value: string): string[] {
   return tokens;
 }
 
+// Total `bun run` references each script collects across the closure of a
+// stage root: membership alone under-counts (a body may name a step twice)
+// and a script run under two stage members runs twice. `via` names each
+// member whose body references the step, for the failure message.
+function scriptReachCounts(scripts: Record<string, string>, root: string): Map<string, { count: number; via: Set<string> }> {
+  const counts = new Map<string, { count: number; via: Set<string> }>();
+  for (const member of reachableScriptNames(scripts, root)) {
+    for (const token of directTokens(scripts[member] ?? '')) {
+      const entry = counts.get(token) ?? { count: 0, via: new Set<string>() };
+      entry.count += 1;
+      entry.via.add(member);
+      counts.set(token, entry);
+    }
+  }
+  return counts;
+}
+
+// "name via referrer-a, referrer-b", sorted; an executable step reached by
+// the union closure more than once is a duplicate run. Pure composition
+// aliases (bun-run-only bodies like rest lanes) aggregate their members and
+// are exempt by the same isCompositionAlias rule used for coverage.
+function findAliasConflicts(scripts: Record<string, string>, roots: string[]): string[] {
+  const totals = new Map<string, { count: number; via: Set<string> }>();
+  for (const root of roots) {
+    for (const [name, reach] of scriptReachCounts(scripts, root)) {
+      const entry = totals.get(name) ?? { count: 0, via: new Set<string>() };
+      entry.count += reach.count;
+      for (const via of reach.via) entry.via.add(via);
+      totals.set(name, entry);
+    }
+  }
+  return [...totals.entries()]
+    .filter(([name, reach]) => reach.count > 1 && name in scripts && !isCompositionAlias(scripts[name]))
+    .map(([name, reach]) => `${name} reached ${reach.count} times via ${[...reach.via].sort().join(', ')}`)
+    .sort();
+}
+
 interface TreeAccess {
   isFile(entry: string): boolean;
   isDirectory(entry: string): boolean;
@@ -105,35 +142,66 @@ function isTestFileName(fileName: string): boolean {
 // exact discovery rules; a double-run under an exotic bun-matched name would
 // be missed. Upgrade path: ask bun for the file list per script if bun ever
 // exposes a stable list-only mode.
-function bunTestPathArgs(body: string): string[] {
-  const args: string[] = [];
+interface BunTestInvocation {
+  paths: string[];
+  ignorePatterns: string[];
+}
+
+// bun matches --path-ignore-patterns against cwd-relative paths without a
+// ./ prefix (verified on this host: `a.test.ts` and `dir/a.test.ts` match,
+// `/abs` and `./rel` forms do not). The flag is repeatable and accepts both
+// `--flag=glob` and `--flag glob` (the space form consumes the next token).
+function bunTestInvocations(body: string): BunTestInvocation[] {
+  const invocations: BunTestInvocation[] = [];
   for (const segment of body.split('&&')) {
     const tokens = segment.trim().split(/\s+/).filter((token) => token !== '');
     // A wrapper (hooks:selftest's checkout guard) may precede the bun test call.
     const start = tokens.findIndex((token, index) => token === 'bun' && tokens[index + 1] === 'test');
     if (start === -1) continue;
-    for (const token of tokens.slice(start + 2)) {
-      if (!token.startsWith('-')) args.push(token);
+    const invocation: BunTestInvocation = { paths: [], ignorePatterns: [] };
+    for (let index = start + 2; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (token === '--path-ignore-patterns') {
+        const value = tokens[index + 1];
+        if (value !== undefined) {
+          invocation.ignorePatterns.push(value);
+          index += 1;
+        }
+      } else if (token.startsWith('--path-ignore-patterns=')) {
+        invocation.ignorePatterns.push(token.slice('--path-ignore-patterns='.length));
+      } else if (!token.startsWith('-')) {
+        invocation.paths.push(token);
+      }
     }
+    invocations.push(invocation);
   }
-  return args;
+  return invocations;
+}
+
+function ignoredByPatterns(entry: string, patterns: string[]): boolean {
+  return patterns.some((pattern) => new Bun.Glob(pattern).match(entry));
 }
 
 function expandScriptFiles(scripts: Record<string, string>, name: string, tree: TreeAccess): string[] {
   const body = scripts[name];
   if (typeof body !== 'string') return [];
   const files = new Set<string>();
-  for (const arg of bunTestPathArgs(body)) {
-    const entry = normalizeTestArg(arg);
-    if (entry === '') {
-      throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
+  for (const invocation of bunTestInvocations(body)) {
+    for (const arg of invocation.paths) {
+      const entry = normalizeTestArg(arg);
+      if (entry === '') {
+        throw new Error(`Whole-repo bun test arg in ${name}: refusing to expand silently`);
+      }
+      if (ignoredByPatterns(entry, invocation.ignorePatterns)) continue;
+      if (tree.isFile(entry)) {
+        files.add(entry);
+      } else if (tree.isDirectory(entry)) {
+        for (const file of tree.listTestFiles(entry)) {
+          if (!ignoredByPatterns(file, invocation.ignorePatterns)) files.add(file);
+        }
+      }
+      // Anything else is a name filter or flag value, not a path.
     }
-    if (tree.isFile(entry)) {
-      files.add(entry);
-    } else if (tree.isDirectory(entry)) {
-      for (const file of tree.listTestFiles(entry)) files.add(file);
-    }
-    // Anything else is a name filter or flag value, not a path.
   }
   return [...files].sort();
 }
@@ -304,6 +372,81 @@ test('framework:verify closure preserves fast steps, base verify files and base 
 test('no test file sits under two core scripts', () => {
   const conflicts = findConflicts(coreCoverage(current, 'framework:verify:core', worktreeTree(sourceRoot)));
   expect(conflicts, 'test files covered by more than one core script (file: scripts)').toEqual([]);
+});
+
+test('no executable check alias is reached twice across cheap+core', () => {
+  const conflicts = findAliasConflicts(current.scripts, ['framework:verify:cheap', 'framework:verify:core']);
+  expect(conflicts, 'executable scripts reached more than once across cheap and core').toEqual([]);
+});
+
+test('no test file is reached twice across cheap+core scripts', () => {
+  const conflicts = findConflicts(coreCoverage(current, 'framework:verify', worktreeTree(sourceRoot)));
+  expect(conflicts, 'test files covered by more than one framework:verify script (file: scripts)').toEqual([]);
+});
+
+test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-patterns', () => {
+  const spineFile = '.claude/hooks/tests/backlink-audit-spine.test.ts';
+  const tree = worktreeTree(sourceRoot);
+  expect(expandScriptFiles(current.scripts, 'test:backlink-audit-spine', tree))
+    .toEqual([spineFile]);
+  expect(expandScriptFiles(current.scripts, 'hooks:selftest', tree), 'hooks:selftest expanded files')
+    .not.toContain(spineFile);
+});
+
+test('alias conflict detector names the twice-reached script and both referrers', () => {
+  const manifest = {
+    scripts: {
+      'cheap': 'bun run --sequential --no-exit-on-error cheap-a dup-alias',
+      'core': 'bun run --parallel --no-exit-on-error lane-a',
+      'lane-a': 'bun run --sequential --no-exit-on-error dup-alias lane-leaf',
+      'cheap-a': 'bun ./x/cheap-a.ts',
+      'dup-alias': 'bun test ./x/dup.test.ts',
+      'lane-leaf': 'bun ./x/lane-leaf.ts',
+    },
+  };
+  const conflicts = findAliasConflicts(manifest.scripts, ['cheap', 'core']);
+  expect(conflicts).toEqual([
+    'dup-alias reached 2 times via cheap, lane-a',
+  ]);
+});
+
+test('expansion honours --path-ignore-patterns on directory and explicit file args', () => {
+  const tree: TreeAccess = {
+    isFile: (entry) => entry === 't/explicit.test.ts',
+    isDirectory: (entry) => entry === 't' || entry === 't/sub',
+    listTestFiles: (dir) => (dir === 't' ? ['t/keep.test.ts', 't/skip.test.ts', 't/sub/deep.test.ts'] : []),
+  };
+  const scripts: Record<string, string> = {
+    'ignored-eq': 'bun test --path-ignore-patterns=t/skip.test.ts --path-ignore-patterns=t/sub/** ./t',
+    'ignored-spaced': 'bun test --path-ignore-patterns t/skip.test.ts ./t',
+    'ignored-explicit': 'bun test --path-ignore-patterns=t/explicit.test.ts ./t/explicit.test.ts',
+    'unfiltered': 'bun test ./t',
+  };
+  expect(expandScriptFiles(scripts, 'ignored-eq', tree)).toEqual(['t/keep.test.ts']);
+  expect(expandScriptFiles(scripts, 'ignored-spaced', tree))
+    .toEqual(['t/keep.test.ts', 't/sub/deep.test.ts']);
+  expect(expandScriptFiles(scripts, 'ignored-explicit', tree)).toEqual([]);
+  expect(expandScriptFiles(scripts, 'unfiltered', tree))
+    .toEqual(['t/keep.test.ts', 't/skip.test.ts', 't/sub/deep.test.ts']);
+});
+
+test('file conflict detector names a file reached under two stage roots', () => {
+  const manifest = {
+    scripts: {
+      'cheap': 'bun run --sequential --no-exit-on-error cheap-alias',
+      'core': 'bun run --sequential --no-exit-on-error core-dir',
+      'cheap-alias': 'bun test ./t/same.test.ts',
+      'core-dir': 'bun test ./t/',
+      'framework:verify': 'bun run cheap -- bun run core',
+    },
+  };
+  const tree: TreeAccess = {
+    isFile: (entry) => entry === 't/same.test.ts',
+    isDirectory: (entry) => entry === 't',
+    listTestFiles: (dir) => (dir === 't' ? ['t/same.test.ts'] : []),
+  };
+  expect(findConflicts(coreCoverage(manifest, 'framework:verify', tree)))
+    .toEqual(['t/same.test.ts: cheap-alias, core-dir']);
 });
 
 test('conflict detector names the file and both covering scripts', () => {
@@ -561,9 +704,10 @@ test('the rest lanes are four sequential core members with disjoint members', ()
       expect(holders, `${member} reached from more than one rest lane`).toEqual([lane]);
     }
   });
+  // dedup-guard: the rest-b membership pin for test:backlink-promotion-map
+  // was superseded by the once-across-cheap+core property (it moved to cheap
+  // only); the variant-parity absence pin stays for verify-lanes-rebalance.
   const restB = memberSets[restLanes.indexOf('framework:verify:rest-b')];
-  expect(restB, 'framework:verify:rest-b keeps test:backlink-promotion-map')
-    .toContain('test:backlink-promotion-map');
   expect(restB, 'framework:verify:rest-b no longer holds test:variant-parity')
     .not.toContain('test:variant-parity');
 });
