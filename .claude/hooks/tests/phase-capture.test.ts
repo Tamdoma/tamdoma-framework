@@ -19,7 +19,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -133,6 +133,16 @@ describe('phase-capture captureStage', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'phase-capture-'));
   const consumer = makeConsumer(scratch);
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+  test('the consumer fixture carries no whole-checkout archive or install', () => {
+    const entries = readdirSync(consumer.root);
+    expect(entries.length, 'minimal private consumer root, got ' + entries.join(', ')).toBeLessThanOrEqual(8);
+    const nm = join(consumer.root, 'node_modules');
+    expect(
+      !existsSync(nm) || lstatSync(nm).isSymbolicLink(),
+      'consumer must not hold an installed node_modules',
+    ).toBe(true);
+  });
 
   test('resolved research draft writes the handoff, launches, and every required input is draft- or operator-sourced', async () => {
     seed(consumer, [BUSINESS_REL + '/']);

@@ -243,6 +243,8 @@ test('recorded skill source replays in a fresh shallow checkout without the sour
     ['bun', path.join(checkout, '.claude/workflow/scripts/check-shape-inline-trace.ts'), '--receipt', fixture.receiptPath],
     { cwd: checkout, stdout: 'pipe', stderr: 'pipe' }
   );
+  const checkedOut: number = Bun.spawnSync(['git', '-C', checkout, 'ls-tree', '-r', '--name-only', 'HEAD']).stdout.toString().split('\n').filter(Boolean).length;
+  expect(checkedOut, 'the replay checkout must be a minimal shallow repo, got ' + checkedOut + ' files').toBeLessThan(200);
   expect(replay.exitCode, replay.stderr.toString()).toBe(0);
   expect(JSON.parse(replay.stdout.toString())).toEqual({ pass: true, failure: null });
 }, { timeout: 120000 });

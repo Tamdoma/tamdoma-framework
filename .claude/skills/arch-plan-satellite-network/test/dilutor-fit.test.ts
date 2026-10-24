@@ -49,7 +49,9 @@ const ledgerPath = join(controlRoot, 'ledger.json');
 const net00 = join(artifactRoot, '00-network');
 const eligibilityPath = join(net00, 'dilutor-eligibility.json');
 
+let stageCalls = 0;
 function stage(): void {
+  stageCalls += 1;
   process.env.CLAUDE_PROJECT_DIR = project.root;
   process.env.TAMDOMA_TEST_SPEC_ROOT = join(project.root, '.spec');
   resetRepoRootCache();
@@ -220,6 +222,7 @@ test('criterion 2: a page with fewer eligible URLs than its count halts naming p
 });
 
 test('criterion 3: a missing artifact or a stale config, citations or pages hash fails naming the stale axis', async () => {
+  const stageBase = stageCalls;
   stage();
   await buildInputs();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
@@ -250,6 +253,10 @@ test('criterion 3: a missing artifact or a stale config, citations or pages hash
   const staleCitations = await planError();
   const staleText = staleCitations.message + ' ' + JSON.stringify((staleCitations as { details?: unknown }).details ?? {});
   expect(staleText.includes('citations'), 'a changed citations.json should halt naming citations, got: ' + staleText).toBe(true);
+  expect(
+    stageCalls - stageBase,
+    'stale-axis arms must restore one prepared evidence template, not re-stage the whole network per arm',
+  ).toBe(1);
 });
 
 async function pushCycle(sites: Array<{ site_id: string; ideas: CycleIdea[] }>): Promise<void> {

@@ -70,7 +70,10 @@ interface ChildRun {
   output(): string;
 }
 
+let spawnCalls = 0;
+
 const spawnChild = (args: readonly string[], env: NodeJS.ProcessEnv): ChildRun => {
+  spawnCalls += 1;
   const child: ChildProcessWithoutNullStreams = spawn(process.execPath, [...args], { cwd: repoRoot, env });
   const chunks: Buffer[] = [];
   child.stdout.on('data', (chunk: Buffer): number => chunks.push(chunk));
@@ -248,6 +251,7 @@ const runCapturePair = async (
 
 test('a failing second prepareRun still removes the first scratch root', async () => {
   const spec: CaptureSpec = VERIFY_CAPTURE;
+  const spawnsAtStart = spawnCalls;
   const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
   await expect(
     runCapturePair(spec, () => {}, {
@@ -260,10 +264,12 @@ test('a failing second prepareRun still removes the first scratch root', async (
     (entry) => entry.startsWith('cfm-') && !before.has(entry),
   );
   expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+  expect(spawnCalls - spawnsAtStart, 'cleanup witness must not launch a capture driver').toBe(0);
 }, 120000);
 
 test('a failed new-entries check still removes prepared roots', async () => {
   const spec: CaptureSpec = VERIFY_CAPTURE;
+  const spawnsAtStart = spawnCalls;
   const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
   // Every test checkout carries '!! node_modules/' in `git status --ignored`,
   // so a baseline missing that line makes the real check observe one new
@@ -284,6 +290,7 @@ test('a failed new-entries check still removes prepared roots', async () => {
     (entry) => entry.startsWith('cfm-') && !before.has(entry),
   );
   expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+  expect(spawnCalls - spawnsAtStart, 'cleanup witness must not launch a capture driver').toBe(0);
 }, 120000);
 
 test(

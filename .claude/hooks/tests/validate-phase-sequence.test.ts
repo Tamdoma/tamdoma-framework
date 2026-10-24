@@ -80,6 +80,24 @@ beforeAll(() => {
   resetWorkspaceCache = (require('../infrastructure/paths') as typeof import('../infrastructure/paths')).resetWorkspaceCache;
 });
 
+test('the shared .claude fixture materializes a minimal private tree', () => {
+  const walk = (dir: string): number => {
+    let bytes = 0;
+    for (const name of fs.readdirSync(dir)) {
+      const abs = path.join(dir, name);
+      const st = fs.lstatSync(abs);
+      if (st.isSymbolicLink()) continue;
+      bytes += st.isDirectory() ? walk(abs) : st.size;
+    }
+    return bytes;
+  };
+  const copied = walk(path.join(tempRoot, '.claude'));
+  expect(
+    copied,
+    'fixture copies ' + (copied / 1048576).toFixed(1) + ' MiB of .claude; minimal fixtures stay under 25 MiB',
+  ).toBeLessThan(25 * 1048576);
+});
+
 test('invalid selection blocks phase validation, handoff validation, drafting, and parallel inference', () => {
   activateFixtureState('fixture-setup', 0, ['not-offered']);
   const phaseResult = validatePhaseSequence({ skillName: 'manual', phaseName: 'fixture-setup' });
