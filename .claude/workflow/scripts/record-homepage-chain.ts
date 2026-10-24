@@ -493,6 +493,15 @@ async function plantSite2(paths: ConsumerPaths): Promise<void> {
     },
   });
   log('planted site-2 look-alike: ' + result.written.length + ' files from site-1');
+  // Snapshot the planted tree now: W5's repair rewrites designDir(SITE2), so
+  // copying at writeRecordingSet time would record the repaired revision.
+  fs.rmSync(plantedSnapshotDir(), { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(plantedSnapshotDir()), { recursive: true });
+  fs.cpSync(dstDesignDir, plantedSnapshotDir(), { recursive: true });
+}
+
+function plantedSnapshotDir(): string {
+  return path.join(RUN_ROOT, 'planted-snapshot');
 }
 
 // ---------------------------------------------------------------------------
@@ -872,6 +881,7 @@ export function writeRecordingSet(input: {
   reviewGate1RepairsAbs: string;
   reviewGate2RepairsAbs: string;
   round1: Round1Snapshot;
+  plantedDesignAbs: string;
   out: { recordingsRoot: string; plantedRoot: string; spendPath: string; captureDir: string };
 }): void {
   const { consumer, paths, waves, out } = input;
@@ -907,7 +917,7 @@ export function writeRecordingSet(input: {
   writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions }, out.captureDir);
 
   const s3b = path.join(RECORDINGS_ROOT, 's3-site-2-planted');
-  fs.cpSync(designDir(SITE2), path.join(s3b, 'homepage-design'), { recursive: true });
+  fs.cpSync(input.plantedDesignAbs, path.join(s3b, 'homepage-design'), { recursive: true });
   fs.copyFileSync(path.join(out.plantedRoot, 'palette.json'), path.join(s3b, 'palette.json'));
   fs.copyFileSync(path.join(out.plantedRoot, 'PLANTED.md'), path.join(s3b, 'PLANTED.md'));
   writeText(path.join(s3b, 'spec-note.md'), [
@@ -1265,6 +1275,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     reviewGate1RepairsAbs: gate1.repairsPath,
     reviewGate2RepairsAbs: gate2.repairsPath,
     round1,
+    plantedDesignAbs: plantedSnapshotDir(),
     out: { recordingsRoot: RECORDINGS_ROOT, plantedRoot: PLANTED_ROOT, spendPath: SPEND_PATH, captureDir: CAPTURE_DIR },
   });
   log('wall time so far: ' + Math.round((Date.now() - startedAt) / 1000) + 's');

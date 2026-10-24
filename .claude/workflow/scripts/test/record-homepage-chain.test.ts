@@ -358,6 +358,11 @@ describe('writeRecordingSet stub-run', () => {
       writeFileSync(join(artifactRoot, '00-network', 'homepage-directions.json'), '{"d":1}');
       writeFileSync(join(artifactRoot, '00-network', 'renderer-upgrade.json'), '{"to_version":"1.11.0","site_ids":["site-2","site-1"]}');
       writeFileSync(join(artifactRoot, 'site-2', '05-design-system', 'design-review-request.json'), '{"q":1}');
+      // The planted snapshot is captured at plant time, separate from the
+      // live design dir the W5 repair later rewrites.
+      const plantedSnapshot = join(dir, 'planted-snapshot');
+      mkdirSync(plantedSnapshot, { recursive: true });
+      writeFileSync(join(plantedSnapshot, 'manifest.json'), '{"revision":1}');
       mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
       writeFileSync(join(artifactRoot, '08-review', 'variety-findings.json'), '{"f":1}');
       mkdirSync(join(controlRoot, 'network-review-verify'), { recursive: true });
@@ -385,8 +390,12 @@ describe('writeRecordingSet stub-run', () => {
         reviewGate1RepairsAbs: join(controlRoot, 'network-review-verify', 'gate1.json'),
         reviewGate2RepairsAbs: join(controlRoot, 'network-review-verify', 'gate2.json'),
         round1,
+        plantedDesignAbs: plantedSnapshot,
         out: { recordingsRoot, plantedRoot: planted, spendPath, captureDir: capDir },
       });
+      // The planted stage carries the plant-time snapshot, not the repaired dir.
+      const plantedManifest = JSON.parse(readFileSync(join(recordingsRoot, 's3-site-2-planted/homepage-design/manifest.json'), 'utf8')) as { revision: number };
+      expect(plantedManifest.revision).toBe(1);
 
       // Stage dirs and their pinned files exist; dispatch captures landed.
       for (const rel of [
@@ -401,6 +410,7 @@ describe('writeRecordingSet stub-run', () => {
         's3-site-1-design/homepage-design/manifest.json',
         's3-site-1-design/meta.json',
         's3-site-2-planted/homepage-design/manifest.json',
+        's3-site-2-planted/homepage-design/',
         's3-site-2-planted/palette.json',
         's3-site-2-planted/PLANTED.md',
         's3-site-2-planted/spec-note.md',
@@ -455,6 +465,7 @@ describe('writeRecordingSet stub-run', () => {
       expect(() => writeRecordingSet({
         consumer,
         paths,
+        plantedDesignAbs: join(dir, 'absent-planted'),
         waves: {},
         reviewGate1RepairsAbs: join(dir, 'g1.json'),
         reviewGate2RepairsAbs: join(dir, 'g2.json'),
