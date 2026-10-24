@@ -20,6 +20,8 @@ import { fileURLToPath } from 'node:url';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { parseTokensYaml } from '../scripts/tokens-css';
 import { checkStylesheet } from '../scripts/check-colour-allowlist';
+import { renderPage, type PageSource } from '../scripts/render-page';
+import type { PageContext, PlacedPhoto } from '../templates/context';
 import { tokensToStylesheet } from '../templates/styles';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -79,6 +81,70 @@ describe('rendered-review rubric text-over-photos clause shape (criterion 1)', (
 });
 
 describe('rubric scrim clause agrees with renderer and allowlist (criterion 2)', () => {
+  test('a photo-hero render emits the rubric class as its text wrapper on both emission paths', () => {
+    const cls = scrimClass();
+    expect(cls, 'rubric scrim clause names a class').not.toBeUndefined();
+    const ctx = (hero: string): PageContext => ({
+      siteId: 'rubric-scrim',
+      siteUrl: 'https://rubric-scrim.example',
+      businessName: 'Rubric Scrim',
+      clientLink: null,
+      nav: [],
+      chrome: {
+        menuLabel: 'Menu',
+        footerLine: 'Footer line.',
+        strapline: 'Strapline.',
+        notFound: { heading: 'Missing', body: 'Missing page.', returnLink: 'Home' },
+      },
+      contactUrlPath: '/contact',
+      chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
+      assignment: {
+        header_nav: 'brand-left',
+        hero,
+        hierarchy: 'standard',
+        columns: 'single',
+        footer: 'single-line',
+      } as PageContext['assignment'],
+      assets: {
+        stylesheet: '/assets/site.css',
+        background: '/assets/bg.svg',
+        ogCard: '/assets/og.svg',
+        favicon: '/favicon.png',
+      },
+      rendererVersion: '1.11.1',
+      photos: [
+        {
+          page: '/',
+          placement: 'hero-background',
+          target: 'hero',
+          href: '/assets/hero.jpg',
+          width: 1600,
+          height: 900,
+          loading: 'eager',
+          alt: '',
+          decorative: true,
+        } satisfies PlacedPhoto,
+      ],
+    });
+    const source: PageSource = {
+      urlPath: '/',
+      title: 'Home',
+      metaDescription: 'Home page.',
+      pageKind: 'home',
+      depth: 0,
+      parentUrlPath: null,
+      noindex: false,
+      bodyMarkdown: 'Body text.',
+      schemaGraph: [],
+    };
+    const wrapper = new RegExp('class="[^"]* ' + cls + '(?=[\\s"])[^"]*"><h1|class="' + cls + '"><h1');
+    for (const hero of ['hero-lede', 'hero-band']) {
+      const html = renderPage(ctx(hero), source, new Map()).page.html;
+      expect(html, `${hero} emits <img class="hero-bg">`).toContain('class="hero-bg"');
+      expect(html, `${hero} wraps hero text in the rubric class .${cls}`).toMatch(wrapper);
+    }
+  });
+
   test('the generated stylesheet paints the rubric class with the rubric rgba and a white foreground', () => {
     const cls = scrimClass();
     const rgba = scrimLiteral();
