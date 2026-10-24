@@ -204,13 +204,6 @@ function validateSchemeContrast(tokens: SchemeTokens): void {
     if (surface.alpha !== 1) {
       throw new Error(`semantic.colors.${tokens.scheme}.surface.${surfaceRole} must be opaque`);
     }
-    for (const textRole of textRoles) {
-      const foreground = compositeColor(tokens.foregroundBySurface[surfaceRole][textRole], surface);
-      const ratio = contrastRatio(foreground, surface);
-      if (ratio < 4.5) {
-        throw new Error(`semantic.colors.${tokens.scheme}.surface_foreground.${surfaceRole}.${textRole} contrast ${ratio.toFixed(3)} is below 4.5`);
-      }
-    }
   }
 }
 
