@@ -95,7 +95,7 @@ inventory.
 ## Command inventory
 
 - Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
-- Recorded G22 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G22: the two-site rerun replacing failed G21 under per-session working roots and the palette-pair contrast check (operator, 2026-10-24)"`
+- Recorded G23 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G23: the two-site rerun replacing failed G22 under per-session working roots and the sampled-route contrast check (operator, 2026-10-24)"`
   — spend bounded at USD 15. Wrote `homepage-chain/recordings/` and removed
-  the run root and trust entries. G22 is consumed; any rerun requires a new
+  the run root and trust entries. G23 is consumed; any rerun requires a new
   operator grant and the command's grant literal must match that approval.
