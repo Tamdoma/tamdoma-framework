@@ -1,0 +1,7 @@
+# Final-shape check brief, slot B: pruned-child-replay
+
+You are consultant slot B. A corrected the decision and drafts from your leaf review (F1-F5). Read the "Correction (A, 2026-10-23 ...)" block at the end of /home/ivan/Work/infra/tamdoma/framework/issues/chart/pruned-child-recovery/forks/pruned-child-evidence.md and the corrected drafts /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/97d61765-b28e-4301-872a-626a31813802/scratchpad/drafts/pruned-child-recovery/pruned-child-replay/brief.md and /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/97d61765-b28e-4301-872a-626a31813802/scratchpad/drafts/pruned-child-recovery/pruned-child-replay/design.md. Check once whether each of F1-F5 is resolved and whether the correction introduces a new defect. Return disagreements only, with evidence, or "none". Do not edit any file except the return file.
+
+Reading rule: read process text by named section for the step you are answering: locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work. Reads name sections, never line ranges.
+
+Return path: /home/ivan/Work/infra/tamdoma/framework/issues/chart/pruned-child-recovery/slots/pruned-child-evidence-final-check-B.md

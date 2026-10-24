@@ -1,0 +1,32 @@
+slug: pool-parity
+phase: merged
+created: 2026-10-17
+repo: framework
+debate: "no"
+blocked-by:
+  - page-draw-preview
+  - dilutor-fit
+sources:
+  - "Tamdoma/tamdoma-framework#282"
+  - "Tamdoma/tamdoma-framework#285"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tMG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p18T
+  B: wA:p18V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T02:23:47.741Z
+frozen:
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: 4c811634705f8804ec332cd841ab1dd6316f5705
+frozen_cited: []

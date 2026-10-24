@@ -1,0 +1,30 @@
+slug: late-failure-supersede
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#314"
+  - "Tamdoma/tamdoma-framework#315"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tND
+env_names: []
+env_generation: 5
+pane:
+  A: wA:p1AJ
+  B: wA:p1AK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T08:26:55.037Z
+frozen:
+  .claude/hooks/tests/phase-advance-decisions.test.ts: a868f4c88e7bda026cf5c8dc3f719e0f9b9c40ba
+frozen_cited: []

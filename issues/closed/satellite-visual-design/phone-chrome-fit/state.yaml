@@ -1,0 +1,36 @@
+slug: phone-chrome-fit
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - review-case-recorder
+sources:
+  - "Tamdoma/tamdoma-framework#344"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQ3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DY
+  B: wA:p1DZ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T23:05:22.325Z
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: c9290ea898df1e7b66a73894e11dadc92090bb36
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 3814bc0d45c772736e4a5f3932c23043fb2059e2
+  .claude/skills/dev-render-satellite/test/phone-chrome.test.ts: ca1f22a13ba366a562b33d8eb991d8a8f15926e8
+  .claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts: b4c3243e4c596654797294ae392c26c8a912e1b5
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: e825ffa930228d3893dab6556598a0f68a0501b4
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: a9d02774d98200797856312b3f380a1b7edf6148
+  .claude/workflow/scripts/check-unit-outcome-proof.test.ts: 0e3cf743fc4c446a2bd57767278360f92d7b0454
+frozen_cited: []

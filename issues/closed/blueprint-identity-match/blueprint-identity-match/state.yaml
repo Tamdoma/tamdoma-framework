@@ -1,0 +1,41 @@
+slug: blueprint-identity-match
+phase: merged
+created: 2026-10-22
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#357"
+busy_since:
+  B: 2026-10-22T20:12:48.318Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQF
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1EP
+  B: wA:p1EQ
+prompted:
+  B: 01a1653e-1ed9-75a0-a70c-72a06d342621
+prompted_at:
+  B: 2026-10-22T20:12:48.318Z
+delivery_error: {}
+merge_stamp: 2026-10-22T19:39:20.909Z
+broadcast:
+  kind: issue
+  name: blueprint-identity-match
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/blueprint-identity-match
+  pushed: 8037faa65716cd623843fac956d66cd2efa20e62
+  sources:
+    - "Tamdoma/tamdoma-framework#357"
+frozen:
+  .claude/hooks/tests/dispatch-outcome.test.ts: 90741eae6ea2a5cfe0f1ccd025709c4a051cb377
+  .claude/hooks/tests/handoff-resolver.test.ts: 90bd5e8824641b5737ed05cff94eb2eb4ff0955c
+  .claude/hooks/tests/handoff-route.test.ts: 2bd241c3814ccbd761accf498a493d216921a6a0
+frozen_cited: []

@@ -1,0 +1,86 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-23'
+      answer: '"how much will these tests cost? just do one test" then "yes, go" (2026-10-23, door pane wA:pMT, approving grant G1: the one two-site paid run plus the charting launch proof)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+    outcome: run e6fVLD stopped 2026-10-23 22:31 CEST after wave W1 (0.381212 USD recorded) when the seat's process group was killed; cleanup completed by hand; replaced by G2
+  - approved:
+      by: operator
+      date: '2026-10-23'
+      answer: '"I approve a new paid run, resume implement. Run it until it gets through." (2026-10-23 23:01 CEST, relayed by the watch; grant G2 replacing the consumed G1)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the consumed G1 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+retained: []
+proofs:
+  - operation: claude -p launch and model access for claude-opus-5-5
+    command: 'claude -p --model claude-opus-5-5 --output-format json "Reply with the single word: ok"'
+    identity: operator's Claude Code login on this host
+    target: Claude Code CLI
+    version: 2.1.309 (Claude Code)
+    date: '2026-10-23'
+    result: result ok, is_error false, one turn, modelUsage claude-opus-5-5, total_cost_usd 0.15, 1.3 s
+    cleanup: output file deleted; no remote resource created
+    limits: proves launch flags, model id and the JSON cost field only, not a design unit's tools, length, cost or child tier
+    record: issues/chart/satellite-homepage-design/forks/cost-budget.md
+  - operation: Fontsource font metadata, woff2 and licence fetch
+    command: curl https://api.fontsource.org/v1/fonts/fraunces; curl the returned variants.400.normal.latin.url.woff2; curl https://cdn.jsdelivr.net/npm/@fontsource/fraunces/LICENSE
+    identity: anonymous
+    target: api.fontsource.org and cdn.jsdelivr.net
+    version: Fontsource API v1, fraunces v38
+    date: '2026-10-23'
+    result: metadata 200 with license OFL-1.1 and version v38; woff2 200, 17968 bytes, wOF2 magic; licence 200 with SIL OFL 1.1 text
+    cleanup: scratch folder removed and absence checked
+    limits: one family; @latest URLs are not pinned; no rate limits or other licence values proven
+    record: issues/chart/satellite-homepage-design/forks/model-scope.md

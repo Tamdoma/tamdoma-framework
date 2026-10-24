@@ -1,0 +1,30 @@
+slug: legacy-shell-notice
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#303"
+  - "Tamdoma/tamdoma-framework#305"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tMW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19G
+  B: wA:p19H
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T21:54:02.165Z
+frozen:
+  .claude/hooks/tests/phase-advance-replays.test.ts: 2aee43c4168cba29f654d0abe718175abc81bf4d
+frozen_cited: []

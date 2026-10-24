@@ -1,0 +1,48 @@
+slug: topic-facts-writing
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by:
+  - topic-facts-research
+sources:
+  - "Tamdoma/tamdoma-framework#380"
+busy_since:
+  B: 2026-10-23T18:05:34.862Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tR7
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1G5
+  B: wA:p1G6
+prompted:
+  B: 01a169ca-7990-7100-ac8a-583791a1537c
+prompted_at:
+  B: 2026-10-23T18:05:34.862Z
+delivery_error: {}
+merge_stamp: 2026-10-23T17:58:54.147Z
+broadcast:
+  kind: issue
+  name: satellite-topic-facts
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-topic-facts
+  pushed: c4e57a6d649fb21aa3631d7deea74a79eec37952
+  sources:
+    - "Tamdoma/tamdoma-framework#380"
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 05cc35c36b0c366c83bf2ed375308bd86999136a
+  .claude/hooks/tests/fixtures/client-voice-spine/review-plants.ts: dfc33c0b17e2f69a9dcd1081b986dc67db306681
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: d363f0ffc6adc3a451cf2138b1fca4f22ea6235c
+  .claude/skills/write-satellite-content/test/content-batch-schemas.test.ts: 8d4fab4e4bf5e8180de179e9b653e757044a8841
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 803d85a8bd42e89a03e829a91908eb2280e6796b
+  .claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts: 9b5213ceb7c5a71a3b3297175ec29547370d9a93
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: f944e824e970fcbf5833ebf69c18ae77271d204a
+  .claude/skills/write-satellite-content/test/topic-fact-docs.test.ts: f5e65f71667808f270debac7514b7854872503f2
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 52391e10017904bb7ba0e3ce0127ef3c757951cb
+frozen_cited: []

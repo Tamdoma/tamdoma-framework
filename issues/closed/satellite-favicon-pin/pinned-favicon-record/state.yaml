@@ -1,0 +1,40 @@
+slug: pinned-favicon-record
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#350"
+busy_since:
+  B: 2026-10-21T17:45:37.487Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tPK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1CY
+  B: wA:p1CZ
+prompted:
+  B: 01a15f74-ab5c-7cd3-b91b-535dda3782d5
+prompted_at:
+  B: 2026-10-21T17:45:37.487Z
+delivery_error: {}
+merge_stamp: 2026-10-21T17:41:52.072Z
+broadcast:
+  kind: issue
+  name: satellite-favicon-pin
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-favicon-pin
+  pushed: de47ddc0ee7534b4345cd4b000f83398ce7ab943
+  sources:
+    - "Tamdoma/tamdoma-framework#350"
+frozen:
+  .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts: 369a6c80026d9070510ab5519cd8422b61cb4184
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 1afc45319bf3bc949f6aec4afa765feb632b45fe
+frozen_cited: []

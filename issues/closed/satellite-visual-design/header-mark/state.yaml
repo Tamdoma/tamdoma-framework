@@ -1,0 +1,37 @@
+slug: header-mark
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#344"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tPY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DM
+  B: wA:p1DN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T21:28:37.906Z
+frozen:
+  .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts: 9b5bce58b20f6755552be66de771aea28edccaf6
+  .claude/skills/dev-render-satellite/test/photo-emission.test.ts: 22bdb9ab959213258590e51c85587686d7ac0c44
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 07c66dd5b9973a40489b723150d4a26060589b04
+  .claude/skills/dev-render-satellite/test/render-page.test.ts: e49786b88b030c0747734b95b761cd72f773a0e0
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: d24421b251e4c79fb981ea617b25434dd17a7508
+  .claude/skills/dev-render-satellite/test/site-dist-photos.test.ts: d9c474577c6898955c2aee7a635c6e99bc9d41a0
+  .claude/skills/dev-render-satellite/test/variant-geometry.test.ts: fb4a105630869b2abdb5fccfe93924a3899ab104
+  .claude/skills/dev-render-satellite/test/viewport-fit.test.ts: 57d7ac28fc53f0a2eaecbfed6f36d4290c65191e
+  .claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts: c43e40c4800dd4f598af0bb7ad4ab4ca7668f4f4
+frozen_cited: []

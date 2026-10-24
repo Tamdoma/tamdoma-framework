@@ -1,0 +1,42 @@
+slug: lighthouse-floor-gate
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#377"
+busy_since:
+  B: 2026-10-23T09:59:42.017Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tQV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1FD
+  B: wA:p1FE
+prompted:
+  B: 01a167fa-5023-75c0-a61e-97f30d171e92
+prompted_at:
+  B: 2026-10-23T09:59:42.017Z
+delivery_error: {}
+merge_stamp: 2026-10-23T09:53:17.487Z
+broadcast:
+  kind: issue
+  name: lighthouse-floor-gate
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lighthouse-floor-gate
+  pushed: f1475b4e9dd1e42038e94c4e62fc27be1b53cb81
+  sources:
+    - "Tamdoma/tamdoma-framework#377"
+frozen:
+  .claude/skills/dev-build-astro/test/lighthouse-floor.test.ts: 7a1babde5c387184a3d83092d4956388110f72ab
+  .claude/skills/dev-build-astro/test/lighthouse-floor/stub-lighthouse.js: 2f341d03f6981a86332256851a191285d3528cda
+  bun.lock: e5911a71f2c897c4237c461009765bf0d8010203
+  package.json: d588d07526183d53d727ef1da46e427fcab83197
+frozen_cited: []

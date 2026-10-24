@@ -1,0 +1,42 @@
+slug: satellite-upgrade-recovery
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#374"
+busy_since:
+  B: 2026-10-23T08:11:51.062Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tQM
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1EZ
+  B: wA:p1E0
+prompted:
+  B: 01a167bf-13e4-7752-ae51-98dfe0dba6ab
+prompted_at:
+  B: 2026-10-23T08:11:51.062Z
+delivery_error: {}
+merge_stamp: 2026-10-23T07:55:31.883Z
+broadcast:
+  kind: issue
+  name: satellite-upgrade-recovery
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-upgrade-recovery
+  pushed: 3bd424ed8a7662eb01732b36fde6cd5648835e9c
+  sources:
+    - "Tamdoma/tamdoma-framework#374"
+frozen:
+  .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts: 8ab78b862fb78f39bc611735e39342c273fb081a
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 32a4fa3666c3a6b4b79778eb0f9c9a39d0a97767
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: 729c0b94c14e33f768ea879081866eb17c2bf8f9
+  .claude/skills/dev-render-satellite/test/variant-assignment.test.ts: 7f1690cea5132aff86be50df183b56b7353f3eb6
+frozen_cited: []

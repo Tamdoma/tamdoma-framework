@@ -1,0 +1,24 @@
+# Brief: hero-first-paint
+
+## What
+
+Three changes with one outcome: hero and first-viewport content on sites built by dev-build-astro is visible from first paint, and build verification fails a page where it is not.
+
+1. Kit runtime: `initMotion()` in `.claude/skills/dev-build-astro/kit/pattern-motion-observer.js` never arms a `[data-animate]` element that intersects the viewport when it runs. It reveals that element at once. Elements outside the viewport keep today's armed reveal.
+2. Mockup guidance: `.claude/skills/design-create-mockup/libraries/motion-reference.md` sections "Staggered reveals" and "Masked line reveal" stop teaching a hidden start for first-viewport content and point hero motion at transform-only entrances with opacity held at 1.
+3. Build gate: a new blocking dev-build-astro verification gate loads every built HTML route in headless Chromium through `@playwright/test`. It runs at 412x823 (mobile, dpr 1.75) and at 1440x900. Pass A uses a fresh context, an init script that stubs `IntersectionObserver` and sets a sentinel, and CDP `Animation.setPlaybackRate` 0 set before navigation, then reads candidates after load. Pass B uses a fresh context and an untouched load: it settles, reads, scrolls a quarter viewport, settles and reads again. The gate fails each candidate hidden in pass A and shown in either pass B read. Because the framework browser policy routes browser work through blepsis, which has no pre-page-script hook or animation playback control, the gate runs under a documented exception in `.claude/docs/browser-default.md`.
+
+## Why
+
+Tamdoma/tamdoma-framework#336: on a site built from a mockup, mobile LCP was 5.5-10.7 s on 6 of 6 tested pages, with 2.1-3.3 s of element render delay. Hero headlines, hero paragraphs and the first hero slide started at opacity 0 behind a `.reveal` class and a `heroFade` keyframe. `performance-checklist.md` "LCP Contract" Rule 2 already bans this. The mockup guide teaches it, the kit observer hides on-screen elements at init, and no check reads first-viewport state.
+
+## Done-criteria
+
+1. On a page using the kit observer and kit motion styles, a `[data-animate]` element (fade-up) that intersects the viewport at init has computed opacity 1 and transform `none` once `initMotion()` returns, and never carries `data-motion-armed`. A `[data-animate]` element below the fold still carries `data-motion-armed`, has opacity 0 until scrolled into view, then reaches opacity 1.
+2. The gate exits non-zero and prints one finding per hidden candidate, naming route, viewport, element selector and the element or animation that hides it, for each of these first-viewport cases at both viewports: text hidden by a `.reveal` rule that a page IntersectionObserver clears; text whose ancestor starts at opacity 0 through a CSS keyframe with delay and `both` fill; text with a 0.15 s opacity keyframe with no fill; a block whose only content is a `url()` background-image that starts at opacity 0 through a keyframe; text revealed by a page IntersectionObserver only after a quarter-viewport scroll.
+3. The gate exits zero on a built page whose first viewport holds visible text, a kit `[data-animate]` hero element, a closed menu at opacity 0 and visibility hidden that no load or scroll reveals, and below-fold reveal elements.
+4. The gate exits non-zero with a distinct error, and reports no pass, when: `@playwright/test` does not resolve (the message names `bun install` at the workspace root) or Chromium cannot launch (the message names `npx playwright install chromium`) (A,C); the dist root is missing or invalid; zero routes were probed; the pass A sentinel is absent; or the pass B sentinel is present.
+5. During a gate run no request leaves the local server: requests to any other host are aborted.
+6. `.claude/skills/dev-build-astro/verification-gates.json` holds the gate as blocking on routes `default`, `build-verify` and `page-assembly-finalize`, with args `${project_path} --dist-root ${dist_root}`. Its `timeout_ms` derives from a measured run over a built multi-route fixture site, recorded in the implementation report with route count and elapsed time.
+7. `.claude/docs/browser-default.md` "Documented Exceptions" holds an entry for the gate script with surface, reason, return path and review date, `.claude/hooks/infrastructure/default-browser-policy.ts` `ALLOWLIST_PATHS` names the gate script with a comment citing that entry. The default-browser-policy verifier's output also identifies this sanctioned gate exception and points to its documentation entry, while continuing to reject unapproved browser-control code (A,B).
+8. `motion-reference.md` "Staggered reveals" and "Masked line reveal" show no example with a hidden start on first-viewport content, and state that hero and first-viewport content uses transform-only motion with opacity 1.

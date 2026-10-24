@@ -1,0 +1,9 @@
+{
+  "session_id": "2bd12ca1-5609-4fc3-8263-4d1afe40571e",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-homepage-variety-run-e6fVLD-evidence-consumer/2bd12ca1-5609-4fc3-8263-4d1afe40571e.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/homepage-variety-run-e6fVLD/evidence/consumer",
+  "prompt_id": "d5739c2b-e3dd-4a1b-ab63-66297925daed",
+  "agent_id": "a470af4ae3c69bf84",
+  "agent_type": "general-purpose",
+  "hook_event_name": "SubagentStart"
+}

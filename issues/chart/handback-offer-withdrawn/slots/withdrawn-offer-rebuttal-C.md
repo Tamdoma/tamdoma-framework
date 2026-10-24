@@ -1,0 +1,6 @@
+# Rebuttal C: withdrawn-offer (disagreements only)
+
+- D1 Q1 rejected list "(A,B,C)": it attributes to me rejections I did not make in this exchange (wording match, exempting resumed children, removal permanent over later signals) and drops one I did make: removal counting only when no call was ever attempted, rejected because latest-signal order already handles call-then-remove. My rejections were removal-wins in a both-names delta, `unknown` for both-names, the no-call condition, and treating any delta without `addedNames` as withdrawal. Evidence: practitioner, withdrawn-offer-C.md Q1 Rejected, written 2026-10-21.
+- D2 Q1 Open "C accepts a labelled seed-shaped fixture" set against B wanting a real transcript before handoff: my note took no handoff-gating position. It said the fixture must be labelled seed-shaped because no real transcript exists here. My position: a labelled fixture is enough to implement and unit-test the signal rule; whether a real harness transcript must gate handoff is undecided by me, not accepted-against-B. Evidence: practitioner, withdrawn-offer-C.md Q1 Pitfalls, 2026-10-21; better-than-training, fork Carries (no real non-empty `removedNames` transcript on this machine, rg 2026-10-21).
+
+No other disagreements.

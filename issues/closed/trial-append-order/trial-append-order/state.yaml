@@ -1,0 +1,39 @@
+slug: trial-append-order
+phase: merged
+created: 2026-10-22
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#358"
+busy_since:
+  B: 2026-10-22T19:17:26.690Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tQA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1EC
+  B: wA:p1ED
+prompted:
+  B: 01a16506-0de9-7db1-b843-3776a82621b4
+prompted_at:
+  B: 2026-10-22T19:17:26.690Z
+delivery_error: {}
+merge_stamp: 2026-10-22T19:12:19.351Z
+broadcast:
+  kind: issue
+  name: trial-append-order
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/trial-append-order
+  pushed: 4a579e31bf1518e7e51631661a5745365ff64a89
+  sources:
+    - "Tamdoma/tamdoma-framework#358"
+frozen:
+  .claude/hooks/tests/satellite-trial-ledger.test.ts: 0a946b506f4906c6088245ce6891cf52ccf1b0ea
+frozen_cited: []

@@ -1,0 +1,32 @@
+slug: rework-entry-phases
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#347"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tPV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DE
+  B: wA:p1DF
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T20:24:39.227Z
+frozen:
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 1a1f52ca341802217ff9337891167585bedbddac
+  .claude/workflow/scripts/test-satellite-network-blueprint.ts: 2ea21f21e7ec1337840a67f3b057bfcf3071d4e3
+  .claude/workspaces/seo/satellite-network/test/rework-content-review.test.ts: 7cf59cc9b24346403c5154886ece1e1ae278302d
+  .claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts: dd3d49ddf642aa1d5a06381bf6fc111d2e2ac0c1
+frozen_cited: []

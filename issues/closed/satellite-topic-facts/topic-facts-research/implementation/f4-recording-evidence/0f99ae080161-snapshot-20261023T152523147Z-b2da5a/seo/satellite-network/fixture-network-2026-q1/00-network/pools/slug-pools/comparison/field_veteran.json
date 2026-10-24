@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "field_veteran",
+  "slugs": [
+    "galvanized-vs-copper-pipes",
+    "pvc-pipe-vs-cast-iron-pipe",
+    "pex-vs-copper-vs-galvanized-pipes",
+    "copper-vs-cpvc",
+    "hydro-jetting-vs-snaking",
+    "sewer-line-repair-vs-replacement",
+    "trenchless-sewer-repair-vs-traditional-excavation",
+    "sewer-lining-vs-pipe-bursting",
+    "rheem-vs-ao-smith-vs-bradford-white",
+    "water-heater-repair-vs-replacement",
+    "abs-vs-pvc",
+    "pex-a-vs-pex-b"
+  ],
+  "sources": [
+    "https://www.balkanplumbing.com/galvanized-pipes-vs-copper-pipes/",
+    "https://www.askthebuilder.com/pvc-pipe-vs-cast-iron-pipe/",
+    "https://www.showplumbing.com/pex-vs-copper-vs-galvanized-pipes-major-advantages-and-disadvantages.php",
+    "https://www.buildings.com/industry-news/article/10193532/the-piping-debate-copper-vs-cpvc",
+    "https://bens.plumbing/blog/hydro-jetting-vs-plumbing-snake-method/",
+    "https://www.accurateleak.com/blog/understanding-difference-sewer-line-repair-replacement/",
+    "https://aqualisco.com/trenchless-sewer-repair-vs-traditional/",
+    "https://nuflow.com/blog/sewer-lining-vs-pipe-bursting-comparison/",
+    "https://waterheaterdocs.com/blog/best-water-heater-brands-comparison",
+    "https://summersphc.com/franklin/water-heater-repair-vs-replacement/",
+    "https://www.familyhandyman.com/article/abs-vs-pvc-which-pipes-are-better/",
+    "https://www.uponor.com/en-ca/blog/blog-search/pex-a-vs-pex-b-choosing-the-right-plumbing-solution"
+  ]
+}

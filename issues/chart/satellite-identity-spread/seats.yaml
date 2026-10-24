@@ -1,0 +1,17 @@
+opened: '2026-10-21T11:34:15Z'
+seats:
+  - seat: A
+    pane: wA:pMT
+    harness: claude
+    session: 4edc714f-fce7-4864-9676-58da71030dae
+  - seat: C
+    pane: wA:pTE
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-10-21T11-34-40-336Z_01a15e3d-f1d0-74b3-847d-4e03d3e933fb.jsonl
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: 01a15e3d-e1b5-78d3-819e-a21ab064775d
+spans:
+  - from: '2026-10-21T11:34:15Z'
+    to: '2026-10-21T12:00:39Z'

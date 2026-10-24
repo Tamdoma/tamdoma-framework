@@ -1,0 +1,34 @@
+slug: design-render-path
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by:
+  - satellite-renderer-1-10-3
+  - home-display-copy
+sources:
+  - "Tamdoma/tamdoma-framework#366"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQ0
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1FQ
+  B: wA:p1FR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T13:55:21.814Z
+frozen:
+  .claude/skills/_shared/libraries/homepage-design.test.ts: c6fd28ba969da9d7a08144ddd7f1d082dc889910
+  .claude/skills/dev-render-satellite/test/design-render-e2e.test.ts: 9ca90567b3808b98b6ef7b0ad855be83369744bb
+  .claude/skills/dev-render-satellite/test/design-render.test.ts: 131bab3fecfb6dbd7f11813b56975dd92350ad0e
+  .claude/skills/test-audit-satellite-network/test/design-review-profile.test.ts: 67b3b226e0602a2c89089beb1c3adb208d371a14
+frozen_cited: []

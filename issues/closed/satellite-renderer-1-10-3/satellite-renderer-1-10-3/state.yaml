@@ -1,0 +1,52 @@
+slug: satellite-renderer-1-10-3
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#364"
+  - "Tamdoma/tamdoma-framework#367"
+  - "Tamdoma/tamdoma-framework#371"
+  - "Tamdoma/tamdoma-framework#372"
+  - "Tamdoma/tamdoma-framework#373"
+busy_since:
+  B: 2026-10-23T10:32:57.018Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1F7
+  B: wA:p1F8
+prompted:
+  B: 01a16826-ded1-73d1-be31-8798ba1cf4e7
+prompted_at:
+  B: 2026-10-23T10:32:57.018Z
+delivery_error: {}
+merge_stamp: 2026-10-23T10:26:14.716Z
+broadcast:
+  kind: issue
+  name: satellite-renderer-1-10-3
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-renderer-1-10-3
+  pushed: 73976c0bcc2e8532b9aa377b924f86679a3671e5
+  sources:
+    - "Tamdoma/tamdoma-framework#364"
+    - "Tamdoma/tamdoma-framework#367"
+    - "Tamdoma/tamdoma-framework#371"
+    - "Tamdoma/tamdoma-framework#372"
+    - "Tamdoma/tamdoma-framework#373"
+frozen:
+  .claude/skills/dev-render-satellite/scripts/check-colour-allowlist.ts: e7813e0542734425094d3e46adeffaa60c8559a3
+  .claude/skills/dev-render-satellite/test/design-profiles.test.ts: f57230d02d7d0bc4e60cdfa41bbbc042af32379a
+  .claude/skills/dev-render-satellite/test/hero-photo.test.ts: 66160790b603c78d58fded064fb521db3fb91935
+  .claude/skills/dev-render-satellite/test/phone-chrome.test.ts: 7ee1b1027cf63b3da6f220c9afbac490ae78d7fc
+  .claude/skills/dev-render-satellite/test/scheme-foreground.test.ts: 5ae3bd3c9c28ad94064702df2cc294a1445e828a
+  .claude/skills/dev-render-satellite/test/viewport-fit.test.ts: c6844f9f8308eac1c09e431e77cdefbf45b1eb15
+frozen_cited: []

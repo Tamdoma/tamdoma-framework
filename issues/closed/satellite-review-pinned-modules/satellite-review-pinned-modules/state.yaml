@@ -1,0 +1,40 @@
+slug: satellite-review-pinned-modules
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#360"
+busy_since:
+  B: 2026-10-23T08:34:08.806Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tQH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1ES
+  B: wA:p1ET
+prompted:
+  B: 01a167c4-979a-7781-9a29-792f15fcc1e6
+prompted_at:
+  B: 2026-10-23T08:34:08.806Z
+delivery_error: {}
+merge_stamp: 2026-10-23T08:03:46.176Z
+broadcast:
+  kind: issue
+  name: satellite-review-pinned-modules
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-review-pinned-modules
+  pushed: 87fef09cf0fd429a6a287739eef27ccf6ce93cd6
+  sources:
+    - "Tamdoma/tamdoma-framework#360"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 94848a33fd529cd3c23a12fc6408edc44e929c15
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: 1f8cc47f2b1738474af452264c07a16c951b20b8
+frozen_cited: []

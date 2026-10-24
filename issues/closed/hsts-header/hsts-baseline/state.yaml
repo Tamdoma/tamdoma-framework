@@ -1,0 +1,32 @@
+slug: hsts-baseline
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#329"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tP9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1CA
+  B: wA:p1CB
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T12:53:12.336Z
+frozen:
+  .claude/hooks/tests/csp-compiler.test.ts: c7e43fea0b4fda3d09c54dd912c7b52c07670908
+  .claude/hooks/tests/csp-headers-freshness.test.ts: 98cafca4da8716e9787ae2a49585692ad7dec02f
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/security-headers.json: 316f5ea940293ba8394ffdf8c76fd30d04037929
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: f487cf764f0253d13fa0f5b32ad3aaeab418fb14
+frozen_cited: []

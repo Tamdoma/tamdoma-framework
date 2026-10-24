@@ -1,0 +1,7 @@
+# Leaf review brief, slot B: network-build-audit-repairs
+
+Review the draft leaf as its implementer. Read only these drafts: `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/2148ae75-a27f-467c-8b88-15c5b0befefc/scratchpad/drafts/satellite-audit-blockers/ISSUE.md`, `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/2148ae75-a27f-467c-8b88-15c5b0befefc/scratchpad/drafts/satellite-audit-blockers/network-build-audit-repairs/brief.md`, `design.md`, `readiness.yaml`, `state.yaml` in that folder, plus any code you need to check them. Return disagreements only, each with evidence (tier, path, date): a criterion that cannot be met within ownership, a binding decision misquoted or missing, an untrue precondition, a missing consumer, a test-file/assertion/count criterion, or a proof gap. Say "no disagreement" if none. Under 500 words. Do not edit the drafts.
+
+Reading rule: read process text by named section for the step you are answering: locate the section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work. Reads name sections and never line ranges.
+
+Return to exactly: `/home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-audit-blockers/slots/leaf-review-B.md`

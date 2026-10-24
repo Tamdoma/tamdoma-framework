@@ -1,0 +1,29 @@
+slug: audit-route-steps
+phase: merged
+created: 2026-10-22
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#363"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1EJ
+  B: wA:p1EK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-22T19:22:49.096Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 09566c8eedf293bfed1142ac71ff1e6d8993b9bd
+frozen_cited: []

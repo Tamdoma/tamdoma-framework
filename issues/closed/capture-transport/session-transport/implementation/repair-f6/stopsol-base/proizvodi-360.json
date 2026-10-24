@@ -1,0 +1,3364 @@
+{
+  "overflow_x_px": 0,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:34243",
+    "unpkg.com",
+    "www.googletagmanager.com"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": [
+      {
+        "family": "Outfit",
+        "status": "loaded",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "family": "Outfit",
+        "status": "loaded",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "family": "Geist",
+        "status": "unloaded",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "family": "Geist",
+        "status": "unloaded",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "family": "Geist",
+        "status": "unloaded",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "family": "Geist",
+        "status": "loaded",
+        "weight": "100 900",
+        "style": "normal"
+      },
+      {
+        "family": "Geist",
+        "status": "loaded",
+        "weight": "100 900",
+        "style": "normal"
+      }
+    ]
+  },
+  "focus_order": [
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Preskoči na sadržaj"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "/"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "tel:021541946"
+    },
+    {
+      "tag": "button",
+      "id": "menu-toggle",
+      "text": ""
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Stopsol"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "Pošaljite upit"
+    },
+    {
+      "tag": "a",
+      "id": null,
+      "text": "021 541 946"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Preskoči na sadržaj",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Stopsol",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "Staklo po meri: proizvodi i rešenja",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "Staklo po meri: proizvodi i rešenja",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "U Novom Sadu pravimo staklo po meri za k",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "Stopsol seče, buši i obrađuje staklo po ",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "Pošaljite upit",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "021 541 946",
+      "fg": "rgba(255,255,255,1)",
+      "bg": "rgba(2,46,50,1)",
+      "ratio": 14.59
+    },
+    {
+      "text": "Pozovite 021 541 946",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklo po meri za svaki prostor",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklo po meri je staklo sečeno na tačne",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "cenovniku stakla",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "Kupatilo",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(230,246,247,1)",
+      "ratio": 14.31
+    },
+    {
+      "text": "01",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Tuš kabine po meri",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "tuš kabine po meri",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Tuš kabine po meri",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "02",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Ogledala po meri",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Ogledala po meri",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Ogledala po meri",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "Kuhinja",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "01",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Kuhinjsko staklo i zidne obloge",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Kuhinjsko staklo",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Kuhinjsko staklo i zidne obloge",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "02",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Staklene police",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklene police",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Staklene police",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "Enterijer",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(230,246,247,1)",
+      "ratio": 14.31
+    },
+    {
+      "text": "01",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Staklene pregrade i zidovi",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklene pregrade i zidovi",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Staklene pregrade i zidovi",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "02",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Staklena vrata",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklena vrata",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Staklena vrata",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "03",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Staklene zidne obloge",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklene zidne obloge",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Staklene zidne obloge",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "04",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Staklene ploče za stolove",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "Staklene ploče za stolove",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Staklene ploče za stolove",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "05",
+      "fg": "rgba(182,230,234,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 1.36
+    },
+    {
+      "text": "Staklene vitrine",
+      "fg": "rgba(34,34,34,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 15.91
+    },
+    {
+      "text": "staklene vitrine",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": ": Staklene vitrine",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    },
+    {
+      "text": "→",
+      "fg": "rgba(13,97,103,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 7.18
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 100,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 5244,
+    "text_chars_delta": 149
+  },
+  "motion_observed": [
+    "transition:stroke-dashoffset",
+    "transition:outline-color",
+    "animation:hero-grain",
+    "transition:background-color",
+    "transition:box-shadow",
+    "transition:fill",
+    "transition:transform",
+    "transition:opacity",
+    "transition:visibility",
+    "transition:color",
+    "animation:mega-item-in",
+    "transition:border-color",
+    "transition:text-decoration-color",
+    "transition:stroke",
+    "transition:--tw-gradient-from",
+    "transition:--tw-gradient-via",
+    "transition:--tw-gradient-to",
+    "transition:grid-template-rows"
+  ],
+  "root_absolute_refs": [
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/_assets/outfit-latin-wght-normal.Bc-8i84L.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/_assets/geist-latin-wght-normal.BgDaEnEv.woff2"
+    },
+    {
+      "tag": "link",
+      "attr": "href",
+      "value": "/_assets/markdown.B2ldMQtU.css"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/secenje/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/#brusenje-i-poliranje"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/busenje-i-urezi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/dvoslojno/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/troslojno/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/low-e/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/#solarno-zastitno"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/#zvucna-izolacija"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/#sigurnosno"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/ornament/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/kaljeno-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/laminirano-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/float-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/parsol-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/satinato-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/tus-kabine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-police/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-pregrade/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklena-vrata/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/#staklene-zidne-obloge"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklo-za-stolove/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-vitrine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-stepenice-i-podovi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-ograde/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/#staklene-nadstresnice"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/#stakleni-izlozi"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/cenovnik/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/o-nama/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/reference/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/kontakt/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/kontakt/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/kontakt/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/cenovnik/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/tus-kabine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/tus-kabine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-police/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-police/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-pregrade/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-pregrade/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklena-vrata/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklena-vrata/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/#staklene-zidne-obloge"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/#staklene-zidne-obloge"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklo-za-stolove/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklo-za-stolove/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-vitrine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-vitrine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-stepenice-i-podovi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-stepenice-i-podovi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-ograde/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-ograde/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/laminirano-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/secenje/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/kaljeno-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/secenje/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/tus-kabine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-pregrade/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklena-vrata/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-ograde/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/dvoslojno/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/troslojno/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/low-e/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/ornament/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/secenje/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/busenje-i-urezi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/kaljeno-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/laminirano-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/float-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/cenovnik/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/o-nama/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/reference/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/kontakt/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/politika-privatnosti/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/secenje/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/#brusenje-i-poliranje"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/busenje-i-urezi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/obrada-stakla/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/dvoslojno/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/troslojno/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/low-e/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/#solarno-zastitno"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/#zvucna-izolacija"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/#sigurnosno"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/ornament/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/kaljeno-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/laminirano-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/float-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/parsol-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/satinato-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/vrste-stakla/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/tus-kabine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/ogledala/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-police/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-pregrade/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklena-vrata/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/kuhinjsko-staklo/#staklene-zidne-obloge"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklo-za-stolove/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-vitrine/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-stepenice-i-podovi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/termo-staklo/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/staklene-ograde/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/#staklene-nadstresnice"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/#stakleni-izlozi"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/proizvodi/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/cenovnik/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/o-nama/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/reference/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/kontakt/"
+    },
+    {
+      "tag": "a",
+      "attr": "href",
+      "value": "/politika-privatnosti/"
+    },
+    {
+      "tag": "script",
+      "attr": "src",
+      "value": "/_assets/BaseLayout.astro_astro_type_script_index_2_lang.DUY9BXzE.js"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [
+      "header",
+      "mega-menu-proizvodi",
+      "page-hero",
+      "breadcrumbs",
+      "content-body",
+      "card-grid",
+      "service-card",
+      "service-card",
+      "card-grid",
+      "service-card",
+      "service-card",
+      "card-grid",
+      "service-card",
+      "service-card",
+      "service-card",
+      "service-card",
+      "service-card",
+      "service-card",
+      "card-grid",
+      "service-card",
+      "service-card",
+      "feature-list",
+      "feature-list",
+      "cta-contact-form",
+      "footer",
+      "mobile-nav"
+    ],
+    "sections": [
+      {
+        "section": "header",
+        "layout_shape": "block"
+      },
+      {
+        "section": "mega-menu-proizvodi",
+        "layout_shape": "grid-2"
+      },
+      {
+        "section": "page-hero",
+        "layout_shape": "block"
+      },
+      {
+        "section": "breadcrumbs",
+        "layout_shape": "block"
+      },
+      {
+        "section": "content-body",
+        "layout_shape": "block"
+      },
+      {
+        "section": "card-grid",
+        "layout_shape": "block"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "card-grid",
+        "layout_shape": "block"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "card-grid",
+        "layout_shape": "block"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "card-grid",
+        "layout_shape": "block"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "service-card",
+        "layout_shape": "flex-col"
+      },
+      {
+        "section": "feature-list",
+        "layout_shape": "block"
+      },
+      {
+        "section": "feature-list",
+        "layout_shape": "block"
+      },
+      {
+        "section": "cta-contact-form",
+        "layout_shape": "block"
+      },
+      {
+        "section": "footer",
+        "layout_shape": "block"
+      },
+      {
+        "section": "mobile-nav",
+        "layout_shape": "block"
+      }
+    ]
+  },
+  "action_inventory": [
+    {
+      "tag": "a",
+      "label": "Preskoči na sadržaj",
+      "href": "http://127.0.0.1:34243/proizvodi#glavni-sadrzaj",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Stopsol, početna",
+      "href": "http://127.0.0.1:34243/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pozovite 021 541 946",
+      "href": "tel:021541946",
+      "type": null
+    },
+    {
+      "tag": "button",
+      "label": "Otvori meni",
+      "href": null,
+      "type": "button"
+    },
+    {
+      "tag": "a",
+      "label": "Stopsol",
+      "href": "http://127.0.0.1:34243/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pošaljite upit",
+      "href": "http://127.0.0.1:34243/kontakt/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "021 541 946",
+      "href": "tel:021541946",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pošaljite upit",
+      "href": "http://127.0.0.1:34243/kontakt/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pozovite 021 541 946",
+      "href": "tel:021541946",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "cenovniku stakla",
+      "href": "http://127.0.0.1:34243/cenovnik/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "tuš kabine po meri",
+      "href": "http://127.0.0.1:34243/proizvodi/tus-kabine/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Tuš kabine po meri →",
+      "href": "http://127.0.0.1:34243/proizvodi/tus-kabine/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Ogledala po meri",
+      "href": "http://127.0.0.1:34243/proizvodi/ogledala/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Ogledala po meri →",
+      "href": "http://127.0.0.1:34243/proizvodi/ogledala/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Kuhinjsko staklo",
+      "href": "http://127.0.0.1:34243/proizvodi/kuhinjsko-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Kuhinjsko staklo i zidne obloge →",
+      "href": "http://127.0.0.1:34243/proizvodi/kuhinjsko-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene police",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-police/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene police →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-police/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene pregrade i zidovi",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-pregrade/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene pregrade i zidovi →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-pregrade/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklena vrata",
+      "href": "http://127.0.0.1:34243/proizvodi/staklena-vrata/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklena vrata →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklena-vrata/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene zidne obloge",
+      "href": "http://127.0.0.1:34243/proizvodi/kuhinjsko-staklo/#staklene-zidne-obloge",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene zidne obloge →",
+      "href": "http://127.0.0.1:34243/proizvodi/kuhinjsko-staklo/#staklene-zidne-obloge",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene ploče za stolove",
+      "href": "http://127.0.0.1:34243/proizvodi/staklo-za-stolove/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene ploče za stolove →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklo-za-stolove/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "staklene vitrine",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-vitrine/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene vitrine →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-vitrine/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "staklene stepenice i podovi",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-stepenice-i-podovi/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene stepenice i podovi →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-stepenice-i-podovi/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Termo staklo za PVC i ALU stolariju",
+      "href": "http://127.0.0.1:34243/termo-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Termo staklo za PVC i ALU stolariju →",
+      "href": "http://127.0.0.1:34243/termo-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene ograde",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-ograde/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Pogledajte : Staklene ograde →",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-ograde/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "laminirano staklo",
+      "href": "http://127.0.0.1:34243/vrste-stakla/laminirano-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "CNC sečenje stakla po meri",
+      "href": "http://127.0.0.1:34243/obrada-stakla/secenje/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "kaljeno staklo",
+      "href": "http://127.0.0.1:34243/vrste-stakla/kaljeno-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "termo staklo",
+      "href": "http://127.0.0.1:34243/termo-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "CNC sečenje stakla",
+      "href": "http://127.0.0.1:34243/obrada-stakla/secenje/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "021 541 946",
+      "href": "tel:021541946",
+      "type": null
+    },
+    {
+      "tag": "button",
+      "label": "Pošaljite upit",
+      "href": null,
+      "type": "submit"
+    },
+    {
+      "tag": "a",
+      "label": "Stopsol, početna",
+      "href": "http://127.0.0.1:34243/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Tuš kabine po meri",
+      "href": "http://127.0.0.1:34243/proizvodi/tus-kabine/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Ogledala po meri",
+      "href": "http://127.0.0.1:34243/proizvodi/ogledala/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Kuhinjsko staklo",
+      "href": "http://127.0.0.1:34243/proizvodi/kuhinjsko-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene pregrade i zidovi",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-pregrade/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklena vrata",
+      "href": "http://127.0.0.1:34243/proizvodi/staklena-vrata/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Staklene ograde",
+      "href": "http://127.0.0.1:34243/proizvodi/staklene-ograde/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Svi proizvodi",
+      "href": "http://127.0.0.1:34243/proizvodi/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Dvoslojno termo staklo",
+      "href": "http://127.0.0.1:34243/termo-staklo/dvoslojno/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Troslojno termo staklo",
+      "href": "http://127.0.0.1:34243/termo-staklo/troslojno/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Niskoemisiono (Low-E) termo staklo",
+      "href": "http://127.0.0.1:34243/termo-staklo/low-e/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Ornament i dekorativno termo staklo",
+      "href": "http://127.0.0.1:34243/termo-staklo/ornament/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Termo staklo za firme",
+      "href": "http://127.0.0.1:34243/termo-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "CNC sečenje stakla po meri",
+      "href": "http://127.0.0.1:34243/obrada-stakla/secenje/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Bušenje rupa i izrada ureza",
+      "href": "http://127.0.0.1:34243/obrada-stakla/busenje-i-urezi/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Kaljeno staklo",
+      "href": "http://127.0.0.1:34243/vrste-stakla/kaljeno-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Laminirano staklo",
+      "href": "http://127.0.0.1:34243/vrste-stakla/laminirano-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Float staklo",
+      "href": "http://127.0.0.1:34243/vrste-stakla/float-staklo/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Cenovnik",
+      "href": "http://127.0.0.1:34243/cenovnik/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "O nama",
+      "href": "http://127.0.0.1:34243/o-nama/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Reference",
+      "href": "http://127.0.0.1:34243/reference/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Kontakt",
+      "href": "http://127.0.0.1:34243/kontakt/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Politika privatnosti",
+      "href": "http://127.0.0.1:34243/politika-privatnosti/",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "021 541 946",
+      "href": "tel:021541946",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "021 641 6594",
+      "href": "tel:0216416594",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "063 536 498",
+      "href": "tel:063536498",
+      "type": null
+    },
+    {
+      "tag": "a",
+      "label": "Politika privatnosti",
+      "href": "http://127.0.0.1:34243/politika-privatnosti/",
+      "type": null
+    },
+    {
+      "tag": "button",
+      "label": "Odbijam",
+      "href": null,
+      "type": "button"
+    },
+    {
+      "tag": "button",
+      "label": "Prihvatam",
+      "href": null,
+      "type": "button"
+    }
+  ],
+  "section_surfaces": [
+    {
+      "id": "page-hero",
+      "background_color": "rgb(2, 46, 50)",
+      "color": "rgb(255, 255, 255)",
+      "top": 0,
+      "height": 724
+    },
+    {
+      "id": "content-body",
+      "background_color": "rgb(255, 255, 255)",
+      "color": "rgb(34, 34, 34)",
+      "top": 724,
+      "height": 656
+    },
+    {
+      "id": "card-grid",
+      "background_color": "rgb(230, 246, 247)",
+      "color": "rgb(34, 34, 34)",
+      "top": 1380,
+      "height": 871
+    },
+    {
+      "id": "card-grid",
+      "background_color": "rgb(255, 255, 255)",
+      "color": "rgb(34, 34, 34)",
+      "top": 2250,
+      "height": 874
+    },
+    {
+      "id": "card-grid",
+      "background_color": "rgb(230, 246, 247)",
+      "color": "rgb(34, 34, 34)",
+      "top": 3124,
+      "height": 1963
+    },
+    {
+      "id": "card-grid",
+      "background_color": "rgb(255, 255, 255)",
+      "color": "rgb(34, 34, 34)",
+      "top": 5087,
+      "height": 962
+    },
+    {
+      "id": "feature-list",
+      "background_color": "rgb(230, 246, 247)",
+      "color": "rgb(34, 34, 34)",
+      "top": 6049,
+      "height": 1097
+    },
+    {
+      "id": "feature-list",
+      "background_color": "rgb(255, 255, 255)",
+      "color": "rgb(34, 34, 34)",
+      "top": 7146,
+      "height": 875
+    },
+    {
+      "id": "cta-contact-form",
+      "background_color": "rgb(13, 97, 103)",
+      "color": "rgb(255, 255, 255)",
+      "top": 8021,
+      "height": 1085
+    }
+  ],
+  "first_screen": {
+    "status": "complete",
+    "scroll_y": 0,
+    "vw": 360,
+    "vh": 800,
+    "actions": [
+      {
+        "tag": "a",
+        "label": "Preskoči na sadržaj",
+        "href": "/proizvodi",
+        "bounds": {
+          "top": -1,
+          "left": -1,
+          "right": 0,
+          "bottom": 0,
+          "width": 1,
+          "height": 1
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Stopsol, početna",
+        "href": "/",
+        "bounds": {
+          "top": 16,
+          "left": 16,
+          "right": 170,
+          "bottom": 60,
+          "width": 154,
+          "height": 44
+        },
+        "positioning": "fixed"
+      },
+      {
+        "tag": "a",
+        "label": "Pozovite 021 541 946",
+        "href": "tel:021541946",
+        "bounds": {
+          "top": 16,
+          "left": 233,
+          "right": 277,
+          "bottom": 60,
+          "width": 44,
+          "height": 44
+        },
+        "positioning": "fixed"
+      },
+      {
+        "tag": "button",
+        "label": "Otvori meni",
+        "href": null,
+        "bounds": {
+          "top": 16,
+          "left": 285,
+          "right": 329,
+          "bottom": 60,
+          "width": 44,
+          "height": 44
+        },
+        "positioning": "fixed"
+      },
+      {
+        "tag": "a",
+        "label": "Stopsol",
+        "href": "/",
+        "bounds": {
+          "top": 128,
+          "left": 16,
+          "right": 65,
+          "bottom": 172,
+          "width": 49,
+          "height": 44
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pošaljite upit",
+        "href": "/kontakt/",
+        "bounds": {
+          "top": 460,
+          "left": 16,
+          "right": 123,
+          "bottom": 482,
+          "width": 107,
+          "height": 22
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "021 541 946",
+        "href": "tel:021541946",
+        "bounds": {
+          "top": 487,
+          "left": 86,
+          "right": 184,
+          "bottom": 509,
+          "width": 98,
+          "height": 22
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pošaljite upit",
+        "href": "/kontakt/",
+        "bounds": {
+          "top": 552,
+          "left": 16,
+          "right": 329,
+          "bottom": 600,
+          "width": 313,
+          "height": 48
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pozovite 021 541 946",
+        "href": "tel:021541946",
+        "bounds": {
+          "top": 612,
+          "left": 16,
+          "right": 329,
+          "bottom": 660,
+          "width": 313,
+          "height": 48
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "cenovniku stakla",
+        "href": "/cenovnik/",
+        "bounds": {
+          "top": 1294,
+          "left": 16,
+          "right": 143,
+          "bottom": 1315,
+          "width": 127,
+          "height": 21
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "tuš kabine po meri",
+        "href": "/proizvodi/tus-kabine/",
+        "bounds": {
+          "top": 1696,
+          "left": 121,
+          "right": 253,
+          "bottom": 1715,
+          "width": 132,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Tuš kabine po meri →",
+        "href": "/proizvodi/tus-kabine/",
+        "bounds": {
+          "top": 1811,
+          "left": 17,
+          "right": 328,
+          "bottom": 1863,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Ogledala po meri",
+        "href": "/proizvodi/ogledala/",
+        "bounds": {
+          "top": 2020,
+          "left": 41,
+          "right": 163,
+          "bottom": 2039,
+          "width": 122,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Ogledala po meri →",
+        "href": "/proizvodi/ogledala/",
+        "bounds": {
+          "top": 2135,
+          "left": 17,
+          "right": 328,
+          "bottom": 2187,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Kuhinjsko staklo",
+        "href": "/proizvodi/kuhinjsko-staklo/",
+        "bounds": {
+          "top": 2593,
+          "left": 41,
+          "right": 160,
+          "bottom": 2612,
+          "width": 119,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Kuhinjsko staklo i zidne obloge →",
+        "href": "/proizvodi/kuhinjsko-staklo/",
+        "bounds": {
+          "top": 2708,
+          "left": 17,
+          "right": 328,
+          "bottom": 2760,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene police",
+        "href": "/proizvodi/staklene-police/",
+        "bounds": {
+          "top": 2917,
+          "left": 41,
+          "right": 152,
+          "bottom": 2936,
+          "width": 111,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene police →",
+        "href": "/proizvodi/staklene-police/",
+        "bounds": {
+          "top": 3009,
+          "left": 17,
+          "right": 328,
+          "bottom": 3061,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene pregrade i zidovi",
+        "href": "/proizvodi/staklene-pregrade/",
+        "bounds": {
+          "top": 3440,
+          "left": 41,
+          "right": 227,
+          "bottom": 3459,
+          "width": 186,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene pregrade i zidovi →",
+        "href": "/proizvodi/staklene-pregrade/",
+        "bounds": {
+          "top": 3532,
+          "left": 17,
+          "right": 328,
+          "bottom": 3584,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklena vrata",
+        "href": "/proizvodi/staklena-vrata/",
+        "bounds": {
+          "top": 3741,
+          "left": 41,
+          "right": 145,
+          "bottom": 3760,
+          "width": 104,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklena vrata →",
+        "href": "/proizvodi/staklena-vrata/",
+        "bounds": {
+          "top": 3810,
+          "left": 17,
+          "right": 328,
+          "bottom": 3862,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene zidne obloge",
+        "href": "/proizvodi/kuhinjsko-staklo/",
+        "bounds": {
+          "top": 4018,
+          "left": 41,
+          "right": 201,
+          "bottom": 4037,
+          "width": 160,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene zidne obloge →",
+        "href": "/proizvodi/kuhinjsko-staklo/",
+        "bounds": {
+          "top": 4086,
+          "left": 17,
+          "right": 328,
+          "bottom": 4138,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene ploče za stolove",
+        "href": "/proizvodi/staklo-za-stolove/",
+        "bounds": {
+          "top": 4294,
+          "left": 41,
+          "right": 226,
+          "bottom": 4313,
+          "width": 185,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene ploče za stolove →",
+        "href": "/proizvodi/staklo-za-stolove/",
+        "bounds": {
+          "top": 4362,
+          "left": 17,
+          "right": 328,
+          "bottom": 4414,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "staklene vitrine",
+        "href": "/proizvodi/staklene-vitrine/",
+        "bounds": {
+          "top": 4569,
+          "left": 109,
+          "right": 221,
+          "bottom": 4588,
+          "width": 112,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene vitrine →",
+        "href": "/proizvodi/staklene-vitrine/",
+        "bounds": {
+          "top": 4637,
+          "left": 17,
+          "right": 328,
+          "bottom": 4689,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "staklene stepenice i podovi",
+        "href": "/proizvodi/staklene-stepenice-i-podovi/",
+        "bounds": {
+          "top": 4841,
+          "left": 41,
+          "right": 253,
+          "bottom": 4883,
+          "width": 212,
+          "height": 42
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene stepenice i podovi →",
+        "href": "/proizvodi/staklene-stepenice-i-podovi/",
+        "bounds": {
+          "top": 4956,
+          "left": 17,
+          "right": 328,
+          "bottom": 5008,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Termo staklo za PVC i ALU stolariju",
+        "href": "/termo-staklo/",
+        "bounds": {
+          "top": 5430,
+          "left": 41,
+          "right": 290,
+          "bottom": 5449,
+          "width": 249,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Termo staklo za PVC i ALU stolariju →",
+        "href": "/termo-staklo/",
+        "bounds": {
+          "top": 5545,
+          "left": 17,
+          "right": 328,
+          "bottom": 5597,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene ograde",
+        "href": "/proizvodi/staklene-ograde/",
+        "bounds": {
+          "top": 5754,
+          "left": 41,
+          "right": 159,
+          "bottom": 5773,
+          "width": 118,
+          "height": 19
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Pogledajte : Staklene ograde →",
+        "href": "/proizvodi/staklene-ograde/",
+        "bounds": {
+          "top": 5845,
+          "left": 17,
+          "right": 328,
+          "bottom": 5897,
+          "width": 311,
+          "height": 52
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "laminirano staklo",
+        "href": "/vrste-stakla/laminirano-staklo/",
+        "bounds": {
+          "top": 6390,
+          "left": 56,
+          "right": 181,
+          "bottom": 6411,
+          "width": 125,
+          "height": 21
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "CNC sečenje stakla po meri",
+        "href": "/obrada-stakla/secenje/",
+        "bounds": {
+          "top": 7014,
+          "left": 56,
+          "right": 302,
+          "bottom": 7061,
+          "width": 246,
+          "height": 47
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "kaljeno staklo",
+        "href": "/vrste-stakla/kaljeno-staklo/",
+        "bounds": {
+          "top": 7426,
+          "left": 56,
+          "right": 293,
+          "bottom": 7472,
+          "width": 237,
+          "height": 47
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "termo staklo",
+        "href": "/termo-staklo/",
+        "bounds": {
+          "top": 7621,
+          "left": 77,
+          "right": 169,
+          "bottom": 7642,
+          "width": 92,
+          "height": 21
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "CNC sečenje stakla",
+        "href": "/obrada-stakla/secenje/",
+        "bounds": {
+          "top": 7890,
+          "left": 56,
+          "right": 312,
+          "bottom": 7936,
+          "width": 256,
+          "height": 47
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "021 541 946",
+        "href": "tel:021541946",
+        "bounds": {
+          "top": 8309,
+          "left": 16,
+          "right": 109,
+          "bottom": 8330,
+          "width": 93,
+          "height": 21
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "button",
+        "label": "Pošaljite upit",
+        "href": null,
+        "bounds": {
+          "top": 8973,
+          "left": 40,
+          "right": 305,
+          "bottom": 9021,
+          "width": 265,
+          "height": 48
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Stopsol, početna",
+        "href": "/",
+        "bounds": {
+          "top": 9171,
+          "left": 16,
+          "right": 221,
+          "bottom": 9215,
+          "width": 205,
+          "height": 44
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Tuš kabine po meri",
+        "href": "/proizvodi/tus-kabine/",
+        "bounds": {
+          "top": 9349,
+          "left": 16,
+          "right": 329,
+          "bottom": 9380,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Ogledala po meri",
+        "href": "/proizvodi/ogledala/",
+        "bounds": {
+          "top": 9380,
+          "left": 16,
+          "right": 329,
+          "bottom": 9411,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Kuhinjsko staklo",
+        "href": "/proizvodi/kuhinjsko-staklo/",
+        "bounds": {
+          "top": 9411,
+          "left": 16,
+          "right": 329,
+          "bottom": 9442,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene pregrade i zidovi",
+        "href": "/proizvodi/staklene-pregrade/",
+        "bounds": {
+          "top": 9442,
+          "left": 16,
+          "right": 329,
+          "bottom": 9473,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklena vrata",
+        "href": "/proizvodi/staklena-vrata/",
+        "bounds": {
+          "top": 9473,
+          "left": 16,
+          "right": 329,
+          "bottom": 9504,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Staklene ograde",
+        "href": "/proizvodi/staklene-ograde/",
+        "bounds": {
+          "top": 9504,
+          "left": 16,
+          "right": 329,
+          "bottom": 9535,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Svi proizvodi",
+        "href": "/proizvodi/",
+        "bounds": {
+          "top": 9535,
+          "left": 16,
+          "right": 329,
+          "bottom": 9566,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Dvoslojno termo staklo",
+        "href": "/termo-staklo/dvoslojno/",
+        "bounds": {
+          "top": 9621,
+          "left": 16,
+          "right": 329,
+          "bottom": 9652,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Troslojno termo staklo",
+        "href": "/termo-staklo/troslojno/",
+        "bounds": {
+          "top": 9652,
+          "left": 16,
+          "right": 329,
+          "bottom": 9683,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Niskoemisiono (Low-E) termo staklo",
+        "href": "/termo-staklo/low-e/",
+        "bounds": {
+          "top": 9683,
+          "left": 16,
+          "right": 329,
+          "bottom": 9714,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Ornament i dekorativno termo staklo",
+        "href": "/termo-staklo/ornament/",
+        "bounds": {
+          "top": 9714,
+          "left": 16,
+          "right": 329,
+          "bottom": 9745,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Termo staklo za firme",
+        "href": "/termo-staklo/",
+        "bounds": {
+          "top": 9745,
+          "left": 16,
+          "right": 329,
+          "bottom": 9776,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "CNC sečenje stakla po meri",
+        "href": "/obrada-stakla/secenje/",
+        "bounds": {
+          "top": 9832,
+          "left": 16,
+          "right": 329,
+          "bottom": 9863,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Bušenje rupa i izrada ureza",
+        "href": "/obrada-stakla/busenje-i-urezi/",
+        "bounds": {
+          "top": 9863,
+          "left": 16,
+          "right": 329,
+          "bottom": 9894,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Kaljeno staklo",
+        "href": "/vrste-stakla/kaljeno-staklo/",
+        "bounds": {
+          "top": 9894,
+          "left": 16,
+          "right": 329,
+          "bottom": 9925,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Laminirano staklo",
+        "href": "/vrste-stakla/laminirano-staklo/",
+        "bounds": {
+          "top": 9925,
+          "left": 16,
+          "right": 329,
+          "bottom": 9956,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Float staklo",
+        "href": "/vrste-stakla/float-staklo/",
+        "bounds": {
+          "top": 9956,
+          "left": 16,
+          "right": 329,
+          "bottom": 9987,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Cenovnik",
+        "href": "/cenovnik/",
+        "bounds": {
+          "top": 9987,
+          "left": 16,
+          "right": 329,
+          "bottom": 10018,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "O nama",
+        "href": "/o-nama/",
+        "bounds": {
+          "top": 10073,
+          "left": 16,
+          "right": 329,
+          "bottom": 10104,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Reference",
+        "href": "/reference/",
+        "bounds": {
+          "top": 10104,
+          "left": 16,
+          "right": 329,
+          "bottom": 10135,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Kontakt",
+        "href": "/kontakt/",
+        "bounds": {
+          "top": 10135,
+          "left": 16,
+          "right": 329,
+          "bottom": 10166,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Politika privatnosti",
+        "href": "/politika-privatnosti/",
+        "bounds": {
+          "top": 10166,
+          "left": 16,
+          "right": 329,
+          "bottom": 10197,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "021 541 946",
+        "href": "tel:021541946",
+        "bounds": {
+          "top": 10284,
+          "left": 16,
+          "right": 329,
+          "bottom": 10315,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "021 641 6594",
+        "href": "tel:0216416594",
+        "bounds": {
+          "top": 10315,
+          "left": 16,
+          "right": 329,
+          "bottom": 10346,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "063 536 498",
+        "href": "tel:063536498",
+        "bounds": {
+          "top": 10346,
+          "left": 16,
+          "right": 329,
+          "bottom": 10377,
+          "width": 313,
+          "height": 31
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Politika privatnosti",
+        "href": "/politika-privatnosti/",
+        "bounds": {
+          "top": 698,
+          "left": 198,
+          "right": 324,
+          "bottom": 717,
+          "width": 126,
+          "height": 19
+        },
+        "positioning": "fixed"
+      },
+      {
+        "tag": "button",
+        "label": "Odbijam",
+        "href": null,
+        "bounds": {
+          "top": 736,
+          "left": 16,
+          "right": 110,
+          "bottom": 780,
+          "width": 94,
+          "height": 44
+        },
+        "positioning": "fixed"
+      },
+      {
+        "tag": "button",
+        "label": "Prihvatam",
+        "href": null,
+        "bounds": {
+          "top": 736,
+          "left": 122,
+          "right": 227,
+          "bottom": 780,
+          "width": 105,
+          "height": 44
+        },
+        "positioning": "fixed"
+      }
+    ],
+    "price_candidates": []
+  },
+  "consent": {
+    "status": "complete",
+    "overlay": {
+      "found": true,
+      "bounds": {
+        "top": 0,
+        "left": 0,
+        "width": 345,
+        "height": 76
+      },
+      "controls": [
+        {
+          "tag": "a",
+          "label": "Stopsol, početna",
+          "marked": false
+        },
+        {
+          "tag": "button",
+          "label": "Proizvodi i rešenja",
+          "marked": false
+        },
+        {
+          "tag": "button",
+          "label": "Obrada stakla",
+          "marked": false
+        },
+        {
+          "tag": "button",
+          "label": "Termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "button",
+          "label": "Vrste stakla",
+          "marked": false
+        },
+        {
+          "tag": "button",
+          "label": "Proizvodi po meri",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "CNC sečenje stakla po meri",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Brušenje i poliranje ivica",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Bušenje rupa i izrada ureza",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Pogledajte sve: Obrada stakla",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Dvoslojno termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Troslojno termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Niskoemisiono (Low-E) termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Solarno zaštitno termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Zvučno izolaciono termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Sigurnosno termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Ornament i dekorativno termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Pogledajte sve: Termo staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Kaljeno staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Laminirano staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Float staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Parsol staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Satinato staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Ogledalo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Pogledajte sve: Vrste stakla",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Tuš kabine po meri",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Ogledala po meri",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Kuhinjsko staklo",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene police",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene pregrade i zidovi",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklena vrata",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene zidne obloge",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene ploče za stolove",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene vitrine",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene stepenice i podovi",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Termo (IZO) staklo za PVC i ALU stolariju",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene ograde",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Staklene nadstrešnice",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Stakleni izlozi",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Pogledajte sve: Proizvodi po meri",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Cenovnik",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "O nama",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Reference",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Kontakt",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Pozovite 021 541 946",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "Pošaljite upit",
+          "marked": false
+        },
+        {
+          "tag": "button",
+          "label": "Otvori meni",
+          "marked": false
+        },
+        {
+          "tag": "a",
+          "label": "",
+          "marked": false
+        }
+      ],
+      "identified": false
+    },
+    "covered_actions": [
+      {
+        "tag": "a",
+        "label": "Preskoči na sadržaj"
+      },
+      {
+        "tag": "a",
+        "label": "Pozovite 021 541 946"
+      },
+      {
+        "tag": "a",
+        "label": ""
+      }
+    ],
+    "measurements": {
+      "first_visit": {
+        "status": "complete",
+        "covered_actions": [
+          {
+            "tag": "a",
+            "label": "Preskoči na sadržaj"
+          },
+          {
+            "tag": "a",
+            "label": "Pozovite 021 541 946"
+          },
+          {
+            "tag": "a",
+            "label": ""
+          }
+        ],
+        "overlay": {
+          "found": true,
+          "bounds": {
+            "top": 0,
+            "left": 0,
+            "width": 345,
+            "height": 76
+          },
+          "controls": [
+            {
+              "tag": "a",
+              "label": "Stopsol, početna",
+              "marked": false
+            },
+            {
+              "tag": "button",
+              "label": "Proizvodi i rešenja",
+              "marked": false
+            },
+            {
+              "tag": "button",
+              "label": "Obrada stakla",
+              "marked": false
+            },
+            {
+              "tag": "button",
+              "label": "Termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "button",
+              "label": "Vrste stakla",
+              "marked": false
+            },
+            {
+              "tag": "button",
+              "label": "Proizvodi po meri",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "CNC sečenje stakla po meri",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Brušenje i poliranje ivica",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Bušenje rupa i izrada ureza",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Pogledajte sve: Obrada stakla",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Dvoslojno termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Troslojno termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Niskoemisiono (Low-E) termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Solarno zaštitno termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Zvučno izolaciono termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Sigurnosno termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Ornament i dekorativno termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Pogledajte sve: Termo staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Kaljeno staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Laminirano staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Float staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Parsol staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Satinato staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Ogledalo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Pogledajte sve: Vrste stakla",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Tuš kabine po meri",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Ogledala po meri",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Kuhinjsko staklo",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene police",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene pregrade i zidovi",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklena vrata",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene zidne obloge",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene ploče za stolove",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene vitrine",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene stepenice i podovi",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Termo (IZO) staklo za PVC i ALU stolariju",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene ograde",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Staklene nadstrešnice",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Stakleni izlozi",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Pogledajte sve: Proizvodi po meri",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Cenovnik",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "O nama",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Reference",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Kontakt",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Pozovite 021 541 946",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "Pošaljite upit",
+              "marked": false
+            },
+            {
+              "tag": "button",
+              "label": "Otvori meni",
+              "marked": false
+            },
+            {
+              "tag": "a",
+              "label": "",
+              "marked": false
+            }
+          ],
+          "identified": false
+        }
+      },
+      "dismissed": null
+    },
+    "clicked": null,
+    "hidden_by_capture": false
+  },
+  "images": {
+    "status": "complete",
+    "items": []
+  },
+  "image_flags": [],
+  "cards": {
+    "status": "complete",
+    "clicks_sent": [],
+    "page_state_before": {
+      "location_href": "http://127.0.0.1:34243/proizvodi",
+      "scroll_y": 0,
+      "body_child_count": 11,
+      "body_text_hash": "h90e9b4f9"
+    },
+    "page_state_after": {
+      "location_href": "http://127.0.0.1:34243/proizvodi",
+      "scroll_y": 0,
+      "body_child_count": 11,
+      "body_text_hash": "h90e9b4f9"
+    },
+    "items": []
+  },
+  "timings": {
+    "core_ms": 1487,
+    "evidence_ms": 292
+  },
+  "url_path": "/proizvodi",
+  "width": 360
+}

@@ -1,0 +1,194 @@
+{
+  "worker_name": "probe-20261019-cache-proof-2",
+  "started_at": "2026-10-19T06:00:43.022Z",
+  "finished_at": "2026-10-19T06:10:17.314Z",
+  "scratch_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/cache-proof-pg-F3yF5V",
+  "project_dir": "/home/ivan/Work/infra/tamdoma/framework/.temp/cache-proof-pg-F3yF5V/project",
+  "evidence_dir": "/home/ivan/Work/infra/tamdoma/framework/.temp/cache-proof-pg-F3yF5V/evidence",
+  "assertions": [
+    {
+      "name": "package.conversion-receipt",
+      "ok": true,
+      "evidence": {
+        "package_path": ".emdash/site-package.emdash",
+        "written_paths": 38
+      }
+    },
+    {
+      "name": "deploy.builds-ids-persisted",
+      "ok": true,
+      "evidence": {
+        "repo_connection_uuid": "9fb6d12d-6f15-45ff-b629-f40eb0c4c89a",
+        "production_trigger_uuid": "34657dd8-e073-4bf1-bb0f-d95170b1bc32"
+      }
+    },
+    {
+      "name": "builds.trigger-listed",
+      "ok": true,
+      "evidence": {
+        "trigger_count": 1,
+        "recorded_trigger_uuid": "34657dd8-e073-4bf1-bb0f-d95170b1bc32"
+      }
+    },
+    {
+      "name": "deploy.emdash-resources-persisted",
+      "ok": true,
+      "evidence": {
+        "d1_database_id": "a4cc306b-7e84-4f6a-9b7a-834ca5545271",
+        "session_kv_id": "38e44b349a684f5b848ebde6e24514ea"
+      }
+    },
+    {
+      "name": "d1.only-allocated-database",
+      "ok": true,
+      "evidence": {
+        "recorded_name": "probe-20261019-cache-proof-2-emdash",
+        "stray_emdash_databases": []
+      }
+    },
+    {
+      "name": "d1.location-enam",
+      "ok": true,
+      "evidence": {
+        "status": 200,
+        "running_in_region": "ENAM",
+        "location": null
+      }
+    },
+    {
+      "name": "launch.claim",
+      "ok": true,
+      "evidence": {
+        "admin_id": "01M59C6XJ7R52MRNG28PF2D8FR",
+        "skipped": false
+      }
+    },
+    {
+      "name": "launch.import-verified",
+      "ok": true,
+      "evidence": {
+        "verification": "verified",
+        "receipt_digest_valid": true
+      }
+    },
+    {
+      "name": "launch.liveness",
+      "ok": true,
+      "evidence": {
+        "url": "https://probe-20261019-cache-proof-2.withered-silence-050f.workers.dev/",
+        "status_code": 200
+      }
+    },
+    {
+      "name": "launch.gate-closed",
+      "ok": true,
+      "evidence": {
+        "closed_at": "2026-10-19T06:08:30.453Z"
+      }
+    },
+    {
+      "name": "go_live.config-sync-smoke",
+      "ok": true,
+      "evidence": {
+        "config_sync_smoke": {
+          "durability_model": "config_declared",
+          "workers_dev_post_go_live": "disable_after_config_sync",
+          "smoke_target": "https://probe-20261019-cache-proof-2.withered-silence-050f.workers.dev/",
+          "observed_at": "2026-10-19T06:08:26.665Z"
+        }
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "step": "builds.trigger-delete",
+      "status": "done",
+      "detail": {
+        "deleted": [
+          "34657dd8-e073-4bf1-bb0f-d95170b1bc32"
+        ],
+        "trigger_list_after": 0
+      }
+    },
+    {
+      "step": "builds.terminal-poll",
+      "status": "done",
+      "detail": {
+        "polls": 1,
+        "builds": [
+          {
+            "build_uuid": "1cb23ea2-5f0e-4069-b96c-d71fe730ad40",
+            "build_outcome": "success"
+          }
+        ]
+      }
+    },
+    {
+      "step": "builds.connection-delete",
+      "status": "done",
+      "detail": {
+        "first_delete": 200,
+        "second_delete": 404,
+        "second_delete_code": 12022
+      }
+    },
+    {
+      "step": "access.gate-close",
+      "status": "done",
+      "detail": {
+        "app_ids_deleted": 1,
+        "token_delete_status": 404,
+        "gate_names": [
+          "emdash-gate-worker-9fd193132c6d4ac090ae667ad17d4d2a",
+          "emdash-gate-9fd193132c6d4ac090ae667ad17d4d2a"
+        ],
+        "apps_listed": 3,
+        "tokens_listed": 2
+      }
+    },
+    {
+      "step": "worker.delete",
+      "status": "done",
+      "detail": {
+        "wrangler_exit": 0,
+        "read_status": 404,
+        "read_code": 10007
+      }
+    },
+    {
+      "step": "d1.delete",
+      "status": "done",
+      "detail": {
+        "wrangler_exit": 0,
+        "read_status": 404,
+        "read_code": 7404
+      }
+    },
+    {
+      "step": "kv.delete",
+      "status": "done",
+      "detail": {
+        "wrangler_exit": 0,
+        "listed_after": 4
+      }
+    },
+    {
+      "step": "r2.delete",
+      "status": "done",
+      "detail": {
+        "objects_deleted": 19,
+        "bucket_delete_status": 200,
+        "buckets_listed": 10
+      }
+    },
+    {
+      "step": "github.repo-delete",
+      "status": "done",
+      "detail": {
+        "delete_status": 204,
+        "read_status": 404
+      }
+    }
+  ],
+  "blockers": []
+}

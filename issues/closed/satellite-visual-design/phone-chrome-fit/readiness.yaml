@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-21'
+      answer: '"1 granted, 2 granted, you should be able to access those variables through bun, not directly, 3 granted | go" (item 3, 2026-10-21T20:41:06Z, door pane wA:pMT)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code subscription
+    credential:
+      name: Claude Code login (no API key; ANTHROPIC_API_KEY unset)
+      holder: machine
+    targets: [claude-opus-5-5/medium through the Claude Code CLI]
+    fixtures: []
+    operations: [proof call above; bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review over the committed stub case, with its child launches and cleanup]
+    effects: paid model sessions billed to the operator's Claude Code plan; recordings committed as test input; no deploys, DNS, purchases or public effects
+    bounds: at most 2 attempts per recording; a rebase re-record counts as a new recording under the same bound; ceiling 5 top-level sessions
+    stop_line: stop on attempts used up, pin or tier mismatch, any wish to hand-patch a recording or weaken an assertion, a launch repeated only to replace an unwanted verdict, or cleanup residue; lifetime ends when the leaf merges
+retained: []
+proofs:
+  - operation: claude -p login and model access for claude-opus-5-5/medium
+    command: env -u ANTHROPIC_API_KEY claude -p --output-format json --model claude-opus-5-5 --effort medium "Reply with the single word OK."
+    identity: operator's Claude Code login on this host
+    target: Claude Code CLI 2.1.306
+    version: 2.1.306 (Claude Code)
+    date: '2026-10-21'
+    result: success, is_error false, result OK, session 97924fd2-2f04-4b70-8f91-8371c00ee5ce, modelUsage claude-opus-5-5 only, total_cost_usd 0.1321918
+    cleanup: scratch dir removed and absence checked
+    limits: proves login and model access only, not slot dispatch, child tier or recorder behaviour
+    record: issues/chart/satellite-visual-design/forks/review-proof.md

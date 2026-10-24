@@ -1,0 +1,78 @@
+[
+  {
+    "probe": "PG1 redirect change",
+    "create_status": 201,
+    "create_error": null,
+    "redirect_id": "01M59CDZQ6NVEKE37AS5MD94WP",
+    "put_status": 200,
+    "put_error": null,
+    "put_destination": "/about",
+    "read_status": 200,
+    "read_destination": "/about",
+    "served_status": 301,
+    "served_location": "/about",
+    "served_cf_cache_status": "MISS",
+    "delete_status": 200,
+    "absent_status": 404
+  },
+  {
+    "probe": "PG2 offer entry save (variant route dependency)",
+    "offer_id": "01M59BZWNX8YMDZKAGSKS3Z42Q",
+    "get_status": 200,
+    "field": "eyebrow",
+    "had_rev": true,
+    "data_keys": [
+      "eyebrow",
+      "body",
+      "title",
+      "subheadline",
+      "cta_text",
+      "blocks",
+      "cta_href",
+      "heading"
+    ],
+    "put_status": 200,
+    "put_error": null,
+    "read_status": 200,
+    "read_has_marker": true,
+    "variant_warm": [
+      {
+        "status": 200,
+        "cf_cache_status": "MISS",
+        "age": null
+      },
+      {
+        "status": 200,
+        "cf_cache_status": "HIT",
+        "age": "0"
+      }
+    ],
+    "variant_after": {
+      "status": 200,
+      "cf_cache_status": "MISS",
+      "age": null,
+      "has_marker": true
+    },
+    "offer_after": {
+      "status": 200,
+      "cf_cache_status": "MISS",
+      "has_marker": true
+    }
+  },
+  {
+    "probe": "PG3 entry slug change",
+    "create_status": 201,
+    "create_error": null,
+    "page_id": "01M59CEWRDXJ3V9MT80ZQSW6Z2",
+    "slug_before": "pg3-probe",
+    "had_rev": true,
+    "put_status": 200,
+    "put_error": null,
+    "read_status": 200,
+    "slug_after": "pg3-probe-moved",
+    "stale_rev_status": 409,
+    "delete_status": 200,
+    "permanent_status": 200,
+    "absent_status": 404
+  }
+]

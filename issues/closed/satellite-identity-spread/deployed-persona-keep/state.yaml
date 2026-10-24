@@ -1,0 +1,30 @@
+slug: deployed-persona-keep
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#322"
+  - "Tamdoma/tamdoma-framework#325"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tP5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1C2
+  B: wA:p1C3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T12:21:12.314Z
+frozen:
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: cdb18b8d0dcd05b8d4b03a2f311a0dd126988787
+frozen_cited: []

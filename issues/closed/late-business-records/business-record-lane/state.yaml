@@ -1,0 +1,30 @@
+slug: business-record-lane
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#333"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNT
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1BC
+  B: wA:p1BD
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T10:56:52.519Z
+frozen:
+  .claude/hooks/tests/business-record-lane-resume.test.ts: b2930572a42951a5cec4bbcc8b5ed191386cad8e
+  .claude/hooks/tests/business-record-lane.test.ts: 2fbb43f0564f98d3f9958f9945299e03453e5a43
+frozen_cited: []

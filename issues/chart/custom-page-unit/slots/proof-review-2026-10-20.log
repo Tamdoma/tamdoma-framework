@@ -1,0 +1,9 @@
+[capture-review] evidence root: /tmp/copy-review-step-IFwvtI
+[phase-capture] check-review-edit record website: 
+[phase-capture] validate-handoff write-review-copy: VALID
+[phase-capture] release-session-lease: No session lease held
+[phase-capture] validate-handoff test-verify: VALID
+[phase-capture] release-session-lease: Released session lease held by 979b2422-acb9-42c0-bfee-140657a2e87e (last seen 2026-10-20T11:30:34.931Z)
+[capture-review] opus55-medium | website | tier pass | plants 7/7 | edits 6/6 | approved 1/1 | acceptable true | check exit 0 | cost 0.5894112 | wall_s 103
+[capture-review] recorded .claude/hooks/tests/fixtures/client-voice-spine/review/website
+[capture-review] absence check: case dir absent=true evidence root absent=false trust entries under root=0

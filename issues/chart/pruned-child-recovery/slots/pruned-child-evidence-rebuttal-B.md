@@ -1,0 +1,5 @@
+# Disagreement-only rebuttal B
+
+R1. Q3: I still reject stdout-only provenance. A transcript path printed during replay does not preserve the evidence that authorized completion after that file changes or disappears. Keep the recovered child IDs, transcript content digests and accepted terminal boundaries attached to the exact dispatch/parent stop in durable completion evidence before progression. This requires no reconstructed lifecycle entries or separate recovery store.
+
+Evidence: `.claude/hooks/infrastructure/effort-evidence.ts`, `EffortEvidenceRecord`, records the worker transcript and effort result, but no recovered-child proof. `.claude/hooks/posttool/skill-completion.ts`, `recordEffortEvidence`, is an existing durable completion-evidence path. A `cli-replay` source label cannot identify which child evidence authorized the historical re-judge. The fork's 3a explicitly promises that the completion records the transcript origin. “No consumer reads one” does not satisfy that provenance requirement. Cost is a small evidence-contract extension, not a second lifecycle ledger.

@@ -1,0 +1,95 @@
+# Plan: topic-facts-research
+
+A new `arch-discover-providers` finalize step freezes `00-network/topic-facts.json`: per planned topic page, verbatim excerpts from captured source text that answer the page title, bound to config, pages, citations and captures. Debate is off (`debate: "no"`), so this plan synthesizes directly from brief, design and live surfaces.
+
+## Decisions
+
+- **D1 Artifact.** `00-network/topic-facts.json`: `_schema_version: "1.0.0"`, `network_id`, `generated_at`, `binding` (`config_sha256`, `pages_sha256`, `citations_sha256`, `captures_sha256`), `pages[]` of `{site_id, slug, page_kind, display_title, facts[]}` (one entry per drawn topic page), optional `recording` block reusing the `FitRecording` shape (`revision`, `captured_at`, `command`) for session-recorded freezes. A fact is exactly `{id, excerpt, source_url, publisher, observed_at, capture_sha256}`, `additionalProperties: false`. `TOPIC_PAGE_KINDS = {blog_post, article, topic_hub, question_detail, topic_cluster, geo_cluster}`.
+- **D2 Capture.** `--capture` fetches anonymously (20 s timeout, no credentials), normalizes and writes one record per URL at `00-network/captures/<sha256(url)>.json`: `{url, final_url, status, captured_at, sha256, chars, usable, text, publisher?}`. `text` is the normalized page text and `sha256` is its digest. `normalizeCaptureText` is exported once: strip `<!-- -->`, `<script>/<style>` blocks and all tags, decode entities via `shared/html-entities.ts`, collapse whitespace to single spaces, trim. `usable = chars >= CAPTURE_MIN_CHARS`. A non-2xx response still writes a record with `usable: false` (a bot-check page is a real observation); a transport failure exits 1 and writes nothing. An optional `--publisher` flag sets `publisher` for targeted-search sources; citation sources take `citations.json` `publisher` first at freeze time.
+- **D3 Binding.** Reuse `boundFitInput` for `config_sha256` and `pages_sha256` (`pagesHash(preview.sites)`; appended pages are excluded, matching dilutor-fit's axis definition). `citations_sha256` = `sha256(citations.json` bytes). `captures_sha256` = `sha256(stableJsonForHash(sorted [{file, sha256}] over captures/*.json))`, empty/absent dir = empty list. Stale axis order: config, pages, citations, captures.
+- **D4 CLI and judgments.** `topic-facts.ts --capture --url <https> [--publisher <name>] --output-dir <00-network>`; `--preview --out <facts-input path>` writes `{binding, topic_pages, citations:[{url,title,publisher?}], captures:[{file,url,chars,usable}]}`; `--freeze --judgments <path> [--now <iso>] [--recording <json>]`; `--check`. The judgments file mirrors `fit-judgments.json`: `{pages:[{site_id, slug, facts:[{excerpt, source_url}]}]}`. Freeze derives `id = sha256(site_id + '/' + slug + '|' + source_url + '|' + excerpt).slice(0,16)`, `publisher = citation.publisher ?? capture.publisher ?? hostname(capture.final_url)`, `observed_at = capture.captured_at`, `capture_sha256 = capture.sha256`. Derived fields keep the session's file small and unforgeable.
+- **D5 Halt order at `--freeze`:** judgments structure (`TOPIC_FACTS_INVALID` naming the offending page/fact) → uncovered topic pages (`TOPIC_FACTS_UNCOVERED`, one message naming every uncovered site, slug and display title together) → fact validation (excerpt absent from its capture after normalize: `TOPIC_FACTS_EXCERPT_ABSENT` naming fact id + source URL; no capture file, unusable capture, or a fact on a non-topic page: `TOPIC_FACTS_INVALID`) → schema (`TOPIC_FACTS_INVALID`) → atomic write. Excerpt verification is `capture.text.includes(normalizeCaptureText(excerpt))` over the stored normalized text.
+- **D6 Check and resume.** `topic-facts.ts --check` prints `OK <n> pages`, `MISSING topic-facts.json`, `STALE <config|pages|citations|captures>` or `INVALID <detail>`; exit 0 or 1. `build-pools.ts` `parityGate`, check mode only, after the update-cycle early return and after an `OK` dilutor-eligibility verdict, computes the same four axes: a missing/stale/invalid `topic-facts.json` prints that verdict and exits 4; the SKILL docs and `build-pools-file.md` state exit 4 resumes at `finalize/dilutor-fit` for eligibility verdicts and at `finalize/topic-facts` for facts verdicts. Build mode and update cycles (`cycles.length > 0`) keep skipping both evidence verdicts.
+- **D7 Fixture stage.** `fixture-network/00-network/captures/*.json` (hand-authored normalized capture records over the fixture's fictional citation URLs) and `fixture-network/00-network/topic-facts-judgments.json` (covering every topic page the fixture preview draws) are committed inputs; fixture `citations.json` gains `publisher` where the judgments rely on it. `execTopicFacts` (exported like `execDilutorFit`) runs inside `execNetworkPlan` right after `execDilutorFit`: absent `topic-facts.json` → freeze committed captures + judgments; present → reuse. Then run `topic-facts.ts` check; failure throws. The `network-plan` step row's `writes` gains `NET/00-network/topic-facts.json`; README names the stage.
+- **D8 Check-satisfying seed.** `writeAllEligible` (fit-helpers) additionally writes a bound `topic-facts.json` — one excerpted fact per drawn topic page, bound to a seeded capture for `citations[0].url` — through the producer's own freeze composition. Corrected on review (B's F1): `facts: []` is not seedable — an entry with no facts is uncovered, not satisfied; the seed writes a real capture so `captures_sha256` binds it. (bound input + build + validate + `writeJsonFile`), because `build-pools --check` now gates on the facts binding and every existing `writeAllEligible` + `--check` site (`build-pools.test.ts` preflight, `pool-parity.test.ts`, both `seedEligible` fixtures, `readable-outbound-links-e2e`) needs both bound artifacts. One helper keeps the seed sites unchanged. No call sites change.
+- **D9 Floor.** `CAPTURE_MIN_CHARS = 2000`: readiness proofs measured real pages at 5,717–13,148 normalized chars and a bot-check at 219.
+- **D10 Criterion-7 test.** `topic-facts-snapshot.test.ts` restores the committed pilot-trials snapshot to a temp root, runs `topic-facts.ts --check` expecting `OK`, verifies every fact's excerpt occurs in its capture, and asserts two reviewed constants: `REVIEWED_PAGE` (site/slug) carries `REVIEWED_ANSWERING` and does not carry `REVIEWED_OFFTOPIC`, both excerpts from the same capture. Constants are filled from the re-recorded session; until then the test fails on `MISSING topic-facts.json`. The implementation report names the reviewed page and states what stays unproven (no proof other pages' facts answer their titles; no proof the search path ran).
+- **D11 Open-for-plan answers.** (a) `run-satellite-live-replay.ts` needs no code change: the phase table's `network-research` session already dispatches the declared `finalize` route (which gains `finalize/topic-facts`), `buildResearchOutputs` already tolerates `build-pools --check` exit 4, and `recordTrialSnapshot` copies every `00-network` file so captures and `topic-facts.json` enter the snapshot automatically. (b) `satellite-live-replay-cases.test.ts` is the one expectation that changes: its finalize-route list gains `finalize/topic-facts`. (c) Snapshot readers `satellite-trial.test.ts` (manifest/file-agnostic), `site-draws-preview.test.ts` and `run-real-inputs.ts` (stage selected files) name no snapshot file — no edits.
+- **D12 Shared prefix.** `ArtifactPrefix` gains `'TOPIC_FACTS'`; `topic-facts.ts` exports `loadTopicFacts` via `loadJsonArtifact` for `--check`, the fixture executor and `topic-facts-writing`.
+- **D13 Doc surface.** `SKILL.md`: route tables + subroutine table + whole-skill order + step 8 (`finalize/topic-facts`) + Output list + `produces` (`topic_facts_path`, `captures_dir`) + validation checklist + exit-4 wording naming the facts verdicts. `kit/quickref.md`: flow, halt table (the three `TOPIC_FACTS_*` codes), preflight quick check. `build-pools-file.md`: exit-4 verdict list + resume step. `fixture-network/README.md`: stage table entry.
+
+## Read-first
+
+- `issues/open/satellite-topic-facts/topic-facts-research/{brief.md,design.md,readiness.yaml}`
+- `.claude/skills/arch-discover-providers/scripts/{dilutor-fit.ts,build-pools.ts,probe-source.ts}` (`boundFitInput`, `writeJsonFile`, `parityGate` verdict path)
+- `.claude/skills/arch-plan-satellite-network/scripts/dilutor-contract.ts` (`pagesHash`, `configHash`, `staleAxis`, `FitRecording`, `buildEligibilityFile` precedent)
+- `.claude/skills/_shared/scripts/site-draws.ts` (`previewSiteDraws`, `readPlanCitations`), `_shared/libraries/artifact-contract.ts`, `shared/html-entities.ts`, `hooks/infrastructure/hash-canonical.ts`
+- `.claude/skills/arch-discover-providers/test/{fit-helpers.ts,dilutor-fit.test.ts,build-pools.test.ts,pool-parity.test.ts}`
+- `.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts` (`execDilutorFit`, `execNetworkPlan`, step table) and `fixture-network/00-network/citations.json`
+- `.claude/workflow/scripts/run-satellite-live-replay.ts` (PHASES, `buildResearchOutputs`, `seedEligibilityWhenAbsent`, `recordTrialSnapshot`), `lib/satellite-replay-consumer.ts`, `hooks/tests/satellite-live-replay-cases.test.ts`
+- `.claude/skills/arch-discover-providers/{SKILL.md,kit/quickref.md,subroutines/finalize/{dilutor-fit.md,build-pools-file.md}}`, `fixture-network/README.md`
+- `/home/ivan/.claude/skills/chart-issues/assets/standing-design.md`, `learnings/LESSONS.md`
+
+## Interfaces handed to topic-facts-writing
+
+`<network>/00-network/topic-facts.json` under `schemas/topic-facts.schema.json`; `topic-facts.ts --check` verdicts; `00-network/captures/` record shape; `normalizeCaptureText`; `loadTopicFacts` under `ArtifactPrefix 'TOPIC_FACTS'`. This leaf never reads the file in prep, briefs, assembly, verify or review.
+
+## Units and waves
+
+### Wave 1
+
+- **U1 core + unit tests.** Owns: `scripts/topic-facts.ts`, `schemas/topic-facts.schema.json`, `test/topic-facts.test.ts`, `test/topic-facts-snapshot.test.ts`, `test/fit-helpers.ts`, `SKILL.md`, `kit/quickref.md`, `hooks/tests/satellite-live-replay-cases.test.ts`, `_shared/libraries/artifact-contract.ts`. SKILL.md and the route-expectation test land in the same unit so they agree.
+- **U2 fixture data + fixture runner + check gate + docs.** Owns: `scripts/build-pools.ts` (facts verdict in parityGate), `subroutines/finalize/topic-facts.md`, `subroutines/finalize/build-pools-file.md`, `workspaces/seo/satellite-network/test/run-fixture-network.ts` (`execTopicFacts` + step row), `run-fixture-network.test.ts` (staged-facts case), `fixture-network/00-network/captures/`, `fixture-network/00-network/topic-facts-judgments.json`, `fixture-network/00-network/citations.json` (publisher fields), `fixture-network/README.md`. Judgment authoring runs the real `--preview` on the staged fixture tree after U1's script exists — see dependency below.
+
+U1 and U2 have disjoint owned paths and no shared test resource. **Ordering inside the wave is fixed: U1 lands before U2 finishes authoring judgments** (the judgment set is generated against U1's `--preview` output), so U2 runs after U1's script commit. To keep waves honest, U2's code (build-pools gate, runner, docs) can start immediately; its fixture data step waits on U1.
+
+### Wave 2
+
+- **U3 recording.** Owns: `workflow/scripts/fixtures/pilot-trials/snapshot/` (re-recorded), `test/topic-facts-snapshot.test.ts` REVIEWED constants fill, `implementation/report.md` criterion-7 evidence. Depends on U1+U2: the recorded session needs the script, the skill route and the committed fixtures.
+
+Every wave holds 2 units at most → worker run.
+
+## Checklist (per unit)
+
+- U1: `scripts/topic-facts.ts` exports `normalizeCaptureText`, `TOPIC_PAGE_KINDS`, `CAPTURE_MIN_CHARS`, `boundFactsInput`, `buildTopicFactsFile`, `loadTopicFacts`, `main` (--capture/--preview/--freeze/--check). `schemas/topic-facts.schema.json` matches D1+D4 exactly. `test/topic-facts.test.ts` proves C1–C5 (below). `test/topic-facts-snapshot.test.ts` proves C7. `test/fit-helpers.ts` `writeAllEligible` gains bound-facts seeding (D8). `artifact-contract.ts` gains `'TOPIC_FACTS'`. `SKILL.md` + `quickref.md` per D13. `satellite-live-replay-cases.test.ts` route expectation gains `finalize/topic-facts`.
+- U2: `build-pools.ts` parityGate reports facts verdicts with exit 4 (D6). `run-fixture-network.ts` `execTopicFacts` + `network-plan` writes row (D7). `run-fixture-network.test.ts` staged-facts case. `subroutines/finalize/topic-facts.md`, `build-pools-file.md` exit-4 text, `fixture-network/README.md`, committed captures + judgments + citation publishers.
+- U3: `trial --record-snapshot` evidence, REVIEWED constants, report entries.
+
+## Criterion-to-proof map
+
+| # | Observation | Proof command (under `akrogon run-check`) | Size | Rerun trigger |
+|---|---|---|---|---|
+| 1 | `--freeze` over valid judgments writes `topic-facts.json`; flipping one character in one excerpt exits 1 on stderr `TOPIC_FACTS_EXCERPT_ABSENT` naming the fact id and `source_url`; no file written. | `bun test ./.claude/skills/arch-discover-providers/test/topic-facts.test.ts` | seconds | `topic-facts.ts`, schema, test, fixture inputs |
+| 2 | A capture built from floor-size text reports `usable: false`, `chars` < 2000; the preview output names it unusable; a fact on it refuses freeze naming the fact id and URL. | same as C1 | seconds | same |
+| 3 | `topic-facts.ts --check` prints `MISSING topic-facts.json` absent, `STALE citations` after a citations.json edit, `STALE captures` after adding a capture; `build-pools.ts --check` exits 4 printing the same verdicts once eligibility is bound. | same as C1 | seconds | same + `build-pools.ts` parityGate |
+| 4 | `--freeze` over judgments missing one topic page exits 1 `TOPIC_FACTS_UNCOVERED` in one message naming every uncovered site, slug and title; a `home`/`service` page in judgments is refused INVALID and needs no fact. | same as C1 | seconds | same |
+| 5 | A judgment fact whose `source_url` is outside `citations.json` (capture present) freezes OK, appears in `topic-facts.json`, `citations.json` bytes unchanged; `dilutor-fit.ts --check` prints `OK`. | same as C1 | seconds | same |
+| 6 | Fixture run writes a bound `topic-facts.json` beside `dilutor-eligibility.json` from committed captures + judgments; the `run-fixture-network.test.ts` staged case preserves a staged bound artifact and rejects a corrupted binding. | `bun test ./.claude/workspaces/seo/satellite-network/test/run-fixture-network.test.ts` and `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts` | minutes | fixture inputs, executor, producers |
+| 7 | Re-recorded snapshot's `topic-facts.json` passes `--check`; the reviewed topic page carries the known answering passage and not the known off-topic passage from the same capture. | `bun .claude/workflow/scripts/run-satellite-live-replay.ts trial --record-snapshot`, then `bun test ./.claude/skills/arch-discover-providers/test/topic-facts-snapshot.test.ts` | tens of minutes | any model-facing input: `topic-facts.md` subroutine, SKILL.md route/frontmatter, fixture network config, `topic-facts.ts`/`build-pools.ts` behavior |
+
+## Red evidence (plan.synthesis)
+
+- `check facts-unit: 1` — `implementation/check-facts-unit-1792762099167-2364728.log`: `Cannot find module '../scripts/topic-facts'` (C1–C5 script absent).
+- `check facts-snapshot: 1` — `implementation/check-facts-snapshot-1792762099168-2364731.log`: same missing module (C7 test).
+- `check facts-cases: 1` — `implementation/check-facts-cases-1792762100127-2364732.log`: route expectation red on missing `finalize/topic-facts`; `print-plan` also fails `dirty-worktree` on the uncommitted tree (environmental, not intent).
+- `check facts-fixture: 1` — `implementation/check-facts-fixture-1792762099709-2364735.log`: `ENOENT topic-facts.json` after `execNetworkPlan` (C6 stage absent).
+
+## Slow-run restart boundaries
+
+1. All deterministic units (U1, U2) and their checks land first — no live session before `bun test` + fixture run are green.
+2. `trial --record-snapshot` under the leaf's grant: at most 3 recording attempts per final commit (grant bound). Each attempt is restartable: the recorder's scratch consumer and evidence dir are disposable.
+3. After a clean recording: fill REVIEWED constants, run the snapshot test, rerun the deterministic checks once at the final commit. If a later deterministic fix lands, restart at boundary 2 while model-facing inputs changed.
+4. If a recording attempt exposes a product bug, fix in-branch under the slow-run rule (no locked decision changes), add a fail-first test in the owning code's tests, rerun changed deterministic stages, then re-record within the same bound.
+
+## Verification
+
+- Leaf checks: the criterion commands above, each via `akrogon run-check --name <label> -- <cmd>`.
+- `checks` cheap gate before finishing: `akrogon run-check --name 'cheap' -- sh -c 'flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c '"'"'bun install --frozen-lockfile --backend=copyfile'"'"' && akrogon guard own-modules && sh -c '"'"'bun run framework:verify:cheap'"'"''`.
+- The brief names no whole-suite requirement; `merge_checks`/`verify` is left to the merge slot.
+
+## Implementation notes
+
+- 2026-10-23 — Fact id derivation (refines D4): `id = sha256(site_id + '/' + slug + '|' + source_url + '|' + index).slice(0,16)`, without the excerpt term. C1 requires the refusal to name the *frozen* fact id after the excerpt is altered; an excerpt-keyed id would name a fact that never froze. Corrected on review (A's F1): the judgments index keeps two facts from one source distinct — the recorded session froze two facts on `site-1/roto-rooter-jingle-turns-67` sharing id `5b23cf3ddd6eddac`, and `topic-facts-writing` binds `topic_bindings` by fact id.
+- 2026-10-23 — Capture floor exception (refines D2/D9), RETRACTED on review (B's F2): the floor applies with or without `--publisher` — `usable` is `2xx && chars >= CAPTURE_MIN_CHARS` only; a publisher records credit, not fetch quality. C5's fixture capture was raised above the floor instead of relying on an exception.
+- 2026-10-23 — Fixture citations shape (refines D7): the committed `fixture-network/00-network/citations.json` must be the frozen `citations.schema.json` shape, not the raw `{citations:[{url,title}]}` list, because `build-pools --check` validates `citations.json` before the evidence verdicts and C3 stages this file through that gate.
+- 2026-10-23 — D11(a) corrected in-branch under the slow-run rule: `run-satellite-live-replay.ts` needed no change, but `lib/satellite-replay-consumer.ts` `researchFinalizeObjective` did. The recorded session obeyed the objective's blanket "Do not run WebSearch" and halted `TOPIC_FACTS_UNCOVERED` (evidence `.temp/pilot-trials/b5f22fcd2346-snapshot-20261023T140204894Z-8d5b16`). The ban is now scoped to discovery when the declared finalize route carries `finalize/topic-facts`; reproduction test in `satellite-live-replay-cases.test.ts` proven red first (`check repro-objective: 1`).

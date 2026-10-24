@@ -1,0 +1,41 @@
+slug: homepage-design-route
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by:
+  - design-render-path
+sources:
+  - "Tamdoma/tamdoma-framework#366"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tR4
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1FZ
+  B: wA:p1F0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T16:53:49.026Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: b7c0f922f523e907b19f701b3709d7e48c6e34cd
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 00531844b03f72a0dc69c3e2a7ac7408fc6aafcd
+  .claude/skills/design-satellite-homepage/test/design-step-log.test.ts: e29b2307b39a99b751896b80519fb20006c193da
+  .claude/skills/design-satellite-homepage/test/fetch-font.test.ts: 41de30e41f450d20b259836d66352667fc4c0029
+  .claude/skills/design-satellite-homepage/test/fixtures/fontsource-fraunces.json: 5aa0d343dc7a37466d816acb201ed3ceb55d436a
+  .claude/skills/design-satellite-homepage/test/fixtures/fraunces-latin-400-normal.woff2: 83cbd8ff4a0b4df7f1f19124577ea8c60028976e
+  .claude/skills/design-satellite-homepage/test/fixtures/fraunces-license.txt: 1dd64787463c00cecd6ae6eb36585d0ec04131f3
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: 92d278a03a3e4149c48e000d6beb975e6c39e4d8
+  .claude/workflow/scripts/check-satellite-live-replay.ts: 43a1194041e7d111193a603ce0247a9c7af869a9
+  .claude/workflow/scripts/test-satellite-network-blueprint.ts: 7f36500e5f21e3ae186252b30cd414f7c33f4601
+  .claude/workspaces/seo/satellite-network/test/v2-entry-phases.test.ts: 3d120fa3e4b8038e2a8b6208710653d608a285f4
+  .claude/workspaces/seo/satellite-network/test/v2-parallel.test.ts: 062efe70d99a2063b8699b4df14b6317cd890d92
+frozen_cited: []

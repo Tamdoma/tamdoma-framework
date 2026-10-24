@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Lighthouse CLI scoring of an indexable and a robots-noindex page
+    command: CHROME_PATH=/usr/bin/chromium lighthouse <url> --output=json --quiet '--chrome-flags=--headless --disable-crash-reporter'
+    identity: local OS user ivan, no account
+    target: two static pages served by python3 -m http.server on 127.0.0.1:8765
+    version: Lighthouse 12.8.2, Chromium /usr/bin/chromium
+    date: '2026-10-19'
+    result: indexable page all categories 1.0; noindex page seo 0.63 (is-crawlable 0), other categories 1.0
+    cleanup: server stopped and port 8765 closed; scratch install deleted
+    limits: proves the noindex seo penalty on Lighthouse 12.8.2; not real satellite page scores; Lighthouse is not on this machine's PATH
+    record: issues/chart/satellite-audit-blockers/forks/audit-repairs.md

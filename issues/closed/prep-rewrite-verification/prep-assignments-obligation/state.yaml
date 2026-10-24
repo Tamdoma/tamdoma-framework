@@ -1,0 +1,39 @@
+slug: prep-assignments-obligation
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#338"
+busy_since:
+  B: 2026-10-21T10:22:16.123Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BG
+  B: wA:p1BH
+prompted:
+  B: 01a15def-8b67-7803-9dbe-392e81a1c85b
+prompted_at:
+  B: 2026-10-21T10:22:16.123Z
+delivery_error: {}
+merge_stamp: 2026-10-21T10:18:43.990Z
+broadcast:
+  kind: issue
+  name: prep-rewrite-verification
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/prep-rewrite-verification
+  pushed: 905eb1491c7a01939c14ec6bca249b14a524d0f7
+  sources:
+    - "Tamdoma/tamdoma-framework#338"
+frozen:
+  .claude/hooks/tests/deliverable-verification.test.ts: adc2046d78d368b28015d0978f73c0691744da74
+frozen_cited: []

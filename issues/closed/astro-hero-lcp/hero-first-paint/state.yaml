@@ -1,0 +1,61 @@
+slug: hero-first-paint
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#336"
+busy_since:
+  B: 2026-10-21T20:52:40.546Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tPT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DC
+  B: wA:p1DD
+prompted:
+  B: 01a16018-56a1-7d72-b5d5-c5887eaaac01
+prompted_at:
+  B: 2026-10-21T20:52:40.547Z
+delivery_error: {}
+merge_stamp: 2026-10-21T20:47:54.377Z
+broadcast:
+  kind: issue
+  name: astro-hero-lcp
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/astro-hero-lcp
+  pushed: c57a7135083336a0801c24c9d4784b8f566b16d9
+  sources:
+    - "Tamdoma/tamdoma-framework#336"
+frozen:
+  .claude/hooks/tests/default-browser-policy.test.ts: 12acce1c255617410fba5aef0d39de31a91a845e
+  .claude/hooks/tests/fixtures/browser-policy/copycat-playwright.js: d570f97f304bc382b66679d58d607c6716c1ecb7
+  .claude/skills/design-create-mockup/test/motion-reference.test.mjs: 511ca418053751c20ddecee70545643a7c784a5b
+  .claude/skills/dev-build-astro/kit/fixtures/motion-runtime/first-paint.html: 4ecb3a1dd5b6fdd31f6c628274cb59a8c60cb94d
+  .claude/skills/dev-build-astro/kit/fixtures/motion-runtime/init-failure.html: d507dde68f310855b9eb3c5a294b35527ff52b1e
+  .claude/skills/dev-build-astro/kit/fixtures/motion-runtime/stagger.html: 0174b16aed0e6d009215cfb1640345ed37f2eed4
+  .claude/skills/dev-build-astro/scripts/motion-runtime-fixtures.js: 11d63a12fc0483ca5ac4f428650d5cf8e2db8461
+  .claude/skills/dev-build-astro/test/hero-first-paint/run.js: 3e8db037f7f710b63822276861ff96db8705b4c9
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/.gitignore: 2f3c9bcfbd3250e67e85eb684ac5a518ace7c451
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/astro.config.mjs: 526a51cdedbb1b2d3ba9437ff9ec16724b77702a
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/build-origin.cjs: 1df1942f09e1b6958a4e0bd3ce6eb55da636e276
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/package.json: 03f533c2f1b36c65532745007ada6de3dcd48feb
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/public/mark.svg: d068876f8dc3a6bded4a1382363a6afb00206fca
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/external.astro: fe933a313dd00f18cf896761d8a9c554129ecc85
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/hidden-bg.astro: d709e58766467af4bfa4a2d6be8229f22b6d7bfa
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/hidden-keyframe-delay.astro: 236329d7063d87638a6ddf1d3ae2c62d87572f2f
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/hidden-keyframe-nofill.astro: 2a1579b3adc69e2a93b6204392f83445ec8c0da4
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/hidden-reveal.astro: ab630f8bb430900fe338b8937cb0334cffbcdeea
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/hidden-scroll-io.astro: 064a77070f3a732e14633c4dfb2c69349a9549e0
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/index.astro: 49373d83181f5ff7ba5878b6921713ecfcc69b98
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/pass.astro: 72a943bcd2a3c27f143ef284b7093701b75b00ed
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/sentinel-fake.astro: 746bab8e211ff47d641ed5d923d715421b9bda18
+  .claude/skills/dev-build-astro/test/hero-first-paint/site/src/pages/sentinel-kill.astro: 124710b70541a369d673963b22a565297690e194
+frozen_cited: []

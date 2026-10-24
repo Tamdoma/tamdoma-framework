@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "sha256:23a87a90d9de034b3080d91d719b2e4b3b98482127ca44342236a49d3b1a2837": {
+      "phase": "network-homepage-design",
+      "manifest_path": "seo/satellite-network/homepage-chain-2026-q4/00-network/homepage-design-manifest.yaml",
+      "units": {
+        "network-plan": {
+          "unit_id": "network-plan",
+          "kind": "ordinary",
+          "disposition": "unresolved",
+          "request_id": "sha256:23a87a90d9de034b3080d91d719b2e4b3b98482127ca44342236a49d3b1a2837",
+          "attempt_id": "homepage-design-homepage-chain-2026-q4-plan-1",
+          "artifact_revision": {
+            "seo/satellite-network/homepage-chain-2026-q4/00-network/homepage-directions.json": "d2fa34e0c0bddfef482e3e2ea57cfa40e37f016112b47492998c2be0fcc97e5a"
+          },
+          "input_revision": "sha256:7675dc0569b0168bf8118f3389824684f9713b5c468a122c8c555e02828be6d4",
+          "evidence": {
+            "log_path": ".spec/workspaces/seo/satellite-network/homepage-chain-2026-q4/design-logs/homepage-design-homepage-chain-2026-q4-plan-1.md",
+            "result": "done",
+            "outputs": [
+              "seo/satellite-network/homepage-chain-2026-q4/00-network/homepage-directions.json"
+            ],
+            "findings": []
+          },
+          "recorded_at": "2026-10-23T20:30:59.610Z",
+          "log_fingerprint": "3a1cce1346eef796ce7ca04c186241db0fc770b19c19a59dbbc95ce2a995f18b",
+          "attempts": [
+            {
+              "kind": "ordinary",
+              "disposition": "unresolved",
+              "attempt_id": "homepage-design-homepage-chain-2026-q4-plan-1",
+              "artifact_revision": {
+                "seo/satellite-network/homepage-chain-2026-q4/00-network/homepage-directions.json": "d2fa34e0c0bddfef482e3e2ea57cfa40e37f016112b47492998c2be0fcc97e5a"
+              },
+              "input_revision": "sha256:7675dc0569b0168bf8118f3389824684f9713b5c468a122c8c555e02828be6d4",
+              "evidence": {
+                "log_path": ".spec/workspaces/seo/satellite-network/homepage-chain-2026-q4/design-logs/homepage-design-homepage-chain-2026-q4-plan-1.md",
+                "result": "done",
+                "outputs": [
+                  "seo/satellite-network/homepage-chain-2026-q4/00-network/homepage-directions.json"
+                ],
+                "findings": []
+              },
+              "recorded_at": "2026-10-23T20:30:59.610Z",
+              "log_fingerprint": "3a1cce1346eef796ce7ca04c186241db0fc770b19c19a59dbbc95ce2a995f18b"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

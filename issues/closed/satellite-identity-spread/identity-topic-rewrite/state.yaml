@@ -1,0 +1,32 @@
+slug: identity-topic-rewrite
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - deployed-persona-keep
+sources:
+  - "Tamdoma/tamdoma-framework#322"
+  - "Tamdoma/tamdoma-framework#325"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tP8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1C8
+  B: wA:p1C9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T13:43:42.096Z
+frozen:
+  .claude/skills/arch-define-entity/test/select-identity.test.ts: bf0962ddfc0a408a480d09a2ee3e62d2f0503ada
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: a147fccb08afcedf6abefafd3e7a9283945329ad
+frozen_cited: []

@@ -1,0 +1,39 @@
+slug: denied-scan-single-pass
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#337"
+busy_since:
+  B: 2026-10-21T14:25:05.863Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tPB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1CE
+  B: wA:p1CF
+prompted:
+  B: 01a15ebb-8798-7cb0-ace2-f336ff66a822
+prompted_at:
+  B: 2026-10-21T14:25:05.863Z
+delivery_error: {}
+merge_stamp: 2026-10-21T13:57:56.160Z
+broadcast:
+  kind: issue
+  name: denied-dispatch-scan
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/denied-dispatch-scan
+  pushed: 2133a9102deede1360faf121ce4054d7b170ceb4
+  sources:
+    - "Tamdoma/tamdoma-framework#337"
+frozen:
+  .claude/hooks/tests/close-attempt-records.test.ts: e7855ddbd01886ecef20de2d0a15d6f99da05e54
+frozen_cited: []

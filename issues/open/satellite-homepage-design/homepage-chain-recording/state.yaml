@@ -1,0 +1,32 @@
+slug: homepage-chain-recording
+phase: implement
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by:
+  - network-variety-review
+sources:
+  - "Tamdoma/tamdoma-framework#366"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tRB
+worktree: /home/ivan/.akrogon/worktrees/framework/homepage-chain-recording
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p1GD
+  B: wA:p1GE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+frozen:
+  .claude/workflow/scripts/test/lib-homepage-lookalike.test.ts: df57d59140fe094d42cdea4537fdef5484c027b1
+  .claude/workflow/scripts/test/record-homepage-chain.test.ts: 513304b72cd1e05403024ef8bc20b15643dc16b7
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: cb23f3148c3ce93e417679878ea1823c18532056
+frozen_cited: []

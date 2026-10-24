@@ -1,0 +1,30 @@
+slug: home-display-copy
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#366"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tQW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1FF
+  B: wA:p1FG
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T12:03:11.432Z
+frozen:
+  .claude/skills/write-satellite-content/test/home-display.test.ts: 0050662b69ef2ff0c6a124e8aa679b45817dd009
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 9c8e1996d9691975815fa57545ce05603dcb70f1
+frozen_cited: []

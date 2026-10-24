@@ -1,0 +1,32 @@
+slug: renderer-page-structure
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - body-h1-detector
+sources:
+  - "Tamdoma/tamdoma-framework#343"
+  - "Tamdoma/tamdoma-framework#346"
+  - "Tamdoma/tamdoma-framework#348"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQ1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DT
+  B: wA:p1DV
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T22:11:20.150Z
+frozen:
+  .claude/skills/dev-render-satellite/test/page-structure-render.test.ts: 8fd4c7b9a0ce2210ba1115d30edcb0bbc406493f
+frozen_cited: []

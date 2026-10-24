@@ -1,0 +1,27 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "pragmatic",
+  "slugs": [
+    "plumbing-repair-services",
+    "low-water-pressure-fix",
+    "unclogging-drains-and-sewer-lines",
+    "plumbing-fixtures-and-appliances-repair",
+    "appliance-hookups-and-repair",
+    "drain-cleaning",
+    "pipe-repairs",
+    "water-heater-repair",
+    "drain-and-sewer-repairs",
+    "heating-element-and-thermostat-repair",
+    "standard-tank-replacement",
+    "frozen-pipe-repairs-and-prevention",
+    "valve-maintenance"
+  ],
+  "sources": [
+    "https://www.servicefusion.com/blog/plumbing-services-list",
+    "https://reliantplumbing.com/plumbing/leak-detection/",
+    "https://www.housecallpro.com/resources/plumbing-services-list/",
+    "https://serviceagent.ai/blogs/plumbing-services-list/"
+  ]
+}

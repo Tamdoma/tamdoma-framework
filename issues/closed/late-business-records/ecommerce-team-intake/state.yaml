@@ -1,0 +1,29 @@
+slug: ecommerce-team-intake
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#333"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tNV
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1BE
+  B: wA:p1BF
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T09:53:03.698Z
+frozen:
+  .claude/hooks/tests/blueprint-team-record.test.ts: 46da54d61f6f801474977802f053a72022f537a9
+frozen_cited: []

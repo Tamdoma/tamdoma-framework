@@ -1,0 +1,29 @@
+slug: rest-lanes
+phase: merged
+created: 2026-10-20
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tN4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p190
+  B: wA:p1A1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-20T07:30:13.831Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: 3cd59e24b72b695da91ec7a3762e289693d4c5b9
+  .claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts: bbe4be0ee33e43c07e7a7573b86849f7fbf8549a
+frozen_cited: []

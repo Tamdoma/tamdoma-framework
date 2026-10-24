@@ -1,0 +1,45 @@
+slug: sibling-name-distinct
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - deployed-persona-keep
+sources:
+  - "Tamdoma/tamdoma-framework#322"
+  - "Tamdoma/tamdoma-framework#325"
+busy_since:
+  B: 2026-10-21T14:53:06.820Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tPE
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1CM
+  B: wA:p1CN
+prompted:
+  B: 01a15edd-a2ef-78e0-a3bb-014645c165eb
+prompted_at:
+  B: 2026-10-21T14:53:06.821Z
+delivery_error: {}
+merge_stamp: 2026-10-21T14:49:22.236Z
+broadcast:
+  kind: issue
+  name: satellite-identity-spread
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-identity-spread
+  pushed: b799a02892bc571cfcf3b389f4fdc3ef684c724c
+  sources:
+    - "Tamdoma/tamdoma-framework#322"
+    - "Tamdoma/tamdoma-framework#325"
+frozen:
+  .claude/skills/arch-define-entity/test/business-name.test.ts: 9000fd1dea97e2ec9674d141f3709d07b7abd5d5
+  .claude/skills/arch-discover-providers/test/pool-parity.test.ts: 0a961cf4fa3fbd732914e12d6729c3daad4f5058
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: f3c28bbf52589f5505c5c57eb35a0dca44babe48
+  .claude/skills/arch-plan-satellite-network/test/site-draws-preview.test.ts: c69f75c2a27272ff0aedaefc1d824794c60bc5a3
+frozen_cited: []

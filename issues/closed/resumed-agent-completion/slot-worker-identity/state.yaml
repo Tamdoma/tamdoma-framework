@@ -1,0 +1,41 @@
+slug: slot-worker-identity
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#314"
+  - "Tamdoma/tamdoma-framework#315"
+busy_since:
+  B: 2026-10-21T08:53:34.220Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNH
+env_names: []
+env_generation: 6
+pane:
+  A: wA:p1AT
+  B: wA:p1AV
+prompted:
+  B: 01a15d97-f464-76b1-bb21-ec919d2dfa6a
+prompted_at:
+  B: 2026-10-21T08:53:34.220Z
+delivery_error: {}
+merge_stamp: 2026-10-21T08:49:53.850Z
+broadcast:
+  kind: issue
+  name: resumed-agent-completion
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/resumed-agent-completion
+  pushed: f963877cc5f7822da2b1eee8372788fafb7a30b2
+  sources:
+    - "Tamdoma/tamdoma-framework#314"
+    - "Tamdoma/tamdoma-framework#315"
+frozen:
+  .claude/hooks/tests/slot-dispatch.test.ts: 6a0d9b57149898c9396e891b50ab1cbda0579e49
+frozen_cited: []

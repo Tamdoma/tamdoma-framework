@@ -1,0 +1,40 @@
+slug: brand-raster-webp
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#375"
+busy_since:
+  B: 2026-10-23T09:18:15.087Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tQT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1FB
+  B: wA:p1FC
+prompted:
+  B: 01a167ef-f201-7cf0-855a-a6ecb8bf4146
+prompted_at:
+  B: 2026-10-23T09:18:15.087Z
+delivery_error: {}
+merge_stamp: 2026-10-23T08:52:44.490Z
+broadcast:
+  kind: issue
+  name: brand-raster-webp
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/brand-raster-webp
+  pushed: 77cd98af327f383dfc81e2bec13f9a0fc612cc07
+  sources:
+    - "Tamdoma/tamdoma-framework#375"
+frozen:
+  .claude/hooks/tests/photo-intake-optimizer.test.ts: 225aa39d3858a737e10fb70b04ae31f26d8212af
+  .claude/hooks/tests/site-media-publisher.test.ts: 1ea82113868c7decc08d8c108bfc25ff07447ef2
+frozen_cited: []

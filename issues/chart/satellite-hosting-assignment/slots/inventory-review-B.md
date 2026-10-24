@@ -1,0 +1,43 @@
+Reviewed against `origin/main` at `d73b7ba26c0288e1c79f7035f7e7ae7584728de1`. Draft references below are under `issues/chart/satellite-hosting-assignment/slots/hosting-inventory-draft/hosting-inventory/`.
+
+1. **F1. The allocation identity has no complete producer-to-teardown path.**
+
+   Evidence: `brief.md:15` derives `network_key` from the consumer origin, but neither its consumer-root input nor its persisted location is specified. `brief.md:21` releases only when the delete handoff carries that key. The actual producer, `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:224-237,662-675`, has no such field. `design.md:23` owns only the deletion consumer. The existing init CLI also has no consumer-root argument (`arch-plan-satellite-network/scripts/init.ts:29-35,278-284`). Deriving from the process or skill directory can identify the framework rather than the consumer. Sheet rows additionally use `legacy/<network_label>` and website keys, not the new repo/network and site-ID keys.
+
+   Exact fix: name the authoritative consumer-root source, normalize its SSH/HTTPS origin to the same owner/repo key, and persist the allocation identity in an explicitly owned artifact/schema. Wire that identity through `buildCfWorkerDeleteHandoff` to the real delete runner, with a test starting at the producer. Define old networks without that artifact as the unchanged path. Document manual release of sheet rows using their actual legacy network and website keys, without inventing a mapping or importing them again. Test that changing cwd does not change the identity.
+
+2. **F2. The transport, database target and existing init callers are not wired for offline tests.**
+
+   Evidence: `brief.md:4` fixes discovery to the permanent database name, while criteria 1–4 require disposable databases and an injected init transport (`brief.md:29-32`). `requestCf` calls global `fetch` directly (`.claude/skills/_shared/libraries/cf-transport/index.ts:84`), whereas the registered offline transport is a separate API (`cf-transport/transport.ts:26-28`). `runInit` currently accepts only CLI inputs. Existing tests call it directly and spawn its CLI with inherited environment (`arch-plan-satellite-network/test/init.test.ts:358-368`). The fixture runner also calls it without dependencies (`.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts:209-216`). Adding credentials and a network call only in init can make those tests halt or reach the permanent ledger.
+
+   Exact fix: specify and own one injectable ledger boundary, its production `requestCf` transport, and the disposable database target passed by live tests. Wire all direct init fixtures and the spawned CLI test through offline dependencies/preload with dummy credentials and a fixture consumer origin. Prove they make no real requests. Keep permanent-name discovery as the production default, not the live-test target. Add an executable invocation showing how consumer runs receive the framework-held ledger credentials, and name the actual `hosting` CLI entrypoint. Missing credentials must still halt, and existing-ledger init must return before resolving credentials or making a request.
+
+3. **F3. Release cannot recover from a committed write whose response or local report is lost.**
+
+   Evidence: `brief.md:21,32` requires every already-released row to halt, including the function called by teardown. `requestCf` retries server errors (`cf-transport/index.ts:103-108`). A release that commits before a 5xx is retried against an already-released row. A crash after release but before the delete report produces the same problem on teardown rerun. The current delete runner writes its report only after the external operation (`admin-satellite-network-decommission/scripts/run-delete-worker.ts:46-73`), and stage 2 supports reruns after failure (`teardown-core.ts:833-837`).
+
+   Exact fix: define a stable deletion/release evidence reference and a recovery contract. After an ambiguous release or connector rerun, read the assignment and accept only an already-recorded release matching that operation's network, site, account and evidence reference. Unknown or conflicting releases halt. Preserve the requested strict behavior for a separate repeated manual CLI release if desired. Persist deletion evidence before attempting D1 release, and test both a committed release followed by 5xx and a crash before the final connector report. Neither case may leave successful teardown permanently unrecoverable.
+
+4. **F4. Pin ordering and bounded SQL parameters need an explicit batch contract.**
+
+   Evidence: `brief.md:16-17` says pins resolve first, but does not require their inserts to precede automatic selection or exclude all not-yet-inserted pins. If an unpinned site is inserted first, it can take a later site's pinned account and make a valid allocation fail. The adopted `ledger-merged.md:30` item 19 requires at most 100 bound parameters per statement, while `readiness.yaml:67` explicitly says that limit was not exercised. No parameter bound is stated in the draft.
+
+   Exact fix: require pinned inserts first, followed by unpinned sites in stable config order, all in one atomic `/query` batch with the whole-network guard on its first insert. Specify one bounded-parameter statement per site, using database subqueries for used accounts and occupancy rather than expanding the complete site/account list into each statement. Define whether a disabled account may be explicitly pinned, and reject incompatible pins before committing. Add a case with the pin last in config order and its account otherwise winning the score, a changed-pin retry, and a batch whose total parameters exceed 100 while each statement remains within the limit. Do not split a network allocation into independently committed requests.
+
+5. **F5. Criteria 1 and 2 cannot both pass with the stated fixture.**
+
+   Evidence: `brief.md:29` imports three accounts and disables the account with an empty network label. Line 30 then requires the same database to allocate three distinct accounts. Only two enabled accounts remain. A successful result would require an unstated fixture change or allocation from a disabled account.
+
+   Exact fix: use at least four accounts, with three eligible accounts after the empty-label account is disabled. Set concrete legacy occupancy so the pinned choice and the two least-used choices are distinguishable. Retain a separate shortage case. For the partial-index deliberate break at line 34, include a direct duplicate fresh-account insertion or duplicate-pin case that actually relies on the index, since ordinary selection already excludes used accounts.
+
+6. **F6. Local validation can fail after a permanent reservation has committed.**
+
+   Evidence: `brief.md:19` places existing validation after allocation and says existing halts remain. In the current init, the effective-domain refusal is later still, after config publication (`arch-plan-satellite-network/scripts/init.ts:214-220`). Adding D1 assignment at lines 155–215 would reserve accounts before rejecting a deferred or empty domain. The old local-pool shortage check at lines 158–162 also cannot remain unchanged when the ledger supplies the pool.
+
+   Exact fix: enumerate the fresh-path checks that must run before the D1 write, including effective-domain eligibility and explicit-pin validity. Replace local-pool capacity with ledger candidate capacity while preserving the halt's meaning. Validate the ledger-derived pool and frozen labels before local publication, and require invalid local input to cause no assignment write. Add a crash-after-D1-commit test showing that rerun adopts the exact stored allocation and publishes the matching config/hash without allocating again.
+
+7. **F7. The adopted purchase-resolver change is missing from scope and acceptance.**
+
+   Evidence: `design.md:6` adopts ledger-merged items 1–14, including item 11's removal of purchase simulation for fully labelled networks. But `design.md:23,27` leaves purchase and deploy on their existing path. `.claude/skills/dev-cf-domain-purchase/libraries/purchase-approval.ts:100-111` still constructs a simulated ledger and mutates it site by site. There is no criterion covering the adopted shared frozen-binding resolver.
+
+   Exact fix: include purchase approval and the deploy picker in owned surfaces. Use one frozen-binding resolver for labelled sites, retain round-robin simulation only for existing unlabelled networks, and add a producer-to-reader criterion comparing init's D1 account IDs with both purchase approval and deploy resolution. Preserve account-drift checks and the legacy unlabelled behavior.

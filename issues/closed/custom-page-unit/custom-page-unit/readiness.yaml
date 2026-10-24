@@ -1,0 +1,102 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-20'
+      answer: 'approve all. (door pane wA:pMT, on issues/chart/custom-page-unit/slots/grant-draft.md)'
+    principal: the leaf's implementer seat on this host, running capture-website.ts --case happy
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside capture-website.ts, pin sonnet-5-5-high']
+    fixtures: []
+    operations:
+      - capture-website.ts --case happy prep, write-batch and verify sessions
+      - the capture's scratch consumer setup in a temporary directory
+      - the capture's cleanup and absence check
+    effects: billing only; no public, DNS, retention or destructive effect; recordings land under .claude/hooks/tests/fixtures/client-voice-spine/website/happy/
+    bounds: at most 3 happy-case runs for this chart and leaf in total; the door used 1 for the charting proof on 2026-10-20 ($1.80, 337 s), so at most 2 remain for the leaf
+    stop_line: any other capture case, a model change or a further run needs new operator approval
+    expires: when the leaf merges or is abandoned
+  - approved:
+      by: operator
+      date: '2026-10-20'
+      answer: 'approved, everything, go. (door pane wA:pMT, on issues/chart/custom-page-unit/slots/grant-draft-2.md)'
+    principal: the leaf's implementer seat on this host, running the downstream client-voice-spine captures
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside capture-review.ts, capture-verify.ts and capture-website.ts refine+repair, at each skill recorded pin']
+    fixtures: []
+    operations:
+      - capture-review.ts --case record --lanes website (review and its verify session)
+      - capture-verify.ts --case record (one verify session)
+      - capture-website.ts --case refine+repair
+      - each capture's scratch consumer setup, cleanup and absence check
+    effects: billing only; no public, DNS, retention or destructive effect; recordings land under .claude/hooks/tests/fixtures/client-voice-spine/review/website/, verify/website/, website/refine/ and website/repair/
+    bounds: at most 2 runs of each command for this chart and leaf; the door used 1 of each for charting proofs on 2026-10-20 ($2.95 together), so at most 1 of each remains for the leaf
+    stop_line: any other capture case or lane, a model or pin change, or more runs needs new operator approval
+    expires: when the leaf merges or is abandoned
+  - approved:
+      by: operator
+      date: '2026-10-20'
+      answer: 'a1a (door pane wA:pMT, approving up to 2 more capture-review.ts --case record --lanes website runs after the leaf failed blocked on grant 2)'
+    principal: the leaf's implementer seat on this host
+    account: operator's local Claude Code login on this host
+    credential:
+      name: claude CLI login (home-directory config of the claude command, never copied)
+      holder: /home/ivan
+    targets: ['Claude model sessions launched by claude -p inside capture-review.ts, at the write-review-copy and test-verify recorded pins']
+    fixtures: []
+    operations:
+      - capture-review.ts --case record --lanes website (review and its verify session)
+      - the capture's scratch consumer setup, cleanup and absence check
+    effects: billing only; no public, DNS, retention or destructive effect; recordings land under .claude/hooks/tests/fixtures/client-voice-spine/review/website/
+    bounds: at most 2 more runs of this command for this leaf, beyond grant 2; about $1.24 and 3 minutes per run at the 2026-10-20 recorded costs
+    stop_line: any other capture case or lane, a model or pin change, a third extra run, or any re-run of happy, verify or refine+repair needs new operator approval
+    expires: when the leaf merges or is abandoned
+retained: []
+proofs:
+  - operation: paid model launch through capture-website.ts --case happy
+    command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case happy
+    identity: operator's local Claude Code login (claude 2.1.303)
+    target: Claude sessions claude-sonnet-5-5 effort high, scratch consumer from framework HEAD
+    version: framework 7f3874862cc64fb1225ac644bd3dcdcbf1a50309, claude 2.1.303
+    date: '2026-10-20'
+    result: exit 0; prep, write-1 and verify sessions completed, batch-lane sync 4 complete, total $1.80, 337 s
+    cleanup: capture absence check passed; throwaway worktree with its recording removed
+    limits: proves the command, login, pin, dispatch and cleanup at base with the unchanged fixture IA; not the custom-page unit, the CUSTOM rows or UNMAPPED_IA_PAGE
+    record: issues/chart/custom-page-unit/forks/hub-unit.md
+  - operation: paid model launch through capture-review.ts --case record --lanes website
+    command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes website
+    identity: operator's local Claude Code login (claude 2.1.303)
+    target: write-review-copy review session (opus55-medium) and its test-verify session, scratch consumer from framework HEAD
+    version: framework 7f3874862cc64fb1225ac644bd3dcdcbf1a50309, claude 2.1.303
+    date: '2026-10-20'
+    result: exit 0; review $0.59 103 s, tier pass, plants 7/7, check exit 0; verify $0.65 68 s
+    cleanup: capture absence check passed; evidence root and trust entries absent; throwaway worktree removed
+    limits: proves the command, login, pins and cleanup at base on the current happy recording; not a review of custom-page artifacts
+    record: issues/chart/custom-page-unit/forks/hub-unit.md
+  - operation: paid model launch through capture-verify.ts --case record
+    command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts --case record
+    identity: operator's local Claude Code login (claude 2.1.303)
+    target: test-verify session, scratch consumer from framework HEAD
+    version: framework 7f3874862cc64fb1225ac644bd3dcdcbf1a50309, claude 2.1.303
+    date: '2026-10-20'
+    result: exit 0; verify $0.58 66 s
+    cleanup: capture absence check passed; evidence root and trust entries absent; throwaway worktree removed
+    limits: proves the command, login, pin and cleanup at base on the current recordings; not verify of custom-page artifacts
+    record: issues/chart/custom-page-unit/forks/hub-unit.md
+  - operation: paid model launch through capture-website.ts --case refine+repair
+    command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case refine+repair
+    identity: operator's local Claude Code login (claude 2.1.303)
+    target: design-create-mockup refine and write-content refine-sync sessions, scratch consumer from framework HEAD
+    version: framework 7f3874862cc64fb1225ac644bd3dcdcbf1a50309, claude 2.1.303
+    date: '2026-10-20'
+    result: exit 1 after both model sessions completed (refine $0.88, refine-sync $0.25); refine coverage gate failed matched=12 missing=19 invented=19 because website/inputs/refine/ predates the bfd7edb53 happy re-record; repair step owned by the leaf (rebuild inputs/refine from the new happy homepage)
+    cleanup: failure root kept by the capture was copied into the chart and removed; no trust entries; throwaway worktree removed
+    limits: proves the command, login, pins, both refine sessions and cleanup; not the coverage gate or the repair session, which need the fixture rebuild
+    record: issues/chart/custom-page-unit/forks/hub-unit.md

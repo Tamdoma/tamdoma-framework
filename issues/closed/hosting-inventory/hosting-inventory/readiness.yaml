@@ -1,0 +1,78 @@
+inputs:
+  - kind: env
+    name: TAMDOMA_LEDGER_CF_ACCOUNT_ID
+    holder: framework
+    purpose: the ledger-only Cloudflare account that holds tamdoma-hosting-ledger
+    consumers: [hosting-inventory]
+    steps: Already present. Cloudflare dashboard of the ledger-only account -> Account ID; paste as TAMDOMA_LEDGER_CF_ACCOUNT_ID in the framework .env
+    source: framework .env (gitignored)
+    done: D1 list on the account returns 200 (P1-P2 2026-10-18, permanent create 2026-10-19)
+  - kind: env
+    name: TAMDOMA_LEDGER_D1_TOKEN
+    holder: framework
+    purpose: API token with D1 Edit on the ledger-only account
+    consumers: [hosting-inventory]
+    steps: Already present. Cloudflare -> My Profile -> API Tokens -> custom token, Account / D1 / Edit, the ledger-only account; paste as TAMDOMA_LEDGER_D1_TOKEN in the framework .env
+    source: framework .env (gitignored)
+    done: D1 create, query and delete return 200 (P1-P2 2026-10-18)
+  - kind: file
+    name: accounts.csv
+    holder: /home/ivan/Downloads
+    purpose: the team accounts sheet export for the criterion 7 import
+    consumers: [hosting-inventory]
+    steps: Already present. Team accounts sheet -> File -> Download -> CSV with columns account_id, account_name, website, network_label, status and no token columns; save as /home/ivan/Downloads/accounts.csv
+    source: operator 2026-10-19
+    done: 80 rows, 19 accounts, 8 networks, read by column names and counts only
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-19'
+      answer: '"q1 yes" (create the permanent ledger and load the sheet), and 2026-10-18 "done, go ahead" (throwaway D1 databases in the ledger account)'
+    principal: TAMDOMA_LEDGER_D1_TOKEN API token (Cloudflare, D1 Edit)
+    account: the ledger-only Cloudflare account TAMDOMA_LEDGER_CF_ACCOUNT_ID
+    credential:
+      name: TAMDOMA_LEDGER_D1_TOKEN
+      holder: framework
+    targets:
+      - permanent D1 tamdoma-hosting-ledger, uuid 8e52253b-504c-45ab-98e1-5865c42fcae1
+      - disposable D1 databases this pass creates
+    fixtures:
+      - account: the ledger-only Cloudflare account
+        purpose: disposable ledger for criteria 1, 2, 2a, 3 and 6, at most 3 per pass and one alive at a time
+        marker: name prefix probe- and suffix -ledger
+        naming: probe-<YYYYMMDD>-ledger-<n>
+        count: 3
+        cleanup:
+          - step: DELETE /accounts/<id>/d1/database/<uuid> for each created uuid
+            identity: TAMDOMA_LEDGER_D1_TOKEN
+        absence_check: GET /accounts/<id>/d1/database/<uuid> returns 404 code 7404, and the list by name shows no probe-<YYYYMMDD>-ledger-<n>
+    operations:
+      - 'on the permanent database, once per pass and only for criterion 7, CREATE TABLE IF NOT EXISTS and CREATE UNIQUE INDEX IF NOT EXISTS for the two tables and the partial index, the sheet import upserts and legacy inserts, and SELECT reads for hosting list'
+      - 'on disposable databases, create, schema, every library read and write, delete'
+      - D1 list by name
+    effects: the permanent product database tamdoma-hosting-ledger stays (operator q1 yes, owner the operator, not a fixture); no billing tier change, no DNS, nothing public
+    bounds: the permanent database gets no DROP, DELETE or UPDATE except the import's upsert of account fields and enabled rule; no assign or release on the permanent database in this leaf
+    stop_line: Any database other than tamdoma-hosting-ledger and the pass's own disposable ones, any other Cloudflare account, a DROP or row delete on the permanent database, and any token change stay with the operator. A leftover disposable database is a blocker recorded with its uuid, error, owner and next step.
+retained: []
+proofs:
+  - operation: D1 REST create, /query single and batch, batch atomicity on a UNIQUE failure, the whole-network NOT NULL guard, delete and absence read
+    command: bun --env-file=<framework>/.env issues/chart/satellite-hosting-assignment/slots/ledger-p1-p2-probe.ts
+    identity: TAMDOMA_LEDGER_CF_ACCOUNT_ID, TAMDOMA_LEDGER_D1_TOKEN
+    target: disposable D1 probe-20261018-ledger (04905ee7-1545-4bc7-95a9-f0c2cd69ef03)
+    version: Cloudflare API v4
+    date: '2026-10-18T11:03Z'
+    result: batch with a duplicate 400 code 7500 and 0 rows; per-statement success and meta.changes; the guard on an existing network failed NOT NULL and rolled back; on a fresh network it inserted
+    cleanup: DELETE 200, GET 404 code 7404
+    limits: no partial index, no 100-bound-parameter batch, no concurrent requests
+    record: issues/chart/satellite-hosting-assignment/forks/hosting-assignment.md (Proof records, P1-P2)
+  - operation: D1 list by name, create with a location hint, and read of the permanent database
+    command: bun --env-file=<framework>/.env issues/chart/satellite-hosting-assignment/slots/ledger-create-permanent.ts
+    identity: TAMDOMA_LEDGER_CF_ACCOUNT_ID, TAMDOMA_LEDGER_D1_TOKEN
+    target: tamdoma-hosting-ledger
+    version: Cloudflare API v4
+    date: '2026-10-19'
+    result: list by name 200 with 0 matches, POST 200 uuid 8e52253b-504c-45ab-98e1-5865c42fcae1, GET 200 with 0 tables in ENAM
+    cleanup: none, retained product database
+    limits: no schema or rows yet
+    record: issues/chart/satellite-hosting-assignment/forks/hosting-assignment.md (Permanent database, 2026-10-19)

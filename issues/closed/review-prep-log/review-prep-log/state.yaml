@@ -1,0 +1,29 @@
+slug: review-prep-log
+phase: merged
+created: 2026-10-22
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#359"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQE
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1EM
+  B: wA:p1EN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-22T19:29:19.778Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 335711506da13d5bed16670e401bf52408e2922b
+frozen_cited: []

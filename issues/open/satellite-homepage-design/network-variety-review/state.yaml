@@ -1,0 +1,31 @@
+slug: network-variety-review
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by:
+  - homepage-design-route
+sources:
+  - "Tamdoma/tamdoma-framework#366"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tR8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1G7
+  B: wA:p1G8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T18:31:10.485Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 7c5ea153d24acab512bb34fd05eb56ab87b2ad8e
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: ceb04188a65b88cb2d15766eab91478f8710dfdd
+frozen_cited: []

@@ -1,0 +1,653 @@
+{
+  "_schema_version": "1.0.0",
+  "dist_root": "/tmp/session-transport-vpebIt/stopsol-dist",
+  "build_id": "session-transport-c3",
+  "routes": [
+    {
+      "url_path": "/",
+      "captures": [
+        {
+          "url_path": "/",
+          "png": "home-360.png",
+          "measured_json": "home-360.json",
+          "png_sha256": "3e789d00cb030a9ab3d05bd782051b01996be20a333b24f08dbd385b9399094f",
+          "width": 360
+        },
+        {
+          "url_path": "/",
+          "png": "home-1440.png",
+          "measured_json": "home-1440.json",
+          "png_sha256": "3ddb22fa1f0c61a440228ab886a5cdb078de7db868db9b74886722d259e11583",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/404",
+      "captures": [
+        {
+          "url_path": "/404",
+          "png": "404-360.png",
+          "measured_json": "404-360.json",
+          "png_sha256": "82126bd18a54761eed1d76514a4d90e2972375c1bbfff6d558586c31f8d82774",
+          "width": 360
+        },
+        {
+          "url_path": "/404",
+          "png": "404-1440.png",
+          "measured_json": "404-1440.json",
+          "png_sha256": "1901daf829a6a41d5d65803e338607bfe78c7d286e8a84765b1a564eeb5e1d7d",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/cenovnik",
+      "captures": [
+        {
+          "url_path": "/cenovnik",
+          "png": "cenovnik-360.png",
+          "measured_json": "cenovnik-360.json",
+          "png_sha256": "44027fb4287a7c5d498cc77a882ffe86a7a4deca97c16b44c07f0c982459b3a2",
+          "width": 360
+        },
+        {
+          "url_path": "/cenovnik",
+          "png": "cenovnik-1440.png",
+          "measured_json": "cenovnik-1440.json",
+          "png_sha256": "10394b678aafbc577b13d783aa42c80733b94b7f5beab9e0551762214a07f510",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/form-error",
+      "captures": [
+        {
+          "url_path": "/form-error",
+          "png": "form-error-360.png",
+          "measured_json": "form-error-360.json",
+          "png_sha256": "9c50bce72396095f73bfc62c4b72bba1203d23925c311016536ee223ca192ecf",
+          "width": 360
+        },
+        {
+          "url_path": "/form-error",
+          "png": "form-error-1440.png",
+          "measured_json": "form-error-1440.json",
+          "png_sha256": "13b9ba8e98f366f79f21a54d2b149fbd9375d05ecf27078917e9defbaa4206fd",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/kontakt",
+      "captures": [
+        {
+          "url_path": "/kontakt",
+          "png": "kontakt-360.png",
+          "measured_json": "kontakt-360.json",
+          "png_sha256": "8b8d776ea4298bf691fc6904910c83f850dff9b6a814291abcb7467c6ddc78d7",
+          "width": 360
+        },
+        {
+          "url_path": "/kontakt",
+          "png": "kontakt-1440.png",
+          "measured_json": "kontakt-1440.json",
+          "png_sha256": "6df3c4d2dd7119ba5d55587519df26f6fcca2dfaf4d32ec54c5b1d29f1746987",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/obrada-stakla",
+      "captures": [
+        {
+          "url_path": "/obrada-stakla",
+          "png": "obrada-stakla-360.png",
+          "measured_json": "obrada-stakla-360.json",
+          "png_sha256": "d495f2039828de9f89c23ea5c3bb00130c77cf7bfafa0572f2d0901d7cb7b3f1",
+          "width": 360
+        },
+        {
+          "url_path": "/obrada-stakla",
+          "png": "obrada-stakla-1440.png",
+          "measured_json": "obrada-stakla-1440.json",
+          "png_sha256": "9bb3f2f7d1eeeb468e3037624e8b2b5bddf85838c8c56298f0f67cc65330f4eb",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/obrada-stakla/busenje-i-urezi",
+      "captures": [
+        {
+          "url_path": "/obrada-stakla/busenje-i-urezi",
+          "png": "obrada-stakla-busenje-i-urezi-360.png",
+          "measured_json": "obrada-stakla-busenje-i-urezi-360.json",
+          "png_sha256": "cd2595959a1ce1bba395595f3e5c13376fd129f81dda66c551bdda11995f4314",
+          "width": 360
+        },
+        {
+          "url_path": "/obrada-stakla/busenje-i-urezi",
+          "png": "obrada-stakla-busenje-i-urezi-1440.png",
+          "measured_json": "obrada-stakla-busenje-i-urezi-1440.json",
+          "png_sha256": "ff1030df3e1c87fffbb8ae4a19799628ce170e3b225e9453006eca9bc631a334",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/obrada-stakla/secenje",
+      "captures": [
+        {
+          "url_path": "/obrada-stakla/secenje",
+          "png": "obrada-stakla-secenje-360.png",
+          "measured_json": "obrada-stakla-secenje-360.json",
+          "png_sha256": "0d416945d236d38000bc558b91d24021780e80e0fe8e2eab0d235e0c310ffedf",
+          "width": 360
+        },
+        {
+          "url_path": "/obrada-stakla/secenje",
+          "png": "obrada-stakla-secenje-1440.png",
+          "measured_json": "obrada-stakla-secenje-1440.json",
+          "png_sha256": "0fb62a875c58ecf73dfcbe0a745696a5692b64f3bcc7cf79700c47d8dcf5a4ce",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/o-nama",
+      "captures": [
+        {
+          "url_path": "/o-nama",
+          "png": "o-nama-360.png",
+          "measured_json": "o-nama-360.json",
+          "png_sha256": "cb51bb320346b64b56d73b1b177ab9e0d20f07945859ef866671a29e6b24cd80",
+          "width": 360
+        },
+        {
+          "url_path": "/o-nama",
+          "png": "o-nama-1440.png",
+          "measured_json": "o-nama-1440.json",
+          "png_sha256": "1b2870248909dff780859c71366c5a2432f5c9f37d99f09da86b59717bd6e05c",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/politika-privatnosti",
+      "captures": [
+        {
+          "url_path": "/politika-privatnosti",
+          "png": "politika-privatnosti-360.png",
+          "measured_json": "politika-privatnosti-360.json",
+          "png_sha256": "f3edd73fc2a8f773ecd6e28bc80756db73fd969ce6a65c67d690b5dd83239271",
+          "width": 360
+        },
+        {
+          "url_path": "/politika-privatnosti",
+          "png": "politika-privatnosti-1440.png",
+          "measured_json": "politika-privatnosti-1440.json",
+          "png_sha256": "85b1ad589394efa5cfe0d8befe653faf431f65df8d9bbc2035266ead1ae23188",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi",
+      "captures": [
+        {
+          "url_path": "/proizvodi",
+          "png": "proizvodi-360.png",
+          "measured_json": "proizvodi-360.json",
+          "png_sha256": "a791f213734646daeecfaa13d10e1a4f449832a98c6f94cdca08d05c7c981c40",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi",
+          "png": "proizvodi-1440.png",
+          "measured_json": "proizvodi-1440.json",
+          "png_sha256": "9dac58af0e4255ac9f6a1c114b2540a0d523ac043b0e1f6c26ded76595074635",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/kuhinjsko-staklo",
+      "captures": [
+        {
+          "url_path": "/proizvodi/kuhinjsko-staklo",
+          "png": "proizvodi-kuhinjsko-staklo-360.png",
+          "measured_json": "proizvodi-kuhinjsko-staklo-360.json",
+          "png_sha256": "7865deddb35aeef29fdc748dd528e1c0345d882588e3d4496172c09737157225",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/kuhinjsko-staklo",
+          "png": "proizvodi-kuhinjsko-staklo-1440.png",
+          "measured_json": "proizvodi-kuhinjsko-staklo-1440.json",
+          "png_sha256": "cb98c5a0b332420a3f6717cd80adce9327b61fc61da9937efa579521b6e4113b",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/ogledala",
+      "captures": [
+        {
+          "url_path": "/proizvodi/ogledala",
+          "png": "proizvodi-ogledala-360.png",
+          "measured_json": "proizvodi-ogledala-360.json",
+          "png_sha256": "939ff6f9e6375ca6d4a52c15cfedc38fdedd899a4197e8e1a87a80efae969b91",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/ogledala",
+          "png": "proizvodi-ogledala-1440.png",
+          "measured_json": "proizvodi-ogledala-1440.json",
+          "png_sha256": "91f51b125e1469428725ba625760492266281ce5c934557d53299edab9c17f8a",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklena-vrata",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklena-vrata",
+          "png": "proizvodi-staklena-vrata-360.png",
+          "measured_json": "proizvodi-staklena-vrata-360.json",
+          "png_sha256": "c728dade73403157c52724bdb1034f4e000f25b61e3b3a0a6f03b8b58fe42711",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklena-vrata",
+          "png": "proizvodi-staklena-vrata-1440.png",
+          "measured_json": "proizvodi-staklena-vrata-1440.json",
+          "png_sha256": "30f5c9e10aaef2ce6ab0dc59d780ff713026b8658611bd4521de154e6650e221",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklene-ograde",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklene-ograde",
+          "png": "proizvodi-staklene-ograde-360.png",
+          "measured_json": "proizvodi-staklene-ograde-360.json",
+          "png_sha256": "cd3ecd2bba7882a4a23aa75962b51c65e71bd91ae136535240c09c1c7be6e2c8",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklene-ograde",
+          "png": "proizvodi-staklene-ograde-1440.png",
+          "measured_json": "proizvodi-staklene-ograde-1440.json",
+          "png_sha256": "d0b4cdb882c54a7b45c522b78844d24bd0d49f19eebf8d1c75dcc0c529879a3b",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklene-police",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklene-police",
+          "png": "proizvodi-staklene-police-360.png",
+          "measured_json": "proizvodi-staklene-police-360.json",
+          "png_sha256": "200d0b8369a3de54a0c60ea2129fed9e0dae3247ba95126081e2825e4833ae70",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklene-police",
+          "png": "proizvodi-staklene-police-1440.png",
+          "measured_json": "proizvodi-staklene-police-1440.json",
+          "png_sha256": "7aaf1629d9d78bb48c80cb92455d417bc0974579662fa1def5c6473eace6238b",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklene-pregrade",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklene-pregrade",
+          "png": "proizvodi-staklene-pregrade-360.png",
+          "measured_json": "proizvodi-staklene-pregrade-360.json",
+          "png_sha256": "7a559f58e908ffbd788bcc9e7dda61dfd1e0a513b1c5da337e2700520ccd06ab",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklene-pregrade",
+          "png": "proizvodi-staklene-pregrade-1440.png",
+          "measured_json": "proizvodi-staklene-pregrade-1440.json",
+          "png_sha256": "060823e4ac98fecb2aa46aab57b17951ee368fbdfe6938a17fe44d55ec5f63b0",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklene-stepenice-i-podovi",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklene-stepenice-i-podovi",
+          "png": "proizvodi-staklene-stepenice-i-podovi-360.png",
+          "measured_json": "proizvodi-staklene-stepenice-i-podovi-360.json",
+          "png_sha256": "ef9fd386a735ebb849fc70c467233d8e31ddf21ec54495d5cfad0139fd71ca45",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklene-stepenice-i-podovi",
+          "png": "proizvodi-staklene-stepenice-i-podovi-1440.png",
+          "measured_json": "proizvodi-staklene-stepenice-i-podovi-1440.json",
+          "png_sha256": "8bf2102a8cdb7ccbfc2b7d2776090ac1eaec0725a9f561ff36eb91f98e37cd81",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklene-vitrine",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklene-vitrine",
+          "png": "proizvodi-staklene-vitrine-360.png",
+          "measured_json": "proizvodi-staklene-vitrine-360.json",
+          "png_sha256": "fb80d7d6558cd14220e25cf01b5f2b848622a3232d47bd0a884a1b3b561fa10d",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklene-vitrine",
+          "png": "proizvodi-staklene-vitrine-1440.png",
+          "measured_json": "proizvodi-staklene-vitrine-1440.json",
+          "png_sha256": "0a8c276a981d5f80b88e8160fcfaa2cc28680827d5e549f8cc698934f119724c",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/staklo-za-stolove",
+      "captures": [
+        {
+          "url_path": "/proizvodi/staklo-za-stolove",
+          "png": "proizvodi-staklo-za-stolove-360.png",
+          "measured_json": "proizvodi-staklo-za-stolove-360.json",
+          "png_sha256": "ea16745bca54956097d5273510899025d951710e1b9fc969d3dd6382422a7d1c",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/staklo-za-stolove",
+          "png": "proizvodi-staklo-za-stolove-1440.png",
+          "measured_json": "proizvodi-staklo-za-stolove-1440.json",
+          "png_sha256": "b01a0443e600b725907f6364b75fb7364f56ee28a09abb1ad544f4a7014694b9",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/proizvodi/tus-kabine",
+      "captures": [
+        {
+          "url_path": "/proizvodi/tus-kabine",
+          "png": "proizvodi-tus-kabine-360.png",
+          "measured_json": "proizvodi-tus-kabine-360.json",
+          "png_sha256": "819fc4a260bd7c89d196565412fdc8c152855be93b656c2d0e1e574f8429891e",
+          "width": 360
+        },
+        {
+          "url_path": "/proizvodi/tus-kabine",
+          "png": "proizvodi-tus-kabine-1440.png",
+          "measured_json": "proizvodi-tus-kabine-1440.json",
+          "png_sha256": "5d41d1dc22e62eaa309308ec1f7f34669a4aeee0b8c12ff569316ad6c4a30cc9",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/reference",
+      "captures": [
+        {
+          "url_path": "/reference",
+          "png": "reference-360.png",
+          "measured_json": "reference-360.json",
+          "png_sha256": "0c4a7870e0cb5d0a8b343f8e84efc3c1168c7a061255cd693c47dfcb608c2a54",
+          "width": 360
+        },
+        {
+          "url_path": "/reference",
+          "png": "reference-1440.png",
+          "measured_json": "reference-1440.json",
+          "png_sha256": "f8ffd2027871cda08f024adf87afc0a927202387699703ba931c6f36084e34d5",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/termo-staklo",
+      "captures": [
+        {
+          "url_path": "/termo-staklo",
+          "png": "termo-staklo-360.png",
+          "measured_json": "termo-staklo-360.json",
+          "png_sha256": "38b97159e69cac888aab4257e11b2f8c31252603fb7f68ad54a82a870c5f515a",
+          "width": 360
+        },
+        {
+          "url_path": "/termo-staklo",
+          "png": "termo-staklo-1440.png",
+          "measured_json": "termo-staklo-1440.json",
+          "png_sha256": "3fb3204f34bda7ff21c81b761795e76f4e572b48261a197ea23bf5e8b2119468",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/termo-staklo/dvoslojno",
+      "captures": [
+        {
+          "url_path": "/termo-staklo/dvoslojno",
+          "png": "termo-staklo-dvoslojno-360.png",
+          "measured_json": "termo-staklo-dvoslojno-360.json",
+          "png_sha256": "65835e49635e110141aa934eec697ddb5dedbb945a500254915dcd63e48b4dde",
+          "width": 360
+        },
+        {
+          "url_path": "/termo-staklo/dvoslojno",
+          "png": "termo-staklo-dvoslojno-1440.png",
+          "measured_json": "termo-staklo-dvoslojno-1440.json",
+          "png_sha256": "26f631736a5863587535eed3dd70ae9fbed7ecc33b518b09e83e9b0fee5f97eb",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/termo-staklo/low-e",
+      "captures": [
+        {
+          "url_path": "/termo-staklo/low-e",
+          "png": "termo-staklo-low-e-360.png",
+          "measured_json": "termo-staklo-low-e-360.json",
+          "png_sha256": "99fb58df435d104f7e217cbea129bd7b5101226a2b98399984212d8e83e819e3",
+          "width": 360
+        },
+        {
+          "url_path": "/termo-staklo/low-e",
+          "png": "termo-staklo-low-e-1440.png",
+          "measured_json": "termo-staklo-low-e-1440.json",
+          "png_sha256": "426587babe0206900fdceeba2179e64cab510f4fe6c25969c40b18b022a3f4fa",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/termo-staklo/ornament",
+      "captures": [
+        {
+          "url_path": "/termo-staklo/ornament",
+          "png": "termo-staklo-ornament-360.png",
+          "measured_json": "termo-staklo-ornament-360.json",
+          "png_sha256": "0c9f48e46917303300aef58023b1852917b2d88ae959c01f557fc5ec2a1485ba",
+          "width": 360
+        },
+        {
+          "url_path": "/termo-staklo/ornament",
+          "png": "termo-staklo-ornament-1440.png",
+          "measured_json": "termo-staklo-ornament-1440.json",
+          "png_sha256": "6f1b8498be239bb37249fcf7efc46036c8e59a38d04aabec82303dfb41bf23c8",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/termo-staklo/troslojno",
+      "captures": [
+        {
+          "url_path": "/termo-staklo/troslojno",
+          "png": "termo-staklo-troslojno-360.png",
+          "measured_json": "termo-staklo-troslojno-360.json",
+          "png_sha256": "b87f114fe0b9f5d427aac50aab8f2d6d70a58e45bfb84cb959c63f6759cdbc0a",
+          "width": 360
+        },
+        {
+          "url_path": "/termo-staklo/troslojno",
+          "png": "termo-staklo-troslojno-1440.png",
+          "measured_json": "termo-staklo-troslojno-1440.json",
+          "png_sha256": "7eca81fc6689da9f48f5fef314286f1432fe1e0b9cf504a453fcf17cbd2651f7",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/thank-you",
+      "captures": [
+        {
+          "url_path": "/thank-you",
+          "png": "thank-you-360.png",
+          "measured_json": "thank-you-360.json",
+          "png_sha256": "ff94794c8aa3b11355e0073e52027f71634902a175fe46ea5caef3f51c8a7757",
+          "width": 360
+        },
+        {
+          "url_path": "/thank-you",
+          "png": "thank-you-1440.png",
+          "measured_json": "thank-you-1440.json",
+          "png_sha256": "70895d459d6affab90faf87aec016fb1c33cd0f1873dd1cd1d67210a6fe91bc9",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/vrste-stakla",
+      "captures": [
+        {
+          "url_path": "/vrste-stakla",
+          "png": "vrste-stakla-360.png",
+          "measured_json": "vrste-stakla-360.json",
+          "png_sha256": "a974875bbb06658c60dc1d463b29c1eac0fab8b130ec536e141648a54e4d4a07",
+          "width": 360
+        },
+        {
+          "url_path": "/vrste-stakla",
+          "png": "vrste-stakla-1440.png",
+          "measured_json": "vrste-stakla-1440.json",
+          "png_sha256": "b50822ac89b8ed14b2a3adbf3f9fbd789f61f633b34a57d5154e9580ac35a2f1",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/vrste-stakla/float-staklo",
+      "captures": [
+        {
+          "url_path": "/vrste-stakla/float-staklo",
+          "png": "vrste-stakla-float-staklo-360.png",
+          "measured_json": "vrste-stakla-float-staklo-360.json",
+          "png_sha256": "ead746e33298262226fb86423611cf19cc0a042010d83c8f47b22e440cbcf2a0",
+          "width": 360
+        },
+        {
+          "url_path": "/vrste-stakla/float-staklo",
+          "png": "vrste-stakla-float-staklo-1440.png",
+          "measured_json": "vrste-stakla-float-staklo-1440.json",
+          "png_sha256": "0126d4786235151896d91592643e027877625496ef39f63ecf0b7708de1c17eb",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/vrste-stakla/kaljeno-staklo",
+      "captures": [
+        {
+          "url_path": "/vrste-stakla/kaljeno-staklo",
+          "png": "vrste-stakla-kaljeno-staklo-360.png",
+          "measured_json": "vrste-stakla-kaljeno-staklo-360.json",
+          "png_sha256": "cb2fd29d622a2f49c3a72a362bd3bdbd6146a6e9eb8f5c55cb23cfde5300f669",
+          "width": 360
+        },
+        {
+          "url_path": "/vrste-stakla/kaljeno-staklo",
+          "png": "vrste-stakla-kaljeno-staklo-1440.png",
+          "measured_json": "vrste-stakla-kaljeno-staklo-1440.json",
+          "png_sha256": "445f1e5cb81015def9b0dac248c6cb4240535738ccd3733cf004f131e4fbb71f",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/vrste-stakla/laminirano-staklo",
+      "captures": [
+        {
+          "url_path": "/vrste-stakla/laminirano-staklo",
+          "png": "vrste-stakla-laminirano-staklo-360.png",
+          "measured_json": "vrste-stakla-laminirano-staklo-360.json",
+          "png_sha256": "4acba6819f196c95eff107be548704d5912322c802420547f9190fef38ac9156",
+          "width": 360
+        },
+        {
+          "url_path": "/vrste-stakla/laminirano-staklo",
+          "png": "vrste-stakla-laminirano-staklo-1440.png",
+          "measured_json": "vrste-stakla-laminirano-staklo-1440.json",
+          "png_sha256": "0755cd39bc8f1a9ca8146d65fe673be244c6b1acda94db465c026f317f4fba3e",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/vrste-stakla/parsol-staklo",
+      "captures": [
+        {
+          "url_path": "/vrste-stakla/parsol-staklo",
+          "png": "vrste-stakla-parsol-staklo-360.png",
+          "measured_json": "vrste-stakla-parsol-staklo-360.json",
+          "png_sha256": "a85b429bea81c101c6c6c2b70d1f4fd7649c7b096cffd8ecf3689cc4010510a8",
+          "width": 360
+        },
+        {
+          "url_path": "/vrste-stakla/parsol-staklo",
+          "png": "vrste-stakla-parsol-staklo-1440.png",
+          "measured_json": "vrste-stakla-parsol-staklo-1440.json",
+          "png_sha256": "84019c5aa16672939093e5eaa166bf827e3a1f066585a482f2e0b6a05d283e40",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/vrste-stakla/satinato-staklo",
+      "captures": [
+        {
+          "url_path": "/vrste-stakla/satinato-staklo",
+          "png": "vrste-stakla-satinato-staklo-360.png",
+          "measured_json": "vrste-stakla-satinato-staklo-360.json",
+          "png_sha256": "00fc7769591c0f866a322051f1b0aceb547f0294e20fe11143334ffd8bdd889a",
+          "width": 360
+        },
+        {
+          "url_path": "/vrste-stakla/satinato-staklo",
+          "png": "vrste-stakla-satinato-staklo-1440.png",
+          "measured_json": "vrste-stakla-satinato-staklo-1440.json",
+          "png_sha256": "64c0933f9b364eb2d2b55a610a97fe0d4e2ded0fa0fbbbc7d9f3f3659b339ab6",
+          "width": 1440
+        }
+      ]
+    }
+  ]
+}

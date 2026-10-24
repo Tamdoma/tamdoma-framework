@@ -1,0 +1,39 @@
+slug: phase-aware-acceptance
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#339"
+busy_since:
+  B: 2026-10-21T08:41:12.648Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tNG
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p1AR
+  B: wA:p1AS
+prompted:
+  B: 01a15d90-1dc8-7b51-bde4-346ca4aea344
+prompted_at:
+  B: 2026-10-21T08:41:12.648Z
+delivery_error: {}
+merge_stamp: 2026-10-21T08:32:14.984Z
+broadcast:
+  kind: issue
+  name: accepted-residue-phase
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/accepted-residue-phase
+  pushed: 5d6e3162dc9a2f1b3e0400d2e06fe74ef235e31a
+  sources:
+    - "Tamdoma/tamdoma-framework#339"
+frozen:
+  .claude/hooks/tests/phase-aware-residue.test.ts: 70889fc891ce6f59ac67916098f3adacc11a07fa
+frozen_cited: []

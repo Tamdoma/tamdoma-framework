@@ -1,0 +1,31 @@
+slug: triage-rule-table
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#330"
+  - "Tamdoma/tamdoma-framework#331"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tPH
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p1CT
+  B: wA:p1CV
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T15:08:07.460Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/ingest-recording.test.ts: ea84e71fc343b18ac02b8715ca4f94f5ee28f99a
+  integrations/tests/seo-spider-subroutines.test.ts: d2d00b7c8f613eb63084356cd5af2bd483ad18dd
+frozen_cited: []

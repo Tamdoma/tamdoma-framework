@@ -1,0 +1,41 @@
+slug: same-package-call-refusal
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#332"
+busy_since:
+  B: 2026-10-21T14:28:44.624Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tPA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1CC
+  B: wA:p1CD
+prompted:
+  B: 01a15e98-d502-7130-adb1-606d79fb6428
+prompted_at:
+  B: 2026-10-21T14:28:44.624Z
+delivery_error: {}
+merge_stamp: 2026-10-21T14:00:19.883Z
+broadcast:
+  kind: issue
+  name: seo-fix-call
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/seo-fix-call
+  pushed: c8b5a3808e50c7ee6ab3723c83e1e035a4fcae19
+  sources:
+    - "Tamdoma/tamdoma-framework#332"
+frozen:
+  .claude/hooks/tests/blueprint-call-refs.test.ts: fd70c06c1da6368e9258dbf03ecd0220b6bf8df4
+  .claude/hooks/tests/blueprint-checkpoint-cadence.test.ts: e9c0a8f3a0e48d78ce2491f54febe8d190fbbab5
+  .claude/hooks/tests/manual-phase-close.test.ts: 0d91b25f7549a2f2b709ac331c354d12e8678081
+frozen_cited: []

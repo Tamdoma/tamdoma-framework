@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: lighthouse CLI performance run on a locally served page
+    command: CHROME_PATH=~/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome ./node_modules/.bin/lighthouse http://127.0.0.1:47391/ --output=json --output-path=<scratch>/report.json --quiet --only-categories=performance --chrome-flags="--headless=new --no-sandbox"
+    identity: local user ivan on this host, no account or credential
+    target: Bun static server on 127.0.0.1:47391 serving one HTML page linking use.typekit.net
+    version: lighthouse 12.8.2, HeadlessChrome 156 (Playwright chromium-1248)
+    date: '2026-10-23'
+    result: exit 0 in 10.8 s; throttlingMethod simulate, formFactor mobile; performance 0.92; LCP 2722 ms; render-blocking-resources listed the two typekit URLs
+    cleanup: server killed and scratch project deleted; nothing installed outside it
+    limits: one page and one run; does not prove run-to-run variance, scores on a real client dist, behavior without network, or binary resolution from a gate spawned by skill-completion.ts
+    record: issues/chart/website-speed/forks/measurement-home.md

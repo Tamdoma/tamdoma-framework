@@ -1,0 +1,32 @@
+slug: topic-facts-research
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#380"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tR5
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p1G1
+  B: wA:p1G2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T15:54:56.910Z
+frozen:
+  .claude/hooks/tests/satellite-live-replay-cases.test.ts: f1a227032a197a361bbefd18a90fc0ad64443bc4
+  .claude/skills/arch-discover-providers/test/topic-facts-snapshot.test.ts: d0f3ae641b3ac0d35d43fe211c7983c6bfbf042f
+  .claude/skills/arch-discover-providers/test/topic-facts.test.ts: b2ca2af5a54c6221c713d14b14f40b495ba60d33
+  .claude/workspaces/seo/satellite-network/test/run-fixture-network.test.ts: 48b48eecc1567a65a1a23538b68a928fada9c639
+frozen_cited: []

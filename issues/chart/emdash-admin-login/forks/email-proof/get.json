@@ -1,0 +1,7 @@
+{
+  "at": "2026-10-22T07:44:23.201Z",
+  "method": "GET",
+  "url": "https://cliniquelaroya.com/_emdash/api/settings/email",
+  "status": 200,
+  "body": "{\"success\":true,\"data\":{\"available\":true,\"providers\":[{\"pluginId\":\"cloudflare-email\"}],\"selectedProviderId\":\"cloudflare-email\",\"middleware\":{\"beforeSend\":[],\"afterSend\":[]}}}"
+}

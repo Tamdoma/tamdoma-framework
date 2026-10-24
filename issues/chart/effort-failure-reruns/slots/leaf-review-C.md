@@ -1,0 +1,26 @@
+# Leaf review: effort-rerun-identity (slot C)
+
+Disagreements only. Draft paths below are under `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/2d917256-4720-4575-b0c1-45ec960c955f/scratchpad/draft/effort-failure-reruns/effort-rerun-identity/`. Date for all evidence: 2026-10-21.
+
+## X1. The owned test surfaces cannot prove criteria 4 and 5 without new harness code, and omit the two test files that already hold the exact harnesses
+
+Criteria 4 and 5 require proof through the pretool record-less inline path and through the reconcile CLI's pending-entry and deferred paths (draft `brief.md:22-23`). The design's owned test surfaces are only `.claude/hooks/tests/effort-failures.test.ts` and `.claude/hooks/tests/phase-advance-replays.test.ts` (draft `design.md:40`), and its standing-design interpretation says the proof follows those two files' patterns with no new machinery (draft `design.md:29`). Neither target path is reachable that way:
+
+- `reconcileOneInline` is an unexported function inside the pretool hook, reached only from hook `main()` flows (`.claude/hooks/pretool/pretool-skill.ts:108-128,270,565`). `effort-failures.test.ts` calls `rule.run` and `completeDispatch` directly and spawns no hook process, so it cannot reach that branch.
+- The CLI's pending-entry and deferred logic is likewise unexported and driven through the script's `main()`. The existing harness for it lives in `.claude/hooks/tests/effort-evidence-reconcile.test.ts` (spawns the CLI at `:218`, seeds pending inline entries at `:242`), and the existing harness for spawning the pretool hook lives in `.claude/hooks/tests/pretool-skill.test.ts:347,413`. Neither file is in the leaf's owned surfaces.
+
+As the implementer I must either copy those spawn-and-seed harnesses into `effort-failures.test.ts`, which is new fixture machinery the design and the proof decision forbid (draft `design.md:19,29`), or edit test files outside the owned list. The design needs to own `effort-evidence-reconcile.test.ts` and a pretool-spawning test file (or explicitly assign the criteria to those files) for criteria 4 and 5 to be meetable within the leaf's ownership. Note criterion 4's positional fixture would then also be needed in `effort-evidence-reconcile.test.ts`, which builds its own temporary project and skills separately from `effort-failures.test.ts`.
+
+Evidence: better-than-training (inspected live code), draft `brief.md:22-23`, draft `design.md:29,40`, `.claude/hooks/pretool/pretool-skill.ts:108-128`, `.claude/hooks/tests/effort-evidence-reconcile.test.ts:218,242`, `.claude/hooks/tests/pretool-skill.test.ts:347`, 2026-10-21.
+
+## X2. The design misclassifies criteria 2 and 7 as deliberate-break only; both have admission halves that are red on main today
+
+Draft `design.md:29` says criteria 1, 3, 4, 5 and 6 are bug fixes shown red on main, and criteria 2 and 7 instead show one deliberate break turning red. Against live code, criterion 2 (rerun of one of two different skills' failures admitted) fails on main by the same match-all quantifier as criterion 1: any unmatched open failure blocks (`.claude/hooks/infrastructure/enforcement/rules/verification-gate-failure.ts:106-109`). Criterion 7's admission half (a path-less rerun does not match a handoff failure with a recorded path) also fails on main: the current matcher admits a null rerun path against a pathed failure (`.claude/hooks/infrastructure/enforcement/rules/verification-gate-failure.ts:137-141`), and the existing test expects exactly that admission (`.claude/hooks/tests/effort-failures.test.ts:278-283`). Only criterion 7's clearing half is already green on main. The binding proof decision requires bug criteria to show red on main first (`issues/chart/effort-failure-reruns/forks/proof.md:21`, section Taken); following the draft's classification, the implementer would skip red-first evidence for two bug criteria. The interpretation paragraph should classify 2 and 7's admission halves as red-on-main bug criteria (deliberate break only for 7's clearing half).
+
+Evidence: better-than-training (inspected live code), draft `design.md:29`, `.claude/hooks/infrastructure/enforcement/rules/verification-gate-failure.ts:106-109,137-141`, `.claude/hooks/tests/effort-failures.test.ts:278-283`, `issues/chart/effort-failure-reruns/forks/proof.md:21`, 2026-10-21.
+
+## X3. The copied proof binding decision drops its reason, which the contract requires retaining
+
+The leaf-files shape requires each copied binding decision to retain "heading, answer, reason and foreclosed alternatives" (`/home/ivan/.claude/skills/chart-issues/assets/shapes.md:241-242`, section "Leaf files"). The draft's proof block (draft `design.md:19`) keeps the answer and the rejected alternatives but omits the Taken reason entirely. The source Taken reads "...Bug criteria show red on main first. Reason: every property is local hook-state logic. No consultant dissent." (`issues/chart/effort-failure-reruns/forks/proof.md:21`, section Taken). The other two copied decisions keep their reasons; only proof loses it. Restore the reason sentence in the proof block.
+
+Evidence: better-than-training (inspected contract and fork text), draft `design.md:19`, `issues/chart/effort-failure-reruns/forks/proof.md:21`, `/home/ivan/.claude/skills/chart-issues/assets/shapes.md:241-242`, 2026-10-21.

@@ -1,0 +1,31 @@
+slug: ignored-path-reader
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#345"
+  - "Tamdoma/tamdoma-framework#356"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tPR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1D8
+  B: wA:p1D9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T17:56:23.316Z
+frozen:
+  .claude/hooks/tests/run-with-checkout-guard.test.ts: 0354ee9b30b6406052c25d9016f6bf785dae2c1e
+  .claude/hooks/tests/run-with-root-state-guard.test.ts: 589b332680dcb165e20b96ec1e09f446b7dca128
+frozen_cited: []

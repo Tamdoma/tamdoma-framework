@@ -1,0 +1,5 @@
+# Slot B rebuttal
+
+- **Q1: none.** I accept A's record-only rule and withdraw the capability-floor requirement. It fixes valid recorded pins without another version constant. A stray record on an SVG bundle still fails the existing audit. The merged claim that my floor makes that state “harmless at render” should not imply audit success.
+- **Q2: none.** Accept the local-link check without a new icon-presence rule, retaining recorded-site checks.
+- **Recordless PNG pin: disagreement remains.** Prefer a missing-record halt before rendering when a PNG-capable pin has neither assignment nor authorized plan. Waiting for Q2 deletes the prior dist before detecting an input defect already knowable at entry. This adds no allocation or migration. Evidence: better-than-training, inspected 2026-10-21, `renderers/1.8.4/render.js:18253-18264` deletes dist and unconditionally links `/favicon.png`; `favicon-assign.ts:267-269,326-327` returns without verified bytes or a commit when both plan and record are absent. This is a failure-timing recommendation, not a requirement to repair the reported recorded-pin case.

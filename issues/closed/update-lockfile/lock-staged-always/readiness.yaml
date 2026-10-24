@@ -1,0 +1,45 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: bun install --lockfile-only --ignore-scripts (staged lock build)
+    command: bun install --lockfile-only --ignore-scripts in a scratch copy of framework package.json and bun.lock with the trustedDependencies block removed
+    identity: operator's local user on the updater host, no credential
+    target: public npm registry (read-only) and local bun cache
+    version: bun 1.4.3
+    date: '2026-10-21'
+    result: exit 0, 732 packages, no fetch, output byte-identical to the repo bun.lock
+    cleanup: scratch directory removed and checked
+    limits: one manifest; does not prove consumers with extra dependencies
+    record: issues/chart/update-lockfile/forks/lock-shape.md
+  - operation: bun install --lockfile-only --ignore-scripts offline with a complete seed lock
+    command: same command with bunfig registry at http://127.0.0.1:9/ and an empty BUN_INSTALL_CACHE_DIR
+    identity: operator's local user on the updater host, no credential
+    target: dead local port, empty cache
+    version: bun 1.4.3
+    date: '2026-10-21'
+    result: exit 0, trust block restored, no fetch; tarball URLs changed only because the probe changed the registry
+    cleanup: scratch directory removed
+    limits: complete seed lock only
+    record: issues/chart/update-lockfile/forks/lock-shape.md
+  - operation: consumer CI check bun install --lockfile-only at bun 1.4.2
+    command: bun 1.4.2 from a scratch project runs bun install --lockfile-only on the 1.4.3 framework lock and on a 1.4.3-rebuilt lock
+    identity: operator's local user on the updater host, no credential
+    target: local scratch copies
+    version: bun 1.4.2 judging bun 1.4.3 output
+    date: '2026-10-21'
+    result: both locks byte-identical
+    cleanup: scratch project removed
+    limits: this lock only
+    record: issues/chart/update-lockfile/forks/lock-shape.md
+  - operation: real updater with staged lock runs and the consumer CI oracle
+    command: runRunnerWithGenesis on scratch Git consumers with the local worker registry, then bun install --lockfile-only and git diff --exit-code -- bun.lock
+    identity: consultant B, operator's local user, no credential
+    target: scratch Git consumers, local worker registry
+    version: bun 1.4.3
+    date: '2026-10-21'
+    result: keep-rule and incoming-rule traps reproduced (exit 0 on frozen, CI diff fails); script-only control clean
+    cleanup: scratch directories deleted
+    limits: local registry packages only
+    record: issues/chart/update-lockfile/forks/lock-shape.md

@@ -1,0 +1,15 @@
+# Final-shape check: effort-failure-reruns (slot C)
+
+Defects only. Date for all evidence: 2026-10-21.
+
+## D1. Criterion 4's "the test at effort-failures.test.ts:278 stays" is refuted by the fixture: that test's skill is handoff-kind, so it fails unchanged under Fork 2
+
+The test at `.claude/hooks/tests/effort-failures.test.ts:278-283` seeds a failure for `dev-a` with `handoff_path: '--partner acme'` and expects a path-less rerun to be admitted. But `dev-a` is one of the pinned fixtures written in `beforeAll` with `argument-kind: handoff` (`.claude/hooks/tests/effort-failures.test.ts:57-64`). Under Fork 2's predicate, a handoff-kind skill with a non-null failure path matches only an equal normalized rerun path, and a null rerun path does not match. So the unchanged test goes red under the proposed shape, permanently, not as a red-first step. The leaf therefore cannot keep it as written: it must add a positional pinned fixture skill (none exists in this file; the only two fixture writers both emit `argument-kind: handoff`, at `:55` and `:64`) and repoint the test at that fixture. Criterion 4 is passable only with that test change, contrary to "replaces nothing; the test stays".
+
+Evidence: better-than-training (inspected live test code), `.claude/hooks/tests/effort-failures.test.ts:55,57-64,278-283`, 2026-10-21.
+
+## D2. The shape leaves the reconcile CLI's record-less verified branch admitted-but-never-cleared, refuting "used by every verified clear"
+
+Fork 2 adds the matching clear only to `pretool-skill.ts` `reconcileOneInline`. The duplicate record-less branch in the reconcile CLI is not named in the shape and clears nothing beyond its own id: on verified it calls `clearEffortFailure(dispatchId)` for the pending entry's own (rerun) dispatch id (`.claude/hooks/scripts/effort-evidence-reconcile.ts:228-229`), takes the pending entry (`:235`), and when the dispatch record is pruned or already claimed it appends evidence and calls `completeDispatch(null, ...)` (`:239-244`). A null dispatch runs no `recordEffortEvidence`, hence no `clearMatchingEffortFailures` (`.claude/hooks/posttool/skill-completion.ts:217`). So a positional rerun, or a pruned/claimed handoff rerun, whose pending inline completion is reconciled through the CLI (a supported path for exactly these entries, `.claude/hooks/scripts/effort-evidence-reconcile.ts:5-15`) never clears the prior mismatch, which sits under a different dispatch id. Because the CLI takes the pending entry, the pretool branch the shape fixes will never run for that rerun afterwards. Criteria 4 and 5 can both pass through the pretool branch while this path stays broken. The leaf must apply the same matching clear in the CLI's record-less branch, or route both branches through one shared clear, for the "every verified clear" claim to hold.
+
+Evidence: better-than-training (inspected live code), `.claude/hooks/scripts/effort-evidence-reconcile.ts:228-229,235,239-244`, `.claude/hooks/posttool/skill-completion.ts:217`, 2026-10-21.

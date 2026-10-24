@@ -1,0 +1,43 @@
+slug: hash-only-freshness
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#349"
+busy_since:
+  B: 2026-10-21T18:01:41.290Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tPP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1D4
+  B: wA:p1D5
+prompted:
+  B: 01a15f8e-9df0-7533-82f0-7493ba019149
+prompted_at:
+  B: 2026-10-21T18:01:41.291Z
+delivery_error: {}
+merge_stamp: 2026-10-21T17:55:38.811Z
+broadcast:
+  kind: issue
+  name: review-freshness
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/review-freshness
+  pushed: 72155a06e83379b37d60868de0b85ebbd28d038b
+  sources:
+    - "Tamdoma/tamdoma-framework#349"
+frozen:
+  .claude/hooks/tests/check-satellite-live-replay.test.ts: 1a11cd09c17204e04bd51df975c043d1a35cf676
+  .claude/skills/_shared/libraries/satellite-review-records.test.ts: 3d0e7cc290d1ac92f25548f11f63d6ec02b6c2a2
+  .claude/skills/cast-satellite-status-report/test/run-fixtures.ts: fcbc6a78afd24ddc355389aadb81f3509b0874ef
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: ed7d85d987cfbd69a445374cfdec335c5ecaf878
+  .claude/workflow/scripts/fixtures/satellite-live-replay/review-failed.json: 7cd763d594aed96e7aaf703b7e02214f519ed4c2
+frozen_cited: []

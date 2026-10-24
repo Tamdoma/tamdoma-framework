@@ -1,0 +1,30 @@
+slug: core-lanes
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by:
+  - capture-share
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tMQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p196
+  B: wA:p197
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T15:55:05.337Z
+frozen:
+  .claude/hooks/tests/playback-lane.test.ts: b5e1b0da3b3450f334b148eb2c644cfcbdf7adc5
+  .claude/hooks/tests/verify-aliases.test.ts: c47a83dff8dcf20c9e30595de49a7be4b1af0102
+frozen_cited: []

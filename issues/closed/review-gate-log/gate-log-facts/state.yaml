@@ -1,0 +1,43 @@
+slug: gate-log-facts
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#341"
+busy_since:
+  B: 2026-10-21T08:38:22.717Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tNJ
+env_names: []
+env_generation: 5
+pane:
+  A: wA:p1AW
+  B: wA:p1AX
+prompted:
+  B: 01a15d9b-c9b1-7810-b5e0-965e6f932c36
+prompted_at:
+  B: 2026-10-21T08:38:22.717Z
+delivery_error: {}
+merge_stamp: 2026-10-21T08:28:51.476Z
+broadcast:
+  kind: issue
+  name: review-gate-log
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/review-gate-log
+  pushed: 201fb5751abad7e87134b735ee45c01a24426549
+  sources:
+    - "Tamdoma/tamdoma-framework#341"
+frozen:
+  .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts: e7bdd9343ed2cc023d7f1db9d4123affa6970547
+  .claude/skills/test-audit-satellite-network/subroutines/phases/rendered-review-verify.md: dafa5161fd76378f4af3c15145d85cf08c60b27f
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: a363f34702a85561c111e147b5bb3fab43d20dc6
+  .claude/workflow/scripts/run-satellite-live-replay.ts: 9ec18d9d1226a726b12be7b7ac69335dce10f9b5
+  .claude/workflow/scripts/run-satellite-update-replay.ts: 3d1de1ffbb922161f785f48f5b6ad40f7046b279
+frozen_cited: []

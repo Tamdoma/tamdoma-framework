@@ -1,0 +1,40 @@
+slug: selftest-in-core
+phase: merged
+created: 2026-10-20
+repo: framework
+debate: "no"
+blocked-by:
+  - rest-lanes
+sources: []
+busy_since:
+  B: 2026-10-20T10:01:26.200Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tN5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1A2
+  B: wA:p1A3
+prompted:
+  B: 01a158bb-f203-7191-84e2-28b388c96592
+prompted_at:
+  B: 2026-10-20T10:01:26.201Z
+delivery_error: {}
+merge_stamp: 2026-10-20T09:57:51.038Z
+broadcast:
+  kind: issue
+  name: merge-speed
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/merge-speed
+  pushed: c45cdf6d02b6240f566c032684e1afb86ba1e1c4
+  sources: []
+frozen:
+  .claude/hooks/tests/playback-lane.test.ts: c6093e31eaa7ebbfb68b6cc78d147e705b3c1987
+  .claude/hooks/tests/run-with-root-state-guard.test.ts: bf467b0d45a1ddc36bfa21bf9b6a349512384f8c
+  .claude/hooks/tests/verify-aliases.test.ts: 2456efbf73fd0b8f035c31e205dafbb69c35bc8e
+frozen_cited: []

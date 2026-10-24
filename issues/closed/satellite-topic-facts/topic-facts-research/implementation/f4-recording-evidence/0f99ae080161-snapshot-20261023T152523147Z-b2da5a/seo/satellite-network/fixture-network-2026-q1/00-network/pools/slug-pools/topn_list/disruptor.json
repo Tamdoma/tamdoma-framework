@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "disruptor",
+  "slugs": [
+    "best-smart-water-shutoff-valves",
+    "best-smart-water-leak-detectors",
+    "best-smart-toilets",
+    "best-whole-house-automatic-water-shutoff-valves",
+    "best-co2-heat-pump-water-heaters",
+    "best-heat-pump-water-heaters",
+    "best-electric-tankless-water-heaters",
+    "best-filtered-shower-heads",
+    "best-reverse-osmosis-systems",
+    "best-water-leak-sensors",
+    "best-luxury-smart-toilets",
+    "best-tankless-water-heater-brands"
+  ],
+  "sources": [
+    "https://grus.io/blog/best-smart-water-shutoff-valves-top-picks-for-whole-home-leak-protection/",
+    "https://www.reviewed.com/smarthome/best-right-now/best-smart-water-leak-detectors",
+    "https://www.bobvila.com/reviews/best-smart-toilet/",
+    "https://sprucebath.com/best-whole-house-automatic-water-shutoff-valves/",
+    "https://cornfordandcross.com/vetted/5-best-co2-heat-pump-water-heaters-in-2026/",
+    "https://www.thehonestreviewers.com/best-heat-pump-water-heater/",
+    "https://www.bobvila.com/reviews/best-tankless-water-heater-2026/",
+    "https://www.forbes.com/sites/forbes-personal-shopper/article/best-filtered-shower-head/",
+    "https://waterfilterguru.com/best-reverse-osmosis-system-reviews/",
+    "https://www.safewise.com/resources/water-leak-sensors/",
+    "https://pursuitist.com/5-best-luxury-smart-toilets-of-2026/",
+    "https://tanklessworks.com/best-tankless-water-heater-brands-in-2026-expert-comparison-guide/"
+  ]
+}

@@ -1,0 +1,26 @@
+[capture-website] evidence root: /tmp/website-writing-brief-1ROvbb
+[phase-capture] check-refine-freshness: {
+  "ok": true,
+  "review": "accepted",
+  "variant": "/.spec/workspaces/website/deliverables/design/mockups/hollow-brook/variant-01-plain.html",
+  "files": [
+    {
+      "path": "variant-01-plain.html",
+      "sha256": "8ae45a008df6faf6397cc3c6896a1395b6f6bbe98b66b123076a02bb269f7d59"
+    }
+  ]
+}
+[phase-capture] validate-handoff design-create-mockup: VALID
+[phase-capture] release-session-lease: No session lease held
+[phase-capture] validate-handoff write-content: VALID
+[phase-capture] release-session-lease: Released session lease held by 0f9da06f-dc0d-420b-a70d-82f374ce0dfa (last seen 2026-10-20T11:31:31.828Z)
+[capture-website] failure evidence kept at /tmp/website-writing-brief-1ROvbb/failure-refine-2026-10-20T11-32-05-082Z/refine
+CaptureError: phase-capture: refine coverage exited 1: COVERAGE fail matched=12 missing=19 invented=19
+
+    at fail (/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/18eba04c-339f-4ced-8bb0-cb6d0e99db9c/scratchpad/proof-refine/.claude/workflow/scripts/lib/phase-capture.ts:42:13)
+    at runBun (/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/18eba04c-339f-4ced-8bb0-cb6d0e99db9c/scratchpad/proof-refine/.claude/workflow/scripts/lib/phase-capture.ts:186:25)
+    at runRefine (/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/18eba04c-339f-4ced-8bb0-cb6d0e99db9c/scratchpad/proof-refine/.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts:632:20)
+    at async runCase (unknown)
+    at async capture (unknown)
+    at async main (unknown)
+[capture-website] absence check: case dir absent=true evidence root absent=false trust entries under root=0

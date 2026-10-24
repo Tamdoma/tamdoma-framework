@@ -1,0 +1,27 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "family_owned",
+  "slugs": [
+    "toilet-repair-and-installation",
+    "faucet-and-fixture-services",
+    "garbage-disposal-services",
+    "overflowing-toilet-mitigation",
+    "faucet-repair-and-replacement",
+    "garbage-disposal-repair-and-replacement",
+    "tub-and-shower-plumbing",
+    "bidet-installation",
+    "toilet-maintenance-and-repair",
+    "faucet-stop-valve-repair",
+    "hose-bib-installation",
+    "sink-and-faucet-installation",
+    "interior-and-exterior-leak-repairs"
+  ],
+  "sources": [
+    "https://serviceagent.ai/blogs/plumbing-services-list/",
+    "https://www.plumberjacks.net/remodel-or-addition",
+    "https://www.tsplumbing.com/high-end-plumbing-fixtures/",
+    "https://www.housecallpro.com/resources/plumbing-services-list/"
+  ]
+}

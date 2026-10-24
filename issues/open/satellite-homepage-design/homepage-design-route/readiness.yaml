@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Fontsource font metadata, woff2 and licence fetch
+    command: curl https://api.fontsource.org/v1/fonts/fraunces; curl the returned variants.400.normal.latin.url.woff2; curl https://cdn.jsdelivr.net/npm/@fontsource/fraunces/LICENSE
+    identity: anonymous
+    target: api.fontsource.org and cdn.jsdelivr.net
+    version: Fontsource API v1, fraunces v38
+    date: '2026-10-23'
+    result: metadata 200 with license OFL-1.1 and version v38; woff2 200, 17968 bytes, wOF2 magic; licence 200 with SIL OFL 1.1 text
+    cleanup: scratch folder removed and absence checked
+    limits: one family; @latest URLs are not pinned; no rate limits or other licence values proven; this leaf's tests replay recorded responses and make no paid launch
+    record: issues/chart/satellite-homepage-design/forks/model-scope.md

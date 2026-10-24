@@ -1,0 +1,37 @@
+slug: single-visit
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since:
+  B: 2026-10-19T20:16:10.108Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tMR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p198
+  B: wA:p199
+prompted:
+  B: 01a1558d-5cb7-70b2-8159-17c5aff88e69
+prompted_at:
+  B: 2026-10-19T20:16:10.108Z
+delivery_error: {}
+merge_stamp: 2026-10-19T20:11:18.320Z
+broadcast:
+  kind: issue
+  name: capture-visit
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/capture-visit
+  pushed: c71f316ec937efa3739b8ac2e8ecf6f1863dc313
+  sources: []
+frozen:
+  .claude/skills/test-verify/test/storefront-evidence.test.ts: a09d4a2dcddc3182a4bc0f797a79b0bcde32dc8a
+frozen_cited: []

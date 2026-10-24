@@ -1,0 +1,27 @@
+slug: capture-share
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tMP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p194
+  B: wA:p195
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T15:26:40.569Z
+frozen: {}
+frozen_cited: []

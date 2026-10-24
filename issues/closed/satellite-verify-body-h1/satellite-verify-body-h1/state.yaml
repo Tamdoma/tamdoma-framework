@@ -1,0 +1,39 @@
+slug: satellite-verify-body-h1
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#368"
+busy_since:
+  B: 2026-10-23T08:06:46.535Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tQP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1F3
+  B: wA:p1F4
+prompted:
+  B: 01a167bb-7c98-7d70-ab82-256cad82656c
+prompted_at:
+  B: 2026-10-23T08:06:46.535Z
+delivery_error: {}
+merge_stamp: 2026-10-23T07:50:14.381Z
+broadcast:
+  kind: issue
+  name: satellite-verify-body-h1
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-verify-body-h1
+  pushed: 4cd08a0bb329a56f5cf9e2fa3014280d19dad52a
+  sources:
+    - "Tamdoma/tamdoma-framework#368"
+frozen:
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: da3696b3a2ae1f157099a0f8b5fc996cce9971f2
+frozen_cited: []

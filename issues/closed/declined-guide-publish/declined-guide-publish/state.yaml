@@ -1,0 +1,39 @@
+slug: declined-guide-publish
+phase: merged
+created: 2026-10-20
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#296"
+busy_since:
+  B: 2026-10-19T23:03:49.089Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tN3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19Y
+  B: wA:p19Z
+prompted:
+  B: 01a1565d-d854-7661-84ff-c686794e8b07
+prompted_at:
+  B: 2026-10-19T23:03:49.090Z
+delivery_error: {}
+merge_stamp: 2026-10-19T22:53:28.426Z
+broadcast:
+  kind: issue
+  name: declined-guide-publish
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/declined-guide-publish
+  pushed: 7f3874862cc64fb1225ac644bd3dcdcbf1a50309
+  sources:
+    - "Tamdoma/tamdoma-framework#296"
+frozen:
+  .claude/hooks/tests/analytics-config-contracts.test.ts: b2969815e4a2bd15e19733163fb305c419ba241b
+frozen_cited: []

@@ -1,0 +1,42 @@
+slug: lock-staged-always
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#316"
+busy_since:
+  B: 2026-10-21T11:17:47.526Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BJ
+  B: wA:p1BK
+prompted:
+  B: 01a15e1f-7d1f-7b90-b308-ec03c7adbc15
+prompted_at:
+  B: 2026-10-21T11:17:47.526Z
+delivery_error: {}
+merge_stamp: 2026-10-21T11:09:09.526Z
+broadcast:
+  kind: issue
+  name: update-lockfile
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/update-lockfile
+  pushed: 4638da27709b13edf87725628fe1fec8c0811181
+  sources:
+    - "Tamdoma/tamdoma-framework#316"
+frozen:
+  .claude/skills/admin-factory-update/test/install.fixtures.ts: 8ef6d5ed3561318fb0231846220e2b112414bb53
+  .claude/skills/admin-factory-update/test/root-check.fixtures.ts: 69ed5d47fd29b4e7972efcea7eeb83b8f300388f
+  .claude/skills/admin-factory-update/test/root-lock.fixtures.ts: be74fb915626d6981e4de77bee85d0c8ed7eebd7
+  .claude/skills/admin-factory-update/test/root-worktree.fixtures.ts: 96320527ebd9890bc3c97d306cec256411513593
+frozen_cited: []

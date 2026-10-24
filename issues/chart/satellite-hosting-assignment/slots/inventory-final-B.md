@@ -1,0 +1,5 @@
+1. **F8. The revised fixture does not detect inserting unpinned sites before pins.**
+
+   Evidence: `issues/chart/satellite-hosting-assignment/slots/hosting-inventory-draft/hosting-inventory/brief.md:36-37` gives pinned K1 score 2 and unpinned candidates K3 and K4 score 1. If the implementer inserts unpinned sites first, those inserts still choose K3 and K4, leaving K1 available for the last site. The allocation succeeds with exactly the expected mapping. Therefore the deliberate break at `brief.md:43` does not turn criterion 2 red, and F4's requested case where the pinned account would otherwise win selection is still missing.
+
+   Exact fix: retain the current scoring fixture and add a separate pin-last case whose pinned account is the unique lowest-score enabled account before assignment. Require pinned-first allocation to succeed with distinct accounts. Inserting unpinned sites first must take that reserved account and make the batch fail, so this mutation fails the test. Keep the expected scores and account IDs explicit in the fixture.

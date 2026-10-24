@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "field_veteran",
+  "slugs": [
+    "replace-metal-drain-lines-with-plastic",
+    "loosen-stuck-pipes-with-heat",
+    "piggyback-stubborn-shutoffs",
+    "dont-overtighten-supply-lines",
+    "dont-reuse-supply-lines",
+    "dont-fight-it-replace-it",
+    "think-like-a-plumber",
+    "plumbers-flush-their-water-heater-regularly",
+    "plumbers-change-their-water-filter-cartridges",
+    "things-your-plumber-isnt-telling-you",
+    "common-toilet-tank-failures",
+    "how-to-snake-a-drain-with-a-drain-auger",
+    "how-to-repair-a-broken-pipe-in-your-home",
+    "water-pipes-making-a-banging-noise",
+    "why-old-homes-have-small-galvanized-pipes-sticking-out-of-the-ground",
+    "anode-rod-replacement-step-by-step",
+    "avoid-caustic-cleaners-if-you-have-old-pipes"
+  ],
+  "sources": [
+    "https://www.familyhandyman.com/list/plumbing-tricks-of-the-trade-for-weekend-plumbers/",
+    "https://www.familyhandyman.com/list/things-plumbers-always-do-in-their-homes/",
+    "https://www.bobvila.com/category/plumbing/",
+    "https://www.thisoldhouse.com/plumbing",
+    "https://www.familyhandyman.com/skills/plumbing/pipes/",
+    "https://www.bobvila.com/articles/diy-plumbing/",
+    "https://www.bobvila.com/slideshow/10-things-that-are-ruining-your-home-s-plumbing-53227/"
+  ]
+}

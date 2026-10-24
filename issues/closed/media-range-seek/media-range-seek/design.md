@@ -1,0 +1,36 @@
+# Design: media-range-seek
+
+## Binding decisions, verbatim
+
+### Shared opening map (A,B), 2026-10-19
+
+Source: `issues/chart/satellite-audit-blockers/slots/map-merged.md` `## C6 media-range-seek`. "Mechanism confirmed by reading (A,B): `media-range.mjs:71` pull returns without enqueue. Settled: smallest streaming repair, no whole-file buffering (A,B)." Foreclosed: whole-file buffering (Worker memory failure, contradicts the streaming lock in `issues/chart/video-range/forks/media-delivery.md`); replacing the pump with another primitive when a loop in `pull` suffices.
+
+### range-check Q1 (A's pick under autopilot, 2026-10-19): 1a
+
+`checkMediaRange` replaces `bytes=1-` with a bounded middle window `bytes=S-E` (`S=floor(N/2)`, `E=min(N-1,S+1023)`) and a suffix `bytes=-min(1024,N)`, one existing `results[]` row per range, each range compared to the full GET slice and the committed slice; the full GET body must equal the committed file in length and every byte (B rebuttal R1). Reason: both windows start past chunk 1 on large files and the near-whole-file second download goes away. Rejected: keep `bytes=1-` only (it is the false-passing path); add both beside `bytes=1-` (keeps the near-whole-file download for coverage the local test gives). A zero-byte media file fails through the existing status and Content-Range halt, no new branch; B's standing dissent: an explicit empty-file failure.
+
+### range-check Q2 (A's pick under autopilot, 2026-10-19): 2a
+
+Local workerd (Miniflare) proof only: a multi-chunk asset through the real ASSETS binding with late bounded, late open-ended and suffix windows, red on the current kit and green after; the socket-backed source case asserts early cancellation for a late bounded window well before EOF so the repair stays streaming; `checkMediaRange` halts `MEDIA_RANGE_FAILED` against a server that answers `bytes=1-` correctly but fails late windows. Rejected: mandatory live disposable Worker (bug is in the reader and reproduces locally; would need a new operator grant for no extra reader coverage); existing tests alone (never skip a chunk).
+
+Charting measurement (2026-10-19, c71f316ec): a scratch Miniflare run with a 3,145,851-byte asset hung on `bytes=1500000-1500999`, `bytes=-1000` and `bytes=2000000-` with workerd's "code had hung" text, and a `pull` that loops (`continue` instead of `return` when the chunk ends before the window) served all of them exactly. Record: `issues/chart/media-range-seek/forks/range-check.md`.
+
+### Standing design
+
+`/home/ivan/.claude/skills/chart-issues/assets/standing-design.md`. Interpretation for this leaf: the fix is a bug fix, so criteria 1 and 5 show their tests failing before and passing after. The real boundary is workerd via the existing Miniflare harness in `test/media-range.test.ts` and the existing local HTTP origin in `test/media-checker.test.ts`. No new machinery: the existing boot helpers, socket-backed source and checker server cover every criterion. No live deploy, no outside call, no secrets. Expected bytes come from the asset itself, never a hand-copied list.
+
+## Leaf architecture
+
+Owned surfaces:
+- `.claude/skills/dev-cf-workers-deploy/kit/media-range.mjs`: `windowStream` `pull` keeps reading until it enqueues a slice or closes the stream; chunks ending before the window are discarded inside that loop. `cancel`, `finish`, `parseRange`, `countLength` and `serveMediaRange` keep their contracts.
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` `checkMediaRange`: full GET compared to the committed bytes (`git show`) in full; then the two ranges, each checked for 206, exact `Content-Range` and bytes equal to both the full GET slice and the committed slice; one `MediaCheckResult` per range; any failure halts through `mediaLiveHalt` before the phase's success write, as today.
+- Tests: `.claude/skills/dev-cf-workers-deploy/test/media-range.test.ts`, `.claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts`; `test/deploy-core.test.ts` fixtures only where they model the single `bytes=1-` row.
+
+Literal interfaces kept: `MediaCheckResult` and `MediaCheckEvidence` in `scripts/libraries/contracts.ts` and `$defs.mediaCheck` in `data/deploy-log.schema.json` are unchanged; `checkMediaRange(projectRoot, commitSha, baseUrl, phase, fetchImpl)` signature unchanged.
+
+Consumers of changed state: the four deploy phases that call `checkMediaRange` (`deploy-core.ts` review_deploy, bring_up, review_off, go_live sites) read only its returned evidence or halt; no code reads `media.results` row counts. The kit file reaches sites through `MEDIA_KIT_FILES` / `UPLOAD_KIT_INSTALLED` copies in `deploy-core.ts`, so a site gets the repair on its next deploy prep.
+
+Exclusions: `test/live/media-range-live.ts` cases stay unchanged (grant-only, outside verify; chart Off route). The operator's locally patched site copy is the operator's site step. No `issues/` paths.
+
+Open for the plan: the multi-chunk asset size and how the test stages it (generated bytes at boot versus a committed file), given that the ASSETS chunk size inside Miniflare is not configured by the harness; criterion 1 needs the red-first run to show the hang, with the request bounded by a client timeout so the red run cannot stall the suite.

@@ -1,0 +1,42 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator (pane wA:pMT)
+      date: '2026-10-21'
+      answer: approve both grants, continue autopilot
+    principal: chart door A (Claude Code 2.1.306, pane wA:pMT)
+    account: the operator's own Claude Code login on this machine
+    credential:
+      name: Claude Code login in ~/.claude
+      holder: /home/ivan
+    targets:
+      - Anthropic model claude-haiku-5-5 through claude -p
+    fixtures:
+      - account: the operator's own Claude Code login on this machine
+        purpose: throwaway project whose Skill PreToolUse hook sleeps past its timeout, for the charting proof of onFailure block
+        marker: PROBE-denied-dispatch-scan
+        naming: <door scratchpad>/onfailure-probe/ plus its ~/.claude/projects/<encoded probe path>/ transcript folder
+        count: 1
+        cleanup:
+          - step: rm -rf the probe folder and its ~/.claude/projects transcript folder
+            identity: machine user ivan (the creating identity)
+        absence_check: test ! -e on both paths, run on success and on failure
+    operations:
+      - 'charting proof only, consumed 2026-10-21; claude -p --model claude-haiku-5-5 --output-format stream-json --verbose --allowedTools=Skill in the probe folder, once without onFailure (control) and once with "onFailure": "block"'
+    effects: about $0.01 of model usage on that login (measured $0.0086 for both runs); no destructive, public, DNS or billing-plan change; transcripts deleted at cleanup
+    bounds: at most 4 runs (one retry each), stop at the first unexpected error; the leaf itself has no model-call allowance under this grant
+    stop_line: never edit the repo's own .claude/settings.json or any user-level settings during the probe; no other model or tool
+    expires: this chart's handoff, 2026-10-21
+retained: []
+proofs:
+  - operation: 'Claude Code PreToolUse command hook with "onFailure": "block" on a Skill matcher, timeout case'
+    command: 'claude -p "Run the probe skill with the Skill tool, then stop" --model claude-haiku-5-5 --output-format stream-json --verbose --allowedTools=Skill < /dev/null, in a throwaway project whose .claude/settings.json Skill hook runs sleep 3 with "timeout": 1, run without and then with "onFailure": "block"'
+    identity: the operator's own Claude Code login on this machine, run by chart door A
+    target: Claude Code 2.1.306 host, Anthropic model claude-haiku-5-5
+    version: Claude Code 2.1.306
+    date: '2026-10-21'
+    result: 'control (no onFailure) hook timed out and the Skill launched ("Launching skill: probe"); with "onFailure": "block" the hook timed out and the call was rejected (is_error tool_result "timed out; blocking because onFailure is block", permission_decision reject, source hook), skill body never loaded'
+    cleanup: probe folder and its ~/.claude/projects transcript folder removed; test ! -e passed on both
+    limits: timeout case only, project-level settings file, host 2.1.306; does not prove crash or bad-exit cases (documented, not run), hosts below 2.1.295, or the repo's real pretool-skill.ts under a large transcript
+    record: issues/chart/denied-dispatch-scan/forks/fail-closed.md

@@ -1,0 +1,81 @@
+{
+  "_schema_version": "0.1.0",
+  "geography_key": "tucson-az",
+  "item_sources": {
+    "Ajo": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Casas Adobes": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Catalina Foothills": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Drexel Heights": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Green Valley": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Marana": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Oro Valley": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Picture Rocks": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Pima County": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Sahuarita": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "South Tucson": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Tanque Verde": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Vail": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    },
+    "Valencia West": {
+      "observed_at": "2026-09-28",
+      "source_url": "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+    }
+  },
+  "scopes": [
+    "Pima County",
+    "Marana",
+    "Oro Valley",
+    "Sahuarita",
+    "South Tucson",
+    "Ajo",
+    "Casas Adobes",
+    "Catalina Foothills",
+    "Drexel Heights",
+    "Green Valley",
+    "Picture Rocks",
+    "Tanque Verde",
+    "Vail",
+    "Valencia West"
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Tucson_metropolitan_area"
+  ]
+}

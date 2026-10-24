@@ -1,0 +1,36 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "patient_teacher",
+  "slugs": [
+    "how-drain-waste-vent-plumbing-systems-work",
+    "what-is-a-drain-waste-vent-system",
+    "figuring-out-your-drain-waste-vent-lines",
+    "what-is-a-plumbing-vent-system-and-how-does-it-work",
+    "how-does-a-water-softener-work",
+    "what-is-cpvc-pipe",
+    "what-are-water-hammer-arrestors",
+    "guide-to-plumbing-with-pex-tubing",
+    "why-does-letting-your-faucet-drip-prevent-pipes-from-freezing",
+    "what-causes-low-water-pressure-in-your-house",
+    "what-is-water-hammer-and-how-can-i-fix-it",
+    "boiler-vs-water-heater",
+    "types-of-plumbing-pipes-and-when-to-use-them",
+    "how-does-a-grease-trap-work",
+    "what-is-a-water-heater-anode-rod",
+    "what-does-a-water-pressure-regulator-do",
+    "tankless-water-heater-guide"
+  ],
+  "sources": [
+    "https://www.hometips.com/how-it-works/plumbing-drain-waste-vents.html",
+    "https://www.sobieskiinc.com/blog/what-is-drain-waste-vent-dwv-system/",
+    "https://www.dummies.com/article/home-auto-hobbies/home-improvement-appliances/plumbing/general-plumbing/figuring-out-your-drain-waste-vent-lines-176959/",
+    "https://www.armadillo.one/resources/plumbing-vent-codes-what-every-homeowner-must-know/",
+    "https://www.familyhandyman.com/skills/plumbing/",
+    "https://www.familyhandyman.com/skills/plumbing/pipes/",
+    "https://www.bobvila.com/category/plumbing/",
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://www.thisoldhouse.com/plumbing"
+  ]
+}

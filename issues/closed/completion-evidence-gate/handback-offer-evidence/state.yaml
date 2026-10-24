@@ -1,0 +1,60 @@
+slug: handback-offer-evidence
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#303"
+  - "Tamdoma/tamdoma-framework#305"
+busy_since:
+  B: 2026-10-19T22:58:47.797Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tMX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19J
+  B: wA:p19K
+prompted:
+  B: 01a1564e-389e-7af3-8368-5b43974fbad7
+prompted_at:
+  B: 2026-10-19T22:58:47.797Z
+delivery_error: {}
+merge_stamp: 2026-10-19T22:53:10.276Z
+broadcast:
+  kind: issue
+  name: completion-evidence-gate
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/completion-evidence-gate
+  pushed: 042871b1e5723fd1ebf1fa24ee0c461b7199b8bf
+  sources:
+    - "Tamdoma/tamdoma-framework#303"
+    - "Tamdoma/tamdoma-framework#305"
+frozen:
+  .claude/hooks/AREA.md: 6b7d2127c207a829dec49b6b859bb321e4e0a7df
+  .claude/hooks/infrastructure/effort-evidence.ts: 75ed3fea42ee113164c6be3957db0996337914e2
+  .claude/hooks/infrastructure/hook-state-core.ts: 529ee01a65b303829cf5a7fb3a3ed7915d642ef4
+  .claude/hooks/infrastructure/hook-state-tracking.ts: 793330578c34fed3b486ae21e04273b70912799c
+  .claude/hooks/posttool/subagentstop-skill.ts: 09f64481edcaa0e3f61b20df735dc072f01e972c
+  .claude/hooks/scripts/recheck-completion.ts: 34f0973ce829f0fef88d1e39bae50bd3fb54e4b5
+  .claude/hooks/tests/checkpoint-skip.test.ts: 8c850935e81f35cde53df8c5013732f458be6798
+  .claude/hooks/tests/fork-terminal-stop.test.ts: 686b483bbe4c20d6d2f53d4a864723f32fae2332
+  .claude/hooks/tests/foundation-split-acceptance.test.ts: 4f39ba266965659ac16cf344663995d2b490ac81
+  .claude/hooks/tests/phase-advance-replays.test.ts: 24d3da354783af3902e47583d9db0e433ac2c63e
+  .claude/hooks/tests/session-lease-replay.test.ts: 7b9e3c8dd2fc0ade208107fee34cf0ec0996183b
+  .claude/hooks/tests/subagent-stop-completion.test.ts: 085b7a021a146fb8261ce1425a5a086eecc03620
+  .claude/hooks/tests/subagent-stop-handler.test.ts: cc217fd416017bc0d82042b818a398ef70428ac0
+frozen_cited:
+  - .claude/hooks/tests/checkpoint-skip.test.ts recordHandback added to defaultStopEvidence so offered workers hold the ledger handback their transcript shows
+  - ".claude/hooks/tests/fork-terminal-stop.test.ts recorded transcripts replace synthetic ones, replayed under real session ids; new criterion tests for the offer-evidence rule"
+  - ".claude/hooks/tests/foundation-split-acceptance.test.ts recordHandback before the worker stop so the offered transcript's handback sits on the ledger"
+  - ".claude/hooks/tests/phase-advance-replays.test.ts synthPinnedTranscript ending variants, offer/event fields on seeded stops, new replay legs; defaultStopEvidence emits not-offered transcripts"
+  - ".claude/hooks/tests/session-lease-replay.test.ts recordHandback in stop() matching the verified fork transcript's handback tail"
+  - .claude/hooks/tests/subagent-stop-completion.test.ts runHandbackReceipt lifecycle receipt emitted before each offered worker stop
+  - .claude/hooks/tests/subagent-stop-handler.test.ts recordHandback before stops with delivered-handback transcripts; empty transcripts for not-offered unreadable variants

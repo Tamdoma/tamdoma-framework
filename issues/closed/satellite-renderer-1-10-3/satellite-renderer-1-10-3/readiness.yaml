@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: npm registry download of the Lighthouse CLI into a temporary prefix and the per-site audit's Lighthouse command form
+    command: npm install --prefix <tmp>/lh --no-audit --no-fund lighthouse@12.8.2; PATH=<tmp>/lh/node_modules/.bin:$PATH lighthouse http://127.0.0.1:8765/ --output=json --quiet --chrome-flags="--headless --disable-crash-reporter"
+    identity: local user on the dispatch host, anonymous public npm registry, no credential
+    target: registry.npmjs.org lighthouse@12.8.2 and a local static probe page with system Chrome
+    version: npm 11.20.0, Lighthouse 12.8.2, /usr/bin/google-chrome-stable
+    date: '2026-10-23'
+    result: install exit 0 in 6.6 s, lighthouse --version 12.8.2, run exit 0 with performance 1, accessibility 1, best-practices 0.96, seo 1; a run started before the server answered failed with a Chrome interstitial
+    cleanup: temporary prefix, probe page and server removed, absence checked with ls and ss
+    limits: does not prove the audit's own static server, a satellite page score, or scores under other host load
+    record: issues/chart/satellite-renderer-1-10-3/forks/leaf-shape.md

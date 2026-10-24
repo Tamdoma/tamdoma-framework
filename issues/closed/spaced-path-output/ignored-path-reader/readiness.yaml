@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git status porcelain v1 with -z over ignored names containing spaces
+    command: git status --porcelain=v1 -z --ignored --untracked-files=all (and without -z) in a scratch repo with .temp/ ignored, files ".temp/a b.jpg" and "c d.txt"
+    identity: local user ivan, no credential
+    target: scratch repo under the session scratchpad
+    version: git 2.56.0
+    date: '2026-10-21'
+    result: without -z git prints !! ".temp/a b.jpg" and ?? "c d.txt" quoted; with -z both print raw and NUL-separated
+    cleanup: scratch repo removed
+    limits: does not prove behavior for names with newlines or non-UTF8 bytes, or other git versions
+    record: issues/chart/spaced-path-output/forks/spaced-path-readers.md

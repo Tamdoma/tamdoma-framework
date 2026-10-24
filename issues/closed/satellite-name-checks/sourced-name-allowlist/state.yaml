@@ -1,0 +1,45 @@
+slug: sourced-name-allowlist
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - criterion-label
+sources:
+  - "Tamdoma/tamdoma-framework#318"
+  - "Tamdoma/tamdoma-framework#319"
+  - "Tamdoma/tamdoma-framework#328"
+busy_since:
+  B: 2026-10-21T12:17:50.940Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tP6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1C4
+  B: wA:p1C5
+prompted:
+  B: 01a15e60-abd1-7ae3-bb0d-5df2f0f04585
+prompted_at:
+  B: 2026-10-21T12:17:50.940Z
+delivery_error: {}
+merge_stamp: 2026-10-21T12:14:09.355Z
+broadcast:
+  kind: issue
+  name: satellite-name-checks
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-name-checks
+  pushed: 4716ee7c050a84b134c5488424da11ca2f6a7b7a
+  sources:
+    - "Tamdoma/tamdoma-framework#318"
+    - "Tamdoma/tamdoma-framework#319"
+    - "Tamdoma/tamdoma-framework#328"
+frozen:
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 6bfa587208cc80e3bd9069eda30b837df919aa75
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: 5d4d2ba659da903f62a9011ce63a8ecb1720c906
+frozen_cited: []

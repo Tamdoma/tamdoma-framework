@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: '@playwright/test chromium.launch, BrowserContext addInitScript, CDP Animation.enable and Animation.setPlaybackRate'
+    command: 'bun probe.mjs <fixture dir> (scratch probe, discarded): chromium.launch({headless:true}); context addInitScript(IO stub + window.__heroStub); newCDPSession; Animation.enable; Animation.setPlaybackRate {playbackRate:0}; goto; evaluate candidate read; second fresh context untouched load, settle, read, mouse.wheel(0,206), read'
+    identity: local user ivan, no account
+    target: local Bun static server on 127.0.0.1 serving a fixture page with meta CSP script-src 'self'
+    version: '@playwright/test 1.63.0 (framework node_modules), Chromium 153.0.8010.12 headless'
+    date: '2026-10-21'
+    result: 'sentinel true in pass A and false in pass B; flagged .reveal+IO h1, keyframe-hidden slide text, 0.15 s no-fill fade, url() background block, IO -40% low line; not flagged closed drawer, visible lede, below-fold reveal'
+    cleanup: 'browser closed, server stopped, no leftover process; scratch fixture and probe deleted'
+    limits: 'one fixture page, no Astro build, mobile viewport only, no timer-driven hide, no clip or mask hide, no measured gate time'
+    record: issues/chart/astro-hero-lcp/forks/hero-first-paint.md

@@ -1,0 +1,31 @@
+slug: refused-handback-terminal
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#314"
+  - "Tamdoma/tamdoma-framework#315"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tNE
+env_names: []
+env_generation: 5
+pane:
+  A: wA:p1AM
+  B: wA:p1AN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T08:27:08.683Z
+frozen:
+  .claude/hooks/tests/fixtures/fork-terminal-stop/transcript-refusal.jsonl: 4409220b8b5c9e037fd84a289218f297feec433f
+  .claude/hooks/tests/fork-terminal-stop.test.ts: 53ed0f1cef96ab0824874557a2e740f539b3ac5a
+frozen_cited: []

@@ -1,0 +1,7 @@
+# Slot B final-shape defect
+
+F1: The shape leaves CLI reconciliation able to verify an admitted rerun without clearing its prior failure. It covers `pretool-skill.ts`'s record-less branch but omits the equivalent branch in `effort-evidence-reconcile.ts`. That script clears only the current dispatch ID at line 229, then its pruned/already-claimed branch calls `completeDispatch(null, ...)` at line 244. That call does not run `recordEffortEvidence` (`skill-completion.ts:217`), so an older dispatch's matching mismatch remains. The deferred-progression route has the same problem: line 301 clears only the current ID, and `applyDeferredProgression` calls `completeDispatch(null, ...)` at line 202. A rerun initially classified unverified can later verify through this route while leaving the original failure blocking close.
+
+Require the shared matching clear on verified evidence in these CLI reconciliation paths too, while retaining the off-route decision for no-model-request. Add a regression with a new rerun dispatch ID, an older matching mismatch, and verification through CLI reconciliation. This fits the same leaf and existing machinery.
+
+Evidence tier: better-than-training, inspected live code. Sources: `.claude/hooks/scripts/effort-evidence-reconcile.ts:198`, `:228`, `:238`, `:243`, `:299`; `.claude/hooks/posttool/skill-completion.ts:217`; `.claude/workflow/scripts/advance-phase.ts:691`. Date: 2026-10-21.

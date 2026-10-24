@@ -1,0 +1,37 @@
+slug: sourced-page-titles
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#323"
+  - "Tamdoma/tamdoma-framework#327"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tPG
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1CR
+  B: wA:p1CS
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T14:17:39.480Z
+frozen:
+  .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts: 227e54cbe0bd574ecb2c09d6cc865a4f8915fa61
+  .claude/skills/arch-plan-satellite-network/test/link-allocator.test.ts: 93f665c72eca825d51720cb02f913e3bd31c50ab
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: ca8f75d210282797d18ede13b7864bfd509d8a4e
+  .claude/skills/dev-render-satellite/test/render-frozen-titles.test.ts: 3a606b8999e9cac05054d8b2a8bde53809a03a51
+  .claude/skills/dev-render-satellite/test/render-page.test.ts: 0eb959dd236e4991359906259463f632dbc94705
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: defd4fb3ce86e61f5c2e2c5baf4731ed1d77b6bd
+  .claude/skills/write-satellite-content/test/live-plan-run.ts: cf948d8c49c606123a791ce9a9f9fee4b5a819fa
+  .claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts: 05aa262ee4d3e9f711eb6f5cf0d84705afc235f2
+frozen_cited: []

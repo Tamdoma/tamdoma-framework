@@ -1,0 +1,31 @@
+# Leaf review C: lock-staged-always draft
+
+Disagreements only.
+
+## D1: Criteria 1 and 2 are impossible for a trusted name that is not a dependency
+
+Bun records in `bun.lock` only trusted names that are installed packages. Probe (better-than-training, fresh /tmp copy of framework `package.json`+`bun.lock`, bun 1.4.3, 2026-10-21, deleted after): adding `nonexistent-pkg-xyz` to `trustedDependencies` produced "no changes" and the name never entered the lock. As written, an implementer who picks a non-dependency trusted name for the fixture holds a criterion that cannot pass. Corrected text, criterion 1: "A framework update whose release adds a `trustedDependencies` name that is a dependency in the manifest, while the dependency maps and the framework lock are unchanged between releases (the keep rule), commits a `bun.lock` that `bun install --lockfile-only` leaves byte-identical, and that lock lists the new trusted name." Criterion 2: "A framework update where the consumer trusts a dependency name the release does not, with dependency maps equal to the release's (the incoming rule), commits a `bun.lock` that `bun install --lockfile-only` leaves byte-identical and that lists both the consumer's and the release's trusted names."
+
+## D2: Criterion 5 says "without running bun", which is literally false and unprovable
+
+The updater itself executes under bun and can re-exec the release runner as a bun child, so a same-release rerun never satisfies "without running bun" as written. The observable property is that no staged lock build runs. Evidence: practitioner, `.claude/skills/admin-factory-update/scripts/run-factory-update.ts` (bun shebang, `runReleaseRunner` spawns `process.execPath`), read 2026-10-21. Corrected text: "5. `--check` preview runs no staged bun lock build, and a same-release rerun still prints "Already at <release>, nothing to do." without running a staged bun lock build."
+
+## D3: Owned surfaces omits the fixture that asserts the preview notes
+
+`test/root-check.fixtures.ts:70,112,154` asserts the exact preview lines `shared: bun.lock lock-kept`, `lock-incoming` and `lock-rebuilt`. The design's first Open changes or confirms those notes, and criterion 5's preview claim is proven there, but the file is not an owned surface, so the plan cannot touch it in scope. Evidence: practitioner, `.claude/skills/admin-factory-update/test/root-check.fixtures.ts:70,112,154`, checked 2026-10-21. Corrected text, add to Owned surfaces: "- `.claude/skills/admin-factory-update/test/root-check.fixtures.ts`: the `--check` preview assertions for the `bun.lock` shared note, which the first Open below decides."
+
+## D4: Altered-state consumers omits the worktree-clash refusal keyed on result kind
+
+Design marks keep/incoming lock results for staged finishing, changing their result kind at planning time. `run-factory-update.ts:884-885` builds `sharedOps` from every result whose kind is not `unchanged` and feeds it to `refuseWorktreeClashes`, so a consumer with a dirty worktree `bun.lock` would newly refuse a script-only update that today passes on the keep rule. The design's consumer list covers the no-op check and the preview but not this one, so the plan would meet it as a surprise behavior change with no decision. Evidence: practitioner, `run-factory-update.ts:884-885` and `refuseWorktreeClashes` at `:505`, read 2026-10-21. Corrected text, add under "State the change alters and its consumers": "- `sharedOps` in `runUpdateWithGenesis` is built from shared results whose kind is not `unchanged` and feeds `refuseWorktreeClashes`. Open for the plan: whether a lock result marked for staged finishing counts as a write for the dirty-worktree refusal before its final bytes are known, given that today a keep-rule lock never refuses on a dirty `bun.lock`."
+
+## D5: The commit-body "Built bun.lock" rule is gestured at, not decided
+
+Owned surfaces says the runner "keeps the commit-body line it writes for rebuilt locks accurate for the new cases" without stating the rule. Today the line is written when the rebuild staging ran (`run-factory-update.ts` lock-rebuilt step), and `root-lock.fixtures.ts` Case A asserts a lock-kept commit body does not claim a rebuild. Under always-stage, if the line follows "staging ran", the script-only control (criterion 3's shape) gains a false built-lock claim and Case A breaks; if it follows "bytes changed", current rebuild behavior changes when built bytes equal HEAD. Evidence: practitioner, `test/root-lock.fixtures.ts` Case A commit-body assertion and `run-factory-update.ts` lock-rebuilt staging step, read 2026-10-21. Corrected text, add under "State the change alters and its consumers": "- The commit body line `Built bun.lock with bun <version>` is written today only for the rebuild rule. Open for the plan: whether the line follows the staged run happening or the staged bytes differing from HEAD's lock, so a script-only update whose lock stays byte-identical does not claim a rebuild."
+
+## D6: SKILL.md owned surface cites lock-policy text that does not exist
+
+Owned surfaces lists "`.claude/skills/admin-factory-update/SKILL.md` text describing the lock policy, where it states the three rules." That file contains no lock mention at all (grep for "lock" is empty), so the plan would go looking for text to edit that is not there. Evidence: practitioner, `.claude/skills/admin-factory-update/SKILL.md`, read and grepped 2026-10-21. Corrected text: delete that bullet.
+
+## D7: "Literal interfaces kept" hides a changed parameter meaning
+
+Design states `buildStagedLock({ mergedPkg, incomingLock, npmrc, bunfig })` stays as the interface, but on the keep rule that parameter must carry HEAD's lock text, not the incoming lock. The signature can stay, the meaning cannot, and the implementer should not have to discover the mismatch from the parameter name. Evidence: practitioner, `root-files.ts` `buildStagedLock` and its single call site passing `incomingTexts.get("bun.lock")` in `run-factory-update.ts`, read 2026-10-21. Corrected text: "Literal interfaces kept: `buildStagedLock` stays the only bun lock writer with its two runs (`--lockfile-only --ignore-scripts`, then `--lockfile-only --frozen-lockfile --ignore-scripts`); its lock parameter becomes the seed lock text the rule selected, HEAD's on the keep rule and the incoming lock otherwise."

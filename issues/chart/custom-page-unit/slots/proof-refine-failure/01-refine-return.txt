@@ -1,0 +1,19 @@
+Round 1 is done: one of the two client edits is in `final.html`, and the other is waiting on your decision. The base variant was not modified, and the section order is the same.
+
+**Applied: hb-a2.** "Self-pay is $145 per visit" now reads "Self-pay is $145 per visit, including your first evaluation", in the what-makes-us-different section. This was the client's exact wording, so it is marked approved. Because the new text contains the old text, the "removed" check uses "Self-pay is $145 per visit." with the period, which no longer appears anywhere. The manifest passes the Lens parser, and the evidence check passes against `final.html` plus a post-sync copy of `homepage.md` held in memory only.
+
+**Needs your decision: hb-a1.** The client asked to replace the hero line "One-on-one physical therapy in Summit, NJ, with the same licensed therapist from evaluation to discharge." with "One-on-one physical therapy in Summit, with the same therapist from your first visit to your last." That sentence exists in the mockup but not in `core-pages/homepage.md`. The writer's hero (line 16) has different wording, so there is no exact text for the writer sync to replace. I left the hero unchanged so the mockup and writer copy stay matched. You need to pick which writer text the client's line replaces: the sentence "One-on-one physical therapy in Summit, NJ." or the whole line 16 paragraph. Then re-run refine.
+
+Things to watch:
+1. The mockup copy differs from the writer copy in other places too: the hero tagline, the section headings and the Sam Whitfield sentence. The content-coverage check may flag these.
+2. The evidence paths are `final.html` (mockups folder) and `core-pages/homepage.md` (writing folder). The contract bans `..` in these paths. Lens resolve reads every evidence file from one `--deliverable-dir`, so it will need a root folder that can see both files.
+
+The next step is for the writer's `apply-change` route to write hb-a2 into `homepage.md`. Refine does not touch the writer file.
+
+Files are in `<consumer>/.spec/workspaces/website/`:
+- `deliverables/design/mockups/hollow-brook/final.html`
+- `deliverables/design/mockups/hollow-brook/_applied-annotations.json`
+- `logs/design/design-create-mockup/2026-10-20-hollow-brook-refine.md`
+
+DONE
+Log: /.spec/workspaces/website/logs/design/design-create-mockup/2026-10-20-hollow-brook-refine.md

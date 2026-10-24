@@ -1,0 +1,11 @@
+# Seat A notes: rework-route (written before reading B and C)
+
+Q1. Pick (a): `/satellite-reject` resolves `stop`, then `enter-blueprint.ts --at <phase>`; only `entry_phases` grows. Reason: the mechanism exists and the update-loop replay (stage C4) already proves reject, enter, rerun, approve; entry clears the gate and records, so `user-phase-gate` stops applying. Cost: two operator steps, documented in the runbook and the reject skill. Rejected (b) new command: a second path to the same state. Rejected (c) gate back-edge: changes the checkpoint primitive shared by every blueprint for one blueprint's need. Evidence: hook-state-checkpoint.ts enterBlueprintChecked, phase-actor.ts resolveBlueprintEntryIndex, run-satellite-update-replay.ts stageRejectCycle2 (better-than-training, 2026-10-21). Pitfall: stop then enter on a first-run (no update cycle) network is unproven; removed by a done-criterion that drives a fixture network from the gate through reject, entry and back to the gate.
+
+Q2. Pick `content-review` and `network-build` beside `review-prep`. Reason: they are the earliest phases for the defect kinds seen (copy, renderer output). Cost: a plan or token change has no re-entry and still needs a fresh run. Rejected every phase: each extra entry needs its rerun proven on a built network. Rejected content-review only: renderer fixes would rerun copy review for nothing. Pitfall: whether content-review can run on an already-finalized and built network (check-review-edit, finalize-network rerun); removed by the end-to-end criterion above.
+
+Q3. Pick: operator picks; the content consumer refuses unreviewed bodies. Reason: one guard where content is consumed covers every route, not only rework. Cost: a guard must exist; `PHOTO_PLACEMENT_STALE` only covers pages with photos. Rejected script-computed phase: new machinery that duplicates the hash checks. Open: what record proves a body was copy-reviewed, and does network-build or content-verify check it today?
+
+Q4. Pick keep and judge by hashes. Reason: review freshness is hash-only on main, build records hold input hashes; deleting adds a step and loses history. Cost: every consumer must check freshness; a gap is a bug. Rejected delete at entry.
+
+Extra question: does the gate STATUS from before the stop stay readable as if current?

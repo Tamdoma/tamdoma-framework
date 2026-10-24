@@ -1,0 +1,32 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "methodical_diagnostician",
+  "slugs": [
+    "my-water-heater-is-not-working-things-to-check-first",
+    "no-cold-water-in-shower-troubleshooting-tips",
+    "how-to-troubleshoot-plumbing-issues-during-inspections",
+    "garbage-disposal-not-working-tucson-plumbers-troubleshooting-guide",
+    "diy-plumbing-inspection-what-to-look-for-in-your-home",
+    "plumbing-inspection-checklist-for-maintenance",
+    "how-to-tell-if-water-heater-has-sediment",
+    "how-to-tell-if-drain-field-is-failing",
+    "toilet-bubbling-when-shower-drains",
+    "toilet-bubbling-when-washing-machine-drains",
+    "low-water-pressure-in-one-faucet",
+    "how-do-plumbers-find-underground-leaks",
+    "keeping-your-sump-pump-operational-maintenance-and-troubleshooting",
+    "plumbing-vent-problems-signs-your-vent-stack-may-be-blocked"
+  ],
+  "sources": [
+    "https://comradeweb.com/blog/plumbing-blog-topics/",
+    "https://valveandmeter.com/blog/marketing/plumbing/24-must-read-plumbing-blog-topics/",
+    "https://www.christianplumbing.com/blog",
+    "https://priorityrooter.com/blog",
+    "https://www.simprogroup.com/blog/plumbing-inspection-checklist",
+    "https://www.plumbingwebmasters.com/blog-topics/",
+    "https://valveandmeter.com/blog/marketing/plumbing/blog-ideas/",
+    "https://www.jimsplumbingnow.com/blog/the-parents-guide-to-child-proofing-your-plumbing/"
+  ]
+}

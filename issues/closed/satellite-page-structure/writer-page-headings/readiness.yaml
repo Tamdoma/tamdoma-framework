@@ -1,0 +1,55 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-21'
+      answer: '"1 granted, 2 granted, you should be able to access those variables through bun, not directly, 3 granted | go" (item 1, 2026-10-21T20:41:06Z, door pane wA:pMT)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code subscription
+    credential:
+      name: Claude Code login (no API key; ANTHROPIC_API_KEY unset)
+      holder: machine
+    targets: [claude-sonnet-5-5/high and claude-opus-5-5/medium through the Claude Code CLI]
+    fixtures: []
+    operations: [the two one-line proof calls recorded below; bun .claude/workflow/scripts/record-satellite-write-stage.ts; bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes satellite; their child launches and their own cleanup]
+    effects: paid model sessions billed to the operator's Claude Code plan; recordings committed as test input; transcripts stay local under ~/.claude/projects; no deploys, DNS, purchases or public effects
+    bounds: at most 2 attempts per capture (one recovery); a capture repeated after a model-facing input change counts against the same bound; ceiling 6 top-level sessions including the two proof calls; the writer recording keeps the writer session's total_cost_usd in its meta
+    stop_line: stop on attempts used up, pin or tier mismatch, no honest plant passage in the new article, any wish to hand-patch a recording or weaken a spine assertion, a launch repeated only to replace an unwanted result, or cleanup residue; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-22'
+      answer: '"do both" (2026-10-22, watch session, resolving review-B.md O1)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code subscription
+    credential:
+      name: Claude Code login (no API key; ANTHROPIC_API_KEY unset)
+      holder: machine
+    targets: [claude-sonnet-5-5/high and claude-opus-5-5/medium through the Claude Code CLI, as pinned by the review lane]
+    fixtures: []
+    operations: [bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes satellite on the committed inputs with the contact-body control restored, its child launches and its own cleanup]
+    effects: paid model sessions billed to the operator's Claude Code plan; the recording committed as test input; transcripts stay local under ~/.claude/projects; no deploys, DNS, purchases or public effects
+    bounds: exactly 1 additional capture attempt beyond the first grant; ceiling 1 top-level session
+    stop_line: stop after the one attempt whatever its result; any change to the contact-body control, hand-patching the recording, overwriting failure metadata, or weakening a spine assertion; a failing capture is reported, never relaunched; cleanup residue; lifetime ends when the leaf merges
+retained: []
+proofs:
+  - operation: claude -p login and model access for claude-sonnet-5-5/high
+    command: env -u ANTHROPIC_API_KEY claude -p --output-format json --model claude-sonnet-5-5 --effort high "Reply with the single word ok."
+    identity: operator's Claude Code login on this host
+    target: Claude Code CLI 2.1.306
+    version: 2.1.306 (Claude Code)
+    date: '2026-10-21'
+    result: exit 0, is_error false, result ok, session deedc0b5-4ff4-4258-89dd-a3cd5925221d, modelUsage claude-sonnet-5-5 only, total_cost_usd 0.0657
+    cleanup: scratch dir removed and absence checked
+    limits: proves login and model access only, not slot dispatch, child tier or recorder behaviour
+    record: issues/chart/satellite-page-structure/forks/writer-recordings.md
+  - operation: claude -p login and model access for claude-opus-5-5/medium
+    command: env -u ANTHROPIC_API_KEY claude -p --output-format json --model claude-opus-5-5 --effort medium "Reply with the single word ok."
+    identity: operator's Claude Code login on this host
+    target: Claude Code CLI 2.1.306
+    version: 2.1.306 (Claude Code)
+    date: '2026-10-21'
+    result: exit 0, is_error false, result ok, session 1ca12030-6c10-4d56-a9da-40b897541569, modelUsage claude-opus-5-5 only, total_cost_usd 0.1238
+    cleanup: scratch dir removed and absence checked
+    limits: proves login and model access only, not slot dispatch, child tier or recorder behaviour
+    record: issues/chart/satellite-page-structure/forks/writer-recordings.md

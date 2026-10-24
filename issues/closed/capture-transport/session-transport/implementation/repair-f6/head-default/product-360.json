@@ -1,0 +1,316 @@
+{
+  "overflow_x_px": 67,
+  "console_errors": [],
+  "request_hosts": [
+    "127.0.0.1:44695"
+  ],
+  "failed_requests": [],
+  "fonts_rendered": {
+    "status": "loaded",
+    "fonts": []
+  },
+  "focus_order": [
+    {
+      "tag": "button",
+      "id": null,
+      "text": "Add to basket"
+    },
+    {
+      "tag": "body",
+      "id": null,
+      "text": "Acme Wrench\n\n£49.00\n\nWas £59.00\n\nAdd to basket"
+    }
+  ],
+  "contrast_pairs": [
+    {
+      "text": "Acme Wrench",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 21
+    },
+    {
+      "text": "£49.00",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 21
+    },
+    {
+      "text": "Was £59.00",
+      "fg": "rgba(102,102,102,1)",
+      "bg": "rgba(255,255,255,1)",
+      "ratio": 5.74
+    },
+    {
+      "text": "Add to basket",
+      "fg": "rgba(0,0,0,1)",
+      "bg": "rgba(239,239,239,1)",
+      "ratio": 18.26
+    }
+  ],
+  "reduced_motion_visibility": {
+    "hidden_count": 0,
+    "newly_hidden": []
+  },
+  "js_off_visibility": {
+    "text_chars": 43,
+    "text_chars_delta": 0
+  },
+  "motion_observed": [],
+  "root_absolute_refs": [
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/assets/hero-1600.png"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/assets/gallery-320w.png"
+    },
+    {
+      "tag": "img",
+      "attr": "src",
+      "value": "/assets/lazy-below.png"
+    },
+    {
+      "tag": "img",
+      "attr": "srcset",
+      "value": "/assets/gallery-320w.png"
+    },
+    {
+      "tag": "img",
+      "attr": "srcset",
+      "value": "/assets/gallery-640w.png"
+    },
+    {
+      "tag": "img",
+      "attr": "srcset",
+      "value": "/assets/gallery-960w.png"
+    }
+  ],
+  "structure_signature": {
+    "section_order": [],
+    "sections": []
+  },
+  "action_inventory": [
+    {
+      "tag": "button",
+      "label": "Add to basket",
+      "href": null,
+      "type": "button"
+    }
+  ],
+  "section_surfaces": [],
+  "first_screen": {
+    "status": "complete",
+    "scroll_y": 0,
+    "vw": 360,
+    "vh": 800,
+    "actions": [
+      {
+        "tag": "button",
+        "label": "Add to basket",
+        "href": null,
+        "bounds": {
+          "top": 169,
+          "left": 12,
+          "right": 154,
+          "bottom": 219,
+          "width": 142,
+          "height": 50
+        },
+        "positioning": "static"
+      }
+    ],
+    "price_candidates": [
+      {
+        "text": "£49.00",
+        "bounds": {
+          "top": 92,
+          "left": 12,
+          "right": 333,
+          "bottom": 115,
+          "width": 321,
+          "height": 23
+        },
+        "visible_first_screen": true,
+        "source": "structured-data"
+      },
+      {
+        "text": "£59.00",
+        "bounds": {
+          "top": 135,
+          "left": 12,
+          "right": 97,
+          "bottom": 152,
+          "width": 85,
+          "height": 17
+        },
+        "visible_first_screen": true,
+        "source": "currency-text"
+      }
+    ]
+  },
+  "consent": {
+    "status": "complete",
+    "overlay": {
+      "found": false
+    },
+    "covered_actions": [],
+    "measurements": {
+      "first_visit": {
+        "status": "complete",
+        "covered_actions": [],
+        "overlay": {
+          "found": false
+        }
+      },
+      "dismissed": null
+    },
+    "clicked": null,
+    "hidden_by_capture": false
+  },
+  "images": {
+    "status": "complete",
+    "items": [
+      {
+        "src": "/assets/hero-1600.png",
+        "current_src": "/assets/hero-1600.png",
+        "natural_width": 1600,
+        "natural_height": 900,
+        "rendered_width": 321,
+        "rendered_height": 181,
+        "srcset": null,
+        "sizes": null,
+        "loading": null,
+        "fetchpriority": null,
+        "dpr": 1,
+        "loaded": true,
+        "state": "loaded",
+        "bytes": 22005,
+        "oversized_pointer": true,
+        "pointer_dimensions": {
+          "natural_width": 1600,
+          "rendered_width": 321
+        }
+      },
+      {
+        "src": "/assets/gallery-320w.png",
+        "current_src": "/assets/gallery-640w.png",
+        "natural_width": 360,
+        "natural_height": 360,
+        "rendered_width": 320,
+        "rendered_height": 320,
+        "srcset": "/assets/gallery-320w.png 320w, /assets/gallery-640w.png 640w, /assets/gallery-960w.png 960w",
+        "sizes": "(max-width: 400px) 100vw, 320px",
+        "loading": null,
+        "fetchpriority": null,
+        "dpr": 1,
+        "loaded": true,
+        "state": "loaded",
+        "bytes": 7923,
+        "oversized_pointer": false,
+        "pointer_dimensions": {
+          "natural_width": 360,
+          "rendered_width": 320
+        }
+      },
+      {
+        "src": "/assets/lazy-below.png",
+        "current_src": "/product",
+        "natural_width": 0,
+        "natural_height": 0,
+        "rendered_width": 400,
+        "rendered_height": 400,
+        "srcset": null,
+        "sizes": null,
+        "loading": "lazy",
+        "fetchpriority": null,
+        "dpr": 1,
+        "loaded": false,
+        "state": "unobserved",
+        "bytes": "unavailable",
+        "oversized_pointer": false,
+        "pointer_dimensions": {
+          "natural_width": 0,
+          "rendered_width": 400
+        }
+      }
+    ]
+  },
+  "image_flags": [
+    {
+      "url": "https://images.example-cdn.test/acme-wrench.png",
+      "element": "source",
+      "attr": "srcset",
+      "reason": "no-size-bound"
+    }
+  ],
+  "cards": {
+    "status": "complete",
+    "clicks_sent": [],
+    "page_state_before": {
+      "location_href": "http://127.0.0.1:44695/product",
+      "scroll_y": 0,
+      "body_child_count": 1,
+      "body_text_hash": "he0d67d4c"
+    },
+    "page_state_after": {
+      "location_href": "http://127.0.0.1:44695/product",
+      "scroll_y": 975,
+      "body_child_count": 1,
+      "body_text_hash": "he0d67d4c"
+    },
+    "items": [
+      {
+        "signature": "main>h1>p>p>button>img>picture>div|links:none|btns:1",
+        "link": null,
+        "bounds": {
+          "top": 0,
+          "left": 0,
+          "width": 345,
+          "height": 2735
+        },
+        "scrolled_into_view": true,
+        "photo_point": {
+          "point": null,
+          "hit": null,
+          "owning_anchor": null,
+          "obstruction": null,
+          "pointer": false
+        },
+        "title_point": {
+          "point": null,
+          "hit": null,
+          "owning_anchor": null,
+          "obstruction": null,
+          "pointer": false
+        },
+        "other_controls": [
+          {
+            "tag": "button",
+            "label": "Add to basket",
+            "point": null,
+            "hit": null,
+            "owning_anchor": null,
+            "obstruction": null,
+            "pointer": false
+          }
+        ],
+        "anchors_with_interactive_descendants": [],
+        "states_not_exercised": [
+          "hover",
+          "focus",
+          "active",
+          "click"
+        ]
+      }
+    ]
+  },
+  "timings": {
+    "core_ms": 86,
+    "evidence_ms": 21
+  },
+  "url_path": "/product",
+  "width": 360
+}

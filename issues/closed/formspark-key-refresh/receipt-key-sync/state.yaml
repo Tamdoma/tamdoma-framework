@@ -1,0 +1,39 @@
+slug: receipt-key-sync
+phase: merged
+created: 2026-10-20
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#312"
+busy_since:
+  B: 2026-10-19T22:48:23.140Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tN1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19T
+  B: wA:p19V
+prompted:
+  B: 01a1564f-d648-7ba0-be06-72ca32f76661
+prompted_at:
+  B: 2026-10-19T22:48:23.140Z
+delivery_error: {}
+merge_stamp: 2026-10-19T22:38:14.251Z
+broadcast:
+  kind: issue
+  name: formspark-key-refresh
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/formspark-key-refresh
+  pushed: 19818e28b6057914028b84262b69d1527ba8e926
+  sources:
+    - "Tamdoma/tamdoma-framework#312"
+frozen:
+  integrations/tests/formspark-provision.test.ts: 9035481a563932adcd57185b9bca259a3b088d59
+frozen_cited: []

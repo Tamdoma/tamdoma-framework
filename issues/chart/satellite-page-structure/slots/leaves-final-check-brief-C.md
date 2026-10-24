@@ -1,0 +1,13 @@
+# Final-shape check brief, slot C
+
+Task: one focused check of A's corrections after the leaf review. Return disagreements only, with evidence, or "no disagreement". Do not re-review unchanged parts.
+
+Corrections to check:
+1. ranked-list-rule: instead of a shared predicate plus a markdown-it token walk, the whole audit finder (`isRankedListHeading` and `firstRankedListItem`, moved unchanged from `audit-core.ts`) goes into one shared module; assembly renders the injected body with markdown-it (`html: false`, `linkify: false`), parses it with node-html-parser and calls the same finder. Gate: inside the `swaps.length === 0` branch, `effectiveLink !== undefined`, `linked.refusal === null`, `topn_list`, slug equals `planned_topn_slug`. Criteria 1 and 2 rewritten around it. See /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/b0684d62-be90-4586-bfcc-be180959fb4c/scratchpad/leaves/ranked-list-rule/brief.md and design.md (section "Correction at leaf writing").
+2. renderer-page-structure: no separate upgrade note (none exists in dev-render-satellite); the halt message names pages by body line and states the repair route; fixture inventory scoped to bodies rendered through `renderSiteDist`, excluding recorded-dist fixtures. See /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/b0684d62-be90-4586-bfcc-be180959fb4c/scratchpad/leaves/renderer-page-structure/.
+3. body-h1-detector exports `SATELLITE_MARKDOWN_OPTIONS` unconditionally and `line` is body-relative; renderer-page-structure switches `createMarkdown` to the constant. See /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/b0684d62-be90-4586-bfcc-be180959fb4c/scratchpad/leaves/body-h1-detector/.
+4. writer-page-headings: section ids removed from Inputs lists, outline and Validation lines; fixture-body criterion corrected; literal GRANT string; finding routing restated against the in-session assembly loop; spine command removed from criterion 5; `assemble-page.ts` named as a shared file. See /tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/b0684d62-be90-4586-bfcc-be180959fb4c/scratchpad/leaves/writer-page-headings/.
+
+Reading rule: read process text by named section for the step you are answering; locate a section before reading it, batch independent reads in one call with output bounded to those sections, and read content you already hold at most once per session. A section you have not read, content that changed since you read it, and content lost to compaction stay readable, and the full source stays allowed when the source is the subject of the work. Name sections, never line ranges.
+
+Return file (write only this file): /home/ivan/Work/infra/tamdoma/framework/issues/chart/satellite-page-structure/slots/leaves-final-check-C.md

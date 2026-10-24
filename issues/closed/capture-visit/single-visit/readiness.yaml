@@ -1,0 +1,13 @@
+inputs:
+  - kind: file
+    name: dist/.build-origin.json
+    holder: /home/ivan/Work/personal/Stopsol/website
+    purpose: real built site for the criterion 3 equality capture (B)
+    consumers: [single-visit]
+    steps: keep the Stopsol website build at /home/ivan/Work/personal/Stopsol/website/dist; rebuild it there if it is removed
+    source: Stopsol website build output
+    done: /home/ivan/Work/personal/Stopsol/website/dist/.build-origin.json exists
+produces: []
+grants: []
+retained: []
+proofs: []

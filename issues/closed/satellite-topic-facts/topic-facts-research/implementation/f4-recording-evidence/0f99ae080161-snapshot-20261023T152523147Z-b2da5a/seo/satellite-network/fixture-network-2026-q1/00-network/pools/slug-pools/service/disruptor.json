@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "disruptor",
+  "slugs": [
+    "trenchless-sewer-repair",
+    "hydro-jetting",
+    "trenchless-repair-methods",
+    "smart-plumbing-tech",
+    "on-demand-repairs",
+    "24-7-leak-response",
+    "no-hot-water-response",
+    "industrial-pipe-jetting",
+    "tankless-water-heater-installation-and-upgrades",
+    "smart-faucets",
+    "touchless-sinks",
+    "instant-hot-water-taps",
+    "emergency-plumbing"
+  ],
+  "sources": [
+    "https://serviceagent.ai/blogs/plumbing-services-list/",
+    "https://reliantplumbing.com/plumbing/leak-detection/",
+    "https://www.servicefusion.com/blog/plumbing-services-list",
+    "https://www.housecallpro.com/resources/plumbing-services-list/",
+    "https://www.plumberjacks.net/remodel-or-addition"
+  ]
+}

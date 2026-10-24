@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Bun fetch with redirect manual against a Cloudflare-served redirect
+    command: "bun -e \"fetch('https://developers.cloudflare.com/workers/static-assets/redirects', { redirect: 'manual' })\""
+    identity: unauthenticated public GET from the agency machine
+    target: developers.cloudflare.com (Cloudflare edge)
+    version: Bun 1.4.3
+    date: '2026-10-21'
+    result: 307 with relative Location /workers/static-assets/redirects/, server cloudflare, redirected false (not followed)
+    cleanup: none, read-only
+    limits: a trailing-slash redirect on Cloudflare's docs site, not a _redirects line on a framework Worker; the _redirects 301 with relative Location on a framework workers.dev host is the #351 reporter's observation
+    record: issues/chart/workers-go-live/forks/sitemap-alias.md

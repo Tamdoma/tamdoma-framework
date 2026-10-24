@@ -1,0 +1,39 @@
+slug: dilutor-probe-identity
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#313"
+busy_since:
+  B: 2026-10-21T10:51:34.885Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tNY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BM
+  B: wA:p1BN
+prompted:
+  B: 01a15e12-0f2e-7f81-ad84-9d006cc9e025
+prompted_at:
+  B: 2026-10-21T10:51:34.886Z
+delivery_error: {}
+merge_stamp: 2026-10-21T10:48:04.907Z
+broadcast:
+  kind: issue
+  name: dilutor-probe-identity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/dilutor-probe-identity
+  pushed: 152ea7a238e5d74030a37004d12947e836ae030e
+  sources:
+    - "Tamdoma/tamdoma-framework#313"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/dilutor-probe-identity.test.ts: 1f1c2dff92010829dcf27fdbb6fac27ecd08ac80
+frozen_cited: []

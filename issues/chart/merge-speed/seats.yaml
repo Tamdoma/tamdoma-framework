@@ -1,0 +1,17 @@
+opened: '2026-10-20T05:57:58Z'
+seats:
+  - seat: A
+    pane: w8:pNP
+    harness: claude
+    session: 6fa8e51c-838c-4286-a49e-3944a99601c8
+  - seat: C
+    pane: w8:pS4
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-akrogon--/2026-10-20T05-58-03-662Z_01a157e3-688e-7354-8721-f76f12b1e53f.jsonl
+  - seat: B
+    pane: w8:pSB
+    harness: codex
+    session: 01a157e3-5a01-7c62-bdbf-08c97e212c0d
+spans:
+  - from: '2026-10-20T05:57:58Z'
+    to: '2026-10-20T06:36:57Z'

@@ -1,0 +1,39 @@
+slug: pruned-child-replay
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#378"
+busy_since:
+  B: 2026-10-23T12:48:33.965Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tQY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1FK
+  B: wA:p1FM
+prompted:
+  B: 01a168c5-a866-7000-9e16-8d9e42109aeb
+prompted_at:
+  B: 2026-10-23T12:48:33.965Z
+delivery_error: {}
+merge_stamp: 2026-10-23T12:42:07.172Z
+broadcast:
+  kind: issue
+  name: pruned-child-recovery
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pruned-child-recovery
+  pushed: 2fea010578747fcdcb273524262d362b71e4e785
+  sources:
+    - "Tamdoma/tamdoma-framework#378"
+frozen:
+  .claude/hooks/tests/pruned-child-replay.test.ts: 94eac81670f7399ad3d3ebc9493553e29adae1c8
+frozen_cited: []

@@ -1,0 +1,41 @@
+slug: go-live-preflight
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#351"
+  - "Tamdoma/tamdoma-framework#352"
+busy_since:
+  B: 2026-10-21T17:49:22.253Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tPN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1D2
+  B: wA:p1D3
+prompted:
+  B: 01a15f88-ebda-7af2-91c1-e271c168323f
+prompted_at:
+  B: 2026-10-21T17:49:22.254Z
+delivery_error: {}
+merge_stamp: 2026-10-21T17:42:28.370Z
+broadcast:
+  kind: issue
+  name: workers-go-live
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/workers-go-live
+  pushed: aa152acfca91d39e8a6784ca3b981d8bb5b141c5
+  sources:
+    - "Tamdoma/tamdoma-framework#351"
+    - "Tamdoma/tamdoma-framework#352"
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 548c545f13e098e76d020eee1e4ae046db3c6d7a
+frozen_cited: []

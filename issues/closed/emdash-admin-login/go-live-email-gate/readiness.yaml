@@ -1,0 +1,43 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-21'
+      answer: '1 granted, 2 granted, you should be able to access those variables through bun, not directly, 3 granted | go (item 2, wA:pMT 2026-10-21T20:41:06Z)'
+    principal: chart door A (claude, wA:pMT)
+    account: cliniquelaroya.com EmDash admin (Cloudflare account label authoritly)
+    credential:
+      name: EMDASH_TOKEN
+      holder: clinique-la-roya
+    targets: [https://cliniquelaroya.com]
+    fixtures: []
+    operations:
+      - GET /_emdash/api/settings/email
+      - 'POST /_emdash/api/settings/email with body {"to": <TAMDOMA_EMDASH_ADMIN_EMAIL>} and X-EmDash-Request 1, only after a GET showing available true and selectedProviderId cloudflare-email'
+    effects: one test email from cms@cms.cliniquelaroya.com named Clinique La Roya to the agency admin inbox; nothing written on the site; no destructive, public, billing, DNS or retention effect
+    bounds: 1 GET, 1 POST, 1 POST retry on a 5xx; token read in-process through bun, never printed
+    stop_line: operator confirms receipt of the test email
+    expires: until chart emdash-admin-login is handed off
+retained: []
+proofs:
+  - operation: GET /_emdash/api/settings/email
+    command: bun issues/chart/emdash-admin-login/forks/email-proof/email-proof.ts (run by the operator in wA:pMT; token read in-process, never printed)
+    identity: clinique-la-roya EmDash API token EMDASH_TOKEN (holder clinique-la-roya .env, created by the operator 2026-10-22, admin scope)
+    target: https://cliniquelaroya.com (account label authoritly)
+    version: emdash 1.0.1, @emdash-cms/cloudflare 1.0.1 (clinique-la-roya website/package.json), bun 1.4.3
+    date: '2026-10-22'
+    result: '200 {"success":true,"data":{"available":true,"providers":[{"pluginId":"cloudflare-email"}],"selectedProviderId":"cloudflare-email","middleware":{"beforeSend":[],"afterSend":[]}}} at 2026-10-22T07:44:23Z'
+    cleanup: none needed, read-only
+    limits: proves the live response envelope and provider id on a site with the named sender; not a workers.dev host before go-live
+    record: issues/chart/emdash-admin-login/forks/email-proof/get.json
+  - operation: 'POST /_emdash/api/settings/email with body {"to": <TAMDOMA_EMDASH_ADMIN_EMAIL>}'
+    command: bun issues/chart/emdash-admin-login/forks/email-proof/email-proof.ts (run by the operator in wA:pMT; token read in-process, never printed)
+    identity: clinique-la-roya EmDash API token EMDASH_TOKEN (holder clinique-la-roya .env, created by the operator 2026-10-22, admin scope)
+    target: https://cliniquelaroya.com (account label authoritly)
+    version: emdash 1.0.1, @emdash-cms/cloudflare 1.0.1 (clinique-la-roya website/package.json), bun 1.4.3
+    date: '2026-10-22'
+    result: '200 {"success":true,"data":{"success":true,"message":"Test email sent to hello@tamdoma.ai"}} at 2026-10-22T07:44:26Z from cms@cms.cliniquelaroya.com named Clinique La Roya; operator confirmed receipt in hello@tamdoma.ai, wA:pMT 2026-10-22, verbatim "the email is in, yes."'
+    cleanup: none needed, one test email, nothing written on the site
+    limits: proves the send_email binding accepts the named sender object and the success envelope on a live site; does not prove the post-cutover magic-link URL, a fresh domain login, or a workers.dev host before go-live
+    record: issues/chart/emdash-admin-login/forks/email-proof/post.json

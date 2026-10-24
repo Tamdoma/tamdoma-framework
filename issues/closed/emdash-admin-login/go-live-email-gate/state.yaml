@@ -1,0 +1,41 @@
+slug: go-live-email-gate
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#353"
+  - "Tamdoma/tamdoma-framework#354"
+busy_since:
+  B: 2026-10-22T08:12:33.928Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQ7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1E6
+  B: wA:p1E7
+prompted:
+  B: 01a1629f-8831-7102-b5bc-d3bfa5daf20c
+prompted_at:
+  B: 2026-10-22T08:12:33.928Z
+delivery_error: {}
+merge_stamp: 2026-10-22T08:07:32.593Z
+broadcast:
+  kind: issue
+  name: emdash-admin-login
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/emdash-admin-login
+  pushed: 8b2794d7be68de6899feb4543408ce8c99cb26e7
+  sources:
+    - "Tamdoma/tamdoma-framework#353"
+    - "Tamdoma/tamdoma-framework#354"
+frozen:
+  .claude/skills/dev-build-emdash/test/launch-sequence.test.ts: cfbafeb383eb19c74fd7ec9bd605cbb1832f27c6
+frozen_cited: []

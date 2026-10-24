@@ -1,0 +1,38 @@
+slug: placement-mix-rule
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#340"
+busy_since:
+  B: 2026-10-21T11:21:29.042Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tP1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BT
+  B: wA:p1BV
+prompted:
+  B: 01a15e25-48e9-7882-bead-04babe3e8669
+prompted_at:
+  B: 2026-10-21T11:21:29.042Z
+delivery_error: {}
+merge_stamp: 2026-10-21T11:10:33.058Z
+broadcast:
+  kind: issue
+  name: placement-mix
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/placement-mix
+  pushed: 51285a0b0ff213667e434f6a6ae167d738457001
+  sources:
+    - "Tamdoma/tamdoma-framework#340"
+frozen: {}
+frozen_cited: []

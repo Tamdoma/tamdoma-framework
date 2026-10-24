@@ -1,0 +1,29 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topic_hub",
+  "route_key": "local_expert",
+  "slugs": [
+    "gray-water-reuse",
+    "using-gray-water-at-home",
+    "high-efficiency-toilet-rebate",
+    "gray-water-system-rebate",
+    "rainwater-harvesting-rebate",
+    "high-efficiency-clothes-washer-rebate",
+    "low-income-conservation-programs",
+    "indoor-rebates",
+    "outdoor-rebates",
+    "water-smart-academy",
+    "water-smart-contractor",
+    "water-by-the-numbers",
+    "drain-cleaning",
+    "fast-response-plumbing",
+    "water-waste"
+  ],
+  "sources": [
+    "https://www.pima.gov/458/Gray-Water-Reuse",
+    "https://www.tucsonaz.gov/Departments/Water/Conservation/Residential-Customer-Rebates",
+    "https://www.abcwua.org/conservation-rebates-rebates/",
+    "https://www.abeyondplumbing.com/blog"
+  ]
+}

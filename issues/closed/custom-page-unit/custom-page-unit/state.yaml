@@ -1,0 +1,43 @@
+slug: custom-page-unit
+phase: merged
+created: 2026-10-20
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#301"
+busy_since:
+  B: 2026-10-20T17:01:58.113Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tN6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1A4
+  B: wA:p1A5
+prompted:
+  B: 01a15a2a-41a4-7163-9df6-7e6ddd9f6f6d
+prompted_at:
+  B: 2026-10-20T17:01:58.114Z
+delivery_error: {}
+merge_stamp: 2026-10-20T16:58:24.245Z
+broadcast:
+  kind: issue
+  name: custom-page-unit
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/custom-page-unit
+  pushed: 5ccdda904cb41179a619325d85014d653f77c198
+  sources:
+    - "Tamdoma/tamdoma-framework#301"
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 56a94606e5d1993119990b4eccf7da3e3bfd06c8
+  .claude/hooks/tests/custom-page-registration.test.ts: 4e18f5a2d6f425b94d7779ade3259f3f64f5a37a
+  .claude/hooks/tests/inject-context.test.ts: c055f22682fe71c02290dc721df3bbf79cb4a574
+  .claude/hooks/tests/map-unit-types.test.ts: 28c625033a24952bcf8009ffb2856dcb12771851
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 2faf8873c451e603dbddfb4a57b3625aa46347ae
+frozen_cited: []

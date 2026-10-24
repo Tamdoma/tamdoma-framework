@@ -1,0 +1,40 @@
+slug: lifecycle-prune-references
+phase: merged
+created: 2026-10-22
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#361"
+busy_since:
+  B: 2026-10-22T20:17:17.535Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tQB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1EE
+  B: wA:p1EF
+prompted:
+  B: 01a16510-d8c9-7811-a675-9ac954d6bdd6
+prompted_at:
+  B: 2026-10-22T20:17:17.535Z
+delivery_error: {}
+merge_stamp: 2026-10-22T20:03:53.323Z
+broadcast:
+  kind: issue
+  name: lifecycle-prune-references
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lifecycle-prune-references
+  pushed: bce7309df1aff2ff5d0820e3bb148f1d16939a59
+  sources:
+    - "Tamdoma/tamdoma-framework#361"
+frozen:
+  .claude/hooks/tests/lifecycle-prune.test.ts: 0a709c8391befc4a784dda9d8b29ce35c6043119
+  .claude/hooks/tests/phase-advance-replays.test.ts: e297992fe029dd3fc2bf2873513b4d75c4003a43
+frozen_cited: []

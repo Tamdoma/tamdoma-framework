@@ -1,0 +1,4538 @@
+{
+  "worker_name": "probe-20261019-cache-proof-3",
+  "started_at": "2026-10-19T15:35:41.802Z",
+  "finished_at": "2026-10-19T16:05:36.664Z",
+  "scratch_root": "/home/ivan/.akrogon/worktrees/framework/cache-proof/.temp/cache-proof-ihVc0k",
+  "project_dir": "/home/ivan/.akrogon/worktrees/framework/cache-proof/.temp/cache-proof-ihVc0k/project",
+  "evidence_dir": "/home/ivan/.akrogon/worktrees/framework/cache-proof/.temp/cache-proof-ihVc0k/evidence",
+  "assertions": [
+    {
+      "name": "package.conversion-receipt",
+      "ok": true,
+      "evidence": {
+        "package_path": ".emdash/site-package.emdash",
+        "written_paths": 38
+      }
+    },
+    {
+      "name": "deploy.builds-ids-persisted",
+      "ok": true,
+      "evidence": {
+        "repo_connection_uuid": "4bb4e784-6ffc-40eb-a750-b343433f66d1",
+        "production_trigger_uuid": "9de475ca-2740-41a0-9b0e-fb78be5a50b6"
+      }
+    },
+    {
+      "name": "launch.claim",
+      "ok": true,
+      "evidence": {
+        "admin_id": "01M5AD7EHK097D804F164W4PD5"
+      }
+    },
+    {
+      "name": "launch.import-verified",
+      "ok": true,
+      "evidence": {
+        "verification": "verified",
+        "receipt_digest_valid": true
+      }
+    },
+    {
+      "name": "launch.liveness",
+      "ok": true,
+      "evidence": {
+        "url": "https://probe-20261019-cache-proof-3.withered-silence-050f.workers.dev/",
+        "status_code": 200
+      }
+    },
+    {
+      "name": "launch.gate-closed",
+      "ok": true,
+      "evidence": {
+        "closed_at": "2026-10-19T15:45:12.330Z"
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "step": "builds.trigger-delete",
+      "status": "done",
+      "detail": {
+        "deleted": [
+          "9de475ca-2740-41a0-9b0e-fb78be5a50b6"
+        ],
+        "trigger_list_after": 0
+      }
+    },
+    {
+      "step": "builds.terminal-poll",
+      "status": "done",
+      "detail": {
+        "polls": 1,
+        "builds": [
+          {
+            "build_uuid": "0299c5e7-2637-4d5c-88c4-f5e7c235265a",
+            "build_outcome": "success"
+          }
+        ]
+      }
+    },
+    {
+      "step": "builds.connection-delete",
+      "status": "done",
+      "detail": {
+        "first_delete": 200,
+        "second_delete": 404,
+        "second_delete_code": 12022
+      }
+    },
+    {
+      "step": "access.gate-close",
+      "status": "done",
+      "detail": {
+        "app_ids_deleted": 1,
+        "token_delete_status": 404,
+        "gate_names": [
+          "emdash-gate-worker-41f1dd3042eb41cf86f518a35c96123d",
+          "emdash-gate-41f1dd3042eb41cf86f518a35c96123d"
+        ],
+        "apps_listed": 3,
+        "tokens_listed": 2
+      }
+    },
+    {
+      "step": "worker.delete",
+      "status": "done",
+      "detail": {
+        "wrangler_exit": 0,
+        "read_status": 404,
+        "read_code": 10007
+      }
+    },
+    {
+      "step": "d1.delete",
+      "status": "done",
+      "detail": {
+        "wrangler_exit": 0,
+        "read_status": 404,
+        "read_code": 7404
+      }
+    },
+    {
+      "step": "kv.delete",
+      "status": "done",
+      "detail": {
+        "wrangler_exit": 0,
+        "listed_after": 4
+      }
+    },
+    {
+      "step": "r2.delete",
+      "status": "done",
+      "detail": {
+        "objects_deleted": 19,
+        "bucket_delete_status": 200,
+        "buckets_listed": 10
+      }
+    },
+    {
+      "step": "github.repo-delete",
+      "status": "done",
+      "detail": {
+        "delete_status": 204,
+        "read_status": 404
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "stage": "cache-proof",
+      "error": "criteria failed: c1, c3"
+    }
+  ],
+  "p1": [
+    {
+      "edit": "save",
+      "affected": [
+        "/about"
+      ],
+      "edit_visible_within_s": 1.341,
+      "unaffected_check": "/locations/north-town",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/about",
+          "phase": "cold",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:35.515Z"
+        },
+        {
+          "path": "/about",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:35.566Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "cold",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:39.879Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:39.920Z"
+        },
+        {
+          "path": "/sitemap.xml",
+          "phase": "cold",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:43.496Z"
+        },
+        {
+          "path": "/sitemap.xml",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:43.551Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:55.264Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "read",
+          "status": "HIT",
+          "age": 18,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:55.314Z"
+        }
+      ]
+    },
+    {
+      "edit": "offer_save",
+      "affected": [
+        "/spring-sale",
+        "/spring-sale/v/alt"
+      ],
+      "edit_visible_within_s": 1.33,
+      "unaffected_check": "/about",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/spring-sale",
+          "phase": "cold",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:58.072Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:58.122Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "cold",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:59.456Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:45:59.511Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:08.905Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:10.235Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "HIT",
+          "age": 15,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:10.276Z"
+        }
+      ]
+    },
+    {
+      "edit": "create",
+      "affected": [
+        "/blog/cp-post-mvfffg84"
+      ],
+      "edit_visible_within_s": 0.043,
+      "unaffected_check": "/about",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/blog/cp-post-mvfffg84",
+          "phase": "read",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:27.621Z"
+        },
+        {
+          "path": "/blog/cp-post-mvfffg84",
+          "phase": "after",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:27.664Z"
+        },
+        {
+          "path": "/about",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 23,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:18.883Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "HIT",
+          "age": 32,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:27.770Z"
+        }
+      ]
+    },
+    {
+      "edit": "publish",
+      "affected": [
+        "/blog/cp-post-mvfffg84"
+      ],
+      "edit_visible_within_s": 0.043,
+      "unaffected_check": "/about",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/blog/cp-post-mvfffg84",
+          "phase": "read",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:27.621Z"
+        },
+        {
+          "path": "/blog/cp-post-mvfffg84",
+          "phase": "after",
+          "status": "HIT",
+          "age": 0,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:27.664Z"
+        },
+        {
+          "path": "/about",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 23,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:18.883Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "HIT",
+          "age": 32,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:27.770Z"
+        }
+      ]
+    },
+    {
+      "edit": "save",
+      "affected": [
+        "/blog/cp-post-mvfffg84"
+      ],
+      "edit_visible_within_s": 1.356,
+      "unaffected_check": "/about",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/about",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 40,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:35.880Z"
+        },
+        {
+          "path": "/blog/cp-post-mvfffg84",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:37.237Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "HIT",
+          "age": 42,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:37.286Z"
+        }
+      ]
+    },
+    {
+      "edit": "delete",
+      "affected": [
+        "/blog/cp-post-mvfffg84"
+      ],
+      "edit_visible_within_s": 1.325,
+      "unaffected_check": "/locations/south-town",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/locations/south-town",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 66,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:46.769Z"
+        },
+        {
+          "path": "/blog/cp-post-mvfffg84",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:46:48.094Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "read",
+          "status": "HIT",
+          "age": 68,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.136Z"
+        }
+      ]
+    },
+    {
+      "edit": "menu",
+      "affected": [
+        "/about",
+        "/locations/north-town",
+        "/locations/south-town",
+        "/spring-sale",
+        "/spring-sale/v/alt"
+      ],
+      "edit_visible_within_s": null,
+      "unaffected_check": "/cache-control",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/about",
+          "phase": "cold",
+          "status": "HIT",
+          "age": 52,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.178Z"
+        },
+        {
+          "path": "/about",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 52,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.221Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "cold",
+          "status": "HIT",
+          "age": 71,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.264Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 71,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.312Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "cold",
+          "status": "HIT",
+          "age": 68,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.354Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 68,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.400Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "cold",
+          "status": "HIT",
+          "age": 39,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.455Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 39,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.499Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "cold",
+          "status": "HIT",
+          "age": 38,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.541Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 38,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:48.587Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:55.171Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 5,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:00.218Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 10,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:05.309Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 15,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:10.398Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 20,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:15.441Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 25,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:20.526Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 30,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:25.572Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 35,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:30.666Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 40,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:35.712Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 45,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:40.764Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 50,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:45.816Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 55,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:50.860Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 60,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:55.904Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 65,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:01.025Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 70,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:06.068Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 76,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:11.174Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 81,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:16.221Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 86,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:21.263Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 91,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:26.305Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 96,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:31.345Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 101,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:36.389Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 106,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:41.432Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 111,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:46.481Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 116,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:51.527Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.570Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:55.105Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 5,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:00.157Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 10,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:05.208Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 15,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:10.276Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 20,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:15.352Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 25,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:20.406Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 30,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:25.452Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 35,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:30.489Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 40,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:35.536Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 45,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:40.580Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 50,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:45.626Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 55,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:50.670Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 60,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:55.715Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 65,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:00.762Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 70,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:05.809Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 75,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:10.858Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 80,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:15.901Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 85,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:20.948Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 90,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:25.991Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 95,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:31.035Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 101,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:36.085Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 106,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:41.138Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 111,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:46.179Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 116,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:51.221Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.322Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:55.211Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 5,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:00.303Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 10,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:05.395Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 15,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:10.489Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 20,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:15.540Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 25,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:20.585Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 30,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:25.627Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 35,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:30.675Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 40,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:35.719Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 45,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:40.818Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 50,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:45.865Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 55,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:50.908Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 60,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:55.954Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 65,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:01.006Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 70,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:06.054Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 76,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:11.194Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 81,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:16.240Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 86,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:21.295Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 91,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:26.349Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 96,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:31.392Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 101,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:36.441Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 106,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:41.482Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 111,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:46.535Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 116,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:51.580Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.617Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:54.247Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 5,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:59.343Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 10,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:04.530Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 15,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:09.633Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 20,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:14.681Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 25,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:19.731Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 30,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:24.832Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 35,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:29.877Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 40,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:34.933Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 45,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:39.981Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 50,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:45.025Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 55,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:50.130Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 60,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:55.175Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 65,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:00.218Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 71,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:05.306Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 76,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:10.357Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 81,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:15.402Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 86,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:20.445Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 91,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:25.491Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 96,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:30.539Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 101,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:35.582Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 106,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:40.627Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 111,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:45.673Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 116,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:50.719Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:55.764Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:54.193Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 5,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:46:59.271Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 10,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:04.554Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 15,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:09.590Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 20,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:14.645Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 25,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:19.696Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 30,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:24.754Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 35,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:29.798Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 40,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:34.843Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 45,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:39.886Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 50,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:44.938Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 55,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:49.982Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 60,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:47:55.037Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 65,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:00.096Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 70,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:05.144Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 76,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:10.244Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 81,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:15.290Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 86,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:20.339Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 91,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:25.388Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 96,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:30.434Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 101,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:35.483Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 106,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:40.536Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 111,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:45.582Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 116,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:50.636Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:55.684Z"
+        },
+        {
+          "path": "/cache-control",
+          "phase": "read",
+          "status": "HIT",
+          "age": 126,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.668Z"
+        }
+      ]
+    },
+    {
+      "edit": "settings",
+      "affected": [
+        "/about",
+        "/locations/north-town",
+        "/locations/south-town",
+        "/spring-sale",
+        "/spring-sale/v/alt"
+      ],
+      "edit_visible_within_s": 2.697,
+      "unaffected_check": "/cache-control",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/about",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.768Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.813Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 121,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.859Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 122,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.901Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 122,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:56.950Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.503Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:48:59.475Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.609Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.615Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.733Z"
+        },
+        {
+          "path": "/cache-control",
+          "phase": "read",
+          "status": "HIT",
+          "age": 130,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.783Z"
+        }
+      ]
+    },
+    {
+      "edit": "slug_change",
+      "affected": [
+        "/locations/north-town",
+        "/about",
+        "/locations/south-town",
+        "/spring-sale",
+        "/spring-sale/v/alt"
+      ],
+      "edit_visible_within_s": null,
+      "unaffected_check": "/cache-control",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/locations/north-town",
+          "phase": "cold",
+          "status": "HIT",
+          "age": 1,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.835Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "warm",
+          "status": "HIT",
+          "age": 1,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.884Z"
+        },
+        {
+          "path": "/locations/north-town",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:49:13.166Z"
+        },
+        {
+          "path": "/locations/north-town-moved-mvffj7fv",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:14.507Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 14,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:14.550Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 19,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:19.602Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 24,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:24.664Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 29,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:29.706Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 34,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:34.751Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 39,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:39.809Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 44,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:44.854Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 49,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:49.896Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 54,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:54.944Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 59,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:59.989Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 64,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:05.035Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 69,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:10.083Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 74,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:15.131Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 79,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:20.173Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 84,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:25.275Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 89,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:30.320Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 94,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:35.364Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 99,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:40.410Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 104,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:45.457Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 110,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:50.504Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 115,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:55.554Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 120,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:00.598Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 125,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:05.646Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 130,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:10.692Z"
+        },
+        {
+          "path": "/about",
+          "phase": "after",
+          "status": "HIT",
+          "age": 135,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:15.739Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 13,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:14.553Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 19,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:19.602Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 24,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:24.655Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 29,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:29.716Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 34,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:34.759Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 39,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:39.829Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 44,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:44.872Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 49,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:50.021Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 54,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:55.066Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 59,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:00.111Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 64,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:05.157Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 69,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:10.213Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 74,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:15.255Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 79,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:20.297Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 84,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:25.344Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 89,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:30.390Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 94,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:35.447Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 99,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:40.492Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 104,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:45.537Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 109,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:50.577Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 115,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:55.620Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 120,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:00.667Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 125,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:05.718Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 130,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:10.763Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "after",
+          "status": "HIT",
+          "age": 135,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:15.807Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 13,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:14.589Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 19,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:19.658Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 24,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:24.704Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 29,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:29.741Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 34,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:34.783Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 39,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:39.835Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 44,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:44.880Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 49,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:49.932Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 54,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:55.021Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 59,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:00.064Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 64,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:05.108Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 69,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:10.179Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 74,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:15.219Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 79,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:20.312Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 84,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:25.365Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 89,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:30.445Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 94,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:35.491Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 99,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:40.533Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 104,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:45.580Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 110,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:50.628Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 115,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:55.671Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 120,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:00.721Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 125,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:05.812Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 130,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:10.853Z"
+        },
+        {
+          "path": "/spring-sale",
+          "phase": "after",
+          "status": "HIT",
+          "age": 135,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:15.899Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 13,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:14.554Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 18,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:19.601Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 23,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:24.655Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 28,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:29.711Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 34,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:34.806Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 39,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:39.851Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 44,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:44.894Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 49,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:49.953Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 54,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:55.003Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 59,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:00.045Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 64,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:05.091Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 69,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:10.134Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 74,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:15.175Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 79,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:20.222Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 84,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:25.261Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 89,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:30.315Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 94,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:35.362Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 99,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:40.409Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 104,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:45.458Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 109,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:50.503Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 114,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:50:55.547Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 119,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:00.603Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 124,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:05.648Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 129,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:10.700Z"
+        },
+        {
+          "path": "/spring-sale/v/alt",
+          "phase": "after",
+          "status": "HIT",
+          "age": 135,
+          "body_has_edit": false,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:15.749Z"
+        },
+        {
+          "path": "/cache-control",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 131,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:49:00.975Z"
+        },
+        {
+          "path": "/cache-control",
+          "phase": "read",
+          "status": "HIT",
+          "age": 266,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:15.944Z"
+        }
+      ]
+    },
+    {
+      "edit": "scheduled",
+      "affected": [
+        "/blog/cp-sched-mvffm02w"
+      ],
+      "edit_visible_within_s": 128.354,
+      "unaffected_check": "/locations/south-town",
+      "unaffected_hit": true,
+      "unaffected_age_rising": true,
+      "reads": [
+        {
+          "path": "/locations/south-town",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 151,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:51:31.648Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "mid",
+          "status": "HIT",
+          "age": 213,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:52:34.391Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:51:35.021Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:51:41.761Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:51:48.237Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:51:54.698Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:01.234Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:08.020Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:14.600Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:21.268Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:27.873Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:34.345Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "mid",
+          "status": "HIT",
+          "age": 213,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:52:34.391Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:41.144Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:47.774Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:52:54.302Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:00.790Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:07.291Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:13.755Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:20.353Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:26.999Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:33.454Z"
+        },
+        {
+          "path": "/blog/cp-sched-mvffm02w",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:53:40.002Z"
+        },
+        {
+          "path": "/locations/south-town",
+          "phase": "read",
+          "status": "HIT",
+          "age": 279,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:53:40.059Z"
+        }
+      ]
+    },
+    {
+      "edit": "redirect_create",
+      "affected": [
+        "/cp-redirect"
+      ],
+      "edit_visible_within_s": 32.114,
+      "unaffected_check": "/about",
+      "unaffected_hit": false,
+      "unaffected_age_rising": null,
+      "reads": [
+        {
+          "path": "/cp-redirect",
+          "phase": "cold",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:42.661Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "warm",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": null,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:44.141Z"
+        },
+        {
+          "path": "/about",
+          "phase": "unaffected-warm",
+          "status": "HIT",
+          "age": 283,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:53:44.224Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:47.102Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:53.427Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:53:59.745Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:54:06.324Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": false,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:54:12.626Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 301,
+          "location": "/about",
+          "at": "2026-10-19T15:54:17.815Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "UPDATING",
+          "age": 317,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:54:17.860Z"
+        }
+      ]
+    },
+    {
+      "edit": "redirect_change",
+      "affected": [
+        "/cp-redirect"
+      ],
+      "edit_visible_within_s": 0.196,
+      "unaffected_check": "/about",
+      "unaffected_hit": false,
+      "unaffected_age_rising": null,
+      "reads": [
+        {
+          "path": "/about",
+          "phase": "unaffected-warm",
+          "status": "UPDATING",
+          "age": 319,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:54:19.940Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "MISS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:19.856Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "UPDATING",
+          "age": 319,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:54:19.993Z"
+        }
+      ]
+    },
+    {
+      "edit": "redirect_delete",
+      "affected": [
+        "/cp-redirect"
+      ],
+      "edit_visible_within_s": 309.844,
+      "unaffected_check": "/about",
+      "unaffected_hit": false,
+      "unaffected_age_rising": null,
+      "reads": [
+        {
+          "path": "/about",
+          "phase": "unaffected-warm",
+          "status": "UPDATING",
+          "age": 311,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:59:31.447Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 1,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:21.567Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 6,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:26.613Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 11,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:31.663Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 16,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:36.711Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 21,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:41.752Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 26,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:46.803Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 31,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:51.849Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 37,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:54:56.914Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 42,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:01.962Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 47,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:07.013Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 52,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:12.060Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 57,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:17.105Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 62,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:22.155Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 67,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:27.206Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 72,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:32.249Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 77,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:37.302Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 82,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:42.350Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 87,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:47.396Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 92,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:52.489Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 97,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:55:57.548Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 102,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:02.596Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 107,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:07.643Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 112,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:12.694Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 117,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:17.747Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 122,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:22.800Z"
+        },
+        {
+          "path": "/about",
+          "phase": "mid",
+          "status": "HIT",
+          "age": 122,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:56:22.846Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 128,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:27.890Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 133,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:32.932Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 138,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:37.979Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 143,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:43.023Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 148,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:48.074Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 153,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:53.119Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 158,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:56:58.168Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 163,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:03.221Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 168,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:08.266Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 173,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:13.406Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 178,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:18.458Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 183,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:23.506Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 188,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:28.553Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 193,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:33.601Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 198,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:38.646Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 203,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:43.696Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 208,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:48.742Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 213,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:53.785Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 218,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:57:58.845Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 224,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:03.933Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 229,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:08.980Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 234,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:14.040Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 239,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:19.090Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 244,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:24.141Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 249,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:29.185Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 254,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:34.235Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 259,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:39.286Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 264,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:44.334Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 269,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:49.429Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 274,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:54.477Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 279,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:58:59.539Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 284,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:59:04.585Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 289,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:59:09.640Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 294,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:59:14.685Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "HIT",
+          "age": 299,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:59:19.735Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "UPDATING",
+          "age": 304,
+          "body_has_edit": false,
+          "http_status": 301,
+          "location": "/spring-sale",
+          "at": "2026-10-19T15:59:24.786Z"
+        },
+        {
+          "path": "/cp-redirect",
+          "phase": "after",
+          "status": "BYPASS",
+          "age": null,
+          "body_has_edit": true,
+          "http_status": 404,
+          "location": null,
+          "at": "2026-10-19T15:59:31.359Z"
+        },
+        {
+          "path": "/about",
+          "phase": "read",
+          "status": "UPDATING",
+          "age": 311,
+          "body_has_edit": null,
+          "http_status": 200,
+          "location": null,
+          "at": "2026-10-19T15:59:31.539Z"
+        }
+      ]
+    }
+  ],
+  "p2": [
+    {
+      "after": "purge",
+      "statuses": [
+        "MISS",
+        "HIT"
+      ]
+    },
+    {
+      "after": "expiry",
+      "statuses": [
+        "UPDATING",
+        "UPDATING",
+        "HIT"
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "family": "/about",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/about",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/south-town",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/locations/south-town",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/sitemap.xml",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/sitemap.xml",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/spring-sale",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/spring-sale",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/spring-sale/v/alt",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/spring-sale/v/alt",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/blog/cp-post-mvfffg84",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/blog/cp-post-mvfffg84",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/blog/cp-post-mvfffg84",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/blog/cp-post-mvfffg84",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/about",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/about",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/south-town",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/south-town",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/spring-sale",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/spring-sale",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/spring-sale/v/alt",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/spring-sale/v/alt",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/cache-control",
+      "phase": "cold",
+      "status": "MISS"
+    },
+    {
+      "family": "/cache-control",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/blog/cp-sched-mvffm02w",
+      "phase": "cold",
+      "status": "HIT"
+    },
+    {
+      "family": "/blog/cp-sched-mvffm02w",
+      "phase": "warm",
+      "status": "HIT"
+    },
+    {
+      "family": "/cp-redirect",
+      "phase": "cold",
+      "status": "BYPASS"
+    },
+    {
+      "family": "/cp-redirect",
+      "phase": "warm",
+      "status": "BYPASS"
+    },
+    {
+      "family": "/about",
+      "phase": "expired",
+      "status": "UPDATING"
+    },
+    {
+      "family": "/locations/north-town",
+      "phase": "expired",
+      "status": "MISS"
+    },
+    {
+      "family": "/locations/south-town",
+      "phase": "expired",
+      "status": "UPDATING"
+    },
+    {
+      "family": "/sitemap.xml",
+      "phase": "expired",
+      "status": "MISS"
+    },
+    {
+      "family": "/spring-sale",
+      "phase": "expired",
+      "status": "UPDATING"
+    },
+    {
+      "family": "/spring-sale/v/alt",
+      "phase": "expired",
+      "status": "UPDATING"
+    },
+    {
+      "family": "/blog/cp-post-mvfffg84",
+      "phase": "expired",
+      "status": "BYPASS"
+    },
+    {
+      "family": "/cache-control",
+      "phase": "expired",
+      "status": "UPDATING"
+    },
+    {
+      "family": "/blog/cp-sched-mvffm02w",
+      "phase": "expired",
+      "status": "UPDATING"
+    },
+    {
+      "family": "/cp-redirect",
+      "phase": "expired",
+      "status": "BYPASS"
+    }
+  ],
+  "verdicts": {
+    "/": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ]
+    },
+    "/about": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ],
+      "stale_pages": [
+        "/about"
+      ]
+    },
+    "/locations/north-town": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ],
+      "stale_pages": [
+        "/locations/north-town"
+      ]
+    },
+    "/locations/south-town": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ],
+      "stale_pages": [
+        "/locations/south-town"
+      ]
+    },
+    "/spring-sale": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ],
+      "stale_pages": [
+        "/spring-sale"
+      ]
+    },
+    "/spring-sale/v/alt": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ],
+      "stale_pages": [
+        "/spring-sale/v/alt"
+      ]
+    },
+    "/blog/cp-post-mvfffg84": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ]
+    },
+    "/blog/cp-sched-mvffm02w": {
+      "verdict": "fail",
+      "failing_edits": [
+        "menu",
+        "slug_change"
+      ]
+    },
+    "/cp-redirect": {
+      "verdict": "fail",
+      "failing_edits": [
+        "redirect_delete"
+      ],
+      "stale_pages": [
+        "/cp-redirect"
+      ]
+    }
+  },
+  "criteria": {
+    "c1": {
+      "status": "fail",
+      "missing_edits": [],
+      "required_edits_without_visible_bound": [],
+      "stale_edits": [
+        "menu",
+        "slug_change"
+      ],
+      "unaffected_failures": [
+        "redirect_create:/about",
+        "redirect_change:/about",
+        "redirect_delete:/about"
+      ]
+    },
+    "c2": {
+      "status": "pass",
+      "missing_refills": [],
+      "observed_stale_or_updating": true,
+      "purge_statuses": [
+        "MISS",
+        "HIT"
+      ],
+      "expiry_statuses": [
+        "UPDATING",
+        "UPDATING",
+        "HIT"
+      ]
+    },
+    "c3": {
+      "status": "fail",
+      "incomplete_families": [],
+      "missing_families": [
+        "/"
+      ],
+      "reconstructed_families": []
+    },
+    "c4": {
+      "status": "pass",
+      "missing_verdicts": [],
+      "recorded_gaps": [
+        "/: menu,slug_change",
+        "/about: menu,slug_change",
+        "/locations/north-town: menu,slug_change",
+        "/locations/south-town: menu,slug_change",
+        "/spring-sale: menu,slug_change",
+        "/spring-sale/v/alt: menu,slug_change",
+        "/blog/cp-post-mvfffg84: menu,slug_change",
+        "/blog/cp-sched-mvffm02w: menu,slug_change",
+        "/cp-redirect: redirect_delete"
+      ]
+    }
+  }
+}

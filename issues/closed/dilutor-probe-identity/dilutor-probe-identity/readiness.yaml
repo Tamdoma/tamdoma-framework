@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: HTTP GET of dilutor URLs with the runtime default request identity and manual redirects
+    command: "bun proof.ts: fetch(url, {redirect: 'manual', signal: AbortSignal.timeout(20000)}) over the four #313 URLs"
+    identity: unauthenticated public GET from the operator host, Bun 1.4.3 default user agent
+    target: dos.ny.gov and www.cdc.gov (four URLs named in #313)
+    version: Bun 1.4.3
+    date: '2026-10-21'
+    result: all four returned 200, no cf-mitigated header, no redirect
+    cleanup: none needed, read-only
+    limits: one host, one IP, one time; does not prove other hosts, other egress IPs or future bot policy; leaf tests use loopback only
+    record: issues/chart/dilutor-liveness/forks/liveness-agreement.md

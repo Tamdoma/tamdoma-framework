@@ -1,0 +1,191 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-18'
+      answer: '"1 - yes | 2 - yes | 3 yes | ..." (Q2: G1 widened, cache-proof runs its live work inside the leaf, throwaway resources only, deleted and absence-checked every run). The throwaway GitHub repo part is G1c, operator 2026-10-18 "5 yes | 6 yes | 7 ok" (Q5 yes).'
+    principal: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN API token (Cloudflare) and TAMDOMA_GITHUB_REPO_TOKEN (GitHub org Tamdoma)
+    account: Cloudflare tamdoma-primary (TAMDOMA_CF_ACCOUNT_ID, registry .spec/shared/infrastructure/deploy-accounts.yaml), GitHub org Tamdoma
+    credential:
+      name: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+      holder: framework
+    targets:
+      - 'one recorded project inventory on tamdoma-primary, written before each create and filled with IDs after it (A; B F1): Worker probe-<YYYYMMDD>-cache-proof-<n> and its tag; D1 <worker>-emdash, KV <worker>-emdash-session and R2 <worker>-emdash-media (.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:450-452) with their IDs; the Builds repo connection UUID; the trigger UUID (Deploy production, deploy-core.ts:3172); the Access app emdash-gate-worker-<workerTag> and service token emdash-gate-<workerTag> (.claude/skills/dev-cf-workers-deploy/scripts/libraries/access-gate.ts:105,187) with their IDs'
+      - private GitHub repo Tamdoma/probe-<YYYYMMDD>-cache-proof-<n>
+    fixtures:
+      - account: Cloudflare tamdoma-primary and GitHub org Tamdoma
+        purpose: one throwaway EmDash site for the deployed cache proof
+        marker: name prefix probe- and infix -cache-proof-
+        naming: probe-<YYYYMMDD>-cache-proof-<n>
+        count: 1
+        cleanup:
+          - step: DELETE /builds/triggers/<uuid>, read GET /builds/workers/<tag>/triggers with 0 entries
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: 'after the empty trigger read, a complete GET /builds/workers/<tag>/builds read, polled every 15 s for at most 10 minutes, until every build has a terminal build_outcome (success, fail, skipped, cancelled, terminated). initializing, queued, running, stopped without an outcome, or an unknown state count as pending (cf-rest.ts:131-136). Still pending at the bound: stop before the Worker and Access deletes and record a blocker with build UUIDs. No cancel call is used (A; B F2)'
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: DELETE /builds/repos/connections/<uuid> for the recorded UUID, then a second DELETE of the same UUID returns HTTP 404 with code 12022, kept in the absence evidence (launch-order.md Proof records G4c) (A; B F1)
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: closeGate DELETE /access/apps/<id> and DELETE /access/service_tokens/<id> for the recorded IDs, then GET /access/apps and /access/service_tokens show neither ID and no emdash-gate-worker-<workerTag> or emdash-gate-<workerTag> name (A; B F1)
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: wrangler delete --name <worker> (Wrangler 4.143.1), authenticated GET /workers/scripts/<name> 404 code 10007
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: wrangler d1 delete <worker>-emdash -y (A; B F1), authenticated GET /d1/database/<id> 404 code 7404
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: wrangler kv namespace delete --namespace-id <id> -y, KV namespace list without the id or the title <worker>-emdash-session (A; B F1)
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: DELETE every R2 object (list follows result_info.cursor), then DELETE <worker>-emdash-media, R2 bucket list without the name (A; B F1)
+            identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+          - step: DELETE /repos/Tamdoma/<repo>, GET 404
+            identity: TAMDOMA_GITHUB_REPO_TOKEN
+        absence_check: 'every step above ends with its authenticated read. The final evidence lists each inventory entry by ID or derived name with its absence read: builds all terminal, trigger list 0, connection second DELETE 404 code 12022, Access lists without the recorded IDs and gate names, Worker 404 code 10007, D1 404 code 7404, KV and R2 lists without the derived names, GitHub GET 404. A derived name whose ID was never recorded (create before a failed record write) is looked up by that name (A; B F1)'
+    operations:
+      - the fresh-bringup grant's launch operations through fresh-bringup's launch wiring, including the fixture bootstrap upload, the EmDash uploads, the configured secret writes and the EmDash setup, claim and import calls with their proofs; no pre-created connection or trigger (A; B F3, F5, F7)
+      - 'EmDash admin API writes on the throwaway site with the admin-scoped bearer, bound to proofs (A; B F7): entry save PUT /content/<collection>/<id> {data, _rev}, create POST /content/<collection>, publish POST .../<id>/publish {_rev}, delete DELETE .../<id> then .../permanent, schedule POST .../<id>/schedule {scheduledAt} (verification.md:59-65); menu item PUT /menus/<name>/items/<id> and settings POST /settings (verification.md:59-65, seo-surfaces.md:36-40); offer collection entry writes and unpublish, redirect create POST /redirects and delete DELETE /redirects/<id> (landing-hub.md:51-60). redirect change PUT /redirects/<id> {destination}, offer entry save PUT /content/<offer>/<id> {data, _rev} and slug change PUT /content/pages/<id> {slug, _rev} (cache-lifetime.md Proof records PG1-PG3)'
+      - anonymous GETs reading cf-cache-status and age on the affected pages and the control route
+      - the grant's cleanup steps and absence reads
+    effects: one public workers.dev URL and one private GitHub repo while the pass runs; no custom domain, DNS, billing tier change or retained data
+    bounds: one throwaway site per pass, cleanup on success and failure in the same pass; at most one rerun after a failure, plus one additional pass (OA1, operator 2026-10-19 "ok, approve it") with an unused probe index and the same cleanup contract; plus one more pass (OA2, operator 2026-10-19 "go with one more pass, see why it failed") with probe index 3 and the same cleanup contract, and if export fails again, copy the scratch project .astro/dev.log into implementation/ before stopping, with no further pass; plus one final pass (OA3, operator 2026-10-19 "just fix all of them, and retest one more time") with probe index 4 and the same cleanup contract, run only after every capture and report defect found against c1-c4 is fixed and verify is green, including a full audit of cache-proof-live.ts and cache-proof-report.ts for further such defects first; no pass after OA3
+    stop_line: Any resource outside the recorded project inventory, any custom domain, DNS record, zone setting, live site, other Worker, other project, account token or billing change stays with the operator (A; B F1). A leftover after cleanup, including a build still pending at the poll bound, is a blocker recorded with its IDs, error, owner and next step (A; B F2). No retention.
+retained: []
+proofs:
+  - operation: redirect change, offer entry save and entry slug change over the admin API on a launched EmDash site (PG1-PG3)
+    command: bun --env-file=<framework>/.env issues/chart/emdash-speed/slots/pg-edits-probe.ts (fresh-bringup-live.ts launch and cleanup plus the three calls)
+    identity: admin-scoped bearer saved by launch in the throwaway project, gate closed; TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN and TAMDOMA_GITHUB_REPO_TOKEN for launch and cleanup
+    target: Worker probe-20261019-cache-proof-2 on workers.dev, repo Tamdoma/probe-20261019-cache-proof-2
+    version: emdash 1.0.1, Wrangler 4.143.1
+    date: '2026-10-19T06:09Z'
+    result: PUT /redirects/<id> {destination} 200, read back /about, anonymous GET 301 to /about; PUT /content/spring_sale/<id> {data, _rev} 200, read back, warmed variant route /spring-sale/v/alt HIT then MISS with the new text after the save; PUT /content/pages/<id> {slug, _rev} 200, read back the new slug, stale _rev 409
+    cleanup: redirect DELETE 200 then GET 404, page DELETE and permanent 200 then GET 404; trigger list 0, build terminal success, connection second DELETE 404 code 12022, gate app deleted and names absent, Worker 404 code 10007, D1 404 code 7404, KV and R2 absent, repo DELETE 204 then GET 404
+    limits: one save per call; the kit has no CMS route for pages by slug, so the slug change was read back through the API, not served; menu link updates after a slug change stay the leaf's measurement
+    record: issues/chart/emdash-speed/forks/cache-lifetime.md (Proof records, PG1-PG3)
+  - operation: complete Workers Builds list for one Worker (paging)
+    command: bun --env-file=<framework>/.env issues/chart/emdash-launch/slots/pg4-builds-paging-probe.ts
+    identity: TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    target: Worker all-american-carpet-cleaning (read-only)
+    version: Cloudflare API v4
+    date: '2026-10-18T12:50Z'
+    result: GET /builds/workers/{tag}/builds pages at 50 by default with result_info.next_page and total_pages; per_page=100 returned all 54 with next_page false
+    cleanup: none, read-only
+    limits: one Worker with 54 builds; does not show in-progress states
+    record: issues/chart/emdash-launch/forks/launch-order.md (Proof records, PG4)
+  - operation: Workers cache on workers.dev with the cacheCloudflare header contract, with and without the cache block, and cache.purge by tag
+    command: bun --env-file=<framework>/.env issues/chart/emdash-speed/slots/g1c-cache-probe.ts <wrangler 4.143.1>
+    identity: TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    target: Worker probe-20261018-cache-proof-1
+    version: Wrangler 4.143.1, @astrojs/cloudflare 14.3.3 header contract
+    date: '2026-10-18T12:33Z'
+    result: no cache block, never cached; cache enabled, MISS then HIT; purge by tag success, next GET MISS then HIT. The adapter adds the block itself (dist/wrangler.js:41)
+    cleanup: wrangler delete exit 0, settings GET 404 code 10007
+    limits: minimal Worker, not EmDash; save-to-purge, SWR after expiry and per-location behavior are the leaf's measurements
+    record: issues/chart/emdash-speed/forks/cache-lifetime.md (Proof records, G1c)
+  - operation: framework openGate/proveGate/closeGate worker gate on workers.dev, GitHub repo create, framework connectRepository, connection delete and absence (second DELETE 404 code 12022)
+    command: bun --env-file=<framework>/.env issues/chart/emdash-launch/slots/g4c-bringup-probe.ts <wrangler 4.143.1>, then slots/g4c-connection-read-probe.ts
+    identity: TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN (registry tamdoma-primary), TAMDOMA_GITHUB_REPO_TOKEN, TAMDOMA_EMDASH_ADMIN_EMAIL
+    target: Worker probe-20261018-bringup-1, repos Tamdoma/probe-20261018-bringup-1 and -2, connections ec75f191 and 7dc4be0a
+    version: Wrangler 4.143.1, Cloudflare API v4, GitHub REST 2022-11-28
+    date: '2026-10-18T12:30Z'
+    result: Access gated anonymous GET /, /_emdash/admin/setup and POST /_emdash/api/setup/admin with 302 to cloudflareaccess.com on workers.dev, authed GET 200; repo create 201; connectRepository returned a uuid; no connection read endpoint exists, a second DELETE returns 404 code 12022
+    cleanup: closeGate apps and token absent, connection DELETE 200 then 12022, Worker delete then 404 code 10007, repo DELETE 204 then 404
+    limits: minimal Worker, not an EmDash bring-up; no trigger or build in this run
+    record: issues/chart/emdash-launch/forks/launch-order.md (Proof records, G4c)
+  - operation: GitHub repo create, Builds repo connection PUT, trigger POST, build, connection and trigger delete
+    command: form-uploads charting probe P3 and cleanup (scratch probe, Wrangler 4.143.1)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, framework .env; TAMDOMA_GITHUB_REPO_TOKEN for GitHub
+    target: private repo Tamdoma/form-uploads-probe, its Builds connection and trigger on tamdoma-primary
+    version: Cloudflare API v4, Wrangler 4.143.1
+    date: '2026-10-15T17:50Z'
+    result: POST /orgs/Tamdoma/repos 201, PUT /builds/repos/connections 200, POST /builds/triggers 200, POST /builds/triggers/<uuid>/builds 200, build success after 31 s
+    cleanup: trigger DELETE 200 then trigger list empty, repo connection DELETE 200, Workers DELETE 200 with settings 404, GitHub repo DELETE 204 then GET 404
+    limits: one rebuild from a repo push, not the framework's own trigger setup code; connection absence was not read back after its DELETE
+    record: issues/chart/form-uploads/forks/deploy-shape.md:21-32
+  - operation: Builds trigger and builds list, trigger variables PATCH, manual build and poll
+    command: bun --env-file=<framework>/.env scratchpad/probe-push-vars.ts and the S5 probe (emdash-cms charting)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, framework .env; TAMDOMA_GITHUB_REPO_TOKEN for the push
+    target: Worker emdash-probe trigger on tamdoma-primary
+    version: Cloudflare API v4, Wrangler 4.143.1, Bun 1.4.2
+    date: '2026-09-30'
+    result: GET /builds/workers/<tag>/triggers 200, GET /builds/workers/<tag>/builds 200 with status and build_trigger_metadata.commit_hash, PATCH environment_variables 200 merged, POST /builds/triggers/<uuid>/builds started a build polled to success
+    cleanup: covered by S10 (trigger DELETE 200, trigger list 0)
+    limits: probe trigger, not one created by the framework's EmDash path
+    record: issues/chart/emdash-cms/forks/deploy-runtime.md:65,78-81
+  - operation: Access service token and app create, gated read, delete and absence read
+    command: bun --env-file=<framework>/.env scratchpad/probe-freeze-lists.ts (emdash-cms charting S8)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, framework .env
+    target: Access apps and service token for emdash-probe-fz.tamdoma.ai on tamdoma-primary
+    version: Cloudflare API v4, emdash 1.0.1
+    date: '2026-09-30'
+    result: POST /access/service_tokens 201, POST /access/apps 201 (allow, non_identity and bypass policies), bearer-only manifest 302 to Access login, with service token headers 200
+    cleanup: DELETE /access/apps/<id> 202 twice, DELETE /access/service_tokens/<id> 200, read-back 0 apps and 0 tokens
+    limits: run by the charting probe, not launch-core openGate and closeGate; a custom domain, not workers.dev
+    record: issues/chart/emdash-cms/forks/operations.md:88-94
+  - operation: EmDash probe resource cleanup (Worker, D1, KV, R2 objects and bucket, trigger, GitHub repo) with read-back
+    command: bun --env-file=<framework>/.env scratchpad/probe-cleanup.ts (emdash-cms charting S10)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, framework .env; TAMDOMA_GITHUB_REPO_TOKEN for GitHub
+    target: emdash-probe* resources on tamdoma-primary and Tamdoma/emdash-probe
+    version: Wrangler 4.143.1
+    date: '2026-09-30'
+    result: every DELETE 200 or exit 0; read-back by prefix none
+    cleanup: this is the cleanup
+    limits: the GitHub app install on the deleted repo was not checked
+    record: issues/chart/emdash-cms/forks/operations.md:101-109
+  - operation: gated EmDash setup, passkey claim and admin token creation (setup status, setup, setup/admin, setup/admin/verify, passkey options and verify, admin api-tokens)
+    command: emdash-cms charting S6 probe, Playwright 1.63.0 headless Chromium with a CDP virtual authenticator (A; B F7)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN for Access, launch service token as extraHTTPHeaders, agency admin email
+    target: Worker emdash-probe-drill on workers.dev, empty D1, EMDASH_SITE_URL set
+    version: emdash 1.0.1, Playwright 1.63.0
+    date: '2026-09-30'
+    result: anonymous GET /, GET /_emdash/admin/setup and POST /_emdash/api/setup/admin 302 to Access; with service token headers GET /setup/status 200 step start, POST /_emdash/api/setup 200 seedComplete, POST /setup/admin {email, name} 200, POST /_emdash/api/setup/admin/verify {credential} 200 role 50, POST /_emdash/api/auth/passkey/options {} then /auth/passkey/verify {credential} 200 session, POST /_emdash/api/admin/api-tokens {name, scopes} 201 {token, info}; scopes must be ["admin"] for /admin/*, /import and manifest
+    cleanup: covered by emdash-cms S10
+    limits: charting probe, not launch-core; token written to a file and never printed
+    record: issues/chart/emdash-cms/forks/editor-access.md:59-64
+  - operation: gated EmDash site import and gate close
+    command: emdash CLI 1.0.1 site import <package> --analyze --json, --analyze --map-principal <package id>=<admin id> --json, --plan <digest> --confirm --json (emdash-cms charting S5) (A; B F7)
+    identity: admin-scoped token from editor-access S6, launch service token as EMDASH_HEADERS
+    target: Worker emdash-probe-drill, fresh D1, setup with includeContent false
+    version: emdash CLI 1.0.1
+    date: '2026-09-30'
+    result: analyze planned and executable, confirm complete with verification verified and receiptDigestValid true; a non-empty target (setup-seed redirects) fails TRANSFER_TARGET_NOT_EMPTY; --map-principal only on analyze; gate close DELETE /access/apps/<id> 202, /access/service_tokens/<id> 200, list 0, then anonymous POST /_emdash/api/setup/admin 400 SETUP_COMPLETE
+    cleanup: covered by emdash-cms S10
+    limits: charting probe fixture, not the launch-core import path
+    record: issues/chart/emdash-cms/forks/verification.md:53-58
+  - operation: EmDash Worker upload over an existing Worker and Worker secret write
+    command: wrangler deploy and wrangler secret put <name> from stdin in the probe project (emdash-cms charting S2 second try) (A; B F5)
+    identity: TAMDOMA_CF_ACCOUNT_ID and TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN with Workers KV Storage Edit
+    target: Worker emdash-probe on tamdoma-primary, gated by Access
+    version: Wrangler 4.143.1
+    date: '2026-09-29'
+    result: wrangler deploy uploaded and deployed, /deployments shows it replacing the placeholder version; the Access app on the Worker destination survived; secret put "Success! Uploaded secret" and secret list shows the name
+    cleanup: covered by emdash-cms S10
+    limits: charting probe, not deploy-core's secret loop at .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:2989-2993
+    record: issues/chart/emdash-cms/forks/deploy-runtime.md:45-49
+  - operation: EmDash content, menu and settings writes over the REST API (list, get, PUT with _rev, create, publish, schedule, delete and permanent delete, menu item PUT, settings POST)
+    command: emdash-cms charting S6 deployed REST batch (A; B F7)
+    identity: admin-scoped bearer token, plus service token headers while gated
+    target: Worker emdash-probe-drill on workers.dev
+    version: emdash 1.0.1
+    date: '2026-09-30'
+    result: GET /content/pages 200, GET /content/pages/<id> 200 {item, _rev}, PUT {seo, _rev} 200 and stale _rev 409 CONFLICT, POST /content/pages {slug, status draft, data} 201, POST .../<id>/publish {_rev} 200, POST .../<id>/schedule {scheduledAt} 200 status scheduled, DELETE .../<id> 200 then .../<id>/permanent 200 then GET 404, PUT /menus/primary/items/<id> {label} 200, POST /settings {tagline} 200
+    cleanup: entries permanently deleted and read 404; rest covered by emdash-cms S10
+    limits: PUT proven with seo fields only, not a slug change; schedule call proven, not the scheduled publication firing
+    record: issues/chart/emdash-cms/forks/verification.md:59-65
+  - operation: menu and settings edits against cached pages
+    command: emdash-cms charting S4 settings probe (A; B F7)
+    identity: admin-scoped token, anonymous fetches
+    target: Worker emdash-probe-drill on workers.dev
+    version: emdash 1.0.1
+    date: '2026-09-30'
+    result: menu item PUT purged a cached page (MISS after 0.3 s); POST /settings purges emdash:settings, but getSiteSettings() isolate memory kept the old tagline 30 s; routes reading getSiteSetting(key) showed new taglines after 0.8 to 1.9 s
+    cleanup: covered by emdash-cms S10
+    limits: one fixture, the kit settings rule is a precondition of a valid settings row
+    record: issues/chart/emdash-cms/forks/seo-surfaces.md:36-40
+  - operation: collection and entry create, publish, unpublish, redirect create and delete, and cached-page order
+    command: scratchpad/probe-end-offer.ts and probe-redirect-purge.ts (emdash-cms charting S9) (A; B F7)
+    identity: admin-scoped bearer token, gate closed
+    target: Worker emdash-probe-drill on workers.dev
+    version: emdash 1.0.1
+    date: '2026-09-29'
+    result: POST /schema/collections 201, POST /schema/collections/<slug>/fields 201, entry created and published, POST /redirects exact 301 and pattern 410 201, POST /content/<collection>/<id>/unpublish {} 200, DELETE /redirects/<id> 200 {deleted true}; a redirect create does not purge a cached page and a served redirect stays cached after delete until about 7 minutes
+    cleanup: redirects deleted, entries permanently deleted (GET 404), collection deleted, read-back empty
+    limits: no redirect change call (PUT or PATCH /redirects/<id>) and no offer variant write recorded; offer route not the kit template
+    record: issues/chart/emdash-cms/forks/landing-hub.md:51-60

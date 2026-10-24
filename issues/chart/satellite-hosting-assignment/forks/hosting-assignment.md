@@ -50,3 +50,20 @@ Details are A's pick in autopilot (not an operator answer), from [ledger-merged]
   - P1c: the same guard on a fresh network inserted both rows (4).
 - Cleanup: DELETE 200, then authenticated GET 404 code 7404.
 - Limits: proves REST `/query` batch atomicity and the guard on this account. Retry, producer-to-reader, import and release (B P2-P5) stay leaf criteria. The 100-bound-parameter limit was not exercised.
+
+### Operator answers 2026-10-19, sheet and permanent database
+Verbatim: "f1  this is okay, let it go. f2 - this is for the satellite networks only | q1 yes, q2 a, q3a".
+- Sheet: `/home/ivan/Downloads/accounts.csv`, columns `account_id, account_name, website, network_label, status`, 80 rows, 19 accounts, 8 networks with 10 sites each, every row active, no token column. One account holds two sites of `fredericksburg-hvac-2026-q3`: recorded as it is, not fixed (F1, Q3 a).
+- The sheet lists satellite network sites only, and the accounts host no other client sites (F2, Q2 a). So `other_sites` is 0 for every account, and the sheet rows are the legacy usage.
+- Q1 yes: create the permanent ledger and load the sheet into it.
+
+A's pick in autopilot (not an operator answer), 2026-10-19, from the sheet shape:
+- The sheet is the backfill source. Each row becomes a legacy assignment `(network_key "legacy/<network_label>", site_id <website>, account_id, legacy 1)`. This replaces ledger-merged item 15 (import from consumer roots), because the sheet already covers every network, so a second legacy source would count sites twice. (A)
+- Account rows: `label` = `account_name`, `account_id_env` = `CF_<first 8 of account_id, upper case>_ACCOUNT_ID` and `api_token_env` = `CF_<same>_API_TOKEN` (the intake's env convention, INTAKE.md:23), `enabled` from `status` (active 1, anything else 0), `other_sites` 0. (A)
+- The database is found by name `tamdoma-hosting-ledger` through the D1 list call, so no new env value is needed. (A)
+
+### Permanent database, 2026-10-19
+- Command: `bun --env-file=<framework>/.env <scratchpad>/ledger/create-permanent.ts` (D1 REST: list by name, create with `primary_location_hint: enam`, read).
+- Identity: `TAMDOMA_LEDGER_CF_ACCOUNT_ID` and `TAMDOMA_LEDGER_D1_TOKEN` (framework `.env`).
+- Result: list by name 200 with 0 matches and 0 databases in the account, POST 200, uuid `8e52253b-504c-45ab-98e1-5865c42fcae1`, GET 200 `tamdoma-hosting-ledger`, 0 tables, running in ENAM.
+- Retained: this is the product database, not a fixture. Owner: the operator. No removal date. Schema and sheet load are the leaf's work.

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis eval and press_key through page-measure (evalOnPage, bcOk press_key Tab) holding a Symbol.for-keyed WeakSet on window across separate evals
+    command: bun focus-probe.mjs (scratch, discarded) - launchIsolatedBrowser, serveStatic page "Home, Read more, Read more, button, input, Read more", measurePage at 1440, then openPage and 12 Tab presses each followed by an eval that checks and adds document.activeElement to window[Symbol.for('probe.focusSeen')]
+    identity: local user ivan, no credential
+    target: Playwright-managed headless Chromium on a localhost serveStatic origin
+    version: framework fe67110ec, blepsis 39a9b86a
+    date: '2026-10-21'
+    result: main measurePage focus_order is [Home, Read more]; the WeakSet persisted across evals with zero enumerable window keys; actives were a, a, a, button, input, a, body, then the first link reported seen
+    cleanup: page, browser and runtime dir closed and removed (page-measure "runtime removed" line), temp root removed
+    limits: does not cover cross-origin iframes or shadow hosts (C observed IFRAME and X-HOST repeated on consecutive presses in a separate probe), other Chromium versions, or pages that replace window
+    record: issues/chart/focus-order-identity/forks/focus-walk-identity.md

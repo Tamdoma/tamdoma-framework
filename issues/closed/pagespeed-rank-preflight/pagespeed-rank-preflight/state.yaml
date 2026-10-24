@@ -1,0 +1,40 @@
+slug: pagespeed-rank-preflight
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#376"
+busy_since:
+  B: 2026-10-23T09:23:17.762Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1F9
+  B: wA:p1FA
+prompted:
+  B: 01a167df-f12b-7830-9049-996256b4b624
+prompted_at:
+  B: 2026-10-23T09:23:17.763Z
+delivery_error: {}
+merge_stamp: 2026-10-23T09:16:26.224Z
+broadcast:
+  kind: issue
+  name: pagespeed-rank-preflight
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/pagespeed-rank-preflight
+  pushed: 8b4ab05d9c0363d2d7a36d36a860d7c362e0eec8
+  sources:
+    - "Tamdoma/tamdoma-framework#376"
+frozen:
+  .claude/skills/test-audit-technical-seo/test/seo-findings-ingest.test.ts: 4cc72c130427c5a5bc7f6057e2aebb750dcd0e4e
+  integrations/tests/seo-spider-subroutines.test.ts: 2daa6848923ee7726ca9bad992e74b78c7026aa7
+frozen_cited: []

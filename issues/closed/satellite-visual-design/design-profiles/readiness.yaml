@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: npm registry read of an @fontsource package
+    command: npm view @fontsource/source-serif-4 version license dist.tarball
+    identity: anonymous npm registry read
+    target: registry.npmjs.org
+    version: npm 11.20.0
+    date: '2026-10-21'
+    result: version 5.3.1, license OFL-1.1, tarball URL returned
+    cleanup: none needed (read only)
+    limits: proves the package source and licence field are readable without a key; does not prove which families the pool uses or their subsets
+    record: issues/chart/satellite-visual-design/forks/review-proof.md

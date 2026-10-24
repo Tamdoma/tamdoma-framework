@@ -1,0 +1,33 @@
+slug: network-build-audit-repairs
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#306"
+  - "Tamdoma/tamdoma-framework#307"
+  - "Tamdoma/tamdoma-framework#308"
+  - "Tamdoma/tamdoma-framework#309"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tMV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19E
+  B: wA:p19F
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T21:48:16.942Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/fixtures/lighthouse-12.8.2-noindex.json: 5d8ff9cc427868cfd6dbd76421d79b9de1238993
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 96a869a02c0812f70de8b3accac17cff2022a1db
+frozen_cited: []

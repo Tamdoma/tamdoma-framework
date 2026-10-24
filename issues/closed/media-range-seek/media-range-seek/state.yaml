@@ -1,0 +1,44 @@
+slug: media-range-seek
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#311"
+busy_since:
+  B: 2026-10-19T22:32:49.295Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tM0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19R
+  B: wA:p19S
+prompted:
+  B: 01a1563b-1c31-7c43-ad27-3156dc3721d0
+prompted_at:
+  B: 2026-10-19T22:32:49.296Z
+delivery_error: {}
+merge_stamp: 2026-10-19T22:20:50.509Z
+broadcast:
+  kind: issue
+  name: media-range-seek
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/media-range-seek
+  pushed: da7b10fd55d7bda680e2c254bc726812ae964cf3
+  sources:
+    - "Tamdoma/tamdoma-framework#311"
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 768db05c0f06883f91adb5e8553fc8f316d5aed7
+  .claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts: 0bbb3a10d723e6fd3506a1af09bcb00876ffa4ec
+  .claude/skills/dev-cf-workers-deploy/test/media-range.test.ts: fa121f0d535d18291a42a281d3c59651214111f6
+frozen_cited:
+  - .claude/skills/dev-cf-workers-deploy/test/media-range.test.ts adds the multi-chunk per-boot late-window case and re-points the socket-backed case at bytes=2097152-2098175 per plan D3-D4; no expectation weakened
+  - .claude/skills/dev-cf-workers-deploy/test/media-checker.test.ts generalizes the fixture server to parse ranges and strengthens rows/failure/divergence assertions per plan D2/D5; no expectation weakened
+  - .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts updates the stubCheckedMedia fixture to the two-row range shape per plan D6; no expectation weakened

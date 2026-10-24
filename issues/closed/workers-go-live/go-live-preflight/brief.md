@@ -1,0 +1,25 @@
+# Brief: go-live-preflight
+
+## What
+
+In `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` `runGoLive`:
+
+- `assertConfigSyncSmokeSettled` runs in every mode (dry run, unconfirmed plan, confirmed run).
+- The expected CSP is chosen by `worker.runtime`: EmDash reads `header` from `src/emdash/csp-policy.json` as committed at HEAD of the project repository (git, never the working tree); static keeps `csp.header` from `.build-published.json`. It is read, parsed and normalized in preflight, in every mode.
+- Every other halt that needs only local inputs and today fires after the first external mutation moves into preflight in every mode, under the same branch conditions it has today: the `config_declared` EmDash `builds.production_trigger_uuid`, `d1_database_id` and `session_kv_id` presence checks (today inside the attach branch at `deploy-core.ts:3874`), and the static `config_declared` Wrangler version check. No new halt is added for `api_preserved`. (A,C)
+- `attachEmdashGoLiveConfig` returns the commit and build it produced. `live_commit_sha` and `live_commit_at` are written once `assertReadyCustomDomain` passes, before the served-CSP, upload and media checks. `go_live.completed_at` is set only on full success, and a failed run leaves an earlier value unchanged, because join and hub routing read it as "went live at least once" (`deploy-core.ts:1962`, `libraries/hub-check.ts:129`). (A,B) Every halt after attach carries the deployed commit in its failure record, and for EmDash also the Workers Build UUID, including halts raised inside `attachEmdashGoLiveConfig` after the build is verified (`readBackEmdashSiteUrl`, `EMDASH_SITE_URL_MISMATCH`). A static failure record carries the commit going live (`reviewOff.commitSha`, else the existing `live_commit_sha`) and no build UUID. (A,B)
+
+## Why
+
+Tamdoma/tamdoma-framework#351: the `go_live` dry run passed while the confirmed run halted `CONFIG_SYNC_SMOKE_REQUIRED` inside the cutover window. Tamdoma/tamdoma-framework#352: on an EmDash site built by Cloudflare Workers Builds, go-live halted `GO_LIVE_CSP_IDENTITY_MISSING` after the domain was attached, because `.build-published.json` exists only after a local build, so `completed_at`, `live_commit_sha` and evidence were never written and `deploy.yaml` kept the previous site's commit.
+
+## Done-criteria
+
+1. A `go_live` with `go_live.config_sync_smoke` missing, or with a `durability_model` or `workers_dev_post_go_live` mismatch, halts `CONFIG_SYNC_SMOKE_REQUIRED` at `validation/preflight` in dry-run, unconfirmed and confirmed modes, before any Cloudflare client call. Proven by the leaf's own test in `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`, red before the change for the dry-run case.
+2. A confirmed EmDash `go_live` (`worker.runtime: emdash`) with no `.build-published.json` in the project root and a committed `src/emdash/csp-policy.json` whose `header` equals the served `Content-Security-Policy` completes: `deploy.yaml` gets `go_live.completed_at`, `live_commit_sha` equal to the commit `attachEmdashGoLiveConfig` built and `live_commit_at`, and the go-live evidence file records `csp_served_policy` with the committed policy as `expected_policy` and every route matching. An uncommitted working-tree edit to `src/emdash/csp-policy.json` does not change `expected_policy`. Proven by the same test file with the existing fake Cloudflare client, red before the change.
+3. An EmDash `go_live` whose HEAD has no `src/emdash/csp-policy.json`, or one with no usable `header`, halts `GO_LIVE_CSP_IDENTITY_MISSING` at `validation/preflight` naming that path and the conversion remedy, in every mode, before `turnReviewModeOff`, any DNS delete or attach; a static `go_live` with no usable `.build-published.json` halts the same code at the same point. Proven by the same test file.
+4. On a `config_declared` EmDash `go_live`, missing `builds.production_trigger_uuid`, `d1_database_id` or `session_kv_id`, and on a static `config_declared` `go_live` a Wrangler version mismatch, each halt with their existing codes in every mode before any external mutation. Proven by the same test file. (A,C)
+5. A confirmed EmDash `go_live` on a `deploy.yaml` that already holds an earlier `go_live.completed_at` and `live_commit_sha`, which halts after `assertReadyCustomDomain` passed (for example `GO_LIVE_CSP_MISMATCH` because the site serves only `Content-Security-Policy-Report-Only`), leaves `deploy.yaml` with `live_commit_sha` equal to the attach commit and the earlier `go_live.completed_at` unchanged, and its failure record names the deployed commit and build. The same halt on a first go-live leaves no `go_live.completed_at`. (A,B)
+6. A confirmed EmDash `go_live` that halts `EMDASH_SITE_URL_MISMATCH` inside `attachEmdashGoLiveConfig` after the build is verified names the deployed commit and build in its failure record and leaves `live_commit_sha` and any earlier `go_live.completed_at` unchanged. A confirmed static `config_declared` `go_live` that halts after attach names the commit going live and no build UUID. (A,B)
+
+Criteria 5 and 6 are proven by the same test file.

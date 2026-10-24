@@ -1,0 +1,30 @@
+slug: satellite-pinned-favicons
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#370"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1EX
+  B: wA:p1EY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T08:06:22.440Z
+frozen:
+  .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts: 8edeaafbc1a49d655d045f411cbd02df99ea28e0
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 7c018ff736a86d905699b621febedaf1ac2a626b
+frozen_cited: []

@@ -1,0 +1,14 @@
+[capture-website] evidence root: /tmp/website-writing-brief-62B3Be
+[phase-capture] validate-handoff write-content: VALID
+[phase-capture] release-session-lease: No session lease held
+[phase-capture] batch-lane create: /tmp/website-writing-brief-62B3Be/happy-sonnet-5-5-high/consumer/.spec/workspaces/website/orchestrator/handoffs/website-writing-r1-b1.json 4
+[phase-capture] validate-handoff write-batch: VALID
+[phase-capture] release-session-lease: Released session lease held by 46fe3521-b4cf-400e-9aef-4f4f121d4ba0 (last seen 2026-10-20T06:29:04.523Z)
+[phase-capture] batch-lane sync: 4 complete
+[phase-capture] validate-handoff test-verify: VALID
+[phase-capture] release-session-lease: Released session lease held by 9f828f5a-52a7-42ad-86ab-ee0c4576d6be (last seen 2026-10-20T06:30:38.530Z)
+[capture-website] prep: wall_ms=167203 total_cost_usd=0.7445925
+[capture-website] write-1: wall_ms=76079 total_cost_usd=0.3795505
+[capture-website] verify: wall_ms=93091 total_cost_usd=0.6789626999999999
+[capture-website] recorded .claude/hooks/tests/fixtures/client-voice-spine/website/happy case_wall_ms=336873
+[capture-website] absence check: case dir absent=true evidence root absent=true trust entries under root=0

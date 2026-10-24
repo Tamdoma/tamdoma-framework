@@ -1,0 +1,55 @@
+slug: variant-pool
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - satellite-viewport-fit
+sources:
+  - "Tamdoma/tamdoma-framework#321"
+  - "Tamdoma/tamdoma-framework#326"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tP2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BW
+  B: wA:p1BX
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T12:10:48.538Z
+frozen:
+  .claude/skills/dev-render-satellite/modules.json: 5066222cdcb03cdbb81e2360b4e7ca3e8c7928da
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/shared/background-patterns/version.json: 1587a669681c9a7e2aa097fbdc4b9882051fb58c
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/shared/logo-templates/version.json: 1587a669681c9a7e2aa097fbdc4b9882051fb58c
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/arch-define-entity/data/persona.schema.json: 7edfbf234fb94e8937c6059db6db0bada0ba3647
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/arch-discover-page-schema/schema.schema.json: b9b21a2925287d84e31bcc7d3a88d7350661c894
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json: 971742470bba775729e50464eb10cbb5c4cce91b
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json: c560c1caceabe7170eada0a3c5c6646b0ebea3d6
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/design-bootstrap-image-slots/data/prompt-components.json: 58fddcde2b15ccb074254b12cd068fd06cdb0f28
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json: 0b10b0d860f4ff10002df121bf9a2c06078fd651
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json: e4c431d5bfe660e9f9b29bab4dfc35eafa321845
+  .claude/skills/dev-render-satellite/renderers/1.9.0/assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json: 336515b051d8371ac8762e46102d461ec9ea41ab
+  .claude/skills/dev-render-satellite/renderers/1.9.0/closure.json: 73a76eeec700ccac7c771352ee4221bc932e2e8a
+  .claude/skills/dev-render-satellite/renderers/1.9.0/modules.json: 5066222cdcb03cdbb81e2360b4e7ca3e8c7928da
+  .claude/skills/dev-render-satellite/renderers/1.9.0/render.js: 777122eddee14352722cff05606136fc21f41a3f
+  .claude/skills/dev-render-satellite/renderers/1.9.0/runtimes.json: 8d654314a7cfe126d3e0bac66050cdeb70c15f81
+  .claude/skills/dev-render-satellite/scripts/render-page.ts: 3bfcf1814f1de9290cf329eb8fda7e4aaedba215
+  .claude/skills/dev-render-satellite/scripts/render-sites.ts: 29111e476984fdf25be14406cd11b7c8dd20d281
+  .claude/skills/dev-render-satellite/templates/styles.ts: f89f7a477ffd38f2710033471cd43e155e13bb30
+  .claude/skills/dev-render-satellite/test/fixtures/renderer-expectations/1.9.0.json: 6247cfa9e7eb0d5f09250f1b2904a135fdee8a53
+  .claude/skills/dev-render-satellite/test/package-pool-size.test.ts: b27f22024c8585b3aee0c2409db6f491265d19bc
+  .claude/skills/dev-render-satellite/test/render-page.test.ts: ea8165a6616b6347098e7286cd2d9cf6388132a6
+  .claude/skills/dev-render-satellite/test/review-doc-modules.test.ts: 05e7e1bf58fc1a2e0b8a61968cdc49927847136f
+  .claude/skills/dev-render-satellite/test/variant-assignment.test.ts: ba685310683799ace31c44f12ddd399847f57220
+  .claude/skills/dev-render-satellite/test/variant-geometry.test.ts: 701e3c27cca69a31e680c7c934389af86585f230
+  .claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md: 61cd192ded133c7a2a60f54a3dba9f1c8cc6a938
+frozen_cited: []

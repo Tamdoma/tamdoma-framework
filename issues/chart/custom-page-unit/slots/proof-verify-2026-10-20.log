@@ -1,0 +1,5 @@
+[capture-verify] evidence root: /tmp/copy-gates-cleanup-QknM1O
+[phase-capture] validate-handoff test-verify: VALID
+[phase-capture] release-session-lease: No session lease held
+[capture-verify] recorded .claude/hooks/tests/fixtures/client-voice-spine/verify/website
+[capture-verify] absence check: case dir absent=true evidence root absent=false trust entries under root=0

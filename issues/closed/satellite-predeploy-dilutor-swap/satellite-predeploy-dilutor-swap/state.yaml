@@ -1,0 +1,36 @@
+slug: satellite-predeploy-dilutor-swap
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#362"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1F1
+  B: wA:p1F2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T09:18:57.123Z
+frozen:
+  .claude/skills/admin-satellite-discard/test/discard-update.test.ts: 8c80a366c9dd332e14d48408ac63d5eaebd0dfd7
+  .claude/skills/admin-satellite-discard/test/reject-branch.test.ts: 4472236dc8c5c9a26cdd09fbc0114ca74fda7eac
+  .claude/skills/dev-cf-pages-deploy/test/_helpers/network-fixture.ts: 370b16b3ec837ea349a23954812972c520b8925d
+  .claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts: 2ed7053f602e9f22bac2988b95e3e5aac40a45a1
+  .claude/skills/write-satellite-content/test/predeploy-dilutor-swap.test.ts: 6cbec0bbedfff92bb8dbefb79336c8b321731e4b
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 78c70a26bd126764c2490cc3cffd5fa82968958a
+  .claude/workspaces/seo/satellite-network/test/ledger-schema.test.ts: 90172f44803f057c1d29586903ef75ca39371103
+  .claude/workspaces/seo/satellite-network/test/update-cycle.test.ts: c2cf8dff76c555fdaa577279b997acd176f7322c
+frozen_cited: []

@@ -1,0 +1,30 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-21'
+      answer: approve grant 2, remove
+    principal: the leaf's implementing seat, running bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts in its leaf worktree on this host (grant text issues/chart/spider-triage-rows/slots/grant-draft-2.md)
+    account: the host's Claude Code login used by the claude CLI; the driver strips ANTHROPIC_API_KEY, so no API key is used
+    credential:
+      name: Claude Code OAuth login held by the claude CLI
+      holder: host
+    targets: [claude-sonnet-5-5 (parent, medium) and claude-opus-5-5 (child pin, high) through claude -p]
+    fixtures: []
+    operations: [capture-page-inventory-ingest.ts --manifest .claude/skills/test-audit-technical-seo/kit/fixtures/triage-rule-edges/manifest.json --dest .claude/skills/test-audit-technical-seo/kit/fixtures/recordings/triage-rule-edges, only this manifest and destination; cleanup removes .temp/triage-rule-edges and the host transcript directory and checks the consumer trust entry absent]
+    effects: deletes and rewrites the named recording destination and .temp/triage-rule-edges before each run; adds and removes the consumer's trust entry in ~/.claude.json; bun install --frozen-lockfile in the consumer may read the npm registry and writes the bun cache; leaves the child transcript under ~/.claude/projects until cleanup; paid model usage on the operator's Claude plan, about 10 minutes per run; no public, billing-account, DNS or remote retention effects
+    bounds: at most 3 runs (initial plus 2 re-records after repairs), one at a time; a run is an invocation that launches a model session, so an invocation that fails before model launch with no session ID does not count (operator 2026-10-21, resolving review-B.md OA1); lifetime until the leaf is merged or closed
+    stop_line: no other manifest or destination, no other model launch, no API key use, no change to the driver, no network target besides the Claude service and the npm registry read by the named install
+retained: []
+proofs:
+  - operation: one claude -p analysis-stage session through capture-page-inventory-ingest.ts
+    command: bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts --manifest <clean worktree>/.claude/skills/test-audit-technical-seo/kit/fixtures/modernmedicalfl-g2b-full/manifest.json --dest <door scratchpad>/proof-case
+    identity: host Claude Code login via claude CLI 2.1.306, ANTHROPIC_API_KEY stripped
+    target: claude-sonnet-5-5 (medium) parent, claude-opus-5-5 (high) child pin
+    version: 70541b90a287e78ab4197943eab49f2ab910e5d6
+    date: '2026-10-21'
+    result: exit 0, validate-handoff VALID, 570 s, one test-audit-technical-seo dispatch, findings.json and remediation-plan.md produced
+    cleanup: .temp/proof-case removed and checked absent; scratch worktree removed and checked absent; recording not committed
+    limits: proves the driver, identity and launch on the current head; not the leaf's new rules or the edge-case bundle
+    record: issues/chart/spider-triage-rows/forks/live-proof.md

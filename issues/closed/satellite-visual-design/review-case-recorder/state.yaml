@@ -1,0 +1,260 @@
+slug: review-case-recorder
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#344"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tPX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DJ
+  B: wA:p1DK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T21:33:59.202Z
+frozen:
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/README.md: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/evidence.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/orchestrator/state.md: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/testing/logs/test-rendered-satellite-batch/2026-10-08-unit-outcome-rendered-review-r1-b1.md: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/workspaces/seo/orchestrator/state.md: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/workspaces/seo/satellite-network/u7-review-net/satellite-network-config.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/08-review/_batch-assignments.yaml: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/08-review/review-manifest.yaml: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/08-review/unit-outcomes.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/build-record.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/404.html: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/index.html: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/service/index.html: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/manifest.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/manifest.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.png: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/handoff.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/log.md: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/seeded-files.json: null
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/_batch-assignments.yaml: c9ac06cb80113370078745e1c73dbc1cc7b9b9ee
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/case.yaml: a2950ef3c13794c86d1fd9af240f6e0dc990a2d3
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/network-config.json: 29582326b57528f85d3146e9c43a0426ab472f3e
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/review-manifest.yaml: f4343b687d3673d68c20ca5dcafa55712cf6f8cf
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/07-build/build-record.json: fd4d50b0a142120e8fede68bf8f248ec02bcc506
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/07-build/dist/404.html: 94216e860e096de448d6216dbe689e8f56359e9d
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/07-build/dist/index.html: 8bdc5ef0866f06d248ebd5d509b6dd9c8905ecb8
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/07-build/dist/service/index.html: cfb7d2e860448c90086e47b67a64792cd04cc2cc
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/404-1440.json: f62d6f594f451ba449e4be051534358dbf7688e4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/404-1440.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/404-360.json: c14167cc068e11b465e3fdf9b2943e0784889b28
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/404-360.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1024-header.json: ad204edaab4b6f24c5f5ec02a453c0d0a4a5355f
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1024-header.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1440-header.json: 4a52a035dd59b99bce48cb98ed89cb1dfd50847d
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1440-header.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1440.json: 7404d784bcb64b5beed8e9cfde5cf73c2583faad
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-1440.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-360.json: 66aa721ae5e8f306d0d69ae25488632e2f09f03b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-360.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-390-menu-open.json: a93cbb6184409971a87e97246ccdfbefbe9940f0
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/home-390-menu-open.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/manifest.json: cf88f37f210c29e7c50f7e330b87e414452b6596
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/service-1440-scrolled.json: 34636a6321af4ce2b6cd6fceb6228baecac598b3
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/service-1440-scrolled.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/service-1440.json: a2b7418146a602999d28e0fd0f2eb3c64b3e910b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/service-1440.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/service-360.json: 36c5cf316d06ff86eac9b1490b1b483161c3f03c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/capture/service-360.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-judge/08-review/prior-review.json: 64924a973944f15a7c6bb33a4148791bb1a7c355
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/404-1440.json: f62d6f594f451ba449e4be051534358dbf7688e4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/404-1440.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/404-360.json: c14167cc068e11b465e3fdf9b2943e0784889b28
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/404-360.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1024-header.json: ad204edaab4b6f24c5f5ec02a453c0d0a4a5355f
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1024-header.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1440-header.json: 4a52a035dd59b99bce48cb98ed89cb1dfd50847d
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1440-header.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1440.json: 7404d784bcb64b5beed8e9cfde5cf73c2583faad
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-1440.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-360.json: 66aa721ae5e8f306d0d69ae25488632e2f09f03b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-360.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-390-menu-open.json: a93cbb6184409971a87e97246ccdfbefbe9940f0
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/home-390-menu-open.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/manifest.json: db4d9e266e9ada183fc6b83a46715c050d35fd95
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/service-1440-scrolled.json: 34636a6321af4ce2b6cd6fceb6228baecac598b3
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/service-1440-scrolled.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/service-1440.json: a2b7418146a602999d28e0fd0f2eb3c64b3e910b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/service-1440.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/service-360.json: 36c5cf316d06ff86eac9b1490b1b483161c3f03c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case/sites/u7-peer/08-review/capture/service-360.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/README.md: b496198c90402fac71e91eadfe7559465819a130
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/evidence.json: 912d6d0f32a41a7a2d25292d6fb4f0abb042a114
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/.spec/orchestrator/state.md: 016069c62e288b17816b2b43b11adc8d7f39399b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/.spec/testing/logs/test-rendered-satellite-batch/2026-10-08-unit-outcome-rendered-review-r1-b1.md: 2d39b1ce84749f75b490b2a2bbd1203138d48988
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/.spec/workspaces/seo/orchestrator/state.md: 6d623ee52c914ca0a52b12471dc77f82b0c0c988
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/.spec/workspaces/seo/satellite-network/u7-review-net/satellite-network-config.json: 29582326b57528f85d3146e9c43a0426ab472f3e
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/08-review/_batch-assignments.yaml: c9ac06cb80113370078745e1c73dbc1cc7b9b9ee
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/08-review/review-manifest.yaml: f4343b687d3673d68c20ca5dcafa55712cf6f8cf
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/08-review/unit-outcomes.json: 0047eb94120ca8a807600642bd9cb61274c2791c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/07-build/build-record.json: fd4d50b0a142120e8fede68bf8f248ec02bcc506
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/404.html: 94216e860e096de448d6216dbe689e8f56359e9d
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/index.html: 8bdc5ef0866f06d248ebd5d509b6dd9c8905ecb8
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/service/index.html: cfb7d2e860448c90086e47b67a64792cd04cc2cc
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.json: f62d6f594f451ba449e4be051534358dbf7688e4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.json: c14167cc068e11b465e3fdf9b2943e0784889b28
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.json: ad204edaab4b6f24c5f5ec02a453c0d0a4a5355f
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.json: 4a52a035dd59b99bce48cb98ed89cb1dfd50847d
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.json: 7404d784bcb64b5beed8e9cfde5cf73c2583faad
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.json: 66aa721ae5e8f306d0d69ae25488632e2f09f03b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.json: a93cbb6184409971a87e97246ccdfbefbe9940f0
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/manifest.json: cf88f37f210c29e7c50f7e330b87e414452b6596
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.json: 34636a6321af4ce2b6cd6fceb6228baecac598b3
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.json: a2b7418146a602999d28e0fd0f2eb3c64b3e910b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.json: 36c5cf316d06ff86eac9b1490b1b483161c3f03c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.png: f37764b1f7606623616dcdc169cc858273ea2d94
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json: ff9ef3a915275bbf3834060c49e8463bc9b20089
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.json: f62d6f594f451ba449e4be051534358dbf7688e4
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.json: c14167cc068e11b465e3fdf9b2943e0784889b28
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.json: ad204edaab4b6f24c5f5ec02a453c0d0a4a5355f
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.json: 4a52a035dd59b99bce48cb98ed89cb1dfd50847d
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.json: 7404d784bcb64b5beed8e9cfde5cf73c2583faad
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.json: 66aa721ae5e8f306d0d69ae25488632e2f09f03b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.json: a93cbb6184409971a87e97246ccdfbefbe9940f0
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/manifest.json: db4d9e266e9ada183fc6b83a46715c050d35fd95
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.json: 34636a6321af4ce2b6cd6fceb6228baecac598b3
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.json: a2b7418146a602999d28e0fd0f2eb3c64b3e910b
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.json: 36c5cf316d06ff86eac9b1490b1b483161c3f03c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.png: 70006f7f96cf6561289bed87af77a622ce0e1f5c
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/handoff.json: 4be7d424794bf4afa75ff87ee1eca9b291a6415f
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/log.md: 2d39b1ce84749f75b490b2a2bbd1203138d48988
+  .claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/recording/seeded-files.json: 8c48e78a83fcf0561206eec73b0690da8c61f591
+  .claude/hooks/tests/unit-outcome-spine.test.ts: 36b47718efce4a3f4171a0c56f231bac80ed6d54
+  .claude/workflow/scripts/check-unit-outcome-proof.test.ts: 07be09f3c2e72b512f60203f6647a3c3422283db
+frozen_cited:
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/README.md moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/evidence.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/orchestrator/state.md moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/testing/logs/test-rendered-satellite-batch/2026-10-08-unit-outcome-rendered-review-r1-b1.md moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/workspaces/seo/orchestrator/state.md moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/.spec/workspaces/seo/satellite-network/u7-review-net/satellite-network-config.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/08-review/_batch-assignments.yaml moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/08-review/review-manifest.yaml moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/08-review/unit-outcomes.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/build-record.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/404.html moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/index.html moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/07-build/dist/service/index.html moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-1440.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/404-360.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1024-header.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440-header.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-1440.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-360.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/home-390-menu-open.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/manifest.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440-scrolled.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-1440.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/capture/service-360.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-360.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1024-header.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440-header.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-1440.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-360.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/home-390-menu-open.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/manifest.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440-scrolled.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-1440.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/files/seo/satellite-network/u7-review-net/u7-peer/08-review/capture/service-360.png moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/handoff.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/log.md moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - ".claude/hooks/tests/fixtures/unit-outcome/rendered-review/seeded-files.json moved to stub/recording/ under the new per-case fixture layout; bytes unchanged (test-only fixture move, review-case-recorder plan D1)"
+  - .claude/hooks/tests/unit-outcome-spine.test.ts new expected-result check imports ../../workflow/scripts/lib/rendered-review-case which does not exist yet; recorded intended reds in plan.md
+  - .claude/workflow/scripts/check-unit-outcome-proof.test.ts new tests import ./lib/rendered-review-case and a --case flag that do not exist yet; recorded intended reds in plan.md

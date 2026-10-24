@@ -1,0 +1,40 @@
+slug: withdrawn-offer-signal
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#342"
+busy_since:
+  B: 2026-10-21T16:34:04.266Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tPJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1CW
+  B: wA:p1CX
+prompted:
+  B: 01a15f4b-1751-72d0-bbe8-8a44a9be369d
+prompted_at:
+  B: 2026-10-21T16:34:04.266Z
+delivery_error: {}
+merge_stamp: 2026-10-21T16:30:25.077Z
+broadcast:
+  kind: issue
+  name: handback-offer-withdrawn
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/handback-offer-withdrawn
+  pushed: ff9c9a8ea9430bdcd39b21171804b97150d99f74
+  sources:
+    - "Tamdoma/tamdoma-framework#342"
+frozen:
+  .claude/hooks/infrastructure/effort-evidence.ts: 279af2b8b2c851294ff2d29bcf324c92e0d19b38
+  .claude/hooks/tests/fork-terminal-stop.test.ts: 812b08a1efa181f5dec00a490a2404b9dbe5a973
+frozen_cited: []

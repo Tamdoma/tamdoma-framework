@@ -1,0 +1,31 @@
+inputs:
+  - kind: file
+    name: dist/.build-origin.json
+    holder: /home/ivan/Work/personal/Stopsol/website
+    purpose: real built site for the criterion 3 completion and wall-time capture
+    consumers: [session-transport]
+    steps: keep the Stopsol website build at /home/ivan/Work/personal/Stopsol/website/dist; rebuild it there if it is removed
+    source: Stopsol website build output
+    done: /home/ivan/Work/personal/Stopsol/website/dist/.build-origin.json exists
+  - kind: file
+    name: scripts/serve.mjs
+    holder: /home/ivan/Work/infra/blepsis
+    purpose: the operator blepsis checkout that `~/.local/bin/blepsis` runs carries `blepsis serve`
+    consumers: [session-transport]
+    steps: in /home/ivan/Work/infra/blepsis run `git pull` (or `akrogon sync`) so main includes the serve-session merge
+    source: blepsis op-session/serve-session, merged 2026-10-19
+    done: /home/ivan/Work/infra/blepsis/scripts/serve.mjs exists
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: blepsis serve NDJSON session (open_tab, eval, refused list_tabs and bare stop, 50 concurrent evals, stop <target>, stdin end)
+    command: scratch Node script spawning `blepsis serve` with page-measure's bc() environment on a page-measure launchIsolatedBrowser() runtime
+    identity: operator user ivan, ~/.local/bin/blepsis -> /home/ivan/Work/infra/blepsis (bab86d5)
+    target: local headless Chromium runtime /run/user/1000/pm-dc3a29fd
+    version: blepsis 0.1.0 at bab86d5, framework d73b7ba26
+    date: 2026-10-19
+    result: accepted ops status 0, refused ops serve_refused per request, 50 evals in about 1.15 s, serve exit 0 on stdin end
+    cleanup: closeBrowser() removed the runtime; no pm- runtime left
+    limits: one tab; no timeout, silent-session, owner-loss, concurrent-tab or capture-equality proof
+    record: issues/chart/capture-session/forks/spawn-cost.md

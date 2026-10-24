@@ -1,0 +1,42 @@
+slug: handoff-path-lines
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#345"
+  - "Tamdoma/tamdoma-framework#356"
+busy_since:
+  B: 2026-10-21T18:08:40.464Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tPQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1D6
+  B: wA:p1D7
+prompted:
+  B: 01a15f9e-1d44-7550-976a-e461e8f54e02
+prompted_at:
+  B: 2026-10-21T18:08:40.464Z
+delivery_error: {}
+merge_stamp: 2026-10-21T18:02:41.599Z
+broadcast:
+  kind: issue
+  name: spaced-path-output
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/spaced-path-output
+  pushed: 042d4644d18e1485bea39b754d75b208285eb58c
+  sources:
+    - "Tamdoma/tamdoma-framework#345"
+    - "Tamdoma/tamdoma-framework#356"
+frozen:
+  .claude/hooks/tests/batch-scripts.test.ts: 68baa183b4a21f8c8908ab02f84ed5f3c2206499
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: c3ce2dc0f98536e5513315b11d341dcde87ebb72
+frozen_cited: []

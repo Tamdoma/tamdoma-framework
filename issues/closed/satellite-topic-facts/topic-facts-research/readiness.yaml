@@ -1,0 +1,93 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-23'
+      answer: "yes, approved, do it."
+    principal: "the leaf's implementer and checker seats running on this host as user ivan"
+    account: "the operator's local Claude Code login on this host (claude 2.1.309)"
+    credential:
+      name: Claude Code login session
+      holder: "this host's ~/.claude login, no value copied anywhere"
+    targets:
+      - Anthropic model claude-opus-5-5 at effort medium (arch-discover-providers pin)
+      - "public HTTPS source pages named by the fixture network's citations and the session's targeted searches"
+    fixtures:
+      - account: "this host, user ivan"
+        purpose: scratch consumer for one recorded research session, one per attempt
+        marker: created by run-satellite-live-replay.ts under its evidence dir
+        naming: "the recorder's mkdtemp scratch consumer and .temp/satellite-live-replay/<HEAD>"
+        count: 1
+        cleanup:
+          - step: "the recorder's own scratch removal and ~/.claude.json project-key removal"
+            identity: user ivan
+        absence_check: scratch path absent and its ~/.claude.json project keys count 0
+    operations:
+      - "bun .claude/workflow/scripts/run-satellite-live-replay.ts trial --record-snapshot (one research session: WebSearch, public GETs through the capture script, local scripts)"
+      - anonymous public HTTPS GETs by the capture script in tests and the session
+    effects: "model billing on the operator's login only; no deploy, DNS, purchase, public write or retention; outside sites see read-only GETs"
+    bounds: at most 3 recording attempts per final commit; lifetime ends when the leaf merges or is held
+    stop_line: "no other skill session, no full live replay, no model or effort other than the pin, no outside write"
+retained: []
+proofs:
+  - operation: anonymous public HTTPS GET of a source page (capture script call)
+    command: "Bun 1.4.4 fetch, 20 s timeout, no credentials, scratch script stripping script/style/tags and collapsing whitespace: GET https://www.nhs.uk/conditions/varicose-veins/"
+    identity: anonymous
+    target: https://www.nhs.uk/conditions/varicose-veins/
+    version: Bun 1.4.4
+    date: '2026-10-23'
+    result: "200, title Varicose veins - NHS, 49,608 HTML bytes, 8,440 text chars"
+    cleanup: "none needed, read-only; scratch script deleted"
+    limits: "proves reachability and text size from this host today, not the final normalize function, not that later quotes match, not the WebSearch tool inside a session"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md
+  - operation: anonymous public HTTPS GET of a source page (capture script call)
+    command: "Bun 1.4.4 fetch, 20 s timeout, no credentials, scratch script stripping script/style/tags and collapsing whitespace: GET https://medlineplus.gov/varicoseveins.html"
+    identity: anonymous
+    target: https://medlineplus.gov/varicoseveins.html
+    version: Bun 1.4.4
+    date: '2026-10-23'
+    result: "200, 101,415 bytes, 6,613 text chars"
+    cleanup: "none needed, read-only; scratch script deleted"
+    limits: "proves reachability and text size from this host today, not the final normalize function, not that later quotes match, not the WebSearch tool inside a session"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md
+  - operation: anonymous public HTTPS GET of a source page (capture script call)
+    command: "Bun 1.4.4 fetch, 20 s timeout, no credentials, scratch script stripping script/style/tags and collapsing whitespace: GET https://my.clevelandclinic.org/health/diseases/4722-varicose-veins"
+    identity: anonymous
+    target: https://my.clevelandclinic.org/health/diseases/4722-varicose-veins
+    version: Bun 1.4.4
+    date: '2026-10-23'
+    result: "200, 312,263 bytes, 13,148 text chars"
+    cleanup: "none needed, read-only; scratch script deleted"
+    limits: "proves reachability and text size from this host today, not the final normalize function, not that later quotes match, not the WebSearch tool inside a session"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md
+  - operation: anonymous public HTTPS GET of a source page (capture script call)
+    command: "Bun 1.4.4 fetch, 20 s timeout, no credentials, scratch script stripping script/style/tags and collapsing whitespace: GET https://www.cdc.gov/falls/"
+    identity: anonymous
+    target: https://www.cdc.gov/falls/
+    version: Bun 1.4.4
+    date: '2026-10-23'
+    result: "200, redirected to /falls/about/index.html, 51,404 bytes, 5,717 text chars"
+    cleanup: "none needed, read-only; scratch script deleted"
+    limits: "proves reachability and text size from this host today, not the final normalize function, not that later quotes match, not the WebSearch tool inside a session"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md
+  - operation: anonymous public HTTPS GET of a source page (capture script call)
+    command: "Bun 1.4.4 fetch, 20 s timeout, no credentials, scratch script stripping script/style/tags and collapsing whitespace: GET https://www.nia.nih.gov/health/exercise-and-physical-activity"
+    identity: anonymous
+    target: https://www.nia.nih.gov/health/exercise-and-physical-activity
+    version: Bun 1.4.4
+    date: '2026-10-23'
+    result: "405, title Human Verification, 219 text chars (bot-check page, proves the capture floor is needed)"
+    cleanup: "none needed, read-only; scratch script deleted"
+    limits: "proves reachability and text size from this host today, not the final normalize function, not that later quotes match, not the WebSearch tool inside a session"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md
+  - operation: paid Claude Code session launch at the claude-opus-5-5 medium pin (session-trace.ts buildArgv argv)
+    command: "claude -p --output-format json --model claude-opus-5-5 --effort medium \"Reply with the single word READY.\" --dangerously-skip-permissions"
+    identity: operator local Claude Code login (Claude Code login session)
+    target: Anthropic claude-opus-5-5 effort medium
+    version: Claude Code 2.1.309
+    date: '2026-10-23'
+    result: "is_error false, result READY, 1452 ms, $0.1788, session dc00e19e-672e-4f89-b646-975c42a2f476"
+    cleanup: no resource created
+    limits: "proves the launch flags on this host, not the recorder, a skill run or output quality"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md

@@ -1,0 +1,8 @@
+slug: hosting-inventory
+phase: plan.synthesis
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#279"

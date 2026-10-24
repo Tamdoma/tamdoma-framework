@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: GET /forms/<id>
+    command: proof runner P7 P16 (issues/chart/formspark-api/proofs.md)
+    identity: FORMSPARK_TOKEN (framework .env)
+    target: Formspark public API v1
+    version: public v1, live 2026-10-10
+    date: '2026-10-10'
+    result: 200 with spamProtection and no Botpoison key field; after a dashboard paste spamProtection already BOTPOISON
+    cleanup: proof forms deleted or retained under the formspark-integration retained record
+    limits: no key rotation observed; does not show the dashboard secret or verify a public/secret pair; this leaf makes no live call
+    record: issues/chart/formspark-key-refresh/forks/key-drift.md
+  - operation: PATCH /forms/<id>
+    command: proof runner P6 P9 P16 (issues/chart/formspark-api/proofs.md)
+    identity: FORMSPARK_TOKEN (framework .env)
+    target: Formspark public API v1
+    version: public v1, live 2026-10-10
+    date: '2026-10-10'
+    result: spamProtection BOTPOISON before paste 400 validation_error; after paste 200
+    cleanup: proof forms deleted or retained under the formspark-integration retained record
+    limits: no key rotation observed; PATCH sends only the protection mode and does not verify a pair; this leaf makes no live call
+    record: issues/chart/formspark-key-refresh/forks/key-drift.md

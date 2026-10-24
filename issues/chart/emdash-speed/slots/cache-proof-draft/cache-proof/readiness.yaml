@@ -41,7 +41,7 @@ grants:
         absence_check: 'every step above ends with its authenticated read. The final evidence lists each inventory entry by ID or derived name with its absence read: builds all terminal, trigger list 0, connection second DELETE 404 code 12022, Access lists without the recorded IDs and gate names, Worker 404 code 10007, D1 404 code 7404, KV and R2 lists without the derived names, GitHub GET 404. A derived name whose ID was never recorded (create before a failed record write) is looked up by that name (A; B F1)'
     operations:
       - the fresh-bringup grant's launch operations through fresh-bringup's launch wiring, including the fixture bootstrap upload, the EmDash uploads, the configured secret writes and the EmDash setup, claim and import calls with their proofs; no pre-created connection or trigger (A; B F3, F5, F7)
-      - 'EmDash admin API writes on the throwaway site with the admin-scoped bearer, bound to proofs (A; B F7): entry save PUT /content/<collection>/<id> {data, _rev}, create POST /content/<collection>, publish POST .../<id>/publish {_rev}, delete DELETE .../<id> then .../permanent, schedule POST .../<id>/schedule {scheduledAt} (verification.md:59-65); menu item PUT /menus/<name>/items/<id> and settings POST /settings (verification.md:59-65, seo-surfaces.md:36-40); offer collection entry writes and unpublish, redirect create POST /redirects and delete DELETE /redirects/<id> (landing-hub.md:51-60). Unresolved, no recorded call: slug change on PUT (proof-gaps-2 PG3), offer variant write (PG2), redirect change (PG1)'
+      - 'EmDash admin API writes on the throwaway site with the admin-scoped bearer, bound to proofs (A; B F7): entry save PUT /content/<collection>/<id> {data, _rev}, create POST /content/<collection>, publish POST .../<id>/publish {_rev}, delete DELETE .../<id> then .../permanent, schedule POST .../<id>/schedule {scheduledAt} (verification.md:59-65); menu item PUT /menus/<name>/items/<id> and settings POST /settings (verification.md:59-65, seo-surfaces.md:36-40); offer collection entry writes and unpublish, redirect create POST /redirects and delete DELETE /redirects/<id> (landing-hub.md:51-60). redirect change PUT /redirects/<id> {destination}, offer entry save PUT /content/<offer>/<id> {data, _rev} and slug change PUT /content/pages/<id> {slug, _rev} (cache-lifetime.md Proof records PG1-PG3)'
       - anonymous GETs reading cf-cache-status and age on the affected pages and the control route
       - the grant's cleanup steps and absence reads
     effects: one public workers.dev URL and one private GitHub repo while the pass runs; no custom domain, DNS, billing tier change or retained data
@@ -49,6 +49,16 @@ grants:
     stop_line: Any resource outside the recorded project inventory, any custom domain, DNS record, zone setting, live site, other Worker, other project, account token or billing change stays with the operator (A; B F1). A leftover after cleanup, including a build still pending at the poll bound, is a blocker recorded with its IDs, error, owner and next step (A; B F2). No retention.
 retained: []
 proofs:
+  - operation: redirect change, offer entry save and entry slug change over the admin API on a launched EmDash site (PG1-PG3)
+    command: bun --env-file=<framework>/.env issues/chart/emdash-speed/slots/pg-edits-probe.ts (fresh-bringup-live.ts launch and cleanup plus the three calls)
+    identity: admin-scoped bearer saved by launch in the throwaway project, gate closed; TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN and TAMDOMA_GITHUB_REPO_TOKEN for launch and cleanup
+    target: Worker probe-20261019-cache-proof-2 on workers.dev, repo Tamdoma/probe-20261019-cache-proof-2
+    version: emdash 1.0.1, Wrangler 4.143.1
+    date: '2026-10-19T06:09Z'
+    result: PUT /redirects/<id> {destination} 200, read back /about, anonymous GET 301 to /about; PUT /content/spring_sale/<id> {data, _rev} 200, read back, warmed variant route /spring-sale/v/alt HIT then MISS with the new text after the save; PUT /content/pages/<id> {slug, _rev} 200, read back the new slug, stale _rev 409
+    cleanup: redirect DELETE 200 then GET 404, page DELETE and permanent 200 then GET 404; trigger list 0, build terminal success, connection second DELETE 404 code 12022, gate app deleted and names absent, Worker 404 code 10007, D1 404 code 7404, KV and R2 absent, repo DELETE 204 then GET 404
+    limits: one save per call; the kit has no CMS route for pages by slug, so the slug change was read back through the API, not served; menu link updates after a slug change stay the leaf's measurement
+    record: issues/chart/emdash-speed/forks/cache-lifetime.md (Proof records, PG1-PG3)
   - operation: complete Workers Builds list for one Worker (paging)
     command: bun --env-file=<framework>/.env issues/chart/emdash-launch/slots/pg4-builds-paging-probe.ts
     identity: TAMDOMA_CF_ACCOUNT_ID, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN

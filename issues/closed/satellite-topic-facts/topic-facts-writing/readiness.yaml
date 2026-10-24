@@ -1,0 +1,65 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-23'
+      answer: "yes, approved, do it."
+    principal: "the leaf's implementer and checker seats running on this host as user ivan"
+    account: "the operator's local Claude Code login on this host (claude 2.1.309)"
+    credential:
+      name: Claude Code login session
+      holder: "this host's ~/.claude login, no value copied anywhere"
+    targets:
+      - Anthropic models claude-sonnet-5-5 at effort high (meta-batch-slot-6 writer) and claude-opus-5-5 at effort medium (write-review-copy) with its Sonnet parent session
+      - "public HTTPS GET of the Summit seed's dilutor pages for seed captures"
+    fixtures:
+      - account: "this host, user ivan"
+        purpose: scratch consumers for one writer recording and one satellite review recording, one per recorder attempt
+        marker: created by record-satellite-write-stage.ts and capture-review.ts
+        naming: "each recorder's mkdtemp scratch under os.tmpdir()"
+        count: 1
+        cleanup:
+          - step: "each recorder's own scratch removal and ~/.claude.json project-key removal (capture-review.ts --case cleanup on a failed record)"
+            identity: user ivan
+        absence_check: scratch path absent and its ~/.claude.json project keys count 0
+    operations:
+      - bun .claude/workflow/scripts/record-satellite-write-stage.ts (recorded cost $0.51 on 2026-10-21)
+      - bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-review.ts --case record --lanes satellite (recorded cost $0.85)
+      - capture-review.ts --case cleanup
+      - "anonymous public HTTPS GET of the seed's dilutor pages"
+    effects: "model billing on the operator's login only; no deploy, DNS, purchase, public write or retention"
+    bounds: at most 3 attempts per recorder per final commit; lifetime ends when the leaf merges or is held
+    stop_line: "no other lanes, no pin-test case, no full live replay, no model or effort other than the pins, no outside write"
+retained: []
+proofs:
+  - operation: anonymous public HTTPS GET of a source page (capture script call)
+    command: "Bun 1.4.4 fetch, 20 s timeout, no credentials, scratch script stripping script/style/tags and collapsing whitespace: GET https://www.cdc.gov/falls/"
+    identity: anonymous
+    target: https://www.cdc.gov/falls/
+    version: Bun 1.4.4
+    date: '2026-10-23'
+    result: "200, redirected to /falls/about/index.html, 51,404 bytes, 5,717 text chars; the NIA seed dilutor returned a 405 bot-check page with 219 chars and supplies no facts"
+    cleanup: "none needed, read-only; scratch script deleted"
+    limits: "proves reachability and text size from this host today, not the final normalize function, not that later quotes match, not the WebSearch tool inside a session"
+    record: issues/chart/satellite-topic-facts/forks/fact-use.md
+  - operation: paid Claude Code session launch at the claude-sonnet-5-5 high pin (meta-batch-slot-6 writer)
+    command: "claude -p --output-format json --model claude-sonnet-5-5 --effort high \"Reply with the single word READY.\" --dangerously-skip-permissions"
+    identity: operator local Claude Code login (Claude Code login session)
+    target: Anthropic claude-sonnet-5-5 effort high
+    version: Claude Code 2.1.309
+    date: '2026-10-23'
+    result: "is_error false, result READY, 3235 ms, $0.0807, session d46be134-a9b7-4f49-b18e-e570c78d2a70"
+    cleanup: no resource created
+    limits: "proves the launch flags on this host, not the recorder or output quality"
+    record: issues/chart/satellite-topic-facts/forks/fact-use.md
+  - operation: paid Claude Code session launch at the claude-opus-5-5 medium pin (write-review-copy)
+    command: "claude -p --output-format json --model claude-opus-5-5 --effort medium \"Reply with the single word READY.\" --dangerously-skip-permissions"
+    identity: operator local Claude Code login (Claude Code login session)
+    target: Anthropic claude-opus-5-5 effort medium
+    version: Claude Code 2.1.309
+    date: '2026-10-23'
+    result: "is_error false, result READY, 1452 ms, $0.1788, session dc00e19e-672e-4f89-b646-975c42a2f476"
+    cleanup: no resource created
+    limits: "proves the launch flags on this host, not the recorder, a skill run or output quality"
+    record: issues/chart/satellite-topic-facts/forks/topic-fact-source.md

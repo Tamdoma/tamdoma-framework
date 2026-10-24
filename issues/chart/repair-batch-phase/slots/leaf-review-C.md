@@ -1,0 +1,31 @@
+# Leaf review: repair-skill-admission (slot C)
+
+Disagreements only, read as the implementer. Draft paths below are the scratchpad copies named in the brief; line evidence is live code, 2026-10-21.
+
+## LR1 Criterion 6 cannot be fulfilled for the real direct-owner handoff shape
+
+Criterion 6 (brief.md Done-criteria 6) requires a direct repair owner handoff for `development-foundation-component-verify` to "resolve the gate phase". The real lane's handoff is `mode: 'direct'` with no `phase` or `blueprint` field (`.claude/hooks/tests/foundation-split-acceptance.test.ts:180-196`; the lane is described the same way at `.claude/workflow/orchestrator/parallel.md:199`). `resolveHandoffPhaseDetailed` returns `unavailable` for any non-blueprint handoff before skill matching is reached (`.claude/hooks/infrastructure/handoff-route.ts:48-50`), so no predicate change inside this leaf's ownership makes that handoff resolve a phase. The route half is also already true before the change: an explicit `route` override wins over phase resolution (`.claude/hooks/infrastructure/handoff-route.ts:108-114`).
+
+As written, the implementer can only pass criterion 6 by inventing a blueprint-mode variant of the direct handoff that the live lane does not produce. That passes the criterion while proving nothing about the direct-owner lane, which was never blocked by the guards (direct mode is exempt). The criterion needs to state the blueprint-mode shape it means, or be cut/reworded to what the change actually does for this lane (nothing observable).
+
+## LR2 A posttool consumer of `resolveHandoffPhaseDetailed` is missing, so "posttool unchanged" is misstated in effect
+
+Design Leaf architecture lists route-resolution consumers as `context-embed.ts`, `shared-promotion.ts`, `deliverable-verification.ts`, `log-facts.ts`, `parallel-execution.ts`, and lists `.claude/hooks/posttool/posttool-core.ts` `getMatchedPhaseIndex` as unchanged by decision. It omits `.claude/hooks/posttool/skill-completion.ts:1186-1221` `resolveDispatchRoute`, which calls `resolveHandoffPhaseDetailed` (line 1199) to decide the route a completion dispatched on, feeding verification-gate binding.
+
+After this leaf, a repair completion for `content-verify` resolves its phase and gets route `verify`, the gate skill's route (blueprint `.claude/workspaces/seo/blueprints/satellite-network-v2.md:44-48`), where today the unresolved phase yields route `null` and route-bound gates are treated as unknown rather than matched or skipped (`skill-completion.ts:1199-1215` and the `gateBindingMatches` comment at 1223-1226). Criterion 7 checks only phase index, snapshot and checkpoint state, so all eight criteria can pass while repair completions silently change gate disposition. Either the design must name this consumer and state the intended result, or the predicate must not be the mechanism this consumer sees. The binding line "posttool stays primary-only" is not true of the whole posttool surface as the leaf is specified.
+
+## LR3 The "refusal names both admitted skills" decision has no home at the site that actually refuses first
+
+Fork admission-rule Taken: "A named-phase skill refusal names both admitted skills when `repairs_with` is set." Criterion 2 requires the refusal to name both. Design Leaf architecture assigns the both-skills message only to `resolveNamedPhase`. But at the real hook entry, `skillPhaseDeclarationError` runs first and returns before `validatePhaseSequence` is called (`.claude/hooks/infrastructure/enforcement/rules/phase-sequence.ts:76-85`), with the message `Unknown phase "<phase>" for skill <skill> in blueprint <blueprint>` (`phase-sequence.ts:57`), which names neither admitted skill.
+
+Proof fork Taken requires tests "through the real hook entry points". Through that entry, criterion 2 fails unless the declaration message also changes, and the architecture does not own that change. One of the three texts (fork, criterion, architecture) must move: own the declaration-message change, or scope criterion 2 to the validator's message and say so.
+
+## LR4 The checkpoint-gate change as specified cannot produce the design's stated effect, and criterion 1 can pass while that site stays broken
+
+Design owns "checkpoint-gate.ts priority-1 match: uses the predicate; priorities 2 and 3 and the duplicate-skill count stay `phase.skill`", and its States section claims the result: "Checkpoint gate judges the gate phase's slot instead of the batch skill's own earlier phase."
+
+The priorities are not passes; they are branches inside one in-order loop over phases (`.claude/hooks/infrastructure/enforcement/rules/checkpoint-gate.ts:119-144`). Priority 3 (`checkpoint-gate.ts:139-143`) breaks out of the loop at the first phase whose `skill` is the spawned skill when that skill is unique. In the criterion 1 blueprint, `write-satellite-batch` is the unique skill of `content-writing`, which sits before `content-verify` (`.claude/workspaces/seo/blueprints/satellite-network-v2.md:29-48`). The loop therefore stops at `content-writing` and never reaches the priority-1 predicate at `content-verify`. Swapping the predicate at priority 1 alone cannot make the gate judge the gate phase's slot for the exact scenario criterion 1 names; the loop must be restructured (for example a named-phase pass before the skill-only pass), and that restructure is not in the binding decision or the owned-surfaces description.
+
+Criterion 1 also does not state that a checkpoint gate is pending. With no gate, or an approved one, the rule returns before any matching (`checkpoint-gate.ts:70-73`), so "passes the checkpoint gate" is vacuous; with a pending gate at or before `content-writing`, it passes judged against the wrong (earlier) phase. Either way the criterion passes while the checkpoint site keeps the behavior the merged map recorded (priority 3 matching the wrong phase). The criterion needs a pending-checkpoint setup where judging by `content-writing` and judging by `content-verify` give different answers, and the architecture needs to own the loop change that makes priority 1 actually first.
+
+Most important point: LR4. The leaf claims a checkpoint-gate effect that the specified one-line predicate swap structurally cannot deliver in the criterion 1 blueprint, and criterion 1 as written will pass anyway.

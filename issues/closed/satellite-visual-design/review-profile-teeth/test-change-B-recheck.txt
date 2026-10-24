@@ -1,0 +1,34 @@
+commit dae662d5c8365ad6295678fbe14440f581c1dcfa
+docs(review-profile-teeth): describe profile verify halts and bound
+
+commit 16255b3989c76398ddf9a1ea2d51e2e4dd1ab0ce
+docs(review-profile-teeth): link profile halt and repair route
+
+commit 7f364bfd83095f159120dec992efd813f8db6908
+fix(review-profile-teeth): distinct module draws for the lookalike pair; spine lets repair failures surface
+Test-Change: .claude/hooks/tests/satellite-review-spine.test.ts real source — B.F2 finding: suppression hid VARIANT_ASSIGNMENT_INVALID on the real repair path
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/build-review-cases.ts real source — B.F1 finding: pair must hold distinct module draws per plan D8
+
+commit 89166c7df7eb96fea1953e0c30de4c46e29a3809
+test(review-profile-teeth): rebuild lookalike-15 with distinct module draws
+
+commit 456db4f2b1ddc4210887b91f837c501d72b0696a
+test(review-profile-teeth): corrected-lookalike-15 recording under renewed grant
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/lookalike-15/recording — real recorded review of the corrected case under the renewed G2 single-attempt bound
+
+commit 31901615bbe8f0c9edb46fb515360d59239efd3d
+test(review-profile-teeth): measured near-identical distinct draws for lookalike-15
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/build-review-cases.ts real source — B.F1: draws chosen by pixel measurement; only free chrome pair brand-right|single-line
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/lookalike-15/case real source — rebuilt through render/audit/capture with the measured draws
+
+commit 66fabfc738d011d8e473821e058f869f58e6860d
+test(review-profile-teeth): lookalike-15 recording on measured distinct draws
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/lookalike-15/recording — real recorded review under the renewed single-attempt grant
+
+commit b06a82ec5f3d421873bebad249779d3c692e9dc6
+test(review-profile-teeth): withdraw lookalike-15 from the proof set
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/lookalike-15 real source — operator D5: case withdrawn per D4's verdict history
+Test-Change: .claude/hooks/tests/fixtures/unit-outcome/rendered-review/build-review-cases.ts real source — D5: lookalike-only branches removed
+Test-Change: .claude/workflow/scripts/check-unit-outcome-proof.test.ts real source — D5: dir list no longer includes lookalike-15
+Test-Change: .claude/hooks/tests/satellite-review-spine.test.ts real source — D5: doc line no longer names lookalike
+

@@ -1,0 +1,46 @@
+slug: repair-skill-admission
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#317"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNS
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p1BA
+  B: wA:p1BB
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T09:59:17.464Z
+frozen:
+  .claude/hooks/infrastructure/enforcement/rules/checkpoint-gate.ts: b2c52ebb0bdcc40f521489b3a95aaebff44bdb3b
+  .claude/hooks/infrastructure/enforcement/rules/phase-sequence.ts: 551d18e41d053b81e0311b15a8c48b1c4405ad12
+  .claude/hooks/infrastructure/handoff-resolver.ts: 7e019ad788d4a137b85cc08747b6b16dcc7511d3
+  .claude/hooks/infrastructure/handoff-route.ts: a255cacf48837c1dad73b5b38cbadb7ced87dcab
+  .claude/hooks/infrastructure/phase-actor.ts: 210e36c9aaf5eb01ebfc08cc0bd9be53605aad5a
+  .claude/hooks/infrastructure/subroutine-registry.ts: 706c24d63df397e52b8008fbe40c96da936a22b9
+  .claude/hooks/posttool/skill-completion.ts: 22aca8897b3ad8f8432ca539c24947cd5b98c2fd
+  .claude/hooks/tests/analytics-config-contracts.test.ts: 93545311b4031836f693f57ba37ff8dfb14a0293
+  .claude/hooks/tests/gate-route-binding.test.ts: d85e8a124f749e1209ba57224aa46835e73bfd98
+  .claude/hooks/tests/handoff-resolver.test.ts: 3db88b3bafde67ebbd2354cb453139cf7b225b22
+  .claude/hooks/tests/phase-actor.test.ts: 54e70f05e345dbeedac7c150cfd3499df0b96be8
+  .claude/hooks/tests/posttool-progression.test.ts: c81867622d26cdcae68ec4f31ec7877f51fec7de
+  .claude/hooks/tests/repair-skill-admission.test.ts: 3dc3bddbca3d88aec3abfbfe830f04c0e0527b47
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 13e10ab4d743c09e914c866ac464cd92c04f2bb4
+  .claude/hooks/tests/validate-phase-sequence.test.ts: c0073c2b6e837e1fa58e1262ff81826687b2c2a7
+  .claude/hooks/validation/validate-handoff-schema.ts: 2274a7592f4c14549e3760db01107d1e1968979a
+  .claude/hooks/validation/validate-phase-sequence.ts: 70d451378cd2ef64bd9fc0245dbeeb69752f0155
+  .claude/skills/_shared/scripts/context-build.ts: a3459d718bd61e638faafa76a2852fec6dcf1a1a
+frozen_cited: []

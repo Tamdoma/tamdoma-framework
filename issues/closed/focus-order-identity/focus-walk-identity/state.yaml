@@ -1,0 +1,39 @@
+slug: focus-walk-identity
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#355"
+busy_since:
+  B: 2026-10-21T17:57:58.443Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tPS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DA
+  B: wA:p1DB
+prompted:
+  B: 01a15f98-12fe-7863-b704-013d45678aee
+prompted_at:
+  B: 2026-10-21T17:57:58.444Z
+delivery_error: {}
+merge_stamp: 2026-10-21T17:54:13.580Z
+broadcast:
+  kind: issue
+  name: focus-order-identity
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/focus-order-identity
+  pushed: 70dde4d3299e37e09f2e0ac9603c994f14278ea4
+  sources:
+    - "Tamdoma/tamdoma-framework#355"
+frozen:
+  .claude/skills/_shared/libraries/page-measure.test.ts: 0e8516abf2fddb846e860f9fa544a4425e686bd9
+frozen_cited: []

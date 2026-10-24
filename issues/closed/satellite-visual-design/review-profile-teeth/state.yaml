@@ -1,0 +1,46 @@
+slug: review-profile-teeth
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - review-case-recorder
+  - phone-chrome-fit
+  - design-profiles
+sources:
+  - "Tamdoma/tamdoma-framework#344"
+busy_since:
+  B: 2026-10-22T08:45:06.342Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tQ5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1E2
+  B: wA:p1E3
+prompted:
+  B: 01a161ce-3822-7403-9fd2-c42719c62046
+prompted_at:
+  B: 2026-10-22T08:45:06.343Z
+delivery_error: {}
+merge_stamp: 2026-10-22T08:39:11.082Z
+broadcast:
+  kind: issue
+  name: satellite-visual-design
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-visual-design
+  pushed: 2c6f2cad01877af6b6b2a570851972460ce25824
+  sources:
+    - "Tamdoma/tamdoma-framework#344"
+frozen:
+  .claude/hooks/tests/satellite-review-spine.test.ts: b535ca4eab7d449950b9e3262bab500444098e97
+  .claude/skills/_shared/libraries/satellite-review-records.test.ts: 37c5a66e089a2b557c7aca5085f032cdde993b0a
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: 0e08c3d478da462472cc652253a0601e666b8bb2
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: de6a9835d5326ea4495cafb1f44bd00bc764d738
+  .claude/workflow/scripts/check-unit-outcome-proof.test.ts: 34d55cb4cea17719c7ca6774f357aa4ab7b74777
+frozen_cited: []

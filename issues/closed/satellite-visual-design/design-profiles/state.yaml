@@ -1,0 +1,33 @@
+slug: design-profiles
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - phone-chrome-fit
+sources:
+  - "Tamdoma/tamdoma-framework#344"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tQ4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1D0
+  B: wA:p1E1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-22T01:13:18.942Z
+frozen:
+  .claude/skills/dev-render-satellite/test/design-profiles.test.ts: 65852eeff3993eb17f95109b55eb45c437a738bb
+  .claude/skills/dev-render-satellite/test/package-pool-size.test.ts: aac4336928fafc00c1f41c74afa7ca39df3154c5
+  .claude/skills/dev-render-satellite/test/phone-chrome.test.ts: 158ccfb3b5add08d194b3ca176ec7b6bf4dae981
+  .claude/skills/dev-render-satellite/test/profile-assignment.test.ts: aefa120eae154080d6dc462bfa544883970e67d4
+frozen_cited: []

@@ -1,0 +1,38 @@
+slug: repair-before-halt
+phase: merged
+created: 2026-10-22
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since:
+  B: 2026-10-22T10:36:56.236Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tQ8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1E8
+  B: wA:p1E9
+prompted:
+  B: 01a16322-89a0-7e70-a501-e6de2d1f1c21
+prompted_at:
+  B: 2026-10-22T10:36:56.236Z
+delivery_error: {}
+merge_stamp: 2026-10-22T10:32:04.932Z
+broadcast:
+  kind: issue
+  name: in-phase-repair
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/in-phase-repair
+  pushed: 6a8e5a85b1857af3478ec38929567ba221ee7be7
+  sources: []
+frozen:
+  .claude/hooks/tests/repair-rule-text.test.ts: f3abc96f961261d0247ef30f3cdb43713acafe0b
+  .claude/skills/write-satellite-publish-cadence/test/proposal-boundary.test.ts: f1a8d4a5d8e413d37ac19049414705a13b64a349
+frozen_cited: []

@@ -1,0 +1,41 @@
+slug: criterion-label
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#318"
+  - "Tamdoma/tamdoma-framework#319"
+  - "Tamdoma/tamdoma-framework#328"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tP3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BY
+  B: wA:p1BZ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T11:59:11.558Z
+frozen:
+  .claude/skills/arch-discover-providers/test/build-providers.test.ts: a759e68ba979e998aa63aa7815ab8d4fd6e31e3e
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: c92fe4075f451e9432dd57f826e5b14ec0ecb9b9
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: 9378729ee05955fd3f6fd0d531908091392d3d98
+  .claude/skills/write-satellite-content/test/ranking-label-contract.test.ts: 56b56da0e835c0ec1be5bee961e630b861eb3ba7
+  .claude/skills/write-satellite-content/test/review-page-contracts.test.ts: 6d32278efd9815b74c970351c36cc09d05e78232
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 8ec509da3edf2b882bb9d1d8ffc245ef9a71af95
+  .claude/skills/write-satellite-content/test/writer-instructions-label.test.ts: 1325bcecbda1782520c750905506e6f3584baa7d
+frozen_cited:
+  - ".claude/skills/arch-discover-providers/test/build-providers.test.ts extends the local ProvidersFile ranking type with an optional label and adds the criterion-label describe block per plan criteria 1 and 8: the producer writes ranking.label and halts PROVIDERS_SCHEMA_INVALID on a missing or blank operator label."
+  - .claude/skills/write-satellite-content/test/assemble-page.test.ts adds a label-less provider_context topn_list case per criterion 4 and re-records the planned_topn_slug methodology body to the reader label per plan D9.
+  - ".claude/skills/write-satellite-content/test/review-page-contracts.test.ts re-records three methodology bodies to 'Google rating' per plan D9 so they match the label the checker now requires."
+  - .claude/skills/write-satellite-content/test/verify-network.test.ts adds the label-less google_review_count verify/repair case per criteria 4 and 5 and re-records the QK-O1 methodology body per plan D9.

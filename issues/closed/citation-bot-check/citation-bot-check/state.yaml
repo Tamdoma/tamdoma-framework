@@ -1,0 +1,39 @@
+slug: citation-bot-check
+phase: merged
+created: 2026-10-20
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#310"
+busy_since:
+  B: 2026-10-19T22:53:51.451Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tN2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19W
+  B: wA:p19X
+prompted:
+  B: 01a15650-de93-7cd3-84cc-6f27e30919c7
+prompted_at:
+  B: 2026-10-19T22:53:51.451Z
+delivery_error: {}
+merge_stamp: 2026-10-19T22:41:46.585Z
+broadcast:
+  kind: issue
+  name: citation-bot-check
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/citation-bot-check
+  pushed: f5ec396b3266d9027316562b6b98ec331e0aaf64
+  sources:
+    - "Tamdoma/tamdoma-framework#310"
+frozen:
+  .claude/skills/arch-discover-providers/test/build-pools.test.ts: 17a1e4fbfd2dce10ad2090c5ff8c6378dd24f778
+frozen_cited: []

@@ -1,0 +1,30 @@
+slug: cache-proof
+phase: merged
+created: 2026-10-18
+repo: framework
+debate: "no"
+blocked-by:
+  - fresh-bringup
+sources:
+  - "Tamdoma/tamdoma-framework#263"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tMN
+env_names: []
+env_generation: 20
+pane:
+  A: wA:p192
+  B: wA:p193
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T17:38:16.601Z
+frozen:
+  .claude/skills/dev-build-emdash/test/live/cache-proof-live.test.ts: ebd74abd4629b684dbcf7308b9636744fb4390f2
+frozen_cited: []

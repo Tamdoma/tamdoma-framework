@@ -1,0 +1,51 @@
+# Blind notes: production-gain, slot B
+
+## Pick, reason and cost
+
+**D1: Measure first, retaining spawn-cost 1a as the binding design if the work proceeds.** The redundant process chain still exists at HEAD and is a sensible thing to remove. The remaining uncertainty is whether the saving on an actual production capture warrants two repository changes and their transport lifecycle. The fixture establishes substantial headroom, not the production result. I found no evidence that the destination no longer needs the taken design, and do not reopen 1a, 2a, 3a or their avoidance mechanisms.
+
+The measurement should use a completed production build served locally through the existing capture entry point. Production capture here does not mean navigating the public deployment: `captureFinishedSite` serves `distRoot` on loopback. Remote subresources remain possible, so a local URL alone does not satisfy this brief's prohibition on public requests.
+
+Cost: selecting a representative build, making its dependencies available locally, repeated full captures, and a disposable session prototype outside the real checkouts. A credible prototype must use the chosen dispatch path and preserve its target resolution, errors and cleanup. This is more work than a socket microbenchmark. No such production measurement or prototype was run for these notes.
+
+**D2: Use the following bounded measurement before writing leaves.**
+
+1. **A1:** Name one completed production build that the operator actually captures, its project/build identifiers, route set, assets and both existing widths. Copy it into scratch space. Use an external network boundary that permits loopback only, and account for all required dependencies locally before accepting the workload. Missing remote resources cannot silently count as a successful representative capture. A snapshot with altered dependencies measures that snapshot, with the limitation recorded.
+2. **A2:** Run the existing `run-site-capture.ts --handoff <scratch handoff> --out <scratch output>` with real browser capture. Record framework/blepsis revisions, Node/browser versions, route count, browser command counts by operation, failures/retries and monotonic wall time from process start through normal teardown. Keep timing instrumentation outside the hot path or measure its overhead. The existing `timings` fields are insufficient.
+3. **A3:** Compare against a discarded scratch implementation of the taken session transport, with shared one-shot/session dispatch and no per-message subprocess. Preserve the same browser operations, full-target checks, operation order within each capture, deadlines, error behavior and cleanup. Framework must use the session entry rather than the private daemon socket. Keep cold launch costs in both arms. A raw daemon-socket arm may estimate headroom but cannot establish the chosen session's gain.
+4. **A4:** Use at least three alternating baseline/session pairs on an otherwise idle host, with a fresh isolated browser/profile for every capture. Record each pair and median absolute seconds and percentage saved. Compare every PNG hash and every measured JSON value, allowing only `timings` and the per-run loopback origin as taken. Also check route/width completeness and capture errors. If baseline-to-baseline output varies, establish the cause before claiming equivalence. Do not normalize additional fields to pass.
+5. **A5:** Proceed only on repeatable lower total wall time with the taken output contract intact. If differences are within observed timing variation, extend the measurement rather than asserting a win. A repeatable negligible saving supports dropping/deprioritizing this chart, not broadening it. If the operator wants a stronger minimum than the destination's “less wall time,” agree that before interpreting the result. Remove the prototype, scratch artifacts and browser runtimes after recording results.
+
+## Rejected options
+
+- **O1: Keep 1a and immediately write leaves.** The mechanism remains appropriate, but the work's production value is still an estimate after the verify benefit disappeared. This skips the only remaining value question.
+- **O2: Shrink to removing only the wrapper process.** It retains a process start per browser operation and only partially removes the repeated work. Already rejected in spawn-cost. A smaller diff alone does not justify reopening it.
+- **O3: Shrink to merged evals or remove the second page visit.** Those change capture behavior rather than only transport. The second visit currently measures a fresh page after the first visit's focus walk, consent interaction, card scrolling and script-disabled reload. Reusing that modified page is not demonstrated equivalent. Measuring those alternatives would be a new fork, not a quiet substitution for 1a.
+- **O4: Import blepsis internals, send private socket messages from production framework, or add framework CDP page operations.** These bypass the selected public boundary or duplicate browser behavior and were already rejected. Private-socket timings are evidence of headroom only.
+- **O5: Drop the chart now.** Losing the merge-wall benefit does not remove hundreds of sequential process starts from a capture. The existing fixture evidence is too strong to infer that production saving is zero without measuring it.
+
+## Evidence, tier, source and date
+
+All inspection below is dated 2026-10-19. Framework HEAD: `7aeed8d5496301af2a45ba3852f83a2f7366ca28`. Blepsis HEAD: `5126527f7f0f7008403ac4490ff46f4954ac3074`, registered root `/home/ivan/Work/infra/blepsis` from `akrogon config`.
+
+- **F1, operator-placed evidence:** `forks/spawn-cost.md`, Findings and Taken. Recorded fixture: 556 calls, approximately 22–25 seconds fixed cost in 46.7 seconds. Recorded B comparison: 89.31 ms/op through `bcOk` versus 0.47 ms/op over the daemon socket. Different probes, not interchangeable per-op constants. The same fork makes the verify wall-time benefit approximately zero and locks the session design and avoidance mechanisms.
+- **F2, primary code, better-than-training:** framework `.claude/skills/_shared/libraries/page-measure.mjs:329` starts `blepsis`; blepsis `scripts/blepsis.mjs:351` starts its engine through `spawnSync`. `scripts/cdp-core.mjs:2498` already accepts multiple NDJSON requests and dispatches them asynchronously. The repeated process chain is present, not an assumed historical cause.
+- **F3, primary code, better-than-training:** framework `.claude/skills/_shared/libraries/finished-site-review/site-capture.ts:731` starts the local static server. Its route/width loops at 733/736 await each capture, followed by `measureRouteExtras` at 759, which opens a second page at 602. `.claude/skills/test-verify/scripts/run-site-capture.ts:132` and 143 bracket the whole capture with browser launch/close. Real build complexity, rather than public deployment latency alone, defines this workload.
+- **F4, primary code, better-than-training:** `page-measure.mjs:703` opens/navigates the page before `coreStart` at 706. `coreMs` ends at 738, before the script-disabled reload at 741. The second visit and teardown also sit outside it. Summing `core_ms` and `evidence_ms` cannot measure end-to-end gain.
+- **F5, primary code, better-than-training:** blepsis `scripts/cdp-core.mjs:2807` resolves full target IDs using a fresh CDP connection/live page list and writes `pages.json` at 2813, called from 2935. A direct daemon-socket probe bypasses this work too. Its entire delta cannot be labeled process-start saving or promised for a session that preserves dispatch.
+- **F6, primary code plus inference, better-than-training:** navigation waits for load/document readiness (`cdp-core.mjs:1392`, 1407). Viewport change only awaits the CDP command (`2024`), and screenshots call `Page.captureScreenshot` (`992`). Framework takes its screenshot at `page-measure.mjs:715`, before awaiting `document.fonts.ready` at 721 via the expression at 69. Inference: removing incidental process delays may expose asynchronous page changes. Static fixture parity alone cannot prove production-page parity.
+
+## Pitfalls and what removes each
+
+- **R1: Treating a local URL as proof that no public traffic occurs.** A1 supplies dependencies locally and enforces the network boundary. Record limitations rather than accepting broken remote assets as realistic loading.
+- **R2: Reporting estimated savings as an observed production result.** A2 measures the full baseline, A3 measures the actual selected path, and A4 reports paired end-to-end results. Do not multiply 556 by a preferred microbenchmark constant and call that production gain.
+- **R3: Faster transport changes screenshots or measurements.** A4 checks the taken equality contract on the representative build and diagnoses baseline instability. A mismatch blocks the result. Do not add sleeps, settle logic or broader output exceptions under this fork without a new decision.
+- **R4: A faster scratch path wins by omitting required work.** A3 retains target validation and the taken dispatch semantics. Preserve concurrent request IDs, captured stdout/stderr, the existing retry policy and waits, ambiguous-timeout non-replay, dead-session recovery, close-on-launch-failure/normal-close/owner-loss, and the unchanged lifecycle/runtime/browser-owner assertions. Performance evidence does not waive those locks.
+- **R5: Recasting this as suite acceleration or unrelated capture cleanup.** Keep the measured outcome production capture wall time. The verify benefit remains off route. Remove scratch work after measurement and carry only evidence into the chart.
+
+## Questions the fork does not ask
+
+- **Q1:** Which completed production build and route set represents the capture work the operator wants faster? Without that choice, “real site” does not identify a reproducible workload.
+- **Q2:** Is any repeatable wall-time reduction sufficient, as the destination currently says, or must it save a specified number of seconds per typical capture to justify the two-repository change?
+
+These are notes for A's operator round, not requests for this seat to access a public site or implement a leaf. Only this return file was written. No public-site requests, paid model calls, GitHub writes or timing probes were made.

@@ -1,0 +1,45 @@
+slug: body-binding-floor
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#347"
+busy_since:
+  B: 2026-10-21T21:07:50.216Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tPW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DG
+  B: wA:p1DH
+prompted:
+  B: 01a1601c-905d-7323-a556-60c31067a7c8
+prompted_at:
+  B: 2026-10-21T21:07:50.217Z
+delivery_error: {}
+merge_stamp: 2026-10-21T21:03:14.040Z
+broadcast:
+  kind: issue
+  name: satellite-gate-rework
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-gate-rework
+  pushed: a66a2ff9ec711419565eec9f9e3231fe7c995a12
+  sources:
+    - "Tamdoma/tamdoma-framework#347"
+frozen:
+  .claude/skills/admin-satellite-discard/test/body-binding-gate.test.ts: 4314a28f34df4b893f7c6b3f2f604bcf87d4942a
+  .claude/skills/admin-satellite-discard/test/fixture.ts: 078e7cd786eb9fe0cdbccc2e5ea16c4e7cfd78f6
+  .claude/skills/dev-render-satellite/test/fixture-ctx.ts: af9ea382576ef77118f1393f940c12b443d70e59
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 0b42f695f4e809cb68da265e1ffa7a0bf95042a5
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: d382cc2117b6aeef624c3cfa83c93d714f2f0e25
+  .claude/workspaces/seo/satellite-network/test/body-binding.test.ts: e3e2db3b205b69bc397293e7c3d586637d457025
+  .claude/workspaces/seo/satellite-network/test/v2-blocked-entry.test.ts: e62cbdd67ec1c81c541b1b069c7b508af1ce5a09
+frozen_cited: []

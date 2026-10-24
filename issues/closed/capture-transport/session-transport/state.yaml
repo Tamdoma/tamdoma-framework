@@ -1,0 +1,41 @@
+slug: session-transport
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "yes"
+blocked-by: []
+sources: []
+busy_since:
+  B: 2026-10-19T22:20:07.490Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tMT
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19C
+  B: wA:p19D
+prompted:
+  B: 01a155dd-58cd-7ff0-947d-48ad2800275d
+prompted_at:
+  B: 2026-10-19T22:20:07.490Z
+delivery_error: {}
+merge_stamp: 2026-10-19T22:14:34.889Z
+broadcast:
+  kind: issue
+  name: capture-transport
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/capture-transport
+  pushed: a77ee12d52e21689d4bb3c3c30c211fadf35ae37
+  sources: []
+frozen:
+  .claude/skills/_shared/libraries/page-measure-full-id.test.ts: de8e2569082c1ef10a4b213436df78c4384266cb
+  .claude/skills/_shared/libraries/page-measure-lifecycle.test.ts: fca91d925a9937679dd89605489da169f78cb72c
+  .claude/skills/_shared/libraries/page-measure.test.ts: 44f4de3c568c85f75a30a9b3922dac5896006ab1
+  .claude/skills/dev-render-satellite/test/page-measure-case-browser.test.ts: 5768f3bf129e10461f79f9216612172f42b2b4ea
+  .claude/skills/test-verify/test/storefront-evidence.test.ts: 90ab479d73a96e8962c14c0be4e0097c96c7c9c4
+frozen_cited: []

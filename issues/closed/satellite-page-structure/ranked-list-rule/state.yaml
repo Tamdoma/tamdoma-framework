@@ -1,0 +1,32 @@
+slug: ranked-list-rule
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#343"
+  - "Tamdoma/tamdoma-framework#346"
+  - "Tamdoma/tamdoma-framework#348"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tP0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DR
+  B: wA:p1DS
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T21:39:42.743Z
+frozen:
+  .claude/skills/test-audit-satellite-network/test/ranked-list.test.ts: f72fc94d7468f4d0771a89380628a0ecf2c1bd55
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: 2690c26452ce3f84d70a37edfde4b59c1877fc06
+frozen_cited: []

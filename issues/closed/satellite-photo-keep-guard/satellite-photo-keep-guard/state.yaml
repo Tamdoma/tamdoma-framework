@@ -1,0 +1,29 @@
+slug: satellite-photo-keep-guard
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#369"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1F5
+  B: wA:p1F6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-23T08:39:13.399Z
+frozen:
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: b01fdb513cc89f71be8ff30ec1c569164eb7bcca
+frozen_cited: []

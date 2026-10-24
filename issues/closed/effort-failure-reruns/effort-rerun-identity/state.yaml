@@ -1,0 +1,42 @@
+slug: effort-rerun-identity
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#324"
+busy_since:
+  B: 2026-10-21T09:44:25.808Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1B4
+  B: wA:p1B5
+prompted:
+  B: 01a15dcb-2923-7d42-890a-a44cedec0efa
+prompted_at:
+  B: 2026-10-21T09:44:25.808Z
+delivery_error: {}
+merge_stamp: 2026-10-21T09:40:49.574Z
+broadcast:
+  kind: issue
+  name: effort-failure-reruns
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/effort-failure-reruns
+  pushed: 325740ab81b4b150b48b8646b0aae844050a400f
+  sources:
+    - "Tamdoma/tamdoma-framework#324"
+frozen:
+  .claude/hooks/tests/effort-evidence-reconcile.test.ts: 1be4b797b7fa362e65e914477a904d7a948c89fc
+  .claude/hooks/tests/effort-failures.test.ts: 123faa564dd55c97f86a4ba1f7988aac7651926c
+  .claude/hooks/tests/phase-advance-replays.test.ts: 987fbdaa446fd79be8b6737c55b2864428b51f83
+  .claude/hooks/tests/pretool-skill.test.ts: 7611c2d9e0e4b9c5f63760a428d57c415cbbe917
+frozen_cited: []

@@ -1,0 +1,39 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "local_expert",
+  "slugs": [
+    "tucson-hard-water-and-its-effect-on-plumbing",
+    "how-homeowners-combat-tucson-hard-water",
+    "guard-your-home-against-tucson-hard-water",
+    "ways-to-avoid-tucsons-hard-water-in-your-home",
+    "multiple-drains-clogged-at-once-in-your-tucson-home",
+    "how-to-get-rid-of-hard-water-in-my-tucson-home",
+    "plumbing-issues-in-older-tucson-homes",
+    "urgent-plumbing-leaks-homeowners-face-in-tucson",
+    "tips-for-conserving-water-at-home-in-albuquerque",
+    "navigating-albuquerques-water-restrictions-with-smart-plumbing",
+    "understanding-albuquerques-municipal-water-codes",
+    "frequently-asked-questions-about-albuquerque-water-compliance",
+    "why-drains-keep-clogging-around-albuquerque",
+    "water-heater-maintenance-tips-for-central-new-mexico-homes",
+    "ways-to-prevent-frozen-pipes-this-winter-in-new-mexico",
+    "late-summer-water-challenge-in-the-high-desert",
+    "albuquerque-conservation-and-rebates-overview",
+    "tucson-water-residential-customer-rebates"
+  ],
+  "sources": [
+    "https://otwplumbing.com/tucson-hard-water-plumbing/",
+    "https://calsplumbing.com/ways-to-avoid-tucsons-hard-water-in-your-home/",
+    "https://www.advantageairmechanical.com/blog/how-to-get-rid-of-hard-water-in-tucson",
+    "https://www.tucsonarizonaplumbers.com/2025/12/plumbing-issues-in-older-tucson-homes.html",
+    "https://plumbingtucson.com/leak-repair/",
+    "https://www.wagnermechanical.com/blog/conserve-water-in-albuquerque",
+    "https://www.wolffheatingcooling.com/guide-albuquerque-water-restrictions-smart-plumbing/",
+    "https://www.abeyondplumbing.com/blog",
+    "https://www.tlcplumbing.com/prevent-frozen-pipes-winter/",
+    "https://www.abcwua.org/conservation-rebates-overview/",
+    "https://www.tucsonaz.gov/Departments/Water/Conservation/Residential-Customer-Rebates"
+  ]
+}

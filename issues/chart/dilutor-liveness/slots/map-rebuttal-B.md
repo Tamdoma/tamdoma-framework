@@ -1,0 +1,7 @@
+# Rebuttal B
+
+1. **Q3's “same request” and P1's “drift ... removed” overstate the proposed guarantee.** The loopback check establishes matching User-Agent values. `arch-discover-providers/scripts/probe-source.ts` still uses automatic redirects and one fetch, while `test-audit-satellite-network/scripts/audit-core.ts` `fetchDilutorOnce` and `probeDilutorUrl` retain manual redirects, a five-hop limit, and retries. Those differences can still produce different results. Describe the guarantee as matching client identity, with a regression check for that identity. This does not require extracting a shared probe core.
+
+2. **Q1's “Bun upgrades move both sides together” needs a time qualification.** Sourcing and deployment happen at different times. `build-pools.ts` emits frozen `citations.json` without the probe status or runtime identity, and `link-allocator.ts` copies URL/title into dilutors. An upgrade between sourcing and audit can therefore change the default User-Agent for only the new audit request. The intake itself dates sourcing to 2026-10-16 and the failure to 2026-10-20. Removing the spoofed UA aligns probes run under the same runtime, but does not guarantee alignment with historical sourcing requests. Keep that limitation explicit without adding runtime pinning or schema changes to this leaf.
+
+Evidence: named repository functions inspected on 2026-10-21 and `issues/chart/dilutor-liveness/INTAKE.md`, **Source: Tamdoma/tamdoma-framework#313**.

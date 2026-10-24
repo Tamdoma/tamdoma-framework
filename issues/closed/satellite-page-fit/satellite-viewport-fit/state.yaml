@@ -1,0 +1,31 @@
+slug: satellite-viewport-fit
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#320"
+  - "Tamdoma/tamdoma-framework#334"
+  - "Tamdoma/tamdoma-framework#335"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tNZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BP
+  B: wA:p1BQ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-21T11:01:39.663Z
+frozen:
+  .claude/skills/dev-render-satellite/test/viewport-fit.test.ts: 70188f3d7f47345133dcd7c1f80c53fedd183dc6
+frozen_cited: []

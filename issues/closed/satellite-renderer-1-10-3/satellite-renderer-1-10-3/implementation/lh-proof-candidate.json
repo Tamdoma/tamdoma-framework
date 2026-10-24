@@ -1,0 +1,62 @@
+{
+  "mode": "candidate",
+  "bundle": "candidate@9b771da624c8cc622860fa9543a676076df4524a",
+  "bundle_path": "/var/tmp/akr-1000/6855/10beb55d/run-d2BQub/lh1103-clone-QawyBE/.claude/skills/dev-render-satellite/renderers/1.10.3/render.js",
+  "bundle_sha256": "3e7a93a02c6f0b1767f4cf34a0ec5d6df8f4ffb0935c66bf12223245fd1a6f86",
+  "lighthouse_version": "12.8.2",
+  "input_photo": "/home/ivan/.akrogon/worktrees/framework/satellite-renderer-1-10-3/.claude/skills/dev-build-astro/test/remote-image/site/src/assets/hero.jpg",
+  "input_note": "real photo fixture, not the #371 placeholder",
+  "floors": {
+    "performance": 85,
+    "seo": 90,
+    "accessibility": 90,
+    "best_practices": 90
+  },
+  "site_root": "/var/tmp/akr-1000/6855/10beb55d/run-d2BQub/lh1103-candidate-ne5A7f/lh1103",
+  "dist_dir": "/var/tmp/akr-1000/6855/10beb55d/run-d2BQub/lh1103-candidate-ne5A7f/lh1103/07-build/dist",
+  "audit": {
+    "status": "pass",
+    "details": "Check passed deterministically.",
+    "evidence_paths": []
+  },
+  "scores": [
+    {
+      "route": "/",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "seo": 100,
+      "lcp_ms": 1651
+    },
+    {
+      "route": "/repairs",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "seo": 100,
+      "lcp_ms": 1501
+    },
+    {
+      "route": "/contact",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "seo": 100,
+      "lcp_ms": 1501
+    },
+    {
+      "route": "/contact/thank-you",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "seo": 100,
+      "lcp_ms": 1501
+    }
+  ],
+  "reports_dir": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-renderer-1-10-3/satellite-renderer-1-10-3/implementation/lh-reports-candidate",
+  "commands": {
+    "bundle_render": "bun /var/tmp/akr-1000/6855/10beb55d/run-d2BQub/lh1103-clone-QawyBE/.claude/skills/dev-render-satellite/renderers/1.10.3/render.js /var/tmp/akr-1000/6855/10beb55d/run-d2BQub/lh1103-candidate-ne5A7f/lh1103/07-build/.render-request.json",
+    "lighthouse": "PATH=/tmp/lh-proof-1103/lh/node_modules/.bin:$PATH lighthouse <url> --output-path=<report> --output=json --quiet --chrome-flags=\"--headless --disable-crash-reporter\"",
+    "audit": "runNamedCheck(\"check-lighthouse\", handoff) with floors {\"performance\":85,\"seo\":90,\"accessibility\":90,\"best_practices\":90}"
+  }
+}

@@ -1,0 +1,46 @@
+slug: writer-page-headings
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by:
+  - body-h1-detector
+sources:
+  - "Tamdoma/tamdoma-framework#343"
+  - "Tamdoma/tamdoma-framework#346"
+  - "Tamdoma/tamdoma-framework#348"
+busy_since:
+  B: 2026-10-22T08:50:18.996Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tQ2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1DW
+  B: wA:p1DX
+prompted:
+  B: 01a1608d-6d45-7921-995c-de7d0d51f4a4
+prompted_at:
+  B: 2026-10-22T08:50:18.996Z
+delivery_error: {}
+merge_stamp: 2026-10-22T08:42:03.460Z
+broadcast:
+  kind: issue
+  name: satellite-page-structure
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-page-structure
+  pushed: 1e3ac76d0790e53279f10e00ac5f8493c8a42bef
+  sources:
+    - "Tamdoma/tamdoma-framework#343"
+    - "Tamdoma/tamdoma-framework#346"
+    - "Tamdoma/tamdoma-framework#348"
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 134d6f6d698759bcdcd4268ac0e257c1f6ddeb83
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: b32da34806ce546eecf3088d4ff20c6e8782f87c
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: f4239f042455a0c334e7fcd703bbcbe8d7fa6dcb
+frozen_cited: []

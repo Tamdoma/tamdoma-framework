@@ -1,0 +1,7 @@
+# Hero scope rebuttal: Slot B
+
+R1. O2 does not satisfy the carried scope. Intake Scope explicitly says the homepage “sets the h1 on the photo with a scrim.” Moving the title below the photo drops that requirement, rather than offering another implementation of it. Removing cards on non-home routes also expands the homepage visual change beyond that scope. Keep #371's image delivery change universal, and the requested on-photo homepage treatment bounded. O1's conservative contrast proof removes the audit uncertainty without pixel sampling or an audit rewrite. Evidence: `issues/chart/satellite-renderer-1-10-3/INTAKE.md`, Scope, carried task authority, inspected 2026-10-23; `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, `boundedBackgroundLayers` and `evaluateTextStyleEvidence`, direct code, inspected 2026-10-23; 65% black over white calculation, derived evidence, 2026-10-23.
+
+R2. The merged Open question turns my question into an acceptance claim. My Q2 asks whether the operator accepts the limited appearance. It does not record approval, and “either way” incorrectly includes O2, which does not put the title on the photo. Keep this as an unanswered expectation check, without reopening the already locked headline-source exclusion. Evidence: `issues/chart/satellite-renderer-1-10-3/slots/hero-scope-B.md`, Additional question, my returned position, 2026-10-23; `slots/hero-scope-merged.md`, Open question, current exchange record, 2026-10-23.
+
+Otherwise: no disagreement.

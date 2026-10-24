@@ -1,0 +1,39 @@
+slug: satellite-upgrade-seed-release
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#365"
+busy_since:
+  B: 2026-10-23T08:01:27.081Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tQJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1EV
+  B: wA:p1EW
+prompted:
+  B: 01a167b6-598b-7743-b485-ffaab13ff3c0
+prompted_at:
+  B: 2026-10-23T08:01:27.081Z
+delivery_error: {}
+merge_stamp: 2026-10-23T07:50:10.978Z
+broadcast:
+  kind: issue
+  name: satellite-upgrade-seed-release
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-upgrade-seed-release
+  pushed: 4a1dac76240570b4e7a63b988bc28dcfdb89ee2a
+  sources:
+    - "Tamdoma/tamdoma-framework#365"
+frozen:
+  .claude/skills/dev-render-satellite/test/variant-assignment.test.ts: ff6a2dfd3a8bad5d9d515d4f8fdb433c695b9a22
+frozen_cited: []

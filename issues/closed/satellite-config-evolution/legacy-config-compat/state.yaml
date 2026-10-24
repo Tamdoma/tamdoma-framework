@@ -1,0 +1,33 @@
+slug: legacy-config-compat
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#302"
+  - "Tamdoma/tamdoma-framework#304"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tMY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19M
+  B: wA:p19N
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T22:18:05.478Z
+frozen:
+  .claude/skills/write-satellite-publish-cadence/test/run-fixture.ts: f77f3077b3a68318144ff19ae29cfa0a9357956f
+  .claude/workspaces/seo/satellite-network/test/fixtures/frozen-configs/inline-0-6-0.satellite-network-config.json: d850448e6774fdc109ca37e51e7cf3883c3e9984
+  .claude/workspaces/seo/satellite-network/test/fixtures/frozen-configs/pre-dda95eaaa.satellite-network-config.json: 3ef61da1e8c140b6b5e079fe9facd85fbdef68ea
+  .claude/workspaces/seo/satellite-network/test/legacy-config-compat.test.ts: 4613094d1c41e4574fe3afdb277b29c2d0b003f3
+frozen_cited: []

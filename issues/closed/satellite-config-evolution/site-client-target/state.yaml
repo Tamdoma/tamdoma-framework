@@ -1,0 +1,35 @@
+slug: site-client-target
+phase: merged
+created: 2026-10-19
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#302"
+  - "Tamdoma/tamdoma-framework#304"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tMZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p19P
+  B: wA:p19Q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-19T22:25:07.447Z
+frozen:
+  .claude/skills/arch-discover-providers/test/build-providers.test.ts: 6219ea8926854dfedfc85f03f2f878f6c4e3991f
+  .claude/skills/arch-plan-satellite-network/test/network-plan.test.ts: 077189c033f653e4fd8223197a90551ea805dbc9
+  .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts: 0ac590c0fe2bd1924f53783c9a54e3d10c825950
+  .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e.test.ts: acbed1f5cf5afe744cd28685ac70b51a3f8d9784
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: b0fa274d7aef2cf71c2cdd8ea1cbc6aa27f731ff
+  .claude/workspaces/seo/satellite-network/test/client-target-url.test.ts: 4a33db8ae68b6df9ef7e007322667306e266a2c2
+frozen_cited: []

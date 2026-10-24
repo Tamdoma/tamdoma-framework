@@ -1,0 +1,44 @@
+slug: network-assignment-prepass
+phase: merged
+created: 2026-10-21
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#321"
+  - "Tamdoma/tamdoma-framework#326"
+busy_since:
+  B: 2026-10-21T13:09:58.546Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tN0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1BR
+  B: wA:p1BS
+prompted:
+  B: 01a15e47-ad7d-7100-b6fb-65a4ea51fc3b
+prompted_at:
+  B: 2026-10-21T13:09:58.546Z
+delivery_error: {}
+merge_stamp: 2026-10-21T12:55:18.072Z
+broadcast:
+  kind: issue
+  name: variant-spread
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/variant-spread
+  pushed: 70541b90a287e78ab4197943eab49f2ab910e5d6
+  sources:
+    - "Tamdoma/tamdoma-framework#321"
+    - "Tamdoma/tamdoma-framework#326"
+frozen:
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: efb57d73f9c477fb07544f6588df2213fd80d8ad
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 50da6c5131ae9e769e3245fe387204bf50b0bc4c
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: ad92d40edf6b12aa0ca37f02f6d92c7d56900d25
+  .claude/skills/dev-render-satellite/test/variant-assignment.test.ts: 5c617ad2302bdaf365c5f54614071c94c72db03f
+frozen_cited: []
