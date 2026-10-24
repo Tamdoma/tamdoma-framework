@@ -186,6 +186,37 @@ export async function resolveRendererVersion(input: {
 	return RENDERER_VERSION;
 }
 
+/**
+ * Version map for one render wave. Built sites resolve their recorded
+ * renderer under every mode, --dev-source included: dev dists feed the
+ * audited pass's evidence sampling, so rendering them at RENDERER_VERSION
+ * while the site is pinned (renderer_upgrade, e.g. homepage designs at
+ * DESIGN_MIN_RENDERER below current) either halts
+ * VARIANT_ASSIGNMENT_INVALID or drifts the sample. Upgrade-listed sites pin
+ * to to_version; fresh sites take RENDERER_VERSION.
+ */
+export async function resolveTargetVersions(input: {
+	targets: string[];
+	siteRootFor: (siteId: string) => string;
+	upgrade?: { to_version: string; site_ids: string[] };
+}): Promise<Map<string, string>> {
+	return new Map(
+		await Promise.all(
+			input.targets.map(
+				async (siteId) =>
+					[
+						siteId,
+						await resolveRendererVersion({
+							siteRoot: input.siteRootFor(siteId),
+							siteId,
+							upgrade: input.upgrade,
+						}),
+					] as const,
+			),
+		),
+	);
+}
+
 interface VersionDir {
 	dir: string;
 	bundlePath: string;
@@ -485,23 +516,11 @@ export async function renderSites(
 		throw error;
 	}
 	const upgrade = options.renderer_upgrade;
-	const versionBySiteId = new Map(
-		await Promise.all(
-			targets.map(
-				async (siteId) =>
-					[
-						siteId,
-						devSource
-							? RENDERER_VERSION
-							: await resolveRendererVersion({
-									siteRoot: siteArtifactRoot(networkId, siteId),
-									siteId,
-									upgrade,
-								}),
-					] as const,
-			),
-		),
-	);
+	const versionBySiteId = await resolveTargetVersions({
+		targets,
+		siteRootFor: (siteId: string): string => siteArtifactRoot(networkId, siteId),
+		upgrade,
+	});
 	// Favicon plan: before any write. Held marks come from committed records;
 	// exhaustion and bad reassignment flags halt here with a clean tree.
 	let faviconPlan: Map<string, FaviconPlanEntry>;

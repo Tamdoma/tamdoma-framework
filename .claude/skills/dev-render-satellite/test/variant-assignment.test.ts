@@ -22,6 +22,7 @@ import {
 	type VariantModuleTable,
 } from "../scripts/variant-assignment";
 import { RENDERED_MODULES } from "../scripts/render-page";
+import { RENDERER_VERSION, resolveTargetVersions } from "../scripts/render-sites";
 import { loadProfilePool } from "../scripts/profiles";
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -1331,5 +1332,54 @@ describe("ensureNetworkAssignments pre-pass", () => {
 		}
 		expect(readFileSync(variantAssignmentPath(u1.siteRoot), "utf8")).toBe(u1Bytes);
 		expect(readFileSync(variantAssignmentPath(u2.siteRoot), "utf8")).toBe(u2Bytes);
+	});
+});
+
+// The homepage-chain repair rebuild runs --dev-source against sites already
+// pinned by renderer_upgrade: the resolve must return each site's recorded
+// (or upgrade-listed) version, never RENDERER_VERSION. G13 halted
+// VARIANT_ASSIGNMENT_INVALID when dev-source resolved 1.11.1 against the
+// 1.11.0-pinned assignment.
+describe("resolveTargetVersions", () => {
+	const record = (siteId: string, version: string): string => {
+		const root = siteRoot(siteId);
+		writeFileSync(
+			join(root, "07-build", "build-record.json"),
+			JSON.stringify({
+				_schema_version: "1.0.0",
+				site_id: siteId,
+				renderer_version: version,
+				site_url: `https://${siteId}.fixture.test`,
+				dist_tree_hash: "h",
+				input_hashes: Object.fromEntries(
+					["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, "h"]),
+				),
+				built_at: "2026-01-01T00:00:00Z",
+			}),
+		);
+		return root;
+	};
+
+	test("built sites resolve their recorded renderer under a dev-source-shaped call", async () => {
+		const pinned = record("site-1", "1.11.0");
+		const fresh = siteRoot("site-2"); // no build record
+		const versions = await resolveTargetVersions({
+			targets: ["site-1", "site-2"],
+			siteRootFor: (siteId) => (siteId === "site-1" ? pinned : fresh),
+		});
+		expect(versions.get("site-1")).toBe("1.11.0");
+		expect(versions.get("site-2")).toBe(RENDERER_VERSION);
+	});
+
+	test("upgrade-listed sites resolve to_version", async () => {
+		const built = record("site-1", "1.9.0");
+		const fresh = siteRoot("site-2");
+		const versions = await resolveTargetVersions({
+			targets: ["site-1", "site-2"],
+			siteRootFor: (siteId) => (siteId === "site-1" ? built : fresh),
+			upgrade: { to_version: "1.11.0", site_ids: ["site-1", "site-2"] },
+		});
+		expect(versions.get("site-1")).toBe("1.11.0");
+		expect(versions.get("site-2")).toBe("1.11.0");
 	});
 });
