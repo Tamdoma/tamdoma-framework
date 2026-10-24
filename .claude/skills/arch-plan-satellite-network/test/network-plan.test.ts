@@ -1964,3 +1964,184 @@ test('criterion 5b: two clashing overrides halt naming both sites', async () => 
   expect(error.message).toContain('site-2');
   expect(error.message).toContain('BUSINESS_NAME');
 });
+
+// update-cycle-seed criterion 1+3: on a ledger with an open cycle, a config
+// drifted only in calibration thresholds and drip_cadence must plan through to
+// the same outputs an unedited rerun produces; init writes nothing, the ledger
+// seed never moves, and the recorded identity stays byte-identical.
+test('an update run with calibration and drip_cadence drift replans from the ledger seed', async () => {
+  const config = twoCityConfig;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const pristine = artifactBytes();
+  await publishAll(config, 'rev');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const recordedHash = readLedger().config_hash as string;
+
+  // Criterion 3: the same update run on unedited inputs is unchanged.
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const unedited = artifactBytes();
+  for (const [path, bytes] of pristine) {
+    expect(unedited.get(path)?.equals(bytes) === true, path + ' unchanged by the unedited update run').toBe(true);
+  }
+
+  const drifted = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  drifted.strategy.audit_evidence_ttl_days = 30;
+  (drifted as unknown as { drip_cadence: { internal_link_count_per_quarter: number[] } }).drip_cadence.internal_link_count_per_quarter = [5, 9];
+  writeJson(configPath, drifted);
+
+  // Init on a cycled ledger accepts the drift and writes nothing.
+  const ledgerBytes = readFileSync(ledgerPath);
+  const initResult = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(initResult, 'init on a cycled ledger resolves the ledger path').toBe(ledgerPath);
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'init must write nothing on a cycled ledger').toBe(true);
+
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const after = artifactBytes();
+  for (const [path, bytes] of unedited) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' unchanged by the drifted update run').toBe(true);
+  }
+  const persona = readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json'));
+  expect(persona.equals(pristine.get('site-1/01-persona/persona.json')!), 'kept persona stays byte-identical').toBe(true);
+  const schema = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '02-schema', 'schema.json'), 'utf8')) as { _identity_binding_hash: string };
+  const pristineSchema = JSON.parse(pristine.get('site-1/02-schema/schema.json')!.toString('utf8')) as { _identity_binding_hash: string };
+  expect(schema._identity_binding_hash, 'the identity binding must not move').toBe(pristineSchema._identity_binding_hash);
+  expect(readLedger().config_hash as string, 'ledger.config_hash is never rewritten').toBe(recordedHash);
+});
+
+// criterion 4: a drifted config on a ledger whose cycle history is non-empty
+// but closed writes only the completed phase entry; no affected site exists.
+test('a drifted ledger whose last cycle is closed writes only its phase entry', async () => {
+  const config = twoCityConfig;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const pristine = artifactBytes();
+  await publishAll(config, 'rev');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'deployed', ideas: [] },
+    { site_id: 'site-2', state: 'deployed', ideas: [] }
+  ]);
+  const drifted = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  drifted.network_concurrency_cap = 2;
+  writeJson(configPath, drifted);
+  const entriesBefore = readLedger().phase_log.length;
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const entries = readLedger().phase_log;
+  expect(entries.length, 'a no-target update run appends exactly one entry').toBe(entriesBefore + 1);
+  expect(entries[entries.length - 1].status).toBe('completed');
+  const after = artifactBytes();
+  for (const [path, bytes] of pristine) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
+  }
+});
+
+// criterion 5: once cycles exist the ledger hash is the seed of record; a
+// missing or non-string config_hash halts naming the field, never the live
+// config.
+test('an update run with a missing or non-string ledger config_hash halts naming the field', async () => {
+  const config = twoCityConfig;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(config, 'rev');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const ledger = readLedger();
+  for (const variant of ['missing', 'non-string'] as const) {
+    const mutated = { ...ledger } as Record<string, unknown>;
+    if (variant === 'missing') delete mutated.config_hash;
+    else mutated.config_hash = 42;
+    writeJson(ledgerPath, mutated);
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message, variant + ' config_hash must halt naming the field').toContain('LEDGER_CONFIG_HASH_INVALID');
+    expect(error.message).toContain('config_hash');
+    writeJson(ledgerPath, ledger);
+  }
+});
+
+// criterion 6+7: identity and served-domain edits on affected sites halt
+// before the first mutation naming site and class; a ledger domain recorded
+// with a scheme or slash passes; reverting reruns the same open cycle.
+test('an update run refuses identity and domain edits before the first mutation', async () => {
+  const config = twoCityConfig;
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const pristine = artifactBytes();
+  await publishAll(config, 'rev');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const cycleBefore = JSON.stringify(readLedger().update_cycles);
+
+  const readConfig = (): FullConfig & { sites: TestSite[] } =>
+    JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig & { sites: TestSite[] };
+
+  const assertHalt = async (siteId: string, klass: string): Promise<void> => {
+    const entriesBefore = readLedger().phase_log.length;
+    const error = await planError(configPath, NOW_RERUN);
+    expect(error.message, 'halt for ' + siteId + '/' + klass).toContain('PLAN_UPDATE_INPUT_REFUSED');
+    expect(error.message).toContain(siteId);
+    expect(error.message).toContain(klass);
+    const entries = readLedger().phase_log;
+    expect(entries.length, 'only the failed phase entry may be appended').toBe(entriesBefore + 1);
+    expect(entries[entries.length - 1].status).toBe('failed');
+    expect(JSON.stringify(readLedger().update_cycles), 'the open cycle must not move').toBe(cycleBefore);
+    const after = artifactBytes();
+    for (const [path, bytes] of pristine) {
+      expect(after.get(path)?.equals(bytes) === true, path + ' must not move').toBe(true);
+    }
+  };
+
+  // binding: entity_intake on the non-first affected site
+  const binding = readConfig();
+  binding.sites[1].entity_intake!.streetAddress = '99 Other Way';
+  writeJson(configPath, binding);
+  await assertHalt('site-2', 'binding');
+  const unbinding = readConfig();
+  unbinding.sites[1].entity_intake!.streetAddress = '12 Fixture Way';
+  writeJson(configPath, unbinding);
+
+  // domain: preferred_name change vs the ledger-recorded domain
+  const domain = readConfig();
+  domain.sites[0].domain.preferred_name = 'renamed-site-1.example';
+  writeJson(configPath, domain);
+  await assertHalt('site-1', 'domain');
+  const restored = readConfig();
+  restored.sites[0].domain.preferred_name = 'site-1.example';
+  writeJson(configPath, restored);
+
+  // persona: the never-snapshot site draws a different persona_id when niche
+  // changes; site-1 keeps its snapshot persona and passes.
+  rmSync(join(deployedSnapshotRoot(networkId, 'site-2'), 'current.json'), { force: true });
+  const persona = readConfig();
+  persona.client.industry = 'plumbing';
+  writeJson(configPath, persona);
+  await assertHalt('site-2', 'persona');
+  const unpersona = readConfig();
+  unpersona.client.industry = 'HVAC';
+  writeJson(configPath, unpersona);
+
+  // A ledger domain recorded with a scheme and trailing slash equals the
+  // configured host canonically and must pass.
+  const ledger = readLedger();
+  const siteEntry = ledger.sites.find((site) => site.site_id === 'site-1');
+  siteEntry!.domain.name = 'https://site-1.example/';
+  writeJson(ledgerPath, ledger);
+
+  // Criterion 7: with the edits reverted the same open cycle plans, unchanged.
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(JSON.stringify(readLedger().update_cycles), 'the same open cycle stays open with identical ideas').toBe(cycleBefore);
+  const after = artifactBytes();
+  for (const [path, bytes] of pristine) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' unchanged after revert-and-rerun').toBe(true);
+  }
+  // restore the ledger domain shape for any later reader
+  const ledgerRestored = readLedger();
+  ledgerRestored.sites.find((site) => site.site_id === 'site-1')!.domain.name = 'site-1.example';
+  writeJson(ledgerPath, ledgerRestored);
+});

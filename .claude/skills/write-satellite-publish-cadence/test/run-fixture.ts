@@ -180,8 +180,10 @@ const recordedProposal = (): Record<string, unknown> & { sites: Record<string, u
     fullSite("site-9")
   ]
 });
-// A config edit invalidates the ledger's recorded config_hash, which the engine
-// checks before the proposal binding; rewrite both, then re-bind the proposal.
+// A config edit invalidates the recorded proposal binding, which the engine
+// checks on every run; the ledger's recorded config_hash is the frozen
+// build-time value and is rewritten here only so the fixture ledger mirrors a
+// ledger written at plan time for that config.
 const patchConfig = (patch: (config: Record<string, unknown>) => Record<string, unknown>): void => {
   const next = patch(readJson<Record<string, unknown>>(configPath));
   writeJson(configPath, next);
@@ -315,6 +317,32 @@ runExpectFailure(engineArgs(), "PROPOSAL_PAGE_UNKNOWN");
 regenerate();
 patchConfig((config) => ({ ...config, drip_cadence: { ...config.drip_cadence as Record<string, unknown>, internal_link_count_per_quarter: [0, 0] } }));
 runExpectFailure(engineArgs(), "CAP_OVERFLOW");
+
+// update-cycle-seed criterion 2: on a cycled ledger the engine never compares
+// ledger.config_hash to the live config. A drip_cadence edit leaves the
+// recorded hash stale; a proposal bound before the edit refuses
+// PROPOSAL_BINDING_MISMATCH, the edited cap drives CAP_OVERFLOW, and --apply
+// commits the cycle under the byte-identical recorded hash.
+regenerate();
+const recordedHashBefore = readJson<{ readonly config_hash: string }>(ledgerPath).config_hash;
+const configBeforeEdit = readFileSync(configPath, "utf8");
+writeJson(configPath, {
+  ...readJson<Record<string, unknown>>(configPath),
+  drip_cadence: {
+    ...(readJson<{ drip_cadence: Record<string, unknown> }>(configPath).drip_cadence),
+    internal_link_count_per_quarter: [0, 0],
+    refresh_cap_per_page_days: 7
+  }
+});
+runExpectFailure(engineArgs(), "PROPOSAL_BINDING_MISMATCH");
+writeProposal(readProposal());
+runExpectFailure(engineArgs(), "CAP_OVERFLOW");
+writeFileSync(configPath, configBeforeEdit);
+writeProposal(readProposal());
+runEngine(["--apply", "--force"]);
+const seedLedger = readJson<{ readonly update_cycles: readonly UpdateCycle[]; readonly config_hash: string }>(ledgerPath);
+assert(seedLedger.update_cycles.length === 1, "the apply must commit exactly one update cycle");
+assert(seedLedger.config_hash === recordedHashBefore, "ledger.config_hash must stay byte-identical");
 
 // MISSING_INPUT by name: proposal, ledger, persona, manifest, ban policy.
 regenerate();

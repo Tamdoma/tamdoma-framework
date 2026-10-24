@@ -12,9 +12,9 @@
 // gate in build mode writes nothing (criterion 5); EMPTY stays (criterion 6).
 
 import { afterAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { stableJsonForHash, sha256 } from '../../../hooks/infrastructure/hash-canonical';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -24,7 +24,10 @@ import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/d
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { previewFitInput, writeAllEligible, writeEligibility, type FitJudgments } from './fit-helpers';
-import { runInit, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
+import { runInit, siteSeed, type InitDeps } from '../../arch-plan-satellite-network/scripts/init';
+import { assignPersonaCell } from '../../arch-define-entity/scripts/generate-persona';
+import { networkPoolPaths, siteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { memoryHostingLedger } from '../../_shared/libraries/hosting-ledger/index';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
 
@@ -274,6 +277,137 @@ test('update rebuild previews candidate pools with the existing peer state', asy
   const built: CliResult = await buildPools();
   expect(built.code, built.stderr).toBe(0);
   expect(peerPaths.map((path) => readFileSync(path))).toEqual(peerBytes);
+});
+
+// update-cycle-seed criterion 1: after a non-identity config edit, the parity
+// gate seeds its preview from the ledger config_hash, not the live bytes. The
+// probe picks an edit that flips a site's persona archetype to one the frozen
+// pools never built, so a live-seeded check provably needs a pool file that
+// does not exist while the ledger-seeded check stays aligned with the frozen
+// pools.
+test('an update --check after a non-identity edit still sizes pools from the ledger seed', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW }, await hostingDeps(configPath));
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+    await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
+      revision: 'rev-1-' + siteId,
+      dist_tree_hash: 'd'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+  }
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'cycle-1',
+    opened_at: '2026-10-19T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      suggestions_sha256: 'a'.repeat(64),
+      baseline_revision: 'b'.repeat(64),
+      baseline_dist_tree_hash: 'c'.repeat(64),
+      ideas: [],
+      state: 'open'
+    }],
+    gate_intent: null
+  }));
+  const ledgerHash = (JSON.parse(readFileSync(ledgerPath, 'utf8')) as { config_hash: string }).config_hash;
+
+  type ParityConfig = {
+    strategy: { audit_evidence_ttl_days: number };
+    client: { industry: string };
+    geography: { country: string; region: string; service_area: string[] };
+    sites: Array<{ site_id: string; site_type: string; target_city: string; region?: string }>;
+  };
+  const savedConfig = readFileSync(configPath, 'utf8');
+  const ledgerConfig = JSON.parse(savedConfig) as ParityConfig;
+  // Mirror build-pools planSites: cells draw in config order with the
+  // archetype/temperament blacklist accumulating across sites.
+  const cellsFor = (config: ParityConfig, seedHash: string): Map<string, { persona_id: string; brand_archetype: string }> => {
+    const blacklist: Array<{ brand_archetype: string; temperament: string }> = [];
+    const cells = new Map<string, { persona_id: string; brand_archetype: string }>();
+    for (const site of config.sites) {
+      const geo = siteGeography(config, site);
+      const cell = assignPersonaCell({
+        niche: config.client.industry,
+        geography: geo.city + ', ' + geo.region,
+        site_type: site.site_type as SiteType,
+        seed: siteSeed(seedHash, site.site_id),
+        archetype_blacklist: blacklist,
+        identity_blacklist: [],
+        pool_paths: networkPoolPaths(artifactRoot, geo)
+      });
+      cells.set(site.site_id, cell);
+      blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
+    }
+    return cells;
+  };
+  const ledgerCells = cellsFor(ledgerConfig, ledgerHash);
+  // The fixture ships every archetype's slug pool with headroom, so a
+  // live-seeded redraw cannot fail by itself. Starve the pools the ledger
+  // seed never draws: every by_archetype slug file whose archetype no site
+  // drew under the ledger seed keeps its entry but loses its slugs. A
+  // live-seeded rerun then provably demands an undersized pool while the
+  // ledger-seeded needs still match the full pools.
+  const mixTables = JSON.parse(
+    readFileSync(join(FIXTURE_ROOT, '../../../../../skills/arch-differentiate-satellite-anatomy/data/page-mix-tables.json'), 'utf8')
+  ) as { site_types: Record<string, { page_kinds: Array<{ page_kind: string; route: string }> }> };
+  const keep = new Map<string, Set<string>>();
+  for (const site of ledgerConfig.sites) {
+    const mix = mixTables.site_types[site.site_type];
+    const archetype = ledgerCells.get(site.site_id)?.brand_archetype;
+    if (mix === undefined || archetype === undefined) continue;
+    for (const entry of mix.page_kinds.filter((kind) => kind.route === 'by_archetype')) {
+      const set = keep.get(entry.page_kind) ?? new Set<string>();
+      set.add(archetype);
+      keep.set(entry.page_kind, set);
+    }
+  }
+  const slugPoolsRoot = join(net00, 'pools', 'slug-pools');
+  for (const [pageKind, archetypes] of keep) {
+    const dir = join(slugPoolsRoot, pageKind);
+    // provider_review routes by_archetype but needsFromCounts emits no slug
+    // need for it, so no file exists to starve.
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir)) {
+      if (archetypes.has(file.replace(/\.json$/, ''))) continue;
+      const path = join(dir, file);
+      const body = JSON.parse(readFileSync(path, 'utf8')) as { slugs: unknown[] };
+      body.slugs = [];
+      writeFileSync(path, stableJsonForHash(body as never), 'utf8');
+    }
+  }
+  // site-1 is the open-cycle site: a live-seeded flip there moves both the
+  // check's expected needs and the preview draw onto a starved pool file.
+  let drifted: ParityConfig | null = null;
+  let driftedArchetype: string | null = null;
+  for (let value = 1; value <= 3000 && drifted === null; value += 1) {
+    const candidate: ParityConfig = {
+      ...ledgerConfig,
+      strategy: { ...ledgerConfig.strategy, audit_evidence_ttl_days: value }
+    };
+    const liveCells = cellsFor(candidate, sha256(stableJsonForHash(candidate as never)));
+    const archetype = liveCells.get('site-1')?.brand_archetype;
+    if (archetype !== undefined && archetype !== ledgerCells.get('site-1')?.brand_archetype) {
+      drifted = candidate;
+      driftedArchetype = archetype;
+    }
+  }
+  expect(drifted, 'no audit_evidence_ttl_days value in 1-3000 flips site-1 under the live seed; extend the range').not.toBeNull();
+  writeFileSync(configPath, stableJsonForHash(drifted as never), 'utf8');
+  // Under the pre-leaf live seed the check demands slug files for the
+  // drifted archetype, which now hold zero slugs. The ledger-seeded check
+  // recomputes the frozen needs and stays green on identical pool bytes.
+  const checked = await checkPools();
+  expect(checked.code, 'the update --check must stay aligned with the frozen pools: ' + checked.stderr + checked.stdout).toBe(0);
+  // Guard the signal: the drifted config really moves site-1's draw under
+  // the live seed, so a passing check must be reading the ledger seed.
+  expect(
+    driftedArchetype,
+    'site-1 must draw ' + driftedArchetype + ' under the live seed, off the ledger archetype ' + ledgerCells.get('site-1')?.brand_archetype
+  ).not.toBe(ledgerCells.get('site-1')?.brand_archetype);
+  writeFileSync(configPath, savedConfig);
 });
 
 // sibling-name-distinct criterion 7: a name failure is a draw failure — the

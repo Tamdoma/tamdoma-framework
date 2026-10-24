@@ -444,7 +444,9 @@ console.log("c2: ledger-derived sibling domains ok");
 
 // --- C3: ban policy from the control config --------------------------------
 
-// Config mutations must refresh the ledger's config_hash or D5 refuses first.
+// Config mutations leave the recorded ledger hash stale on a cycled ledger;
+// the refresh keeps this fixture ledger equal to what a plan-time write would
+// hold, and the rebind covers the proposal binding the engine still checks.
 const refreshConfigHash = (consumer: string): void => {
   const ledger = readJson<Ledger>(ledgerPathOf(consumer));
   ledger.config_hash = sha256(stableJsonForHash(readJson<Record<string, unknown>>(configPathOf(consumer)) as never));
@@ -542,16 +544,17 @@ assert(wrongProposalRun.output.includes("NETWORK_ID_MISMATCH"), `wrong-network p
 assertTreeUnchanged(wrongProposalBefore, wrongConsumer, "wrong-network proposal refusal");
 writeJson(wrongProposalPath, wrongProposal);
 
-// Stale config: the ledger's recorded config_hash no longer matches.
+// Stale recorded hash: update-cycle-seed drops the ledger-vs-live config_hash
+// refusal once cycle history exists, so the dry run proceeds; the tree stays
+// byte-identical because a dry run writes nothing.
 const wrongLedger = readJson<Ledger>(ledgerPathOf(wrongConsumer));
 wrongLedger.config_hash = "stale";
 const wrongLedgerPath = ledgerPathOf(wrongConsumer);
 writeJson(wrongLedgerPath, wrongLedger);
 const staleBefore = treeBytes(wrongConsumer);
 const stale = runEngine(wrongConsumer, ["--dry-run"]);
-assert(stale.exitCode !== 0, "stale config must fail");
-assert(stale.output.includes("CONFIG_HASH"), `stale config must fail naming config_hash\n${stale.output}`);
-assertTreeUnchanged(staleBefore, wrongConsumer, "config_hash refusal");
+assert(stale.exitCode === 0, `dry run over a cycled ledger ignores the stale config_hash\n${stale.output}`);
+assertTreeUnchanged(staleBefore, wrongConsumer, "stale-hash dry run");
 wrongLedger.config_hash = sha256(stableJsonForHash(wrongConfig as never));
 writeJson(wrongLedgerPath, wrongLedger);
 
