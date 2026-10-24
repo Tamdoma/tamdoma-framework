@@ -333,11 +333,11 @@ function configFor() {
   };
 }
 
-function ledgerFor() {
+function ledgerFor(config) {
   return {
     _schema_version: '0.4.0',
     network_id: NETWORK_ID,
-    config_hash: 'spine',
+    config_hash: sha256(stableJsonForHash(config)),
     current_state: 'audited',
     created_at: FROZEN,
     updated_at: FROZEN,
@@ -530,7 +530,7 @@ async function buildCase(caseKind) {
   rmSync(join(networkControlRoot(NETWORK_ID)), { recursive: true, force: true });
   const config = configFor();
   writeJson(join(networkControlRoot(NETWORK_ID), 'satellite-network-config.json'), config);
-  writeJson(join(networkControlRoot(NETWORK_ID), 'ledger.json'), ledgerFor());
+  writeJson(join(networkControlRoot(NETWORK_ID), 'ledger.json'), ledgerFor(config));
   for (let i = 1; i <= 15; i++) authorSite(caseKind, i, config);
 
   // Per-site recorded audit evidence: sampled slugs differ per site, so the
