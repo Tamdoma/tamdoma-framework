@@ -699,6 +699,7 @@ export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
 const CHAIN_RECORDINGS = join(CHAIN_HOME, 'recordings');
 const CHAIN_PLANTED = join(CHAIN_HOME, 'planted', 'palette.json');
+const CHAIN_BINDINGS = join(CHAIN_HOME, 'planted', 'bindings.json');
 export const chainRoot = (ctx: RunCtx): string => join(ctx.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainControl = (ctx: RunCtx): string => join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainStage = (name: string): string => join(CHAIN_RECORDINGS, name);
@@ -813,11 +814,22 @@ export const execChainHomepageDesign = async (ctx: RunCtx): Promise<string> => {
   const plantedSource = findDesignSource(stage2);
   const plantedManifest = readJson<{ revision: number }>(join(plantedSource, 'manifest.json'));
   const lookalike = await import(join(REPO, '.claude', 'workflow', 'scripts', 'lib', 'homepage-lookalike.ts'));
+  const renderForFacts = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'homepage-design-render.ts'));
+  const dstFacts = renderForFacts.loadDesignFacts(join(chainRoot(ctx), 'site-2'), 'site-2');
   lookalike.instantiatePlantedLookalike({
     srcDesignDir: site1Design,
     dstDesignDir: site2Design,
     paletteOverride: readJson<Record<string, unknown>>(CHAIN_PLANTED),
-    revision: plantedManifest.revision
+    revision: plantedManifest.revision,
+    bindingRemap: readJson<Record<string, string>>(CHAIN_BINDINGS),
+    precondition: {
+      copyGroupIds: dstFacts.copySections,
+      displayLineCount: dstFacts.lines.length,
+      hasDisplay: dstFacts.hasDisplay === true,
+      navIds: new Set(dstFacts.navEntries.map((entry: { id: string }) => entry.id)),
+      routeSlugs: new Set(Object.keys(dstFacts.routePaths)),
+      photoSlots: new Set(Object.keys(dstFacts.photoSlots))
+    }
   });
   for (const rel of walk(plantedSource)) {
     const produced = readFileSync(join(site2Design, rel));
@@ -1117,7 +1129,7 @@ const steps: StepSpec[] = [
   {
     name: 'chain-per-site-homepage-design', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted'] }, exec: execChainHomepageDesign,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design/', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted/', FIXTURE + '/homepage-chain/planted/palette.json'],
+    reads: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design/', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted/', FIXTURE + '/homepage-chain/planted/palette.json', FIXTURE + '/homepage-chain/planted/bindings.json'],
     writes: chainSiteDirs('05-design-system/homepage-design/')
   },
   {

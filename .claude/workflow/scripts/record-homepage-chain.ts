@@ -17,7 +17,7 @@
  * failure.
  *
  * Usage: bun .claude/workflow/scripts/record-homepage-chain.ts
- *          --grant "G5: the two-site paid run replacing failed run jbvtg1 under G4 (operator, 2026-10-24)"
+ *          --grant "G6: the two-site paid run replacing failed run XUXsIZ under G5 (operator, 2026-10-24)"
  * A refused or failed run exits non-zero after removing its run root and
  * trust keys; usage errors exit 2.
  */
@@ -61,6 +61,7 @@ import {
   type PhaseEvent,
 } from './run-satellite-live-replay';
 import { instantiatePlantedLookalike } from './lib/homepage-lookalike';
+import { loadDesignFacts } from '../../skills/dev-render-satellite/scripts/homepage-design-render';
 import { rebuildSessionBodies } from '../../workspaces/seo/satellite-network/lib/session-bodies';
 
 const ROOT: string = path.resolve(__dirname, '../../..');
@@ -101,7 +102,7 @@ const SKILL_TIER: Record<string, Tier> = {
 };
 const STRIPPED_SESSION_ENV: string[] = ['CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const SPEND_LIMIT_USD = 15;
-const GRANT_LITERAL = 'G5: the two-site paid run replacing failed run jbvtg1 under G4 (operator, 2026-10-24)';
+const GRANT_LITERAL = 'G6: the two-site paid run replacing failed run XUXsIZ under G5 (operator, 2026-10-24)';
 const CAPTURE_COMMAND: string[] = ['bun', '.claude/workflow/scripts/record-homepage-chain.ts'];
 const CONSUMER_PLACEHOLDER = '{{CONSUMER_ROOT}}';
 const AUDIT_LIGHTHOUSE_VERSION = '12.4.0';
@@ -463,7 +464,23 @@ function plantSite2(paths: ConsumerPaths): void {
   const srcDesignDir = path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design');
   const dstDesignDir = path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design');
   const palette = readJson<Record<string, unknown>>(path.join(PLANTED_ROOT, 'palette.json'));
-  const result = instantiatePlantedLookalike({ srcDesignDir, dstDesignDir, paletteOverride: palette, revision: 1 });
+  const remap = readJson<Record<string, string>>(path.join(PLANTED_ROOT, 'bindings.json'));
+  const facts = loadDesignFacts(path.join(paths.artifactRoot, SITE2), SITE2);
+  const result = instantiatePlantedLookalike({
+    srcDesignDir,
+    dstDesignDir,
+    paletteOverride: palette,
+    revision: 1,
+    bindingRemap: remap,
+    precondition: {
+      copyGroupIds: facts.copySections,
+      displayLineCount: facts.lines.length,
+      hasDisplay: facts.hasDisplay === true,
+      navIds: new Set(facts.navEntries.map((entry) => entry.id)),
+      routeSlugs: new Set(Object.keys(facts.routePaths)),
+      photoSlots: new Set(Object.keys(facts.photoSlots)),
+    },
+  });
   log('planted site-2 look-alike: ' + result.written.length + ' files from site-1');
 }
 
@@ -849,27 +866,42 @@ async function recordAttempt(startedAt: number): Promise<void> {
   // heals the markers before the real passes.
   const devBuild1 = spawnBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root);
   if (devBuild1.code !== 0) {
-    const bindingRepairAbs = path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design', 'binding-repair.json');
-    if (!devBuild1.stderr.includes('NETWORK_BUILD_FAILED') || !fs.existsSync(bindingRepairAbs)) {
+    const bindingRepairs = SITE_IDS
+      .map((site) => ({
+        site,
+        abs: path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'binding-repair.json'),
+      }))
+      .filter((entry) => fs.existsSync(entry.abs));
+    // A planted binding-repair.json means the precondition failed to catch a
+    // site-2-only binding: the repair contract would write repairs_used 1 and
+    // spend site-2's one variety allowance, so the run stops and reports.
+    const plantedRepair = bindingRepairs.find((entry) => entry.site === SITE2);
+    if (plantedRepair !== undefined) {
+      fail('planted site-2 design produced binding-repair.json (precondition must catch this before a repair spends the variety allowance): '
+        + fs.readFileSync(plantedRepair.abs, 'utf8').slice(0, 500));
+    }
+    if (!devBuild1.stderr.includes('NETWORK_BUILD_FAILED') || bindingRepairs.length === 0) {
       fail('network-build dev-source pass failed (exit ' + devBuild1.code + '): ' + devBuild1.stderr.slice(0, 2000));
     }
-    const bindingRepair = readJson<{ binding?: unknown }>(bindingRepairAbs);
-    log('planted site-2 binding repair required: ' + JSON.stringify(bindingRepair.binding));
+    log('binding repair required: ' + JSON.stringify(bindingRepairs.map((entry) => ({ site: entry.site, binding: readJson<{ binding?: unknown }>(entry.abs).binding }))));
 
-    // W-binding: the binding-repair wave, same lane shape as W5.
+    // W-binding: the binding-repair wave, same lane shape as W5. prep emits
+    // one design repair handoff per site holding binding-repair.json.
     spendBeforeWave('W-binding');
     enterAtDesignPhase(consumer, 'enter-blueprint --at ' + DESIGN_PHASE + ' (binding repair)');
     const prepBind = runPrep(consumer, paths, 'binding-repair');
-    const bindFile = prepBind.design_handoffs.find((file) => file === SITE2 + '.json');
-    if (bindFile === undefined || prepBind.design_handoffs.length !== 1) {
-      fail('prep binding-repair emitted ' + JSON.stringify(prepBind.design_handoffs) + ', expected only the ' + SITE2 + ' repair handoff');
+    if (prepBind.needs_photo_gate.length > 0 || prepBind.needs_display_copy.length > 0 || prepBind.blocked.length > 0) {
+      fail('prep binding-repair emitted a non-repair need: ' + JSON.stringify(prepBind));
     }
-    const bindAbs = path.join(handoffsDir, bindFile);
-    const wBindJobs = [workerJob(consumer, bindAbs)];
+    const expected = new Set(bindingRepairs.map((entry) => entry.site + '.json'));
+    if (prepBind.design_handoffs.length !== expected.size || !prepBind.design_handoffs.every((file) => expected.has(file))) {
+      fail('prep binding-repair emitted ' + JSON.stringify(prepBind.design_handoffs) + ', expected ' + JSON.stringify([...expected]));
+    }
+    const wBindJobs = prepBind.design_handoffs.map((file) => workerJob(consumer, path.join(handoffsDir, file)));
     waves['W-binding'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, wBindJobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
     checkWaveTiers(wBindJobs, waves['W-binding'].sessions);
-    recordStep(consumer, paths, bindAbs, 'repair');
-    closeDesignPhase(consumer, paths, 'binding repair wave for ' + SITE2);
+    for (const file of prepBind.design_handoffs) recordStep(consumer, paths, path.join(handoffsDir, file), 'repair');
+    closeDesignPhase(consumer, paths, 'binding repair wave');
     settleWave('W-binding');
     runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass (after binding repair)');
   }
