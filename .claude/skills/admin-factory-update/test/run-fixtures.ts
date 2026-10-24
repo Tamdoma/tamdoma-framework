@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 // Runs every *.fixtures.ts file in this directory in sequence (globbed at
-// runtime so new files join automatically), tees output to a timestamped log
-// under os.tmpdir()/factory-update-tests/, and propagates any failure.
+// runtime so new files join automatically) in this one process, tees output
+// to a timestamped log under os.tmpdir()/factory-update-tests/, and
+// propagates any failure.
 
-import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const NL = String.fromCharCode(10);
 const dir = import.meta.dir;
@@ -16,30 +17,45 @@ const logDir = path.join(tmpdir(), "factory-update-tests");
 mkdirSync(logDir, { recursive: true });
 const logPath = path.join(logDir, stamp + ".log");
 const chunks: string[] = [];
-const tee = (text: string, stream: NodeJS.WriteStream): void => {
-  chunks.push(text);
-  stream.write(text);
+
+const wrap = (stream: NodeJS.WriteStream): void => {
+  const original = stream.write.bind(stream);
+  const wrapped = (chunk: unknown, ...rest: unknown[]): boolean => {
+    chunks.push(typeof chunk === "string" ? chunk : Buffer.from(chunk as Uint8Array).toString("utf8"));
+    return (original as (...args: unknown[]) => boolean)(chunk, ...rest);
+  };
+  stream.write = wrapped as typeof stream.write;
 };
+wrap(process.stdout);
+wrap(process.stderr);
+
 const failures: string[] = [];
+const realExit: typeof process.exit = process.exit;
+let insideFixture = false;
+process.exit = ((code?: number): never => {
+  if (!insideFixture) {
+    realExit(code);
+  }
+  throw new Error("fixture called process.exit(" + String(code) + ")");
+}) as typeof process.exit;
+
 for (const file of files) {
-  const result = spawnSync("bun", [path.join(dir, file)], { cwd: dir, encoding: "utf8", timeout: 900000 });
-  if (result.stdout !== null && result.stdout !== undefined && String(result.stdout).length > 0) {
-    tee(String(result.stdout), process.stdout);
-  }
-  if (result.stderr !== null && result.stderr !== undefined && String(result.stderr).length > 0) {
-    tee(String(result.stderr), process.stderr);
-  }
-  if (result.error !== undefined || (result.status === null ? 1 : result.status) !== 0) {
+  insideFixture = true;
+  try {
+    await import(pathToFileURL(path.join(dir, file)).href);
+    process.stdout.write("PASS " + file + NL);
+  } catch (error) {
+    const message: string = error instanceof Error ? error.stack ?? error.message : String(error);
+    process.stderr.write(message + NL);
     failures.push(file);
-    tee("FAIL " + file + NL, process.stderr);
-  } else {
-    tee("PASS " + file + NL, process.stdout);
+    process.stderr.write("FAIL " + file + NL);
   }
 }
+insideFixture = false;
 if (failures.length > 0) {
-  tee(failures.length + " fixture file(s) failed: " + failures.join(", ") + NL, process.stderr);
+  process.stderr.write(failures.length + " fixture file(s) failed: " + failures.join(", ") + NL);
 } else {
-  tee("all " + files.length + " fixture files passed" + NL, process.stdout);
+  process.stdout.write("all " + files.length + " fixture files passed" + NL);
 }
 writeFileSync(logPath, chunks.join(""));
 process.stdout.write("log: " + logPath + NL);

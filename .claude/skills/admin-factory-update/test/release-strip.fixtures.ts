@@ -244,6 +244,6 @@ section("hand-deleted-copy", handDeletedCopy);
 if (failures.length > 0) {
   process.stdout.write("FAILED (" + String(failures.length) + "):" + NL);
   for (const f of failures) process.stdout.write("- " + f + NL);
-  process.exit(1);
+  throw new Error(String(failures.length) + " section(s) failed");
 }
 process.stdout.write("release-strip-ok" + NL);
