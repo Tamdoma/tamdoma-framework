@@ -354,6 +354,7 @@ async function renderSiteRecorded(input: {
 			siteRoot: input.siteRoot,
 			siteUrl: input.siteUrl,
 			seed,
+			rendererVersion: input.rendererVersion,
 		});
 		faviconCommitted =
 			(await commitFavicon({

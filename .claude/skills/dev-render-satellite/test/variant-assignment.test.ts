@@ -1,7 +1,7 @@
 /** Unit tests for seeded, fixture and review variant assignment. */
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1381,5 +1381,37 @@ describe("resolveTargetVersions", () => {
 		});
 		expect(versions.get("site-1")).toBe("1.11.0");
 		expect(versions.get("site-2")).toBe("1.11.0");
+	});
+});
+
+// G14: the per-site dev-source render loaded the running modules.json
+// inside resolveVariantAssignment, so a pinned site halted file-vs-running
+// even after the wave resolved the recorded version. The resolve must take
+// the caller-resolved version — picked from the frozen dirs at test time so
+// a renderer bump never hardcodes.
+describe("resolveVariantAssignment pinned version", () => {
+	const OLDER = readdirSync(join(SKILL_DIR, "renderers"))
+		.filter((v) => v !== CURRENT_VERSION)
+		.sort()[0]!;
+
+	test("a file at the resolved pinned version validates instead of halting", async () => {
+		const root = siteRoot("pin-1");
+		writeAssignment(root, seededAssignment("pin-1", "sitemap-seed", OLDER));
+		const out = await resolveVariantAssignment({
+			siteId: "pin-1",
+			siteRoot: root,
+			seed: "sitemap-seed",
+			rendererVersion: OLDER,
+		});
+		expect(out.wroteAssignment).toBe(false);
+		expect(out.assignment).toEqual(seededAssignment("pin-1", "sitemap-seed", OLDER).slots);
+	});
+
+	test("without the resolved version the same file halts against the running renderer", async () => {
+		const root = siteRoot("pin-2");
+		writeAssignment(root, seededAssignment("pin-2", "sitemap-seed", OLDER));
+		await expect(
+			resolveVariantAssignment({ siteId: "pin-2", siteRoot: root, seed: "sitemap-seed" }),
+		).rejects.toBeInstanceOf(VariantAssignmentHalt);
 	});
 });

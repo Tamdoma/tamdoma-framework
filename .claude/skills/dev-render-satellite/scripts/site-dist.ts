@@ -763,6 +763,11 @@ async function runPipeline(input: {
 	siteUrl: string;
 	seed: string | null;
 	prepare: boolean;
+	// The caller-resolved renderer version. Dev-source renders of pinned
+	// sites (renderer_upgrade below the running version) must load the
+	// pinned version's module table and fonts; absent means the running
+	// modules.json decides, matching the frozen entry path.
+	rendererVersion?: string;
 }): Promise<PipelineResult> {
 	const siteId = input.siteId;
 	const loaded = loadSiteInputs(
@@ -776,7 +781,7 @@ async function runPipeline(input: {
 	// Homepage design (plan D10-D13): every design check is a pure read and
 	// must precede tokens.yaml and rmSync(distDir), so a design halt leaves
 	// the site tree byte-identical. Prepare mode skips the design path (D18).
-	const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
+	const rendererVersion = input.rendererVersion ?? loadVariantModuleFile(ownModulesPath()).rendererVersion;
 	let designManifest: ReturnType<typeof readDesignManifest> | null = null;
 	let designFacts: DesignSiteFacts | null = null;
 	let designFonts: DesignFontPlan[] = [];
@@ -858,6 +863,7 @@ async function runPipeline(input: {
 		siteId,
 		siteRoot: input.siteRoot,
 		seed: loaded.seed,
+		rendererVersion,
 	});
 	if (wroteAssignment) written.push("07-build/variant-assignment.json");
 
@@ -1096,6 +1102,7 @@ export async function renderSiteDist(input: {
 	siteRoot: string;
 	siteUrl: string;
 	seed?: string;
+	rendererVersion?: string;
 }): Promise<SiteDistResult> {
 	const out = await runPipeline({ ...input, seed: input.seed ?? null, prepare: false });
 	return {
