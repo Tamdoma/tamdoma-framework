@@ -63,7 +63,7 @@ describe('instantiatePlantedLookalike', () => {
     }
   });
 
-  test('committed planted palette dump passes the tokens.yaml stamp contract and the renderer drift schema', () => {
+  test('committed planted palette dump passes the tokens.yaml stamp contract and the renderer drift schema', async () => {
     // site-dist.ts writes tokens.yaml as dumpYaml(manifest.palette); a flat
     // {ink,paper,accent} override HALTs the build (run Xs7s8b), and a dark-only
     // semantic block HALTs the image bootstrap on the renderer's
@@ -84,6 +84,13 @@ describe('instantiatePlantedLookalike', () => {
       const ajv = new Ajv2020({ allErrors: true, strict: false });
       const validate = ajv.compile(schema);
       expect(validate(palette)).toBe(true);
+
+      // Rehearsal G6: the audit's measured pair table halts on any role below
+      // the 4.5/3.5 margin; the committed palette must satisfy every pair in
+      // both schemes, not just the schema.
+      const { checkSatellitePairs } = await import('../../../skills/test-audit-satellite-network/scripts/contrast-core');
+      const { load: loadYaml } = await import('js-yaml');
+      expect(checkSatellitePairs(loadYaml(dumpYaml(palette, { sortKeys: true, noRefs: true })))).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

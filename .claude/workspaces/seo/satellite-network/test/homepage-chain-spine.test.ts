@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
+import { identityBindingHash } from '../../../../skills/arch-plan-satellite-network/scripts/schema-mapper';
+import { siteSeed } from '../../../../skills/arch-plan-satellite-network/scripts/init';
+import { effectiveSiteGeography } from '../lib/pool-paths';
 import { findBodyH1s } from '../../../../shared/satellite-markdown/body-h1';
 import {
   parseMarkdownDocument,
@@ -122,5 +127,63 @@ describe('homepage-chain seed pages', () => {
       }
     }
     expect(findings).toEqual([]);
+  });
+});
+
+// Seed plan artifacts: the audited build reads 04-content/link-plan.json
+// (checkLinkPayload) and 04-content/dilutors.json (check-dilutor-liveness,
+// checkDilutorProvenance) plus the 02-schema identity binding it re-derives
+// under the seeded config. Trimming the fixture config changed configHash,
+// so _identity_binding_hash must be re-derived, and step-4's verbatim copy
+// had dropped both plan outputs entirely.
+describe('homepage-chain seed plan artifacts', () => {
+  const seedDir = (): string =>
+    join(dirname(fileURLToPath(import.meta.url)), 'fixture-network', 'homepage-chain', 'seed');
+
+  test('every seed site carries link-plan.json and dilutors.json', () => {
+    const missing: string[] = [];
+    for (const site of ['site-1', 'site-2']) {
+      for (const rel of ['04-content/link-plan.json', '04-content/dilutors.json']) {
+        if (!existsSync(join(seedDir(), 'sites', site, rel))) missing.push(site + '/' + rel);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  test('the seeded identity binding re-derives under the trimmed config', () => {
+    const config = JSON.parse(readFileSync(join(seedDir(), 'control', 'satellite-network-config.json'), 'utf8')) as {
+      sites: Array<{ site_id: string; entity_intake?: object | null }>;
+    };
+    const configHash = createHash('sha256').update(stableJsonForHash(config as never)).digest('hex');
+    const mismatches: string[] = [];
+    for (const site of config.sites) {
+      const persona = JSON.parse(readFileSync(join(seedDir(), 'sites', site.site_id, '01-persona', 'persona.json'), 'utf8')) as { persona_id: string };
+      const derived = identityBindingHash(
+        site.entity_intake ?? null,
+        persona.persona_id,
+        effectiveSiteGeography(config as never, site.site_id),
+        siteSeed(configHash, site.site_id),
+      );
+      const schema = JSON.parse(readFileSync(join(seedDir(), 'sites', site.site_id, '02-schema', 'schema.json'), 'utf8')) as { _identity_binding_hash?: string };
+      if (schema._identity_binding_hash !== derived) {
+        mismatches.push(site.site_id + ' recorded ' + String(schema._identity_binding_hash).slice(0, 12) + ' derived ' + derived.slice(0, 12));
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  test('every cited dilutor URL is a pool citation', () => {
+    const citations = JSON.parse(readFileSync(join(seedDir(), '00-network', 'citations.json'), 'utf8')) as Array<{ url: string }> | { citations: Array<{ url: string }> };
+    const pool = new Set((Array.isArray(citations) ? citations : citations.citations).map((c) => c.url));
+    const offPool: string[] = [];
+    for (const site of ['site-1', 'site-2']) {
+      const doc = JSON.parse(readFileSync(join(seedDir(), 'sites', site, '04-content', 'dilutors.json'), 'utf8')) as { pages: Array<{ slug: string; dilutors: Array<{ url: string }> }> };
+      for (const page of doc.pages) {
+        for (const entry of page.dilutors) {
+          if (!pool.has(entry.url)) offPool.push(site + '/' + page.slug + ' ' + entry.url);
+        }
+      }
+    }
+    expect(offPool).toEqual([]);
   });
 });
