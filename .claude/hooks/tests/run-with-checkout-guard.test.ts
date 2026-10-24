@@ -162,9 +162,18 @@ test('hooks:selftest runs under the checkout guard', () => {
     scripts: Record<string, string>;
   };
 
-  expect(manifest.scripts['hooks:selftest'], 'hooks:selftest body').toStartWith(
-    'bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test '
-  );
+  // lanes-rebalance: hooks:selftest composes guarded shard members; every
+  // member must keep its own checkout guard.
+  const members = (manifest.scripts['hooks:selftest'] ?? '')
+    .replace(/^bun run --parallel --no-exit-on-error\s+/, '')
+    .split(/\s+/)
+    .filter((token) => token !== '' && !token.startsWith('--'));
+  expect(members.length, 'hooks:selftest composes shard members').toBeGreaterThan(0);
+  for (const member of members) {
+    expect(manifest.scripts[member], `${member} body`).toStartWith(
+      'bun .claude/hooks/scripts/run-with-checkout-guard.ts -- -- bun test '
+    );
+  }
 });
 
 function gitCommit(root: string, message: string): void {

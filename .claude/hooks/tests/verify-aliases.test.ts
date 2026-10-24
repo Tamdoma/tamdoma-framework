@@ -145,6 +145,8 @@ function isTestFileName(fileName: string): boolean {
 interface BunTestInvocation {
   paths: string[];
   ignorePatterns: string[];
+  // `--shard=<n>/<m>` in = or space form; null when the invocation is unsharded.
+  shard: { index: number; total: number } | null;
 }
 
 // bun matches --path-ignore-patterns against cwd-relative paths without a
@@ -158,9 +160,19 @@ function bunTestInvocations(body: string): BunTestInvocation[] {
     // A wrapper (hooks:selftest's checkout guard) may precede the bun test call.
     const start = tokens.findIndex((token, index) => token === 'bun' && tokens[index + 1] === 'test');
     if (start === -1) continue;
-    const invocation: BunTestInvocation = { paths: [], ignorePatterns: [] };
+    const invocation: BunTestInvocation = { paths: [], ignorePatterns: [], shard: null };
     for (let index = start + 2; index < tokens.length; index += 1) {
       const token = tokens[index];
+      if (token === '--shard' || token.startsWith('--shard=')) {
+        const value = token === '--shard' ? tokens[index + 1] : token.slice('--shard='.length);
+        const parsed = value?.match(/^(\d+)\/(\d+)$/);
+        if (parsed === null) {
+          throw new Error(`Malformed --shard value in a bun test invocation: ${value}`);
+        }
+        invocation.shard = { index: Number(parsed[1]), total: Number(parsed[2]) };
+        if (token === '--shard') index += 1;
+        continue;
+      }
       if (token === '--path-ignore-patterns') {
         const value = tokens[index + 1];
         if (value !== undefined) {
@@ -270,12 +282,28 @@ function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
   return targets.length > 0 && targets.every((target) => !tree.isFile(target));
 }
 
+// Sharded invocations partition their path args across `--shard=n/m` members,
+// so coverage keys carry the shard index: `hooks:selftest:1#1/2`. Complementary
+// indices in one shard family cover disjoint files and never conflict.
+function coverageKey(name: string, invocations: BunTestInvocation[], file: string): string {
+  const shard = invocations.find((invocation) => {
+    const hit = invocation.paths.some((arg) => {
+      const entry = normalizeTestArg(arg);
+      return entry === file || file.startsWith(`${entry}/`);
+    });
+    return hit && !ignoredByPatterns(file, invocation.ignorePatterns);
+  })?.shard;
+  return shard === null || shard === undefined ? name : `${name}#${shard.index}/${shard.total}`;
+}
+
 function coreCoverage(manifest: PackageManifest, coreRoot: string, tree: TreeAccess): Map<string, string[]> {
   const coverage = new Map<string, string[]>();
   for (const name of effectiveSteps(manifest, coreRoot)) {
+    const invocations = bunTestInvocations(manifest.scripts[name] ?? '');
     for (const file of expandScriptFiles(manifest.scripts, name, tree)) {
+      const key = coverageKey(name, invocations, file);
       const covering = coverage.get(file) ?? [];
-      if (!covering.includes(name)) covering.push(name);
+      if (!covering.includes(key)) covering.push(key);
       coverage.set(file, covering);
     }
   }
@@ -290,6 +318,38 @@ function findConflicts(coverage: Map<string, string[]>): string[] {
     .sort();
 }
 
+// Every sharded bun-test step in a stage closure contributes its index to a
+// family keyed by (paths, ignore patterns, shard total); the family is complete
+// only when indices 1..total are all present. Missing indices mean files the
+// shards were meant to split never run anywhere.
+function findShardGaps(manifest: PackageManifest, roots: string[]): string[] {
+  const families = new Map<string, { total: number; indices: Map<number, string> }>();
+  const members = new Set<string>();
+  for (const root of roots) {
+    for (const name of reachableScriptNames(manifest.scripts, root)) members.add(name);
+  }
+  for (const name of [...members].sort()) {
+    for (const invocation of bunTestInvocations(manifest.scripts[name] ?? '')) {
+      if (invocation.shard === null) continue;
+      const key = `${invocation.paths.map(normalizeTestArg).sort().join(' ')}|${invocation.ignorePatterns.sort().join(' ')}|/${invocation.shard.total}`;
+      const family = families.get(key) ?? { total: invocation.shard.total, indices: new Map() };
+      family.indices.set(invocation.shard.index, name);
+      families.set(key, family);
+    }
+  }
+  const gaps: string[] = [];
+  for (const [key, family] of families) {
+    const missing: number[] = [];
+    for (let index = 1; index <= family.total; index += 1) {
+      if (!family.indices.has(index)) missing.push(index);
+    }
+    if (missing.length > 0) {
+      gaps.push(`shard family ${key} missing indices ${missing.join(',')} (has ${[...family.indices.values()].sort().join(', ')})`);
+    }
+  }
+  return gaps.sort();
+}
+
 function findOrphaned(baseFiles: Set<string>, currentFiles: Set<string>): string[] {
   return [...baseFiles].filter((file) => !currentFiles.has(file)).sort();
 }
@@ -302,6 +362,8 @@ const base = manifestAt(akrogonBase);
 test('hooks:selftest is a direct framework:verify:core member reached exactly once', () => {
   // selftest-in-core: selftest moved out of the retired framework:verify:fast
   // stage into core's parallel set; cheap alone stays the stage before core.
+  // lanes-rebalance: it composes two shard members; the alias itself must stay
+  // a pure bun-run composition so the shards are the counted steps.
   const coreTokens = directTokens(script(current, 'framework:verify:core'));
   expect(
     coreTokens.filter((member) => member === 'hooks:selftest').length,
@@ -313,6 +375,16 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
     'hooks:selftest occurrences in the framework:verify closure'
   ).toBe(1);
   expect(
+    isCompositionAlias(script(current, 'hooks:selftest')),
+    'hooks:selftest is a pure composition over its shard members'
+  ).toBe(true);
+  const shardMembers = directTokens(script(current, 'hooks:selftest'));
+  expect(shardMembers, 'hooks:selftest shard members').toEqual(['hooks:selftest:1', 'hooks:selftest:2']);
+  for (const member of shardMembers) {
+    const invocations = bunTestInvocations(script(current, member));
+    expect(invocations.length, `${member} carries one bun test invocation`).toBe(1);
+  }
+  expect(
     script(current, 'framework:verify:cheap'),
     'framework:verify:cheap runner'
   ).toStartWith('bun run --sequential --no-exit-on-error ');
@@ -320,6 +392,19 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
     script(current, 'framework:verify').includes('framework:verify:fast'),
     'no framework:verify:fast stage remains'
   ).toBe(false);
+});
+
+test('every shard family in the verify closure is complete', () => {
+  const shards = ['hooks:selftest:1', 'hooks:selftest:2']
+    .map((name) => bunTestInvocations(current.scripts[name] ?? '')[0]?.shard ?? null);
+  expect(shards, 'hooks:selftest shard indices').toEqual([
+    { index: 1, total: 2 },
+    { index: 2, total: 2 },
+  ]);
+  expect(
+    findShardGaps(current, ['framework:verify:cheap', 'framework:verify:core']),
+    'shard indices missing across cheap+core'
+  ).toEqual([]);
 });
 
 test('test:schema-version-bumps is reached exactly once in the framework:verify closure', () => {
@@ -389,8 +474,10 @@ test('hooks:selftest leaves the spine file to its cheap alias via --path-ignore-
   const tree = worktreeTree(sourceRoot);
   expect(expandScriptFiles(current.scripts, 'test:backlink-audit-spine', tree))
     .toEqual([spineFile]);
-  expect(expandScriptFiles(current.scripts, 'hooks:selftest', tree), 'hooks:selftest expanded files')
-    .not.toContain(spineFile);
+  for (const member of directTokens(script(current, 'hooks:selftest'))) {
+    expect(expandScriptFiles(current.scripts, member, tree), `${member} expanded files`)
+      .not.toContain(spineFile);
+  }
 });
 
 test('alias conflict detector names the twice-reached script and both referrers', () => {
