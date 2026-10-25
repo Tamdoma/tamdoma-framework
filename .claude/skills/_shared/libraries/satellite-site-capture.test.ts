@@ -188,6 +188,76 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
   }
 });
 
+// homepage-chain-recording G9 twin: a designed homepage's stub
+// design_profile must carry the design stack verify expects on "/" (the
+// manifest's own font roles), while non-designed pages keep the profile
+// stack. Before the fix the stub emitted the profile stack for "/" too, so
+// a spine verify leg under SATELLITE_REVIEW_CAPTURE_STUB would halt
+// RENDERED_PROFILE_DEFECT on any designed homepage.
+test("stub design_profile carries the homepage design stack on /", async () => {
+  const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-design-"));
+  try {
+    await writeFixtureSite(siteRoot);
+    await writeFile(
+      join(siteRoot, "07-build", "variant-assignment.json"),
+      JSON.stringify({ renderer_version: "1.11.0", profile: "prof-serif-led" }),
+    );
+    await mkdir(join(siteRoot, "05-design-system", "homepage-design"), {
+      recursive: true,
+    });
+    await writeFile(
+      join(siteRoot, "05-design-system", "homepage-design", "manifest.json"),
+      JSON.stringify({
+        manifest_version: 1,
+        direction: "test",
+        palette: {},
+        fonts: [
+          {
+            family: "Fraunces",
+            role: "heading",
+            fallback: "serif",
+            source: "fontsource",
+            version: "1",
+            licence: "OFL-1.1",
+            licence_path: "licence-fraunces.txt",
+            files: [{ path: "fonts/fraunces.woff2", sha256: "0".repeat(64) }],
+          },
+          {
+            family: "Lora",
+            role: "body",
+            fallback: "serif",
+            source: "fontsource",
+            version: "1",
+            licence: "OFL-1.1",
+            licence_path: "licence-lora.txt",
+            files: [{ path: "fonts/lora.woff2", sha256: "0".repeat(64) }],
+          },
+        ],
+        revision: 1,
+        repairs_used: 0,
+        acceptance: null,
+      }),
+    );
+    await captureSite(siteRoot, null);
+    const captureDir = join(siteRoot, "08-review", "capture");
+    const measured = async (name: string): Promise<Record<string, unknown>> =>
+      JSON.parse(
+        (await readFile(join(captureDir, name))).toString("utf8"),
+      ) as Record<string, unknown>;
+    const homeProfile = (await measured("home-1440.json"))
+      .design_profile as Record<string, unknown>;
+    expect(homeProfile.heading_family).toBe("'Fraunces', serif");
+    expect(homeProfile.body_family).toBe("'Lora', serif");
+    // Non-designed pages keep the variant-assignment profile stack.
+    const pageProfile = (await measured("a-1440.json"))
+      .design_profile as Record<string, unknown>;
+    expect(String(pageProfile.body_family)).toContain("Inter");
+    expect(String(pageProfile.heading_family)).toContain("Playfair Display");
+  } finally {
+    rmSync(siteRoot, { recursive: true, force: true });
+  }
+});
+
 test("stub capture is byte-deterministic across reruns", async () => {
   const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-"));
   try {

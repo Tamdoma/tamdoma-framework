@@ -1,0 +1,15 @@
+{
+  "nav.water-heater-services": "nav.tank-water-heater-sizing",
+  "nav.appliance-installation": "nav.leak-detection-services",
+  "nav.plumbing-installation-services": "nav.water-heater-installers",
+  "nav.awards-and-recognition": "nav.licensed-bonded-and-insured",
+  "route.water-heater-services": "route.tank-water-heater-sizing",
+  "route.appliance-installation": "route.leak-detection-services",
+  "route.plumbing-installation-services": "route.water-heater-installers",
+  "route.iron-horse": "route.copper-state-rooter",
+  "route.poets-square": "route.mission-district-plumbing",
+  "route.awards-and-recognition": "route.licensed-bonded-and-insured",
+  "route.helpful-resources": "route.24-7-services",
+  "route.why-you-should-consider-plumbing-as-a-career": "route.standard-vs-high-efficiency-heaters",
+  "route.roto-rooter-jingle-turns-67": "route.acoustic-vs-infrared-leak-detection"
+}

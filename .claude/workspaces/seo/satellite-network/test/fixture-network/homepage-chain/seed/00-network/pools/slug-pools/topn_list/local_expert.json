@@ -1,0 +1,32 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "local_expert",
+  "slugs": [
+    "best-plumbers-in-tucson",
+    "best-plumbers-in-albuquerque",
+    "best-water-softeners-for-arizonas-hard-water",
+    "best-water-softener-in-tucson",
+    "best-tankless-water-heater-brands",
+    "best-water-softener-systems",
+    "best-reverse-osmosis-systems",
+    "best-whole-house-water-filters",
+    "most-popular-water-heater-brands",
+    "best-water-heaters",
+    "best-water-filtration-system"
+  ],
+  "sources": [
+    "https://local.yahoo.com/plumbing/article/best-plumbing-companies-tucson-arizona-110000282.html",
+    "https://www.consumeraffairs.com/homeowners/plumbers-albuquerque.html",
+    "https://cleanh20pros.com/best-water-softeners-for-arizonas-hard-water/",
+    "https://www.yelp.com/search?find_desc=Water+Softener&find_loc=Tucson%2C+AZ",
+    "https://tanklessworks.com/best-tankless-water-heater-brands-in-2026-expert-comparison-guide/",
+    "https://waterfilterguru.com/best-water-softener-reviews/",
+    "https://waterfilterguru.com/best-reverse-osmosis-system-reviews/",
+    "https://www.bobvila.com/articles/best-whole-house-water-filter/",
+    "https://epb.com/get-connected/energy-tips/most-popular-water-heater-brands-2026/",
+    "https://www.consumeraffairs.com/homeowners/water-heaters/",
+    "https://filtergearlab.com/best/best-water-filtration-system/"
+  ]
+}

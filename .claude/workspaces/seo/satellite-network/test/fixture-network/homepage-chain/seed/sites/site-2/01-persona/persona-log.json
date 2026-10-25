@@ -1,0 +1,10 @@
+{
+  "skill": "arch-define-entity",
+  "status": "DONE",
+  "persona_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/01-persona/persona.json",
+  "log_path": "seo/satellite-network/homepage-chain-2026-q4/site-2/01-persona/persona-log.json",
+  "persona_id": "90485e8472d853c8",
+  "brand_archetype": "local_expert",
+  "temperament": "neutral",
+  "deterministic_seed": "b06bc25f145f4ca8b40575aacfd59a714e7ba4a23b08a39529ffba9ce9ff906a"
+}

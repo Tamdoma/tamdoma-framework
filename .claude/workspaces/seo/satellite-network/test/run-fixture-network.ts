@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { siteRegion } from '../lib/pool-paths';
+import { rebuildSessionBodies } from '../lib/session-bodies';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
@@ -111,10 +112,14 @@ type RunCtx = Ctx;
 
 // Exported step contract for the negative suite (plan Implementation notes).
 // run.paths lists repo-relative fixture sources a recorded step copies in.
+// group/network annotate the homepage-chain steps: group selects the phase
+// lane for runPhases, network names the second seeded network they operate on.
 export interface FixtureStep {
   name: string;
   kind: 'script' | 'model' | 'external';
   run: { mode: 'real' } | { mode: 'recorded'; paths: string[] };
+  group?: string;
+  network?: string;
   reads: string[];
   writes: string[];
 }
@@ -133,15 +138,14 @@ const slugForFile = (dist: string, filePath: string): string => {
   return rel === 'index' || rel.length === 0 ? 'index' : rel;
 };
 
-const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string, unknown>) => {
+const writeToolEvidence = async (siteDir: string, evidenceDir: string, config: Record<string, unknown>) => {
   const auditCore = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
-  const sampled = auditCore.sampledPageFiles(siteRoot(ctx, s), config);
-  const dist = join(siteRoot(ctx, s), '07-build', 'dist');
-  const evidenceDir = join(ctx.runRoot, '.fixture-evidence', s.site_id);
+  const sampled = auditCore.sampledPageFiles(siteDir, config);
+  const dist = join(siteDir, '07-build', 'dist');
   mkdirSync(evidenceDir, { recursive: true });
   // design-tokens (theme_mode) decides the contrast scheme set: 'both' runs
   // light and dark passes, 'dark' runs dark only, 'light' runs light only.
-  const tokens = readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8');
+  const tokens = readFileSync(join(siteDir, '05-design-system', 'tokens.yaml'), 'utf8');
   const themeMode = (tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
   const schemes = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
   const lighthouse = {
@@ -373,25 +377,7 @@ export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
   for (const s of SITES) {
     copyRecorded(ctx, s, '04-content');
     const contentDir = join(siteRoot(ctx, s), '04-content');
-    // The recorded weave never carried the writer's bodies/ staging; rebuild
-    // each bound session body so the binding check sees a bound network. A
-    // client link the weave emitted re-enters the body file as the sentinel,
-    // matching the transform a real writer body took.
-    const manifest = readJson<{ pages?: Array<{ slug: string; links?: Array<{ kind: string; anchor_text?: string; target_url: string; position?: string }> }> }>(join(contentDir, 'weave-manifest.json'));
-    for (const entry of manifest.pages ?? []) {
-      const pagePath = join(contentDir, 'pages', entry.slug + '.md');
-      if (!existsSync(pagePath)) continue;
-      const raw = readFileSync(pagePath, 'utf8');
-      const bodyStart = raw.indexOf('\n---\n');
-      if (bodyStart < 0) continue;
-      let sessionBody = raw.slice(bodyStart + 5);
-      const clientLink = (entry.links ?? []).find((link) => link.kind === 'client');
-      if (clientLink !== undefined) {
-        sessionBody = sessionBody.replace(`[${clientLink.anchor_text}](${clientLink.target_url})`, '[[BODY_LINK_HOST]]');
-      }
-      mkdirSync(join(contentDir, 'bodies'), { recursive: true });
-      writeFileSync(join(contentDir, 'bodies', entry.slug + '.body.md'), sessionBody);
-    }
+    rebuildSessionBodies(contentDir);
     for (const rel of walk(join(siteRoot(ctx, s), '04-content', 'pages'))) {
       const raw = readFileSync(join(siteRoot(ctx, s), '04-content', 'pages', rel), 'utf8');
       const fm = raw.split('\n---\n')[0].replace(/^---\n/, '');
@@ -429,7 +415,7 @@ export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot(ctx, s)),
       built_at: FROZEN
     });
-    const evidenceDir = await writeToolEvidence(ctx, s, config);
+    const evidenceDir = await writeToolEvidence(siteRoot(ctx, s), join(ctx.runRoot, '.fixture-evidence', s.site_id), config);
     const readiness = await mod.runPerSite({
       $schema: 'handoff-v1',
       inputs: {
@@ -702,6 +688,356 @@ const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
   return s.site_id;
 }).join(' ');
 
+// ---------- homepage chain (plan D9) ----------
+
+// The homepage chain replays one paid two-site recording on a second seeded
+// network under the same run root. Every chain step seeds the network from the
+// committed homepage-chain/seed tree, then skips with a note while the paid
+// run's recordings/ tree is absent so the suite stays green before it lands.
+export const CHAIN_NETWORK_ID = 'homepage-chain-2026-q4';
+export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
+const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
+const CHAIN_RECORDINGS = join(CHAIN_HOME, 'recordings');
+const CHAIN_PLANTED = join(CHAIN_HOME, 'planted', 'palette.json');
+const CHAIN_BINDINGS = join(CHAIN_HOME, 'planted', 'bindings.json');
+export const chainRoot = (ctx: RunCtx): string => join(ctx.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID);
+const chainControl = (ctx: RunCtx): string => join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', CHAIN_NETWORK_ID);
+const chainStage = (name: string): string => join(CHAIN_RECORDINGS, name);
+
+export const seedChain = (ctx: RunCtx) => {
+  mkdirSync(chainControl(ctx), { recursive: true });
+  copyTree(join(CHAIN_SEED, 'control'), chainControl(ctx));
+  copyTree(join(CHAIN_SEED, '00-network'), join(chainRoot(ctx), '00-network'));
+  copyTree(join(CHAIN_SEED, 'sites'), chainRoot(ctx));
+};
+
+const chainConfigSites = (ctx: RunCtx): string[] =>
+  readJson<{ sites: Array<{ site_id: string }> }>(join(chainControl(ctx), 'satellite-network-config.json'))
+    .sites.map((site) => site.site_id);
+
+const chainRecordingsAbsent = (): string | null =>
+  existsSync(CHAIN_RECORDINGS) ? null : 'skipped: ' + CHAIN_RECORDINGS + ' absent (paid run not landed)';
+
+// A stage's recorded site artifact sits at <stage>/<siteId>/<rel> when the
+// stage is laid out per site; the flat <stage>/<siteId>-<rel-slug> spelling
+// is also accepted so the replay tolerates the recorder's own layout choice.
+const chainRecordedSiteFile = (stage: string, siteId: string, rel: string): string => {
+  const direct = join(stage, siteId, rel);
+  if (existsSync(direct)) return direct;
+  const flat = join(stage, siteId + '-' + rel.replace(/\//g, '-'));
+  if (existsSync(flat)) return flat;
+  return direct;
+};
+
+const findChainFile = (dir: string, basename: string): string | null =>
+  walk(dir).filter((rel) => rel.split('/').pop() === basename)[0] ?? null;
+
+// A recorded design stage carries the design dir plus session records; the
+// design dir is the subdirectory holding manifest.json (prefer the canonical
+// 05-design-system/homepage-design path when the stage mirrors the site tree).
+const findDesignSource = (stage: string): string => {
+  const canonical = join(stage, '05-design-system', 'homepage-design');
+  if (existsSync(join(canonical, 'manifest.json'))) return canonical;
+  const rel = walk(stage).find((path) => path === 'manifest.json' || path.endsWith('/manifest.json'));
+  if (rel === undefined) throw new Error('CHAIN_RECORDING_MISSING: no manifest.json under ' + stage);
+  return join(stage, dirname(rel));
+};
+
+export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
+  seedChain(ctx);
+  for (const siteId of chainConfigSites(ctx)) {
+    rebuildSessionBodies(join(chainRoot(ctx), siteId, '04-content'));
+  }
+  const skip = chainRecordingsAbsent();
+  if (skip !== null) return skip;
+  const stage = chainStage('s1-display-copy');
+  if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
+  const check = await import(join(REPO, '.claude', 'skills', 'write-satellite-content', 'scripts', 'check-home-display.ts'));
+  const providers = join(chainRoot(ctx), '00-network', 'providers.json');
+  for (const siteId of chainConfigSites(ctx)) {
+    const sidecar = join('04-content', 'home-display.json');
+    const src = chainRecordedSiteFile(stage, siteId, sidecar);
+    if (!existsSync(src)) throw new Error('CHAIN_RECORDING_MISSING: ' + src);
+    mkdirSync(dirname(join(chainRoot(ctx), siteId, sidecar)), { recursive: true });
+    copyFileSync(src, join(chainRoot(ctx), siteId, sidecar));
+    const code = await check.main([
+      join(chainControl(ctx), 'satellite-network-config.json'),
+      chainRoot(ctx),
+      siteId,
+      providers
+    ]);
+    if (code !== 0) throw new Error('CHAIN_CHECK_FAILED: check-home-display ' + siteId + ' exit ' + code);
+  }
+  return 'display copy x' + chainConfigSites(ctx).length;
+};
+
+export const execChainDesignPlan = async (ctx: RunCtx): Promise<string> => {
+  seedChain(ctx);
+  const skip = chainRecordingsAbsent();
+  if (skip !== null) return skip;
+  const stage = chainStage('s2-network-design-plan');
+  if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
+  const net00 = join(chainRoot(ctx), '00-network');
+  for (const name of ['homepage-directions.json', 'renderer-upgrade.json']) {
+    const src = findChainFile(stage, name);
+    if (src === null) throw new Error('CHAIN_RECORDING_MISSING: ' + name + ' under ' + stage);
+    copyFileSync(join(stage, src), join(net00, name));
+  }
+  const proc = Bun.spawnSync({
+    cmd: ['bun', join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'), join(net00, 'homepage-directions.json'), join(chainControl(ctx), 'satellite-network-config.json')],
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  if (proc.exitCode !== 0) {
+    throw new Error('CHAIN_CHECK_FAILED: check-homepage-directions exit ' + proc.exitCode + ': ' + new TextDecoder().decode(proc.stderr));
+  }
+  const directions = readJson<Array<{ site_id: string }>>(join(net00, 'homepage-directions.json'));
+  return 'directions x' + directions.length;
+};
+
+export const execChainHomepageDesign = async (ctx: RunCtx): Promise<string> => {
+  seedChain(ctx);
+  const skip = chainRecordingsAbsent();
+  if (skip !== null) return skip;
+  const stage1 = chainStage('s3-site-1-design');
+  const stage2 = chainStage('s3-site-2-planted');
+  for (const stage of [stage1, stage2]) {
+    if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
+  }
+  const designRel = join('05-design-system', 'homepage-design');
+  const site1Design = join(chainRoot(ctx), 'site-1', designRel);
+  const site2Design = join(chainRoot(ctx), 'site-2', designRel);
+  copyTree(findDesignSource(stage1), site1Design);
+  // The planted look-alike is instantiated by the shared rule from the site-1
+  // recording, then byte-compared against the planted recording: any drift
+  // between the rule and what the paid run placed is a spine failure.
+  const plantedSource = findDesignSource(stage2);
+  const plantedManifest = readJson<{ revision: number }>(join(plantedSource, 'manifest.json'));
+  const lookalike = await import(join(REPO, '.claude', 'workflow', 'scripts', 'lib', 'homepage-lookalike.ts'));
+  const renderForFacts = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'homepage-design-render.ts'));
+  const dstFacts = renderForFacts.loadDesignFacts(join(chainRoot(ctx), 'site-2'), 'site-2');
+  lookalike.instantiatePlantedLookalike({
+    srcDesignDir: site1Design,
+    dstDesignDir: site2Design,
+    paletteOverride: readJson<Record<string, unknown>>(CHAIN_PLANTED),
+    revision: plantedManifest.revision,
+    bindingRemap: readJson<Record<string, string>>(CHAIN_BINDINGS),
+    precondition: {
+      copyGroupIds: dstFacts.copySections,
+      displayLineCount: dstFacts.lines.length,
+      hasDisplay: dstFacts.hasDisplay === true,
+      navIds: new Set(dstFacts.navEntries.map((entry: { id: string }) => entry.id)),
+      routeSlugs: new Set(Object.keys(dstFacts.routePaths)),
+      photoSlots: new Set(Object.keys(dstFacts.photoSlots))
+    }
+  });
+  for (const rel of walk(plantedSource)) {
+    const produced = readFileSync(join(site2Design, rel));
+    const recorded = readFileSync(join(plantedSource, rel));
+    if (sha256(produced) !== sha256(recorded)) {
+      throw new Error('CHAIN_PLANTED_DRIFT: ' + rel + ' differs from ' + join(plantedSource, rel));
+    }
+  }
+  const render = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'homepage-design-render.ts'));
+  for (const siteId of chainConfigSites(ctx)) {
+    const root = join(chainRoot(ctx), siteId);
+    render.resolveHomepageDesign({ siteRoot: root, facts: render.loadDesignFacts(root, siteId) });
+    render.verifyDesignFonts(root, siteId, render.readDesignManifest(root, siteId));
+  }
+  return 'designs resolved + planted verified';
+};
+
+// run-sites over both chain sites: the dev-source pass writes the dist the
+// audit evidence samples, then the audited pass runs the real build + per-site
+// audit + network comparison under the recorded renderer-upgrade pin.
+const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
+  const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
+  ensureDilutorLivenessStub();
+  const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
+  await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
+  const config = readJson<Record<string, unknown>>(join(chainControl(ctx), 'satellite-network-config.json'));
+  const evidenceRoot = join(ctx.runRoot, '.fixture-evidence', CHAIN_NETWORK_ID);
+  for (const siteId of chainConfigSites(ctx)) {
+    await writeToolEvidence(join(chainRoot(ctx), siteId), join(evidenceRoot, siteId), config);
+  }
+  const upgradePath = join(chainRoot(ctx), '00-network', 'renderer-upgrade.json');
+  if (!existsSync(upgradePath)) {
+    writeJson(upgradePath, { to_version: renderSites.RENDERER_VERSION, site_ids: chainConfigSites(ctx) });
+  }
+  const upgrade = readJson<{ to_version: string; site_ids: string[] }>(upgradePath);
+  const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
+    renderer_upgrade: upgrade,
+    audit_evidence_dir: evidenceRoot,
+    frozen_time_iso: FROZEN
+  });
+  if (summary.comparisonStatus !== 'pass') {
+    throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
+  }
+};
+
+export const execChainHomepageRender = async (ctx: RunCtx): Promise<string> => {
+  seedChain(ctx);
+  const skip = chainRecordingsAbsent();
+  if (skip !== null) return skip;
+  const siteIds = chainConfigSites(ctx);
+  for (const siteId of siteIds) {
+    if (!existsSync(join(chainRoot(ctx), siteId, '05-design-system', 'homepage-design', 'manifest.json'))) {
+      return 'skipped: ' + siteId + ' has no homepage design (chain-design step did not run)';
+    }
+  }
+  await chainRunBuild(ctx);
+  const capture = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-site-capture.ts'));
+  for (const siteId of siteIds) {
+    await capture.captureSite(join(chainRoot(ctx), siteId), null);
+  }
+  return 'render + stub captures x' + siteIds.length;
+};
+
+const chainGateHandoff = (ctx: RunCtx, name: string): string => {
+  const path = join(chainRoot(ctx), '08-review', 'handoffs', name);
+  writeJson(path, {
+    $schema: 'handoff-v1',
+    id: 'chain-' + name.replace(/\.json$/, ''),
+    phase: 'network-review-verify',
+    outputs: { log_path: 'seo/satellite-network/' + CHAIN_NETWORK_ID + '/08-review/logs/' + name.replace(/\.json$/, '') + '.log.json' }
+  });
+  return path;
+};
+
+// One verify leg of the variety-review replay: prepare renders fresh stub
+// captures and emits the real variety-spec, then the recorded reviews and
+// findings are re-bound to the fresh hashes and the real gate runs. transform
+// edits the findings before write — the phases negative uses it to drop the
+// planted pair.
+export const replayChainReviewLeg = async (
+  ctx: RunCtx,
+  stageName: string,
+  legName: string,
+  transform?: (findings: import('../../../../skills/_shared/libraries/satellite-review-records').VarietyFindings) => void
+): Promise<void> => {
+  const stage = chainStage(stageName);
+  if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
+  const siteIds = chainConfigSites(ctx);
+  const prep = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'prepare-rendered-review.ts'));
+  const records = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
+  const verifyMod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'verify-rendered-review.ts'));
+  const treeMod = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'));
+  const prevStub = process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+  process.env.SATELLITE_REVIEW_CAPTURE_STUB = '1';
+  try {
+    await prep.prepareRenderedReview(CHAIN_NETWORK_ID);
+  } finally {
+    if (prevStub === undefined) delete process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+    else process.env.SATELLITE_REVIEW_CAPTURE_STUB = prevStub;
+  }
+  const manifestHashBySite = new Map<string, string>();
+  for (const siteId of siteIds) {
+    const manifestPath = join(chainRoot(ctx), siteId, '08-review', 'capture', 'manifest.json');
+    if (!existsSync(manifestPath)) throw new Error('CHAIN_CAPTURE_MISSING: ' + manifestPath);
+    manifestHashBySite.set(siteId, sha256(readFileSync(manifestPath)));
+  }
+  for (const siteId of siteIds) {
+    const src = chainRecordedSiteFile(stage, siteId, 'site-review.json');
+    if (!existsSync(src)) throw new Error('CHAIN_RECORDING_MISSING: ' + src);
+    const review = records.parseSiteReviewValue(readJson<unknown>(src));
+    review.build_record_hash = sha256(readFileSync(join(chainRoot(ctx), siteId, '07-build', 'build-record.json')));
+    review.dist_tree_hash = await treeMod.treeHash(join(chainRoot(ctx), siteId, '07-build', 'dist'), []);
+    review.capture_manifest_hash = manifestHashBySite.get(siteId) as string;
+    const captured = new Set(
+      (readJson<{ pages: Array<{ url_path: string; captures: Array<{ width: number; state: string }> }> }>(join(chainRoot(ctx), siteId, '08-review', 'capture', 'manifest.json'))
+        .pages ?? []).flatMap((page) => page.captures.map((entry) => page.url_path + '|' + entry.width + '|' + entry.state))
+    );
+    const judged = new Set(review.p1.map((entry) => entry.url_path + '|' + entry.width + '|' + entry.state));
+    for (const tuple of [...captured].filter((tuple) => !judged.has(tuple))) {
+      const [urlPath, width, state] = tuple.split('|');
+      review.p1.push({ url_path: urlPath, width: Number.parseInt(width, 10) as 360 | 390 | 1024 | 1440, state: state as import('../../../../skills/_shared/libraries/satellite-site-capture').CaptureState, result: 'pass', evidence: [] });
+    }
+    for (const p2 of review.p2) {
+      for (const peer of p2.compared_with) {
+        const hash = manifestHashBySite.get(peer.site_id);
+        if (hash !== undefined) peer.capture_manifest_hash = hash;
+      }
+    }
+    await records.writeSiteReview(join(chainRoot(ctx), siteId), review);
+  }
+  const findingsPath = findChainFile(stage, 'variety-findings.json');
+  if (findingsPath === null) throw new Error('CHAIN_RECORDING_MISSING: variety-findings.json under ' + stage);
+  const findings = records.parseVarietyFindings(readJson<unknown>(join(stage, findingsPath)));
+  for (const siteId of Object.keys(findings.capture_manifest_hashes)) {
+    const hash = manifestHashBySite.get(siteId);
+    if (hash !== undefined) findings.capture_manifest_hashes[siteId] = hash;
+  }
+  if (transform !== undefined) transform(findings);
+  await records.writeVarietyFindings(chainRoot(ctx), findings);
+  await verifyMod.verifyRenderedReview(CHAIN_NETWORK_ID, chainGateHandoff(ctx, legName + '.json'));
+};
+
+export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
+  seedChain(ctx);
+  const skip = chainRecordingsAbsent();
+  if (skip !== null) return skip;
+  const designRel = join('05-design-system', 'homepage-design');
+  const siteIds = chainConfigSites(ctx);
+  for (const siteId of siteIds) {
+    if (!existsSync(join(chainRoot(ctx), siteId, designRel, 'manifest.json'))) {
+      return 'skipped: ' + siteId + ' has no homepage design (chain-design step did not run)';
+    }
+    if (!existsSync(join(chainRoot(ctx), siteId, '07-build', 'build-record.json'))) {
+      return 'skipped: ' + siteId + ' has no build record (chain-render step did not run)';
+    }
+  }
+  // Negative leg: the recorded findings name the planted pair; verify must
+  // emit site-2's design-review-request naming site-1 and site-2.
+  await replayChainReviewLeg(ctx, 's5-review-negative', 's5-negative');
+  const requestPath = join(chainRoot(ctx), 'site-2', '05-design-system', 'design-review-request.json');
+  if (!existsSync(requestPath)) {
+    throw new Error('CHAIN_REVIEW_REQUEST_MISSING: verify emitted no ' + requestPath);
+  }
+  const request = readJson<{ source?: string; pairs?: [string, string][] }>(requestPath);
+  if (request.source !== 'homepage-variety' || !(request.pairs ?? []).some((pair) => [...pair].sort().join(',') === 'site-1,site-2')) {
+    throw new Error('CHAIN_REVIEW_REQUEST_INVALID: ' + JSON.stringify(request));
+  }
+  rmSync(requestPath);
+  // Review finding B-F1: the recorded stages precede the review, so no
+  // manifest may enter the accept leg pre-accepted, and the negative gate
+  // must have kept acceptance null on the named pair.
+  for (const siteId of siteIds) {
+    const manifest = readJson<{ acceptance?: unknown }>(join(chainRoot(ctx), siteId, designRel, 'manifest.json'));
+    if (manifest.acceptance !== null && manifest.acceptance !== undefined) {
+      throw new Error('CHAIN_ACCEPTANCE_PRELOADED: ' + siteId + ' carries acceptance before the accept leg');
+    }
+  }
+  // Accept leg: the repaired site-2 design lands, both sites rebuild and
+  // recapture, and the recorded accept reviews let verify write acceptance
+  // into both manifests.
+  const repairStage = chainStage('r4-site-2-repair');
+  if (!existsSync(repairStage)) throw new Error('CHAIN_RECORDING_MISSING: ' + repairStage);
+  copyTree(findDesignSource(repairStage), join(chainRoot(ctx), 'site-2', designRel));
+  await chainRunBuild(ctx);
+  await replayChainReviewLeg(ctx, 's5-review-accept', 's5-accept');
+  const designHash = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'homepage-design.ts'));
+  const reviewRecords2 = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
+  for (const siteId of siteIds) {
+    const siteRoot = join(chainRoot(ctx), siteId);
+    const manifest = readJson<{ acceptance?: { design_hash?: unknown; build_record_hash?: unknown } | null }>(join(siteRoot, designRel, 'manifest.json'));
+    // Verify's acceptance must cite this replay's design and build record,
+    // not a preloaded record (review finding B-F1's "acceptance issued for
+    // the replay's current design/build" leg).
+    if (manifest.acceptance === null || manifest.acceptance === undefined) {
+      throw new Error('CHAIN_ACCEPTANCE_MISSING: ' + siteId + ' manifest carries no acceptance');
+    }
+    const expectedDesignHash = await designHash.homepageDesignHash(siteRoot);
+    if (manifest.acceptance.design_hash !== expectedDesignHash) {
+      throw new Error('CHAIN_ACCEPTANCE_STALE: ' + siteId + ' acceptance.design_hash does not match the replayed design');
+    }
+    const buildHash = await reviewRecords2.hashFileBytes(join(siteRoot, '07-build', 'build-record.json'));
+    if (manifest.acceptance.build_record_hash !== buildHash) {
+      throw new Error('CHAIN_ACCEPTANCE_STALE: ' + siteId + ' acceptance.build_record_hash does not match the replayed build record');
+    }
+  }
+  return 'variety negative + accept legs x' + siteIds.length;
+};
+
 // ---------- step table ----------
 
 export type StepExecutor = (ctx: RunCtx) => Promise<string> | string;
@@ -711,11 +1047,16 @@ const NET = 'seo/satellite-network/' + NETWORK_ID;
 const CTL = '.spec/workspaces/seo/satellite-network/' + NETWORK_ID;
 const siteDirs = (sub: string) => SITES.map((s) => NET + '/' + s.site_id + '/' + sub);
 const siteFixtureDirs = (sub: string) => SITES.map((s) => FIXTURE + '/sites/' + s.site_id + '/' + sub);
+const CHAIN_NET = 'seo/satellite-network/homepage-chain-2026-q4';
+const CHAIN_CTL = '.spec/workspaces/seo/satellite-network/homepage-chain-2026-q4';
+const chainSiteDirs = (sub: string) => ['site-1', 'site-2'].map((id) => CHAIN_NET + '/' + id + '/' + sub);
 
 interface StepSpec {
   name: string;
   kind: StepKind;
   run: { mode: 'real' } | { mode: 'recorded'; paths: string[] };
+  group?: string;
+  network?: string;
   reads: string[];
   writes: string[];
   exec: StepExecutor;
@@ -797,6 +1138,36 @@ const steps: StepSpec[] = [
     writes: [...siteDirs('08-review/'), NET + '/08-review/', CTL + '/ledger.json']
   },
   {
+    name: 'chain-per-site-display-copy', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s1-display-copy'] }, exec: execChainDisplayCopy,
+    group: 'design', network: CHAIN_NETWORK_ID,
+    reads: [FIXTURE + '/homepage-chain/seed/', FIXTURE + '/homepage-chain/recordings/s1-display-copy/', CHAIN_NET + '/00-network/providers.json'],
+    writes: chainSiteDirs('04-content/home-display.json')
+  },
+  {
+    name: 'chain-network-design-plan', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s2-network-design-plan'] }, exec: execChainDesignPlan,
+    group: 'design', network: CHAIN_NETWORK_ID,
+    reads: [FIXTURE + '/homepage-chain/recordings/s2-network-design-plan/', CHAIN_CTL + '/satellite-network-config.json'],
+    writes: [CHAIN_NET + '/00-network/homepage-directions.json', CHAIN_NET + '/00-network/renderer-upgrade.json']
+  },
+  {
+    name: 'chain-per-site-homepage-design', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted'] }, exec: execChainHomepageDesign,
+    group: 'design', network: CHAIN_NETWORK_ID,
+    reads: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design/', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted/', FIXTURE + '/homepage-chain/planted/palette.json', FIXTURE + '/homepage-chain/planted/bindings.json'],
+    writes: chainSiteDirs('05-design-system/homepage-design/')
+  },
+  {
+    name: 'chain-per-site-homepage-render', kind: 'script', run: { mode: 'real' }, exec: execChainHomepageRender,
+    group: 'design', network: CHAIN_NETWORK_ID,
+    reads: [...chainSiteDirs('05-design-system/homepage-design/'), CHAIN_NET + '/00-network/renderer-upgrade.json'],
+    writes: [...chainSiteDirs('07-build/'), ...chainSiteDirs('08-audit/'), ...chainSiteDirs('08-review/capture/'), CHAIN_NET + '/09-network/']
+  },
+  {
+    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept', FIXTURE + '/homepage-chain/recordings/r4-site-2-repair'] }, exec: execChainVarietyReview,
+    group: 'design', network: CHAIN_NETWORK_ID,
+    reads: [FIXTURE + '/homepage-chain/recordings/s5-review-negative/', FIXTURE + '/homepage-chain/recordings/r4-site-2-repair/', FIXTURE + '/homepage-chain/recordings/s5-review-accept/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
+    writes: [...chainSiteDirs('08-review/'), CHAIN_NET + '/08-review/', CHAIN_NET + '/09-network/']
+  },
+  {
     name: 'network-preapproval-status', kind: 'script', run: { mode: 'real' }, exec: execPreapprovalStatus,
     reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
     writes: [NET + '/STATUS-preapproval.html', NET + '/09-network/STATUS-preapproval.html.log.json']
@@ -826,7 +1197,13 @@ const steps: StepSpec[] = [
 const executorsByStep = new Map<string, StepExecutor>(steps.map((step) => [step.name, step.exec]));
 
 export function buildSteps(): FixtureStep[] {
-  return steps.map((step) => ({ name: step.name, kind: step.kind, run: step.run, reads: step.reads, writes: step.writes }));
+  return steps.map((step) => ({ name: step.name, kind: step.kind, run: step.run, group: step.group, network: step.network, reads: step.reads, writes: step.writes }));
+}
+
+// Phase-lane selector over the step table: every step whose group names the
+// lane, in buildSteps order. 'design' holds the five homepage-chain steps.
+export function runPhases(group: string): FixtureStep[] {
+  return buildSteps().filter((step) => step.group === group);
 }
 
 const stepFailuresError = (rows: StepRow[], errors?: Array<Error & { code?: string; details?: unknown }>): Error =>
@@ -1039,17 +1416,20 @@ const hashDir = (root: string): Map<string, string> => {
   return map;
 };
 
-const compareRuns = (run1: string, run2: string) => {
-  const relSet = (root: string): Set<string> => {
-    const set = new Set<string>();
-    for (const rel of walk(join(root, 'seo', 'satellite-network', NETWORK_ID))) {
-      const full = join('seo/satellite-network/' + NETWORK_ID, rel);
-      if (D13_PREFIXES.some((p) => full === p || full.startsWith(p))) set.add(full);
-      const m = full.match(/seo\/satellite-network\/[^/]+\/(site-\d+)\/(.+)$/);
-      if (m && D13_SITE_PATHS.some((p) => m[2].startsWith(p))) set.add(full);
-    }
-    return set;
-  };
+// The byte-compare set: only paths under seo/satellite-network/<NETWORK_ID>
+// so the second chain network's outputs never enter the D13 compare (D9).
+const mainRelSet = (root: string): Set<string> => {
+  const set = new Set<string>();
+  for (const rel of walk(join(root, 'seo', 'satellite-network', NETWORK_ID))) {
+    const full = join('seo/satellite-network/' + NETWORK_ID, rel);
+    if (D13_PREFIXES.some((p) => full === p || full.startsWith(p))) set.add(full);
+    const m = full.match(/seo\/satellite-network\/[^/]+\/(site-\d+)\/(.+)$/);
+    if (m && D13_SITE_PATHS.some((p) => m[2].startsWith(p))) set.add(full);
+  }
+  return set;
+};
+
+const compareRuns = (run1: string, run2: string, relSet: (root: string) => Set<string> = mainRelSet) => {
   const h1 = hashDir(run1);
   const h2 = hashDir(run2);
   const paths1 = relSet(run1);

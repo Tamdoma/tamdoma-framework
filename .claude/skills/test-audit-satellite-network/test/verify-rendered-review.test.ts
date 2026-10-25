@@ -214,6 +214,11 @@ test("measuredProfileFailures passes a matching measured block", () => {
   expect(measuredProfileFailures({ design_profile: { ...PROFILE } }, PROFILE)).toEqual([]);
 });
 
+test("measuredProfileFailures passes a stack with the same primary family and other fallbacks", () => {
+  const block = { ...PROFILE, heading_family: "fraunces, serif", body_family: '"IBM Plex Sans", Arial' };
+  expect(measuredProfileFailures({ design_profile: block }, PROFILE)).toEqual([]);
+});
+
 test("measuredProfileFailures reports 'missing' when the field is absent or null", () => {
   for (const measured of [{}, { design_profile: null }]) {
     const failures = measuredProfileFailures(measured, PROFILE);

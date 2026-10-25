@@ -1,0 +1,321 @@
+.fg-home {
+  --fg-copper: #93461c;
+  --fg-rule: #c0cbd4;
+  --fg-grid: rgba(82, 106, 125, 0.09);
+  --fg-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-family: var(--design-font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.fg-home h1,
+.fg-home h2,
+.fg-home h3,
+.fg-next-line {
+  font-family: var(--design-font-heading);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: 0;
+}
+
+.fg-wrap {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.fg-home section {
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0;
+}
+
+.fg-home p {
+  max-width: 66ch;
+}
+
+.fg-home a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.fg-home a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.fg-label,
+.fg-kicker,
+.fg-sheet thead th {
+  font-family: var(--fg-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 0.75rem;
+}
+
+/* masthead: blueprint grid, full-width headline, ruled spec strip */
+.fg-home .fg-mast {
+  background-image:
+    linear-gradient(var(--fg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fg-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.fg-kicker {
+  display: inline-block;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--fg-rule);
+  margin-bottom: 2rem;
+}
+
+.fg-title {
+  font-size: clamp(2.75rem, 8vw, 6.25rem);
+  text-transform: uppercase;
+  max-width: 18ch;
+  margin: 0 0 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid currentColor;
+}
+
+.fg-specs {
+  display: grid;
+  border-top: 1px solid var(--fg-rule);
+}
+
+.fg-spec {
+  padding: 1.25rem 0 1.5rem;
+  border-bottom: 1px solid var(--fg-rule);
+}
+
+.fg-opening p {
+  margin: 0 0 0.75rem;
+}
+
+.fg-opening p:last-child {
+  margin-bottom: 0;
+}
+
+.fg-spec-text {
+  font-size: 1.125rem;
+  margin: 0 0 1.25rem;
+}
+
+.fg-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.7rem 1.2rem;
+  border-left: 6px solid var(--fg-copper);
+  font-family: var(--fg-mono);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: border-left-width 140ms ease;
+}
+
+.fg-call:hover {
+  border-left-width: 12px;
+  text-decoration: underline;
+}
+
+.fg-call-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* comparison sheet */
+.fg-index-grid {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.fg-services h2,
+.fg-card-copy h2,
+.fg-next-copy h2 {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  text-transform: uppercase;
+  margin: 0 0 1rem;
+}
+
+.fg-services p {
+  margin: 0 0 1rem;
+}
+
+.fg-sheet-wrap {
+  overflow-x: auto;
+}
+
+.fg-sheet {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid currentColor;
+  font-size: 0.975rem;
+}
+
+.fg-sheet th,
+.fg-sheet td {
+  text-align: left;
+  vertical-align: middle;
+  padding: 0.9rem 0.75rem 0.9rem 0;
+  border-bottom: 1px solid var(--fg-rule);
+}
+
+.fg-sheet thead th {
+  margin: 0;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+
+.fg-group {
+  font-family: var(--design-font-heading);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.fg-icon {
+  display: inline-block;
+  vertical-align: middle;
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.65rem;
+  fill: none;
+  stroke: var(--fg-copper);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fg-bars {
+  display: inline-block;
+  vertical-align: middle;
+  width: 3.5rem;
+  height: 0.875rem;
+  margin-right: 0.6rem;
+  fill: currentColor;
+}
+
+.fg-bars rect:first-child {
+  fill: var(--fg-copper);
+}
+
+/* side-by-side note cards */
+.fg-cards {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.fg-card {
+  border: 1px solid var(--fg-rule);
+  border-top: 4px solid var(--fg-copper);
+  padding: 1.5rem 1.5rem 1.75rem;
+}
+
+.fg-card-copy h2 {
+  font-size: clamp(1.6rem, 2.6vw, 2rem);
+}
+
+.fg-card-copy p {
+  margin: 0 0 0.85rem;
+}
+
+.fg-card-copy p:last-child {
+  margin-bottom: 0;
+}
+
+/* next step band */
+.fg-next-grid {
+  display: grid;
+  gap: 2rem;
+  align-items: end;
+}
+
+.fg-next-copy p {
+  margin: 0;
+}
+
+.fg-next-aside {
+  border-top: 1px solid currentColor;
+  padding-top: 1.25rem;
+}
+
+.fg-next-line {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  text-transform: uppercase;
+  margin: 0 0 1.5rem;
+}
+
+.fg-call-line {
+  border: 1px solid currentColor;
+  border-left: 6px solid currentColor;
+}
+
+/* sign-off */
+.fg-home section.fg-sign {
+  padding: 1.75rem 0 2.5rem;
+}
+
+.fg-sign-row {
+  border-top: 1px solid var(--fg-rule);
+  padding-top: 1.25rem;
+}
+
+.fg-sign-copy h2 {
+  font-family: var(--fg-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 0.35rem;
+}
+
+.fg-sign-copy p {
+  margin: 0;
+}
+
+@media (min-width: 52rem) {
+  .fg-specs {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+  .fg-spec {
+    padding-right: 1.75rem;
+  }
+  .fg-spec + .fg-spec {
+    padding-left: 1.75rem;
+    border-left: 1px solid var(--fg-rule);
+  }
+  .fg-index-grid {
+    grid-template-columns: 0.85fr 1.15fr;
+    align-items: start;
+  }
+  .fg-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fg-next-grid {
+    grid-template-columns: 1.3fr 1fr;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .fg-home {
+    --fg-copper: #e8a06e;
+    --fg-rule: #3a4a59;
+    --fg-grid: rgba(138, 156, 173, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-call,
+  .fg-call:hover {
+    transition: none;
+  }
+}

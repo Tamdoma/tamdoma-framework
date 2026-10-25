@@ -128,6 +128,8 @@ The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.
 
 The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates this manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills. `write-satellite-content` moved to `claude-sonnet-5-5`/high per operator-2026-09-29, and `write-review-copy` is new with its operator-2026-10-07 pin; pins on the remaining named skills stay unchanged.
 
+The fixture spine (`.claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`) also carries the homepage chain on a second seeded network `homepage-chain-2026-q4`: `chain-per-site-display-copy`, `chain-network-design-plan`, `chain-per-site-homepage-design`, `chain-per-site-homepage-render` (script/real) and `chain-network-variety-review`, replaying `test/fixture-network/homepage-chain/recordings/` — the output of one paid `record-homepage-chain.ts` run bound to USD 15 — over `homepage-chain/seed/`. Site-2 carries the planted look-alike (`homepage-chain/planted/`: site-1's design with a distinct palette), the deliberate same-design pair the variety verify must name.
+
 ## Phase Contracts
 
 ### Blocking

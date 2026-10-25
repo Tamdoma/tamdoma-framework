@@ -333,6 +333,109 @@ const FIXTURE_HTML = [
       rmSync(root, { recursive: true, force: true });
     }
   }, 120000);
+
+  // homepage-chain-recording G9 reproduction: on a designed homepage the
+  // chrome sits on <body>, which keeps the profile font; the design owns
+  // <main>. design_profile must read the design surface's heading and
+  // dominant body text font, not document.body.
+  test("design_profile measures the main content surface, not document.body", async () => {
+    const root = mkdtempSync(join(tmpdir(), "page-measure-profile-"));
+    const browser = await pageMeasure.launchIsolatedBrowser();
+    const server = await serveStatic(root, null);
+    try {
+      writeFileSync(
+        join(root, "index.html"),
+        [
+          "<!doctype html><html><head><style>",
+          ":root { --profile-spacing: 1rem; --profile-radius: 0.5rem; }",
+          "body { font-family: 'ProfileBody', system-ui, sans-serif; }",
+          "h1, h2, h3 { font-family: 'ProfileHead', serif; }",
+          "main { font-family: 'DesignBody', fantasy; }",
+          "main h1 { font-family: 'DesignHead', fantasy; }",
+          "</style></head><body>",
+          "<header><h2>Site nav heading</h2><a href=\"/\">Brand</a></header>",
+          "<main><h1>Design hero</h1><p>Body copy in the design font.</p>",
+          "<p>More copy so the design font dominates.</p></main>",
+          "</body></html>",
+        ].join("\n"),
+      );
+      const measured = await pageMeasure.measurePage(
+        browser,
+        server.origin + "/",
+        1440,
+      );
+      const profile = measured.design_profile as {
+        heading_family: string;
+        body_family: string;
+      } | null;
+      expect(profile).not.toBeNull();
+      const primary = (value: string): string =>
+        value.replace(/["']/g, "").split(",")[0]!.trim().toLowerCase();
+      expect(primary(profile!.heading_family)).toBe("designhead");
+      expect(primary(profile!.body_family)).toBe("designbody");
+
+      // Same page with no design rules: the probe still reads the profile
+      // fonts the page's chrome and content both carry.
+      writeFileSync(
+        join(root, "plain.html"),
+        [
+          "<!doctype html><html><head><style>",
+          ":root { --profile-spacing: 1rem; --profile-radius: 0.5rem; }",
+          "body { font-family: 'ProfileBody', system-ui, sans-serif; }",
+          "h1, h2, h3 { font-family: 'ProfileHead', serif; }",
+          "</style></head><body>",
+          "<header><a href=\"/\">Brand</a></header>",
+          "<main><h1>Plain heading</h1><p>Profile body copy.</p></main>",
+          "</body></html>",
+        ].join("\n"),
+      );
+      const plain = await pageMeasure.measurePage(
+        browser,
+        server.origin + "/plain.html",
+        1440,
+      );
+      const plainProfile = plain.design_profile as {
+        heading_family: string;
+        body_family: string;
+      } | null;
+      expect(plainProfile).not.toBeNull();
+      expect(primary(plainProfile!.heading_family)).toBe("profilehead");
+      expect(primary(plainProfile!.body_family)).toBe("profilebody");
+
+      // Undesigned 404 shape: the hero h1 sits before <main> and main
+      // carries no heading; heading_family is the hero's font.
+      writeFileSync(
+        join(root, "notfound.html"),
+        [
+          "<!doctype html><html><head><style>",
+          ":root { --profile-spacing: 1rem; --profile-radius: 0.5rem; }",
+          "body { font-family: 'ProfileBody', system-ui, sans-serif; }",
+          "h1, h2, h3 { font-family: 'ProfileHead', serif; }",
+          "</style></head><body>",
+          "<header><a href=\"/\">Brand</a></header>",
+          "<h1>Nothing here</h1>",
+          "<main><p>That page does not exist.</p><a href=\"/\">Home</a></main>",
+          "</body></html>",
+        ].join("\n"),
+      );
+      const notFound = await pageMeasure.measurePage(
+        browser,
+        server.origin + "/notfound.html",
+        1440,
+      );
+      const notFoundProfile = notFound.design_profile as {
+        heading_family: string;
+        body_family: string;
+      } | null;
+      expect(notFoundProfile).not.toBeNull();
+      expect(primary(notFoundProfile!.heading_family)).toBe("profilehead");
+      expect(primary(notFoundProfile!.body_family)).toBe("profilebody");
+    } finally {
+      await server.close();
+      await pageMeasure.closeBrowser(browser);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120000);
 }
 
 

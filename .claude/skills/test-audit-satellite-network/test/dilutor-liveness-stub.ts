@@ -19,8 +19,6 @@
  * closes the server without affecting parallel fixture runners.
  */
 
-const originalFetch: typeof fetch = globalThis.fetch;
-
 const server: Bun.Server<undefined> = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
@@ -34,30 +32,39 @@ export const DILUTOR_LIVENESS_ORIGIN: string = server.url.origin;
 
 const isLoopback = (url: URL): boolean => url.hostname === '127.0.0.1' || url.hostname === 'localhost';
 
-let installed = false;
+// The runner's network trap swaps globalThis.fetch at each insideRun boundary
+// and restores it after; a one-shot install would be peeled off by the first
+// restore while installed stayed true, leaving later phases probing the raw
+// trap (chain-negative g20: dead dilutor probes). Track the installed layer
+// instead: re-wrap whatever fetch is current whenever ours is not on top.
+let active: typeof fetch | null = null;
 
 /**
  * Patch this process's fetch so non-loopback requests are answered by the
- * stub. Idempotent; returns a restore for callers that need the pristine
- * fetch back inside a longer-lived process (runners may ignore it).
+ * stub. Idempotent while the stub is on top; re-wraps when a later layer
+ * (trap, another patch) displaced it. Returns a restore that unpatches only
+ * while the stub is still the outermost layer.
  */
 export function ensureDilutorLivenessStub(): () => void {
-  if (installed) return () => {};
-  installed = true;
+  if (active !== null && globalThis.fetch === active) return () => {};
+  const outer = globalThis.fetch;
   const stubFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     let url: URL;
     try {
       url = new URL(typeof input === 'string' || input instanceof URL ? input.toString() : input.url);
     } catch {
-      return originalFetch(input, init);
+      return outer(input, init);
     }
-    if (isLoopback(url)) return originalFetch(input, init);
+    if (isLoopback(url)) return outer(input, init);
     const target: string = DILUTOR_LIVENESS_ORIGIN + url.pathname + url.search;
-    return originalFetch(input instanceof Request ? new Request(target, input) : target, init);
+    return outer(input instanceof Request ? new Request(target, input) : target, init);
   };
-  globalThis.fetch = stubFetch as typeof fetch;
+  active = stubFetch as typeof fetch;
+  globalThis.fetch = active;
   return () => {
-    globalThis.fetch = originalFetch;
-    installed = false;
+    if (globalThis.fetch === stubFetch) {
+      globalThis.fetch = outer;
+      if (active === stubFetch) active = null;
+    }
   };
 }

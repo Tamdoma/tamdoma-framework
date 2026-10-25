@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topic_hub",
+  "route_key": "luxury",
+  "slugs": [
+    "bath-fixtures-and-fittings",
+    "bathroom-remodeling",
+    "kitchen-remodeling",
+    "showers",
+    "bathtubs",
+    "showers-and-tubs",
+    "bath-and-kitchen-pro",
+    "bathrooms",
+    "kitchens",
+    "pools-and-water-features",
+    "interior-design",
+    "fixtures",
+    "whole-house-filters",
+    "appliances"
+  ],
+  "sources": [
+    "https://www.bobvila.com/category/plumbing/",
+    "https://www.familyhandyman.com/skills/plumbing/",
+    "https://www.finehomebuilding.com/project-guides/plumbing",
+    "https://www.pmmag.com/topics/2650-plumbing-news"
+  ]
+}

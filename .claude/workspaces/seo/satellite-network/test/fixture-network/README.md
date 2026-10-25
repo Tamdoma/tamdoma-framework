@@ -29,6 +29,11 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | per-site-audit | script | real |
 | network-comparison-audit | script | real |
 | network-rendered-review | script | real |
+| chain-per-site-display-copy | model | recorded |
+| chain-network-design-plan | model | recorded |
+| chain-per-site-homepage-design | model | recorded |
+| chain-per-site-homepage-render | script | real |
+| chain-network-variety-review | model | recorded |
 | network-preapproval-status | script | real |
 | network-human-gate | script | real |
 | per-site-domain-purchase | external | recorded |
@@ -45,4 +50,52 @@ stage freezes `00-network/topic-facts.json` through the real
 `00-network/topic-facts-judgments.json`, then asserts the real `--check`
 verdict.
 
-Run: bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
+## Recorded inputs
+
+| input | purpose |
+| --- | --- |
+| `00-network/provider-observations.json`, `00-network/pool-observations.json` | recorded research replayed into the real provider and pool build steps |
+| `00-network/captures/`, `00-network/topic-facts-judgments.json` | committed records + judgments the `network-plan` facts stage freezes into `topic-facts.json` and `--check`s |
+| `sites/site-*/04-content/` | recorded `per-site-content-weave` model output |
+| `sites/site-*/07-build/`, `sites/site-*/07-project/` | recorded `recorded-build` external output (built dists + project scaffolds) |
+| `sites/site-*/08-domain/` | recorded `per-site-domain-purchase` external output |
+| `homepage-chain/` | two-site paid recording feeding the design/render/variety chain |
+
+## Homepage chain
+
+`homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
+homepage design chain: five `chain-*` spine steps replay one paid recording
+over a second seeded network inside the same run root.
+
+- `homepage-chain/seed/` — pre-design state for site-1 and site-2 (control +
+  `00-network/` + per-site trees) trimmed from one throwaway fixture-runner
+  run; derivation and consumer boundaries in `seed/PROVENANCE.md`.
+- `homepage-chain/planted/` — `PLANTED.md` states the planted look-alike rule;
+  `palette.json` is the authored palette override. Site-2 renders site-1's
+  design bytes under the override so the pair reads as the same design.
+- `homepage-chain/recordings/` — written once by the paid capture run;
+  `s1-display-copy/`, `s2-network-design-plan/`, `s3-site-1-design/`,
+  `s3-site-2-planted/`, `r4-site-2-repair/`, `s5-review-negative/`,
+  `s5-review-accept/`. Do not hand-edit.
+
+Chain steps (`buildSteps()` order, after `network-rendered-review`; every
+step skips until `recordings/` exists):
+
+| step | kind | run |
+| --- | --- | --- |
+| chain-per-site-display-copy | model | recorded |
+| chain-network-design-plan | model | recorded |
+| chain-per-site-homepage-design | model | recorded |
+| chain-per-site-homepage-render | script | real |
+| chain-network-variety-review | model | recorded |
+
+The capture command, grant bound and spend bound are listed under Command
+inventory.
+
+## Command inventory
+
+- Fixture spine: `bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts`
+- Recorded G23 capture: `bun ./.claude/workflow/scripts/record-homepage-chain.ts --grant "G23: the two-site rerun replacing failed G22 under per-session working roots and the sampled-route contrast check (operator, 2026-10-24)"`
+  — spend bounded at USD 15. Wrote `homepage-chain/recordings/` and removed
+  the run root and trust entries. G23 is consumed; any rerun requires a new
+  operator grant and the command's grant literal must match that approval.

@@ -7,4 +7,5 @@ export const PHASES: string[] = [
   'negative-suite.ts',
   'pools-test.ts',
   'rendered-pairs-test.ts',
+  'chain-negative.ts',
 ];

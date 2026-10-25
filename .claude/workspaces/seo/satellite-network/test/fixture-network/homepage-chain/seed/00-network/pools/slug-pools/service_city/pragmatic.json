@@ -1,0 +1,30 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "pragmatic",
+  "slugs": [
+    "drain-cleaning-tucson",
+    "water-heater-repair-tucson",
+    "faucet-repair-tucson",
+    "sink-repair-tucson",
+    "pipe-repair-tucson",
+    "drain-clearing-for-any-drain-tucson",
+    "water-leak-repair-tucson",
+    "broken-drain-repair-tucson",
+    "drain-cleaning-albuquerque",
+    "water-heater-repair-albuquerque",
+    "sewer-line-repair-albuquerque",
+    "toilet-repair-albuquerque",
+    "water-leak-repair-albuquerque",
+    "plumbing-repairs-albuquerque"
+  ],
+  "sources": [
+    "https://alcoronadoplumbing.com/",
+    "https://curtisplumbing.net/",
+    "https://plumberoftucson.com/",
+    "https://www.rotorooter.com/albuquerquenm/",
+    "https://rocketmanplumbing.com/slab-leak-detection-and-repair/",
+    "https://asph.com/albuquerque-plumbing-help/"
+  ]
+}

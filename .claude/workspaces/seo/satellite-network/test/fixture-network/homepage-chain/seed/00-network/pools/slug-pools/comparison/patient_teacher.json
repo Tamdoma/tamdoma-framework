@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "patient_teacher",
+  "slugs": [
+    "pex-vs-copper",
+    "tank-vs-tankless-water-heaters",
+    "gas-vs-electric-water-heaters",
+    "reverse-osmosis-vs-water-softener",
+    "water-softener-vs-water-conditioner",
+    "salt-vs-salt-free-water-softener",
+    "one-piece-vs-two-piece-toilets",
+    "single-flush-vs-dual-flush-toilets",
+    "hydro-jetting-vs-snaking",
+    "water-heater-repair-vs-replacement",
+    "enzymatic-vs-chemical-drain-cleaners",
+    "abs-vs-pvc"
+  ],
+  "sources": [
+    "https://www.bobvila.com/articles/pex-vs-copper/",
+    "https://noritz.com/tank-vs-tankless",
+    "https://www.angi.com/articles/gas-vs-electric-water-heaters.htm",
+    "https://www.culligan.com/blog/water-treatment-faq-reverse-osmosis-vs-water-softener",
+    "https://www.phillipsplumbingsolutions.com/?p=1584",
+    "https://www.ecowater.com/resource/salt-vs-salt-free-water-softener/",
+    "https://www.familyhandyman.com/article/one-piece-vs-two-piece-toilet/",
+    "https://www.rotorooter.com/blog/toilet/three-advantages-of-converting-your-toilet-to-dual-flush/",
+    "https://bens.plumbing/blog/hydro-jetting-vs-plumbing-snake-method/",
+    "https://summersphc.com/franklin/water-heater-repair-vs-replacement/",
+    "https://farmingtonvalleyplumbing.com/enzymatic-vs-chemical-drain-cleaners-which-is-better/",
+    "https://www.familyhandyman.com/article/abs-vs-pvc-which-pipes-are-better/"
+  ]
+}

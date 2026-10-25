@@ -232,8 +232,12 @@ export async function resolveVariantAssignment(input: {
   siteId: string;
   siteRoot: string;
   seed: string;
+  // The caller-resolved version when the render pins a non-running renderer
+  // (frozen-bundle and pinned dev-source renders); absent means the running
+  // modules.json decides, exactly as before.
+  rendererVersion?: string;
 }): Promise<{ assignment: Record<VariantSlot, string>; profile: DesignProfile | null; wroteAssignment: boolean }> {
-  const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
+  const rendererVersion = input.rendererVersion ?? loadVariantModuleFile(ownModulesPath()).rendererVersion;
   const filePath = variantAssignmentPath(input.siteRoot);
   const mode = siteThemeMode(input.siteRoot);
   const pool = loadProfilePool(rendererVersion);

@@ -1,0 +1,15 @@
+{
+  "reasons": [
+    "composition: home-1440.png on both: brand-left header with underlined nav right, then a split hero with a large headline, bold subhead, pill phone CTA and orange left-bordered lede on the left and the illustration on the right. home-360.png stacks the same blocks in the same order on both.",
+    "type: Both pair a Young Serif display headline with bold Figtree subhead and lede at the same sizes and weights (design_profile heading/body families match). Header brand and nav use the same underlined sans links.",
+    "colour: Same warm accent system: orange CTA under-shadow and lede border, dark ink headline. Only the ground tint differs (site-1 cream with teal CTA fill, site-2 pale blue-grey with light CTA fill and ochre link colour), which does not change the overall read.",
+    "imagery: Both use the identical flat illustration of a plumber at a teal sink cabinet with a peach sun disc, same size and position on the right of the hero. No photos on either."
+  ],
+  "pairs": [
+    [
+      "site-2",
+      "site-1"
+    ]
+  ],
+  "source": "homepage-variety"
+}

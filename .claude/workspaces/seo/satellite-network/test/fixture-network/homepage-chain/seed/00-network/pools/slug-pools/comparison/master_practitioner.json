@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "master_practitioner",
+  "slugs": [
+    "pex-a-vs-pex-b",
+    "copper-vs-cpvc-vs-pex-tubing",
+    "pvc-pipe-vs-cast-iron-pipe",
+    "abs-vs-pvc",
+    "pipe-bursting-vs-pipe-lining",
+    "hydro-jetting-vs-snaking",
+    "sewer-pipe-repair-vs-relining-vs-replacement",
+    "rheem-vs-ao-smith-vs-bradford-white",
+    "bosch-vs-navien-vs-rinnai",
+    "galvanized-vs-copper-pipes",
+    "trenchless-sewer-repair-vs-traditional-excavation",
+    "epoxy-pipe-lining-vs-repiping"
+  ],
+  "sources": [
+    "https://www.uponor.com/en-ca/blog/blog-search/pex-a-vs-pex-b-choosing-the-right-plumbing-solution",
+    "https://blog.jbwarranties.com/plumbing-battle-royale-copper-vs-cpvc-vs-pex-tubing",
+    "https://www.askthebuilder.com/pvc-pipe-vs-cast-iron-pipe/",
+    "https://www.familyhandyman.com/article/abs-vs-pvc-which-pipes-are-better/",
+    "https://www.callmother.com/blogs/pipe-bursting-vs-pipe-lining",
+    "https://bens.plumbing/blog/hydro-jetting-vs-plumbing-snake-method/",
+    "https://piperestorationsolutions.com/pipe-repair-vs-relining-vs-replacement/",
+    "https://waterheaterdocs.com/blog/best-water-heater-brands-comparison",
+    "https://604goodguy.com/2021/04/bosch-vs-navien-vs-rinnai-tankless-water-heaters-who-makes-the-best-tankless-water-heater/",
+    "https://www.balkanplumbing.com/galvanized-pipes-vs-copper-pipes/",
+    "https://aqualisco.com/trenchless-sewer-repair-vs-traditional/",
+    "https://www.conejoservices.com/blog/know-about-epoxy-pipe-lining-vs-repiping/"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "case": "s3-site-1-design",
+  "capture_command": [
+    "bun",
+    ".claude/workflow/scripts/record-homepage-chain.ts"
+  ],
+  "claude_version": "2.1.310 (Claude Code)",
+  "source_revision": "363df1bc746d3b8e3502135430b67b9a4d03a290",
+  "recorded_at_utc": "2026-10-24T18:02:55.334Z",
+  "grant": "G23: the two-site rerun replacing failed G22 under per-session working roots and the sampled-route contrast check (operator, 2026-10-24)",
+  "total_cost_usd": 1.6194337999999997,
+  "session_ids": [
+    "916a6918-79df-4bfc-ae8a-e12daf99e5cd"
+  ],
+  "wave": "W3"
+}

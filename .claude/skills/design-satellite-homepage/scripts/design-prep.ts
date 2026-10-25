@@ -55,7 +55,7 @@ function usage(): never {
 const args = process.argv.slice(2);
 const rootFlagIndex = args.indexOf('--root');
 const rootFlag = rootFlagIndex >= 0 ? args[rootFlagIndex + 1] : undefined;
-const positional = args.filter((arg, index) => arg !== '--root' && index !== rootFlagIndex + 1);
+const positional = args.filter((arg, index) => arg !== '--root' && (rootFlagIndex < 0 || index !== rootFlagIndex + 1));
 if (positional.length !== 1 || (rootFlagIndex >= 0 && rootFlag === undefined)) usage();
 const networkId = positional[0];
 
@@ -137,10 +137,12 @@ function renderManifest(units: ManifestUnit[], updated: string): string {
 interface Handoff {
 	$schema: 'handoff-v1';
 	id: string;
-	mode: 'blueprint';
+	mode: 'blueprint' | 'direct';
 	skill: string;
-	blueprint: string;
-	phase: string;
+	// blueprint-mode handoffs carry the blueprint and phase the gate routes
+	// through; direct-mode dispatches inside a phase carry neither.
+	blueprint?: string;
+	phase?: string;
 	route: string;
 	objective: string;
 	inputs: Record<string, unknown>;
@@ -243,6 +245,10 @@ function siteHandoff(unit: SiteUnit): Handoff {
 		network_id: networkId,
 		manifest_path: manifestRel,
 		directions_path: directionsRel,
+		// The receiving manifest for route default (units/site-design) requires
+		// inputs.spec_path; the unit copy under work.items is the spec the
+		// worker reads.
+		spec_path: netRel + '/00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 	};
 	if (unit.repair !== null) {
 		inputs.repair = { kind: 'design', items: unit.repair.reasons };
@@ -278,13 +284,15 @@ function displayCopyHandoff(siteId: string): Handoff {
 	return {
 		$schema: 'handoff-v1',
 		id,
-		mode: 'blueprint',
+		// Direct mode: the design lane dispatches this handoff inside its own
+		// phase; the blueprint admits only design-satellite-homepage there, so a
+		// blueprint-mode handoff naming write-satellite-content is undispatchable.
+		mode: 'direct',
 		skill: 'write-satellite-content',
-		blueprint: BLUEPRINT,
-		phase: PHASE,
 		route: 'display-copy',
 		objective: 'Write home display copy for site ' + siteId + ' of network ' + networkId + '.',
 		inputs: {
+			mode: 'display-copy',
 			network_id: networkId,
 			site_id: siteId,
 			network_config_path: netConfigInputPath,

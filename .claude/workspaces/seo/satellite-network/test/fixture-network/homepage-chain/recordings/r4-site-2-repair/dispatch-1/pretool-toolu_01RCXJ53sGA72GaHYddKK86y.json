@@ -1,0 +1,17 @@
+{
+  "session_id": "3e5af33f-87d0-4beb-a4b8-954ef2bbbcde",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-uHlYD0-homepage-variety-run-WYxfjk-sessions-W5-site-2-PcKLEX/3e5af33f-87d0-4beb-a4b8-954ef2bbbcde.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-uHlYD0/homepage-variety-run-WYxfjk/sessions/W5-site-2-PcKLEX",
+  "prompt_id": "59cb08c2-0129-4070-9aec-797f24e9648d",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-satellite-homepage",
+    "args": "seo/satellite-network/homepage-chain-2026-q4/00-network/homepage-design-handoffs/site-2.json"
+  },
+  "tool_use_id": "toolu_01RCXJ53sGA72GaHYddKK86y"
+}

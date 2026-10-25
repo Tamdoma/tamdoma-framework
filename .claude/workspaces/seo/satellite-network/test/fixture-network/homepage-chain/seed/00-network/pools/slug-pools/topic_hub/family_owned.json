@@ -1,0 +1,30 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topic_hub",
+  "route_key": "family_owned",
+  "slugs": [
+    "home-safety",
+    "plumbing-maintenance",
+    "water-heaters",
+    "toilets",
+    "drains",
+    "sinks",
+    "faucets",
+    "safety",
+    "storm-prep",
+    "lead",
+    "home-maintenance-tips",
+    "fix-a-leak",
+    "water-softeners-and-conditioners",
+    "kitchen"
+  ],
+  "sources": [
+    "https://www.bobvila.com/category/plumbing/",
+    "https://www.thisoldhouse.com/plumbing",
+    "https://www.familyhandyman.com/skills/plumbing/",
+    "https://www.familyhandyman.com/skills/plumbing/pipes/",
+    "https://www.epa.gov/watersense",
+    "https://www.epa.gov/watersense/watersense-products"
+  ]
+}

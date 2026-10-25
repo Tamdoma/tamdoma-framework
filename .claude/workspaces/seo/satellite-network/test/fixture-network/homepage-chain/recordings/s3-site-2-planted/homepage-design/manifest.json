@@ -1,0 +1,304 @@
+{
+  "manifest_version": 1,
+  "direction": "Warm neighborhood workshop: sun-baked terracotta, sand, and deep teal water-blue palette, a rounded humanist serif for headings with a friendly sans for body, hand-drawn wrench and faucet spot illustrations, a large photo-led hero of a tradesperson at a home sink with a prominent call button, then stacked service tiles and a short family-crew story band. Mood is approachable, reliable, and local.",
+  "palette": {
+    "accessibility": {
+      "contrast": {
+        "body_text": "4.5:1",
+        "large_text": "3:1",
+        "ui_components": "3:1"
+      },
+      "focus": {
+        "ring_offset": "2px",
+        "ring_width": "2px"
+      },
+      "reduced_motion": {
+        "duration": "0.01ms",
+        "transform": "none"
+      },
+      "touch_target": {
+        "min_size": "44px"
+      }
+    },
+    "meta": {
+      "business_type": "",
+      "name": "planted look-alike slate-brass",
+      "project": "planted look-alike",
+      "scale": "single",
+      "theme_mode": "both",
+      "version": "1.0.0"
+    },
+    "primitive": {
+      "colors": {
+        "brand": {
+          "accent": {
+            "50": "#fbf6ea",
+            "100": "#f4e8c8",
+            "200": "#e9d194",
+            "300": "#ddb45e",
+            "400": "#d09a38",
+            "500": "#b57e22",
+            "600": "#94641b",
+            "700": "#754e17",
+            "800": "#5a3c14",
+            "900": "#402a10",
+            "950": "#271a0a"
+          },
+          "primary": {
+            "50": "#eef4f8",
+            "100": "#d8e4ee",
+            "200": "#b3c9dc",
+            "300": "#86a7c4",
+            "400": "#5b83a8",
+            "500": "#3d648c",
+            "600": "#2e5073",
+            "700": "#25405c",
+            "800": "#1d3247",
+            "900": "#142334",
+            "950": "#0b1520"
+          },
+          "secondary": {
+            "50": "#f2f4f7",
+            "100": "#e3e7ee",
+            "200": "#c7cfdb",
+            "300": "#a3afc1",
+            "400": "#7d8ba1",
+            "500": "#5f6d85",
+            "600": "#4b576b",
+            "700": "#3c4656",
+            "800": "#2e3642",
+            "900": "#21262e",
+            "950": "#14171d"
+          }
+        },
+        "neutral": {
+          "50": "#f4f6f8",
+          "100": "#e5eaf0",
+          "200": "#cdd6e0",
+          "300": "#a9b8c8",
+          "400": "#7e94aa",
+          "500": "#5e768d",
+          "600": "#4a5f74",
+          "700": "#3d4e60",
+          "800": "#2c3947",
+          "900": "#1e2732",
+          "950": "#12181f"
+        },
+        "semantic": {
+          "error": {
+            "DEFAULT": "#d64525",
+            "dark": "#8a2e1a",
+            "light": "#fbdfd8"
+          },
+          "info": {
+            "DEFAULT": "#2f6fd0",
+            "dark": "#20487e",
+            "light": "#dae6fa"
+          },
+          "success": {
+            "DEFAULT": "#1f9e5f",
+            "dark": "#146843",
+            "light": "#d6f2e3"
+          },
+          "warning": {
+            "DEFAULT": "#b8860b",
+            "dark": "#6f5206",
+            "light": "#f6ecc8"
+          }
+        }
+      },
+      "typography": {
+        "client_fonts": {
+          "assets_root": "",
+          "fonts": []
+        },
+        "font_family": {
+          "body": "",
+          "heading": "",
+          "mono": ""
+        }
+      }
+    },
+    "semantic": {
+      "colors": {
+        "dark": {
+          "border": {
+            "default": "#7e92a8",
+            "subtle": "#54677c"
+          },
+          "brand": {
+            "accent": "#d09a38",
+            "accentHover": "#ddb45e",
+            "onAccent": "#1a1408"
+          },
+          "surface": {
+            "base": "#10151c",
+            "card": "#1b2531",
+            "elevated": "#263240"
+          },
+          "surface_foreground": {
+            "base": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.inverse"
+            },
+            "card": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.primary"
+            },
+            "elevated": {
+              "body": "text.inverse",
+              "heading": "text.inverse",
+              "muted": "text.inverse",
+              "link": "text.inverse",
+              "inverse": "text.inverse"
+            }
+          },
+          "text": {
+            "inverse": "#e8e4d5",
+            "muted": "#8f9db1",
+            "primary": "#eceff4",
+            "secondary": "#c3ccd9"
+          }
+        },
+        "light": {
+          "border": {
+            "default": "#5f768c",
+            "subtle": "#7288a0"
+          },
+          "brand": {
+            "accent": "#7a5810",
+            "accentHover": "#5a400c",
+            "onAccent": "#fbf6ea"
+          },
+          "surface": {
+            "base": "#f2f5f8",
+            "card": "#ffffff",
+            "elevated": "#e6ecf2"
+          },
+          "surface_foreground": {
+            "base": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.inverse"
+            },
+            "card": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.inverse"
+            },
+            "elevated": {
+              "body": "text.primary",
+              "heading": "text.primary",
+              "muted": "text.muted",
+              "link": "brand.accent",
+              "inverse": "text.inverse"
+            }
+          },
+          "text": {
+            "inverse": "#2c3947",
+            "muted": "#4a5f74",
+            "primary": "#16222e",
+            "secondary": "#33465a"
+          }
+        }
+      }
+    }
+  },
+  "fonts": [
+    {
+      "family": "Young Serif",
+      "role": "heading",
+      "fallback": "Georgia, serif",
+      "source": "fontsource",
+      "version": "5.3.0",
+      "licence": "OFL-1.1",
+      "licence_path": "fonts/young-serif/LICENSE",
+      "files": [
+        {
+          "path": "fonts/young-serif/young-serif-latin-400-normal.woff2",
+          "sha256": "6ba68b9927ad2a640d32cbea050ffc2b5d0ae6cbaa785afe470da9d6bf0ef39f"
+        }
+      ]
+    },
+    {
+      "family": "Figtree",
+      "role": "body",
+      "fallback": "system-ui, sans-serif",
+      "source": "fontsource",
+      "version": "5.3.0",
+      "licence": "OFL-1.1",
+      "licence_path": "fonts/figtree/LICENSE",
+      "files": [
+        {
+          "path": "fonts/figtree/figtree-latin-300-italic.woff2",
+          "sha256": "63f7198905a11a6c809ee6479de9f9ad88573984876abb9cf3b4dcb0e4a7a859"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-300-normal.woff2",
+          "sha256": "3a8ad337223d2760675984a6cec88cb26e2de4f2699a0f5b6a3650ba0fa2d2ed"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-400-italic.woff2",
+          "sha256": "3a2b7966f6d36cb6b6d1b71ca83668a9234e8cf1b9adaf733d7439885c314d57"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-400-normal.woff2",
+          "sha256": "8f98dd642986f1fa39c45b89665a57372897c235b36028e0e4a136e43dc5f8ab"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-500-italic.woff2",
+          "sha256": "03049837a6c5e103764193f3bae5597eb4e9524599476ee8aa021f5773cc7392"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-500-normal.woff2",
+          "sha256": "953a6a4294b1205a1b4d4b9e5529478e8c9e1c5a67a9aa24a551414cd85b6f51"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-600-italic.woff2",
+          "sha256": "7c38d5536cfeccdf160306bb53f5bbf2502d068200dc627a5ffec07a77490c77"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-600-normal.woff2",
+          "sha256": "367d713287918784702563518f59239989da815c80d3c7337686b9816635a08b"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-700-italic.woff2",
+          "sha256": "9d0a2a92613201db6fa0c5a7c9e21939b29e5b8e6d9f9946ab21673584e617cf"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-700-normal.woff2",
+          "sha256": "7ec4f08d09f91d349917dd6592f6aaae66d8fe1bbd58fa24707961e79236616e"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-800-italic.woff2",
+          "sha256": "64059311ae5f128ee7caf0058714430987b207c055405df07e69c4032ff9c627"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-800-normal.woff2",
+          "sha256": "90f6908a05e4dc417647be6d0637eb8ecb7977cab9e577ab284d02c2092111e3"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-900-italic.woff2",
+          "sha256": "1888b05c09b1a845a1a80879561c36336bcd737d55b55900fa8d80f31ca453bd"
+        },
+        {
+          "path": "fonts/figtree/figtree-latin-900-normal.woff2",
+          "sha256": "99f507c1146794f83367b2371266bb8b19f2d7d6740092f3b38bacc752481911"
+        }
+      ]
+    }
+  ],
+  "revision": 1,
+  "repairs_used": 0,
+  "acceptance": null
+}

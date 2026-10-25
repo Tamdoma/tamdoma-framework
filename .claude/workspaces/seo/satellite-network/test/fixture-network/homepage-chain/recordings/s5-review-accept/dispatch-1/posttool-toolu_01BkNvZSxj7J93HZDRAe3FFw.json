@@ -1,0 +1,25 @@
+{
+  "session_id": "ff5fbff6-4d64-4d74-9894-c37c426f179b",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6d8da862-run-uHlYD0-homepage-variety-run-WYxfjk-sessions-W6-rendered-review-r2-b1-0uMtKU/ff5fbff6-4d64-4d74-9894-c37c426f179b.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/6d8da862/run-uHlYD0/homepage-variety-run-WYxfjk/sessions/W6-rendered-review-r2-b1-0uMtKU",
+  "prompt_id": "3a066e52-48b0-4caa-b988-15d94297e5cf",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-rendered-satellite-batch",
+    "args": "seo/satellite-network/homepage-chain-2026-q4/08-review/handoffs/rendered-review-r2-b1.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-rendered-satellite-batch",
+    "status": "forked",
+    "agentId": "af50a80d23aee5741",
+    "result": "DONE\nLog: /.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-rendered-review-r2-b1.md"
+  },
+  "tool_use_id": "toolu_01BkNvZSxj7J93HZDRAe3FFw",
+  "duration_ms": 140547
+}

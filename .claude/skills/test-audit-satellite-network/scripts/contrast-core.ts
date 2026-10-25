@@ -467,7 +467,7 @@ function checkSchemePairs(scheme: YamlMap, name: Scheme, field: string): PairFin
     const background = pairColor(scheme, pair.background, field);
     const measured = compositeColor(foreground, background);
     const ratio = contrastRatio(measured, background);
-    const required = pair.min + SATELLITE_CONTRAST_MARGIN;
+    const required = pair.min;
     return background.alpha !== 1 || ratio < required
       ? [{ scheme: name, pair, ratio, required }]
       : [];

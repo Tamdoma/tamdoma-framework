@@ -1,0 +1,31 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "family_owned",
+  "slugs": [
+    "parents-guide-to-child-proofing-your-plumbing",
+    "importance-of-toilet-locks",
+    "cabinet-locks-under-the-sink",
+    "never-leave-children-unattended-near-water",
+    "non-slip-mats-for-bath-safety",
+    "kids-and-plumbing-101",
+    "teach-children-never-to-play-with-plumbing-fixtures-or-pipes",
+    "install-anti-scald-devices-to-prevent-hot-water-burns",
+    "keep-hazardous-chemicals-out-of-reach-of-children",
+    "plumbing-safety-tips-and-techniques-for-keeping-your-home-and-family-safe",
+    "gas-line-safety-for-tucson-homeowners",
+    "why-clogs-increase-when-kids-are-home",
+    "health-issues-associated-with-sewage-exposure",
+    "pet-proof-your-plumbing"
+  ],
+  "sources": [
+    "https://www.jimsplumbingnow.com/blog/the-parents-guide-to-child-proofing-your-plumbing/",
+    "https://www.rotorooter.com/blog/plumbing/4-essentials-to-create-a-luxury-bathroom/",
+    "https://www.kevinszabojrplumbing.net/blog/2023/2/21/plumbing-safety-21-tips-and-techniques-for-keeping-your-home-and-family-safe",
+    "https://priorityrooter.com/blog",
+    "https://comradeweb.com/blog/plumbing-blog-topics/",
+    "https://hookagency.com/blog/plumbing-blogs/",
+    "https://kayplumbing.com/basic-plumbing-codes/"
+  ]
+}

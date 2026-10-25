@@ -137,16 +137,48 @@ const EXPR_HIDDEN = `JSON.stringify([...document.querySelectorAll('body *')].fil
 const EXPR_TEXT_CHARS = `JSON.stringify(document.body ? document.body.innerText.replace(/\\s+/g, ' ').trim().length : 0)`;
 
 // Design-profile axes as the page computed them (review-profile-teeth):
-// heading family from the first heading else body, body family from body,
-// spacing/radius from the :root profile vars the renderer declares. All four
-// empty reads as null: an unprofiled page carries no expectation.
+// heading family from the content surface's first heading else the surface,
+// body family from the dominant text font inside that surface (the surface's
+// own stack when it carries no text), spacing/radius from the :root profile
+// vars the renderer declares. The content surface is <main>: chrome on
+// <body> keeps the profile font, so document.body misreads designed pages
+// (homepage-chain-recording G9). All four empty reads as null: an
+// unprofiled page carries no expectation.
 const EXPR_DESIGN_PROFILE = `JSON.stringify((() => {
-  const body = document.body;
-  const heading = body ? body.querySelector('h1, h2, h3') : null;
+  const surface = document.querySelector('main') || document.body;
+  const hidden = (e) => {
+    for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+      if (n === surface) break;
+    }
+    return false;
+  };
+  const heading = (surface ? surface.querySelector('h1, h2, h3') : null)
+    || (document.body ? document.body.querySelector('h1, h2, h3') : null);
+  const counts = new Map();
+  if (surface) {
+    const walker = document.createTreeWalker(surface, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent || '').trim();
+      if (!text) continue;
+      const el = n.parentElement;
+      if (!el || hidden(el)) continue;
+      const tag = el.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') continue;
+      const family = getComputedStyle(el).fontFamily;
+      counts.set(family, (counts.get(family) || 0) + text.length);
+    }
+  }
+  let dominant = '';
+  let best = -1;
+  for (const [family, chars] of counts) {
+    if (chars > best) { best = chars; dominant = family; }
+  }
   const vars = getComputedStyle(document.documentElement);
   const profile = {
-    heading_family: (heading || body) ? getComputedStyle(heading || body).fontFamily : '',
-    body_family: body ? getComputedStyle(body).fontFamily : '',
+    heading_family: (heading || surface) ? getComputedStyle(heading || surface).fontFamily : '',
+    body_family: dominant || (surface ? getComputedStyle(surface).fontFamily : ''),
     spacing: vars.getPropertyValue('--profile-spacing').trim(),
     radius: vars.getPropertyValue('--profile-radius').trim(),
   };

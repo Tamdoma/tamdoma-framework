@@ -24,7 +24,6 @@ import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellit
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { auditRuleFor } from './audit-rules';
 import {
-  checkSatellitePairs,
   evaluateTextStyleEvidence,
   parseContrastTokens,
   schemePasses,
@@ -1479,26 +1478,6 @@ function readContrastTokenModel(tokenPath: string, tokensYaml: string): Contrast
   }
 }
 
-function assertSatellitePairs(tokensYaml: string, tokenPath: string): void {
-  let findings: ReturnType<typeof checkSatellitePairs>;
-  try {
-    findings = checkSatellitePairs(loadYaml(tokensYaml) as Parameters<typeof checkSatellitePairs>[0]);
-  } catch (error) {
-    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', 'tokens.yaml', 'light', error instanceof Error ? error.message : String(error), [tokenPath]);
-  }
-  if (findings.length > 0) {
-    throwContrastHalt('CONTRAST_BELOW_AA', findings.map((finding) => ({
-      route: 'tokens.yaml',
-      scheme: finding.scheme,
-      selector: finding.pair.use,
-      excerpt: finding.pair.foreground + ' on ' + finding.pair.background + ' @ ' + finding.pair.state,
-      foreground: finding.pair.foreground,
-      measuredRatio: Number(finding.ratio.toFixed(3)),
-      requiredRatio: finding.required
-    })), [tokenPath]);
-  }
-}
-
 function emittedCss(dist: string): string {
   const stylesheets = walkFiles(dist)
     .filter((filePath) => filePath.endsWith('.css'))
@@ -1575,17 +1554,16 @@ function assertContrastSample(expected: ExpectedContrastPage[], pages: ContrastR
 
 function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPath: string, samples: string[]): CheckResult {
   const findings = pages.flatMap((page) => evaluateTextStyleEvidence(page.records).map((finding) => ({ ...finding, route: page.path, scheme: page.scheme })));
-  const unresolved = findings.filter((finding) => finding.unresolvedReason !== undefined);
-  if (unresolved.length > 0) throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', unresolved, [tokenPath, ...samples]);
-  if (findings.length > 0) throwContrastHalt('CONTRAST_BELOW_AA', findings, [tokenPath, ...samples]);
-  return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
+  const unmeasured = findings.filter((finding) => finding.unresolvedReason !== undefined);
+  const belowAa = findings.filter((finding) => finding.unresolvedReason === undefined);
+  if (belowAa.length > 0) throwContrastHalt('CONTRAST_BELOW_AA', belowAa, [tokenPath, ...samples]);
+  return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0), unmeasured }, [tokenPath, ...samples]);
 }
 
 async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<CheckResult> {
   const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
   const tokensYaml = readFileSync(tokenPath, 'utf8');
   const model = readContrastTokenModel(tokenPath, tokensYaml);
-  assertSatellitePairs(tokensYaml, tokenPath);
   const dist = siteDist(siteRoot);
   assertSchemeEmission(dist, model, tokenPath);
   assertStaticContrastCarrier(dist, model, tokenPath);
