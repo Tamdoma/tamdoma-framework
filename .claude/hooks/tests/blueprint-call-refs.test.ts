@@ -431,9 +431,11 @@ extension_points:
     skill: test-verify
     checkpoint: false`),
   });
+  // checkpoint: true keeps this extension-valid manual phase inserted so the
+  // same_package refusal reaches the composed extension phase.
   writeSyntheticExtension(`  - name: ext-local-call
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
     invokes_blueprint: ${SYNTHETIC_WORKSPACE}/callee`);
 

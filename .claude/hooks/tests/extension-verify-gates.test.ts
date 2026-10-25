@@ -4,6 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { readExtensionRegistry, validateExtensionManifest, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
+import { composeEffectivePhases } from '../infrastructure/phase-actor';
 import { parseCoverageOnlyPhaseContracts, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { afterAll, expect, spyOn, test } from 'bun:test';
@@ -562,6 +563,113 @@ test('validateExtensionManifest direct four-arg call handles non-record', () => 
   expect(findings.length).toBe(1);
   expect(findings[0].field).toBe('<root>');
   expect(findings[0].reason.includes('manifest must be a YAML mapping')).toBe(true);
+});
+
+function manifestYamlWithPhases(id: string, phaseYaml: string): string {
+  return [
+    `id: ${id}`,
+    `version: "1.0.0"`,
+    `description: Manual checkpoint fixture ${id}.`,
+    `activation_mode: insert-or-skip`,
+    `nesting: forbidden`,
+    `phases:`,
+    phaseYaml,
+    `contributions: []`,
+    ``
+  ].join('\n');
+}
+
+function writeExtensionFixture(id: string, phaseYaml: string): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `extension-manual-checkpoint-${id}-`));
+  cleanupPaths.push(root);
+  const schemaTarget = path.join(root, '.claude', 'schemas', 'extension.schema.yaml');
+  fs.mkdirSync(path.dirname(schemaTarget), { recursive: true });
+  fs.copyFileSync(path.join(process.cwd(), '.claude', 'schemas', 'extension.schema.yaml'), schemaTarget);
+  const dir = path.join(root, '.claude', 'extensions', id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'extension.yaml'), manifestYamlWithPhases(id, phaseYaml), 'utf8');
+  fs.writeFileSync(path.join(dir, 'extension.md'), `# ${id}\n`, 'utf8');
+  return root;
+}
+
+test('manual-checkpoint: manual phase with checkpoint false reports a finding naming the phase and drops the extension from the registry', () => {
+  const root = writeExtensionFixture('bad-ext', [
+    `  - name: bad-call`,
+    `    skill: manual`,
+    `    checkpoint: false`,
+    `    actor: system`,
+    `    invokes_blueprint: strategy/journey-strategy-audit`
+  ].join('\n'));
+  const result = readExtensionRegistry(root);
+  const finding = result.findings.find((item) => item.field === 'phases[0].checkpoint');
+  expect(finding, `expected phases[0].checkpoint finding, got ${JSON.stringify(result.findings)}`).toBeDefined();
+  expect(finding?.extension_id).toBe('bad-ext');
+  expect(finding?.reason).toContain('bad-call');
+  expect(result.extensions.some((extension) => extension.id === 'bad-ext'), 'bad-ext must leave the valid registry').toBe(false);
+});
+
+test('manual-checkpoint: selecting a manual non-checkpoint extension is refused as invalid-manifest with the finding', () => {
+  const root = writeExtensionFixture('bad-ext', [
+    `  - name: bad-call`,
+    `    skill: manual`,
+    `    checkpoint: false`,
+    `    actor: system`
+  ].join('\n'));
+  const resolution = composeEffectivePhases({
+    blueprint: 'fixture/site',
+    baselinePhases: [],
+    extensionPoints: [{ afterPhase: 'setup', extensionIds: ['bad-ext'] }],
+    selectedExtensionIds: ['bad-ext'],
+    registry: readExtensionRegistry(root)
+  });
+  expect(resolution.status).toBe('invalid-selection');
+  if (resolution.status !== 'invalid-selection') throw new Error('unreachable');
+  const failure = resolution.failures.find((item) => item.extensionId === 'bad-ext');
+  expect(failure?.reason).toBe('invalid-manifest');
+  expect(failure?.findings.some((item) => item.field === 'phases[0].checkpoint' && item.reason.includes('bad-call'))).toBe(true);
+});
+
+test('manual-checkpoint: skill comparison normalizes case the way composition does', () => {
+  const root = writeExtensionFixture('cased-ext', [
+    `  - name: cased-call`,
+    `    skill: Manual`,
+    `    checkpoint: false`
+  ].join('\n'));
+  const result = readExtensionRegistry(root);
+  expect(result.findings.some((item) => item.field === 'phases[0].checkpoint' && item.reason.includes('cased-call')),
+    `expected Manual-normalized finding, got ${JSON.stringify(result.findings)}`).toBe(true);
+});
+
+test('manual-checkpoint: manual phase with checkpoint true reports no checkpoint finding and stays in the registry', () => {
+  const root = writeExtensionFixture('good-ext', [
+    `  - name: good-call`,
+    `    skill: manual`,
+    `    checkpoint: true`,
+    `    actor: system`,
+    `    invokes_blueprint: strategy/journey-strategy-audit`
+  ].join('\n'));
+  const result = readExtensionRegistry(root);
+  expect(result.findings.filter((item) => item.field.endsWith('.checkpoint')), `expected no checkpoint findings, got ${JSON.stringify(result.findings)}`).toEqual([]);
+  expect(result.extensions.some((extension) => extension.id === 'good-ext'), 'good-ext must stay in the valid registry').toBe(true);
+});
+
+test('manual-checkpoint: absent and non-boolean checkpoint keep their schema findings without double reporting', () => {
+  const root = writeExtensionFixture('shape-ext', [
+    `  - name: missing-checkpoint`,
+    `    skill: manual`,
+    `  - name: string-checkpoint`,
+    `    skill: manual`,
+    `    checkpoint: "yes"`
+  ].join('\n'));
+  const result = readExtensionRegistry(root);
+  const checkpointFindings = result.findings.filter((item) => item.field.endsWith('.checkpoint'));
+  expect(checkpointFindings.map((item) => item.reason).sort()).toEqual(['must be true or false', 'required field is missing']);
+});
+
+test('manual-checkpoint: meta-create-extension writer instructions state that inserted manual phases carry checkpoint true', () => {
+  const doc = fs.readFileSync(path.join(process.cwd(), '.claude', 'skills', 'meta-create-extension', 'subroutines', 'analysis', 'intent-normalization.md'), 'utf8');
+  expect(doc.includes('skill: manual'), 'writer rule names the manual skill condition').toBe(true);
+  expect(doc.includes('checkpoint: true'), 'writer rule names checkpoint: true').toBe(true);
 });
 
 afterAll(() => {
