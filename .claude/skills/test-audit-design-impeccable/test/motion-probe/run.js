@@ -28,7 +28,7 @@ const probeScript = path.resolve(sourceDir, '..', '..', 'kit', 'scripts', 'lib',
 const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-probe-'));
 const statesFile = path.join(SCRATCH, 'motion-probe-playwright-states.json');
 const probeDir = path.join(SCRATCH, 'probe-records');
-const PAGES = ['reveal', 'accordion', 'drawer', 'disconnected'];
+const PAGES = ['reveal', 'accordion', 'drawer', 'disconnected', 'fade'];
 
 function run(cmd, args, opts = {}) {
   return new Promise((resolve) => {

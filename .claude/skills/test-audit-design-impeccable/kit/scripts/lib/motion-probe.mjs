@@ -16,7 +16,11 @@
  * opacity !== '0' AND no hidden display/visibility ancestor AND a positive
  * bounding rect intersecting the viewport (zero-geometry covers zero-scale
  * transforms). Modal controls additionally record focus-in-on-open and
- * focus-return after the close selector (or Escape fallback).
+ * focus-return after the close selector (or Escape fallback). The probe
+ * re-activates the tab and verifies document.visibilityState after every
+ * click and before each load snapshot; a document still hidden records
+ * 'unknown' + status_reason 'document_hidden' (loads get a sibling
+ * <state>_reason), never 'not_visible' — a harness coverage gap.
  *
  * Library: runMotionProbe(browser, url, map) -> record object.
  * CLI:     motion-probe.mjs --serve <dir> --map <map.json> --url-path <page> --out <record.json>
@@ -130,6 +134,23 @@ const SNAP_FN = 'function __mpSnap(sel) {'
   + ' };'
   + '}';
 
+// Finite-activity check for the after-click poll: a running or pending
+// animation with finite iterations on the target or one of its ancestors
+// means a measured fade/transition is still in flight, so stable geometry
+// must not end the poll early. Infinite animations (spinners) never hold
+// the poll to the deadline.
+const ANIMATING_FN = 'function __mpAnimating(sel) {'
+  + ' let el = document.querySelector(sel);'
+  + ' for (let n = el; n; n = n.parentElement) {'
+  + '   for (const a of n.getAnimations()) {'
+  + '     const t = a.effect ? a.effect.getTiming() : null;'
+  + '     if (t !== null && t.iterations !== Infinity'
+  + '       && (a.playState === "running" || a.playState === "pending")) return true;'
+  + '   }'
+  + ' }'
+  + ' return false;'
+  + '}';
+
 // Effect snapshot: only fields that prove a control did something. Focus and
 // rect are excluded from the equality check (clicking always moves focus).
 const EFFECT_FN = 'function __mpEffect(sel, ctrlSel) {'
@@ -181,6 +202,7 @@ export function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
   return '(async () => {'
     + POLL_HELPER
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN + EFFECT_FN
+    + ANIMATING_FN
     + 'const sel = ' + JSON.stringify(selector) + ';'
     + 'const ctrlSel = ' + JSON.stringify(controlSelector) + ';'
     + 'const beforeEff = ' + JSON.stringify(beforeEffectJson) + ';'
@@ -201,7 +223,7 @@ export function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
     + '   && prevRect.top === r.top && prevRect.left === r.left'
     + '   && prevRect.w === r.w && prevRect.h === r.h;'
     + ' prevRect = r;'
-    + ' return { hit: snap.visible === true || stable, snap }; });'
+    + ' return { hit: snap.visible === true || (stable && !__mpAnimating(sel)), snap }; });'
     + 'w += p.wait_ms;'
     + 'return JSON.stringify({ snap: p.state.snap, wait_ms: w,'
     + ' effect: __mpEffect(sel, ctrlSel) });'
@@ -319,19 +341,45 @@ async function measureTarget(browser, target, selector, scroll) {
   return out;
 }
 
+// Probe-local activate-and-verify step (controlled-probe-visibility):
+// headless Chrome re-hides the tab between ops, so after every
+// state-changing click and before each load-state snapshot the probe
+// brings the tab forward and reads document.visibilityState. activateTab
+// swallows errors, so only the measured state counts — a document still
+// hidden is unmeasurable and callers record 'unknown' +
+// 'document_hidden', never 'not_visible'. read_state is the probe's own
+// visibility read; tests may supply a seam (e.g. a forced 'hidden').
+export async function ensureDocVisible(browser, target, read_state) {
+  const read = read_state ?? ((b, t) => evalOnPage(b, t, 'JSON.stringify(document.visibilityState)'));
+  await activateTab(browser.port, target);
+  return await read(browser, target);
+}
+
 // Click each mapped control; modal controls get the focus-in/focus-return
 // pass. Returns record-level controls[] plus 'after' (last control's
 // post-click target snapshot) and 'closed' when a modal ran.
-async function probeControls(browser, target, selector, controls) {
+async function probeControls(browser, target, selector, controls, read_state) {
   const recorded = [];
   let after = null;
   let closed = null;
   let waitMs = 0;
+  let hidden = false;
   for (const control of controls) {
     const before = await evalOnPage(browser, target, effectExpr(selector, control.selector));
     const effBefore = { ...before };
     delete effBefore.focus;
     await bcOk(browser.runtimeDir, ['click', target, control.selector]);
+    if (await ensureDocVisible(browser, target, read_state) === 'hidden') {
+      recorded.push({
+        selector: control.selector,
+        kind: control.kind,
+        clicked: true,
+        effect: false,
+        document_hidden: true,
+      });
+      hidden = true;
+      break;
+    }
     const opened = await evalOnPage(browser, target,
       clickSnapExpr(selector, control.selector, JSON.stringify(effBefore)));
     waitMs += opened.wait_ms;
@@ -354,6 +402,13 @@ async function probeControls(browser, target, selector, controls) {
       } else {
         await bcOk(browser.runtimeDir, ['press_key', target, 'Escape']);
       }
+      if (await ensureDocVisible(browser, target, read_state) === 'hidden') {
+        entry.document_hidden = true;
+        hidden = true;
+        recorded.push(entry);
+        after = opened.snap;
+        break;
+      }
       const post = await evalOnPage(browser, target,
         clickSnapExpr(selector, control.selector, JSON.stringify(effAfter)));
       waitMs += post.wait_ms;
@@ -363,12 +418,12 @@ async function probeControls(browser, target, selector, controls) {
     recorded.push(entry);
     after = opened.snap;
   }
-  return { recorded, after, closed, waitMs };
+  return { recorded, after, closed, waitMs, hidden };
 }
 
 // Reach-path under a load mode: controls click without effect bookkeeping,
 // scrolled scrolls, initial measures as loaded. Binary visibility status.
-async function loadState(browser, target, item, sync) {
+async function loadState(browser, target, item, sync, read_state) {
   let waitMs = 0;
   if (item.state === 'controlled') {
     for (const control of item.controls) {
@@ -376,6 +431,9 @@ async function loadState(browser, target, item, sync) {
         'JSON.stringify(((el) => (el ? el.getAttribute("aria-expanded") : null))'
         + '(document.querySelector(' + JSON.stringify(control.selector) + ')))'));
       await bcOk(browser.runtimeDir, ['click', target, control.selector]);
+      if (await ensureDocVisible(browser, target, read_state) === 'hidden') {
+        return { status: 'unknown', reason: 'document_hidden', wait_ms: waitMs };
+      }
       if (!sync) {
         const settle = await evalOnPage(browser, target,
           '(async () => {' + POLL_HELPER
@@ -390,6 +448,9 @@ async function loadState(browser, target, item, sync) {
       }
     }
   }
+  if (await ensureDocVisible(browser, target, read_state) === 'hidden') {
+    return { status: 'unknown', reason: 'document_hidden', wait_ms: waitMs };
+  }
   const snapRes = sync
     ? { snap: await evalOnPage(browser, target, reachSnapExprSync(item.target, item.state !== 'initial')), wait_ms: 0 }
     : await measureTarget(browser, target, item.target, item.state !== 'initial');
@@ -397,7 +458,7 @@ async function loadState(browser, target, item, sync) {
   return { status: snapRes.snap.visible === true ? 'visible' : 'not_visible', wait_ms: waitMs };
 }
 
-async function measureLoads(browser, url, item) {
+async function measureLoads(browser, url, item, read_state) {
   const loads = {};
   let waitMs = 0;
   const modes = [
@@ -410,8 +471,9 @@ async function measureLoads(browser, url, item) {
       await setViewport(browser, target, PROBE_WIDTH);
       await bcOk(browser.runtimeDir, [op, target, arg]);
       await navigateTab(browser, target, url);
-      const state = await loadState(browser, target, item, sync);
+      const state = await loadState(browser, target, item, sync, read_state);
       loads[key] = state.status;
+      if (state.reason !== undefined) loads[key + '_reason'] = state.reason;
       waitMs += state.wait_ms;
     } finally {
       try { await bcOk(browser.runtimeDir, [restoreOp, target, restoreArg]); } catch (e) { /* closing anyway */ }
@@ -421,7 +483,7 @@ async function measureLoads(browser, url, item) {
   return { loads, wait_ms: waitMs };
 }
 
-async function probeItem(browser, url, item) {
+async function probeItem(browser, url, item, read_state) {
   if (item.unmapped === true) {
     return {
       id: item.id,
@@ -459,6 +521,7 @@ async function probeItem(browser, url, item) {
     itemRecord.checks.before = before;
 
     let after = before;
+    let docHidden = false;
     if (item.state === 'scrolled') {
       // Headless Chrome re-hides the tab between ops; a hidden document stops
       // IntersectionObserver delivery, so re-activate right before the
@@ -468,15 +531,21 @@ async function probeItem(browser, url, item) {
       itemRecord.wait_ms += afterRes.wait_ms;
       after = afterRes.snap;
     } else if (item.state === 'controlled') {
-      const res = await probeControls(browser, target, item.target, item.controls ?? []);
+      const res = await probeControls(browser, target, item.target, item.controls ?? [], read_state);
       itemRecord.wait_ms += res.waitMs;
       itemRecord.controls = res.recorded;
       after = res.after ?? before;
       if (res.closed !== null) itemRecord.checks.closed = res.closed;
+      docHidden = res.hidden;
     }
     itemRecord.checks.after = after;
 
-    if (!after.found) itemRecord.status = 'not_visible';
+    if (docHidden) {
+      // A document still hidden after activation is unmeasurable: the
+      // review judges it a harness coverage gap, never not_visible.
+      itemRecord.status = 'unknown';
+      itemRecord.status_reason = 'document_hidden';
+    } else if (!after.found) itemRecord.status = 'not_visible';
     else if (item.state === 'controlled'
         && itemRecord.controls.length > 0
         && itemRecord.controls.every((c) => c.effect === false)) {
@@ -488,7 +557,7 @@ async function probeItem(browser, url, item) {
     await closePage(browser, target);
   }
 
-  const loadsRes = await measureLoads(browser, url, item);
+  const loadsRes = await measureLoads(browser, url, item, read_state);
   Object.assign(itemRecord.loads, loadsRes.loads);
   itemRecord.wait_ms += loadsRes.wait_ms;
   return itemRecord;
@@ -503,7 +572,7 @@ async function probeItem(browser, url, item) {
 // target-bound op with target_not_found, so the item re-runs once.
 const TRANSPORT_LOST = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed|failed: exit 1/;
 
-export async function runMotionProbe(browser, url, map) {
+export async function runMotionProbe(browser, url, map, read_state) {
   const errs = validateProbeMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
@@ -511,7 +580,7 @@ export async function runMotionProbe(browser, url, map) {
     let attempts = 3;
     for (;;) {
       try {
-        items.push(await probeItem(browser, url, item));
+        items.push(await probeItem(browser, url, item, read_state));
         break;
       } catch (e) {
         if (--attempts <= 0 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;

@@ -23,9 +23,9 @@ const SCRATCH = process.env.MOTION_PROBE_TEMP ?? fs.mkdtempSync(path.join(os.tmp
 const OUT_FILE = path.join(SCRATCH, 'motion-probe-playwright-states.json');
 
 type MapItem = { id: string; target?: string; state?: string; unmapped?: boolean; controls?: Array<{ selector: string }> };
-type PageName = 'reveal' | 'accordion' | 'drawer' | 'disconnected';
+type PageName = 'reveal' | 'accordion' | 'drawer' | 'disconnected' | 'fade';
 
-const PAGES: PageName[] = ['reveal', 'accordion', 'drawer', 'disconnected'];
+const PAGES: PageName[] = ['reveal', 'accordion', 'drawer', 'disconnected', 'fade'];
 const ITEMS: Record<PageName, MapItem[]> = Object.fromEntries(
   PAGES.map((p) => [
     p,
@@ -121,6 +121,38 @@ test('drawer: panel hidden by display:none ancestor until control opens it', asy
   expect(reduced).toBe(true);
   expect(jsOff).toBe(false);
   observed.drawer = { [item.id]: { before: before.visible, after, reduced_motion: reduced, js_off: jsOff } };
+});
+
+test('fade: opacity-transition panel records visible after its toggle runs', async ({ page, browser }) => {
+  await page.goto('/fade.html');
+  const items = Object.fromEntries(ITEMS.fade.map((i) => [i.id, i]));
+  const fade = items['fade-panel'];
+  const never = items['never-panel'];
+  const fadeBefore = (await snap(page, fade.target as string)).visible;
+  const neverBefore = (await snap(page, never.target as string)).visible;
+  await reach(page, fade);
+  await reach(page, never);
+  await expect
+    .poll(async () => (await snap(page, fade.target as string)).visible, { timeout: 5000 })
+    .toBe(true);
+  const fadeAfter = (await snap(page, fade.target as string)).visible;
+  const neverAfter = (await snap(page, never.target as string)).visible;
+  const fadeReduced = await observe(browser, 'fade', fade, { reducedMotion: 'reduce' });
+  const fadeJsOff = await observe(browser, 'fade', fade, { javaScriptEnabled: false });
+  const neverReduced = await observe(browser, 'fade', never, { reducedMotion: 'reduce' });
+  const neverJsOff = await observe(browser, 'fade', never, { javaScriptEnabled: false });
+  expect(fadeBefore).toBe(false);
+  expect(fadeAfter).toBe(true);
+  expect(fadeReduced).toBe(true);
+  expect(fadeJsOff).toBe(false);
+  expect(neverBefore).toBe(false);
+  expect(neverAfter).toBe(false);
+  expect(neverReduced).toBe(false);
+  expect(neverJsOff).toBe(false);
+  observed.fade = {
+    'fade-panel': { before: fadeBefore, after: fadeAfter, reduced_motion: fadeReduced, js_off: fadeJsOff },
+    'never-panel': { before: neverBefore, after: neverAfter, reduced_motion: neverReduced, js_off: neverJsOff },
+  };
 });
 
 test('disconnected: button with no handler leaves the panel hidden', async ({ page, browser }) => {
