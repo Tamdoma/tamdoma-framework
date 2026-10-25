@@ -1,0 +1,39 @@
+slug: rubric-scrim-pass
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#381"
+busy_since:
+  B: 2026-10-24T23:35:19.043Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tS8
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1J9
+  B: wA:p1JA
+prompted:
+  B: 01a16e3a-3542-7522-8b0f-5fc29c7fe614
+prompted_at:
+  B: 2026-10-24T23:35:19.043Z
+delivery_error: {}
+merge_stamp: 2026-10-24T23:35:05.177Z
+broadcast:
+  kind: issue
+  name: rubric-scrim-pass
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/rubric-scrim-pass
+  pushed: cd1242f0da182b757a07c9e03efb4ef7c882ca49
+  sources:
+    - "Tamdoma/tamdoma-framework#381"
+frozen:
+  .claude/skills/dev-render-satellite/test/rubric-scrim-agreement.test.ts: 7b4868991516b901cd78df2663965cd9d82df9ca
+frozen_cited: []

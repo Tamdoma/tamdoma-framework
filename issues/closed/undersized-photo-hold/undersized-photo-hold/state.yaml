@@ -1,0 +1,39 @@
+slug: undersized-photo-hold
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#385"
+busy_since:
+  B: 2026-10-24T22:08:53.460Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tS7
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p1J7
+  B: wA:p1J8
+prompted:
+  B: 01a16e42-3cdc-7f03-a1a0-fe6d64f6fbaa
+prompted_at:
+  B: 2026-10-24T22:08:53.460Z
+delivery_error: {}
+merge_stamp: 2026-10-24T22:01:56.078Z
+broadcast:
+  kind: issue
+  name: undersized-photo-hold
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/undersized-photo-hold
+  pushed: afca4ad3864fc055eeaa7b9bd43eb5443bd82abe
+  sources:
+    - "Tamdoma/tamdoma-framework#385"
+frozen:
+  .claude/hooks/tests/validate-photo-intake.test.ts: 9e03dc0eb8a22a804e1f0745611983a203477261
+frozen_cited: []

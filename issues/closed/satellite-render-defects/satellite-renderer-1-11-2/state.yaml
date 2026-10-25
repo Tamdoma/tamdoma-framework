@@ -1,0 +1,32 @@
+slug: satellite-renderer-1-11-2
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#382"
+  - "Tamdoma/tamdoma-framework#383"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: wA:tSA
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p1JD
+  B: wA:p1JE
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T21:10:11.427Z
+frozen:
+  .claude/skills/dev-render-satellite/test/phone-chrome.test.ts: 378a9cf2258b13e738dc325dcabc21332dfe3dc6
+  .claude/skills/dev-render-satellite/test/renderer-release-1-11-2.test.ts: a7372a829bf25ff9c85a34605aeec1d0889bcc9a
+  .claude/skills/dev-render-satellite/test/site-dist-frontmatter.test.ts: c120a5cdab2fa31ba3143b606e4584bf907adf98
+frozen_cited: []

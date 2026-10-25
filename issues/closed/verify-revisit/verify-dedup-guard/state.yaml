@@ -1,0 +1,28 @@
+slug: verify-dedup-guard
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tSG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JS
+  B: wA:p1JT
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-24T23:05:31.136Z
+frozen:
+  .claude/hooks/tests/verify-aliases.test.ts: 6e53e5d53472053f33d56d292abc1bad76f37c14
+frozen_cited: []

@@ -1,0 +1,46 @@
+slug: verify-lanes-rebalance
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by:
+  - lighthouse-proof-shrink
+  - spaced-checkout-shrink
+  - fixture-flakes
+  - variant-parity-fold
+  - verify-dedup-guard
+  - factory-update-one-process
+sources: []
+busy_since:
+  B: 2026-10-25T00:13:28.289Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tSJ
+worktree: /home/ivan/.akrogon/worktrees/framework/verify-lanes-rebalance
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1JX
+  B: wA:p1JY
+prompted:
+  B: 01a1704a-fa6e-79b1-8adc-b40f62864170
+prompted_at:
+  B: 2026-10-25T00:13:28.289Z
+delivery_error: {}
+merge_stamp: 2026-10-25T00:08:56.385Z
+broadcast:
+  kind: issue
+  name: verify-revisit
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/verify-revisit
+  pushed: ab5a3874fe41ed91690e16fa7fa115c2c0c7a5f3
+  sources: []
+frozen:
+  .claude/hooks/tests/parallel-selftest-exit.test.ts: ac2acabc67d9992759efa09f74d2c9977cbe4779
+  .claude/hooks/tests/run-with-checkout-guard.test.ts: 42d811a605d92478baa1c5210576d65a63547f33
+  .claude/hooks/tests/verify-aliases.test.ts: d3dbafcb94909162cd23070033f2b343ae6001a0
+frozen_cited: []

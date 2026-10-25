@@ -1,0 +1,40 @@
+slug: cover-image-sizes
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#386"
+busy_since:
+  B: 2026-10-24T18:10:21.864Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tS6
+env_names: []
+env_generation: 2
+pane:
+  A: wA:p1J5
+  B: wA:p1J6
+prompted:
+  B: 01a16ebf-0b8c-7c52-a5f5-6e239662ab99
+prompted_at:
+  B: 2026-10-24T18:10:21.865Z
+delivery_error: {}
+merge_stamp: 2026-10-24T16:31:09.404Z
+broadcast:
+  kind: issue
+  name: cover-image-sizes
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/cover-image-sizes
+  pushed: 448d255fe1a0069d19fccc562582b290376f595e
+  sources:
+    - "Tamdoma/tamdoma-framework#386"
+frozen:
+  .claude/skills/dev-build-astro/test/remote-image/run.js: c29aa10367344e0d1efe1f4a5e660c5b9008945f
+  .claude/skills/dev-build-astro/test/remote-image/site/src/pages/index.astro: 0a300d49c4d12396a937610d11f2535d63f10f7b
+frozen_cited: []

@@ -1,0 +1,716 @@
+inputs: []
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-23'
+      answer: '"how much will these tests cost? just do one test" then "yes, go" (2026-10-23, door pane wA:pMT, approving grant G1: the one two-site paid run plus the charting launch proof)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-23'
+      answer: '"I approve a new paid run, resume implement. Run it until it gets through." (2026-10-23 23:01 CEST, relayed by the watch; grant G2 replacing the consumed G1)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the consumed G1 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"Do it yourself. Do everything that needs to be done to continue moving it. I approve. Everything. Let''s go." (2026-10-24 ~08:50 CEST, relayed verbatim by the watch; grant G3 replacing failed run Xs7s8b under G2)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G2 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"Do it yourself. Do everything that needs to be done to continue moving it. I approve. Everything. Let''s go." (2026-10-24 ~08:50 CEST, relayed verbatim by the watch; grant G4 replacing failed run sLbZxh under G3) together with "I approve a new paid run, resume implement. Run it until it gets through." (2026-10-23)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G3 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"Do it yourself. Do everything that needs to be done to continue moving it. I approve. Everything. Let''s go." (2026-10-24 ~08:50 CEST, relayed verbatim by the watch; grant G5 replacing failed run jbvtg1 under G4) together with "I approve a new paid run, resume implement. Run it until it gets through." (2026-10-23)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G4 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"Do it yourself. Do everything that needs to be done to continue moving it. I approve. Everything. Let''s go." (2026-10-24 ~08:50 CEST, relayed verbatim by the watch; grant G6 replacing failed run XUXsIZ under G5) together with "I approve a new paid run, resume implement. Run it until it gets through." (2026-10-23)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G5 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"don''t fret with those miniscule rules, add the rule and retest it. It''s never gonna be the same, it''s probabilistic" (2026-10-24 ~10:50 CEST, relayed verbatim by the watch; grant G7 replacing failed run bac3b420 under G6, decided after #387)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G6 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"G7''s halt (#388) is resolved on this branch by removing brittle checks, not by adding rules... The operator approves the next paid run (G8): set a new grant literal and run it." (2026-10-24 ~11:20 CEST, relayed verbatim by the watch; grant G8 replacing failed run 1dcd4a0a under G7, decided after #388)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G7 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"the operator approves G9, the ninth paid run, under the standing approval to run until it gets through. Set the G9 grant literal and run it." (2026-10-24 ~12:20 CEST, relayed verbatim by the watch; grant G9 replacing failed run fkz9tx under G8)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G8 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"I approve a new paid run, resume implement. Run it until it gets through." (operator standing approval, relayed by the watch 2026-10-24 ~12:40 CEST; grant G10 replacing failed run AvLaKQ under G9)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G9 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"I approve a new paid run, resume implement. Run it until it gets through." (operator standing approval, relayed by the watch 2026-10-24 ~12:45 CEST; grant G11 replacing failed run 1qwadg under G10)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G10 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~13:05 CEST; grant G12 replacing failed run iqs2kU under G11)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G11 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~13:25 CEST; grant G13 replacing failed run x7EEPi under G12)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G12 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~13:45 CEST; grant G14 replacing failed run rIBil2 under G13)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G13 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~14:05 CEST; grant G15 replacing failed run ei3j2G under G14)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G14 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~14:25 CEST; grant G16 replacing failed run 0I5Yl3 under G15)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G15 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~15:05 CEST; grant G17 replacing killed run dhJHnu under G16)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G16 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix it again, that leaf has to pass" and "I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~15:25 CEST; grant G18 replacing failed run SGRVoU under G17)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G17 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"Can you make the homepage-chain-recording pass?" with the standing "Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~16:05 CEST; grant G19 replacing killed run hTRSB5 under G18)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G18 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"I approve a new paid run, resume implement. Run it until it gets through." (operator, relayed by the watch 2026-10-24 ~16:25 CEST; grant G20 replacing failed run r3HfMC under G19)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G19 run; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"move everything that failed, fix it and keep it moving." (operator, 2026-10-24 ~18:45 CEST, given after the watch laid out G21 at ~USD 6.64 as option O1; the watch chose O1 under this direction and the standing "Run it until it gets through."; grant G21: one rerun after consumed G20 so criterion 1 recordings show the per-session working roots, review round 2 F2)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total after the consumed G20 run, under the per-session working roots landed at 4459991f1; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"fix homepage-chain-recording and nudge it to continue moving" (operator, 2026-10-24 ~19:05 CEST, given after G21 halted at W3 on the light/base/inverse contrast self-check gap fixed at f6f27c5a9; grant G22 replacing failed G21 run)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G21 run, under the per-session working roots and the palette-pair contrast check at f6f27c5a9; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+  - approved:
+      by: operator
+      date: '2026-10-24'
+      answer: '"I approve a new paid run, resume implement. Run it until it gets through." (operator, 2026-10-24, standing approval applied ~19:45 CEST after G22 halted at audited pass 2 on site-2 interior-route contrast the self-check measured only on index.html, fixed at cd54a1a63; grant G23 replacing failed G22 run)'
+    principal: operator's Claude Code login on this host
+    account: operator's Claude Code account (credential source not inspected; the check was denied by the operator's permission settings)
+    credential:
+      name: Claude Code login (no API key)
+      holder: machine
+    targets:
+      - claude-opus-5-5 through the Claude Code CLI
+      - each launched skill's own pinned model where it pins one
+    fixtures:
+      - account: local filesystem on this host
+        purpose: throwaway copy of two fixture-network sites (site-1, site-2) the paid run designs, renders and reviews
+        marker: directory name prefix homepage-variety-run-
+        naming: mkdtemp under os.tmpdir() named homepage-variety-run-<random>
+        count: 1
+        cleanup:
+          - step: remove the run root, its scratch consumer and their ~/.claude.json trust entries after recordings are copied into the branch
+            identity: the leaf's implementing seat
+        absence_check: the run root path and its trust entries are absent after cleanup, checked on success and on failure
+    operations:
+      - "one paid two-site run through the leaf's capture command: display copy for site-1 and site-2, the network plan, site-1's design, the planted look-alike (no launch), build, audit and screenshot capture (no launch), the network review and its verify, site-2's one repair, rebuild, audit and recapture of both homepages (no launch), the re-review and its verify"
+      - each session launched through launchSkillSessionAsync in a createReplayConsumer consumer, with its child launches
+      - Fontsource API metadata, woff2 and licence GETs for fonts the designs pick
+      - cleanup
+    effects: paid model sessions billed to the operator's Claude Code account; recordings committed as test input; transcripts stay local under ~/.claude/projects; Fontsource reads are anonymous public GETs; no deploys, DNS, purchases or public effects
+    bounds: one run in total replacing the failed G22 run, under the per-session working roots, the palette-pair contrast check at f6f27c5a9 and the per-route sampled-page self-check at cd54a1a63; each session launched once and never relaunched to replace a result; sessions of one round run side by side; before each round the recorded total_cost_usd is summed and the run stops when it has passed USD 15
+    stop_line: stop on any failed session, pin or tier mismatch, the spend line, any wish to hand-patch a recording or weaken a spine assertion, or cleanup residue; a failed or stopped run is reported and a new run needs new operator approval; lifetime ends when the leaf merges
+retained: []
+proofs:
+  - operation: claude -p launch and model access for claude-opus-5-5
+    command: 'claude -p --model claude-opus-5-5 --output-format json "Reply with the single word: ok"'
+    identity: operator's Claude Code login on this host
+    target: Claude Code CLI
+    version: 2.1.309 (Claude Code)
+    date: '2026-10-23'
+    result: result ok, is_error false, one turn, modelUsage claude-opus-5-5, total_cost_usd 0.15, 1.3 s
+    cleanup: output file deleted; no remote resource created
+    limits: proves launch flags, model id and the JSON cost field only, not a design unit's tools, length, cost or child tier
+    record: issues/chart/satellite-homepage-design/forks/cost-budget.md
+  - operation: Fontsource font metadata, woff2 and licence fetch
+    command: curl https://api.fontsource.org/v1/fonts/fraunces; curl the returned variants.400.normal.latin.url.woff2; curl https://cdn.jsdelivr.net/npm/@fontsource/fraunces/LICENSE
+    identity: anonymous
+    target: api.fontsource.org and cdn.jsdelivr.net
+    version: Fontsource API v1, fraunces v38
+    date: '2026-10-23'
+    result: metadata 200 with license OFL-1.1 and version v38; woff2 200, 17968 bytes, wOF2 magic; licence 200 with SIL OFL 1.1 text
+    cleanup: scratch folder removed and absence checked
+    limits: one family; @latest URLs are not pinned; no rate limits or other licence values proven
+    record: issues/chart/satellite-homepage-design/forks/model-scope.md

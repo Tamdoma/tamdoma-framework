@@ -1,0 +1,42 @@
+slug: homepage-chain-recording
+phase: merged
+created: 2026-10-23
+repo: framework
+debate: "no"
+blocked-by:
+  - network-variety-review
+sources:
+  - "Tamdoma/tamdoma-framework#366"
+busy_since:
+  B: 2026-10-25T00:02:49.269Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 4
+verdict: {}
+tab: wA:tS9
+env_names: []
+env_generation: 11
+pane:
+  A: wA:p1JB
+  B: wA:p1JC
+prompted:
+  B: 01a16e7b-4286-7462-a782-375816246875
+prompted_at:
+  B: 2026-10-25T00:02:49.269Z
+delivery_error: {}
+merge_stamp: 2026-10-24T23:56:58.356Z
+broadcast:
+  kind: issue
+  name: satellite-homepage-design
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-homepage-design
+  pushed: bcdfb8e16e3e9c733e2be8dfad73046d35ebae35
+  sources:
+    - "Tamdoma/tamdoma-framework#366"
+frozen:
+  .claude/workflow/scripts/test/lib-homepage-lookalike.test.ts: df57d59140fe094d42cdea4537fdef5484c027b1
+  .claude/workflow/scripts/test/record-homepage-chain.test.ts: 513304b72cd1e05403024ef8bc20b15643dc16b7
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: cb23f3148c3ce93e417679878ea1823c18532056
+frozen_cited: []

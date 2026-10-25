@@ -1,0 +1,39 @@
+slug: audit-ledger-seed
+phase: merged
+created: 2026-10-24
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#384"
+busy_since:
+  B: 2026-10-24T21:16:53.754Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tSB
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p1JF
+  B: wA:p1JG
+prompted:
+  B: 01a16e78-ec4c-7453-b445-98c8dc2be4bf
+prompted_at:
+  B: 2026-10-24T21:16:53.755Z
+delivery_error: {}
+merge_stamp: 2026-10-24T17:41:29.407Z
+broadcast:
+  kind: issue
+  name: satellite-binding-seed
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-binding-seed
+  pushed: 5c6b67be54df8da23a45fe1022c75ebc90aaa8e4
+  sources:
+    - "Tamdoma/tamdoma-framework#384"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: ed48906d42320b55fd34e7bd459ff037d42e0f2f
+frozen_cited: []
