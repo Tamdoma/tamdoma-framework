@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Probe fixture: fade</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #fff; }
+  #fade-panel { padding: 12px; background: #eef; opacity: 0; transition: opacity 175ms ease; }
+  #fade-panel.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    #fade-panel { transition-duration: 0s; }
+  }
+  #never-panel { display: none; padding: 16px; background: #eee; }
+</style></head>
+<body>
+  <section data-section="hero"><h1>Fade fixture</h1></section>
+  <button id="fade-btn" aria-expanded="false" aria-controls="fade-panel">Show panel</button>
+  <div id="fade-panel"><p>Fades in over 175 ms.</p></div>
+  <button id="never-btn" aria-expanded="false" aria-controls="never-panel">Show nothing</button>
+  <div id="never-panel"><p>Stays display:none.</p></div>
+<script>
+  document.getElementById('fade-btn').addEventListener('click', function () {
+    var on = document.getElementById('fade-panel').classList.toggle('on');
+    this.setAttribute('aria-expanded', String(on));
+  });
+  document.getElementById('never-btn').addEventListener('click', function () {
+    this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
+  });
+</script>
+</body></html>

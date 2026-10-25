@@ -167,7 +167,7 @@
     "test:sb-hero-first-paint": "node .claude/skills/dev-build-astro/test/hero-first-paint/run.js",
     "test:sb-motion-pitch": "node .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-coverage.js --self-test",
     "test:motion-coverage": "bun run --sequential --no-exit-on-error test:sb-motion-astro test:sb-motion-pitch",
-    "test:motion-probe": "bun .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js",
+    "test:motion-probe": "bun .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js && bun test --isolate --timeout=150000 ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts",
     "test:playback-probe": "bun test --isolate --timeout=150000 ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts",
     "test:mockup-prefix": "node .claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js --self-test",
     "test:script-execution-gate": "node .claude/skills/dev-build-astro/scripts/verify-script-execution.js --self-test",

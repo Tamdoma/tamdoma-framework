@@ -1,0 +1,33 @@
+{
+  "schema": "motion-probe-map-v1",
+  "artifact": {
+    "path": "fade.html",
+    "sha256": "ae349e0ddf03bf77cb5e0a5b7d4f08383244dd4a7945b1d9324845eba07f1520"
+  },
+  "items": [
+    {
+      "id": "fade-panel",
+      "source": "requirement:panel fades in on click",
+      "target": "#fade-panel",
+      "state": "controlled",
+      "controls": [
+        {
+          "selector": "#fade-btn",
+          "kind": "toggle"
+        }
+      ]
+    },
+    {
+      "id": "never-panel",
+      "source": "requirement:panel stays hidden",
+      "target": "#never-panel",
+      "state": "controlled",
+      "controls": [
+        {
+          "selector": "#never-btn",
+          "kind": "toggle"
+        }
+      ]
+    }
+  ]
+}
