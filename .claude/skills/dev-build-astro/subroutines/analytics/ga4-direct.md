@@ -215,7 +215,7 @@ One delegated `click` listener binds every entry with `on: click` to its own sel
     if (typeof gtag !== 'function') return;
 
     const label = target.closest('label');
-    for (const customEvent of customEvents) {
+    for (const customEvent of customEvents || []) {
       if (customEvent.on !== 'click') continue;
       const el = target.closest(customEvent.selector);
       if (!el) continue;
@@ -224,7 +224,7 @@ One delegated `click` listener binds every entry with `on: click` to its own sel
       if (label && label.control && el.contains(label.control) && !label.control.contains(target)) continue;
 
       const params = {};
-      for (const [key, attr] of Object.entries(customEvent.params)) {
+      for (const [key, attr] of Object.entries(customEvent.params || {})) {
         if (!key.endsWith('_attr')) continue;
         const value = el.getAttribute(attr);
         if (value !== null) params[key.slice(0, -'_attr'.length)] = value;
