@@ -116,13 +116,14 @@ const itemPaths = (items: Record<string, unknown>[]): string[] =>
 
 // The reader proof runs the real evaluator as a child rooted at the scratch
 // repo so its repo-absolute '/.temp/...' refs resolve to the fixture bytes.
-function evaluate(handoffAbs: string, logAbs: string, manifestObjAbs: string, outFile: string): RunResult {
+function evaluate(handoffAbs: string, logAbs: string, manifestAbs: string, outFile: string): RunResult {
   const code = [
     'const { evaluateAttempt, unfinishedUnits } = require(' + JSON.stringify(evaluator) + ');',
     'const fs = require("node:fs");',
+    'const yaml = require("js-yaml");',
     'const outcomes = evaluateAttempt(' + JSON.stringify(handoffAbs) + ', ' + JSON.stringify(logAbs) + ');',
-    'const manifest = JSON.parse(fs.readFileSync(' + JSON.stringify(manifestObjAbs) + ', "utf8"));',
-    'const manifestDir = require("node:path").dirname(manifest.manifest_path);',
+    'const manifest = yaml.load(fs.readFileSync(' + JSON.stringify(manifestAbs) + ', "utf8"));',
+    'const manifestDir = require("node:path").dirname(' + JSON.stringify(manifestAbs) + ');',
     'const report = { dispositions: outcomes.map((o) => o.disposition),',
     '  unfinished_slash: [...unfinishedUnits(manifestDir, manifest)].sort(),',
     '  unfinished_clean: [...unfinishedUnits(manifestDir, { ...manifest, output_dir: manifest.output_dir.replace(/\\/+$/, "") })].sort() };',
@@ -165,7 +166,7 @@ test('trailing-slash output_dir: create emits no // in item paths or deliverable
 
 test('unit-outcome reader reports every unit complete for the trailing-slash manifest', () => {
   const dir = LANE + '/read';
-  const { handoffAbs, items } = slashLane(dir + '/out');
+  const { manifestRel, handoffAbs, items } = slashLane(dir + '/out');
   for (const item of items) {
     const abs = path.join(scratch.root, String(item.path).replace(/^\/+/, ''));
     fs.mkdirSync(path.dirname(abs), { recursive: true });
@@ -173,16 +174,8 @@ test('unit-outcome reader reports every unit complete for the trailing-slash man
   }
   const logAbs = path.join(scratch.root, dir, 'run.md');
   writeDoneLog(logAbs, items);
-  const manifestObj = {
-    blueprint: 'test-blueprint',
-    output_dir: '/' + dir + '/out/',
-    manifest_path: '/' + dir + '/out/manifest.yaml',
-    units: UNITS.map((u) => ({ unit_id: u.unit_id, path: 'pages/' + u.unit_id + '.md' })),
-  };
-  const manifestObjAbs = path.join(scratch.root, dir, 'manifest-object.json');
-  fs.writeFileSync(manifestObjAbs, JSON.stringify(manifestObj));
   const reportFile = path.join(scratch.root, dir, 'report.json');
-  const r = evaluate(handoffAbs, logAbs, manifestObjAbs, reportFile);
+  const r = evaluate(handoffAbs, logAbs, path.join(scratch.root, manifestRel), reportFile);
   expect(r.code, 'evaluator child exited ' + r.code + ': ' + r.stderr).toBe(0);
   const report = JSON.parse(fs.readFileSync(reportFile, 'utf8')) as { dispositions: string[]; unfinished_slash: string[]; unfinished_clean: string[] };
   expect(report.dispositions).toEqual(['complete', 'complete', 'complete']);

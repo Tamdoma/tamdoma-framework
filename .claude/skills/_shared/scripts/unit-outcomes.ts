@@ -106,6 +106,30 @@ const sha256Hex = (content: string | Buffer): string =>
 
 const sha256Field = (content: string | Buffer): string => 'sha256:' + sha256Hex(content);
 
+// One output_dir key means one folder however it is spelled (#390): trailing
+// slashes stripped, repeated slashes collapsed, repo-absolute spelling kept,
+// a whole-key '/' kept as the repo root.
+const normalizeOutputDirKey = (key: string): string => {
+  const collapsed = key.replace(/\/+/g, '/');
+  return collapsed.length > 1 ? collapsed.replace(/\/+$/, '') : collapsed;
+};
+
+// The one output_dir resolver shared by batch-lane and the readers: '' gives
+// the envelope dir, '/' gives the repo root, another leading '/' is
+// repo-absolute, anything else is relative to the envelope dir. The key is
+// rendered with jq semantics (only null/undefined/false are falsy) matching
+// the rule batch-lane's resolveOutdir carried.
+export function resolveOutputDir(envelopeDir: string, outputDir: unknown): string {
+  const key = outputDir === null || outputDir === undefined || outputDir === false
+    ? ''
+    : typeof outputDir === 'string' ? outputDir : JSON.stringify(outputDir);
+  const normalized = normalizeOutputDirKey(key);
+  if (normalized === '') return envelopeDir;
+  if (normalized === '/') return repoRoot();
+  if (normalized.startsWith('/')) return repoRoot() + normalized;
+  return join(envelopeDir, normalized);
+}
+
 export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unknown; units?: unknown }): string {
   // units[].status is bookkeeping written by batch-lane sync / prep renders,
   // not request identity: dropping it keeps a request live across the status
@@ -116,7 +140,12 @@ export function requestIdFor(manifest: { blueprint?: unknown; output_dir?: unkno
     : manifest.units;
   return sha256Field(JSON.stringify(sortKeys(asJson({
     blueprint: manifest.blueprint,
-    output_dir: manifest.output_dir,
+    // Spellings of one folder hash one request: the normalized key, never
+    // the as-written string, feeds the id (non-strings pass through as on
+    // the un-normalized head).
+    output_dir: typeof manifest.output_dir === 'string'
+      ? normalizeOutputDirKey(manifest.output_dir)
+      : manifest.output_dir,
     units,
   }))));
 }
@@ -170,7 +199,7 @@ const manifestUnitIndex = (manifest: Record<string, unknown>): Map<string, Recor
 // under $TMPDIR) stays absolute, and '/.spec/...' resolves through the
 // spec-root override like hook readers do.
 const resolveDeclaredPath = (declared: string): string => {
-  const normalized = declared.trim().replace(/\\/g, '/');
+  const normalized = declared.trim().replace(/\\/g, '/').replace(/\/+/g, '/');
   if (normalized === '') return '';
   if (resolvePath(normalized) === normalized && existsSync(normalized)) return normalized;
   if (normalized.replace(/^\/+/, '').split('/')[0] === '.spec') return resolveRepoPathField(normalized);
@@ -210,17 +239,19 @@ const artifactRevisionFor = (paths: string[]): { revision: Record<string, string
 
 const unitPathOf = (unit: Record<string, unknown>, manifest: Record<string, unknown>, manifestDir: string): string | null => {
   // work.items[] carries the path already rebased under output_dir; the raw
-  // manifest path is relative to output_dir, which itself resolves like
-  // batch-lane's resolveOutdir: '' -> the manifest dir, '/...' -> repo-rooted,
-  // relative -> manifest-dir-relative.
+  // manifest path is relative to output_dir, resolved by the same rule
+  // resolveOutputDir binds. Comparisons run on the collapsed spelling, so a
+  // pre-fix '//' handoff path resolves to the same artifact as its '/' form
+  // instead of being re-rooted under output_dir a second time (#390).
   const unitPath = unit.path;
   if (typeof unitPath !== 'string' || unitPath === '') return null;
-  if (resolvePath(unitPath) === unitPath) return unitPath;
+  const normalized = unitPath.replace(/\\/g, '/').replace(/\/+/g, '/');
+  if (resolvePath(normalized) === normalized) return normalized;
   const outputDir = manifest.output_dir;
-  if (typeof outputDir !== 'string' || outputDir === '') return join(manifestDir, unitPath);
-  if (outputDir.startsWith('/')) return outputDir.replace(/\/+$/, '') + '/' + unitPath;
-  if (resolvePath(outputDir) === outputDir) return join(outputDir, unitPath);
-  return join(manifestDir, outputDir, unitPath);
+  if (typeof outputDir !== 'string' || outputDir === '') return join(manifestDir, normalized);
+  const key = normalizeOutputDirKey(outputDir);
+  if (key.startsWith('/')) return (key === '/' ? '' : key) + '/' + normalized;
+  return join(manifestDir, key, normalized);
 };
 
 const inputPathsOf = (manifestUnit: Record<string, unknown> | undefined): string[] => {
@@ -475,7 +506,7 @@ const evaluateUnits = (
       if (existsSync(resolveDeclaredPath(output))) return output;
       const outputDir = manifest.output_dir;
       if (typeof outputDir !== 'string' || outputDir === '') return output;
-      const underRoot = outputDir.replace(/\/+$/, '') + '/' + output.replace(/^\/+/, '');
+      const underRoot = normalizeOutputDirKey(outputDir) + '/' + output.replace(/^\/+/, '');
       return existsSync(resolveDeclaredPath(underRoot)) ? underRoot : output;
     });
     const artifactPaths = [...outputs, ...(unitPath !== null ? [unitPath] : [])];

@@ -49,7 +49,7 @@ import {
   type HandoffFields,
   type Unit,
 } from './batch-size-fit';
-import { unitStatus } from './unit-outcomes';
+import { resolveOutputDir, unitStatus } from './unit-outcomes';
 import { repoRoot } from '../libraries/repo-paths/index';
 
 type Batch = { batch_id: unknown; unit_ids: unknown[]; batch_type?: unknown };
@@ -83,13 +83,11 @@ const fail = (msg: string): never => {
   throw new Error('batch-lane: ' + msg);
 };
 
-// output_dir resolved against the envelope dir; '' and repo-absolute handled as the shell did.
-const resolveOutdir = (envelope: Unit, envelopeDir: string): string => {
-  const key = jqTruthy(envelope.output_dir) ? jqRender(envelope.output_dir) : '';
-  if (key === '') return envelopeDir;
-  if (key.startsWith('/')) return repoRoot() + '/' + key.slice(1);
-  return envelopeDir + '/' + key;
-};
+// output_dir resolves through the one resolver unit-outcomes owns: an
+// envelope key spelled with a trailing '/' resolves to the same folder as
+// its clean spelling (#390).
+const resolveOutdir = (envelope: Unit, envelopeDir: string): string =>
+  resolveOutputDir(envelopeDir, envelope.output_dir);
 
 const GROUP_NONE = Symbol('implicit-group');
 const groupKey = (u: Unit): unknown => (u.group === null || u.group === undefined ? GROUP_NONE : u.group);
@@ -241,7 +239,9 @@ const loadDeclaredBatches = (mAbs: string, aAbs: string, who: string, batchType?
   const assignments = loadYaml(aAbs);
   const blueprint = blueprintOf(manifest, who);
   const outdirAbs = resolveOutdir(manifest, dirname(mAbs));
-  const outdirRel = relPath(outdirAbs);
+  // The repo root resolves to '/' relPath; collapsing keeps outdirRel joins
+  // free of '//' however the key is spelled.
+  const outdirRel = relPath(outdirAbs).replace(/\/+$/, '');
   const cap = resolveUnitsPerBatch(manifest);
 
   const rawBatches = assignments.batches;
@@ -454,7 +454,7 @@ const repair = (args: string[]): number => {
   const blueprint = envelope.blueprint;
   const repairsDir = dirname(rAbs);
   const outdirAbs = resolveOutdir(raw, repairsDir);
-  const outdirRel = relPath(outdirAbs);
+  const outdirRel = relPath(outdirAbs).replace(/\/+$/, '');
   const per = envelope.units_per_batch;
   const batchesAbs = rAbs + '.batches.yaml';
 
