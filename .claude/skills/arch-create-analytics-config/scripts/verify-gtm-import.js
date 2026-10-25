@@ -25,7 +25,7 @@ const {
   offerPathRegex,
   isOfferResource
 } = require('./gtm-import-rules.js');
-const { expandClickSelector, ClickSelectorError } = require('./click-selector.js');
+const { expandClickSelector, ClickSelectorError, validateClickSelector } = require('./click-selector.js');
 
 const BRANCH_FILE = 'analytics-apply-branch.json';
 const CONFIG_FILE = 'analytics-config.yaml';
@@ -813,6 +813,8 @@ function resolveApplicability(deliverableDir) {
     return { findings: [diagnostic('GTM_IMPORT_CONFIG_INVALID', configPath, 'container.type must be a string')] };
   }
   if (config.container.type === 'ga4-direct') {
+    const findings = ga4DirectClickSelectorFindings(config, configPath);
+    if (findings.length > 0) return { findings };
     return inapplicableOutcome(
       importPath,
       'gtm-container-import: ok (ga4-direct — no GTM import applies)',
@@ -821,6 +823,25 @@ function resolveApplicability(deliverableDir) {
   }
   if (config.container.type !== 'gtm') return { findings: [diagnostic('GTM_IMPORT_CONFIG_INVALID', configPath, `unsupported container type ${JSON.stringify(config.container.type)}`)] };
   return {};
+}
+
+// The declined ga4-direct gate is the last place a click event's config
+// selector is still a raw string, so refusal happens here before the pass.
+function ga4DirectClickSelectorFindings(config, configPath) {
+  const customEvents = config.tracking && Array.isArray(config.tracking.custom_events)
+    ? config.tracking.custom_events
+    : [];
+  const findings = [];
+  for (const entry of customEvents) {
+    if (!entry || entry.on !== 'click' || typeof entry.selector !== 'string') continue;
+    try {
+      validateClickSelector(entry.selector);
+    } catch (error) {
+      if (!(error instanceof ClickSelectorError)) throw error;
+      findings.push(diagnostic('GA4_DIRECT_CLICK_SELECTOR_INVALID', configPath, `custom event ${JSON.stringify(entry.name)}: ${error.message}`));
+    }
+  }
+  return findings;
 }
 
 function verifyGtmImport(deliverableDir) {

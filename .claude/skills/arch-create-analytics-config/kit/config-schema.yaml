@@ -153,7 +153,7 @@ tracking:
         description: "Additional parameters to send with event"
         additionalProperties:
           type: string
-          description: "Param name -> data attribute name mapping"
+          description: "Param name -> data attribute name mapping; each key <param>_attr maps attribute value to gtag param <param>; absent attribute omits it"
 
 # Security configuration
 # csp_contributions is a typed list consumed by the build-side CSP compiler;
