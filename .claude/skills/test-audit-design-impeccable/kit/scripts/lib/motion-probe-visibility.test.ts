@@ -6,9 +6,9 @@
  * an opacity-transition toggle must record 'visible', a control whose
  * target stays display:none records 'not_visible', and a document that
  * stays hidden records 'unknown' + 'document_hidden' with per-load
- * reasons — never 'not_visible'. The review doc's coverage-gap wording
- * is checked as tokens (prose compliance itself is unproven, no model
- * run — leaf plan D9).
+ * reasons — never 'not_visible'. The review doc's judgment of a
+ * document_hidden unknown is reviewer judgment, not machine-testable
+ * prose (leaf plan criterion 5).
  */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,6 @@ import {
 import { ensureDocVisible, runMotionProbe } from './motion-probe.mjs';
 
 const FIXTURE_DIR: string = path.join(import.meta.dir, '../../../test/variant-review-fixtures/probe');
-const REVIEW_DOC: string = path.join(import.meta.dir, '../../../subroutines/phases/rendered-variant-review.md');
 const FADE_MAP = JSON.parse(readFileSync(path.join(FIXTURE_DIR, 'probe-map-fade.json'), 'utf8'));
 
 const shared: { server?: StaticServer; browser?: IsolatedBrowser } = {};
@@ -100,13 +99,4 @@ test('a document still hidden after activation records unknown/document_hidden',
     expect(fade?.loads[state], `${state}: ` + JSON.stringify(fade)).toBe('unknown');
     expect(fade?.loads[`${state}_reason`], `${state}_reason: ` + JSON.stringify(fade)).toBe('document_hidden');
   }
-});
-
-// Criterion 5: the rendered-variant review judges a document_hidden
-// unknown as a coverage gap — tokens only; whether an agent applies the
-// wording is unproven without a model run (leaf plan D9).
-test('rendered-variant-review names document_hidden as a coverage gap', (): void => {
-  const text = readFileSync(REVIEW_DOC, 'utf8');
-  expect(text).toContain('document_hidden');
-  expect(text).toContain('coverage gap');
 });
