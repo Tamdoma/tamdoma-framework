@@ -26,10 +26,11 @@ import {
   getCheckpointGate,
   invalidateCache as hookStateInvalidateCache,
   readHookState,
+  reconcileChecked,
   resolveCheckpointGate,
   withProgression
 } from '../infrastructure/hook-state';
-import type { BlueprintEntryResult, CheckpointGateState } from '../infrastructure/hook-state';
+import type { BlueprintEntryResult, CheckpointGateState, ReconcilePhaseResult } from '../infrastructure/hook-state';
 import {
   invalidatePhaseSkillCache,
   parseBlueprintPhases,
@@ -116,7 +117,7 @@ function wsHookState(ws: string): Record<string, any> {
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
 }
 
-function seedWorkspaceAt(ws: string, blueprint: string, phase: string, index: number, enteredAt = 1750000000000): void {
+function seedWorkspaceAt(ws: string, blueprint: string, phase: string, index: number, enteredAt = 1750000000000, extensionIds: string[] = []): void {
   writeWorkspaceState(ws, [
     'mode: blueprint',
     `blueprint: ${blueprint}`,
@@ -125,7 +126,7 @@ function seedWorkspaceAt(ws: string, blueprint: string, phase: string, index: nu
     `current_phase_index: ${index}`,
     `phase_entered_at: ${enteredAt}`,
     'blueprint_bindings: {}',
-    'selected_extension_ids: []'
+    `selected_extension_ids: ${JSON.stringify(extensionIds)}`
   ].join('\n'));
 }
 
@@ -274,6 +275,7 @@ beforeAll(() => {
     ['schemas'],
     ['skills', 'test-verify'],
     ['skills', 'test-audit-technical-seo'],
+    ['skills', 'write-research-voc'],
     ['workflow', 'orchestrator', 'blueprint-call.md']
   ]) {
     fs.cpSync(
@@ -653,4 +655,56 @@ test('C7: fixture-setup approval advances through the extension phases to fixtur
   expect(fmAfter.phase).toBe('fixture-final-check');
   expect(fmAfter.current_phase_index).toBe('3');
   expect(getCheckpointGate(), 'fixture-final-check arms no checkpoint').toBeNull();
+});
+
+// ---------------------------------------------------------------------------
+// C9: journey-strategy-audit-call — the extension's call phase is a manual
+//     checkpoint phase: entry arms its gate on the composed sequence, and a
+//     stranded state at that phase with blueprint_call: null arms on reconcile
+// ---------------------------------------------------------------------------
+
+test('C9a: completing info-gathering-research enters journey-strategy-audit-call armed when journey-strategy-buildout is selected', () => {
+  const BP = 'website/national-brand-website';
+  const callerPhases = parseBlueprintPhases(BP)!;
+  const researchIdx = callerPhases.findIndex((p) => p.name === 'info-gathering-research');
+  expect(researchIdx).toBeGreaterThanOrEqual(0);
+
+  writeSentinel('workspace: website');
+  seedWorkspaceAt('website', BP, 'info-gathering-research', researchIdx, 1750000000000, ['journey-strategy-buildout']);
+
+  completeWorkerPhase({
+    ws: 'website', blueprint: BP, phase: 'info-gathering-research',
+    skill: 'write-research-voc', deliverableDir: 'website/voc-fixture/research'
+  });
+
+  // The extension's inserted call phase follows the research phase in the
+  // composed sequence; entry arms its manual checkpoint gate.
+  expect(wsPhase('website')).toBe('journey-strategy-audit-call');
+  const gate = getCheckpointGate();
+  expect(gate, 'journey-strategy-audit-call gate armed on entry').not.toBeNull();
+  expect(gate?.phase).toBe('journey-strategy-audit-call');
+  expect(gate?.skill).toBe('manual');
+  expect(gate?.status).toBe('awaiting_user');
+  expect(gate?.phaseIndex).toBe(researchIdx + 1);
+});
+
+test('C9b: reconcile on a stranded journey-strategy-audit-call state with blueprint_call: null arms the missing gate', () => {
+  const BP = 'website/national-brand-website';
+  const callerPhases = parseBlueprintPhases(BP)!;
+  const researchIdx = callerPhases.findIndex((p) => p.name === 'info-gathering-research');
+
+  writeSentinel(`workspace: website
+blueprint_call: null`);
+  seedWorkspaceAt('website', BP, 'journey-strategy-audit-call', researchIdx + 1, 1750000000000, ['journey-strategy-buildout']);
+
+  const result = withProgression<ReconcilePhaseResult>((state, snapshot, content) =>
+    reconcileChecked(state, snapshot, content));
+
+  expect(result.status).toBe('realigned');
+  expect(result.status === 'realigned' && result.armed).toBe('journey-strategy-audit-call');
+  const gate = getCheckpointGate();
+  expect(gate, 'reconcile arms the missing manual gate').not.toBeNull();
+  expect(gate?.phase).toBe('journey-strategy-audit-call');
+  expect(gate?.skill).toBe('manual');
+  expect(gate?.status).toBe('awaiting_user');
 });

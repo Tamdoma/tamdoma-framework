@@ -300,7 +300,7 @@ test('AC4 info-gathering allows when extension shifts its index', () => {
   fs.writeFileSync(bpPath, `---\nname: ext-shift-test\nworkspace_package: website\nworkspace_scope: named\nartifact_root: website/\nplanning_root: .spec/workspaces/website/\nphases:\n  - name: project-init\n    skill: manual\n    checkpoint: false\n    actor: system\n  - name: info-gathering\n    skill: manual\n    checkpoint: true\n    actor: user\n  - name: information-architecture\n    skill: arch-create-ia\n    checkpoint: true\nextension_points:\n  - after_phase: project-init\n    extension_ids:\n      - test-shift-ext\n---\n\n# Shift\n`, 'utf8');
   const extDir = path.join(tempRoot, '.claude', 'extensions', 'test-shift-ext');
   fs.mkdirSync(extDir, { recursive: true });
-  fs.writeFileSync(path.join(extDir, 'extension.yaml'), `id: test-shift-ext\nversion: "1.0.0"\ndescription: shift fixture\nactivation_mode: insert-or-skip\nnesting: forbidden\nphases:\n  - name: inserted-phase\n    skill: manual\n    checkpoint: false\n    actor: system\ncontributions: []\n`, 'utf8');
+  fs.writeFileSync(path.join(extDir, 'extension.yaml'), `id: test-shift-ext\nversion: "1.0.0"\ndescription: shift fixture\nactivation_mode: insert-or-skip\nnesting: forbidden\nphases:\n  - name: inserted-phase\n    skill: manual\n    checkpoint: true\n    actor: system\ncontributions: []\n`, 'utf8');
   fs.writeFileSync(path.join(extDir, 'extension.md'), '# shift\n', 'utf8');
   resetWorkspaceCache();
   setPhase('ext-shift-test', 2, 'info-gathering', 'selected_extension_ids: [test-shift-ext]\n');

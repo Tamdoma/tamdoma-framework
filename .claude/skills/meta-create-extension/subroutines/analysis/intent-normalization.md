@@ -45,7 +45,7 @@ Each phase must include:
 |---|---|
 | `name` | Kebab-case phase name. |
 | `skill` | Existing framework skill name or operator-provided candidate name. |
-| `checkpoint` | Boolean. |
+| `checkpoint` | Boolean; a `skill: manual` inserted phase carries `checkpoint: true` — a manual phase closes only through its checkpoint gate. |
 
 Optional fields are allowed only when the operator intent requires them and the extension schema defines them: `actor`, `scope`, `parallelizable`, `parallel-with`, `inputs`, `route`, `browser_packs`, `invokes_blueprint`.
 
@@ -88,6 +88,7 @@ Returns a normalized extension candidate for sufficiency analysis.
 - [ ] Extension id is kebab-case and schema-shaped.
 - [ ] Description is one line and at most 200 characters.
 - [ ] Every inserted phase has `name`, `skill`, and `checkpoint`.
+- [ ] Every `skill: manual` inserted phase carries `checkpoint: true`.
 - [ ] No empty selected-target arrays are emitted.
 - [ ] Contributions name candidate target blueprints.
 - [ ] Missing contribution target context halts with `NEEDS_CLARIFICATION`.
