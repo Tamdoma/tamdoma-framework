@@ -202,33 +202,45 @@ const measurementId = analytics.ga4_measurement_id;
 
 ### 2. Add Custom Event Handlers
 
-For each custom event in `tracking.custom_events`, add delegated event handlers:
+Read `tracking.custom_events` from `analytics_config_path` when generating the component. Serialize the resolved array into a `const customEvents = ...;` declaration in `Analytics.astro` frontmatter before passing it to the script through `define:vars`; use `[]` when `custom_events` is absent. Each entry is `{name, selector, on, params}`; `params` maps `<param>_attr` keys to attribute names read on the matched element. `src/data/analytics.public.json` holds no custom events.
+
+One delegated `click` listener binds every entry with `on: click` to its own selector: `target.closest(event.selector)` decides the match and a matched element emits `gtag('event', event.name, params)` once per activation. Entries with other `on` values bind nothing from this listener. When the click target sits inside a `label` whose `control` is inside the same matched element, the click is skipped - the browser forwards a click to the control, which counts the activation once.
 
 ```astro
-{/* Custom Event Tracking - delegated for SPA compatibility */}
-<script is:inline define:vars={{ debug }}>
-  // CTA Click Tracking
+{/* Custom Event Tracking - one delegated listener for all click-bound custom events (SPA compatible) */}
+<script is:inline define:vars={{ debug, customEvents }}>
   document.addEventListener('click', (e) => {
     const target = e.target;
     if (!(target instanceof Element)) return;
-
-    const el = target.closest('[data-track-cta]');
-    if (!el) return;
     if (typeof gtag !== 'function') return;
 
-    const location = el.getAttribute('data-cta-location') || 'unknown';
-    const text = el.textContent?.trim() || '';
+    const label = target.closest('label');
+    for (const customEvent of customEvents || []) {
+      if (customEvent.on !== 'click') continue;
+      const el = target.closest(customEvent.selector);
+      if (!el) continue;
+      // A label forwards a click to its control; when that control is inside
+      // the matched element the forwarded click counts, so skip this one.
+      if (label && label.control && el.contains(label.control) && !label.control.contains(target)) continue;
 
-    gtag('event', 'cta_click', {
-      cta_location: location,
-      cta_text: text
-    });
+      const params = {};
+      for (const [key, attr] of Object.entries(customEvent.params || {})) {
+        if (!key.endsWith('_attr')) continue;
+        const value = el.getAttribute(attr);
+        if (value !== null) params[key.slice(0, -'_attr'.length)] = value;
+      }
+      if (customEvent.name === 'cta_click') {
+        params.cta_location = el.getAttribute('data-cta-location') || 'unknown';
+        params.cta_text = el.textContent.trim();
+      }
 
-    if (debug) {
-      console.log('[Analytics] CTA click:', location, text);
+      gtag('event', customEvent.name, params);
+
+      if (debug) {
+        console.log('[Analytics] Custom event:', customEvent.name, params);
+      }
     }
   });
-
 </script>
 ```
 
