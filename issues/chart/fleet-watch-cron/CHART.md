@@ -58,3 +58,7 @@ None. The #300 question was posted 2026-10-20 by A on the operator's answer `A1a
 - recorded only: #300 is this chart's own full match; no other seed matches checked yet
 - main step: posted the drafted question on Tamdoma/tamdoma-framework#300 on 2026-10-20 (operator answer `A1a`): https://github.com/Tamdoma/tamdoma-framework/issues/300#issuecomment-6295480109
 - wait: reporter reply on #300 — next: import the reply as new intake and chart it
+
+- Closed on GitHub 2026-10-25 as not reproduced (operator yes, wA:pMT); a reporter reply reopens it as new intake.
+
+Closed 2026-10-25

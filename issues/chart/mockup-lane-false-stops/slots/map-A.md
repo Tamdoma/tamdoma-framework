@@ -1,0 +1,42 @@
+# Opening map, slot A (2026-10-25)
+
+Evidence tier for every line is better-than-training (inspected current main) unless marked.
+
+## G1 mockup-lane-false-stops
+
+### #390 trailing slash
+
+- Confirmed. `batch-lane.ts` `resolveOutdir` (87-92) keeps the trailing slash for a repo-absolute key, so item paths get `//`. `unit-outcomes.ts` `unitPathOf` (211-225) re-implements the resolveOutdir rule (its own comment says so), tests "already resolved" with `resolve(unitPath) === unitPath` (218), which a `//` path fails, then prefixes output_dir again. Two copies of one rule that already drifted is the problem class.
+- Fork Q390: (a) one resolver shared by batch-lane and unit-outcomes that returns normalized paths, duplicate deleted; (b) strip the slash in resolveOutdir only; (c) refuse a trailing slash at create/plan. Lean (a): removes drift between the copies, not just this input. (b) leaves the next spelling difference (`/./`, `a//b` in the middle) to fail the same way. (c) adds a refusal for an input that has one obvious meaning.
+- Pitfall: unitPathOf returns a leading-slash repo-relative form for '/...' while resolveOutdir returns an absolute path; the consumer at unit-outcomes.ts:470 must be checked against the chosen form (Open for the plan).
+- Same mechanism elsewhere: every lane using `batch-lane.ts create` (mockups, compositions, write-batch, extract/assemble, satellite) shares both scripts, so one fix covers all.
+- Proof: bun test with a trailing-slash manifest giving `complete` records; no model run, no outside call.
+
+### #391 hidden tab
+
+- Confirmed. `motion-probe.mjs` calls `activateTab` (from `_shared/libraries/page-measure.mjs:1026-1036`) only in the scrolled branch (466). The controlled branch (`probeControls` 325-367, `loadState` 371-398) clicks and polls with no activation. Hidden documents pause CSS transitions/animations and rAF (model-knowledge, consistent with the repo's own comment at 463-465).
+- Fork Q391: (a) activate the tab inside the one shared measurement path (`measureTarget`/`loadState`) so every state measures in a visible document; (b) add activateTab only in the controlled branch; (c) browser-level fix (launch flags or CDP lifecycle/visibility emulation) at page-measure launch. Lean (a), plus the snapshot records `document.visibilityState` and a hidden snapshot is a harness error, never a `not_visible` finding: that removes the silent false-P1 class instead of patching the second of N branches. (c) is unproven: background-throttling flags do not make a hidden headless tab paint (model-knowledge, needs a measurement).
+- Pitfall: activation and the click must happen in the same visible window; activate after the click and before the poll as well, or the 5 s poll can still run hidden.
+- Proof: kit test with a local fixture page whose toggle reveals a target through a 150-200 ms opacity transition records `visible`; deliberate break (no activation) records the harness error. Local headless Chrome only.
+
+### #392 HALT vs repair
+
+- Confirmed. `batch-lane.ts` repair (441-449) refuses any gate log matching `/HALT:/i` or `status: failed`. `rendered-variant-review.md:238` and `composition-slot-audit.md:142` require `HALT: VALIDATION_FAIL: anti-ai-design-smell` exactly when repairs.json is emitted (233, 137). Contradiction 2: `workflow/orchestrator/parallel.md:192` says gate phases write repairs.json only on acceptance and no file on HALT; other gates (write-satellite-content verify.md:45, rendered-review-verify.md:22) follow that and write no HALT with repairs. test-audit-design-impeccable is the outlier.
+- Fork Q392: (a) the impeccable gate routes stop writing HALT when they emitted repairs (verdict lives in findings/repairs.json), matching parallel.md and every other gate; (b) batch-lane repair accepts `HALT: VALIDATION_FAIL` when repairs.json is non-empty and the log facts show a completed review; other HALT codes still refuse. (a) aligns one outlier to the shared contract but changes model-facing subroutine text, so a done-criterion about the log's content needs a fresh model run or a recorded one; also halt.md:34 says HALT blocks phase close, so removing it must not let a failing gate phase close (check advance-phase.ts:198 repair record). (b) is code-only and provable with bun test, but keeps two meanings of HALT and contradicts parallel.md. Lean (a) if the phase-close question resolves to "repairs pending already blocks close", else (b). Needs B/C views.
+- Pitfall: other readers of the impeccable gate's HALT line (SKILL.md:150,196, recordings and fixtures with HALT, whole-skill-default.md:134 which is not a repair route) must be inventoried; existing test `hooks/tests/gate-repairs-adapter.test.ts:328` (halted log refused) must keep passing for real halts.
+- Proof: bun test only for (b); for (a) contract text plus a recorded gate log, with the fresh-run question settled.
+
+## G2 extension-manual-checkpoint
+
+- Confirmed. `extensions/journey-strategy-buildout/extension.yaml:7-11` is the only one of 26 `skill: manual` phases with `checkpoint: false`. `armManualCheckpointGate` (hook-state-checkpoint.ts:224-226) arms only for manual + true. f468d9f98 flipped ten blueprint phases and added no guard. The existing guard `hooks/tests/blueprint-checkpoint-cadence.test.ts` (`manualCheckpointViolations` 18-41, test 141-145) scans `.claude/workspaces` only.
+- Fork Q393: (a) flip the phase to `checkpoint: true` and widen the existing cadence test to scan extension manifests; (b) also refuse manual + false at manifest load; (c) make the hook arm every manual phase regardless of `checkpoint` and delete the false meaning (`phase-actor.ts:182-183` infers system actor from manual + false). Lean (a): the existing test already owns this rule and only its scope is short; (b) adds a second copy of the rule; (c) changes hook semantics with no remaining legitimate manual + false phase, a bigger change than the bug.
+- Off route lean: the early-dispatched distill completion that was used up (posttool-core.ts checkedProgression) is a correct refusal. A consumer walk already stuck needs `reconcile-phase.ts` after the update; the report shows it realigns the gate.
+- Proof: bun test only.
+
+## G3 cta-click-tracking
+
+- Confirmed: generator does not implement the held Taken decision. `_shared/subroutines/mapping/goal-to-gtm.md:155-170` emits `click` with `{{Click Element}}` matching `{selector}` only; `goal-event-mapping.md:19` routes cta_click there. The desired state is model-written from these docs; `serialize-gtm-import.js` (deterministic, used by declined-import and the landing offer path, offer-import-preflight.md:143) emits triggers as given. GA4-direct (`dev-build-astro/subroutines/analytics/ga4-direct.md:215`) already uses `closest('[data-track-cta]')`, so that part of the Taken decision is already true.
+- Fork Q149a, where the descendant expansion lives: (a) the deterministic serializer expands every `click`-type `{{Click Element}}` cssSelector to root-or-descendant (respecting commas inside functions and quotes, idempotent), so every imported container gets it with a bun-test proof; (b) the model-facing goal-to-gtm.md writes the expanded selector and gtm-import-rules.js refuses an unexpanded one; (c) both. Lean (a): the operator's only path is the import file, the rule lives in one script, and no model-facing text changes (no paid run). Cost: the untouched API path keeps the old selectors, accepted by the operator's "not now".
+- Fork Q149b, the proof from held Taken 3a ("after build and container apply", real container loaded): the framework no longer applies containers, so the real-container part cannot run before the operator imports. Options: (a) serializer unit proof plus one browser check on a local fixture that a child-icon click on a target matches the expanded selector via `Element.matches` (what GTM's "matches CSS selector" uses, model-knowledge) and a neighbour does not; (b) keep the full 3a census and click set as a new product check over the built site evaluating trigger filters from the import JSON; (c) a post-import live check after the operator imports. Lean (a) for #149's scope; (b) is a new product larger than the bug; (c) needs a live container.
+- Off route lean: gtm-managed-reconcile (API only), Just Links waitForTags/checkValidation false (2a) unless B/C show it in #149's failure path.
+- No key, account or paid run needed for any chart under the leans above.

@@ -21,3 +21,7 @@ None.
 See browser-core-path/slots/map-merged.md and map-rebuttal-B.md.
 
 Held 2026-10-04
+
+Closed on GitHub 2026-10-25 as not a framework defect (operator yes, wA:pMT); findings carry into the future Shopify extension chart.
+
+Closed 2026-10-25
