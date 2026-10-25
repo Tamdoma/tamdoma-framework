@@ -282,6 +282,20 @@ export function validateExtensionManifest(
   for (const [fieldName, rules] of Object.entries(schema.fields ?? {})) {
     findings.push(...validateRule(root, extensionId, manifestPath, fieldName, raw[fieldName], rules, (schema.required_fields ?? []).includes(fieldName)));
   }
+  // A manual phase closes only through its checkpoint gate: absent checkpoint
+  // keeps its required-field finding and a non-boolean keeps the boolean-rule
+  // finding, so only a literal `false` is reported here. The skill comparison
+  // lowercases the same way phaseIdentity normalizes at composition.
+  if (Array.isArray(raw.phases)) {
+    for (let index = 0; index < raw.phases.length; index++) {
+      const phase = raw.phases[index];
+      if (!isRecord(phase) || typeof phase.skill !== 'string' || phase.skill.toLowerCase() !== 'manual' || phase.checkpoint !== false) {
+        continue;
+      }
+      const owner = typeof phase.name === 'string' ? ` on phase "${phase.name}"` : '';
+      findings.push(finding(root, extensionId, manifestPath, `phases[${index}].checkpoint`, `skill "manual" requires checkpoint: true${owner}`));
+    }
+  }
   return findings;
 }
 

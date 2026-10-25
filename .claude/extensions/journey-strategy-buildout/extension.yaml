@@ -6,7 +6,7 @@ nesting: forbidden
 phases:
   - name: journey-strategy-audit-call
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
     invokes_blueprint: strategy/journey-strategy-audit
   - name: journey-strategy-distill
