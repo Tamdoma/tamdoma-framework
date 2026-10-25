@@ -111,8 +111,10 @@ test('real recorded background controls must be reachable to prove visitor pause
 // viewport geometry: the dock-ledger page's IntersectionObserver fires its
 // re-entry callback after scrollIntoView, so the measured window has to
 // contain that callback (probe-waits review-B F2; live trace in
-// implementation/review-B-persist.log). The wrapper only timestamps VIDEO
-// callbacks and forwards them unchanged; the page otherwise runs verbatim.
+// implementation/review-B-persist.log). The wrapper timestamps VIDEO
+// callbacks and records video pause/play events plus click dispatches into
+// window.__ev, the witness the witnessed re-click below reads; the page
+// otherwise runs verbatim.
 test('pause persistence observes the page re-entry callback inside the window', async (): Promise<void> => {
   const html: string = readFileSync(path.join(FIXTURES, 'delivery/pages/variant-01-dock-ledger.html'), 'utf8')
     .replace('<head>', '<head><script>(function () {'
@@ -128,6 +130,18 @@ test('pause persistence observes the page re-entry callback inside the window', 
       + '     cb.call(this, entries, o);'
       + '   }, opts);'
       + ' };'
+      + ' window.__ev = [];'
+      + ' ["pause","play","playing"].forEach(function (k) {'
+      + '   document.addEventListener(k, function (e) {'
+      + '     if (e.target instanceof HTMLVideoElement) {'
+      + '       window.__ev.push({ t: Date.now(), k: k, paused: e.target.paused, ct: e.target.currentTime });'
+      + '     }'
+      + '   }, true);'
+      + ' });'
+      + ' document.addEventListener("click", function (e) {'
+      + '   var inT = function (n) { return !!(n && n.closest && n.closest("[data-video-toggle]")); };'
+      + '   window.__ev.push({ t: Date.now(), k: "click", x: e.clientX, y: e.clientY, inToggle: inT(e.target) });'
+      + ' }, true);'
       + '})();</script>');
   writeFileSync(path.join(shared.root!, 'page.html'), html);
   await withProbe(async (b: IsolatedBrowser) => {
@@ -141,23 +155,29 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // probe's waitForState pattern. An in-page wait loop parks inside one
     // Runtime.evaluate while hidden-tab timer throttling starves its
     // setTimeout ticks, blowing the 15 s CDP timeout.
-    const pagePoll = async (cond: string, scroll = true): Promise<Record<string, unknown>> => {
+    const pagePoll = async (cond: string, scroll = true, deadlineMs = 60000, evBase?: number): Promise<Record<string, unknown>> => {
+      const deadlineAt: number = Date.now() + deadlineMs;
       const expr = '(() => {'
         + ' const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
         + ' if (!v) return JSON.stringify({ hit: false, found: false });'
-        + (scroll ? ' v.scrollIntoView({ block: "center" });' : '')
-        + ' return JSON.stringify(' + cond + ' ? { hit: true } : { hit: false });'
+        + (scroll ? ' v.scrollIntoView({ block: "center", behavior: "instant" });' : '')
+        + ' return JSON.stringify({ hit: ' + cond + ', paused: v.paused,'
+        + '   ev: Array.isArray(window.__ev) ? window.__ev : null });'
         + '})()';
       // 15s starved under load ~95 (rep evidence: video never reached
       // playing inside the window); 60s bounds without masking a real stall.
-      const deadline: number = Date.now() + 60000;
-      while (Date.now() < deadline) {
+      // Instant scroll: the default smooth scroll keeps animating past the
+      // eval return, so a following click_xy resolves against a painted frame
+      // that still shows the old offset and misses the toggle.
+      let r: Record<string, unknown> = { hit: false };
+      while (Date.now() < deadlineAt) {
         await activateTab(b.port, target);
-        const r = await evalOnPage(b, target, expr) as Record<string, unknown>;
+        r = await evalOnPage(b, target, expr) as Record<string, unknown>;
         if (r.hit === true) return r;
         await new Promise((r2) => setTimeout(r2, 200));
       }
-      return { hit: false };
+      if (evBase !== undefined) r.ev = Array.isArray(r.ev) ? (r.ev as unknown[]).slice(evBase) : null;
+      return r;
     };
     // Self-synchronize on the page's IO: a tab hidden at load may never
     // get initial intersection entries (rep evidence: 60s poll starved
@@ -174,18 +194,34 @@ test('pause persistence observes the page re-entry callback inside the window', 
     let point = await evalOnPage(b, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]')) as Record<string, unknown>;
     expect(point.state, JSON.stringify(point)).toBe('reachable');
     await bcOk(b.runtimeDir, ['click_xy', target, String(Math.round(point.x as number)), String(Math.round(point.y as number))]);
+    let evBase = await evalOnPage(b, target,
+      'JSON.stringify(Array.isArray(window.__ev) ? window.__ev.length : 0)') as number;
     // No scroll here: bringing the video back into view lets the page's
     // IO re-entry play() immediately erase the pause before the poll sees
     // it — the same re-entry behavior the persist step measures.
-    let paused = await pagePoll('v.paused === true', false);
     // One click does not prove a pause: a missed or mis-targeted click
-    // leaves the video playing. Verify the outcome and re-click a freshly
-    // resolved point, bounded at two retries; an observed pause ends it.
-    for (let retry = 0; retry < 2 && paused.hit !== true; retry++) {
+    // leaves the video playing. The click-to-paused phase shares one 60 s
+    // deadline: after each click a short witness window reads __ev — a click
+    // that produced no 'pause' event while the video still plays is a
+    // witnessed no-pause, so the toggle point is re-resolved and re-clicked
+    // instead of waiting a full poll out. A pause event followed by resumed
+    // playback is left to the outer poll — re-clicking that state toggles it
+    // the wrong way.
+    const pauseDeadline = Date.now() + 60000;
+    let paused = await pagePoll('v.paused === true', false, Math.min(2500, pauseDeadline - Date.now()), evBase);
+    for (let retry = 0; retry < 2 && paused.hit !== true && Date.now() < pauseDeadline; retry++) {
+      const missed = Array.isArray(paused.ev) && !(paused.ev as { k: string }[]).some((e) => e.k === 'pause')
+        && paused.paused === false;
+      if (!missed) break;
       point = await evalOnPage(b, target, TOGGLE_POINT_EXPR('[data-video-toggle="bg-loop"]')) as Record<string, unknown>;
       if (point.state !== 'reachable') break;
       await bcOk(b.runtimeDir, ['click_xy', target, String(Math.round(point.x as number)), String(Math.round(point.y as number))]);
-      paused = await pagePoll('v.paused === true', false);
+      evBase = await evalOnPage(b, target,
+        'JSON.stringify(Array.isArray(window.__ev) ? window.__ev.length : 0)') as number;
+      paused = await pagePoll('v.paused === true', false, Math.min(2500, pauseDeadline - Date.now()), evBase);
+    }
+    if (paused.hit !== true && Date.now() < pauseDeadline) {
+      paused = await pagePoll('v.paused === true', false, pauseDeadline - Date.now());
     }
     expect(paused.hit === true, 'click did not pause the video').toBe(true);
     await activateTab(b.port, target);
