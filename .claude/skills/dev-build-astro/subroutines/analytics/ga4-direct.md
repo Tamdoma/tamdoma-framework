@@ -202,7 +202,7 @@ const measurementId = analytics.ga4_measurement_id;
 
 ### 2. Add Custom Event Handlers
 
-Read `tracking.custom_events` from `analytics_config_path` at build time and pass the resolved array to the script as `customEvents` through `define:vars`. Each entry is `{name, selector, on, params}`; `params` maps `<param>_attr` keys to attribute names read on the matched element. The component frontmatter does not gain `customEvents` and `src/data/analytics.public.json` holds no custom events.
+Read `tracking.custom_events` from `analytics_config_path` when generating the component. Serialize the resolved array into a `const customEvents = ...;` declaration in `Analytics.astro` frontmatter before passing it to the script through `define:vars`; use `[]` when `custom_events` is absent. Each entry is `{name, selector, on, params}`; `params` maps `<param>_attr` keys to attribute names read on the matched element. `src/data/analytics.public.json` holds no custom events.
 
 One delegated `click` listener binds every entry with `on: click` to its own selector: `target.closest(event.selector)` decides the match and a matched element emits `gtag('event', event.name, params)` once per activation. Entries with other `on` values bind nothing from this listener. When the click target sits inside a `label` whose `control` is inside the same matched element, the click is skipped - the browser forwards a click to the control, which counts the activation once.
 
