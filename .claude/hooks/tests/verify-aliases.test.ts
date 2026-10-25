@@ -315,7 +315,7 @@ test('hooks:selftest is a direct framework:verify:core member reached exactly on
   expect(
     script(current, 'framework:verify:cheap'),
     'framework:verify:cheap runner'
-  ).toStartWith('bun run --sequential --no-exit-on-error ');
+  ).toStartWith('bun run --parallel --no-exit-on-error ');
   expect(
     script(current, 'framework:verify').includes('framework:verify:fast'),
     'no framework:verify:fast stage remains'
