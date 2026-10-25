@@ -49,10 +49,11 @@ function validateClickSelector(selector) {
   }
   for (const branch of branches) {
     const text = branch.toString().trim();
-    if (text === '') {
+    const nodes = branch.nodes.filter((node) => node.type !== 'comment');
+    if (nodes.length === 0) {
       throw new ClickSelectorError(selector, 'contains an empty branch');
     }
-    const last = branch.nodes[branch.nodes.length - 1];
+    const last = nodes[nodes.length - 1];
     if (last && last.type === 'combinator') {
       throw new ClickSelectorError(selector, `branch ${JSON.stringify(text)} ends in a combinator`);
     }
