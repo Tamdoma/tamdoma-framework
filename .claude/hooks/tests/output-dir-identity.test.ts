@@ -164,6 +164,18 @@ test('trailing-slash output_dir: create emits no // in item paths or deliverable
   }
 });
 
+test('root output_dir: create emits repo-rooted unit paths and deliverable_dir', () => {
+  const dir: string = LANE + '/root';
+  const { manifestRel, assignmentsRel } = writeLane(dir, '/', [UNITS[0]]);
+  const handoffRel: string = dir + '/handoffs';
+  const result: RunResult = create(manifestRel, assignmentsRel, handoffRel);
+  expect(result.code, result.stderr).toBe(0);
+  const handoffs: ReturnType<typeof readHandoffs> = readHandoffs(handoffRel);
+  expect(handoffs.length).toBe(1);
+  expect(handoffs[0].deliverable_dir).toBe('/');
+  expect(itemPaths(handoffs[0].items)).toEqual(['/pages/u1.md', '/pages/u1.md']);
+});
+
 test('unit-outcome reader reports every unit complete for the trailing-slash manifest', () => {
   const dir = LANE + '/read';
   const { manifestRel, handoffAbs, items } = slashLane(dir + '/out');
