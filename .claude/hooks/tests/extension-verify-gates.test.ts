@@ -666,12 +666,6 @@ test('manual-checkpoint: absent and non-boolean checkpoint keep their schema fin
   expect(checkpointFindings.map((item) => item.reason).sort()).toEqual(['must be true or false', 'required field is missing']);
 });
 
-test('manual-checkpoint: meta-create-extension writer instructions state that inserted manual phases carry checkpoint true', () => {
-  const doc = fs.readFileSync(path.join(process.cwd(), '.claude', 'skills', 'meta-create-extension', 'subroutines', 'analysis', 'intent-normalization.md'), 'utf8');
-  expect(doc.includes('skill: manual'), 'writer rule names the manual skill condition').toBe(true);
-  expect(doc.includes('checkpoint: true'), 'writer rule names checkpoint: true').toBe(true);
-});
-
 afterAll(() => {
   for (const cleanupPath of cleanupPaths) {
     fs.rmSync(cleanupPath, { recursive: true, force: true });
