@@ -11,6 +11,7 @@ const {
   outcomesPath,
   readOutcomes,
   requestIdFor,
+  resolveOutputDir,
   unfinishedUnits,
   unitStatus,
 } = require('../../skills/_shared/scripts/unit-outcomes') as typeof import('../../skills/_shared/scripts/unit-outcomes');
@@ -607,6 +608,65 @@ describe('criterion 6: evaluator freshness checks live compared-peer captures', 
     expect(evaluateAttempt(retry, log)[0].disposition).toBe('unresolved');
   });
 });
+
+describe('output_dir identity: one canonical folder per spelling (#390)', () => {
+  // The id literal is the value requestIdFor returns for this manifest on
+  // the pre-fix head; the slash-spelled manifest must hash to it unchanged.
+  const ID_UNITS = [
+    { unit_id: 'u1', unit_type: 'service-page', path: 'pages/u1.md', status: 'pending' },
+    { unit_id: 'u2', unit_type: 'service-page', path: 'pages/u2.md', status: 'pending' },
+  ];
+  const ID_MANIFEST = { blueprint: 'test-blueprint', output_dir: '/.temp/output-dir-identity/out', units: ID_UNITS };
+  const MAIN_ID = 'sha256:6d9e1f7ddd126f433b2aa33b01cb234339fab773123d31149628408eefd3f7c0';
+
+  test('one request id for slash and no-slash spellings; no-slash id unchanged from main', () => {
+    const withStatus = { ...ID_MANIFEST, units: ID_UNITS.map((u) => ({ ...u, status: 'complete' })) };
+    expect(requestIdFor(ID_MANIFEST)).toBe(MAIN_ID);
+    expect(requestIdFor({ ...ID_MANIFEST, output_dir: '/.temp/output-dir-identity/out/' })).toBe(MAIN_ID);
+    expect(requestIdFor(withStatus)).toBe(MAIN_ID);
+  });
+
+  test('a handoff written with // unit paths reads its finished units complete', () => {
+    const dir = scenarioDir('slash-legacy');
+    const out = path.join(dir, 'out', 'u1.md');
+    writeFile(out, 'u1 body');
+    writeFile(path.join(TEMP_ROOT, '.odi5/out/u1.md'), 'u1 body');
+    const manifestPath = path.join(dir, 'manifest.yaml');
+    writeFile(manifestPath, [
+      'blueprint: test-blueprint',
+      'output_dir: ' + dir + '/out',
+      'units:',
+      '  - unit_id: u1',
+      '    unit_type: service-page',
+      '    path: u1.md',
+      '    status: pending',
+      '',
+    ].join('\n'));
+    // work.items carries the spelling a pre-fix create emitted: the
+    // repo-absolute output_dir joined to the unit path with a stray '/'.
+    const handoff = writeHandoff(dir, {
+      id: 'legacy-r1-b1', skill: 'write-batch', manifestPath,
+      unitIds: ['u1'], itemPaths: { u1: '/.odi5/out//u1.md' },
+    });
+    const log = writeLog(dir, 'write-batch', [
+      { unit_id: 'u1', result: 'done', outputs: ['/.odi5/out//u1.md'] },
+    ], 'run.md');
+    expect(byId(evaluateAttempt(handoff, log), 'u1').disposition).toBe('complete');
+  });
+
+  test('resolveOutputDir: relative, empty, root and repo-absolute keys resolve like the pre-fix rule', () => {
+    const envelopeDir = path.join(dir4Six, 'lane');
+    expect(resolveOutputDir(envelopeDir, 'out')).toBe(path.join(envelopeDir, 'out'));
+    expect(resolveOutputDir(envelopeDir, 'out/')).toBe(path.join(envelopeDir, 'out'));
+    expect(resolveOutputDir(envelopeDir, '')).toBe(envelopeDir);
+    expect(resolveOutputDir(envelopeDir, null)).toBe(envelopeDir);
+    expect(resolveOutputDir(envelopeDir, '/')).toBe(TEMP_ROOT);
+    expect(resolveOutputDir(envelopeDir, '/.odi6/out')).toBe(path.join(TEMP_ROOT, '.odi6/out'));
+    expect(resolveOutputDir(envelopeDir, '/.odi6/out/')).toBe(path.join(TEMP_ROOT, '.odi6/out'));
+  });
+});
+
+const dir4Six = path.join(TEMP_ROOT, 'six');
 
 test('parallel batch completions preserve every unit and attempt', async () => {
   const dir: string = scenarioDir('concurrent');
