@@ -99,7 +99,7 @@ function requireTrigger(triggers: GtmTrigger[], name: string): GtmTrigger {
 
 function setSelectorArg1(trigger: GtmTrigger, value: string): void {
   for (const condition of trigger.filter ?? []) {
-    if (condition.type !== 'CSS_SELECTOR') continue;
+    if (condition.type !== 'cssSelector' && condition.type !== 'CSS_SELECTOR') continue;
     const arg1 = condition.parameter.find((param) => param.key === 'arg1');
     if (arg1) arg1.value = value;
   }
