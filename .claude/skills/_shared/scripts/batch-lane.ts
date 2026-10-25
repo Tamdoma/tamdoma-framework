@@ -67,7 +67,7 @@ const absPath = (p: string): string => {
 
 const relPath = (abs: string): string => {
   const repo = repoRoot();
-  return '/' + (abs.startsWith(repo + '/') ? abs.slice(repo.length + 1) : abs);
+  return '/' + (abs === repo ? '' : abs.startsWith(repo + '/') ? abs.slice(repo.length + 1) : abs);
 };
 
 const laneCheck = (logPath: string): boolean => {
