@@ -235,7 +235,7 @@ Exit 0 prints `WRITTEN <path> <unit-count>` and writes the repairs envelope (`re
 ### Step 8: Verdict and log
 
 - `VALIDATION_OK: anti-ai-design-smell` when `accepted` is true.
-- `HALT: VALIDATION_FAIL: anti-ai-design-smell` when any variant has a P1 failure or P2 convergence with a pending repair.
+- `VALIDATION_FAIL: anti-ai-design-smell` when any variant has a P1 failure or P2 convergence with a pending repair. A completed review with findings is a fail verdict, not a HALT: the log records done execution status and complete coverage beside the findings and repairs paths, and the repairs lane runs against the emitted `repairs.json`.
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` when the script cannot launch a browser.
 - `HALT: VARIANTS_CONVERGED` on a second convergence.
 
@@ -254,6 +254,6 @@ Run directory: [run_dir]
 - `HALT: MISSING_INPUT: <key>`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
-- `HALT: VALIDATION_FAIL: anti-ai-design-smell`
 - `HALT: VARIANTS_CONVERGED`
+- `VALIDATION_FAIL: anti-ai-design-smell`
 - `VALIDATION_OK: anti-ai-design-smell`
