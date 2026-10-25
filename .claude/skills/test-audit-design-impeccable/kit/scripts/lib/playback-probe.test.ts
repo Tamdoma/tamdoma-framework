@@ -156,6 +156,7 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // Runtime.evaluate while hidden-tab timer throttling starves its
     // setTimeout ticks, blowing the 15 s CDP timeout.
     const pagePoll = async (cond: string, scroll = true, deadlineMs = 60000, evBase?: number): Promise<Record<string, unknown>> => {
+      const deadlineAt: number = Date.now() + deadlineMs;
       const expr = '(() => {'
         + ' const v = document.querySelector(' + JSON.stringify(SELECTOR) + ');'
         + ' if (!v) return JSON.stringify({ hit: false, found: false });'
@@ -168,9 +169,8 @@ test('pause persistence observes the page re-entry callback inside the window', 
       // Instant scroll: the default smooth scroll keeps animating past the
       // eval return, so a following click_xy resolves against a painted frame
       // that still shows the old offset and misses the toggle.
-      const deadline: number = Date.now() + deadlineMs;
       let r: Record<string, unknown> = { hit: false };
-      while (Date.now() < deadline) {
+      while (Date.now() < deadlineAt) {
         await activateTab(b.port, target);
         r = await evalOnPage(b, target, expr) as Record<string, unknown>;
         if (r.hit === true) return r;
@@ -200,14 +200,16 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // IO re-entry play() immediately erase the pause before the poll sees
     // it — the same re-entry behavior the persist step measures.
     // One click does not prove a pause: a missed or mis-targeted click
-    // leaves the video playing. After each click a short witness window
-    // reads __ev: a click that produced no 'pause' event while the video
-    // still plays is a witnessed no-pause, so the toggle point is re-resolved
-    // and re-clicked inside the same overall deadline instead of waiting a
-    // full poll out. A pause event followed by resumed playback is left to
-    // the outer poll — re-clicking that state toggles it the wrong way.
-    let paused = await pagePoll('v.paused === true', false, 2500, evBase);
-    for (let retry = 0; retry < 2 && paused.hit !== true; retry++) {
+    // leaves the video playing. The click-to-paused phase shares one 60 s
+    // deadline: after each click a short witness window reads __ev — a click
+    // that produced no 'pause' event while the video still plays is a
+    // witnessed no-pause, so the toggle point is re-resolved and re-clicked
+    // instead of waiting a full poll out. A pause event followed by resumed
+    // playback is left to the outer poll — re-clicking that state toggles it
+    // the wrong way.
+    const pauseDeadline = Date.now() + 60000;
+    let paused = await pagePoll('v.paused === true', false, Math.min(2500, pauseDeadline - Date.now()), evBase);
+    for (let retry = 0; retry < 2 && paused.hit !== true && Date.now() < pauseDeadline; retry++) {
       const missed = Array.isArray(paused.ev) && !(paused.ev as { k: string }[]).some((e) => e.k === 'pause')
         && paused.paused === false;
       if (!missed) break;
@@ -216,9 +218,11 @@ test('pause persistence observes the page re-entry callback inside the window', 
       await bcOk(b.runtimeDir, ['click_xy', target, String(Math.round(point.x as number)), String(Math.round(point.y as number))]);
       evBase = await evalOnPage(b, target,
         'JSON.stringify(Array.isArray(window.__ev) ? window.__ev.length : 0)') as number;
-      paused = await pagePoll('v.paused === true', false, 2500, evBase);
+      paused = await pagePoll('v.paused === true', false, Math.min(2500, pauseDeadline - Date.now()), evBase);
     }
-    if (paused.hit !== true) paused = await pagePoll('v.paused === true', false);
+    if (paused.hit !== true && Date.now() < pauseDeadline) {
+      paused = await pagePoll('v.paused === true', false, pauseDeadline - Date.now());
+    }
     expect(paused.hit === true, 'click did not pause the video').toBe(true);
     await activateTab(b.port, target);
     // The measured window brackets the whole persist measurement
