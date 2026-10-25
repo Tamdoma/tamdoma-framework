@@ -25,6 +25,7 @@ const {
   offerPathRegex,
   isOfferResource
 } = require('./gtm-import-rules.js');
+const { expandClickSelector, ClickSelectorError } = require('./click-selector.js');
 
 const BRANCH_FILE = 'analytics-apply-branch.json';
 const CONFIG_FILE = 'analytics-config.yaml';
@@ -590,6 +591,69 @@ function validateOfferReferences(containerVersion, importPath) {
   return findings;
 }
 
+// The import file's cssSelector arg1 on {{Click Element}} conditions holds the
+// serialized selector: expanded for CLICK triggers, raw for LINK_CLICK. Drift
+// between the intent selector and the import is caught here; a missing trigger
+// is fidelity's finding, a malformed condition is validateConditions's.
+function clickElementConditions(trigger) {
+  const found = [];
+  for (const list of CONDITION_LISTS) {
+    const conditions = Array.isArray(trigger[list]) ? trigger[list] : [];
+    for (const condition of conditions) {
+      if (!condition || (condition.type !== 'cssSelector' && condition.type !== 'CSS_SELECTOR')) continue;
+      const params = Array.isArray(condition.parameter) ? condition.parameter : [];
+      const arg0 = params.find((entry) => entry && entry.key === 'arg0');
+      const arg1 = params.find((entry) => entry && entry.key === 'arg1');
+      if (arg0 && arg0.value === '{{Click Element}}' && arg1) found.push(arg1);
+    }
+  }
+  return found;
+}
+
+function validateClickTriggerSelectors(containerVersion, desiredState, importPath) {
+  const findings = [];
+  const importByName = new Map((containerVersion.trigger || []).map((trigger) => [trigger.name, trigger]));
+  for (const desired of desiredState.triggers || []) {
+    const isClick = desired.type === 'click' || desired.type === 'CLICK';
+    const isLink = desired.type === 'linkClick' || desired.type === 'LINK_CLICK';
+    if (!isClick && !isLink) continue;
+    const imported = importByName.get(desired.name);
+    if (!imported) continue;
+    const importArgs = clickElementConditions(imported);
+    clickElementConditions(desired).forEach((arg1, index) => {
+      const actual = importArgs[index];
+      if (!actual || typeof actual.value !== 'string') {
+        findings.push(diagnostic(
+          'GTM_IMPORT_CLICK_SELECTOR_MISMATCH',
+          importPath,
+          `trigger ${JSON.stringify(desired.name)} cssSelector arg1 is missing in the import`
+        ));
+        return;
+      }
+      let expected;
+      if (isClick) {
+        try {
+          expected = expandClickSelector(arg1.value);
+        } catch (error) {
+          if (!(error instanceof ClickSelectorError)) throw error;
+          findings.push(diagnostic('GTM_IMPORT_CLICK_SELECTOR_INVALID', importPath, `trigger ${JSON.stringify(desired.name)} ${error.message}`));
+          return;
+        }
+      } else {
+        expected = arg1.value;
+      }
+      if (actual.value !== expected) {
+        findings.push(diagnostic(
+          'GTM_IMPORT_CLICK_SELECTOR_MISMATCH',
+          importPath,
+          `trigger ${JSON.stringify(desired.name)} cssSelector arg1 is ${JSON.stringify(actual.value)} but the desired selector serializes to ${JSON.stringify(expected)}`
+        ));
+      }
+    });
+  }
+  return findings;
+}
+
 function validateOfferRequiredValues(containerVersion, desiredState, importPath) {
   const requirements = desiredState._metadata.import_requirements;
   const findings = [];
@@ -793,7 +857,8 @@ function verifyGtmImport(deliverableDir) {
       ...validateOfferNames(importData.containerVersion, slug, importPath),
       ...validateOfferTriggerPaths(importData.containerVersion, slug, importPath),
       ...validateOfferEventParams(importData.containerVersion, slug, importPath),
-      ...validateOfferSharedDrift(importData.containerVersion, desiredState, importPath)
+      ...validateOfferSharedDrift(importData.containerVersion, desiredState, importPath),
+      ...validateClickTriggerSelectors(importData.containerVersion, desiredState, importPath)
     ];
     const result = emitFindings(findings);
     const warnings = warnOnNames(importData.containerVersion, importPath);
@@ -807,7 +872,8 @@ function verifyGtmImport(deliverableDir) {
     ...validateConditions(importData.containerVersion, importPath),
     ...validateReferences(importData.containerVersion, importPath),
     ...validateRequiredValues(importData.containerVersion, desiredState, importPath),
-    ...validateFidelity(importData.containerVersion, desiredState, importPath)
+    ...validateFidelity(importData.containerVersion, desiredState, importPath),
+    ...validateClickTriggerSelectors(importData.containerVersion, desiredState, importPath)
   ];
   const result = emitFindings(findings);
   const warnings = warnOnNames(importData.containerVersion, importPath);

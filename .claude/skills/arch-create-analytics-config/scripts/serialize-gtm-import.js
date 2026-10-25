@@ -22,6 +22,7 @@ const {
   offerPathRegex,
   isOfferResource
 } = require('./gtm-import-rules.js');
+const { expandClickSelector, ClickSelectorError } = require('./click-selector.js');
 
 const RESOURCE_ID_KEYS = {
   tag: 'tagId',
@@ -146,6 +147,67 @@ function resolveTriggerReference(reference, triggerIds, tagName) {
     );
   }
   return triggerId;
+}
+
+function clickElementSelectorArg(condition) {
+  if (!condition || (condition.type !== 'cssSelector' && condition.type !== 'CSS_SELECTOR')) return null;
+  const params = Array.isArray(condition.parameter) ? condition.parameter : [];
+  const arg0 = params.find((entry) => entry && entry.key === 'arg0');
+  const arg1 = params.find((entry) => entry && entry.key === 'arg1');
+  if (!arg0 || arg0.value !== '{{Click Element}}' || !arg1) return null;
+  return { params, arg1 };
+}
+
+function expandClickCondition(condition, triggerName) {
+  const found = clickElementSelectorArg(condition);
+  if (!found) return condition;
+  const { params, arg1 } = found;
+  if (typeof arg1.value !== 'string') {
+    throw new GtmImportSerializationError(
+      'CLICK_SELECTOR_INVALID',
+      'trigger ' + JSON.stringify(triggerName) + ' cssSelector arg1 must be a string, got ' + JSON.stringify(arg1.value)
+    );
+  }
+  let expanded;
+  try {
+    expanded = expandClickSelector(arg1.value);
+  } catch (error) {
+    if (!(error instanceof ClickSelectorError)) throw error;
+    throw new GtmImportSerializationError(
+      'CLICK_SELECTOR_INVALID',
+      'trigger ' + JSON.stringify(triggerName) + ' ' + error.message
+    );
+  }
+  return Object.assign({}, condition, {
+    parameter: params.map((entry) => (entry === arg1 ? Object.assign({}, entry, { value: expanded }) : entry))
+  });
+}
+
+// Every Click - All Elements trigger matches its target or a descendant, so
+// each cssSelector branch on {{Click Element}} gains a `<branch> *` partner in
+// the import file; Just Links triggers fire with waitForTags/checkValidation
+// false (goal-to-gtm navigation rule). Desired state keeps the intent values.
+function transformTriggerForImport(trigger) {
+  if (!trigger || typeof trigger !== 'object') return trigger;
+  if (trigger.type === 'linkClick' || trigger.type === 'LINK_CLICK') {
+    return Object.assign({}, trigger, {
+      waitForTags: { type: 'boolean', value: 'false' },
+      checkValidation: { type: 'boolean', value: 'false' }
+    });
+  }
+  if (trigger.type !== 'click' && trigger.type !== 'CLICK') return trigger;
+  const mapped = {};
+  let changed = false;
+  for (const list of OFFER_CONDITION_LISTS) {
+    const conditions = Array.isArray(trigger[list]) ? trigger[list] : null;
+    if (!conditions) continue;
+    mapped[list] = conditions.map((condition) => {
+      const next = expandClickCondition(condition, trigger.name);
+      if (next !== condition) changed = true;
+      return next;
+    });
+  }
+  return changed ? Object.assign({}, trigger, mapped) : trigger;
 }
 
 function transformTag(tag, triggerIds, measurementId) {
@@ -424,18 +486,21 @@ function buildOfferImport(desiredState, desiredStatePath, offer) {
   const desiredVariablesBase = requirements.clarity_enabled
     ? desiredState.variables.concat([clarityVariable(requirements.clarity_project_id)])
     : desiredState.variables.filter((variable) => variable.name !== CLARITY_VARIABLE_NAME);
-  validateOfferNames(desiredTags, desiredState.triggers, desiredVariablesBase, slug);
-  validateOfferTriggerPaths(desiredState.triggers, slug);
+  // desired triggers are transformed once so the shared-base compare sees the
+  // serialized form: a shared trigger already imported keeps matching
+  const desiredTriggers = desiredState.triggers.map(transformTriggerForImport);
+  validateOfferNames(desiredTags, desiredTriggers, desiredVariablesBase, slug);
+  validateOfferTriggerPaths(desiredTriggers, slug);
   const before = beforeOfferMaps(beforeExport);
-  const desiredRefToName = new Map(desiredState.triggers.map((t) => [t._trigger_ref, t.name]));
-  const triggerPart = partitionOfferResources('trigger', desiredState.triggers, before.triggersByName, desiredRefToName, before.triggerIdToName);
+  const desiredRefToName = new Map(desiredTriggers.map((t) => [t._trigger_ref, t.name]));
+  const triggerPart = partitionOfferResources('trigger', desiredTriggers, before.triggersByName, desiredRefToName, before.triggerIdToName);
   const tagPart = partitionOfferResources('tag', desiredTags, before.tagsByName, desiredRefToName, before.triggerIdToName);
   const variablePart = partitionOfferResources('variable', desiredVariablesBase, before.variablesByName, desiredRefToName, before.triggerIdToName);
   const triggerStart = maxBeforeId(before.triggers, 'triggerId') + 1;
   const tagStart = maxBeforeId(before.tags, 'tagId') + 1;
   const variableStart = maxBeforeId(before.variables, 'variableId') + 1;
   const importTriggers = sortedResources('trigger', triggerPart.emit, triggerStart);
-  const triggerIds = triggerIdsForOffer(desiredState.triggers, importTriggers, before.triggersByName);
+  const triggerIds = triggerIdsForOffer(desiredTriggers, importTriggers, before.triggersByName);
   const transformedTags = tagPart.emit.map((tag) => transformTag(tag, triggerIds, desiredState.measurement_id));
   const importTags = sortedResources('tag', transformedTags, tagStart);
   const importVariables = sortedResources('variable', variablePart.emit, variableStart);
@@ -469,8 +534,9 @@ function buildGtmImport(desiredState, desiredStatePath, offer) {
   const desiredTags = requirements.clarity_enabled
     ? desiredState.tags
     : desiredState.tags.filter((tag) => tag.name !== CLARITY_TAG_NAME);
-  const importTriggers = sortedResources('trigger', desiredState.triggers);
-  const triggerIds = triggerIdsByReference(desiredState.triggers, importTriggers);
+  const desiredTriggers = desiredState.triggers.map(transformTriggerForImport);
+  const importTriggers = sortedResources('trigger', desiredTriggers);
+  const triggerIds = triggerIdsByReference(desiredTriggers, importTriggers);
   const transformedTags = desiredTags.map((tag) => (
     transformTag(tag, triggerIds, desiredState.measurement_id)
   ));

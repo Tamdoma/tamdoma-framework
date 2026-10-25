@@ -51,7 +51,7 @@ The mapping is designed to be:
 
 ## Trigger Type Specifications
 
-For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission via `custom` goals only) and `arg1` is the selector literal.
+For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission via `custom` goals only) and `arg1` is the selector literal. The serializer expands every Click - All Elements `cssSelector` on `{{Click Element}}` so each branch also matches its descendants (`A, B` serializes as `A, B, A *, B *`); the templates keep the intent selector.
 
 ### Page View
 
@@ -113,11 +113,11 @@ For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}
   ],
   "waitForTags": {
     "type": "boolean",
-    "value": "true"
+    "value": "false"
   },
   "checkValidation": {
     "type": "boolean",
-    "value": "true"
+    "value": "false"
   }
 }
 ```
