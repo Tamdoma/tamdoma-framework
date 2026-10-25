@@ -147,7 +147,7 @@ interface AntiAiDesignSmellFailure {
 6. Route evidence capture by route: `default` captures 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory; `rendered-variants` captures per-variant rendered evidence through `kit/scripts/review-variants.mjs` per `phases/rendered-variant-review`.
 7. Write `<run_dir>/impeccable-audit.json` and `<run_dir>/impeccable-audit.md`. A blocked artifact write ends `VALIDATION_BLOCKED: anti-ai-design-smell: <reason>` and is never `VALIDATION_OK` with JSON embedded in the log.
 8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
-9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
+9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists (default route only; the `rendered-variants` and `composition-slots` routes report a completed review's fail verdict in the log without HALT so the repairs lane can run).
 10. Emit `VALIDATION_OK: anti-ai-design-smell` when no unwaived blocking finding exists.
 11. Write the execution log at `handoff.outputs.log_path` with `Route: <resolved-route>` and a `Run directory: <path>` line.
 12. Return only:
@@ -193,5 +193,5 @@ Bad audit output silently drops waived findings, treats `requires-calibration` a
 - `HALT: MISSING_INPUT: <key>`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
-- `HALT: VALIDATION_FAIL: anti-ai-design-smell`
+- `HALT: VALIDATION_FAIL: anti-ai-design-smell` (default route only)
 - `VALIDATION_OK: anti-ai-design-smell`

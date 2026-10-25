@@ -54,7 +54,7 @@ describe('criterion 4: the repairs-route subroutines drop HALT: VALIDATION_FAIL'
       const failLines = text.split('\n').filter((l) => l.includes(FAIL_VERDICT));
       expect(failLines.length, rel + ' must keep a non-HALT fail verdict').toBeGreaterThan(0);
       for (const line of failLines) {
-        expect(line.includes('HALT:'), 'fail verdict must not be a HALT: ' + line).toBe(false);
+        expect(/\bHALT:?\s*`?\s*VALIDATION_FAIL/.test(line), 'fail verdict must not be a HALT: ' + line).toBe(false);
       }
     });
   }

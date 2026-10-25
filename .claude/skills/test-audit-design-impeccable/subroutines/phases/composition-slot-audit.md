@@ -139,7 +139,7 @@ Exit 0 prints `WRITTEN <path> <unit-count>` and writes the repairs envelope (`re
 ### Step 3: Verdict and Log
 
 - `VALIDATION_OK: anti-ai-design-smell` when the checklist found nothing (emit wrote `repairs: []`).
-- `HALT: VALIDATION_FAIL: anti-ai-design-smell` when any finding exists, including when emit exits 1 on an unmappable finding.
+- `VALIDATION_FAIL: anti-ai-design-smell` when any finding exists, including when emit exits 1 on an unmappable finding. A completed audit with findings is a fail verdict, not a HALT: the log records done execution status and complete coverage beside the findings and repairs paths, and the repairs lane runs against the emitted `repairs.json`.
 
 Write the execution log at `handoff.outputs.log_path` with frontmatter facts per `/.claude/skills/_shared/log-facts-contract.md`; the body records a `Run directory: <path>` line, the per-file checklist results, and the paths of `findings.json` and `repairs.json`.
 
@@ -156,5 +156,5 @@ Run directory: [run_dir]
 - `HALT: SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path>`
 - `HALT: MISSING_INPUT: <key>`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
-- `HALT: VALIDATION_FAIL: anti-ai-design-smell`
+- `VALIDATION_FAIL: anti-ai-design-smell`
 - `VALIDATION_OK: anti-ai-design-smell`
