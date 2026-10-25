@@ -1,2 +1,10 @@
 container:
   type: ga4-direct
+
+tracking:
+  custom_events:
+    - name: cta_click
+      selector: "[data-track-cta]"
+      on: click
+      params:
+        location_attr: data-cta-location

@@ -1192,6 +1192,21 @@ function assertRulesSourceParity() {
   return 0;
 }
 
+// The gate's diagnostic must name the event and its selector, not just the
+// refusal reason, so the stderr content is asserted here (runFixture checks
+// only the exit code).
+function verifyGa4DirectClickSelectorGate() {
+  const dir = path.join(__dirname, 'fixtures', 'gtm-import', 'declined-ga4-direct-click-selector-fail');
+  const result = runGate(dir);
+  if (result.status === 1
+    && result.stderr.includes('GA4_DIRECT_CLICK_SELECTOR_INVALID')
+    && result.stderr.includes('broken_click')
+    && result.stderr.includes('a[')) return 0;
+  console.error('declined-ga4-direct-click-selector-fail must exit 1 naming the event and selector');
+  if (result.stderr) console.error(String(result.stderr).trim());
+  return 1;
+}
+
 function verifyPrepareSelfTest() {
   const result = spawnSync(process.execPath, [
     path.join(__dirname, 'prepare-offer-import.js'),
@@ -1227,6 +1242,7 @@ function selfTest() {
     ['missing-container-fail', 1],
     ['clarity-disabled-pass', 0],
     ['declined-ga4-direct-pass', 0],
+    ['declined-ga4-direct-click-selector-fail', 1],
     ['apply-elected-gtm-pass', 0]
   ];
   let failures = 0;
@@ -1241,6 +1257,7 @@ function selfTest() {
   if (verifySerializerFixtures() !== 0) failures += 1;
   if (verifyOfferImportSerializerFixtures() !== 0) failures += 1;
   if (verifyOfferImportGateFixtures() !== 0) failures += 1;
+  if (verifyGa4DirectClickSelectorGate() !== 0) failures += 1;
   if (verifyPrepareSelfTest() !== 0) failures += 1;
   if (assertRulesSourceParity() !== 0) failures += 1;
   if (failures > 0) return 1;
