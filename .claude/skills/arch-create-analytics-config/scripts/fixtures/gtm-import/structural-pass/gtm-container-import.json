@@ -143,6 +143,14 @@
             ]
           }
         ],
+        "waitForTags": {
+          "type": "BOOLEAN",
+          "value": "false"
+        },
+        "checkValidation": {
+          "type": "BOOLEAN",
+          "value": "false"
+        },
         "triggerId": "1"
       },
       {
