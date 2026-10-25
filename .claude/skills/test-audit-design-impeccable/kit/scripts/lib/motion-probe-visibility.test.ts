@@ -22,7 +22,7 @@ import {
 import { ensureDocVisible, runMotionProbe } from './motion-probe.mjs';
 
 const FIXTURE_DIR: string = path.join(import.meta.dir, '../../../test/variant-review-fixtures/probe');
-const REVIEW_DOC: string = path.join(import.meta.dir, '../../subroutines/phases/rendered-variant-review.md');
+const REVIEW_DOC: string = path.join(import.meta.dir, '../../../subroutines/phases/rendered-variant-review.md');
 const FADE_MAP = JSON.parse(readFileSync(path.join(FIXTURE_DIR, 'probe-map-fade.json'), 'utf8'));
 
 const shared: { server?: StaticServer; browser?: IsolatedBrowser } = {};
