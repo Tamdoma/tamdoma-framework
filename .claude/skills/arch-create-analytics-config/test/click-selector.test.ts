@@ -310,6 +310,29 @@ test('a selector that does not parse stops serialization and writes no import', 
 
 // --- criterion 4: verifier passes expanded, reports drift ------------------
 
+test('comments do not hide empty selector branches or dangling combinators', () => {
+  const results = ['a, /* comment */', 'a > /* comment */'].map((selector) => {
+    const desired = structuralDesired();
+    desired.triggers.push(mapsClickTrigger('Click - Broken', 'goal_broken'));
+    setSelectorArg1(requireTrigger(desired.triggers, 'Click - Broken'), selector);
+    const dir = tempDir('comment-broken');
+    const desiredPath = path.join(dir, 'gtm-desired-state.json');
+    const outputPath = path.join(dir, 'gtm-container-import.json');
+    writeJson(desiredPath, desired);
+    const result = serialize(desiredPath, outputPath);
+    return { selector, result, importExists: fs.existsSync(outputPath) };
+  });
+  expect(results.map(({ result, importExists }) => ({ status: result.status, importExists }))).toEqual([
+    { status: 1, importExists: false },
+    { status: 1, importExists: false }
+  ]);
+  for (const { selector, result } of results) {
+    expect(result.stderr).toContain('CLICK_SELECTOR_INVALID');
+    expect(result.stderr).toContain('Click - Broken');
+    expect(result.stderr).toContain(selector);
+  }
+});
+
 function buildStandardDeliverable(): string {
   const dir = tempDir('verify-standard');
   const fixtureDir = path.join(gtmFixtureRoot, 'structural-pass');
