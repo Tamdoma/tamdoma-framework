@@ -88,8 +88,7 @@
     },
     "contact": {
       "required_sections": [
-        "invitation",
-        "reach-note"
+        "invitation"
       ],
       "optional_sections": [
         "nap-block",

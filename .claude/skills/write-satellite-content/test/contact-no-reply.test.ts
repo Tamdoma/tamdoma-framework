@@ -1,0 +1,102 @@
+// contact-form-copy criterion: contact briefs prepared for the fixture
+// network carry no no-reply part, and the writer context the batch lane
+// injects for a contact unit asks for no no-reply note and checks none —
+// while the rule against printing invented email, phone or address stays.
+// Script-boundary proof over the real producers; no model run.
+
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import {
+  cleanupLiveRoots,
+  livePrepRun,
+  readJson,
+} from './live-plan-run';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const INJECT = path.join(WORKTREE, '.claude/skills/_shared/scripts/inject-context.ts');
+
+const NO_INVENTED_LINE = 'No invented phone, street address, email, or map location';
+
+interface BriefDoc {
+  page_kind: string;
+  slug: string;
+}
+
+interface HandoffDoc {
+  work: { items: { unit_id?: string; unit_type?: string }[] };
+}
+
+afterEach(() => {
+  cleanupLiveRoots();
+});
+
+describe('contact units carry no no-reply part', () => {
+  test('fixture-network contact briefs exist and the injected contact subroutine carries no no-reply note', async () => {
+    const { ctx, siteIds } = await livePrepRun();
+
+    // Contact briefs must exist for the fixture network or the criterion is
+    // proven vacuously.
+    const contactBriefs: { siteId: string; file: string; brief: BriefDoc }[] = [];
+    for (const siteId of siteIds) {
+      const briefsDir = path.join(ctx.artifactRoot, siteId, '04-content', 'briefs');
+      for (const file of fs.readdirSync(briefsDir).filter((name) => name.endsWith('.json'))) {
+        const brief = readJson<BriefDoc>(path.join(briefsDir, file));
+        if (brief.page_kind === 'contact') contactBriefs.push({ siteId, file, brief });
+      }
+    }
+    expect(contactBriefs.length, 'fixture network produced no contact briefs').toBeGreaterThan(0);
+    for (const { siteId, file, brief } of contactBriefs) {
+      expect(JSON.stringify(brief), siteId + '/' + file).not.toMatch(/no.?reply/i);
+    }
+
+    // A contact work item from the emitted round-1 handoffs renders the batch
+    // lane's writer context; the contact subroutine inside it is the file
+    // under test, spliced verbatim.
+    const handoffDir = path.join(ctx.controlRoot, 'content-handoffs', 'round-1');
+    const contactItem = fs
+      .readdirSync(handoffDir)
+      .filter((name) => name.endsWith('.json') && name !== 'objective.md')
+      .flatMap((name) => (readJson<HandoffDoc>(path.join(handoffDir, name))).work.items)
+      .find((item) => item.unit_type === 'contact');
+    expect(contactItem, 'no contact unit in emitted handoffs').toBeDefined();
+
+    const oneItemHandoffPath = path.join(ctx.controlRoot, 'contact-only-handoff.json');
+    fs.writeFileSync(
+      oneItemHandoffPath,
+      JSON.stringify(
+        {
+          $schema: 'handoff-v1',
+          id: 'contact-form-copy-context',
+          mode: 'blueprint',
+          skill: 'write-satellite-batch',
+          blueprint: 'satellite-network-v2',
+          phase: 'content-writing',
+          work: { batchId: 'b1', parallel_max: 1, items: [contactItem] },
+        },
+        null,
+        2
+      ) + '\n'
+    );
+
+    const render = Bun.spawnSync({
+      cmd: [process.execPath, INJECT, 'write-satellite-batch', oneItemHandoffPath],
+      cwd: WORKTREE,
+      env: {
+        ...process.env,
+        CLAUDE_PROJECT_DIR: WORKTREE,
+        TAMDOMA_TEST_SPEC_ROOT: path.join(ctx.runRoot, '.spec'),
+      },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const stdout = render.stdout.toString();
+    expect(render.exitCode, 'inject-context exit: ' + render.stderr.toString()).toBe(0);
+    expect(stdout).toContain('## Subroutine: targeted/page-kind-contact');
+    const contactSection = stdout.slice(stdout.indexOf('## Subroutine: targeted/page-kind-contact'));
+    expect(contactSection).not.toMatch(/no.?reply/i);
+    expect(contactSection).not.toMatch(/reach.?note/i);
+    expect(contactSection).not.toMatch(/no way to send/i);
+    expect(contactSection).toContain(NO_INVENTED_LINE);
+  }, 240000);
+});
