@@ -228,7 +228,6 @@ interface PeerPlanState {
   drawnAnchors: AnchorSummary;
   personaCell: BlacklistCell;
   identityId: string | null;
-  contactSlugs: string[];
 }
 
 // Peer personas may be schema 1.0.0, which has no editorial_identity.
@@ -268,13 +267,11 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const sitemap: Sitemap = loadSitemap(sitemapPath);
   const linkPlan = loadLinkPlan(linkPlanPath);
   // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
-  const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
   return {
     sitemap,
     drawnAnchors: linkPlan.anchor_summary,
     personaCell: { brand_archetype: persona.brand_archetype, temperament: persona.temperament },
-    identityId: persona.editorial_identity?.identity_id ?? null,
-    contactSlugs: contactPages.map((page) => page.slug)
+    identityId: persona.editorial_identity?.identity_id ?? null
   };
 }
 
@@ -648,29 +645,11 @@ async function planSites(
   // 1.0.0 peers have no editorial_identity and contribute nothing.
   const peers = new Map<string, PeerPlanState>();
   const reservedIdentityIds = new Set<string>();
-  const reservedContactSlugs = new Set<string>();
   for (const configSite of config.sites) {
     if (affectedSet.has(configSite.site_id)) continue;
     const peer = peerState(ledger, cli.artifactRoot, configSite.site_id);
     peers.set(configSite.site_id, peer);
     if (peer.identityId !== null) reservedIdentityIds.add(peer.identityId);
-    for (const slug of peer.contactSlugs) reservedContactSlugs.add(slug);
-  }
-
-  // D1: one network contact pool covers the whole network; the available
-  // count is pool slugs minus peer-reserved ones (D11 provisions the sum).
-  // Peers holding slugs outside the pool need no draw and cost nothing.
-  let contactPoolSlugs: string[] = [];
-  if (affected.length > 0) {
-    const contactPoolPath = join(cli.artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
-    if (!existsSync(contactPoolPath)) {
-      halt('CONTACT_POOL_MISSING', contactPoolPath + ': required ' + affected.length + ', available 0');
-    }
-    contactPoolSlugs = readJsonFile<{ slugs: string[] }>(contactPoolPath, 'CONTACT_POOL_MISSING').slugs;
-    const available = contactPoolSlugs.filter((slug) => !reservedContactSlugs.has(slug)).length;
-    if (available < affected.length) {
-      halt('CONTACT_POOL_TOO_SMALL', contactPoolPath + ': required ' + affected.length + ', available ' + available);
-    }
   }
 
   // Chrome allocation (plan D1 + D2): one planChrome call over the full config
@@ -744,7 +723,7 @@ async function planSites(
     }
   }
 
-  // Pass 1: every pool-dependent draw (persona cell, contact slug and pair,
+  // Pass 1: every pool-dependent draw (persona cell, contact pair,
   // sitemap group draw with config-order record exclusions, per-page dilutor
   // counts, new_article resolution) is computed by previewSiteDraws, the
   // shared read-only calculation. This pass consumes the draws and applies the

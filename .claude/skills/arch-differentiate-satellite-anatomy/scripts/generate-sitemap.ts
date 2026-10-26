@@ -37,6 +37,8 @@ export interface GenerateInput {
   providers_path: string;
   pool_paths: PoolPaths;
   excluded_record_ids?: string[];
+  // The update path supplies the site's recorded slug here; with no input
+  // the contact page draws at 'contact'. No slug pool is read either way.
   contact_slug?: string;
   contact_pair?: ContactPair;
 }
@@ -485,7 +487,9 @@ function needsFromCounts(mix: PageMixForType, persona: PersonaRef, counts: Map<P
   const needs: PoolNeed[] = [];
   for (const entry of mix.page_kinds) {
     const count = counts.get(entry.page_kind) ?? 0;
-    if (entry.page_kind === 'home' || entry.page_kind === 'provider_review' || count === 0) continue;
+    // contact draws no slug pool: new plans resolve it to 'contact' and
+    // update cycles take the recorded slug through input.contact_slug.
+    if (entry.page_kind === 'home' || entry.page_kind === 'provider_review' || entry.page_kind === 'contact' || count === 0) continue;
     needs.push(RECORD_KINDS.has(entry.page_kind)
       ? { pool: 'page_records', page_kind: entry.page_kind, route_key: null, count }
       : {
@@ -588,7 +592,7 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
     if (jointPair !== undefined) ensureRecordJoint(jointPair.section, jointPair.child);
     const joint = jointPair === undefined ? undefined : recordJoints.get(jointPair.section)!;
     if (entry.page_kind === 'topic_cluster' || entry.page_kind === 'question_detail') ensureQaJoint();
-    const slugs = entry.page_kind === 'provider_review' || RECORD_KINDS.has(entry.page_kind) || entry.page_kind === 'question_detail' || entry.page_kind === 'topic_cluster' || (entry.page_kind === 'contact' && input.contact_slug !== undefined)
+    const slugs = entry.page_kind === 'provider_review' || RECORD_KINDS.has(entry.page_kind) || entry.page_kind === 'question_detail' || entry.page_kind === 'topic_cluster' || entry.page_kind === 'contact'
       ? []
       : (() => {
           const attemptedPath = poolPath(input, entry.page_kind, entry.route, persona);
@@ -633,8 +637,8 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
                 ? slugify(geoScopes[index])
                 : entry.page_kind === 'question_detail'
                   ? questionRecord!.slug
-                  : entry.page_kind === 'contact' && input.contact_slug !== undefined
-                    ? input.contact_slug
+                  : entry.page_kind === 'contact'
+                    ? input.contact_slug ?? 'contact'
                     : slugs[index];
       if (RESERVED_SLUGS.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
       const parentUrlPath = childPick !== undefined
