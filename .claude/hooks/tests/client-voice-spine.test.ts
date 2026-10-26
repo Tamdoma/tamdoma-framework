@@ -173,6 +173,17 @@ function recorded(...rel: string[]): string {
   return file;
 }
 
+// The recording carries post-capture edits (meta.json post_capture). Files
+// adapted by the editorial-direction leaf keep their pre-edit bytes under
+// original/ next to them. Anything asserting what the captured model
+// actually produced reads the untouched bytes through this helper; the
+// positive pipeline assertions below use the adapted copies and are labeled
+// as a compatibility example.
+function captured(...rel: string[]): string {
+  const untouched: string = path.join(RECORDING_ROOT, 'original', ...rel);
+  return fs.existsSync(untouched) ? untouched : recorded(...rel);
+}
+
 function recordedNames(...rel: string[]): string[] {
   const names: string[] = fs.readdirSync(recorded(...rel)).sort();
   expect(names.length, 'empty recording dir: ' + rel.join('/')).toBeGreaterThan(0);
@@ -1564,17 +1575,57 @@ describe('stage 4: write', () => {
       for (const unitType of types) {
         expect(transcriptText, 'unit_type ' + unitType).toContain('## Subroutine: targeted/page-kind-' + unitType);
       }
+      // captured() reads the untouched writer bytes: both the adapted and
+      // the original bodies satisfy these invariants, but the assertions are
+      // about what the model produced.
       for (const name of recordedNames('bodies')) {
-        const body: string = fs.readFileSync(recorded('bodies', name), 'utf8');
+        const body: string = fs.readFileSync(captured('bodies', name), 'utf8');
         expect(findBodyH1s(body), name).toEqual([]);
       }
-      const homeLines: string[] = fs.readFileSync(recorded('bodies', 'home.body.md'), 'utf8').split('\n');
+      const homeLines: string[] = fs.readFileSync(captured('bodies', 'home.body.md'), 'utf8').split('\n');
       const nonEmpty: string[] = homeLines.filter((line) => line.trim() !== '');
       expect(nonEmpty[0], 'home opening part carries no heading').not.toMatch(/^#{1,6} /);
       expect(nonEmpty[nonEmpty.length - 1], 'home closing part carries no heading').not.toMatch(/^#{1,6} /);
     });
 
-    test('(e) recorded bodies and evidence assemble, finalize and verify with links and allowlist intact', () => {
+    // The untouched 2026-10-23 writer output predates the part-label
+    // refusal: its real current outcome at assembly is exit 1 with
+    // part_label_heading. That refusal, not a green replay, is what the
+    // captured bytes prove today (check.fix review-B F2).
+    test('(e-untouched) the untouched capture now refuses part-label headings at real assembly', () => {
+      const root: string = prepared().root;
+      const dir: string = contentDir(root);
+      const place = (from: string[], to: string): void => {
+        writeText(path.join(dir, to), fs.readFileSync(captured(...from), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
+      };
+      place(['chrome.json'], 'chrome.json');
+      const briefs: Map<string, string> = prepared().briefs;
+      const refused: string[] = [];
+      const assembled: string[] = [];
+      for (const briefName of briefs.keys()) {
+        const slug: string = briefName.slice(0, -'.json'.length);
+        place(['bodies', slug + '.body.md'], path.join('bodies', slug + '.body.md'));
+        place(['evidence', slug + '.json'], path.join('evidence', slug + '.json'));
+        const result: RunResult = runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]);
+        if (result.code === 0) {
+          assembled.push(slug);
+        } else {
+          expect(result.code, slug + ' refused with exit ' + result.code).toBe(1);
+          expect(result.stdout + result.stderr, slug + ' refusal reason').toContain('part_label_heading');
+          refused.push(slug);
+        }
+      }
+      expect(refused.sort(), 'captured slugs refused for part-label headings').toEqual(['about', 'home']);
+      expect(assembled.sort(), 'captured slugs with no label heading').toEqual(['contact', 'walking-back-after-a-knee-injury']);
+    });
+
+    // Compatibility example, explicitly separate from the captured output
+    // (check.fix review-B F2): the adapted bodies/evidence/briefs differ
+    // from the untouched capture only by the transforms declared in
+    // recording/meta.json post_capture and replayed byte-for-byte in
+    // client-voice-spine-adaptations.test.ts. They are hand-patched, not
+    // re-recorded; their green run exercises the positive pipeline shape.
+    test('(e-compat) the post-capture compatibility copies assemble, finalize and verify with links and allowlist intact', () => {
       const root: string = prepared().root;
       const dir: string = contentDir(root);
       const place = (from: string[], to: string): void => {
@@ -1644,11 +1695,13 @@ describe('stage 4: write', () => {
       expect(seen.has(article.slug), 'the prepared run saw no brief for ' + article.slug).toBe(true);
 
       const slug: string = article.slug;
-      const evidence = readJson<{ topic_bindings?: { fact_id: string; passage: string }[] }>(recorded('evidence', slug + '.json'));
+      // captured(): this slug's evidence and page were never adapted, so
+      // this is the writer's own output either way.
+      const evidence = readJson<{ topic_bindings?: { fact_id: string; passage: string }[] }>(captured('evidence', slug + '.json'));
       expect(Array.isArray(evidence.topic_bindings), slug + ' evidence topic_bindings').toBe(true);
       expect((evidence.topic_bindings as unknown[]).length, slug + ' bound no fact').toBeGreaterThan(0);
       const factIds = new Set(articleFacts.map((fact) => fact.id));
-      const published: string = fs.readFileSync(recorded('pages', slug + '.md'), 'utf8');
+      const published: string = fs.readFileSync(captured('pages', slug + '.md'), 'utf8');
       for (const binding of evidence.topic_bindings ?? []) {
         expect(factIds.has(binding.fact_id), slug + ' bound fact ' + binding.fact_id).toBe(true);
         expect(published, slug + ' passage ' + JSON.stringify(binding.passage)).toContain(binding.passage);
@@ -1703,27 +1756,61 @@ function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp, repl
   expect(rec.returnText.trimStart()).toMatch(reply);
 }
 
+// reviewRecorded, but resolving each adapted file to its untouched bytes
+// under original/ where one exists (meta.json post_capture).
+function reviewCaptured(lane: ReviewLane, ...rel: string[]): string {
+  const untouched: string = path.join(REVIEW_RECORDING_ROOT, lane, 'original', ...rel);
+  return fs.existsSync(untouched) ? untouched : reviewRecorded(lane, ...rel);
+}
+
+function reviewContent(lane: ReviewLane, side: 'before' | 'after', rel: string): string {
+  return reviewCaptured(lane, side, SITE_ID, '04-content', rel);
+}
+
 // The recorded post-review network: reviewed chrome, bodies and evidence placed
-// on the real prepared briefs, assembled, finalized and verified locally.
+// on the real prepared briefs. The untouched 2026-10-23 reviewer output
+// predates the part-label refusal, so its real current outcome is exit 1
+// with part_label_heading on the label-colliding bodies — that refusal is
+// what the captured bytes prove today (check.fix review-B F2). The adapted
+// copies in after/ then run as an explicitly labeled compatibility example
+// of the positive path.
 function expectSatelliteVerifies(): void {
-  const reviewed: string = reviewRecorded('satellite', 'after', SITE_ID, '04-content');
-  const root: string = makeRepo();
-  prepare(root);
-  const dir: string = contentDir(root);
-  const place = (rel: string): void => {
-    writeText(path.join(dir, rel), fs.readFileSync(path.join(reviewed, rel), 'utf8').split(CONSUMER_TOKEN).join(root));
-  };
-  place('chrome.json');
-  for (const briefName of preparedBriefs(root).keys()) {
-    const slug: string = briefName.slice(0, -'.json'.length);
-    place(path.join('bodies', slug + '.body.md'));
-    place(path.join('evidence', slug + '.json'));
-    expectOk(runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]), 'assemble-page ' + slug);
+  for (const label of ['untouched', 'compat'] as const) {
+    const root: string = makeRepo();
+    prepare(root);
+    const dir: string = contentDir(root);
+    const place = (rel: string): void => {
+      writeText(path.join(dir, rel), fs.readFileSync(
+        label === 'untouched'
+          ? reviewContent('satellite', 'after', rel)
+          : reviewRecorded('satellite', 'after', SITE_ID, '04-content', rel),
+        'utf8',
+      ).split(CONSUMER_TOKEN).join(root));
+    };
+    place('chrome.json');
+    const refused: string[] = [];
+    for (const briefName of preparedBriefs(root).keys()) {
+      const slug: string = briefName.slice(0, -'.json'.length);
+      place(path.join('bodies', slug + '.body.md'));
+      place(path.join('evidence', slug + '.json'));
+      const result: RunResult = runScript(root, ASSEMBLE_SCRIPT, [path.join(dir, 'briefs', briefName), path.join(dir, 'bodies', slug + '.body.md')]);
+      if (label === 'untouched' && (slug === 'about' || slug === 'home')) {
+        expect(result.code, label + ' assemble ' + slug + ' exit ' + result.code).toBe(1);
+        expect(result.stdout + result.stderr, label + ' ' + slug + ' refusal reason').toContain('part_label_heading');
+        refused.push(slug);
+        continue;
+      }
+      expectOk(result, label + ' assemble-page ' + slug);
+    }
+    if (label === 'untouched') {
+      expect(refused.sort(), 'untouched reviewer output refused for part labels').toEqual(['about', 'home']);
+      continue;
+    }
+    expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
+    const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
+    writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
+    expectOk(runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]), 'verify-network');
   }
-  expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
-  const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
-  writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-  expectOk(runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]), 'verify-network');
 }
 
 const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void }>> = {
@@ -1748,7 +1835,9 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
     },
   },
   satellite: {
-    label: 'real verify-network.ts exits 0 on the recorded post-review network',
+    // Untouched reviewer output now refuses part-label headings at real
+    // assembly; the adapted copies verify as a compatibility example.
+    label: 'the untouched post-review network refuses part-label headings at assembly and the compatibility copies verify at exit 0',
     run: expectSatelliteVerifies,
   },
 };
