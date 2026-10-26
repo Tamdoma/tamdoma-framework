@@ -325,7 +325,6 @@ function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, Expect
     const key = basename(paths.neighborhoods_path, '.json');
     if (!geographies.has(key)) geographies.set(key, plan.geography);
     for (const need of plan.needs) {
-      if (need.pool === 'slug' && need.page_kind === 'contact') continue;
       if (need.pool === 'slug') {
         const pageKind = need.page_kind as PageKind;
         const routeKey = need.route_key as string;
