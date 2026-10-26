@@ -1151,9 +1151,6 @@ interface CollectedPage {
   opening_paragraph: string;
   client_mentions: string[];
   sentences: CollectedSentence[];
-  // Normalized disclaimer_sentences marks: a marked sentence counts toward the
-  // repeat floor unconditionally, like an About page's whole body.
-  repeat_marks: Set<string>;
   exempt_sentences: string[];
 }
 
@@ -1213,13 +1210,8 @@ function collectPageCopy(
       marks.push(...evidence.claim_bindings.map((b) => b.claim));
     }
   }
-  const repeat_marks = new Set(
-    (evidence !== null && Array.isArray(evidence.disclaimer_sentences) ? evidence.disclaimer_sentences : [])
-      .map(normalizeSentence)
-      .filter((norm) => norm !== '')
-  );
   if (body === null) {
-    return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions: [], sentences: [], repeat_marks, exempt_sentences: [] };
+    return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions: [], sentences: [], exempt_sentences: [] };
   }
   const prose = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ').replace(/```[\s\S]*?```/g, ' ');
   for (const line of prose.split('\n')) {
@@ -1248,7 +1240,7 @@ function collectPageCopy(
     .map((sentence) => sentence.text)
     .filter((text) => lowerTerms.some((term) => text.toLowerCase().includes(term)));
   const exempt_sentences = [...new Set(sentences.filter((sentence) => sentence.exempt).map((sentence) => sentence.norm))].sort();
-  return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions, sentences, repeat_marks, exempt_sentences };
+  return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions, sentences, exempt_sentences };
 }
 
 function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSite {
@@ -1337,12 +1329,6 @@ function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: st
   return { doc, collected };
 }
 
-// The verbatim floor only compares sentences long enough to carry authored
-// copy — same 4-word bar chrome-repeat uses so short conventional lines
-// ("intro notes") never reach it. About pages keep the old whole-body pass
-// and evidence-marked disclaimer sentences count at any length.
-const MIN_REPEAT_WORDS = 4;
-
 // Collect normalized sentences per (site, page), then flag every normalized
 // form carried by two or more distinct sites. Peers contribute sentences but
 // never receive items; a sentence exempt on one site still flags that site's
@@ -1351,10 +1337,8 @@ function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], collecte
   const occurrences = new Map<string, { sentence: string; bySite: Map<string, Set<string>> }>();
   for (const source of collected) {
     for (const page of source.pages) {
-      const countsEverySentence = page.kind === 'about';
       for (const sentence of page.sentences) {
         if (sentence.exempt) continue;
-        if (!countsEverySentence && !page.repeat_marks.has(sentence.norm) && sentence.norm.split(' ').length < MIN_REPEAT_WORDS) continue;
         let group = occurrences.get(sentence.norm);
         if (group === undefined) {
           group = { sentence: sentence.text, bySite: new Map() };
