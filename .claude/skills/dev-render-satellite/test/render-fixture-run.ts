@@ -83,10 +83,16 @@ const ALL_4_IDS = ["site-1", "site-2", "site-3", "site-4"];
  */
 const FROZEN_PIN = "1.11.3";
 
-/** Highest versioned dir under <skillRoot>/renderers/: the running renderer's modules.json is gone post-cutover, so "current" means max frozen. */
+/**
+ * Highest versioned dir under <skillRoot>/renderers/ that still carries
+ * modules.json — the pooled-bundle marker. Post-cutover "current" for the
+ * pooled lane means max frozen pooled; 1.12.0's package bundle has no
+ * modules.json and can never be a pooled target.
+ */
 function frozenCurrentVersion(skillRoot: string): string {
-	const versions = readdirSync(join(skillRoot, "renderers")).filter((name) =>
-		/^\d+\.\d+\.\d+$/.test(name),
+	const renderersRoot = join(skillRoot, "renderers");
+	const versions = readdirSync(renderersRoot).filter((name) =>
+		/^\d+\.\d+\.\d+$/.test(name) && existsSync(join(renderersRoot, name, "modules.json")),
 	);
 	versions.sort((a, b) => {
 		const pa = a.split(".").map(Number);

@@ -157,7 +157,9 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.',
     'SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.',
     'SITE_PACKAGE_FONT_SHA: every font file\'s sha256 matches the manifest.',
-    'SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.'
+    'SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.',
+    'SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.',
+    'SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.'
   ].join('\n');
 }
 

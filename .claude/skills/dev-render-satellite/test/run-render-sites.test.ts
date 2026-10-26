@@ -153,10 +153,10 @@ const siteDir = (root: string, siteId: string) =>
  * bundle. The source tree ships no modules.json post-cutover (1.12.0 is the
  * package line), so "current" for the pooled suite is the max renderers/ dir.
  */
-const CURRENT_RENDERER = readdirSync(
-	join(REPO, ".claude", "skills", "dev-render-satellite", "renderers"),
-)
-	.filter((name) => /^\d+\.\d+\.\d+$/.test(name))
+const RENDERERS_DIR = join(REPO, ".claude", "skills", "dev-render-satellite", "renderers");
+const CURRENT_RENDERER = readdirSync(RENDERERS_DIR)
+	// Pooled bundles carry modules.json; the 1.12.0 package bundle does not.
+	.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(RENDERERS_DIR, name, "modules.json")))
 	.sort((a, b) => {
 		const pa = a.split(".").map(Number);
 		const pb = b.split(".").map(Number);

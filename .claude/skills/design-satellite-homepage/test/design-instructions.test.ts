@@ -143,7 +143,14 @@ describe("check-design-instructions", () => {
 					...PAGE_KIND_BINDINGS[kind].text, ...PAGE_KIND_BINDINGS[kind].html,
 				].sort());
 				const target: string = kind === "chrome" ? manifest.chrome : templates[kind];
-				writeFileSync(join(packageDir, target), bindings.map(({ binding }): string => binding).join(""));
+				// Render rules require a <main> on every template and each counted
+				// binding exactly once; the rule line repeats shared ids across
+				// sets, so write each published binding a single time inside it.
+				const unique: string[] = [...new Set(bindings.map(({ binding }): string => binding))];
+				const content: string = kind === "chrome"
+					? unique.join("")
+					: "<main id=\"main\">" + unique.join("") + "</main>";
+				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
 				mkdirSync(join(siteRoot, "03-ia"));
 				writeFileSync(join(siteRoot, "03-ia/sitemap.json"), JSON.stringify({

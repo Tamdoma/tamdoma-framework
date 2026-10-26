@@ -35,7 +35,7 @@ SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.
 SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (light|dark, or both when theme_mode is both).
 SITE_PACKAGE_PALETTE_KEY: palette groups stay inside surface|text|border|brand|surface_foreground and keys stay inside the renderer token key sets.
 SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.
-SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: home, service, service_city, blog_post, about, contact, thank_you (the generic fallback for any unlisted kind): {{page.title}}, {{site.name}} text, {{{body}}} HTML; comparison, provider_review, topn_list: {{page.title}}, {{site.name}} text, {{{body}}}, {{{items}}} HTML; chrome.html: {{site.name}}, {{page.title}} text, {{{nav}}}, {{{body}}} HTML.
+SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: home, service, service_city, blog_post, about, contact, thank_you (the generic fallback for any unlisted kind): {{page.title}}, {{site.name}} text, {{{body}}}, {{{logo}}} HTML; comparison, provider_review, topn_list, topic_hub, topic_cluster, geo_cluster: {{page.title}}, {{site.name}} text, {{{body}}}, {{{items}}}, {{{logo}}} HTML; chrome.html: {{site.name}}, {{page.title}} text, {{{body}}}, {{{logo}}}, {{{nav}}}, {{{client_link}}} HTML.
 SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
 SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
 SITE_PACKAGE_HANDLER: no element carries an on* attribute.
@@ -46,6 +46,8 @@ SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.
 SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.
 SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.
 SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.
+SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.
+SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.
 ```
 
 ## Repair

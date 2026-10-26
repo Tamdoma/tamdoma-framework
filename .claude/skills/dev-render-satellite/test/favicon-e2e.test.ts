@@ -400,10 +400,9 @@ describe("favicon e2e", () => {
 			// The upgraded site must stay on the pooled current line: the
 			// favicon plan only covers sites resolving to the live pooled
 			// renderer, so the upgrade names the newest frozen pooled bundle.
-			const current = readdirSync(
-				join(REPO, ".claude", "skills", "dev-render-satellite", "renderers"),
-			)
-				.filter((name) => /^\d+\.\d+\.\d+$/.test(name))
+			const renderersDir = join(REPO, ".claude", "skills", "dev-render-satellite", "renderers");
+			const current = readdirSync(renderersDir)
+				.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(renderersDir, name, "modules.json")))
 				.sort((a, b) => {
 					const pa = a.split(".").map(Number);
 					const pb = b.split(".").map(Number);
