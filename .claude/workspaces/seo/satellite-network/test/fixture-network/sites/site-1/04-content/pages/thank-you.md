@@ -13,7 +13,7 @@ url_path: /contact/thank-you
 
 # Thank You
 
-Your message went through. It reached the form on the contact page, and we will read it as part of looking at how homes age.
+Your message went through. It reached the form on the helpful resources page, and we will read it as part of looking at how homes age.
 
 ## Where to read next
 

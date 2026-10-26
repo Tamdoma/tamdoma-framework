@@ -991,7 +991,7 @@
       "generation": {
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b9",
-        "tool_use_id": "write-satellite-batch:contact",
+        "tool_use_id": "write-satellite-batch:service-hours",
         "body_sha256": "f085dc61b2aba606ed1b78b2620f22790ae54270df35e8670214d1d6c296baa5"
       },
       "links": [
@@ -1032,7 +1032,7 @@
           "verdict": "YES",
           "rationale": "The target is a CAGBC news article titled 'What is the WaterSense Label and How Does it Apply?', so the anchor describes it accurately and the sentence ties it to quotes naming water-saving fixtures.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:service-hours"
         },
         {
           "anchor_text": "Family Handyman's guide to cleaning and unclogging a kitchen sink drain",
@@ -1040,7 +1040,7 @@
           "verdict": "YES",
           "rationale": "The target is Family Handyman's 'How to Clean and Unclog a Kitchen Sink Drain (DIY)', matching the anchor wording.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:service-hours"
         },
         {
           "anchor_text": "The New Mexico Office of the State Engineer's water use and conservation page for homeowners",
@@ -1048,7 +1048,7 @@
           "verdict": "YES",
           "rationale": "The target is the NM Office of the State Engineer's Water Use and Conservation homeowners page (wuc_homeOwners), matching the anchor.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:service-hours"
         },
         {
           "anchor_text": "the City of Tucson permits page",
@@ -1056,7 +1056,7 @@
           "verdict": "YES",
           "rationale": "The target is the City of Tucson Planning and Development Services permits page, and the sentence presents it only as one example of how a city lists permits.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:service-hours"
         }
       ]
     },

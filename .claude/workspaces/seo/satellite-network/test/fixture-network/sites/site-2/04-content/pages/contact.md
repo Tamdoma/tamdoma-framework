@@ -7,7 +7,7 @@ kind: contact
 meta_description: Send a question about heavy-use wear, upkeep routines, or lifespan through the form on this page. Submissions are read on the site.
 schema_payload_path: 02-schema/schema.json
 slug: contact
-title: Contact
+title: 24 7 Services
 url_path: /contact
 ---
 

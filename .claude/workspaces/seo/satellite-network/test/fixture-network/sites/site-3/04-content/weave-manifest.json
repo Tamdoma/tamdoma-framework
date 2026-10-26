@@ -1088,7 +1088,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b7",
         "tool_use_id": "write-satellite-batch:our-story",
-        "body_sha256": "3b13dbcffd69228fc1dbc900351f24d7531e779947360c0f696237eae3db9b9b"
+        "body_sha256": "99758b7a020ff1ae14e6a45d223b8d7b8fecfdb779f23ef94ccd9cc7d1ab784c"
       },
       "links": [
         {
@@ -1113,7 +1113,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "3b13dbcffd69228fc1dbc900351f24d7531e779947360c0f696237eae3db9b9b",
+      "anchor_judgments_body_sha256": "99758b7a020ff1ae14e6a45d223b8d7b8fecfdb779f23ef94ccd9cc7d1ab784c",
       "anchor_judgments": [
         {
           "anchor_text": "the Arizona contractor license requirements guide",
@@ -1147,8 +1147,8 @@
       "generation": {
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b7",
-        "tool_use_id": "write-satellite-batch:contact",
-        "body_sha256": "37b897e7cfa8052910c98eaafaf0aa887295911017bbdc5ba9d9dfde7d620a92"
+        "tool_use_id": "write-satellite-batch:request-service",
+        "body_sha256": "c984aa02fb83701f75b109d18d6fad0f6193aaf5548598577a1e8da18a48f5fa"
       },
       "links": [
         {
@@ -1166,7 +1166,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "37b897e7cfa8052910c98eaafaf0aa887295911017bbdc5ba9d9dfde7d620a92",
+      "anchor_judgments_body_sha256": "c984aa02fb83701f75b109d18d6fad0f6193aaf5548598577a1e8da18a48f5fa",
       "anchor_judgments": [
         {
           "anchor_text": "the ENERGY STAR page on solar water heaters",
@@ -1174,7 +1174,7 @@
           "verdict": "YES",
           "rationale": "Anchor names the ENERGY STAR solar water heaters page, matching the target.",
           "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:request-service"
         },
         {
           "anchor_text": "how to clean and unclog a kitchen sink drain",
@@ -1182,7 +1182,7 @@
           "verdict": "YES",
           "rationale": "Anchor names the kitchen sink drain unclogging guide, matching the target and the clogged drain framing.",
           "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:request-service"
         }
       ]
     },

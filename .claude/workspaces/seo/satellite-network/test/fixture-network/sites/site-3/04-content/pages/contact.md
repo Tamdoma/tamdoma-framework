@@ -7,11 +7,11 @@ kind: contact
 meta_description: Send in a quote or a job to be priced line by line. This page carries the request form and says what happens to your submission.
 schema_payload_path: 02-schema/schema.json
 slug: contact
-title: Contact
+title: Request Service
 url_path: /contact
 ---
 
-# Contact
+# Request Service
 
 ## An invitation
 

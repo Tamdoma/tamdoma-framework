@@ -7,11 +7,11 @@ kind: contact
 meta_description: Resources for aging-home plumbing questions, plus how to send us a question through the form on this page.
 schema_payload_path: 02-schema/schema.json
 slug: contact
-title: Contact
+title: Helpful Resources
 url_path: /contact
 ---
 
-# Contact
+# Helpful Resources
 
 ## Invitation
 

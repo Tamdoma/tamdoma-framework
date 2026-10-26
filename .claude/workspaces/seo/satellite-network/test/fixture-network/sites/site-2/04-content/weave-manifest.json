@@ -1192,7 +1192,7 @@
       "generation": {
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b5",
-        "tool_use_id": "write-satellite-batch:contact",
+        "tool_use_id": "write-satellite-batch:24-7-services",
         "body_sha256": "add057fc3eff569aac551bcf5cc7420d06f92416deb020f603ee29c056165067"
       },
       "links": [
@@ -1219,7 +1219,7 @@
           "verdict": "YES",
           "rationale": "Anchor names the target organization, matching its title.",
           "session_id": "content-fixture-network-2026-q1-r1-b5",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:24-7-services"
         },
         {
           "anchor_text": "New Mexico Environment Department's approved septic products list",
@@ -1227,7 +1227,7 @@
           "verdict": "YES",
           "rationale": "Anchor restates the target's title and describes what the page lists.",
           "session_id": "content-fixture-network-2026-q1-r1-b5",
-          "tool_use_id": "write-satellite-batch:contact"
+          "tool_use_id": "write-satellite-batch:24-7-services"
         }
       ]
     },

@@ -628,8 +628,8 @@
       "generation": {
         "source": "session",
         "session_id": "write-satellite-batch-b1",
-        "tool_use_id": "contact",
-        "body_sha256": "bd381723e2be55cee9b294d838d93c1a9bd3252c858a6f9c7b0ec711e03bd410"
+        "tool_use_id": "helpful-resources",
+        "body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617"
       },
       "links": [
         {
@@ -654,7 +654,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "bd381723e2be55cee9b294d838d93c1a9bd3252c858a6f9c7b0ec711e03bd410",
+      "anchor_judgments_body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617",
       "anchor_judgments": [
         {
           "anchor_text": "how to fix a leaking toilet",
@@ -662,7 +662,7 @@
           "verdict": "YES",
           "rationale": "The This Old House guide is about fixing a leaking toilet, matching the anchor.",
           "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "contact"
+          "tool_use_id": "helpful-resources"
         },
         {
           "anchor_text": "WaterSense revises its tank-type toilet specification",
@@ -670,7 +670,7 @@
           "verdict": "YES",
           "rationale": "The ASPE Pipeline article is about WaterSense revising its tank-type toilet specification, matching the anchor.",
           "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "contact"
+          "tool_use_id": "helpful-resources"
         },
         {
           "anchor_text": "Arizona Registrar of Contractors",
@@ -678,7 +678,7 @@
           "verdict": "YES",
           "rationale": "The Arizona Registrar of Contractors home page matches the contractor-check sentence.",
           "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "contact"
+          "tool_use_id": "helpful-resources"
         }
       ]
     },
@@ -824,7 +824,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b2",
         "tool_use_id": "write-satellite-batch:thank-you",
-        "body_sha256": "a6dafa422b60192dd5e40180c0a8634cfab3a0a08e0b51be8db85dc5f503296a"
+        "body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9"
       },
       "links": [
         {
@@ -849,7 +849,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "a6dafa422b60192dd5e40180c0a8634cfab3a0a08e0b51be8db85dc5f503296a",
+      "anchor_judgments_body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9",
       "anchor_judgments": [
         {
           "anchor_text": "how to prevent frozen pipes",
