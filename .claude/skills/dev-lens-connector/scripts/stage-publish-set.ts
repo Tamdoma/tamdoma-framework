@@ -12,7 +12,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
-import { mockupDependencyFiles } from '../../_shared/scripts/mockup-dependencies';
+import { mockupDependencyFiles, fileReferenceAttribute, FILE_REFERENCE_SCALAR, FILE_REFERENCE_SRCSET } from '../../_shared/scripts/mockup-dependencies';
 
 const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
 const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
@@ -34,15 +34,17 @@ function isNeverStaged(relPath: string): boolean {
 }
 
 /**
- * Local referenced files under root. Mirrors review-variants.mjs localFiles()
+ * Local referenced files under root. Shares mockup-dependencies.ts's attribute rule
  * so the staged set equals the reviewed summary files[] set, except
  * root-absolute refs which staging skips outright.
  */
 export function localAssetRefs(html: string, htmlDir: string, root: string): { staged: string[]; skipped: string[] } {
   const refs = new Set<string>();
-  for (const match of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(match[1]);
-  for (const match of html.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
-    for (const part of match[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
+  for (const match of html.matchAll(FILE_REFERENCE_SCALAR)) {
+    if (fileReferenceAttribute(match[2].toLowerCase(), html, match.index)) refs.add(match[3]);
+  }
+  for (const match of html.matchAll(FILE_REFERENCE_SRCSET)) {
+    for (const part of match[2].split(',')) refs.add(part.trim().split(/\s+/)[0]);
   }
   for (const match of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(match[1]);
   const staged: string[] = [];
