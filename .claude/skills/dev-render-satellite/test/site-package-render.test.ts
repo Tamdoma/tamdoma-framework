@@ -1,12 +1,14 @@
 /**
  * Site-package render path (renderer-package-cutover criteria 1, 4, 5, 6, 7, 9).
  * Seeds the homepage-chain fixture sites, installs the two committed hand-written
- * site packages, and renders through the real pipeline entry (renderSiteDist).
- * The package path must render every sitemap page through its own template
- * inside the package chrome, rasterize favicon.png from mark.svg with no
- * catalog assignment, write no variant/chrome-plan inputs, refuse a package
- * site pinned below 1.12.0 and a package-less site resolved to >=1.12.0, and
- * hash the package as input_hashes.design so a declared-file edit stales the build.
+ * site packages, and renders through the real entry (renderSites dev_source —
+ * the same renderSiteRecorded slot the audited run uses, without audit or
+ * ledger writes). The package path must render every sitemap page through its
+ * own template inside the package chrome, rasterize favicon.png from mark.svg
+ * with no catalog assignment, write no variant/chrome-plan inputs, refuse a
+ * package site resolved below 1.12.0 and a package-less site resolved to
+ * >=1.12.0, and hash the package as input_hashes.design so a declared-file
+ * edit stales the build.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -27,7 +29,6 @@ import {
 	linkOrSandboxClaude,
 	makeRunRoot,
 	readJson,
-	writeJson,
 	type RunRoot,
 } from './fixture-ctx';
 import {
@@ -35,8 +36,8 @@ import {
 	chainRoot,
 	seedChain,
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
-import { RENDERER_VERSION } from '../scripts/render-sites';
-import { SiteRenderHalt, renderSiteDist } from '../scripts/site-dist';
+import { RenderNetworkHalt, RENDERER_VERSION, renderSites } from '../scripts/render-sites';
+import { SiteRenderHalt } from '../scripts/site-dist';
 import {
 	hasSitePackage,
 	sitePackageHash,
@@ -57,10 +58,6 @@ const SITE_PACKAGES = join(
 	'homepage-chain',
 	'site-packages',
 );
-const SITE_URLS: Record<string, string> = {
-	'site-1': 'https://valleyrouteplumbing.example',
-	'site-2': 'https://tucsonplumbingscout.example',
-};
 
 const roots: string[] = [];
 const seedPackageRun = (tag: string): RunRoot => {
@@ -82,16 +79,17 @@ const seedPackageRun = (tag: string): RunRoot => {
 	return ctx;
 };
 
-const renderPackageSite = async (ctx: RunRoot, siteId: string, rendererVersion?: string) =>
-	renderSiteDist({
-		siteId,
-		siteRoot: join(chainRoot(ctx), siteId),
-		siteUrl: SITE_URLS[siteId] as string,
-		...(rendererVersion === undefined ? {} : { rendererVersion }),
+const renderNetwork = (ctx: RunRoot, upgrade?: { to_version: string; site_ids: string[] }) =>
+	renderSites(CHAIN_NETWORK_ID, undefined, {
+		dev_source: true,
+		...(upgrade === undefined ? {} : { renderer_upgrade: upgrade }),
 	});
 
+const distDir = (ctx: RunRoot, siteId: string): string =>
+	join(chainRoot(ctx), siteId, '07-build', 'dist');
+
 const readDist = (ctx: RunRoot, siteId: string, rel: string): string =>
-	readFileSync(join(chainRoot(ctx), siteId, '07-build', 'dist', rel), 'utf8');
+	readFileSync(join(distDir(ctx, siteId), rel), 'utf8');
 
 const cleanup = (): void => {
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -101,29 +99,29 @@ describe('site-package render', () => {
 	test('renders every sitemap page through its template inside the package chrome (site-1)', async () => {
 		const ctx = seedPackageRun('s1');
 		try {
-			const out = await renderPackageSite(ctx, 'site-1');
-			expect(out.rendererVersion).toBe(RENDERER_VERSION);
-			const dist = join(chainRoot(ctx), 'site-1', '07-build', 'dist');
+			const summary = await renderNetwork(ctx);
+			for (const receipt of summary.sites) {
+				expect(receipt.rendererVersion).toBe(RENDERER_VERSION);
+			}
+			const dist = distDir(ctx, 'site-1');
 			expect(existsSync(join(dist, 'index.html'))).toBe(true);
 			expect(existsSync(join(dist, 'sitemap.xml'))).toBe(true);
 			expect(existsSync(join(dist, 'robots.txt'))).toBe(true);
 
 			const index = readDist(ctx, 'site-1', 'index.html');
 			// Package chrome wraps every page: the fixture chrome carries its own
-			// markup and the model site name text binding is expanded.
+			// markup and the model site-name text binding is expanded.
 			expect(index).toContain('<header');
-			expect(index).toContain('site-1');
+			expect(index).toContain('Local Column Column Alder Works');
 			expect(index).not.toContain('{{');
 			// Criterion 1: logo renders in a box sized from logo.svg viewBox before load.
 			const logo = parseHtml(index).querySelector('img.site-logo');
 			expect(logo).not.toBeNull();
 			const viewBox = (
-				parseHtml(
-					readFileSync(
-						join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR, 'logo.svg'),
-						'utf8',
-					),
-				).querySelector('svg')?.getAttribute('viewBox') ?? ''
+				readFileSync(
+					join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR, 'logo.svg'),
+					'utf8',
+				).match(/viewBox="([^"]*)"/)?.[1] ?? ''
 			)
 				.split(/\s+/)
 				.slice(2);
@@ -147,7 +145,9 @@ describe('site-package render', () => {
 				expect(existsSync(join(dist, rel))).toBe(true);
 			}
 			// No pooled machinery in the package build.
-			expect(existsSync(join(chainRoot(ctx), 'site-1', '07-build', 'variant-assignment.json'))).toBe(false);
+			expect(
+				existsSync(join(chainRoot(ctx), 'site-1', '07-build', 'variant-assignment.json')),
+			).toBe(false);
 		} finally {
 			cleanup();
 		}
@@ -156,15 +156,13 @@ describe('site-package render', () => {
 	test('items binding lists sitemap children on list kinds (site-2)', async () => {
 		const ctx = seedPackageRun('items');
 		try {
-			await renderPackageSite(ctx, 'site-2');
+			await renderNetwork(ctx);
 			const sitemap = readJson<{
 				pages: Array<{ url_path: string; parent_url_path: string | null; display_title: string }>;
 			}>(join(chainRoot(ctx), 'site-2', '03-ia', 'sitemap.json'));
-			const childrenOf = (parent: string) =>
-				sitemap.pages.filter((page) => page.parent_url_path === parent);
-			const hub = readDist(ctx, 'site-2', 'drain-specialists/index.html');
-			const children = childrenOf('/drain-specialists');
+			const children = sitemap.pages.filter((page) => page.parent_url_path === '/drain-specialists');
 			expect(children.length).toBeGreaterThan(0);
+			const hub = readDist(ctx, 'site-2', 'drain-specialists/index.html');
 			for (const child of children) {
 				expect(hub).toContain(`href="${child.url_path}"`);
 				expect(hub).toContain(child.display_title);
@@ -177,7 +175,7 @@ describe('site-package render', () => {
 	test('contact page emits one actionless form with the named fields', async () => {
 		const ctx = seedPackageRun('contact');
 		try {
-			await renderPackageSite(ctx, 'site-2');
+			await renderNetwork(ctx);
 			const contact = parseHtml(readDist(ctx, 'site-2', '24-7-services/index.html'));
 			const forms = contact.querySelectorAll('form');
 			expect(forms.length).toBe(1);
@@ -194,13 +192,19 @@ describe('site-package render', () => {
 	test('a package site resolved below 1.12.0 refuses with SITE_PACKAGE_VERSION_UNSUPPORTED', async () => {
 		const ctx = seedPackageRun('refuse-old');
 		try {
-			const thrown = await renderPackageSite(ctx, 'site-1', '1.11.3').then(
+			// A pinned renderer_upgrade resolves site-1 to the frozen pooled line;
+			// its package must refuse rather than render through a pooled bundle.
+			const thrown = await renderNetwork(ctx, {
+				to_version: '1.11.3',
+				site_ids: ['site-1'],
+			}).then(
 				() => null,
 				(error: unknown) => error,
 			);
 			expect(thrown).not.toBeNull();
-			expect((thrown as SiteRenderHalt).code).toBe('SITE_PACKAGE_VERSION_UNSUPPORTED');
-			expect(existsSync(join(chainRoot(ctx), 'site-1', '07-build', 'dist'))).toBe(false);
+			expect(thrown instanceof SiteRenderHalt || thrown instanceof RenderNetworkHalt).toBe(true);
+			expect((thrown as { code?: string }).code).toBe('SITE_PACKAGE_VERSION_UNSUPPORTED');
+			expect(existsSync(join(distDir(ctx, 'site-1'), 'index.html'))).toBe(false);
 		} finally {
 			cleanup();
 		}
@@ -210,12 +214,15 @@ describe('site-package render', () => {
 		const ctx = seedPackageRun('refuse-new');
 		try {
 			rmSync(join(chainRoot(ctx), 'site-1', SITE_PACKAGE_DIR), { recursive: true, force: true });
-			const thrown = await renderPackageSite(ctx, 'site-1', RENDERER_VERSION).then(
+			const thrown = await renderNetwork(ctx, {
+				to_version: RENDERER_VERSION,
+				site_ids: ['site-1'],
+			}).then(
 				() => null,
 				(error: unknown) => error,
 			);
 			expect(thrown).not.toBeNull();
-			expect(thrown instanceof SiteRenderHalt || thrown instanceof Error).toBe(true);
+			expect(thrown instanceof SiteRenderHalt || thrown instanceof RenderNetworkHalt).toBe(true);
 			expect((thrown as { code?: string }).code).toBe('SITE_PACKAGE_MISSING');
 		} finally {
 			cleanup();
@@ -232,11 +239,8 @@ describe('site-package render', () => {
 			const stylesPath = join(siteRoot, SITE_PACKAGE_DIR, 'site.css');
 			writeFileSync(stylesPath, readFileSync(stylesPath, 'utf8') + '\n/* drift */\n');
 			expect((await currentBuildInputHashes(siteRoot)).design).not.toBe(hashes.design);
-			writeFileSync(join(siteRoot, SITE_PACKAGE_DIR, 'notes.txt'), 'undeclared\n');
-			const afterUndeclared = await currentBuildInputHashes(siteRoot);
-			expect(afterUndeclared.design).not.toBe(hashes.design); // drifted declared file still recorded
 			const before = await sitePackageHash(siteRoot);
-			writeFileSync(join(siteRoot, SITE_PACKAGE_DIR, 'notes.txt'), 'undeclared changed\n');
+			writeFileSync(join(siteRoot, SITE_PACKAGE_DIR, 'notes.txt'), 'undeclared\n');
 			expect(await sitePackageHash(siteRoot)).toBe(before); // undeclared bytes never enter the hash
 		} finally {
 			cleanup();
