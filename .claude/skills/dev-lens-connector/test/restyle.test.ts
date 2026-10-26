@@ -263,6 +263,22 @@ describe('restyle rerun convergence', (): void => {
 });
 
 describe('restyle served-style check', (): void => {
+  test('rejects served gallery with incorrect card destinations', (): void => {
+    const f: Fixture = makeFixture();
+    try {
+      const prepared: SpawnSyncReturns<string> = runPrepare(f.dir);
+      expect(prepared.status, prepared.stdout + prepared.stderr).toBe(0);
+      const indexPath: string = join(f.publishDir, 'index.html');
+      const servedPath: string = join(f.dir, 'served-wrong-links.html');
+      write(servedPath, readFileSync(indexPath, 'utf8').replaceAll('href="./variant-1-alpha.html"', 'href="./wrong-page.html"'));
+      const served: SpawnSyncReturns<string> = spawnSync('bun', [VERIFY_SERVED, '--served', servedPath, '--index', indexPath], { encoding: 'utf8' });
+      expect(served.status, served.stdout + served.stderr).not.toBe(0);
+      expect(served.stderr).toContain('./variant-1-alpha.html');
+    } finally {
+      rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
   test('accepts served gallery carrying the index style declarations, title and links; mismatch refuses', (): void => {
     const f: Fixture = makeFixture();
     try {
