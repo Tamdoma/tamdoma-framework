@@ -31,8 +31,8 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | network-rendered-review | script | real |
 | chain-per-site-display-copy | model | recorded |
 | chain-network-design-plan | model | recorded |
-| chain-per-site-homepage-design | model | recorded |
-| chain-per-site-homepage-render | script | real |
+| chain-per-site-site-design | model | fixture |
+| chain-per-site-design-check | script | real |
 | chain-network-variety-review | model | recorded |
 | network-preapproval-status | script | real |
 | network-human-gate | script | real |
@@ -59,34 +59,36 @@ verdict.
 | `sites/site-*/04-content/` | recorded `per-site-content-weave` model output |
 | `sites/site-*/07-build/`, `sites/site-*/07-project/` | recorded `recorded-build` external output (built dists + project scaffolds) |
 | `sites/site-*/08-domain/` | recorded `per-site-domain-purchase` external output |
-| `homepage-chain/` | two-site paid recording feeding the design/render/variety chain |
+| `homepage-chain/` | two-site paid recording plus committed site-design packages feeding the design/variety chain |
 
 ## Homepage chain
 
 `homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
-homepage design chain: five `chain-*` spine steps replay one paid recording
-over a second seeded network inside the same run root.
+homepage design chain: five `chain-*` spine steps run over a second seeded
+network inside the same run root. The recorded steps replay one paid
+recording, `chain-per-site-site-design` copies the committed `site-packages/`
+in place of the model's output, and `chain-per-site-design-check` runs the
+real `check-site-design.ts` over each copied package.
 
 - `homepage-chain/seed/` — pre-design state for site-1 and site-2 (control +
   `00-network/` + per-site trees) trimmed from one throwaway fixture-runner
   run; derivation and consumer boundaries in `seed/PROVENANCE.md`.
-- `homepage-chain/planted/` — `PLANTED.md` states the planted look-alike rule;
-  `palette.json` is the authored palette override. Site-2 renders site-1's
-  design bytes under the override so the pair reads as the same design.
+- `homepage-chain/site-packages/` — committed hand-written site-design
+  packages for site-1 and site-2; `chain-per-site-site-design` copies them
+  into each site's `05-design-system/site-design`.
 - `homepage-chain/recordings/` — written once by the paid capture run;
-  `s1-display-copy/`, `s2-network-design-plan/`, `s3-site-1-design/`,
-  `s3-site-2-planted/`, `r4-site-2-repair/`, `s5-review-negative/`,
-  `s5-review-accept/`. Do not hand-edit.
+  `s1-display-copy/`, `s2-network-design-plan/`, `r4-site-2-repair/`,
+  `s5-review-negative/`, `s5-review-accept/`. Do not hand-edit.
 
-Chain steps (`buildSteps()` order, after `network-rendered-review`; every
-step skips until `recordings/` exists):
+Chain steps (`buildSteps()` order, after `network-rendered-review`; the
+recorded steps skip until `recordings/` exists):
 
 | step | kind | run |
 | --- | --- | --- |
 | chain-per-site-display-copy | model | recorded |
 | chain-network-design-plan | model | recorded |
-| chain-per-site-homepage-design | model | recorded |
-| chain-per-site-homepage-render | script | real |
+| chain-per-site-site-design | model | fixture |
+| chain-per-site-design-check | script | real |
 | chain-network-variety-review | model | recorded |
 
 The capture command, grant bound and spend bound are listed under Command

@@ -263,10 +263,9 @@ function solveScheme(scheme: Scheme, digest: Uint8Array): SchemeSpec {
 export function generateSatelliteTokens(persona: Persona): string {
   const digest = seedDigest(persona.persona_id, 'palette');
   const themeMode = satelliteThemeMode(persona.persona_id);
-  // Both schemes are always emitted: satellite-tokens.schema.json requires
-  // semantic.colors.light unconditionally, and the pair check only enforces the
-  // schemes meta.theme_mode names. Extra schemes stay valid by construction.
-  const schemes: Scheme[] = ['light', 'dark'];
+  // Emit exactly the schemes meta.theme_mode names: the schema and the pair
+  // check both require the named schemes.
+  const schemes: Scheme[] = themeMode === 'both' ? ['light', 'dark'] : [themeMode];
   const primaryHue = byteHue(digest, 0);
   const secondaryHue = byteHue(digest, 1);
   const accentHue = byteHue(digest, 3);

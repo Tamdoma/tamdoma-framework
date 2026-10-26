@@ -22,6 +22,7 @@ export interface UnitEvidence {
   result: string | null;
   outputs: string[];
   findings: string[];
+  missing?: string[];
   family?: string;
   representative?: string;
   sampled_scope?: string[];
@@ -213,10 +214,10 @@ const requestManifestFor = (manifest: Record<string, unknown>): Record<string, u
 
 const fileBytes = (path: string): Buffer | null => {
   try {
-    const abs = resolveDeclaredPath(path);
-    return abs !== '' && existsSync(abs) ? readFileSync(abs) : null;
-  } catch {
-    return null;
+    return readFileSync(resolveDeclaredPath(path));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
   }
 };
 
@@ -516,11 +517,13 @@ const evaluateUnits = (
 
     let disposition: UnitDisposition;
     let review: ParsedReview | null = null;
+    let missing: string[] = [];
     if (facts === null || facts.result !== 'done') {
       disposition = facts === null ? 'unresolved' : facts.result === 'failed' ? 'failed' : 'unresolved';
     } else {
       const check = domainCheck(kind, artifactPaths, artifactPath);
       review = check.review;
+      missing = check.missing;
       disposition = check.ok ? 'complete' : 'unresolved';
     }
 
@@ -530,6 +533,7 @@ const evaluateUnits = (
       result: facts?.result ?? null,
       outputs,
       findings: facts === null && factsError !== null ? [factsError] : (facts?.findings ?? []),
+      ...(missing.length > 0 ? { missing } : {}),
       ...familyEvidence(unit, assignments, unitPath),
     };
 

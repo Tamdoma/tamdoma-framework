@@ -32,13 +32,14 @@ function validateTokens(tokens, sourcePath) {
 }
 
 function projectTokens(tokens) {
+  const scheme = tokens.meta.theme_mode === 'dark' ? 'dark' : 'light';
   return {
     name: tokens.meta.name,
     colors: {
       primary: tokens.primitive.colors.brand.primary['500'],
       secondary: tokens.primitive.colors.brand.secondary['500'],
       accent: tokens.primitive.colors.brand.accent['500'],
-      surface: tokens.semantic.colors.light.surface.base
+      surface: tokens.semantic.colors[scheme].surface.base
     }
   };
 }

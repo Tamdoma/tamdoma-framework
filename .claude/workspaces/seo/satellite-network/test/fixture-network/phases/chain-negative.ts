@@ -6,6 +6,11 @@
 // planted pair was not what held the gate. Skips while the paid run's
 // recordings/ tree is absent, same contract as the chain steps.
 //
+// The leg also skips while rendered dists are absent: site-design-contract
+// retired chain-per-site-homepage-render and rendering returns with
+// renderer-package-cutover, the same contract as execChainVarietyReview's
+// own build-record skip.
+//
 // Usage: bun .claude/workspaces/seo/satellite-network/test/fixture-network/phases/chain-negative.ts
 
 import { existsSync } from 'node:fs';
@@ -39,6 +44,11 @@ export async function runPhase(): Promise<void> {
   const ctx = freshCtx('chain-negative');
   const designSteps = runPhases('design').filter((step) => step.name !== 'chain-network-variety-review');
   await runSteps(ctx, designSteps);
+  const dists = ['site-1', 'site-2'].map((siteId) => join(chainRoot(ctx), siteId, '07-build', 'dist'));
+  if (!dists.every((dir) => existsSync(dir))) {
+    console.log('CHAIN_NEGATIVE skipped: no rendered dists (chain-per-site-homepage-render retired by site-design-contract; returns with renderer-package-cutover)');
+    return;
+  }
   await insideRun(ctx, async () => {
     await replayChainReviewLeg(ctx, 's5-review-negative', 's5-tampered', dropPlantedPairs);
   });

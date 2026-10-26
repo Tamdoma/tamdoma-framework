@@ -38,6 +38,12 @@ const sha256 = (input: string | Uint8Array): string =>
 const bodyOf = (doc: string): string =>
 	(doc.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n([\s\S]*)$/) as RegExpMatchArray)[1];
 
+// The fixture persona must derive theme_mode 'both': the frozen renderers'
+// bundled generateSatelliteTokens always emits light+dark while the live one
+// emits the derived set, and the bootstrap stamp only matches when both
+// pipelines write identical tokens. '0123456789abcdef' derives 'both'.
+const PERSONA_ID = "0123456789abcdef";
+
 /** Minimal renderable site root; `pages` is [filename, file contents]. */
 function makeSite(siteId: string, pages: Array<[string, string]>, rendererVersion = RENDERER_VERSION): string {
 	const root = join(mkdtempSync(join(tmpdir(), "fm-")), siteId);
@@ -48,7 +54,7 @@ function makeSite(siteId: string, pages: Array<[string, string]>, rendererVersio
 	};
 	put(
 		"01-persona/persona.json",
-		JSON.stringify({ persona_id: siteId + "-persona", business_name: "Frontmatter Probe Co" }),
+		JSON.stringify({ persona_id: PERSONA_ID, business_name: "Frontmatter Probe Co" }),
 	);
 	put(
 		"03-ia/sitemap.json",
@@ -104,7 +110,7 @@ function makeSite(siteId: string, pages: Array<[string, string]>, rendererVersio
 	mkdirSync(dirname(tokensPath), { recursive: true });
 	writeFileSync(
 		tokensPath,
-		generateSatelliteTokens({ persona_id: siteId + "-persona", business_name: "Frontmatter Probe Co" } as never),
+		generateSatelliteTokens({ persona_id: PERSONA_ID, business_name: "Frontmatter Probe Co" } as never),
 	);
 	stampTokensFile(tokensPath);
 	put(

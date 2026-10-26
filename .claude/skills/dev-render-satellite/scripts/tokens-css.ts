@@ -7,6 +7,13 @@
  */
 
 import { load as loadYaml } from 'js-yaml';
+import {
+  TOKEN_BORDER_KEYS,
+  TOKEN_BRAND_KEYS,
+  TOKEN_FOREGROUND_ROLES,
+  TOKEN_SURFACE_KEYS,
+  TOKEN_TEXT_KEYS
+} from '../../_shared/libraries/site-design';
 
 export type SchemeName = 'light' | 'dark';
 
@@ -80,11 +87,11 @@ export function parseTokensYaml(content: string): ParsedTokens {
     const foreground = row.surface_foreground;
     if (!isRecord(foreground)) halt('TOKEN_SCHEME_MISSING', 'semantic.colors.' + scheme + '.surface_foreground is missing');
     const surfaceForeground: Record<string, Record<string, string>> = {};
-    for (const surface of ['base', 'card', 'elevated']) {
+    for (const surface of TOKEN_SURFACE_KEYS) {
       const roles = foreground[surface];
       if (!isRecord(roles)) halt('TOKEN_SCHEME_MISSING', scheme + '.surface_foreground.' + surface + ' is missing');
       surfaceForeground[surface] = {};
-      for (const role of ['body', 'heading', 'muted', 'link', 'inverse']) {
+      for (const role of TOKEN_FOREGROUND_ROLES) {
         const ref = roles[role];
         if (typeof ref !== 'string' || ref.length === 0) {
           halt('TOKEN_SEMANTIC_MISSING', scheme + '.surface_foreground.' + surface + '.' + role + ' missing');
@@ -93,10 +100,10 @@ export function parseTokensYaml(content: string): ParsedTokens {
       }
     }
     schemes[scheme] = {
-      surface: hexMap(row.surface, scheme + '.surface', ['base', 'card', 'elevated']),
-      text: hexMap(row.text, scheme + '.text', ['primary', 'secondary', 'muted', 'inverse']),
-      border: hexMap(row.border, scheme + '.border', ['default', 'subtle']),
-      brand: hexMap(row.brand, scheme + '.brand', ['accent', 'accentHover', 'onAccent']),
+      surface: hexMap(row.surface, scheme + '.surface', TOKEN_SURFACE_KEYS),
+      text: hexMap(row.text, scheme + '.text', TOKEN_TEXT_KEYS),
+      border: hexMap(row.border, scheme + '.border', TOKEN_BORDER_KEYS),
+      brand: hexMap(row.brand, scheme + '.brand', TOKEN_BRAND_KEYS),
       surfaceForeground
     };
   }

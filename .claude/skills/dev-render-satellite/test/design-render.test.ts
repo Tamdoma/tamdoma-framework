@@ -89,9 +89,9 @@ const VALID_HTML = [
   "</main>",
 ].join("\n");
 
-test("renderer is frozen at 1.11.2", () => {
-  expect(RENDERER_VERSION).toBe("1.11.2");
-  expect(existsSync(join(REPO, ".claude", "skills", "dev-render-satellite", "renderers", "1.11.2", "render.js"))).toBe(true);
+test("renderer is frozen at the current version", () => {
+  expect(RENDERER_VERSION).toBe("1.11.3");
+  expect(existsSync(join(REPO, ".claude", "skills", "dev-render-satellite", "renderers", RENDERER_VERSION, "render.js"))).toBe(true);
 });
 
 test("resolveHomepageDesign emits bound body html with contextual escaping", () => {

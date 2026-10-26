@@ -776,9 +776,9 @@ describe('criterion 8: the open menu never covers its toggle or its links (#373)
   }
 });
 
-test('criterion 5: the change ships as frozen renderer 1.11.2 over 1.11.1', async () => {
+test('criterion 5: the change ships as frozen renderer 1.11.3 over 1.11.2', async () => {
   const { RENDERER_VERSION } = await import('../scripts/render-sites');
-  expect(RENDERER_VERSION, 'RENDERER_VERSION ' + RENDERER_VERSION + ' must be 1.11.2').toBe('1.11.2');
+  expect(RENDERER_VERSION, 'RENDERER_VERSION ' + RENDERER_VERSION + ' must be 1.11.3').toBe('1.11.3');
   const skillDir = resolve(__dirname, '..');
   const { existsSync } = await import('node:fs');
   expect(existsSync(join(skillDir, 'renderers', RENDERER_VERSION, 'closure.json')),
