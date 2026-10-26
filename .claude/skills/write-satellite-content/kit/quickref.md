@@ -31,7 +31,7 @@ Worked examples:
 
 ## Writing brief
 
-- Voice comes from the brief's `editorial_identity` (`site_reason`, `topic_focus`, `research_method`, `voice`). It is the publication's own voice, never the client's.
+- Direction comes from the brief's `direction`: `reader_purpose`, `required_facts`, and the page kind's `section_intents` steer what the page says. Precedence when inputs disagree: `direction` over `editorial_identity` (`site_reason`, `topic_focus`, `research_method`, `voice`) over the voice fields `tone_of_voice`, `temperament`, `writing_instructions`, and `voice_seed`. It is the publication's own voice, never the client's.
 - Facts come only from the brief's `supplied_facts`, `provider_context` and `topic_facts` excerpt records. The page's own subject entities, `proper_noun_allowlist`, and names in the `provider_context` fact claims and ranking label are allowed proper nouns.
 - Anything those facts do not back is never stated as fact: no general claims about causes, risks, outcomes, costs, timelines or rules. Write it as what the author did (from `supplied_facts`) or as something the reader should check or ask.
 - A brief's `topic_facts` records carry each fact's excerpt and publisher; the writer may state a fact only in prose naming its publisher, never as a link, and records each stated fact in the evidence draft's `topic_bindings` as `{fact_id, passage}` with `passage` equal to the printed text.
