@@ -26,6 +26,7 @@ import {
   collectLocalRefs,
   newerRoundFolders,
   parsePublishJson,
+  scanPublishFiles,
   sha256File,
   type PublishJson
 } from './libraries/restyle-round';
@@ -143,6 +144,8 @@ if (import.meta.main) {
     }
     const newIndex = readFileSync(join(tempDir, 'index.html'), 'utf8');
     const refs = collectLocalRefs(newIndex, publishDir, publishDir);
+    const allowed: Set<string> = new Set([...publish!.files.map((file) => file.path), ...refs.present, FONT_NOTE]);
+    offenders.push(...scanPublishFiles(publishDir).filter((path) => !allowed.has(path)));
     for (const rel of [...refs.missing, ...refs.outside]) offenders.push(rel);
     for (const rel of refs.present) {
       const reviewedHash = classification!.reviewed.get(rel);
