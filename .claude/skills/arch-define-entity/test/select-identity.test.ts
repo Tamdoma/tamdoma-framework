@@ -202,3 +202,27 @@ function captureError(run: () => void): { code: string; message: string } {
   }
   throw new Error('expected halt');
 }
+
+// editorial-direction criterion 5: site_reason frames differ at the source.
+// "This site exists" is the recorded repeated opening; the pool's first
+// three normalized words must never repeat so two sites cannot open alike.
+describe('site_reason frames', () => {
+  test('no record opens with "This site" and no two share their first three words', () => {
+    const records = loadPool().records;
+    const firstWords = new Map<string, string>();
+    const collisions: string[] = [];
+    for (const record of records) {
+      expect(record.site_reason, record.identity_id).not.toMatch(/^this site\b/i);
+      const key = record.site_reason
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 3)
+        .join(' ');
+      if (firstWords.has(key)) collisions.push(key + ' (' + firstWords.get(key) + ' vs ' + record.identity_id + ')');
+      else firstWords.set(key, record.identity_id);
+    }
+    expect(collisions).toEqual([]);
+  });
+});

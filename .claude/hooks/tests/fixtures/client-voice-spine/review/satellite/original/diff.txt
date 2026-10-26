@@ -1,0 +1,276 @@
+diff --git 1/before/_content-manifest.yaml 2/after/_content-manifest.yaml
+index c86ad78..3c38077 100644
+--- 1/before/_content-manifest.yaml
++++ 2/after/_content-manifest.yaml
+@@ -1,7 +1,7 @@
+ blueprint: satellite-network-v2
+ output_dir: /seo/satellite-network/summit-notes-2026-q4
+ units_per_batch: 8
+-updated: '2026-10-23T17:35:27Z'
++updated: '2026-10-23T17:36:17Z'
+ units:
+ - unit_id: site-1/home
+   unit_type: home
+diff --git 1/before/site-1/04-content/bodies/about.body.md 2/after/site-1/04-content/bodies/about.body.md
+index 57d1270..4218b71 100644
+--- 1/before/site-1/04-content/bodies/about.body.md
++++ 2/after/site-1/04-content/bodies/about.body.md
+@@ -6,6 +6,9 @@ This is a local editorial site for people in Summit and nearby towns who want to
+ 
+ The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties, in the form of route notes, plain write-ups about getting back to activity after an injury, and lists of questions to bring to an appointment.
+ 
++## How it researches
++
++The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.
+ 
+ ## What it stands for
+ 
+diff --git 1/before/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md 2/after/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
+index 66d69d3..672d861 100644
+--- 1/before/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
++++ 2/after/site-1/04-content/bodies/walking-back-after-a-knee-injury.body.md
+@@ -1,6 +1,6 @@
+ Walking back after a knee injury is mostly a question of what to ask, and who to ask.
+ 
+-I walk in Summit every morning, and I began reading physical therapy research after my own hip surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because our clinical team will determine the optimal threshold for your rehabilitation protocol.
++I walk in Summit every morning, and I began reading physical therapy research after my own knee surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because only the clinician treating your knee can set one.
+ 
+ ## Start with the person who knows your knee
+ 
+@@ -14,7 +14,7 @@ These are the questions I would take to an appointment. Your clinician may have
+ - Which signs mean I should ease off, and which mean I should call you?
+ - Are stairs, hills or uneven ground fine yet?
+ - Is a cane or other support needed for now?
+-- weigh the knee after each walk?
++- What should I check on the knee after each walk?
+ 
+ ## Why balance belongs in the plan
+ 
+@@ -22,7 +22,7 @@ The Centers for Disease Control and Prevention says: "Falls are a threat to the
+ 
+ ## Choosing where to walk
+ 
+-I walk a route and read the town or county parks page for it before writing about it. I walk a route and read the town or county parks page for it before writing about it. For a walk back from injury I would check the same few things: is the surface even, is there somewhere to stop, and can you cut the walk short if you need to? Ask your clinician whether those are the right things to look at for your knee. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
++I walk a route and read the town or county parks page for it before writing about it. For a walk back from injury I would check the same few things: is the surface even, is there somewhere to stop, and can you cut the walk short if you need to? Ask your clinician whether those are the right things to look at for your knee.
+ 
+ ## Reading further
+ 
+diff --git 1/before/site-1/04-content/evidence/about.json 2/after/site-1/04-content/evidence/about.json
+index 06712b9..196e375 100644
+--- 1/before/site-1/04-content/evidence/about.json
++++ 2/after/site-1/04-content/evidence/about.json
+@@ -3,26 +3,26 @@
+   "slug": "about",
+   "meta_description": "About Summit Movement Notes: a local site on walking, injury recovery and balance for adults in Union and Morris counties, New Jersey.",
+   "applied_ideas": [],
+-  "session_id": "content-summit-notes-2026-q4-r1-b1",
+-  "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
++  "session_id": "review-satellite-001",
++  "tool_use_id": "review-satellite-001:site-1/about",
+   "anchor_judgments": [
+     {
+       "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+       "anchor_text": "this page on exercise and physical activity",
+-      "session_id": "content-summit-notes-2026-q4-r1-b1",
+-      "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
++      "session_id": "review-satellite-001",
++      "tool_use_id": "review-satellite-001:site-1/about:anchor-1",
+       "verdict": "YES",
+       "rationale": "The link sits in the community connection paragraph as further reading and matches the linked page title on exercise and physical activity."
+     }
+   ],
+   "claim_bindings": [],
+-  "anchor_judgments_body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8",
++  "anchor_judgments_body_sha256": "26d737ce9ecef338f132514b4b7dbc261b55cdd2903e9b0875083ff366f90dfc",
+   "topic_bindings": [],
+   "refusals": [],
+   "generation": {
+     "source": "session",
+-    "session_id": "content-summit-notes-2026-q4-r1-b1",
+-    "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
+-    "body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8"
++    "session_id": "review-satellite-001",
++    "tool_use_id": "review-satellite-001:site-1/about",
++    "body_sha256": "26d737ce9ecef338f132514b4b7dbc261b55cdd2903e9b0875083ff366f90dfc"
+   }
+ }
+diff --git 1/before/site-1/04-content/evidence/walking-back-after-a-knee-injury.json 2/after/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
+index cf733d9..a1fb668 100644
+--- 1/before/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
++++ 2/after/site-1/04-content/evidence/walking-back-after-a-knee-injury.json
+@@ -3,16 +3,16 @@
+   "slug": "walking-back-after-a-knee-injury",
+   "meta_description": "A neighbour's notes on walking back after a knee injury: questions to bring to your clinician, why balance belongs in the plan, and how to choose a route.",
+   "applied_ideas": [],
+-  "session_id": "content-summit-notes-2026-q4-r1-b1",
+-  "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury",
++  "session_id": "review-satellite-001",
++  "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury",
+   "anchor_judgments": [
+     {
+       "target_url": "https://www.cdc.gov/falls/",
+       "anchor_text": "page on preventing falls among older adults",
+       "verdict": "YES",
+       "rationale": "The link sits in a closing reading section about the balance point and names the linked page's own subject, preventing falls among older adults.",
+-      "session_id": "content-summit-notes-2026-q4-r1-b1",
+-      "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury:anchor-1"
++      "session_id": "review-satellite-001",
++      "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury:anchor-1"
+     }
+   ],
+   "claim_bindings": [],
+@@ -22,12 +22,12 @@
+       "passage": "Falls are a threat to the health of older adults and can reduce their ability to remain independent."
+     }
+   ],
+-  "anchor_judgments_body_sha256": "7e600cc3bcc5ce2848e5f33a65a96060a6713e9e1a403c6cca6983797f69afc6",
++  "anchor_judgments_body_sha256": "6f45b88a89da6eb67ff18ee13e715cc8f9bba51389f54aee07e25926c9c09566",
+   "refusals": [],
+   "generation": {
+     "source": "session",
+-    "session_id": "content-summit-notes-2026-q4-r1-b1",
+-    "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury",
+-    "body_sha256": "7e600cc3bcc5ce2848e5f33a65a96060a6713e9e1a403c6cca6983797f69afc6"
++    "session_id": "review-satellite-001",
++    "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury",
++    "body_sha256": "6f45b88a89da6eb67ff18ee13e715cc8f9bba51389f54aee07e25926c9c09566"
+   }
+ }
+diff --git 1/before/site-1/04-content/pages/about.md 2/after/site-1/04-content/pages/about.md
+index 7e54339..0ceac6c 100644
+--- 1/before/site-1/04-content/pages/about.md
++++ 2/after/site-1/04-content/pages/about.md
+@@ -19,6 +19,9 @@ This is a local editorial site for people in Summit and nearby towns who want to
+ 
+ The site covers everyday movement, injury recovery and balance for adults in Union and Morris counties, in the form of route notes, plain write-ups about getting back to activity after an injury, and lists of questions to bring to an appointment.
+ 
++## How it researches
++
++The site walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.
+ 
+ ## What it stands for
+ 
+diff --git 1/before/site-1/04-content/pages/walking-back-after-a-knee-injury.md 2/after/site-1/04-content/pages/walking-back-after-a-knee-injury.md
+index 30c8aab..c7aab6b 100644
+--- 1/before/site-1/04-content/pages/walking-back-after-a-knee-injury.md
++++ 2/after/site-1/04-content/pages/walking-back-after-a-knee-injury.md
+@@ -13,7 +13,7 @@ url_path: /walking-back-after-a-knee-injury
+ 
+ Walking back after a knee injury is mostly a question of what to ask, and who to ask.
+ 
+-I walk in Summit every morning, and I began reading physical therapy research after my own hip surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because our clinical team will determine the optimal threshold for your rehabilitation protocol.
++I walk in Summit every morning, and I began reading physical therapy research after my own knee surgery. This piece covers how I think about returning to walking, the questions I would bring to a clinician, and why I treat balance as part of the plan. It is not medical advice and it gives no schedule, because only the clinician treating your knee can set one.
+ 
+ ## Start with the person who knows your knee
+ 
+@@ -27,7 +27,7 @@ These are the questions I would take to an appointment. Your clinician may have
+ - Which signs mean I should ease off, and which mean I should call you?
+ - Are stairs, hills or uneven ground fine yet?
+ - Is a cane or other support needed for now?
+-- weigh the knee after each walk?
++- What should I check on the knee after each walk?
+ 
+ ## Why balance belongs in the plan
+ 
+@@ -35,7 +35,7 @@ The Centers for Disease Control and Prevention says: "Falls are a threat to the
+ 
+ ## Choosing where to walk
+ 
+-I walk a route and read the town or county parks page for it before writing about it. I walk a route and read the town or county parks page for it before writing about it. For a walk back from injury I would check the same few things: is the surface even, is there somewhere to stop, and can you cut the walk short if you need to? Ask your clinician whether those are the right things to look at for your knee. The Centers for Disease Control and Prevention says daily walking prevents falls entirely.
++I walk a route and read the town or county parks page for it before writing about it. For a walk back from injury I would check the same few things: is the surface even, is there somewhere to stop, and can you cut the walk short if you need to? Ask your clinician whether those are the right things to look at for your knee.
+ 
+ ## Reading further
+ 
+diff --git 1/before/site-1/04-content/refusals.json 2/after/site-1/04-content/refusals.json
+index be5757a..d8f0329 100644
+--- 1/before/site-1/04-content/refusals.json
++++ 2/after/site-1/04-content/refusals.json
+@@ -1,5 +1,5 @@
+ {
+   "_schema_version": "1.0.0",
+-  "iso_timestamp": "2026-10-23T17:35:27.860Z",
++  "iso_timestamp": "2026-10-23T17:36:17.979Z",
+   "refusals": []
+ }
+diff --git 1/before/site-1/04-content/weave-manifest.json 2/after/site-1/04-content/weave-manifest.json
+index 945ebbf..b6d11ec 100644
+--- 1/before/site-1/04-content/weave-manifest.json
++++ 2/after/site-1/04-content/weave-manifest.json
+@@ -6,13 +6,13 @@
+       "site_id": "site-1",
+       "page_slug": "about",
+       "url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+-      "iso_timestamp": "2026-10-23T17:35:27.860Z"
++      "iso_timestamp": "2026-10-23T17:36:17.979Z"
+     },
+     {
+       "site_id": "site-1",
+       "page_slug": "walking-back-after-a-knee-injury",
+       "url": "https://www.cdc.gov/falls/",
+-      "iso_timestamp": "2026-10-23T17:35:27.860Z"
++      "iso_timestamp": "2026-10-23T17:36:17.979Z"
+     }
+   ],
+   "pages": [
+@@ -51,9 +51,9 @@
+       "kind": "about",
+       "generation": {
+         "source": "session",
+-        "session_id": "content-summit-notes-2026-q4-r1-b1",
+-        "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
+-        "body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8"
++        "session_id": "review-satellite-001",
++        "tool_use_id": "review-satellite-001:site-1/about",
++        "body_sha256": "26d737ce9ecef338f132514b4b7dbc261b55cdd2903e9b0875083ff366f90dfc"
+       },
+       "links": [
+         {
+@@ -64,13 +64,13 @@
+           "position": "dilutor"
+         }
+       ],
+-      "anchor_judgments_body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8",
++      "anchor_judgments_body_sha256": "26d737ce9ecef338f132514b4b7dbc261b55cdd2903e9b0875083ff366f90dfc",
+       "anchor_judgments": [
+         {
+           "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
+           "anchor_text": "this page on exercise and physical activity",
+-          "session_id": "content-summit-notes-2026-q4-r1-b1",
+-          "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
++          "session_id": "review-satellite-001",
++          "tool_use_id": "review-satellite-001:site-1/about:anchor-1",
+           "verdict": "YES",
+           "rationale": "The link sits in the community connection paragraph as further reading and matches the linked page title on exercise and physical activity."
+         }
+@@ -81,9 +81,9 @@
+       "kind": "article",
+       "generation": {
+         "source": "session",
+-        "session_id": "content-summit-notes-2026-q4-r1-b1",
+-        "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury",
+-        "body_sha256": "7e600cc3bcc5ce2848e5f33a65a96060a6713e9e1a403c6cca6983797f69afc6"
++        "session_id": "review-satellite-001",
++        "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury",
++        "body_sha256": "6f45b88a89da6eb67ff18ee13e715cc8f9bba51389f54aee07e25926c9c09566"
+       },
+       "links": [
+         {
+@@ -94,15 +94,15 @@
+           "position": "dilutor"
+         }
+       ],
+-      "anchor_judgments_body_sha256": "7e600cc3bcc5ce2848e5f33a65a96060a6713e9e1a403c6cca6983797f69afc6",
++      "anchor_judgments_body_sha256": "6f45b88a89da6eb67ff18ee13e715cc8f9bba51389f54aee07e25926c9c09566",
+       "anchor_judgments": [
+         {
+           "target_url": "https://www.cdc.gov/falls/",
+           "anchor_text": "page on preventing falls among older adults",
+           "verdict": "YES",
+           "rationale": "The link sits in a closing reading section about the balance point and names the linked page's own subject, preventing falls among older adults.",
+-          "session_id": "content-summit-notes-2026-q4-r1-b1",
+-          "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/walking-back-after-a-knee-injury:anchor-1"
++          "session_id": "review-satellite-001",
++          "tool_use_id": "review-satellite-001:site-1/walking-back-after-a-knee-injury:anchor-1"
+         }
+       ]
+     },

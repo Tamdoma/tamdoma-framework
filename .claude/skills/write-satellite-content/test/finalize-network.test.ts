@@ -17,6 +17,7 @@ import {
 import { main as finalizeMain } from '../scripts/finalize-network';
 import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
 import { runMain } from './run-in-process';
+import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FINALIZE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/finalize-network.ts');
@@ -34,6 +35,22 @@ const IDENTITY = {
   topic_focus: 'fixture topic focus',
   research_method: 'fixture research method',
   voice: 'fixture voice'
+};
+
+const BRIEF_DIRECTION = {
+  direction: {
+    reader_purpose: 'A Tucson reader comparing plumbing work gets a grounded answer.',
+    required_facts: ['the named Tucson conditions'],
+    section_intents: ['open on the reader problem', 'show the evidence', 'close on the next step']
+  },
+  tone_of_voice: 'Fixture Journal sounds steady and plain.',
+  temperament: 'neutral',
+  writing_instructions: 'Write as Fixture Journal: favor grounded explanations and concrete details.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
+    formality: 3,
+    clause_depth_target: 2
+  }
 };
 
 // Writer-valid persona (arch-define-entity/data/persona.schema.json 1.1.0).
@@ -334,6 +351,7 @@ function writeBrief(
     proper_noun_allowlist: [],
     provider_context: null,
     editorial_identity: IDENTITY,
+    ...BRIEF_DIRECTION,
     ...(update === null ? {} : { update })
   });
 }
@@ -572,7 +590,8 @@ describe('finalize-network', () => {
       dilutors: [FIXTURE_DILUTOR],
       proper_noun_allowlist: [],
       provider_context: null,
-      editorial_identity: IDENTITY
+      editorial_identity: IDENTITY,
+      ...BRIEF_DIRECTION
     });
 
     // The worker's draft: body file plus draft evidence, neither stamped.
@@ -980,6 +999,7 @@ describe('finalize-network', () => {
     writeLinkPlan(repo, 'site-1', sitePages);
     writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
     writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
+    writeDirectionForSite(repo.artifact, 'site-1');
     const inD1 = (slug: string) => slug <= 'page-08';
     const inD2 = (slug: string) => slug >= 'page-08';
     writeDilutors(repo, 'site-1', Object.fromEntries(sitePages.map((p) => {

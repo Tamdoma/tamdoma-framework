@@ -23,7 +23,7 @@
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
         "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home",
-        "body_sha256": "7e40cd24923efd86341162922adacaef6c51c538a68a9f4567b5e4d622aea89c"
+        "body_sha256": "ede7430cd16f0ea240eb2e37d850ea6a4ba6d359f086cd7e9c09f86a4953a9de"
       },
       "links": [
         {
@@ -34,13 +34,13 @@
           "position": "body"
         }
       ],
-      "anchor_judgments_body_sha256": "7e40cd24923efd86341162922adacaef6c51c538a68a9f4567b5e4d622aea89c",
+      "anchor_judgments_body_sha256": "ede7430cd16f0ea240eb2e37d850ea6a4ba6d359f086cd7e9c09f86a4953a9de",
       "anchor_judgments": [
         {
           "target_url": "https://hollowbrookpt.example/",
           "anchor_text": "Hollow Brook Physical Therapy",
           "verdict": "YES",
-          "rationale": "The branded anchor names the practice in the who-writes-it paragraph, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed it.",
+          "rationale": "The branded anchor names the practice in the paragraph about who writes the site, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed it.",
           "session_id": "content-summit-notes-2026-q4-r1-b1",
           "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home:anchor-1"
         }
@@ -53,7 +53,7 @@
         "source": "session",
         "session_id": "content-summit-notes-2026-q4-r1-b1",
         "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
-        "body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8"
+        "body_sha256": "cadee3d794823190f423bbe33a90a4f80080c133add1a599f3856606bff43301"
       },
       "links": [
         {
@@ -64,7 +64,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "6a16735f1a016e35d8273da2611e6bf1ddeda9305fd7942b9e907a9bdcb62bf8",
+      "anchor_judgments_body_sha256": "cadee3d794823190f423bbe33a90a4f80080c133add1a599f3856606bff43301",
       "anchor_judgments": [
         {
           "target_url": "https://www.nia.nih.gov/health/exercise-and-physical-activity",
@@ -72,7 +72,7 @@
           "session_id": "content-summit-notes-2026-q4-r1-b1",
           "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
           "verdict": "YES",
-          "rationale": "The link sits in the community connection paragraph as further reading and matches the linked page title on exercise and physical activity."
+          "rationale": "The link sits in the Summit paragraph as further reading and matches the linked page title on exercise and physical activity."
         }
       ]
     },

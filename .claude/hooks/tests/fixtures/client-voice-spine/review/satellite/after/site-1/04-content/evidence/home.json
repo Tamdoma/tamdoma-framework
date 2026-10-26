@@ -10,19 +10,19 @@
       "target_url": "https://hollowbrookpt.example/",
       "anchor_text": "Hollow Brook Physical Therapy",
       "verdict": "YES",
-      "rationale": "The branded anchor names the practice in the who-writes-it paragraph, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed it.",
+      "rationale": "The branded anchor names the practice in the paragraph about who writes the site, in a sentence about clinicians a reader could look into, with an explicit note that the site has not reviewed it.",
       "session_id": "content-summit-notes-2026-q4-r1-b1",
       "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home:anchor-1"
     }
   ],
   "claim_bindings": [],
-  "anchor_judgments_body_sha256": "7e40cd24923efd86341162922adacaef6c51c538a68a9f4567b5e4d622aea89c",
+  "anchor_judgments_body_sha256": "ede7430cd16f0ea240eb2e37d850ea6a4ba6d359f086cd7e9c09f86a4953a9de",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "content-summit-notes-2026-q4-r1-b1",
     "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/home",
-    "body_sha256": "7e40cd24923efd86341162922adacaef6c51c538a68a9f4567b5e4d622aea89c"
+    "body_sha256": "ede7430cd16f0ea240eb2e37d850ea6a4ba6d359f086cd7e9c09f86a4953a9de"
   }
 }

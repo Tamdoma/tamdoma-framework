@@ -60,7 +60,8 @@ import {
 import MarkdownIt from 'markdown-it';
 import { parse } from 'node-html-parser';
 import { firstRankedListItem } from '../../_shared/libraries/ranked-list';
-import { findBodyH1s } from '../../../shared/satellite-markdown/body-h1';
+import { findBodyH1s, findBodyHeadings } from '../../../shared/satellite-markdown/body-h1';
+import { partLabelsFor } from './page-kind-parts';
 import { type TopicFact } from '../../arch-discover-providers/scripts/topic-facts';
 
 const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -238,6 +239,13 @@ export function paragraphs(body: string): string[] {
   return body.split(/\n[ \t]*\n/).filter((chunk) => chunk.trim().length > 0);
 }
 
+// Heading text meets a part label case- and punctuation-insensitively:
+// lowercase, every non-alphanumeric run becomes a space, collapse, trim.
+// '## The Verdict' and 'the verdict' are the same internal part name.
+function normalizeLabel(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/ +/g, ' ').trim();
+}
+
 // The paragraph index (1-based) of the paragraph containing a link, or 0 when
 // the link text is not present verbatim.
 function linkParagraph(bodyParas: string[], anchor: string, url: string): number {
@@ -377,8 +385,30 @@ function assemble(briefPath: string, bodyPath: string): number {
   }
   if (findings.length > 0) return emitFindings();
 
-  // Prose scans on the session body, one finding per paragraph.
-  const sessionParas = paragraphs(sessionBody);
+  // A body heading must not reuse an internal part label of this page kind;
+  // the label names the plan's part, not a reader-facing section. An unknown
+  // kind has no label list and skips the check.
+  const partLabels = partLabelsFor(brief.page_kind);
+  if (partLabels !== undefined) {
+    const normalizedLabels = new Set([...partLabels.required, ...partLabels.optional].map(normalizeLabel));
+    for (const heading of findBodyHeadings(sessionBody)) {
+      if (normalizedLabels.has(normalizeLabel(heading.text))) {
+        addFinding('paragraphs', 0, 'part_label_heading: ' + heading.text + ' at body line ' + heading.line);
+      }
+    }
+  }
+  if (findings.length > 0) return emitFindings();
+
+  // Prose scans on the session body, one finding per paragraph. Heading
+  // lines are a label channel, not prose: their title-case words must not
+  // read as unknown proper nouns, so they reach the scan downcased.
+  const headingLines = new Set(findBodyHeadings(sessionBody).map((heading) => heading.line));
+  const sessionParas = paragraphs(
+    sessionBody
+      .split('\n')
+      .map((line, index) => (headingLines.has(index + 1) ? line.toLowerCase() : line))
+      .join('\n')
+  );
   sessionParas.forEach((para, index) => {
     const noun = unknownProperNoun(para, properNounAllowlist);
     if (noun !== null) {

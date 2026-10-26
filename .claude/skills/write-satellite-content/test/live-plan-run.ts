@@ -17,6 +17,7 @@ import {
   trap,
   type Ctx,
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
+import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
@@ -106,6 +107,9 @@ export async function livePrepRun(): Promise<{ ctx: Ctx; siteIds: string[] }> {
       };
       fs.writeFileSync(personaPath, JSON.stringify(persona, null, 2) + '\n');
     }
+    // The prep phase's direction step, played by the hand-written fixture
+    // (no model stage in tests): one file per planned site.
+    writeDirectionForSite(ctx.artifactRoot, siteId);
   });
 
   const result = runPrep(runRoot);

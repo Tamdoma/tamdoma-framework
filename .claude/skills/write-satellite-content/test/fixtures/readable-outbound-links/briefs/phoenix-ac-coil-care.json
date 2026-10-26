@@ -1,33 +1,58 @@
 {
- "_schema_version": "1.0.0",
- "site_id": "site-2",
- "slug": "phoenix-ac-coil-care",
- "page_kind": "article",
- "url_path": "/phoenix-ac-coil-care",
- "title": "Phoenix AC coil care",
- "schema_payload_path": "02-schema/schema.json",
- "client_link": {
-  "url": "https://sunriseair.example/",
-  "anchor_type": "branded",
-  "anchor_text": "Sunrise Air",
-  "position": "body"
- },
- "dilutors": [
-  {
-   "url": "https://standards.example/refrigerant-handling",
-   "title": "Seasonal service checklist"
+  "_schema_version": "1.0.0",
+  "site_id": "site-2",
+  "slug": "phoenix-ac-coil-care",
+  "page_kind": "article",
+  "url_path": "/phoenix-ac-coil-care",
+  "title": "Phoenix AC coil care",
+  "schema_payload_path": "02-schema/schema.json",
+  "client_link": {
+    "url": "https://sunriseair.example/",
+    "anchor_type": "branded",
+    "anchor_text": "Sunrise Air",
+    "position": "body"
+  },
+  "dilutors": [
+    {
+      "url": "https://standards.example/refrigerant-handling",
+      "title": "Seasonal service checklist"
+    }
+  ],
+  "proper_noun_allowlist": [
+    "Phoenix",
+    "Sunrise Air"
+  ],
+  "provider_context": null,
+  "editorial_identity": {
+    "identity_id": "ed-02",
+    "site_reason": "This site exists because most guides skip the prep work that decides whether a project succeeds.",
+    "topic_focus": "Preparation steps, tool lists, and the order of operations for common home projects.",
+    "research_method": "Builds each guide from official product documentation and compares it with inspector checklists.",
+    "voice": "A methodical explainer that walks through each step in sequence."
+  },
+  "direction": {
+    "reader_purpose": "A Tucson homeowner comparing HVAC work gets a grounded answer here.",
+    "required_facts": [
+      "the named Tucson conditions",
+      "the linked sources behind claims"
+    ],
+    "section_intents": [
+      "open on the reader problem this page answers",
+      "show the evidence behind each recommendation",
+      "close on the next step a reader takes"
+    ]
+  },
+  "tone_of_voice": "Fixture Journal sounds steady and plain, with grounded explanations for readers.",
+  "temperament": "neutral",
+  "writing_instructions": "Write as Fixture Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 8,
+      "max": 22,
+      "target_mean": 14,
+      "target_variance": 4
+    },
+    "formality": 3,
+    "clause_depth_target": 2
   }
- ],
- "proper_noun_allowlist": [
-  "Phoenix",
-  "Sunrise Air"
- ],
- "provider_context": null,
- "editorial_identity": {
-  "identity_id": "ed-02",
-  "site_reason": "This site exists because most guides skip the prep work that decides whether a project succeeds.",
-  "topic_focus": "Preparation steps, tool lists, and the order of operations for common home projects.",
-  "research_method": "Builds each guide from official product documentation and compares it with inspector checklists.",
-  "voice": "A methodical explainer that walks through each step in sequence."
- }
 }

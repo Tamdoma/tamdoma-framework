@@ -10,17 +10,20 @@ Inputs to splice:
 - `optional_sections`: `the nearby areas`
 - `body_link_host`: `the benefits`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
+- `direction.section_intents`: the ordered intents for this page kind, which steer the section plan
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
-Output structure:
+Cover these parts:
 
-1. `the opening` (prose only): a line or two naming the service and city; it carries no heading because the hero prints the planned title.
-2. `the local context` (heading plus prose): mention supplied city/geography as context, not as a claimed office address.
-3. `what the service is` (heading plus prose): explain the service plainly.
-4. `the benefits` (heading plus prose): benefits tied to local needs. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and it is topically natural.
-5. Optional `the nearby areas` (heading plus prose): include only provided service-area names.
-6. `the call to action` (heading plus prose): modest local next step.
+- `the opening` (prose only): a line or two naming the service and city; it carries no heading because the hero prints the planned title.
+- `the local context` (heading plus prose): mention supplied city/geography as context, not as a claimed office address.
+- `what the service is` (heading plus prose): explain the service plainly.
+- `the benefits` (heading plus prose): benefits tied to local needs. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and it is topically natural.
+- Optional `the nearby areas` (heading plus prose): include only provided service-area names.
+- `the call to action` (heading plus prose): modest local next step.
+
+`direction.section_intents` steers the section plan; part labels name coverage duties, never headings. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — in body sections. Do not fabricate NAP details.
 

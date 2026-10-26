@@ -17,6 +17,7 @@ import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 import { run as injectRun } from '../../_shared/scripts/inject-context';
 import { runMain } from './run-in-process';
+import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURE_CONFIG = path.join(
@@ -279,6 +280,9 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
       dilutors: [{ url: 'https://dilutor.example/' + p.slug, title: 'Dilutor ' + p.slug, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }]
     }))
   });
+  // The prep phase writes 04-content/editorial-direction.json before the
+  // script; fixtures seed the hand-written file like every other artifact.
+  writeDirectionForSite(repo.artifact, siteId);
 }
 
 // Pools under 00-network/pools for the Tucson geography plus the providers file.
@@ -1811,5 +1815,92 @@ describe('topic-facts prep', () => {
     expect((plainBrief.proper_noun_allowlist as string[])).not.toContain(TOPIC_FACT.publisher);
     expect(validateBriefSchema(fallsBrief), JSON.stringify(validateBriefSchema.errors)).toBe(true);
     expect(validateBriefSchema(plainBrief)).toBe(true);
+  });
+});
+
+// editorial-direction criterion 2: every prepared brief carries the site's
+// direction slice for its page kind and the persona voice fields, and no
+// transition phrase from the persona's signature or banned pools.
+describe('editorial-direction brief fields', () => {
+  test('an idea introducing an uncovered page kind refuses until its direction supplies intents', async () => {
+    const repo: RepoFixture = baseRepo(['site-1'], 1);
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [cycleSite('site-1', [pendingIdea({
+        kind: 'new_article',
+        idea_id: 'blog-idea',
+        subject: 'tankless water heaters',
+        title: 'Planning a Water Heater Replacement',
+        slug: 'water-heater-replacement',
+        page_kind: 'blog_post',
+        group: null,
+        rationale: 'fresh'
+      })])],
+      gate_intent: null
+    }]);
+    const refused: RunResult = await runPrep(repo);
+    expect(refused.code, refused.stdout + refused.stderr).toBe(1);
+    expect(refused.stderr).toContain('DIRECTION_INVALID');
+    expect(refused.stderr).toContain('site-1');
+    expect(refused.stderr).toContain('section_intents/blog_post');
+    const briefFile: string = path.join(repo.artifact, 'site-1/04-content/briefs/water-heater-replacement.json');
+    expect(fs.existsSync(briefFile)).toBe(false);
+
+    const directionFile: string = path.join(repo.artifact, 'site-1/04-content/editorial-direction.json');
+    const direction: { section_intents: Record<string, string[]> } = JSON.parse(fs.readFileSync(directionFile, 'utf8'));
+    const intents: string[] = ['identify the replacement decision', 'compare the supplied options', 'plan the next appointment'];
+    writeJson(directionFile, {
+      ...direction,
+      section_intents: { ...direction.section_intents, blog_post: intents }
+    });
+    expectOk(await runPrep(repo));
+    const brief: { direction: { section_intents: string[] } } = JSON.parse(fs.readFileSync(briefFile, 'utf8'));
+    expect(brief.direction.section_intents).toEqual(intents);
+  });
+
+  test('each brief carries direction, voice fields and no transition pools', async () => {
+    const repo = baseRepo(['site-1'], 2);
+    const r = await runPrep(repo);
+    expectOk(r);
+    const persona = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1', '01-persona', 'persona.json'), 'utf8')
+    ) as Persona;
+    const direction = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1', '04-content', 'editorial-direction.json'), 'utf8')
+    ) as { reader_purpose: string; required_facts: string[]; section_intents: Record<string, string[]> };
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    const files = fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as {
+        page_kind: string;
+        direction: unknown;
+        tone_of_voice: string;
+        temperament: string;
+        writing_instructions: string;
+        voice_seed: unknown;
+        [key: string]: unknown;
+      };
+      const kind = brief.page_kind;
+      expect(brief.direction, file + ' direction').toEqual({
+        reader_purpose: direction.reader_purpose,
+        required_facts: direction.required_facts,
+        section_intents: direction.section_intents[kind]
+      });
+      expect(brief.tone_of_voice, file).toBe(persona.tone_of_voice);
+      expect(brief.temperament, file).toBe(persona.temperament);
+      expect(brief.writing_instructions, file).toBe(persona.writing_instructions);
+      expect(brief.voice_seed, file + ' voice_seed').toEqual({
+        sentence_length_band: persona.voice_seed.sentence_length_band,
+        formality: persona.voice_seed.formality,
+        clause_depth_target: persona.voice_seed.clause_depth_target
+      });
+      const text = JSON.stringify(brief);
+      for (const phrase of [...persona.voice_seed.signature_transitions, ...persona.voice_seed.banned_transitions]) {
+        expect(text.includes(phrase), file + ' carries transition phrase ' + phrase).toBe(false);
+      }
+      expect(validateBriefSchema(brief), file + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    }
   });
 });

@@ -35,6 +35,7 @@ import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/s
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { trap } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 
 const WORKTREE = resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = join(import.meta.dir, 'fixtures', 'page-records');
@@ -211,6 +212,10 @@ describe('page-records end-to-end (plan C9)', () => {
       await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
+      // Prep's direction step, played by the hand-written fixture files.
+      for (const siteId of (readJson<{ sites: { site_id: string }[] }>(configPath)).sites.map((site) => site.site_id)) {
+        writeDirectionForSite(artifactRoot, siteId);
+      }
       // prepare-briefs as the real spawned script; its batch-lane resolves REPO
       // via git rev-parse, so the run root needs git init (live-plan pattern).
       const git = Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: runRoot, stdout: 'pipe', stderr: 'pipe' });

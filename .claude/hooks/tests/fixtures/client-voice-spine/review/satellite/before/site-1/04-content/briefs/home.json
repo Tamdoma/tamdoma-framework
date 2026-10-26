@@ -23,6 +23,31 @@
     "research_method": "Walks the routes it writes about, reads town and county parks pages, and quotes clinicians only from their published material.",
     "voice": "A neighbour who walks every morning and reads too much about knees. Curious, specific about places, honest about what it does not know."
   },
+  "direction": {
+    "reader_purpose": "A reader in Summit or a nearby town who wants to keep walking and keep moving well gets a local answer here: which routes hold up, what recovery after an injury actually looks like, and which questions to take to a clinician.",
+    "required_facts": [
+      "the routes and towns named on the page",
+      "the source material behind any claim about recovery or injury"
+    ],
+    "section_intents": [
+      "open on one morning walk that shows what this site is for",
+      "name the coverage a reader gets without selling it",
+      "close on where a returning reader should start"
+    ]
+  },
+  "tone_of_voice": "Curious, specific about places and honest about what it does not know.",
+  "temperament": "warm",
+  "writing_instructions": "Write as a neighbour who walks every morning and reads too much about knees. Name real places only when the brief supplies them. Say plainly when something is unknown.",
+  "voice_seed": {
+    "sentence_length_band": {
+      "min": 8,
+      "max": 28,
+      "target_mean": 16,
+      "target_variance": 5
+    },
+    "formality": 2,
+    "clause_depth_target": 2
+  },
   "supplied_facts": {
     "author_name": "Mara Ellison",
     "background": "Retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery."

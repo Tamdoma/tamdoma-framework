@@ -49,6 +49,29 @@ const IDENTITY = {
   research_method: 'fixture research method',
   voice: 'fixture voice'
 };
+// The brief fields editorial-direction adds: one direction slice per page
+// kind plus the persona voice fields prepare-briefs copies through.
+const BRIEF_VOICE = {
+  tone_of_voice: 'Fixture Journal sounds steady and plain, with grounded explanations for readers.',
+  temperament: 'neutral',
+  writing_instructions: 'Write as Fixture Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.',
+  voice_seed: {
+    sentence_length_band: { min: 7, max: 24, target_mean: 13, target_variance: 3 },
+    formality: 3,
+    clause_depth_target: 1
+  }
+};
+function briefDirection(kind: string): Record<string, unknown> {
+  return {
+    reader_purpose: 'A fixture reader planning ' + kind + ' work can judge the options.',
+    required_facts: ['the fixture ' + kind + ' pricing range'],
+    section_intents: [
+      'open on the reader problem ' + kind + ' poses',
+      'show the evidence gathered for ' + kind,
+      'close on the next step a reader takes'
+    ]
+  };
+}
 const BODY = 'intro paragraph one.\n\nmiddle paragraph two.\n';
 const LINKED_BODY = BODY + '\n' + CLIENT_LINK_MD + '\n';
 const FOOTER = '<footer><a href="https://client.example/">Client Home</a></footer>';
@@ -176,6 +199,9 @@ function writeBriefWith(repo: RepoFixture, siteId: string, slug: string, kind: s
     dilutors: [],
     proper_noun_allowlist: [],
     provider_context: null,
+    editorial_identity: IDENTITY,
+    direction: briefDirection(kind),
+    ...BRIEF_VOICE,
     ...extra
   });
 }
@@ -266,6 +292,8 @@ function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: strin
     proper_noun_allowlist: [],
     provider_context: null,
     editorial_identity: IDENTITY,
+    direction: briefDirection(kind),
+    ...BRIEF_VOICE,
     ...(suppliedFacts === undefined ? {} : { supplied_facts: suppliedFacts })
   });
 }
@@ -3002,5 +3030,40 @@ describe('topic-facts verify', () => {
     const entry = envelope.repairs[0];
     expect(entry.unit_id).toBe('site-1/other-page');
     expect((entry.items as string[]).some((item) => item.startsWith('unknown_proper_noun:'))).toBe(true);
+  });
+});
+
+// editorial-direction criterion 3: a paragraphs repair input for a page
+// carries that page's direction slice and the persona voice fields verbatim
+// from the brief verify copied.
+describe('paragraphs repair carries the page direction', () => {
+  test('repair spec equals the prep brief direction and voice fields', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', BODY + '\nThe Acme Consortium matters.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    const entry = envelope.repairs.find((e) => e.unit_id === 'site-1/page-01');
+    expect(entry, 'a paragraphs repair entry exists').not.toBeUndefined();
+    expect(entry!.kind).toBe('paragraphs');
+    const spec = repairSpecAbs(repo, entry!);
+    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
+    const prepBrief = JSON.parse(
+      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'), 'utf8')
+    ) as Record<string, unknown>;
+    expect(repairBrief.direction, 'repair brief direction').toEqual(prepBrief.direction);
+    expect(repairBrief.tone_of_voice).toBe(BRIEF_VOICE.tone_of_voice);
+    expect(repairBrief.temperament).toBe(BRIEF_VOICE.temperament);
+    expect(repairBrief.writing_instructions).toBe(BRIEF_VOICE.writing_instructions);
+    expect(repairBrief.voice_seed).toEqual(BRIEF_VOICE.voice_seed);
   });
 });

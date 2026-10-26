@@ -33,6 +33,14 @@ Write every page brief for the network, the cumulative `_content-manifest.yaml`,
 
 ## Procedure
 
+### Editorial direction
+
+Before running the script, write one `<site>/04-content/editorial-direction.json` per affected site: `_schema_version` `1.0.0`, the `site_id`, a `reader_purpose` line naming who the site serves, the `required_facts` the site must carry, and `section_intents` mapping every page kind the site's sitemap or pending `new_article` ideas use to an ordered list of reader-facing intents. Unaffected sites' existing `editorial-direction.json` files and stored briefs are read-only context — they shape how this site's direction differs and are never rewritten.
+
+Then run `bun .claude/skills/write-satellite-content/scripts/check-editorial-direction.ts <network_config_path> <network_root> <network_id>`, the same command the `editorial-direction-complete` gate runs. Each `DIRECTION_MISSING` or `DIRECTION_INVALID` line names a site, file and field; fix that site's direction file and rerun until the command exits 0.
+
+### Briefs
+
 Run from the repo root:
 
 ```bash

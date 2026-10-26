@@ -10,6 +10,7 @@ Inputs to splice:
 - `optional_sections`: `the pricing note`
 - `body_link_host`: `the alternatives comparison`
 - `dilutor_link_count`: the length of the brief's `dilutors[]`
+- `direction.section_intents`: the ordered intents for this page kind, which steer the section plan
 - `proper_noun_allowlist[]`: geography provider names, names in provider fact claims and the ranking label, persona credentials and affiliations, dossier city names, and `Google`
 - `provider_record`: the geography record named by the sitemap `provider_name`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
 - `ranking`: the geography `ranking` (`label`, `criterion`, `direction`, `evidence`, `order`)
@@ -23,14 +24,16 @@ Never print a raw URL. A link whose anchor names a provider targets that provide
 
 Every `##` heading you write is written for the reader: choose headings a reader would choose, never placeholder or field names.
 
-Output structure:
+Cover these parts:
 
-1. `the opening` (prose only): a line or two opening the review, naming the provider from `proper_noun_allowlist[]`; it carries no heading because the hero prints the planned title.
-2. `the verdict` (heading plus prose): careful, evidence-light summary. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for first place.
-3. `the pros and cons` (heading plus prose): balanced bullets without fake firsthand claims.
-4. Optional `the pricing note` (heading plus prose): include only supplied pricing context.
-5. `the alternatives comparison` (heading plus prose): compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
-6. `the call to action` (heading plus prose): next-step language.
+- `the opening` (prose only): a line or two opening the review, naming the provider from `proper_noun_allowlist[]`; it carries no heading because the hero prints the planned title.
+- `the verdict` (heading plus prose): careful, evidence-light summary. For the client page, state `ranking.label`, its direction, and the client's evidence value as the reason for first place.
+- `the pros and cons` (heading plus prose): balanced bullets without fake firsthand claims.
+- Optional `the pricing note` (heading plus prose): include only supplied pricing context.
+- `the alternatives comparison` (heading plus prose): compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the brief carries `client_link` and the planned anchor fits.
+- `the call to action` (heading plus prose): next-step language.
+
+`direction.section_intents` steers the section plan; part labels name coverage duties, never headings. When inputs disagree, `direction` wins over `editorial_identity`, which wins over the brief's voice fields.
 
 Link each `dilutors[]` URL exactly once — `dilutor_link_count` `[worded anchor](url)` links total — outside footer-like copy.
 

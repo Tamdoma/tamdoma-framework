@@ -99,6 +99,19 @@ function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unkn
       research_method: 'Permit records plus published provider pricing',
       voice: 'Measured technician-adjacent explainer',
     },
+    direction: {
+      reader_purpose: 'A Tucson homeowner comparing plumbing work gets a grounded answer here.',
+      required_facts: ['the named Tucson conditions', 'the linked sources behind claims'],
+      section_intents: ['open on the reader problem', 'show what the evidence says', 'close on the next step'],
+    },
+    tone_of_voice: 'The site sounds measured and plain, with grounded explanations for readers.',
+    temperament: 'neutral',
+    writing_instructions: 'Write as a measured technician-adjacent explainer: favor grounded comparisons, calm confidence and concrete details without sounding salesy.',
+    voice_seed: {
+      sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
+      formality: 3,
+      clause_depth_target: 2,
+    },
     ...overrides,
   };
 }
@@ -1821,5 +1834,61 @@ describe('topic-facts assembly', () => {
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('outbound_link_unplanned: ' + FACT.source_url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+test('a repair copied from a pre-direction stored brief assembles without rewriting it', async () => {
+  const fx: Fixture = makeSite();
+  const newFields: string[] = ['direction', 'tone_of_voice', 'temperament', 'writing_instructions', 'voice_seed'];
+  const storedBrief: Record<string, unknown> = Object.fromEntries(
+    Object.entries(baseBrief()).filter(([key]) => !newFields.includes(key))
+  );
+  writeJson(fx.briefPath, storedBrief);
+  const storedBytes: string = fs.readFileSync(fx.briefPath, 'utf8');
+  const repairPath: string = path.join(fx.contentDir, 'briefs', 'repairs', SLUG + '.json');
+  writeJson(repairPath, { ...storedBrief, provider_context: storedBrief.provider_context });
+  write(fx.bodyPath, CLEAN_BODY);
+  writeDraft(fx, expectedFinalBody(CLEAN_BODY, storedBrief));
+
+  const result: { exit: number; stdout: string; stderr: string } = await assemble(fx.root, repairPath, fx.bodyPath);
+  expect(result.exit, result.stdout + result.stderr).toBe(0);
+  expect(fs.existsSync(fx.pagePath)).toBe(true);
+  expect(fs.readFileSync(fx.briefPath, 'utf8')).toBe(storedBytes);
+});
+
+// editorial-direction criterion 6: a body heading that equals an internal
+// part label of the brief's page_kind refuses assembly naming the heading;
+// every other heading text still assembles. The label list is the same
+// PART_LABELS map the page-kind instructions' agreement test reads.
+describe('part-label heading findings refuse with the heading text', () => {
+  test('a provider_review body headed like its verdict part is refused naming the heading', async () => {
+    const fx = makeSite();
+    const brief = baseBrief({ page_kind: 'provider_review' });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## The Verdict\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    write(fx.bodyPath, body);
+    const finalBody = expectedFinalBody(body, brief);
+    writeDraft(fx, finalBody);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('part_label_heading');
+    expect(res.stdout).toContain('The Verdict');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('the same body headed like a reader-facing verdict section assembles clean', async () => {
+    const fx = makeSite();
+    // A non-review kind keeps this case about the heading alone: a review
+    // kind with null provider_context is refused on purpose.
+    const brief = baseBrief({ page_kind: 'article' });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## What the Rating Means for Your Home\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    write(fx.bodyPath, body);
+    const finalBody = expectedFinalBody(body, brief);
+    writeDraft(fx, finalBody);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
   });
 });

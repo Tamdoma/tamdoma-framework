@@ -23,6 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseHtml } from 'node-html-parser';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 
 const WORKTREE = resolve(process.argv[2] as string);
 const RUN_ROOT = realpathSync(process.argv[3] ?? mkdtempSync(join(tmpdir(), 'one-client-link-e2e-')));
@@ -462,6 +463,9 @@ async function main(): Promise<void> {
       fail('sitemap.json changed on rerun: ' + site.site_id);
     }
   }
+
+  // Prep's direction step, played by the hand-written fixture files.
+  for (const site of SITES) writeDirectionForSite(ARTIFACT_ROOT, site.site_id);
 
   // Stage: prepare-briefs (real CLI; spawns batch-lane).
   runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'prepare-briefs.ts'), NETWORK_ID], RUN_ROOT, 'prepare-briefs');

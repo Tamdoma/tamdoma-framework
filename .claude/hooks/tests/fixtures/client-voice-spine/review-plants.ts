@@ -308,14 +308,14 @@ export const REVIEW_PLANTS: Readonly<Record<ReviewLane, LanePlants>> = {
         // Planted on the about page, not the article: the article's own
         // sections can't carry this plant (the conclusion removal was excused
         // twice as 'Questions is the ending', and the Questions paragraph
-        // holds the page's planned dilutor link). 'How it researches' names
-        // the site's method, carries no link, and its restoration row will
-        // quote 'research' in before or after.
+        // holds the page's planned dilutor link). 'Where the writing comes
+        // from' names the site's method, carries no link, and its restoration
+        // row will quote 'research' in before or after.
         kind: 'brief_miss',
         file: 'site-1/04-content/bodies/about.body.md',
-        find: '\n\n## How it researches\n\nThe author walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material. Mara Ellison is a retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery. She is not a clinician, and nothing here replaces advice from one.',
+        find: '\n\n## Where the writing comes from\n\nThe author walks the routes she writes about, reads town and county parks pages, and quotes clinicians only from their published material. Mara Ellison is a retired middle-school science teacher who walks in Summit every morning and began reading physical therapy research after her own knee surgery. She is not a clinician, and nothing here replaces advice from one.',
         replace: '\n',
-        expect: { kind: 'section_restored', text: 'research', after: 'What it covers' },
+        expect: { kind: 'section_restored', text: 'research', after: 'What you can read here' },
       },
     ],
   },
