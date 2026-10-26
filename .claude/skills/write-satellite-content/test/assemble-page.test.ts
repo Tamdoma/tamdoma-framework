@@ -1846,7 +1846,9 @@ describe('part-label heading findings refuse with the heading text', () => {
 
   test('the same body headed like a reader-facing verdict section assembles clean', async () => {
     const fx = makeSite();
-    const brief = baseBrief({ page_kind: 'provider_review' });
+    // A non-review kind keeps this case about the heading alone: a review
+    // kind with null provider_context is refused on purpose.
+    const brief = baseBrief({ page_kind: 'article' });
     writeJson(fx.briefPath, brief);
     const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## What the Rating Means for Your Home\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
     write(fx.bodyPath, body);

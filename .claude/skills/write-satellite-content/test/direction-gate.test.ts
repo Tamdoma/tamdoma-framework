@@ -155,12 +155,12 @@ const PERSONA = {
   brand_archetype: 'editorial',
   temperament: 'warm',
   tone_of_voice: 'Tucson Plumbing Notes sounds measured and plain.',
-  writing_instructions: 'Write as Tucson Plumbing Notes: favor grounded explanations.',
+  writing_instructions: 'Write as Tucson Plumbing Notes: favor grounded explanations, steady sentences and concrete local detail over sales language.',
   voice_seed: {
     sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
     formality: 3,
-    signature_transitions: ['in practice'],
-    banned_transitions: ['needless to say'],
+    signature_transitions: ['in practice', 'on that front', 'worth noting', 'in the end', 'as it happens'],
+    banned_transitions: ['needless to say', 'it goes without saying', 'as a matter of fact', 'in this day and age', 'at the end of the day'],
     sensory_preference: 'visual',
     clause_depth_target: 2
   },
