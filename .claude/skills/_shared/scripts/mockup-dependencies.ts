@@ -15,19 +15,44 @@ const PAGE_RELATIONS: Set<string> = new Set<string>([
   'alternate', 'author', 'bookmark', 'canonical', 'help', 'license', 'next', 'prev', 'search', 'tag',
 ]);
 
+// The tag enclosing a match position: slice plus parsed element name, or
+// null when no '<' brackets it.
+function enclosingTag(text: string, index: number): { tag: string; element: string } | null {
+  const lt: number = text.lastIndexOf('<', index);
+  if (lt < 0) return null;
+  const gt: number = text.indexOf('>', index);
+  if (gt < 0) return null;
+  const tag: string = text.slice(lt, gt + 1);
+  const name: RegExpExecArray | null = /^<\s*\/?\s*([a-zA-Z][\w-]*)/.exec(tag);
+  if (name === null) return null;
+  return { tag, element: name[1].toLowerCase() };
+}
+
+// The file-reference attribute rule shared by this module and
+// stage-publish-set.ts localAssetRefs: exact names preceded by whitespace
+// inside a tag, plus data-src on <video> only. The whitespace is consumed
+// into group 1 so data-*/formaction suffixes never match; srcset is not in
+// the scalar alternation because its value is a candidate list handled by
+// FILE_REFERENCE_SRCSET. Both patterns are shared across modules: use them
+// with replace/matchAll only, never exec loops (shared lastIndex).
+export const FILE_REFERENCE_SCALAR: RegExp = /(\s(src|href|poster|action|xlink:href|data-src)\s*=\s*["'])([^"']+)(["'])/gi;
+export const FILE_REFERENCE_SRCSET: RegExp = /(\ssrcset\s*=\s*["'])([^"']+)(["'])/gi;
+
+// data-src is a file reference only inside a <video> tag; every other
+// scalar name always is.
+export function fileReferenceAttribute(attribute: string, text: string, index: number): boolean {
+  if (attribute !== 'data-src') return true;
+  return enclosingTag(text, index)?.element === 'video';
+}
+
 // Reference kinds: resource loads are dependencies; page links, canonical
 // and alternate links and form destinations are navigation, which is left
 // unchanged and never required to exist as a file. The kind is decided by
 // element, attribute and relation, not by attribute name alone.
 function navigationReference(text: string, index: number, attribute: string): boolean {
-  const lt: number = text.lastIndexOf('<', index);
-  if (lt < 0) return false;
-  const gt: number = text.indexOf('>', index);
-  if (gt < 0) return false;
-  const tag: string = text.slice(lt, gt + 1);
-  const name: RegExpExecArray | null = /^<\s*\/?\s*([a-zA-Z][\w-]*)/.exec(tag);
-  if (name === null) return false;
-  const element: string = name[1].toLowerCase();
+  const enclosing: { tag: string; element: string } | null = enclosingTag(text, index);
+  if (enclosing === null) return false;
+  const { tag, element }: { tag: string; element: string } = enclosing;
   if (attribute === 'action') return element === 'form';
   if (attribute !== 'href') return false;
   if (element === 'a' || element === 'area' || element === 'base') return true;
@@ -50,10 +75,12 @@ export function mapMockupReferences(content: string, extension: string, map: (re
   if (!['.html', '.htm', '.css'].includes(extension)) return content;
   const urls: string = replace(content, /(url\(\s*["']?)([^"')]+)(["']?\s*\))/gi);
   if (extension === '.css') return replace(urls, /(@import\s*["'])([^"']+)(["'])/gi);
-  const attributes: string = urls.replace(/((src|href|poster|action)\s*=\s*["'])([^"']+)(["'])/gi,
-    (_match: string, prefix: string, attribute: string, ref: string, suffix: string, offset: number, str: string): string =>
-      prefix + (navigationReference(str, offset, attribute.toLowerCase()) ? ref : map(ref)) + suffix);
-  return attributes.replace(/(srcset\s*=\s*["'])([^"']+)(["'])/gi,
+  const attributes: string = urls.replace(FILE_REFERENCE_SCALAR,
+    (match: string, prefix: string, attribute: string, ref: string, suffix: string, offset: number, str: string): string =>
+      fileReferenceAttribute(attribute.toLowerCase(), str, offset)
+        ? prefix + (navigationReference(str, offset, attribute.toLowerCase()) ? ref : map(ref)) + suffix
+        : match);
+  return attributes.replace(FILE_REFERENCE_SRCSET,
     (_match: string, prefix: string, candidates: string, suffix: string): string =>
       prefix + candidates.replace(/(^|,\s*)(\S+)/g,
         (_candidate: string, separator: string, ref: string): string => separator + map(ref)) + suffix);

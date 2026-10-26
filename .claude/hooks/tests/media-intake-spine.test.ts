@@ -1045,9 +1045,9 @@ describe('media intake spine', () => {
       }
 
       // Each recorded page's local refs resolve inside the bundle; every
-      // assets/… ref (src, deferred data-src via the same src= match,
-      // poster, source/track src) names a staged delivered_path, and role
-      // markup binds each seeded use.
+      // assets/… ref (src, <video> data-src, poster, source/track src)
+      // names a staged delivered_path, and role markup binds each seeded
+      // use.
       const deliveredPaths = new Set(verified.keys());
       for (const page of fs.readdirSync(path.join(VIDEO_DELIVERY, 'pages')).filter((n) => n.endsWith('.html'))) {
         const html = fs.readFileSync(path.join(VIDEO_DELIVERY, 'pages', page), 'utf8');
