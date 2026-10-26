@@ -5,8 +5,9 @@
  * Input: a directory of variant HTML files plus a required --presentation JSON
  * carrying brand_tokens with all six values (accent, on_accent, background,
  * surface, text, font_family) and an optional font_delivery note. Output: one
- * index.html that links every variant with relative hrefs, sorted by filename,
- * plus _font-delivery.json written verbatim beside it when font_delivery is
+ * index.html that links every variant with relative hrefs, sorted by filename
+ * (or the verbatim --files JSON array of .html paths when given), plus
+ * _font-delivery.json written verbatim beside it when font_delivery is
  * present. The output carries zero widget markup and zero CSP meta tags — the Mockups Worker injects the
  * Lens widget at serve time, and a second injection surface would collide.
  * Identical inputs produce byte-identical output (no timestamps, no randomness).
@@ -389,7 +390,7 @@ if (import.meta.main) {
     args = parseArgs(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> --presentation <path> [--out <path>] [--state <state.md>]');
+    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> --presentation <path> [--out <path>] [--state <state.md>] [--files <json-path>]');
     process.exit(2);
   }
   const variantsDir = args['variants-dir'];
@@ -397,14 +398,34 @@ if (import.meta.main) {
   const roundText = args.round ?? '';
   const round = /^\d+$/.test(roundText) ? Number.parseInt(roundText, 10) : NaN;
   if (!variantsDir || !title || !Number.isInteger(round) || round < 1) {
-    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> --presentation <path> [--out <path>] [--state <state.md>]');
+    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> --presentation <path> [--out <path>] [--state <state.md>] [--files <json-path>]');
     process.exit(2);
   }
   if (args.presentation === undefined) {
     console.error(`--presentation <path> is required: gallery_presentation.brand_tokens must carry all six values (${BRAND_TOKEN_KEYS.join(', ')})`);
     process.exit(2);
   }
-  const variantFiles = round === 1 ? galleryVariantFiles(variantsDir, args.state) : intendedHtmlFiles(variantsDir, round, args.state);
+  // --files supplies the card list verbatim (restyle repaints the recorded
+  // published set); otherwise the workspace active set decides it.
+  let variantFiles: string[];
+  if (args.files !== undefined) {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(args.files, 'utf8')) as unknown;
+      const invalid = !Array.isArray(parsed) || parsed.some((file): boolean => typeof file !== 'string'
+        || !file.toLowerCase().endsWith('.html')
+        || file.startsWith('/')
+        || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(file)
+        || file.split('/').includes('..')
+        || file.replace(/^\.\//, '') === 'index.html');
+      if (invalid) throw new Error('expected a JSON array of relative .html paths, index.html excluded');
+      variantFiles = parsed as string[];
+    } catch (error) {
+      console.error(`--files ${args.files}: ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(2);
+    }
+  } else {
+    variantFiles = round === 1 ? galleryVariantFiles(variantsDir, args.state) : intendedHtmlFiles(variantsDir, round, args.state);
+  }
   if (variantFiles.length === 0) {
     console.error(`No variant HTML files found in ${variantsDir}`);
     process.exit(1);
