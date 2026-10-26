@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { main as prepMain } from '../scripts/prepare-briefs';
 import { runMain } from './run-in-process';
+import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
@@ -259,6 +260,7 @@ describe('create handoff over a real prepared brief', () => {
       client: { name: 'Client Co', website: 'https://client.example/' },
       geographies: [],
     });
+    writeDirectionForSite(artifact, SITE_ID);
     return root;
   }
 

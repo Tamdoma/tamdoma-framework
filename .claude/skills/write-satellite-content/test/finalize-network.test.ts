@@ -17,6 +17,7 @@ import {
 import { main as finalizeMain } from '../scripts/finalize-network';
 import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
 import { runMain } from './run-in-process';
+import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FINALIZE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/finalize-network.ts');
@@ -980,6 +981,7 @@ describe('finalize-network', () => {
     writeLinkPlan(repo, 'site-1', sitePages);
     writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
     writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
+    writeDirectionForSite(repo.artifact, 'site-1');
     const inD1 = (slug: string) => slug <= 'page-08';
     const inD2 = (slug: string) => slug >= 'page-08';
     writeDilutors(repo, 'site-1', Object.fromEntries(sitePages.map((p) => {

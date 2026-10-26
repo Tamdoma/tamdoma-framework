@@ -13,6 +13,7 @@ import { main as finalizeMain } from '../scripts/finalize-network';
 import { main as prepMain } from '../scripts/prepare-briefs';
 import { main as verifyMain } from '../scripts/verify-network';
 import { runMain } from './run-in-process';
+import { writeDirectionForSite } from './direction-fixture';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -229,6 +230,7 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     }))
   });
   writeJson(path.join(root, '04-content/chrome.json'), chromeJsonFor(siteId));
+  writeDirectionForSite(repo.artifact, siteId);
 }
 
 function writePools(repo: RepoFixture): void {

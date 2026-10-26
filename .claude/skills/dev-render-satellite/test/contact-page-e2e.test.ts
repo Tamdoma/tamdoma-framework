@@ -52,6 +52,7 @@ import {
   type BriefDoc,
   type RunNet,
 } from './contact-page-e2e.fixtures';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 
 let runRoot: string | null = null;
 let savedCwd: string | null = null;
@@ -156,6 +157,9 @@ async function planAndPrep(net: RunNet): Promise<void> {
   await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
   await seedEligible(net);
   await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+  // Prep's direction step, played by the hand-written fixture file.
+  const siteIds = (readJson<{ sites: { site_id: string }[] }>(net.configPath)).sites.map((site) => site.site_id);
+  for (const siteId of siteIds) writeDirectionForSite(net.artifactRoot, siteId);
   const prep = runScript(net.root, PREP, [net.networkId]);
   expect(prep.code, 'prepare-briefs exit ' + prep.code + ': ' + prep.stderr + prep.stdout).toBe(0);
 }

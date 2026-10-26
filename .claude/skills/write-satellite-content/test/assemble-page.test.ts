@@ -1823,3 +1823,38 @@ describe('topic-facts assembly', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 });
+
+// editorial-direction criterion 6: a body heading that equals an internal
+// part label of the brief's page_kind refuses assembly naming the heading;
+// every other heading text still assembles. The label list is the same
+// PART_LABELS map the page-kind instructions' agreement test reads.
+describe('part-label heading findings refuse with the heading text', () => {
+  test('a provider_review body headed like its verdict part is refused naming the heading', async () => {
+    const fx = makeSite();
+    const brief = baseBrief({ page_kind: 'provider_review' });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## The Verdict\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    write(fx.bodyPath, body);
+    const finalBody = expectedFinalBody(body, brief);
+    writeDraft(fx, finalBody);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(1);
+    expect(res.stdout).toContain('part_label_heading');
+    expect(res.stdout).toContain('The Verdict');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('the same body headed like a reader-facing verdict section assembles clean', async () => {
+    const fx = makeSite();
+    const brief = baseBrief({ page_kind: 'provider_review' });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\n## What the Rating Means for Your Home\n\nSee [the permit checklist](' + DILUTOR.url + ') before starting.\n';
+    write(fx.bodyPath, body);
+    const finalBody = expectedFinalBody(body, brief);
+    writeDraft(fx, finalBody);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
+  });
+});

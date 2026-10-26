@@ -1,0 +1,360 @@
+// editorial-direction criteria 1 and 7: the prep gate
+// `editorial-direction-complete` loads every affected site's
+// 04-content/editorial-direction.json, refuses a schema failure, a missing
+// kind and a cross-site intent-sequence collision with one DIRECTION_INVALID
+// line each naming site (and kind), and on an update cycle checks only the
+// affected site while prepare-briefs leaves the read-only site's briefs
+// byte-identical. Gate command is the same line prep.md instructs and the
+// verification-gates entry runs; prep is the real script through runMain.
+
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
+import { runMain } from './run-in-process';
+import { defaultDirection, writeDirection, writeDirectionForSite } from './direction-fixture';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
+const GATE_SCRIPT = path.join(SKILL_DIR, 'scripts/check-editorial-direction.ts');
+const GATES_FILE = path.join(SKILL_DIR, 'verification-gates.json');
+const FIXTURE_CONFIG = path.join(
+  WORKTREE,
+  '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
+);
+const NETWORK_ID = 'direction-gate-2026-01';
+
+const tmpRoots: string[] = [];
+afterEach(() => {
+  while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+});
+
+interface RepoFixture {
+  root: string;
+  control: string;
+  artifact: string;
+  configPath: string;
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function writeFile(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+function makeRepo(siteIds: string[]): RepoFixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'direction-gate-')));
+  tmpRoots.push(root);
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  // The criterion-7 case runs real prepare-briefs; its spawned batch-lane
+  // resolves REPO via git.
+  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
+    session_max_claims: 5,
+    groups: [
+      { name: 'opus', model: 'claude-opus-5-5', effort: 'medium', members: ['meta-batch-slot-1'], capacity: 5 },
+      { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
+    ]
+  });
+  writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
+    '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
+  const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
+  const siteTemplate = (template.sites as Record<string, unknown>[])[0];
+  const configPath = path.join(control, 'satellite-network-config.json');
+  writeJson(configPath, {
+    ...template,
+    network_id: NETWORK_ID,
+    sites: siteIds.map((id) => ({
+      ...siteTemplate,
+      site_id: id,
+      target_city: 'Tucson',
+      region: 'AZ',
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+    })),
+    per_site_overrides: []
+  });
+  return { root, control, artifact, configPath };
+}
+
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
+  writeJson(path.join(repo.control, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'confighash',
+    current_state: 'live',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'info_or_blog',
+      current_state: 'live',
+      artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
+      domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-09-01T00:00:00Z'
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: cycles
+  });
+}
+
+function hash(seed: string): string {
+  return seed.replace(/[^0-9a-f]/g, 'a').padEnd(64, '0').slice(0, 64);
+}
+
+function updateCycle(sites: Record<string, { state: 'open' | 'deployed' | 'discarded'; ideas?: unknown[] }>): unknown[] {
+  return [{
+    cycle_id: 'cycle-1',
+    opened_at: '2026-09-02T00:00:00Z',
+    sites: Object.entries(sites).map(([site_id, entry]) => ({
+      site_id,
+      state: entry.state,
+      suggestions_sha256: hash('suggestions-' + site_id),
+      baseline_revision: hash('rev-' + site_id),
+      baseline_dist_tree_hash: hash('dist-' + site_id),
+      ideas: entry.ideas ?? []
+    })),
+    gate_intent: null
+  }];
+}
+
+function writeSitemap(repo: RepoFixture, siteId: string): void {
+  writeJson(path.join(repo.artifact, siteId, '03-ia/sitemap.json'), {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    niche: 'plumbing',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed',
+    pages: [
+      { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home', depth: 0 },
+      { url_path: '/about', slug: 'about', page_kind: 'about', parent_url_path: '/', display_title: 'About', depth: 1 },
+      { url_path: '/page-01', slug: 'page-01', page_kind: 'article', parent_url_path: '/', display_title: 'Page One', depth: 1 }
+    ]
+  });
+}
+
+// Persona fields the brief now carries; schema 1.1.0 requires them anyway.
+const PERSONA = {
+  _schema_version: '1.1.0',
+  persona_id: '4bac4a58ea96d8ba',
+  business_name: 'Tucson Plumbing Notes',
+  brand_archetype: 'editorial',
+  temperament: 'warm',
+  tone_of_voice: 'Tucson Plumbing Notes sounds measured and plain.',
+  writing_instructions: 'Write as Tucson Plumbing Notes: favor grounded explanations.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
+    formality: 3,
+    signature_transitions: ['in practice'],
+    banned_transitions: ['needless to say'],
+    sensory_preference: 'visual',
+    clause_depth_target: 2
+  },
+  editorial_identity: {
+    identity_id: 'ed-01',
+    site_reason: 'Help Tucson homeowners compare plumbing work.',
+    topic_focus: 'Residential plumbing repair and maintenance',
+    research_method: 'Permit records and provider documentation',
+    voice: 'Plain-spoken local explainer'
+  }
+};
+
+// The rest of what prepare-briefs needs per site (link plan, dilutors, pools,
+// providers), kept in this file so criterion 7 runs the real prep.
+function writePrepInputs(repo: RepoFixture, siteId: string): void {
+  writeJson(path.join(repo.artifact, siteId, '01-persona/persona.json'), PERSONA);
+  writeJson(path.join(repo.artifact, siteId, '02-schema/schema.json'), { pages: {} });
+  writeJson(path.join(repo.artifact, siteId, '04-content/link-plan.json'), {
+    schema_version: '0.2.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    client_url: 'https://client.example/',
+    site_placement: 'footer',
+    total_pages: 3,
+    anchor_summary: { branded: 3, partial_match: 0, naked: 0, exact_match: 0 },
+    pages: ['home', 'about', 'page-01'].map((slug) => ({
+      slug,
+      page_kind: slug === 'home' ? 'home' : slug,
+      client_link: { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'footer' },
+      cross_links: []
+    }))
+  });
+  writeJson(path.join(repo.artifact, siteId, '04-content/dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: ['home', 'about', 'page-01'].map((slug) => ({
+      slug,
+      dilutors: [{ url: 'https://dilutor.example/' + slug, title: 'Dilutor ' + slug, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }]
+    }))
+  });
+  writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    active: false,
+    client: { name: 'Client Co', website: 'https://client.example/' },
+    geographies: []
+  });
+}
+
+function writePools(repo: RepoFixture): void {
+  const pools = path.join(repo.artifact, '00-network/pools');
+  fs.mkdirSync(path.join(pools, 'slug-pools'), { recursive: true });
+  writeJson(path.join(pools, 'name-topics.json'), { topics: ['Drain Notes'] });
+  writeJson(path.join(pools, 'qa-questions.json'), {
+    questions: [{ question: 'Why does water hammer happen?', slug: 'why-does-water-hammer-happen', group: 'Pipes' }]
+  });
+  writeJson(path.join(pools, 'qa-topics.json'), { topics: ['Pipe Repair'] });
+  writeJson(path.join(pools, 'neighborhoods/tucson-az.json'), { neighborhoods: ['Downtown', 'Midtown'] });
+  writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide'] });
+  writeJson(path.join(pools, 'page-records.json'), { _schema_version: '1.0.0', records: [], sources: [] });
+}
+
+function runGate(repo: RepoFixture): { code: number; output: string } {
+  const proc = Bun.spawnSync([process.execPath, GATE_SCRIPT, repo.configPath, repo.artifact, NETWORK_ID], {
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode ?? -1, output: proc.stdout.toString() + proc.stderr.toString() };
+}
+
+describe('editorial-direction-complete gate', () => {
+  test('a direction covering every used kind per affected site exits 0', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeSitemap(repo, siteId);
+      writeDirectionForSite(repo.artifact, siteId);
+    }
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(0);
+  });
+
+  test('a kind the sitemap uses missing from section_intents fails naming site and kind', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) writeSitemap(repo, siteId);
+    writeDirectionForSite(repo.artifact, 'site-1');
+    const short = defaultDirection('site-2', ['home', 'article']);
+    writeDirection(repo.artifact, 'site-2', short);
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(1);
+    expect(r.output).toContain('DIRECTION_INVALID');
+    expect(r.output).toContain('site-2');
+    expect(r.output).toContain('about');
+    expect(r.output).not.toContain('site-1');
+  });
+
+  test('two sites sharing a kind\'s intent sequence after normalization fails naming site and kind', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const siteId of ['site-1', 'site-2']) writeSitemap(repo, siteId);
+    writeDirectionForSite(repo.artifact, 'site-1');
+    // The same article sequence as site-1's default, with case and whitespace
+    // drift: normalization must still catch the collision.
+    const site1 = defaultDirection('site-1', ['home', 'about', 'article']);
+    const drifted = site1.section_intents.article.map((intent) => ' ' + intent.toUpperCase() + '  ');
+    const collided = defaultDirection('site-2', ['home', 'about', 'article'], {
+      section_intents: {
+        home: ['open on the reader problem home poses for site-2'],
+        about: ['about intents unique to site-2'],
+        article: drifted
+      }
+    });
+    writeDirection(repo.artifact, 'site-2', collided);
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(1);
+    expect(r.output).toContain('DIRECTION_INVALID');
+    expect(r.output).toContain('article');
+    expect(r.output).toContain('site-1');
+    expect(r.output).toContain('site-2');
+  });
+
+  test('a missing file fails; a schema-invalid file fails naming its field', () => {
+    const repo = makeRepo(['site-1', 'site-2', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
+    for (const siteId of ['site-1', 'site-2', 'site-3']) writeSitemap(repo, siteId);
+    writeDirectionForSite(repo.artifact, 'site-1');
+    writeJson(path.join(repo.artifact, 'site-3', '04-content/editorial-direction.json'), {
+      _schema_version: '1.0.0',
+      site_id: 'site-3',
+      reader_purpose: 'A reader purpose.',
+      required_facts: [],
+      section_intents: { home: [], about: ['x'], article: ['y'] }
+    });
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(1);
+    expect(r.output).toContain('DIRECTION_MISSING');
+    expect(r.output).toContain('site-2');
+    expect(r.output).toContain('site-3');
+    expect(r.output).toContain('section_intents');
+  });
+
+  // Criterion 7: an update cycle checks only the open site, the built
+  // (deployed) site's direction and briefs are read-only context for the
+  // direction step, and prep leaves its stored briefs byte-identical.
+  test('update cycle: unaffected site is skipped by the gate and prep leaves its briefs unchanged', async () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writePools(repo);
+    for (const siteId of ['site-1', 'site-2']) {
+      writeSitemap(repo, siteId);
+      writePrepInputs(repo, siteId);
+    }
+    // site-1 is built: stored briefs on disk and no direction file.
+    const briefDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    writeJson(path.join(briefDir, 'home.json'), { _schema_version: '1.0.0', site_id: 'site-1', slug: 'home' });
+    const briefBytesBefore = fs.readFileSync(path.join(briefDir, 'home.json'), 'utf8');
+    writeDirectionForSite(repo.artifact, 'site-2');
+    writeLedger(repo, ['site-1', 'site-2'], updateCycle({
+      'site-1': { state: 'deployed' },
+      'site-2': { state: 'open' }
+    }));
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(0);
+
+    const prep = await runMain(prepareBriefsMain, [NETWORK_ID], {
+      repoRoot: repo.root,
+      specRoot: path.join(repo.root, '.spec')
+    });
+    expect(prep.code, prep.stderr + prep.stdout).toBe(0);
+    expect(fs.readFileSync(path.join(briefDir, 'home.json'), 'utf8')).toBe(briefBytesBefore);
+    // The open site's new briefs carry its direction.
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-2', '04-content', 'briefs', 'home.json'), 'utf8')
+    ) as { direction: { reader_purpose: string } };
+    expect(brief.direction.reader_purpose).toContain('site-2');
+  });
+
+  test('verification-gates.json binds the gate to the prep route as blocking', () => {
+    const doc = JSON.parse(fs.readFileSync(GATES_FILE, 'utf8')) as { gates: Record<string, unknown>[] };
+    const gate = doc.gates.find((entry) => entry.id === 'editorial-direction-complete');
+    if (!gate) throw new Error('editorial-direction-complete gate missing from verification-gates.json');
+    expect(gate.routes).toEqual(['prep']);
+    expect(gate.blocking).toBe(true);
+    expect(gate.script).toBe('scripts/check-editorial-direction.ts');
+    expect(gate.args).toEqual(['${network_config_path}', '${network_root}', '${network_id}']);
+  });
+});

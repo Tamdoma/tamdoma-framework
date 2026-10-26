@@ -52,6 +52,7 @@ import {
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { trap } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import { smellPoolValues, loadPoolSmellBans } from '../../_shared/scripts/pool-smell';
 
@@ -526,6 +527,10 @@ describe('appended-page-records end-to-end (plan D12)', () => {
       expect(articleEntry.planned_slug, 'the planner records the authored slug verbatim').toBe(ARTICLE_SLUG);
       expect(postEntry.planned_slug).toBe(BLOG_SLUG);
 
+      // Prep's direction step, played by the hand-written fixture files.
+      for (const siteId of (readJson<{ sites: { site_id: string }[] }>(s.configPath)).sites.map((site) => site.site_id)) {
+        writeDirectionForSite(s.artifactRoot, siteId);
+      }
       const prep = Bun.spawnSync({
         cmd: [process.execPath, PREP, NETWORK_ID],
         cwd: s.runRoot,

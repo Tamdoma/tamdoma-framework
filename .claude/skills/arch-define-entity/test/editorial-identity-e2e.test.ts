@@ -51,6 +51,7 @@ import {
   type BriefDoc,
   type RunNet,
 } from './editorial-identity-e2e.fixtures';
+import { writeDirectionForSite } from '../../write-satellite-content/test/direction-fixture';
 
 let runRoot: string | null = null;
 let savedCwd: string | null = null;
@@ -157,6 +158,10 @@ describe('editorial identity end-to-end', () => {
     await seedEligible(net);
     await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
 
+    // Prep's direction step, played by the hand-written fixture files.
+    for (const siteId of (readJson<{ sites: { site_id: string }[] }>(net.configPath)).sites.map((site) => site.site_id)) {
+      writeDirectionForSite(net.artifactRoot, siteId);
+    }
     // Brief preparation on the post-deploy ledger covers all five sites while
     // every persona is still 1.1.0.
     const prep = runScript(net.root, PREP, [NETWORK_ID]);
