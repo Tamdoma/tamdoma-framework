@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { load as loadYaml } from 'js-yaml';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
+import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/lib/satellite-tokens.mjs';
 import {
   parseSitePackage,
   sitePackageHash,
@@ -149,6 +150,14 @@ const writeSite = (root: string, kinds: readonly string[], opts: PackageOptions 
 };
 
 describe('site package validation', () => {
+  test('the committed dark-only package converts to tokens accepted by the shared loader', () => {
+    const manifestPath: string = join(REPO, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-2/manifest.json');
+    const pkg: SitePackage = parseSitePackage(readFileSync(manifestPath, 'utf8'));
+    const row: { surface: { base: string }; brand: { accent: string; accentHover: string } } = pkg.palette.dark as { surface: { base: string }; brand: { accent: string; accentHover: string } };
+    const projected: { colors: { primary: string; secondary: string; accent: string; surface: string } } = loadSatelliteTokens(sitePackageToTokensYaml(pkg), manifestPath);
+    expect(projected.colors).toEqual({ primary: row.brand.accent, secondary: row.brand.accentHover, accent: row.brand.accent, surface: row.surface.base });
+  });
+
   test('a valid package validates clean and decodes every font face', () => {
     withPackage({}, (built) => {
       expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
