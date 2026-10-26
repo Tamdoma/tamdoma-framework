@@ -76,3 +76,20 @@ test('a system-font loop publish clears the previous gallery delivery note', ():
     expect(existsSync(join(staged, '_font-delivery.json'))).toBe(false);
   });
 });
+
+test('an Arial gallery system stack needs no font note and uncovered brand families still fail', (): void => {
+  withFixture((root: string): void => {
+    const html: string = generateGalleryHtml(variants, 'Gallery', 1, {
+      brand_tokens: { ...presentation.brand_tokens, font_family: 'Arial, sans-serif' }
+    });
+    writeFileSync(join(root, 'index.html'), html);
+    expect(runScript('.claude/skills/_shared/scripts/check-font-delivery.ts', ['--dir', root]).status).toBe(0);
+    writeFileSync(join(root, 'index.html'), generateGalleryHtml(variants, 'Gallery', 1, {
+      brand_tokens: { ...presentation.brand_tokens, font_family: 'Fixture Sans, Arial, sans-serif' }
+    }));
+    const missing: SpawnSyncReturns<string> = runScript('.claude/skills/_shared/scripts/check-font-delivery.ts', ['--dir', root]);
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain('FONT_INPUT_MISSING family=Fixture Sans');
+    expect(missing.stdout).not.toContain('family=Arial');
+  });
+});
