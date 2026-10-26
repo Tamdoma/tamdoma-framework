@@ -15494,7 +15494,9 @@ function sitePackageRules(overrides) {
     "SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.",
     "SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.",
     "SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.",
-    "SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}."
+    "SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.",
+    "SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).",
+    "SITE_PACKAGE_RENDER: the real page emitter accepts the package \u2014 chrome parses, every binding expands, logo.svg viewBox carries unitless width and height."
   ].join(`
 `);
 }
@@ -22158,7 +22160,7 @@ function renderPackagePage(ctx, source, assets) {
     html
   };
 }
-function packageNav(loaded) {
+function packageNav(sitemapPages, siteType) {
   const entries = [];
   const seen = new Set;
   const push = (urlPath, title) => {
@@ -22167,11 +22169,11 @@ function packageNav(loaded) {
     seen.add(urlPath);
     entries.push({ urlPath, title, depth: 0 });
   };
-  for (const page of loaded.sitemapPages.filter((entry) => entry.depth === 0)) {
+  for (const page of sitemapPages.filter((entry) => entry.depth === 0)) {
     push(page.url_path, page.display_title);
   }
-  for (const root of sectionRoots(loaded.sitemapPages, loaded.siteType)) {
-    const title = loaded.sitemapPages.find((page) => page.url_path === root.route)?.display_title;
+  for (const root of sectionRoots(sitemapPages, siteType)) {
+    const title = sitemapPages.find((page) => page.url_path === root.route)?.display_title;
     push(root.route, title ?? root.route);
   }
   return entries;
@@ -22262,7 +22264,7 @@ async function renderSitePackage(input) {
   const titleByPath = new Map(loaded.sitemapPages.map((page) => [page.url_path, page.display_title]));
   const itemsHtmlByPath = new Map(sources.map((source) => [source.urlPath, packageItemsHtml(loaded, source.urlPath)]));
   const clientLinkHtml = packageClientLinkHtml(loaded);
-  const menuHtml = packageMenuHtml(packageNav(loaded));
+  const menuHtml = packageMenuHtml(packageNav(loaded.sitemapPages, loaded.siteType));
   const chromeSource = readFileSync3(path.join(packageDir, pkg.chrome), "utf8");
   const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
   const imagesDir = path.join(input.siteRoot, "06-images");
@@ -22415,6 +22417,7 @@ var init_site_package_render = __esm(() => {
   init_site_design();
   init_verify_token_contrast();
   init_styles();
+  init_contrast_core();
   init_tokens_css();
   init_render_page();
   init_site_dist();
