@@ -58,13 +58,13 @@ inputs:
         - key: deliverable_dir
           type: path
           description: "Mockup deliverable folder owning `_lens-review/` state."
+        - key: gallery_presentation
+          type: object
+          description: "Complete presentation for the generated gallery: `brand_tokens` with all six values (accent, on_accent, background, surface, text, font_family); optional `font_delivery` note (`{assets_root, fonts[]}` with non-generic named families)."
       optional:
         - key: gallery_title
           type: string
           description: "Human title for the generated gallery index; defaults to the project name from review state."
-        - key: gallery_presentation
-          type: object
-          description: "Optional closed presentation hints for the generated gallery: logo_path, brand_name, brand_tokens, intro, guidance, display_names, and preview mode."
     - when:
         target: connectors/pull
       required:
