@@ -43,6 +43,12 @@ const GENERIC_FAMILIES: ReadonlySet<string> = new Set([
   'serif', 'sans-serif', 'monospace', 'cursive', 'fantasy',
   'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace',
 ]);
+const SYSTEM_FAMILIES: ReadonlySet<string> = new Set([
+  '-apple-system', 'blinkmacsystemfont', 'segoe ui',
+  'arial', 'helvetica', 'helvetica neue', 'verdana', 'tahoma', 'trebuchet ms',
+  'times', 'times new roman', 'georgia', 'courier', 'courier new',
+  'apple color emoji', 'segoe ui emoji', 'segoe ui symbol',
+]);
 const NOTE_RE: RegExp = /<script\b[^>]*\bid=["']font-delivery["'][^>]*>([\s\S]*?)<\/script>/i;
 const STYLE_BLOCK_RE: RegExp = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
 const STYLE_ATTR_RE: RegExp = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
@@ -298,6 +304,7 @@ const checkDir = (dir: string): CheckResult => {
     const scan: FamilyScan = scanFamilies(htmlBodies(html));
     for (const family of scan.families) {
       if (coverage.includes(family.toLowerCase())) continue;
+      if (name === 'index.html' && SYSTEM_FAMILIES.has(family.toLowerCase())) continue;
       if (name === 'index.html') {
         lines.push('FONT_INPUT_MISSING family=' + family + ' input=note owner=operator');
       } else {
