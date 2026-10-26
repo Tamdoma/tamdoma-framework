@@ -9,7 +9,19 @@
     "project_name": "Fixture Client Site",
     "mockup_host": "mockups.fixture.example",
     "variants_dir": ".claude/skills/dev-lens-connector/fixtures/gallery/variants",
-    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable",
+    "gallery_presentation": {
+      "brand_name": "Fixture Client Site",
+      "brand_tokens": {
+        "accent": "#2f6fed",
+        "on_accent": "#ffffff",
+        "background": "#f8fafc",
+        "surface": "#ffffff",
+        "text": "rgb(23, 32, 51)",
+        "font_family": "Fixture Sans, Arial, sans-serif"
+      },
+      "preview": "iframe"
+    }
   },
   "outputs": {
     "log_path": ".temp/fixtures/lens-connector/client-review.log.md",

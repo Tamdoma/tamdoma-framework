@@ -12,9 +12,23 @@ import { relative } from 'node:path';
 
 const repo: string = process.cwd();
 
+const REQUIRED_BRAND_TOKENS = {
+  accent: '#2f6fed',
+  on_accent: '#ffffff',
+  background: '#f8fafc',
+  surface: '#ffffff',
+  text: '#172033',
+  font_family: 'ui-sans-serif, system-ui, sans-serif'
+};
+
 function write(path: string, content: string): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content);
+}
+
+function writePresentation(path: string): string {
+  write(path, JSON.stringify({ brand_tokens: REQUIRED_BRAND_TOKENS }));
+  return path;
 }
 
 function withFixture(run: (root: string) => void): void {
@@ -37,7 +51,8 @@ test('round-1 publication inputs equal the declared set, including missing outpu
     const expected: string[] = readActiveSet({ variantsDir: variants, statePath: state }).artifacts.map((artifact) => artifact.path);
     expect(galleryVariantFiles(variants, state)).toEqual(expected);
     expect(intendedHtmlFiles(variants, 1, state)).toEqual(expected);
-    const generated: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts'), '--variants-dir', variants, '--title', 'Fixture', '--round', '1', '--state', state], { encoding: 'utf8' });
+    const presentation: string = writePresentation(join(root, 'presentation.json'));
+    const generated: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts'), '--variants-dir', variants, '--title', 'Fixture', '--round', '1', '--state', state, '--presentation', presentation], { encoding: 'utf8' });
     expect(generated.status).toBe(0);
     const html: string = readFileSync(join(variants, 'index.html'), 'utf8');
     expect(html).toContain('variant-02-b.html');
@@ -115,7 +130,8 @@ test('loop-round gallery retains final.html as the canonical artifact', (): void
     write(join(variants, '_variant-assignments.yaml'), 'variants:\n  - {path: variant-01-a.html}\n');
     write(join(variants, 'variant-01-a.html'), '<html>original</html>');
     write(join(variants, 'final.html'), '<html>refined canon</html>');
-    const generated: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts'), '--variants-dir', variants, '--title', 'Fixture', '--round', '2', '--state', state], { encoding: 'utf8' });
+    const presentation: string = writePresentation(join(root, 'presentation.json'));
+    const generated: ReturnType<typeof spawnSync> = spawnSync('bun', [join(repo, '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts'), '--variants-dir', variants, '--title', 'Fixture', '--round', '2', '--state', state, '--presentation', presentation], { encoding: 'utf8' });
     expect(generated.status).toBe(0);
     const html: string = readFileSync(join(variants, 'index.html'), 'utf8');
     expect(html).toContain('href="./final.html"');

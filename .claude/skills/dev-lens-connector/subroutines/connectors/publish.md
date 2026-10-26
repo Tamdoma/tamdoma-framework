@@ -14,13 +14,13 @@ inputs:
     - key: deliverable_dir
       type: path
       description: "Mockup deliverable folder owning `_lens-review/` state."
+    - key: gallery_presentation
+      type: object
+      description: "Complete presentation for the generated gallery: `brand_tokens` with all six values (accent, on_accent, background, surface, text, font_family); optional `font_delivery` note (`{assets_root, fonts[]}` with non-generic named families). Serialized to `<deliverable_dir>/_lens-review/gallery-presentation.json` before generator dispatch."
   optional:
     - key: gallery_title
       type: string
       description: "Human title for the generated gallery index; defaults to the project name from review state."
-    - key: gallery_presentation
-      type: object
-      description: "Optional closed presentation hints for the generated gallery; serialized outside the upload directory before generator dispatch."
 outputs:
   - key: review_url
     type: string
@@ -45,10 +45,10 @@ Read `<deliverable_dir>/_lens-review/session.json` via `scripts/libraries/review
 ### Step 2: Generate The Gallery Index (Deterministic)
 
 ```bash
-bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir "<variants_dir>" --title "<gallery_title>" --round "<round>" [--presentation "<deliverable_dir>/_lens-review/gallery-presentation.json"]
+bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir "<variants_dir>" --title "<gallery_title>" --round "<round>" --presentation "<deliverable_dir>/_lens-review/gallery-presentation.json"
 ```
 
-When the handoff carries `gallery_presentation`, serialize it to `<deliverable_dir>/_lens-review/gallery-presentation.json` before generator dispatch. This is a loose working input beside `session.json` and `review-link.latest.json`, overwritten on each publish, not a durable `round-NNN/` artifact. It must stay outside `<publish_dir>` so Step 3 cannot upload or prune it.
+The required `gallery_presentation` input is serialized to `<deliverable_dir>/_lens-review/gallery-presentation.json` before every generator dispatch. This is a loose working input beside `session.json` and `review-link.latest.json`, overwritten on each publish, not a durable `round-NNN/` artifact. It must stay outside `<publish_dir>` so Step 3 cannot upload or prune it.
 
 The generator is fixture-tested and deterministic: it links the declared active set with relative hrefs in plan order, carries the resolved round number in the review hub, and emits zero artifact injection signatures (no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference). The Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Use `gallery_presentation.preview: "static"` when iframe previews cannot be served in the review environment. Never hand-edit the generated index.
 
@@ -58,7 +58,7 @@ The generator is fixture-tested and deterministic: it links the declared active 
 bun .claude/skills/dev-lens-connector/scripts/stage-publish-set.ts --variants-dir "<variants_dir>" --round "<round>" --out "<deliverable_dir>/_lens-publish/round-NNN/"
 ```
 
-The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the active set; loop rounds: `final.html`), and only the local assets that HTML references. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full declared plan otherwise, including missing planned outputs and excluding stray HTML. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
+The staged directory is the complete intended serving set: the generated gallery index, the intended HTML (round 1: the active set; loop rounds: `final.html`), and only the local assets that HTML references — including `_font-delivery.json` as a staged member when the presentation carries `font_delivery`. The round-1 staged set equals the active set — only the selected artifact when a selection is recorded in workspace state, the full declared plan otherwise, including missing planned outputs and excluding stray HTML. Plans, briefs, `_variant-review/`, `_lens-review/`, Markdown, and YAML are never staged. `<round>` is the round number resolved in Step 1 from `session.json`.
 
 ### Step 2.6: Check Review Evidence
 
@@ -70,7 +70,7 @@ Runs before anything uploads. Round 1 requires a present summary with `accepted:
 
 ### Step 2.9: Font Delivery Gate (BLOCKING)
 
-Run the font-delivery check on the staged `<publish_dir>` before the Step 3 upload:
+Run the font-delivery check on the staged `<publish_dir>` before the Step 3 upload; the gate also covers the staged `index.html` through `_font-delivery.json`:
 
 ```bash
 bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<publish_dir>"

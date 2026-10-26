@@ -3,7 +3,8 @@
  * Publish-set stager for connectors/publish Step 2.5.
  *
  * Copies the generated gallery index, the intended HTML for the round
- * (round 1: variant-*.html; loop rounds: final.html), and only the local
+ * (round 1: variant-*.html; loop rounds: final.html), the gallery's
+ * _font-delivery.json note when present, and only the local
  * assets that HTML references into <deliverable_dir>/_lens-publish/round-NNN/.
  * Plans, briefs, _variant-review/, _lens-review/, Markdown, and YAML are
  * never staged. The staged directory is the Step 3 <publish_dir>.
@@ -110,6 +111,7 @@ if (import.meta.main) {
     process.exit(1);
   }
   const staged = new Set<string>(['index.html', ...htmlFiles]);
+  if (existsSync(join(variantsDir, '_font-delivery.json'))) staged.add('_font-delivery.json');
   const skipped: string[] = [];
   for (const file of ['index.html', ...htmlFiles]) {
     const refs = file === 'index.html'
