@@ -37,7 +37,7 @@ import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './netwo
 import { checkChromeRepeat } from './chrome-repeat';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import { drawFaviconPng, markId } from '../../../shared/favicon-marks/draw';
-import type { FaviconRecord } from '../../dev-render-satellite/scripts/favicon-assign';
+import type { FaviconRecord, PackageFaviconRecord } from '../../dev-render-satellite/scripts/favicon-assign';
 import {
   buildRecordPath,
   ledgerBuildContract,
@@ -683,17 +683,41 @@ export async function verifyFavicon(siteRoot: string, siteId: string): Promise<P
   if (!validate(raw)) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json: ${auditAjv.errorsText(validate.errors)}`);
   const record = raw as FaviconRecord;
   if (record.site_id !== siteId) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json site_id ${record.site_id}`);
-  const expectedMark = markId(record.shape, record.accent, record.letter);
-  if (record.mark_id !== expectedMark) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: mark_id ${record.mark_id} != ${expectedMark}`);
-  let png: Buffer;
-  try {
-    png = await drawFaviconPng({ shape: record.shape, accent: record.accent, letter: record.letter, recipe: record.recipe });
-  } catch (error) {
-    throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon redraw failed: ${(error as Error).message}`);
-  }
-  const pngSha256 = createHash('sha256').update(png).digest('hex');
-  if (pngSha256 !== record.png_sha256) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: png_sha256 ${record.png_sha256} != redraw ${pngSha256}`);
   const dist = siteDist(siteRoot);
+  // The reference PNG bytes: a catalog record's draw re-derives them, a
+  // package record points at the committed rasterization of mark.svg and the
+  // audit re-reads those dist bytes instead.
+  let pngSha256: string;
+  if (record.source === 'package') {
+    // AuditHalt keeps the code on .code, so package-branch details carry it:
+    // the package-audit contract asserts the message names the code.
+    const packageMismatch = (detail: string): AuditHalt =>
+      new AuditHalt('FAVICON_RECORD_MISMATCH', `FAVICON_RECORD_MISMATCH: ${siteId}: ${detail}`);
+    const pkgRecord = raw as PackageFaviconRecord;
+    const svgPath = join(siteRoot, pkgRecord.mark_svg_path);
+    if (!existsSync(svgPath)) throw packageMismatch(`${svgPath} missing`);
+    const svgSha256 = createHash('sha256').update(readFileSync(svgPath)).digest('hex');
+    if (svgSha256 !== pkgRecord.svg_sha256) throw packageMismatch(`svg_sha256 ${pkgRecord.svg_sha256} != ${pkgRecord.mark_svg_path} ${svgSha256}`);
+    const expectedMark = 'pkg-' + svgSha256.slice(0, 16);
+    if (pkgRecord.mark_id !== expectedMark) throw packageMismatch(`mark_id ${pkgRecord.mark_id} != ${expectedMark}`);
+    const pkgFile = join(dist, record.png_href.replace(/^\/+/, ''));
+    if (!existsSync(pkgFile)) throw packageMismatch(`${pkgFile} missing`);
+    const pkgPng = readFileSync(pkgFile);
+    pngSha256 = createHash('sha256').update(pkgPng).digest('hex');
+    if (pngSha256 !== pkgRecord.png_sha256) throw packageMismatch(`png_sha256 ${pkgRecord.png_sha256} != ${pkgFile} ${pngSha256}`);
+    if (pkgPng.length !== pkgRecord.png_size) throw packageMismatch(`png_size ${pkgRecord.png_size} != ${pkgFile} ${pkgPng.length}`);
+  } else {
+    const expectedMark = markId(record.shape, record.accent, record.letter);
+    if (record.mark_id !== expectedMark) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: mark_id ${record.mark_id} != ${expectedMark}`);
+    let png: Buffer;
+    try {
+      png = await drawFaviconPng({ shape: record.shape, accent: record.accent, letter: record.letter, recipe: record.recipe });
+    } catch (error) {
+      throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon redraw failed: ${(error as Error).message}`);
+    }
+    pngSha256 = createHash('sha256').update(png).digest('hex');
+    if (pngSha256 !== record.png_sha256) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: png_sha256 ${record.png_sha256} != redraw ${pngSha256}`);
+  }
   const href = record.png_href;
   for (const filePath of htmlFiles(dist)) {
     const iconLinks = parse(readFileSync(filePath, 'utf8')).querySelectorAll('link[rel="icon"]');

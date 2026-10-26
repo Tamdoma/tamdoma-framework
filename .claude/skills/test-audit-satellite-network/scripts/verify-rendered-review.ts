@@ -32,12 +32,15 @@ import {
 } from "../../_shared/libraries/atomic-write";
 import {
   DESIGN_REPAIR_ALLOWANCE,
-  hasHomepageDesign,
-  HOMEPAGE_DESIGN_DIR,
   homepageDesignFamilies,
-  homepageDesignHash,
-  parseHomepageDesignManifest,
 } from "../../_shared/libraries/homepage-design";
+import {
+  hasSitePackage,
+  packageDesignFamilies,
+  parseSitePackage,
+  SITE_PACKAGE_DIR,
+  sitePackageHash,
+} from "../../_shared/libraries/site-design";
 import { loadProfilePool, profileById } from "../../dev-render-satellite/scripts/profiles";
 import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
 import {
@@ -283,14 +286,16 @@ export function measuredStateFailures(
 // variant-assignment implies. A missing block is a recapture condition, each
 // differing field a rendered defect; comparisons ignore wrapping quotes, and
 // font fields compare only the primary family, case-insensitively.
+interface ExpectedProfile {
+  heading_family: string;
+  body_family: string;
+  spacing?: string;
+  radius?: string;
+}
+
 export function measuredProfileFailures(
   measured: Record<string, unknown>,
-  expected: {
-    heading_family: string;
-    body_family: string;
-    spacing: string;
-    radius: string;
-  },
+  expected: ExpectedProfile,
 ): string[] {
   const block = measured.design_profile;
   if (!isRecord(block)) return ["design_profile missing"];
@@ -304,7 +309,9 @@ export function measuredProfileFailures(
     spacing: unquote,
     radius: unquote,
   } as const;
-  return (Object.keys(comparable) as Array<keyof typeof comparable>)
+  // Fields absent from the expectation are never compared: a package site's
+  // profile names only the two font families (renderer-package-cutover D10).
+  return (Object.keys(expected) as Array<keyof typeof comparable>)
     .filter(
       (field) =>
         comparable[field](block[field]) !== comparable[field](expected[field]),
@@ -325,12 +332,7 @@ export function expectedDesignProfile(
     spacingRem: { md: number | string };
     radiusRem: number | string;
   },
-): {
-  heading_family: string;
-  body_family: string;
-  spacing: string;
-  radius: string;
-} {
+): ExpectedProfile {
   const expected = {
     heading_family: fontStack(profile.fonts.heading.family),
     body_family: fontStack(profile.fonts.body.family),
@@ -353,21 +355,32 @@ export function expectedDesignProfile(
 // every default-state capture's measured_json must carry a matching
 // design_profile block, for affected and peer sites alike.
 const requireProfileMeasured = (siteRoot: string, siteId: string): void => {
-  const assignmentPath = path.join(siteRoot, "07-build", "variant-assignment.json");
-  if (!existsSync(assignmentPath)) return;
-  let record: unknown;
-  try {
-    record = JSON.parse(readFileSync(assignmentPath, "utf8"));
-  } catch {
-    return;
-  }
-  if (!isRecord(record)) return;
-  const { renderer_version: version, profile: profileId } = record;
-  if (typeof version !== "string" || typeof profileId !== "string") return;
-  if (loadProfilePool(version).length === 0) return;
-  const profile = profileById(version, profileId);
   const captureDir = path.join(siteRoot, "08-review", "capture");
   const manifestPath = path.join(captureDir, "manifest.json");
+  // renderer-package-cutover: a package site's expectation is the manifest's
+  // role families — no variant assignment, no profile pool, no spacing or
+  // radius fields to compare.
+  const packageFamilies = packageDesignFamilies(siteRoot);
+  let expectedFor: (urlPath: string) => ExpectedProfile;
+  if (packageFamilies !== null) {
+    expectedFor = () => packageFamilies;
+  } else {
+    const assignmentPath = path.join(siteRoot, "07-build", "variant-assignment.json");
+    if (!existsSync(assignmentPath)) return;
+    let record: unknown;
+    try {
+      record = JSON.parse(readFileSync(assignmentPath, "utf8"));
+    } catch {
+      return;
+    }
+    if (!isRecord(record)) return;
+    const { renderer_version: version, profile: profileId } = record;
+    if (typeof version !== "string" || typeof profileId !== "string") return;
+    if (loadProfilePool(version).length === 0) return;
+    const profile = profileById(version, profileId);
+    expectedFor = (urlPath: string) =>
+      expectedDesignProfile(siteRoot, urlPath, profile);
+  }
   if (!existsSync(manifestPath)) return;
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
     pages?: Array<{
@@ -376,11 +389,7 @@ const requireProfileMeasured = (siteRoot: string, siteId: string): void => {
     }>;
   };
   for (const page of manifest.pages ?? []) {
-    const expected = expectedDesignProfile(
-      siteRoot,
-      String(page.url_path),
-      profile,
-    );
+    const expected = expectedFor(String(page.url_path));
     for (const capture of page.captures ?? []) {
       if (capture.state !== "default") continue;
       const measuredPath = path.join(captureDir, String(capture.measured_json));
@@ -896,7 +905,12 @@ export async function verifyRenderedReview(
     reviews.set(siteId, { siteRoot, review });
     if (review.result === "fail") {
       const version = await resolveRendererVersion({ siteRoot, siteId });
-      pinned.set(siteId, { version, table: loadVariantModuleTable(version) });
+      // Package sites ship no module table: an empty table keeps the pinned
+      // map total so an assignment finding halts REVIEW_MODULE_NOT_PINNED.
+      const table = hasSitePackage(siteRoot)
+        ? { header_nav: [], hero: [], columns: [], footer: [] }
+        : loadVariantModuleTable(version);
+      pinned.set(siteId, { version, table });
     }
   }
 
@@ -1007,7 +1021,7 @@ export async function verifyRenderedReview(
   // a rendered-review worker.
   const designRepairs: RenderedReviewEnvelope["repairs"] = [];
   const designedSiteIds = siteIds.filter((siteId) =>
-    hasHomepageDesign(siteArtifactRoot(networkId, siteId)),
+    hasSitePackage(siteArtifactRoot(networkId, siteId)),
   );
   const sameDesignNamed = new Set<string>();
   if (designedSiteIds.length > 0) {
@@ -1059,9 +1073,9 @@ export async function verifyRenderedReview(
     const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
     for (const siteId of findings.sites) {
       const siteRoot = siteArtifactRoot(networkId, siteId);
-      if (!hasHomepageDesign(siteRoot)) continue;
-      const manifest = parseHomepageDesignManifest(
-        readFileSync(path.join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"), "utf8"),
+      if (!hasSitePackage(siteRoot)) continue;
+      const manifest = parseSitePackage(
+        readFileSync(path.join(siteRoot, SITE_PACKAGE_DIR, "manifest.json"), "utf8"),
       );
       mergeSites.set(siteId, {
         repairs_used: manifest.repairs_used,
@@ -1162,13 +1176,11 @@ export async function verifyRenderedReview(
     const review: SiteReview = reviews.get(siteId)!.review;
     if (sameDesignNamed.has(siteId) || review.result !== "pass") continue;
     const siteRoot = siteArtifactRoot(networkId, siteId);
-    const designDir = path.join(siteRoot, HOMEPAGE_DESIGN_DIR);
-    // Acceptance hashes the render sources; a manifest without home.html and
-    // home.css has no design hash to record.
-    if (
-      !existsSync(path.join(designDir, "home.html")) ||
-      !existsSync(path.join(designDir, "home.css"))
-    ) {
+    const designDir = path.join(siteRoot, SITE_PACKAGE_DIR);
+    // Acceptance hashes the declared package inputs; the manifest exists by
+    // the designedSiteIds predicate but the existsSync keeps the write honest
+    // if the package vanished mid-run.
+    if (!existsSync(path.join(designDir, "manifest.json"))) {
       continue;
     }
     const manifestPath = path.join(designDir, "manifest.json");
@@ -1181,7 +1193,7 @@ export async function verifyRenderedReview(
       {
         ...manifest,
         acceptance: {
-          design_hash: await homepageDesignHash(siteRoot),
+          design_hash: await sitePackageHash(siteRoot),
           build_record_hash: review.build_record_hash,
           review_record: "08-review/repairs.json",
         },

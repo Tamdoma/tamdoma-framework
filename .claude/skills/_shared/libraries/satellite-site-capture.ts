@@ -15,6 +15,7 @@ import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { writeJsonAtomic } from "./atomic-write";
 import { buildRecordPath } from "./build-record";
 import { homepageDesignFamilies } from "./homepage-design";
+import { packageDesignFamilies } from "./site-design";
 import {
   captureAnchor,
   captureMenuOpen,
@@ -231,6 +232,10 @@ const stubDesignProfile = (
   siteRoot: string,
   urlPath: string,
 ): Record<string, unknown> | null => {
+  // renderer-package-cutover: a package site's expectation is the manifest's
+  // role families only — no profile pool exists to name spacing or radius.
+  const packageFamilies = packageDesignFamilies(siteRoot);
+  if (packageFamilies !== null) return packageFamilies;
   const filePath = path.join(siteRoot, "07-build", "variant-assignment.json");
   if (!existsSync(filePath)) return null;
   let record: unknown;

@@ -31,7 +31,8 @@
           "shape": { "$ref": "#/properties/shape" },
           "accent": { "$ref": "#/properties/accent" },
           "letter": { "$ref": "#/properties/letter" },
-          "recipe": { "$ref": "#/properties/recipe" }
+          "recipe": { "$ref": "#/properties/recipe" },
+          "png_size": { "type": "integer", "const": 96 }
         },
         "required": ["shape", "accent", "letter", "recipe"]
       }
@@ -85,6 +86,6 @@
     "svg_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "png_href": { "type": "string", "const": "/favicon.png" },
     "png_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "png_size": { "type": "integer", "const": 96 }
+    "png_size": { "type": "integer" }
   }
 }

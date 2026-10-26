@@ -19,6 +19,7 @@ import {
   parseChromeJson,
   type ChromeJson
 } from '../../_shared/libraries/chrome-copy';
+import { hasSitePackage } from '../../_shared/libraries/site-design';
 
 export interface ChromeRepeatHit {
   leftField: string;
@@ -76,10 +77,16 @@ function siteChrome(siteRoot: string, siteId: string): ChromeJson {
 }
 
 export function checkChromeRepeat(payloadPaths: string[], payloads: Payload[]): void {
-  const sites = payloads.map((payload, index) => ({
-    siteId: payload.site_id,
-    strings: chromeStrings(siteChrome(inferSiteRootFromPayloadPath(payloadPaths[index]), payload.site_id))
-  }));
+  // renderer-package-cutover: package sites author their own chrome strings;
+  // there is no chrome.json to read and the rendered review judges the copy.
+  const sites = payloads.flatMap((payload, index) => {
+    const siteRoot = inferSiteRootFromPayloadPath(payloadPaths[index]);
+    if (hasSitePackage(siteRoot)) return [];
+    return [{
+      siteId: payload.site_id,
+      strings: chromeStrings(siteChrome(siteRoot, payload.site_id))
+    }];
+  });
   for (const [leftIndex, left] of sites.entries()) {
     for (const right of sites.slice(leftIndex + 1)) {
       const hit = compareChromeStrings(left.strings, right.strings);

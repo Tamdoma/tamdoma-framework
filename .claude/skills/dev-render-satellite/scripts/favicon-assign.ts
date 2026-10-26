@@ -518,7 +518,7 @@ export async function commitPackageFavicon(input: {
 		svg_sha256: svgSha,
 		png_href: "/favicon.png",
 		png_sha256: sha256Hex(png),
-		png_size: 96,
+		png_size: png.length,
 	};
 	await writeJsonAtomic(recordPath, record, ASSIGNMENT_SCHEMA);
 	mkdirSync(input.distDir, { recursive: true });
