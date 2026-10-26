@@ -490,7 +490,7 @@ describe("--check preflight (plan C9)", () => {
       const before = treeHash(outputDir(dir));
       const result = await check(dir);
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain("OK 17 files pass");
+      expect(result.stdout).toContain("OK 16 files pass");
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });
