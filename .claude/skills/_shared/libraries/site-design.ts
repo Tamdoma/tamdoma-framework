@@ -56,11 +56,11 @@ export interface BindingSet {
   text: readonly string[];
 }
 
-const GENERIC_BINDINGS: BindingSet = { html: ['body'], text: ['page.title', 'site.name'] };
-const LIST_BINDINGS: BindingSet = { html: ['body', 'items'], text: ['page.title', 'site.name'] };
+const GENERIC_BINDINGS: BindingSet = { html: ['body', 'logo'], text: ['page.title', 'site.name'] };
+const LIST_BINDINGS: BindingSet = { html: ['body', 'items', 'logo'], text: ['page.title', 'site.name'] };
 
 export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
-  chrome: { html: ['nav', 'body'], text: ['site.name', 'page.title'] },
+  chrome: { html: ['body', 'logo', 'nav', 'client_link'], text: ['site.name', 'page.title'] },
   home: GENERIC_BINDINGS,
   service: GENERIC_BINDINGS,
   service_city: GENERIC_BINDINGS,
@@ -69,6 +69,9 @@ export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
   comparison: LIST_BINDINGS,
   provider_review: LIST_BINDINGS,
   topn_list: LIST_BINDINGS,
+  topic_hub: LIST_BINDINGS,
+  topic_cluster: LIST_BINDINGS,
+  geo_cluster: LIST_BINDINGS,
   contact: GENERIC_BINDINGS,
   thank_you: GENERIC_BINDINGS
 };
@@ -160,6 +163,11 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
 
 export const SITE_PACKAGE_RULES = sitePackageRules();
 // --- site-package-rules end ---
+
+/** A site carries the whole-site design package when its manifest exists (plan D1). */
+export function hasSitePackage(siteRoot: string): boolean {
+  return existsSync(join(siteRoot, SITE_PACKAGE_DIR, 'manifest.json'));
+}
 
 // ---------- Manifest types ----------
 
@@ -593,6 +601,58 @@ export function validateSitePackage(packageDir: string, requiredKinds: readonly 
   return violations;
 }
 
+// ---------- Render rules (renderer-package-cutover D4) ----------
+// Rules validateSitePackage cannot see because they bind two surfaces at
+// once: binding counts across chrome and templates, the <main> the skip-link
+// targets, and the single h1 a rendered page must carry.
+
+const countOccurrences = (content: string, needle: string): number =>
+  content.split(needle).length - 1;
+
+const LITERAL_H1 = /<h1(?=[\s/>]|$)/gi;
+const TITLE_BINDING = /\{\{\s*page\.title\s*\}\}/g;
+
+export function checkPackageRender(packageDir: string, pkg: SitePackage): SitePackageViolation[] {
+  const violations: SitePackageViolation[] = [];
+  const push = (rule: string, detail: string): void => {
+    violations.push(violation(rule, detail));
+  };
+  const read = (rel: string): string | null => {
+    const path = join(packageDir, rel);
+    return existsSync(path) ? readFileSync(path, 'utf8') : null;
+  };
+
+  const chrome = read(pkg.chrome);
+  if (chrome !== null) {
+    for (const required of ['{{{nav}}}', '{{{body}}}']) {
+      const count = countOccurrences(chrome, required);
+      if (count !== 1) push('SITE_PACKAGE_BINDING', pkg.chrome + ': expected exactly one ' + required + ', found ' + String(count));
+    }
+    const logos = countOccurrences(chrome, '{{{logo}}}');
+    if (logos > 1) push('SITE_PACKAGE_BINDING', pkg.chrome + ': expected at most one {{{logo}}}, found ' + String(logos));
+    const literalH1s = chrome.match(LITERAL_H1)?.length ?? 0;
+    if (literalH1s > 0) push('SITE_PACKAGE_H1', pkg.chrome + ': ' + String(literalH1s) + ' literal <h1> element(s); the h1 must come from {{page.title}}');
+  }
+
+  for (const [kind, rel] of Object.entries(pkg.templates)) {
+    const content = read(rel);
+    if (content === null) continue;
+    const bodies = countOccurrences(content, '{{{body}}}');
+    if (bodies !== 1) push('SITE_PACKAGE_BINDING', rel + ': expected exactly one {{{body}}}, found ' + String(bodies));
+    if (!/<main(?=[\s/>]|$)/i.test(content)) push('SITE_PACKAGE_MAIN', rel + ' (' + kind + '): no <main> for the skip-link target');
+    // The one emitted h1 is the title binding; a second source (or none)
+    // breaks the single-h1 page contract. Literal <h1> elements are refused
+    // outright so authored markup can never shadow the title.
+    const literalH1s = content.match(LITERAL_H1)?.length ?? 0;
+    if (literalH1s > 0) push('SITE_PACKAGE_H1', rel + ': ' + String(literalH1s) + ' literal <h1> element(s); the h1 must come from {{page.title}}');
+    const titles = content.match(TITLE_BINDING)?.length ?? 0;
+    if (literalH1s + titles !== 1) {
+      push('SITE_PACKAGE_H1', rel + ' (' + kind + '): emits ' + String(literalH1s + titles) + ' h1 sources, expected exactly one ({{page.title}})');
+    }
+  }
+  return violations;
+}
+
 // ---------- tokens.yaml conversion ----------
 
 export function sitePackageToTokensYaml(pkg: SitePackage): string {
@@ -621,6 +681,42 @@ export function sitePackageToTokensYaml(pkg: SitePackage): string {
     },
     { sortKeys: true, noRefs: true }
   );
+}
+
+// ---------- Design families ----------
+
+// Stack resolution mirror of designFontStack in homepage-design.ts and
+// fontStack in templates/styles.ts: 'Family', <fallback>. Kept local so the
+// shared contract never imports a render-side module.
+const SERIF_FALLBACK_FAMILIES = new Set([
+  'Libre Baskerville',
+  'Lora',
+  'Merriweather',
+  'Playfair Display',
+  'PT Serif',
+  'Source Serif 4'
+]);
+
+const packageFontStack = (family: string): string =>
+  "'" + family + "', " + (SERIF_FALLBACK_FAMILIES.has(family) ? 'serif' : 'sans-serif');
+
+/**
+ * fontStack-resolved heading/body family stacks for the package's role fonts
+ * (renderer-package-cutover D10): the families verify-rendered-review expects
+ * a measured profile to name. Null without a package; a role absent from the
+ * manifest falls back to the other role's family.
+ */
+export function packageDesignFamilies(siteRoot: string): { heading_family: string; body_family: string } | null {
+  if (!hasSitePackage(siteRoot)) return null;
+  const manifestPath = join(siteRoot, SITE_PACKAGE_DIR, 'manifest.json');
+  const pkg = parseSitePackage(readFileSync(manifestPath, 'utf8'));
+  const heading = pkg.fonts.find((font) => font.role === 'heading') ?? pkg.fonts[0];
+  const body = pkg.fonts.find((font) => font.role === 'body') ?? pkg.fonts[0];
+  if (heading === undefined || body === undefined) return null;
+  return {
+    heading_family: packageFontStack(heading.family),
+    body_family: packageFontStack(body.family)
+  };
 }
 
 // ---------- Hash ----------

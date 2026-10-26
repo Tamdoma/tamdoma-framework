@@ -66,18 +66,22 @@ import {
 import { loadSitemap } from "../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract";
 import { listPhotoTargets } from "./photo-targets";
 import {
+	PACKAGE_MIN_RENDERER,
 	RENDERER_VERSION,
 	RenderNetworkHalt,
 	resolveRendererVersion,
 	versionDirFor,
 	versionLt,
 } from "./render-sites";
+import { hasSitePackage } from "../../_shared/libraries/site-design";
+import { prepareSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 import {
 	commitFavicon,
+	commitPackageFavicon,
 	FAVICON_MIN_VERSION,
 	faviconRecordPath,
 	planFavicons,
@@ -461,11 +465,13 @@ export async function runPhotoGate(
 			configSiteIds: config.sites.map((site) => site.site_id).sort(),
 			siteRootFor: (siteId: string): string =>
 				siteArtifactRoot(input.network_id, siteId),
-			targets: plans.map((plan) => ({
-				siteId: plan.siteId,
-				siteRoot: plan.siteRoot,
-				rendererVersion: plan.rendererVersion,
-			})),
+			targets: plans
+				.filter((plan) => versionLt(plan.rendererVersion, PACKAGE_MIN_RENDERER))
+				.map((plan) => ({
+					siteId: plan.siteId,
+					siteRoot: plan.siteRoot,
+					rendererVersion: plan.rendererVersion,
+				})),
 			upgrade: input.renderer_upgrade,
 			currentVersion: RENDERER_VERSION,
 		});
@@ -517,6 +523,45 @@ export async function runPhotoGate(
 	// verification or PNG commit: those bundles emit no favicon reference.
 	const written: string[] = ["photo-request.md"];
 	for (const plan of plans) {
+		// Package sites prepare through the source pipeline and commit the
+		// mark.svg favicon (renderer-package-cutover D7); the catalog plan
+		// already skipped them.
+		if (hasSitePackage(plan.siteRoot)) {
+			try {
+				const prepared = await prepareSiteDist({
+					siteId: plan.siteId,
+					siteRoot: plan.siteRoot,
+					rendererVersion: plan.rendererVersion,
+				});
+				written.push(
+					...prepared.written.map((rel) => `${plan.siteId}/${rel}`),
+				);
+			} catch (error) {
+				if (error instanceof SiteRenderHalt) {
+					throw new PhotoGateHalt(error.code, plan.siteId, error.message);
+				}
+				throw error;
+			}
+			const hadRecord = existsSync(faviconRecordPath(plan.siteRoot));
+			try {
+				const committed = await commitPackageFavicon({
+					siteId: plan.siteId,
+					siteRoot: plan.siteRoot,
+					distDir: path.join(plan.siteRoot, "06-images"),
+				});
+				if (committed !== null) {
+					written.push(`${plan.siteId}/06-images/favicon.png`);
+					if (!hadRecord)
+						written.push(`${plan.siteId}/07-build/favicon-assignment.json`);
+				}
+			} catch (error) {
+				if (error instanceof RenderNetworkHalt) {
+					throw new PhotoGateHalt(error.code, plan.siteId, error.message);
+				}
+				throw error;
+			}
+			continue;
+		}
 		if (versionLt(plan.rendererVersion, FAVICON_MIN_VERSION)) {
 			written.push(
 				...prepareSite(plan).map((rel) => `${plan.siteId}/${rel}`),

@@ -40,7 +40,7 @@ import {
 	readSatelliteConfig,
 	type NetworkLedger,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { RENDERER_VERSION } from '../../dev-render-satellite/scripts/render-sites';
+import { PACKAGE_MIN_RENDERER } from '../../dev-render-satellite/scripts/render-sites';
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
@@ -372,7 +372,7 @@ if (!existsSync(directionsPath)) {
 	);
 	prep.network_plan_handoff = 'network-plan.json';
 	pruneHandoffs(new Set(['network-plan.json']));
-	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: RENDERER_VERSION, site_ids: [] });
+	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: PACKAGE_MIN_RENDERER, site_ids: [] });
 	await writeBlockedRows(blockedRows);
 	writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
 	process.exit(0);
@@ -554,7 +554,7 @@ writeFileSync(
 		spec_path: '00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 	})), now)
 );
-// D10's pin covers every designed site — an unchanged site with a
+// The pin covers every designed site — an unchanged site with a
 // below-floor renderer halts the build without the upgrade, so site_ids is
 // sites carrying a package plus this run's emitted units (their packages
 // land when the dispatched worker writes the design).

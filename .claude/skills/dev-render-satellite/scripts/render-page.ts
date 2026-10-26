@@ -257,7 +257,7 @@ function headerModule(ctx: PageContext): string {
   );
 }
 
-function photoImg(photo: PlacedPhoto, extraClass: string): string {
+export function photoImg(photo: PlacedPhoto, extraClass: string): string {
   const cls = extraClass === '' ? '' : ' class="' + extraClass + '"';
   return (
     '<img' +
@@ -375,7 +375,7 @@ interface InlinePhoto {
  * photos. Only blocks hit by a photo change shape; a page with no entries goes
  * through markdownBodyToHtml instead and stays byte-identical.
  */
-function bodyWithPhotos(
+export function bodyWithPhotos(
   bodyMarkdown: string,
   photos: PlacedPhoto[],
   urlPath: string,
@@ -513,7 +513,7 @@ function footerModule(ctx: PageContext): string {
   return '<footer class="site-footer bg-surface-card"><div class="container">' + copyright + footerLine + contactLink + linkHtml + '</div></footer>';
 }
 
-function jsonLdBlock(graph: unknown[]): string {
+export function jsonLdBlock(graph: unknown[]): string {
   if (graph.length === 0) return '';
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
   return '<script type="application/ld+json">' + json + '</scr' + 'ipt>';

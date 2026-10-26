@@ -16,6 +16,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import {
 	type AccentName,
@@ -37,6 +38,11 @@ import {
 	writeAtomic,
 	writeJsonAtomic,
 } from "../../_shared/libraries/atomic-write";
+import {
+	hasSitePackage,
+	parseSitePackage,
+	SITE_PACKAGE_DIR,
+} from "../../_shared/libraries/site-design";
 import { RenderNetworkHalt, versionLt } from "./render-sites";
 import { parseTokensYaml } from "./tokens-css";
 
@@ -64,11 +70,29 @@ export interface FaviconCommitResult {
 export interface FaviconRecord {
 	schema_version: "1.0.0";
 	site_id: string;
+	// 'package' records rasterize the site's mark.svg and carry no catalog
+	// recipe; the catalog fields stay required here so existing readers keep
+	// their shape — package records parse through PackageFaviconRecord.
+	source?: "catalog" | "package";
+	mark_svg_path?: string;
 	shape: ShapeName;
 	accent: AccentName;
 	letter: string;
 	mark_id: string;
 	recipe: FaviconRecipe;
+	svg_sha256: string;
+	png_href: string;
+	png_sha256: string;
+	png_size: number;
+}
+
+/** The source:'package' record commitPackageFavicon writes (plan D7). */
+export interface PackageFaviconRecord {
+	schema_version: "1.0.0";
+	site_id: string;
+	source: "package";
+	mark_id: string;
+	mark_svg_path: string;
 	svg_sha256: string;
 	png_href: string;
 	png_sha256: string;
@@ -167,12 +191,19 @@ export function planFavicons(input: {
 	targets: Map<string, string>; // site_id -> resolved renderer version
 	favicon_reassign: string[];
 }): Map<string, FaviconPlanEntry> {
+	const siteRoot = (siteId: string): string =>
+		siteArtifactRoot(input.networkId, siteId);
 	// The bundle a site is pinned to decides whether its pages link
 	// /favicon.png: every frozen bundle from 1.7.0 onward emits the link, so
 	// eligibility follows that floor rather than the live renderer version.
+	// Package sites draw their mark from the package, never the catalog.
 	const faviconTargets = new Set(
 		[...input.targets.entries()]
-			.filter(([, version]) => !versionLt(version, FAVICON_MIN_VERSION))
+			.filter(
+				([siteId, version]) =>
+					!versionLt(version, FAVICON_MIN_VERSION) &&
+					!hasSitePackage(siteRoot(siteId)),
+			)
 			.map(([siteId]) => siteId),
 	);
 	const archivedIds = new Set(
@@ -180,8 +211,6 @@ export function planFavicons(input: {
 			.filter((site) => site.current_state === "archived")
 			.map((site) => site.site_id),
 	);
-	const siteRoot = (siteId: string): string =>
-		siteArtifactRoot(input.networkId, siteId);
 
 	// Live held sites and the marks their records hold.
 	const heldMarks = new Set<string>();
@@ -191,6 +220,7 @@ export function planFavicons(input: {
 	for (const site of input.config.sites) {
 		if (archivedIds.has(site.site_id)) continue;
 		liveIds.push(site.site_id);
+		if (hasSitePackage(siteRoot(site.site_id))) continue;
 		const recorded = readRecordedMark(
 			faviconRecordPath(siteRoot(site.site_id)),
 		);
@@ -273,9 +303,9 @@ export async function verifyFaviconRecord(input: {
 	if (input.favicon !== undefined) return null;
 	const recordPath = faviconRecordPath(input.siteRoot);
 	if (!existsSync(recordPath)) return null;
-	let record: FaviconRecord;
+	let parsed: unknown;
 	try {
-		record = JSON.parse(readFileSync(recordPath, "utf8")) as FaviconRecord;
+		parsed = JSON.parse(readFileSync(recordPath, "utf8"));
 	} catch (error) {
 		throw new RenderNetworkHalt(
 			"FAVICON_RECORD_MISMATCH",
@@ -283,6 +313,40 @@ export async function verifyFaviconRecord(input: {
 			`site ${input.siteId} favicon-assignment.json is unparseable: ${(error as Error).message}`,
 		);
 	}
+	if ((parsed as { source?: unknown }).source === "package") {
+		const pkgRecord = parsed as PackageFaviconRecord;
+		// Package records verify against the package mark and the committed
+		// PNG; the renderer rewrites both at commit, so drift only halts on an
+		// edited record, a moved mark file or a tampered dist PNG.
+		const svgPath = path.join(
+			input.siteRoot,
+			pkgRecord.mark_svg_path ?? path.join(SITE_PACKAGE_DIR, "mark.svg"),
+		);
+		const pngPath = path.join(
+			input.siteRoot,
+			"07-build",
+			"dist",
+			"favicon.png",
+		);
+		if (!existsSync(svgPath) || !existsSync(pngPath))
+			throw new RenderNetworkHalt(
+				"FAVICON_RECORD_MISMATCH",
+				input.siteId,
+				`site ${input.siteId} package favicon record names files that no longer exist`,
+			);
+		if (
+			sha256Hex(readFileSync(svgPath)) !== pkgRecord.svg_sha256 ||
+			sha256Hex(readFileSync(pngPath)) !== pkgRecord.png_sha256 ||
+			pkgRecord.png_href !== "/favicon.png"
+		)
+			throw new RenderNetworkHalt(
+				"FAVICON_RECORD_MISMATCH",
+				input.siteId,
+				`site ${input.siteId} package favicon record no longer matches mark.svg or dist/favicon.png`,
+			);
+		return { kind: "recorded", png: readFileSync(pngPath) };
+	}
+	const record = parsed as FaviconRecord;
 	const drawInput: FaviconDrawInput = {
 		shape: record.shape,
 		accent: record.accent,
@@ -383,6 +447,7 @@ export async function commitFavicon(input: {
 	const record: FaviconRecord = {
 		schema_version: "1.0.0",
 		site_id: input.siteId,
+		source: "catalog",
 		shape: input.favicon.shape,
 		accent: input.favicon.accent,
 		letter: input.favicon.letter,
@@ -392,6 +457,68 @@ export async function commitFavicon(input: {
 		png_href: "/favicon.png",
 		png_sha256: sha256Hex(png),
 		png_size: recipe.size,
+	};
+	await writeJsonAtomic(recordPath, record, ASSIGNMENT_SCHEMA);
+	mkdirSync(input.distDir, { recursive: true });
+	await writeAtomic(path.join(input.distDir, "favicon.png"), png);
+	return { href: "/favicon.png", sha256: sha256Hex(png) };
+}
+
+/**
+ * The package favicon commit (renderer-package-cutover D7): rasterize
+ * <package>/<pkg.mark> to the 96px PNG the renderer's icon link expects,
+ * write it into distDir/favicon.png, then write the source:'package' record
+ * whose mark_id can never collide with a catalog id. Runs host-side only —
+ * sharp never enters the frozen bundle.
+ */
+export async function commitPackageFavicon(input: {
+	siteId: string;
+	siteRoot: string;
+	distDir: string;
+}): Promise<FaviconCommitResult | null> {
+	const packageDir = path.join(input.siteRoot, SITE_PACKAGE_DIR);
+	const manifestPath = path.join(packageDir, "manifest.json");
+	if (!existsSync(manifestPath)) return null;
+	let mark: string;
+	try {
+		mark = parseSitePackage(readFileSync(manifestPath, "utf8")).mark;
+	} catch (error) {
+		throw new RenderNetworkHalt(
+			"SITE_PACKAGE_INVALID",
+			input.siteId,
+			`site ${input.siteId} site-design manifest: ${(error as Error).message}`,
+		);
+	}
+	const svgPath = path.join(packageDir, mark);
+	if (!existsSync(svgPath))
+		throw new RenderNetworkHalt(
+			"SITE_PACKAGE_INVALID",
+			input.siteId,
+			`site ${input.siteId} package mark ${mark} declared but missing`,
+		);
+	const svg = readFileSync(svgPath);
+	const svgSha = sha256Hex(svg);
+	let png: Buffer;
+	try {
+		png = await sharp(svg).resize(96, 96).png({ compressionLevel: 9 }).toBuffer();
+	} catch (error) {
+		throw new RenderNetworkHalt(
+			"FAVICON_RENDER_FAILED",
+			input.siteId,
+			`site ${input.siteId} mark.svg rasterize failed: ${(error as Error).message}`,
+		);
+	}
+	const recordPath = faviconRecordPath(input.siteRoot);
+	const record: PackageFaviconRecord = {
+		schema_version: "1.0.0",
+		site_id: input.siteId,
+		source: "package",
+		mark_id: "pkg-" + svgSha.slice(0, 16),
+		mark_svg_path: SITE_PACKAGE_DIR.split(path.sep).join("/") + "/" + mark,
+		svg_sha256: svgSha,
+		png_href: "/favicon.png",
+		png_sha256: sha256Hex(png),
+		png_size: 96,
 	};
 	await writeJsonAtomic(recordPath, record, ASSIGNMENT_SCHEMA);
 	mkdirSync(input.distDir, { recursive: true });

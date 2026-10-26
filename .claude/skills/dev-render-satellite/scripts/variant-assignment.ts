@@ -129,7 +129,31 @@ export function loadVariantModuleTable(version: string): VariantModuleTable {
   return moduleTable;
 }
 
-export const VARIANT_MODULES: VariantModuleTable = loadVariantModuleFile(ownModulesPath()).moduleTable;
+/**
+ * The running renderer's module table. A package-line bundle ships no
+ * modules.json, so the table degrades to empty — every pooled caller
+ * (resolveVariantAssignment, ensureNetworkAssignments) runs only on sites
+ * resolved below PACKAGE_MIN_RENDERER, whose bundles always carry one.
+ */
+export const VARIANT_MODULES: VariantModuleTable = ((): VariantModuleTable => {
+	try {
+		return loadVariantModuleFile(ownModulesPath()).moduleTable;
+	} catch (error) {
+		// The package-line bundle ships no modules.json; its pooled callers
+		// never run. In source a missing module table stays a hard error.
+		const dirName = path.basename(path.dirname(fileURLToPath(import.meta.url)));
+		if (/^\d+\.\d+\.\d+$/.test(dirName)) {
+			return {
+				header_nav: [],
+				hero: [],
+				hierarchy: [],
+				columns: [],
+				footer: [],
+			};
+		}
+		throw error;
+	}
+})();
 
 export function variantAssignmentPath(siteRoot: string): string {
   return path.join(siteRoot, '07-build', 'variant-assignment.json');

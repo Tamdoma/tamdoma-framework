@@ -33,6 +33,7 @@ export interface StylesheetFontFace {
   family: string;
   weight: number;
   href: string;
+  style?: 'normal' | 'italic'; // package faces declare style; pooled faces are all normal
   unicodeRange?: string;
 }
 
@@ -54,7 +55,7 @@ function fontFaceRules(faces: readonly StylesheetFontFace[]): string[] {
   return faces.map((face) => {
     const range = face.unicodeRange === undefined ? '' : ' unicode-range: ' + face.unicodeRange + ';';
     return (
-      '@font-face { font-family: \'' + face.family + '\'; font-style: normal; font-weight: ' +
+      '@font-face { font-family: \'' + face.family + '\'; font-style: ' + (face.style ?? 'normal') + '; font-weight: ' +
       face.weight + '; font-display: swap; src: url("' + face.href + '") format("woff2");' + range + ' }'
     );
   });
@@ -83,16 +84,14 @@ function schemeDecls(scheme: SchemeName, palette: SchemePalette): string[] {
   return lines;
 }
 
-export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleAxes, faces?: readonly StylesheetFontFace[]): string {
-  const schemes: SchemeName[] =
-    tokens.themeMode === 'both' ? ['light', 'dark'] : [tokens.themeMode];
-  const primary: SchemeName = schemes[0] as SchemeName;
+/**
+ * The generated token block shared by both surfaces: per-scheme :root
+ * declarations plus the .bg-surface-* carrier rules, dark scheme nested in
+ * its media query. Profile decls join the :root block only on the pooled
+ * surface.
+ */
+function tokenBlocks(tokens: ParsedTokens, schemes: readonly SchemeName[], profile: ProfileStyleAxes | undefined): string[] {
   const lines: string[] = [];
-  if (faces !== undefined && faces.length > 0) {
-    lines.push('/* embedded profile fonts (woff2, OFL-licensed, copied into dist/assets/fonts) */');
-    lines.push(...fontFaceRules(faces));
-  }
-  lines.push('/* generated block: satellite design tokens (' + tokens.themeMode + ') */');
   for (const scheme of schemes) {
     const decls = schemeDecls(scheme, tokens.schemes[scheme]);
     if (profile !== undefined) {
@@ -117,6 +116,71 @@ export function tokensToStylesheet(tokens: ParsedTokens, profile?: ProfileStyleA
       lines.push(':root {', decls.join('\n'), '}', ...surfaceRules);
     }
   }
+  return lines;
+}
+
+/**
+ * The package surface (renderer-package-cutover D6): package @font-face
+ * rules, the generated token block, the carrier aliases and the reduced
+ * renderer rule set, then the model stylesheet verbatim last so its rules
+ * win by source order. Layout and typography are model-owned here.
+ */
+function packageStylesheetLines(
+  tokens: ParsedTokens,
+  schemes: readonly SchemeName[],
+  primary: SchemeName,
+  faces: readonly StylesheetFontFace[] | undefined,
+  packageStylesheet: string,
+): string[] {
+  const lines: string[] = [];
+  if (faces !== undefined && faces.length > 0) {
+    lines.push('/* package fonts (woff2, copied into dist/assets/fonts) */');
+    lines.push(...fontFaceRules(faces));
+  }
+  lines.push('/* generated block: satellite design tokens (' + tokens.themeMode + ') */');
+  lines.push(...tokenBlocks(tokens, schemes, undefined));
+  lines.push('/* component rules: semantic carriers and renderer-owned behaviours */');
+  for (const role of ROLES) {
+    lines.push('.text-role-' + role + ' { color: var(--fg-' + role + ');' + (role === 'body' || role === 'heading' ? ' overflow-wrap: anywhere;' : '') + ' }');
+  }
+  lines.push('.text-role-link { text-decoration: underline; }');
+  lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
+  lines.push('a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
+  lines.push('img { max-width: 100%; height: auto; }');
+  lines.push('.site-logo { max-width: 100%; height: auto; }');
+  lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
+  lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
+  lines.push('.site-menu > summary .menu-icon { display: inline-block; width: 1.25rem; text-align: center; }');
+  lines.push('.site-menu > summary .menu-icon::before { content: "\\2630"; }');
+  lines.push('.site-menu[open] > summary .menu-icon::before { content: "\\00D7"; }');
+  lines.push('.skip-link { position: absolute; left: -9999px; }');
+  lines.push('.skip-link:focus { position: static; padding: 0.25rem 0.5rem; outline: 2px solid var(--focus-' + primary + '-ring); }');
+  lines.push('');
+  lines.push('/* package stylesheet (verbatim; model-owned rules win by source order) */');
+  lines.push(packageStylesheet.replace(/\n$/, ''));
+  return lines;
+}
+
+export function tokensToStylesheet(
+  tokens: ParsedTokens,
+  profile?: ProfileStyleAxes,
+  faces?: readonly StylesheetFontFace[],
+  surface: 'pooled' | 'package' = 'pooled',
+  packageStylesheet?: string,
+): string {
+  const schemes: SchemeName[] =
+    tokens.themeMode === 'both' ? ['light', 'dark'] : [tokens.themeMode];
+  const primary: SchemeName = schemes[0] as SchemeName;
+  if (surface === 'package') {
+    return packageStylesheetLines(tokens, schemes, primary, faces, packageStylesheet ?? '').join('\n') + '\n';
+  }
+  const lines: string[] = [];
+  if (faces !== undefined && faces.length > 0) {
+    lines.push('/* embedded profile fonts (woff2, OFL-licensed, copied into dist/assets/fonts) */');
+    lines.push(...fontFaceRules(faces));
+  }
+  lines.push('/* generated block: satellite design tokens (' + tokens.themeMode + ') */');
+  lines.push(...tokenBlocks(tokens, schemes, profile));
   if (profile !== undefined) {
     lines.push('/* profile block: --profile-* axes for the drawn design profile */');
     lines.push(':root {');

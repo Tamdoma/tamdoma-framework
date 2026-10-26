@@ -16,11 +16,13 @@ import {
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { dump as dumpYaml, load as loadYaml, YAMLException } from "js-yaml";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
 import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
+import { hasSitePackage } from "../../_shared/libraries/site-design";
 import type {
 	ContactPair,
 	SiteType,
@@ -47,6 +49,7 @@ import {
 	readImageDimensions,
 	validatePhotoEntries,
 } from "./photo-image";
+import { renderSitePackage } from "./site-package-render";
 import {
 	DESIGN_MIN_RENDERER,
 	DesignRenderHalt,
@@ -74,6 +77,30 @@ import {
 	type FontFaceSrc,
 } from "./profiles";
 
+/**
+ * First renderer whose path requires a site-design package. Kept as a local
+ * twin of PACKAGE_MIN_RENDERER in render-sites.ts because this file bundles
+ * into renderers/<v>/render.js and render-sites.ts is host-side.
+ */
+const PACKAGE_MIN_RENDERER = "1.12.0";
+
+const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * The renderer version this pipeline actually emits: the caller's pin, the
+ * adjacent modules.json, or the frozen dir name for the package-only bundle
+ * that ships no modules.json.
+ */
+function ownRendererVersion(): string {
+	try {
+		return loadVariantModuleFile(ownModulesPath()).rendererVersion;
+	} catch (error) {
+		const dirName = path.basename(SELF_DIR);
+		if (/^\d+\.\d+\.\d+$/.test(dirName)) return dirName;
+		throw error;
+	}
+}
+
 export class SiteRenderHalt extends Error {
 	constructor(
 		public readonly code: string,
@@ -93,7 +120,7 @@ interface PageFrontmatter {
 	meta_description: string;
 }
 
-interface SitemapPage {
+export interface SitemapPage {
 	url_path: string;
 	slug: string;
 	page_kind: string;
@@ -104,7 +131,7 @@ interface SitemapPage {
 	contact_pair?: ContactPair;
 }
 
-interface SiteInputs {
+export interface SiteInputs {
 	siteRoot: string;
 	distDir: string;
 	buildDir: string;
@@ -116,9 +143,11 @@ interface SiteInputs {
 	schemaPages: Record<string, { payload: unknown[] }>;
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
-	chrome: ChromeJson;
+	// Pooled-sidecar reads; null in package mode, which never reads
+	// chrome.json or chrome-plan.json (plan D3/D9).
+	chrome: ChromeJson | null;
 	contactUrlPath: string;
-	chromePlan: ChromePlan;
+	chromePlan: ChromePlan | null;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -239,11 +268,12 @@ function parseFrontmatter(
 	return { fm: fm as unknown as PageFrontmatter, body: match[2] as string };
 }
 
-function loadSiteInputs(
+export function loadSiteInputs(
 	siteRoot: string,
 	siteId: string,
 	siteUrl: string,
 	seed: string | null,
+	packageMode = false,
 ): SiteInputs {
 	const personaPath = path.join(siteRoot, "01-persona", "persona.json");
 	const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
@@ -276,19 +306,21 @@ function loadSiteInputs(
 	if (typeof siteType !== "string" || !(siteType in SECTION_KINDS))
 		halt(siteId, "INPUT_MISSING", "sitemap.json has no valid site_type");
 	const chromePath = path.join(siteRoot, "04-content", "chrome.json");
-	if (!existsSync(chromePath))
-		halt(
-			siteId,
-			"CHROME_COPY_MISSING",
-			siteId + ": required input missing: " + chromePath,
-		);
 	const chromePlanPath = path.join(siteRoot, "03-ia", "chrome-plan.json");
-	if (!existsSync(chromePlanPath))
-		halt(
-			siteId,
-			"CHROME_PLAN_MISSING",
-			siteId + ": required input missing: " + chromePlanPath,
-		);
+	if (!packageMode) {
+		if (!existsSync(chromePath))
+			halt(
+				siteId,
+				"CHROME_COPY_MISSING",
+				siteId + ": required input missing: " + chromePath,
+			);
+		if (!existsSync(chromePlanPath))
+			halt(
+				siteId,
+				"CHROME_PLAN_MISSING",
+				siteId + ": required input missing: " + chromePlanPath,
+			);
+	}
 	const schemaPages = schema.pages;
 	if (!isRecord(schemaPages))
 		halt(siteId, "INPUT_MISSING", "schema.json has no pages map");
@@ -329,13 +361,15 @@ function loadSiteInputs(
 		}
 		return page as unknown as SitemapPage;
 	});
-	const chrome = parseChromeJson(
-		readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"),
-		siteId,
-		sectionRoots(sitemapPages, siteType as SiteType).map(
-			(root) => root.route,
-		),
-	);
+	const chrome = packageMode
+		? null
+		: parseChromeJson(
+				readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"),
+				siteId,
+				sectionRoots(sitemapPages, siteType as SiteType).map(
+					(root) => root.route,
+				),
+			);
 	const contactEntry = sitemapPages.find(
 		(page) => page.page_kind === "contact",
 	);
@@ -355,10 +389,12 @@ function loadSiteInputs(
 			"THANK_YOU_ROUTE_MISSING",
 			"sitemap.json has no thank_you route under " + contactEntry.url_path,
 		);
-	const chromePlan = parseChromePlan(
-		readJsonFile(chromePlanPath, siteId, "CHROME_PLAN_INVALID"),
-		siteId,
-	);
+	const chromePlan = packageMode
+		? null
+		: parseChromePlan(
+				readJsonFile(chromePlanPath, siteId, "CHROME_PLAN_INVALID"),
+				siteId,
+			);
 	return {
 		siteRoot,
 		distDir: path.join(siteRoot, "07-build", "dist"),
@@ -377,22 +413,22 @@ function loadSiteInputs(
 	};
 }
 
-function distRoutePath(urlPath: string): string {
+export function distRoutePath(urlPath: string): string {
 	return urlPath === "/" ? "index.html" : `${urlPath.slice(1)}/index.html`;
 }
 
-function canonicalLoc(siteUrl: string, urlPath: string): string {
+export function canonicalLoc(siteUrl: string, urlPath: string): string {
 	return siteUrl + urlPath;
 }
 
-function escapeXml(value: string): string {
+export function escapeXml(value: string): string {
 	return value
 		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
 		.replace(/>/g, "&gt;");
 }
 
-function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
+export function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
 	const byPath = new Map<string, { fm: PageFrontmatter; body: string }>();
 	for (const file of readdirSync(inputs.pagesDir)
 		.filter((name) => name.endsWith(".md"))
@@ -446,7 +482,7 @@ function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
 	return sources;
 }
 
-function copyHashedAsset(
+export function copyHashedAsset(
 	src: string,
 	destAssets: string,
 	baseName: string,
@@ -590,7 +626,7 @@ function loadPhotosFile(
  * catalog, and _content_hashes must equal each page's post-frontmatter body
  * hash. Returns PlacedPhoto rows with dist hrefs still unset.
  */
-function loadPhotos(
+export function loadPhotos(
 	loaded: SiteInputs,
 	siteId: string,
 ): Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string }> {
@@ -698,6 +734,60 @@ function loadPhotos(
 	});
 }
 
+/**
+ * Copy validated photos into the assets dir with hashed names; hero
+ * backgrounds also emit their WebP srcset derivatives. Shared by the pooled
+ * dist write and the package render (plan D5: hero placements become
+ * leading figures through the same hrefs).
+ */
+export async function copyPhotosToAssets(
+	photos: Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string }>,
+	assetsDir: string,
+	siteId: string,
+): Promise<PlacedPhoto[]> {
+	return Promise.all(
+		photos.map(async ({ filePath, ext, ...photo }) => {
+			const href = copyHashedAsset(
+				filePath,
+				assetsDir,
+				path.basename(filePath, `.${ext}`),
+				siteId,
+				ext,
+			);
+			if (photo.placement !== "hero-background") return { ...photo, href };
+			Bun.Image.backend = "bun";
+			// Hero backgrounds emit WebP derivatives at the fixed widths below
+			// the source; the copied source stays the largest candidate. A
+			// file the dimension parser accepts but the decoder rejects keeps
+			// only the copied source, matching the small-photo path.
+			const srcset: { width: number; href: string }[] = [];
+			for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
+				let bytes: Uint8Array;
+				try {
+					bytes = new Uint8Array(
+						await new Bun.Image(readFileSync(filePath))
+							.resize(w, 0, { fit: "inside", withoutEnlargement: true })
+							.webp({ quality: 80 })
+							.buffer(),
+					);
+				} catch (error) {
+					if (srcset.length === 0) {
+						console.warn(
+							`render: ${siteId} ${path.basename(filePath)}: derivative decode failed (${error instanceof Error ? error.message : String(error)}); emitting source only`,
+						);
+					}
+					break;
+				}
+				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(Buffer.from(bytes)).slice(0, 16)}.webp`;
+				writeFileSync(path.join(assetsDir, name), bytes);
+				srcset.push({ width: w, href: `/assets/${name}` });
+			}
+			srcset.push({ width: photo.width, href });
+			return { ...photo, href, srcset };
+		}),
+	);
+}
+
 export interface SiteDistResult {
 	distDir: string;
 	pages: RenderedPage[];
@@ -770,6 +860,32 @@ async function runPipeline(input: {
 	rendererVersion?: string;
 }): Promise<PipelineResult> {
 	const siteId = input.siteId;
+	const pkgSite = hasSitePackage(input.siteRoot);
+	const resolvedVersion = input.rendererVersion ?? ownRendererVersion();
+	if (pkgSite && designVersionLt(resolvedVersion, PACKAGE_MIN_RENDERER)) {
+		halt(
+			siteId,
+			"SITE_PACKAGE_VERSION_UNSUPPORTED",
+			`site ${siteId} carries a site-design package but renderer ${resolvedVersion} is below ${PACKAGE_MIN_RENDERER}`,
+		);
+	}
+	if (!pkgSite && !designVersionLt(resolvedVersion, PACKAGE_MIN_RENDERER)) {
+		halt(
+			siteId,
+			"SITE_PACKAGE_MISSING",
+			`site ${siteId} resolved renderer ${resolvedVersion} which requires a site-design package (05-design-system/site-design)`,
+		);
+	}
+	if (pkgSite) {
+		return renderSitePackage({
+			siteId,
+			siteRoot: input.siteRoot,
+			siteUrl: input.siteUrl,
+			seed: input.seed,
+			rendererVersion: resolvedVersion,
+			prepare: input.prepare,
+		});
+	}
 	const loaded = loadSiteInputs(
 		input.siteRoot,
 		siteId,
@@ -781,7 +897,7 @@ async function runPipeline(input: {
 	// Homepage design (plan D10-D13): every design check is a pure read and
 	// must precede tokens.yaml and rmSync(distDir), so a design halt leaves
 	// the site tree byte-identical. Prepare mode skips the design path (D18).
-	const rendererVersion = input.rendererVersion ?? loadVariantModuleFile(ownModulesPath()).rendererVersion;
+	const rendererVersion = resolvedVersion;
 	let designManifest: ReturnType<typeof readDesignManifest> | null = null;
 	let designFacts: DesignSiteFacts | null = null;
 	let designFonts: DesignFontPlan[] = [];
@@ -859,6 +975,8 @@ async function runPipeline(input: {
 		written.push("06-images/");
 	}
 
+	const chrome = loaded.chrome as ChromeJson;
+	const chromePlan = loaded.chromePlan as ChromePlan;
 	const { assignment, profile, wroteAssignment } = await resolveVariantAssignment({
 		siteId,
 		siteRoot: input.siteRoot,
@@ -884,19 +1002,19 @@ async function runPipeline(input: {
 		nav: sectionRoots(loaded.sitemapPages, loaded.siteType).map(
 			(root) => ({
 				urlPath: root.route,
-				title: loaded.chrome.nav_labels[root.route] as string,
+				title: chrome.nav_labels[root.route] as string,
 				depth: 0,
 			}),
 		),
-		chromePlan: loaded.chromePlan,
+		chromePlan,
 		chrome: {
-			menuLabel: loaded.chrome.menu_label,
-			footerLine: loaded.chrome.footer_line,
-			strapline: loaded.chrome.strapline ?? null,
+			menuLabel: chrome.menu_label,
+			footerLine: chrome.footer_line,
+			strapline: chrome.strapline ?? null,
 			notFound: {
-				heading: loaded.chrome.not_found.heading,
-				body: loaded.chrome.not_found.body,
-				returnLink: loaded.chrome.not_found.return_link,
+				heading: chrome.not_found.heading,
+				body: chrome.not_found.body,
+				returnLink: chrome.not_found.return_link,
 			},
 		},
 		contactUrlPath: loaded.contactUrlPath,
@@ -980,47 +1098,7 @@ async function runPipeline(input: {
 	if (profileFaces.length > 0) {
 		copyProfileFonts(siteId, rendererVersion, profileFaces, path.join(assetsDir, "fonts"));
 	}
-	ctx.photos = await Promise.all(
-		photos.map(async ({ filePath, ext, ...photo }) => {
-			const href = copyHashedAsset(
-				filePath,
-				assetsDir,
-				path.basename(filePath, `.${ext}`),
-				siteId,
-				ext,
-			);
-			if (photo.placement !== "hero-background") return { ...photo, href };
-			Bun.Image.backend = "bun";
-			// Hero backgrounds emit WebP derivatives at the fixed widths below
-			// the source; the copied source stays the largest candidate. A
-			// file the dimension parser accepts but the decoder rejects keeps
-			// only the copied source, matching the small-photo path.
-			const srcset: { width: number; href: string }[] = [];
-			for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
-				let bytes: Uint8Array;
-				try {
-					bytes = new Uint8Array(
-						await new Bun.Image(readFileSync(filePath))
-							.resize(w, 0, { fit: "inside", withoutEnlargement: true })
-							.webp({ quality: 80 })
-							.buffer(),
-					);
-				} catch (error) {
-					if (srcset.length === 0) {
-						console.warn(
-							`render: ${siteId} ${path.basename(filePath)}: derivative decode failed (${error instanceof Error ? error.message : String(error)}); emitting source only`,
-						);
-					}
-					break;
-				}
-				const name = `${path.basename(filePath, `.${ext}`)}-${w}w.${sha256Hex(Buffer.from(bytes)).slice(0, 16)}.webp`;
-				writeFileSync(path.join(assetsDir, name), bytes);
-				srcset.push({ width: w, href: `/assets/${name}` });
-			}
-			srcset.push({ width: photo.width, href });
-			return { ...photo, href, srcset };
-		}),
-	);
+	ctx.photos = await copyPhotosToAssets(photos, assetsDir, siteId);
 
 	// Design assets: the bound home body resolves again with the placed photo
 	// hrefs, fonts copy under dist/assets/fonts/<family-slug>/, and home.<hash>.css
@@ -1121,6 +1199,9 @@ export async function renderSiteDist(input: {
 export async function prepareSiteDist(input: {
 	siteId: string;
 	siteRoot: string;
+	// The resolved renderer version: package sites gate on it (a package on a
+	// sub-floor pin halts instead of preparing through the wrong surface).
+	rendererVersion?: string;
 }): Promise<Omit<SiteDistResult, "pages">> {
 	const out = await runPipeline({
 		siteId: input.siteId,
@@ -1128,6 +1209,7 @@ export async function prepareSiteDist(input: {
 		siteUrl: `https://${input.siteId}.preview.invalid`,
 		seed: null,
 		prepare: true,
+		rendererVersion: input.rendererVersion,
 	});
 	return {
 		distDir: path.join(input.siteRoot, "06-images", "preview"),
