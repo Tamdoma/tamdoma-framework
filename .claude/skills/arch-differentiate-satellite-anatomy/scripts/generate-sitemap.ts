@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import type { PoolNeed, PoolPaths, QuestionPool, QuestionRecord } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
-import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { geoKey, slugify } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { RESERVED_SLUGS } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import type { ContactPair, PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -206,10 +206,6 @@ const siteTypePageKinds: Record<SiteType, Set<PageKind>> = {
 
 function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
-}
-
-function slugify(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
 }
 
 function titleize(slug: string): string {
