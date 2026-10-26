@@ -5,6 +5,6 @@
     "assets/.claude/skills/arch-discover-page-schema/schema.schema.json": "53c226d1c4d266f79fac487317188d72d8ee431444dd0e6f7416824cb3f7d611",
     "assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json": "a0368881351580d8ca41d33ebceb27b5f81a5c4fd22eb88a1d64c42a0204f0d8",
     "assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json": "ba74d5891725ccbd82c79deddacfd8b3fe524489ab5a4517ff9a921a6635c6e5",
-    "render.js": "c78015c72859986a25330e63bac99e0ab5c4f99c16e18b66c6a8fb723fb44bff"
+    "render.js": "d692ce9334ec9158f148f56647d61d40cb9412ec2fc5b334bb8bc0feb550cac1"
   }
 }

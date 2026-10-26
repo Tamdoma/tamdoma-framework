@@ -15472,6 +15472,32 @@ var init_contrast_core = __esm(() => {
 import { createHash as createHash2 } from "crypto";
 import { existsSync, readFileSync } from "fs";
 import { basename, join } from "path";
+function sitePackageRules(overrides) {
+  const facts = ruleFacts(overrides);
+  return [
+    "The site design package lives at SITE_PACKAGE_DIR (05-design-system/site-design): manifest.json plus every file the manifest declares \u2014 one template per sitemap page kind, chrome.html, site.css, logo.svg, mark.svg and fonts/.",
+    'The save check is `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>`; it exits 1 printing "rule: detail" lines until every violation is fixed.',
+    `SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is ${facts.manifestVersion}, cycle/revision/repairs_used are numbers, theme_mode is ${facts.themeModes.join("|")}, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present.`,
+    "SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.",
+    `SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (${facts.themeModes.filter((mode) => mode !== "both").join("|")}, or both when theme_mode is both).`,
+    `SITE_PACKAGE_PALETTE_KEY: palette groups stay inside ${facts.paletteGroups.join("|")} and keys stay inside the renderer token key sets.`,
+    "SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.",
+    `SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set \u2014 {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: ${bindingSetsText(facts)}.`,
+    "SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.",
+    "SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.",
+    "SITE_PACKAGE_HANDLER: no element carries an on* attribute.",
+    `SITE_PACKAGE_EXTERNAL: ${facts.externalAttributes.join("/")} and ${facts.srcsetAttributes.join("/")} never carry external or javascript: references; CSS url() and @import never reference external URLs.`,
+    `SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with ${facts.contactFields.join("/")} fields and no action attribute.`,
+    "SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.",
+    "SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.",
+    "SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.",
+    "SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.",
+    "SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.",
+    "SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.",
+    "SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}."
+  ].join(`
+`);
+}
 function hasSitePackage(siteRoot) {
   return existsSync(join(siteRoot, SITE_PACKAGE_DIR, "manifest.json"));
 }
@@ -15483,12 +15509,12 @@ function parseSitePackage(jsonText) {
     throw violation("SITE_PACKAGE_MANIFEST", "file: " + (error instanceof Error ? error.message : String(error)));
   }
   const root = requireRecord(value, "root");
-  if (root.manifest_version !== 2) {
-    throw violation("SITE_PACKAGE_MANIFEST", "manifest_version: expected 2, got " + JSON.stringify(root.manifest_version));
+  if (root.manifest_version !== MANIFEST_VERSION) {
+    throw violation("SITE_PACKAGE_MANIFEST", "manifest_version: expected " + String(MANIFEST_VERSION) + ", got " + JSON.stringify(root.manifest_version));
   }
   const themeMode = root.theme_mode;
-  if (themeMode !== "light" && themeMode !== "dark" && themeMode !== "both") {
-    throw violation("SITE_PACKAGE_MANIFEST", "theme_mode: expected light, dark or both, got " + JSON.stringify(themeMode));
+  if (!THEME_MODES.includes(themeMode)) {
+    throw violation("SITE_PACKAGE_MANIFEST", "theme_mode: expected " + THEME_MODES.join(", ") + ", got " + JSON.stringify(themeMode));
   }
   if (!Array.isArray(root.fonts)) {
     throw violation("SITE_PACKAGE_MANIFEST", "fonts: " + (root.fonts === undefined ? "missing" : "expected array"));
@@ -15505,7 +15531,7 @@ function parseSitePackage(jsonText) {
     parsedTemplates[kind] = path;
   }
   return {
-    manifest_version: 2,
+    manifest_version: MANIFEST_VERSION,
     cycle: requireNumber(root, "cycle"),
     revision: requireNumber(root, "revision"),
     repairs_used: requireNumber(root, "repairs_used"),
@@ -15685,7 +15711,32 @@ function sitePackageToTokensYaml(pkg) {
     semantic: { colors: pkg.palette }
   }, { sortKeys: true, noRefs: true });
 }
-var import_node_html_parser, SITE_PACKAGE_DIR, SitePackageViolation, violation = (rule, detail) => new SitePackageViolation(rule, detail), TOKEN_SURFACE_KEYS, TOKEN_TEXT_KEYS, TOKEN_BORDER_KEYS, TOKEN_BRAND_KEYS, TOKEN_FOREGROUND_ROLES, PALETTE_KEY_SETS, GENERIC_BINDINGS, LIST_BINDINGS, PAGE_KIND_BINDINGS, isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value), requireString = (value, key, label = key) => {
+var import_node_html_parser, SITE_PACKAGE_DIR, MANIFEST_VERSION = 2, THEME_MODES, SitePackageViolation, violation = (rule, detail) => new SitePackageViolation(rule, detail), TOKEN_SURFACE_KEYS, TOKEN_TEXT_KEYS, TOKEN_BORDER_KEYS, TOKEN_BRAND_KEYS, TOKEN_FOREGROUND_ROLES, PALETTE_KEY_SETS, GENERIC_BINDINGS, LIST_BINDINGS, PAGE_KIND_BINDINGS, EXTERNAL_ATTRIBUTES, SRCSET_ATTRIBUTES, CONTACT_FIELDS, FONT_FACE_NAME, ruleFacts = (overrides) => ({
+  manifestVersion: MANIFEST_VERSION,
+  themeModes: THEME_MODES,
+  paletteGroups: Object.keys(PALETTE_KEY_SETS),
+  externalAttributes: EXTERNAL_ATTRIBUTES,
+  srcsetAttributes: SRCSET_ATTRIBUTES,
+  contactFields: CONTACT_FIELDS,
+  bindings: PAGE_KIND_BINDINGS,
+  genericBindings: GENERIC_BINDINGS,
+  ...overrides
+}), bindingSetLabel = (set) => set.text.map((name) => "{{" + name + "}}").join(", ") + " text, " + set.html.map((name) => "{{{" + name + "}}}").join(", ") + " HTML", bindingSetsText = (facts) => {
+  const groups = new Map;
+  for (const [kind, set] of Object.entries(facts.bindings)) {
+    groups.set(set, [...groups.get(set) ?? [], kind]);
+  }
+  const parts = [];
+  for (const [set, kinds] of groups) {
+    const listed = kinds.filter((kind) => kind !== "chrome");
+    if (listed.length === 0)
+      continue;
+    const label = listed.join(", ") + (set === facts.genericBindings ? " (the generic fallback for any unlisted kind)" : "");
+    parts.push(`${label}: ${bindingSetLabel(set)}`);
+  }
+  parts.push(`chrome.html: ${bindingSetLabel(facts.bindings.chrome)}`);
+  return parts.join("; ");
+}, SITE_PACKAGE_RULES, isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value), requireString = (value, key, label = key) => {
   const entry = value[key];
   if (typeof entry !== "string" || entry === "") {
     throw violation("SITE_PACKAGE_MANIFEST", label + ": " + (entry === undefined ? "missing" : "expected non-empty string, got " + typeof entry));
@@ -15702,7 +15753,7 @@ var import_node_html_parser, SITE_PACKAGE_DIR, SitePackageViolation, violation =
     throw violation("SITE_PACKAGE_MANIFEST", field + ": " + (value === undefined ? "missing" : "expected object"));
   }
   return value;
-}, FONT_FACE_NAME, decodeFontFace = (path) => {
+}, decodeFontFace = (path) => {
   const match = basename(path).match(FONT_FACE_NAME);
   if (match === null) {
     throw violation("SITE_PACKAGE_FONT_NAME", basename(path) + ": expected <family>-<subset>-<weight>-<style>.woff2");
@@ -15835,7 +15886,7 @@ var import_node_html_parser, SITE_PACKAGE_DIR, SitePackageViolation, violation =
       push("SITE_PACKAGE_BINDING", rel + ": stray braces " + text);
     }
   }
-}, EXTERNAL_ATTRIBUTES, isExternalReference = (value) => {
+}, isExternalReference = (value) => {
   const trimmed = value.replace(/[\t\n\r]/g, "").trim();
   return trimmed.startsWith("//") || /^(?:https?:|javascript:)/i.test(trimmed);
 }, checkSafety = (rel, content, push) => {
@@ -15849,7 +15900,7 @@ var import_node_html_parser, SITE_PACKAGE_DIR, SitePackageViolation, violation =
         push("SITE_PACKAGE_HANDLER", rel + ": " + name);
       } else if (name.toLowerCase() === "srcdoc") {
         checkSafety(rel, value, push);
-      } else if (["srcset", "imagesrcset"].includes(name.toLowerCase()) && value.split(",").some(isExternalReference)) {
+      } else if (SRCSET_ATTRIBUTES.includes(name.toLowerCase()) && value.split(",").some(isExternalReference)) {
         push("SITE_PACKAGE_EXTERNAL", rel + ": " + value.trim());
       } else if (EXTERNAL_ATTRIBUTES.includes(name.toLowerCase()) && isExternalReference(value)) {
         push("SITE_PACKAGE_EXTERNAL", rel + ": " + value.trim());
@@ -15868,7 +15919,10 @@ var import_node_html_parser, SITE_PACKAGE_DIR, SitePackageViolation, violation =
     push("SITE_PACKAGE_CONTACT_FORM", rel + ": expected exactly one form, found " + String(forms.length));
     return;
   }
-  for (const field of ["name", "email", "message"]) {
+  if (forms[0].hasAttribute("action")) {
+    push("SITE_PACKAGE_CONTACT_FORM", rel + ": form must have no action attribute");
+  }
+  for (const field of CONTACT_FIELDS) {
     const present = forms[0].querySelectorAll("[name]").some((element) => element.getAttribute("name") === field);
     if (!present)
       push("SITE_PACKAGE_CONTACT_FORM", rel + ": missing field " + field);
@@ -15888,6 +15942,7 @@ var init_site_design = __esm(() => {
   init_contrast_core();
   import_node_html_parser = __toESM(require_dist());
   SITE_PACKAGE_DIR = join("05-design-system", "site-design");
+  THEME_MODES = ["light", "dark", "both"];
   SitePackageViolation = class SitePackageViolation extends Error {
     rule;
     detail;
@@ -15928,10 +15983,13 @@ var init_site_design = __esm(() => {
     contact: GENERIC_BINDINGS,
     thank_you: GENERIC_BINDINGS
   };
+  EXTERNAL_ATTRIBUTES = ["href", "src", "xlink:href", "data", "cite", "poster", "formaction", "action"];
+  SRCSET_ATTRIBUTES = ["srcset", "imagesrcset"];
+  CONTACT_FIELDS = ["name", "email", "message"];
   FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
+  SITE_PACKAGE_RULES = sitePackageRules();
   HEX = /^#[0-9a-fA-F]{6}$/;
   BINDING_PATTERN = /\{\{\{([^{}]*)\}\}\}|\{\{([^{}]*)\}\}|\{\{+|\}\}+/g;
-  EXTERNAL_ATTRIBUTES = ["href", "src", "xlink:href", "data", "cite", "poster", "formaction", "action"];
   LITERAL_H1 = /<h1(?=[\s/>]|$)/gi;
   TITLE_BINDING = /\{\{\s*page\.title\s*\}\}/g;
   SERIF_FALLBACK_FAMILIES = new Set([
@@ -21304,15 +21362,18 @@ var init_markdown_it = __esm(() => {
 });
 
 // .claude/shared/satellite-markdown/body-h1.ts
-function findBodyH1s(markdown) {
+function findBodyHeadings(markdown) {
   const tokens = md.parse(markdown, {});
-  const h1s = [];
+  const headings = [];
   for (const [index, token] of tokens.entries()) {
-    if (token.type !== "heading_open" || token.tag !== "h1")
+    if (token.type !== "heading_open")
       continue;
-    h1s.push({ line: token.map[0] + 1, text: tokens[index + 1].content });
+    headings.push({ line: token.map[0] + 1, text: tokens[index + 1].content, tag: token.tag });
   }
-  return h1s;
+  return headings;
+}
+function findBodyH1s(markdown) {
+  return findBodyHeadings(markdown).filter((heading) => heading.tag === "h1").map((heading) => ({ line: heading.line, text: heading.text }));
 }
 var SATELLITE_MARKDOWN_OPTIONS, md;
 var init_body_h1 = __esm(() => {

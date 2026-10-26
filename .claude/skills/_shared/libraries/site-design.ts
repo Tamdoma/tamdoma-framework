@@ -152,7 +152,7 @@ export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): str
     'SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.',
     'SITE_PACKAGE_HANDLER: no element carries an on* attribute.',
     `SITE_PACKAGE_EXTERNAL: ${facts.externalAttributes.join('/')} and ${facts.srcsetAttributes.join('/')} never carry external or javascript: references; CSS url() and @import never reference external URLs.`,
-    `SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with ${facts.contactFields.join('/')} fields.`,
+    `SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with ${facts.contactFields.join('/')} fields and no action attribute.`,
     'SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.',
     'SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.',
     'SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.',
@@ -475,6 +475,9 @@ const checkContactForm = (rel: string, content: string, push: (rule: string, det
   if (forms.length !== 1) {
     push('SITE_PACKAGE_CONTACT_FORM', rel + ': expected exactly one form, found ' + String(forms.length));
     return;
+  }
+  if (forms[0].hasAttribute('action')) {
+    push('SITE_PACKAGE_CONTACT_FORM', rel + ': form must have no action attribute');
   }
   for (const field of CONTACT_FIELDS) {
     const present = forms[0].querySelectorAll('[name]').some((element) => element.getAttribute('name') === field);
