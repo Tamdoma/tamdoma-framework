@@ -27,6 +27,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { FONT_FACE_NAME } from '../../_shared/libraries/site-design';
 
 const OPEN_LICENCES = new Set(['OFL-1.1', 'Apache-2.0']);
 
@@ -72,8 +73,6 @@ const sha256 = (path: string): string => createHash('sha256').update(readFileSyn
 
 // Same decode the package validator runs: weight and style come from the
 // file name, never the manifest fields.
-const FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
-
 const decodeFace = (name: string): { weight: number; style: 'normal' | 'italic' } => {
 	const match = name.match(FONT_FACE_NAME);
 	if (match === null) {

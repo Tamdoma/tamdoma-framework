@@ -32,10 +32,10 @@ The site design package lives at SITE_PACKAGE_DIR (05-design-system/site-design)
 The save check is `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>`; it exits 1 printing "rule: detail" lines until every violation is fixed.
 SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is 2, cycle/revision/repairs_used are numbers, theme_mode is light|dark|both, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present.
 SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.
-SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (light|dark, or both).
+SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (light|dark, or both when theme_mode is both).
 SITE_PACKAGE_PALETTE_KEY: palette groups stay inside surface|text|border|brand|surface_foreground and keys stay inside the renderer token key sets.
 SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.
-SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations.
+SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: home, service, service_city, blog_post, about, contact, thank_you (the generic fallback for any unlisted kind): {{page.title}}, {{site.name}} text, {{{body}} HTML; comparison, provider_review, topn_list: {{page.title}}, {{site.name}} text, {{{body}}}, {{{items}} HTML; chrome.html: {{site.name}}, {{page.title}} text, {{{nav}}}, {{{body}} HTML.
 SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
 SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
 SITE_PACKAGE_HANDLER: no element carries an on* attribute.
