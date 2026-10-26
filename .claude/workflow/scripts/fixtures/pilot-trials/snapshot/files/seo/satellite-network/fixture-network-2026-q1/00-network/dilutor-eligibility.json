@@ -88,7 +88,7 @@
         "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention"
       ],
       "site_id": "site-1",
-      "slug": "helpful-resources"
+      "slug": "contact"
     },
     {
       "eligible": [
@@ -299,7 +299,7 @@
         "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html"
       ],
       "site_id": "site-2",
-      "slug": "24-7-services"
+      "slug": "contact"
     },
     {
       "eligible": [
@@ -449,10 +449,12 @@
     {
       "eligible": [
         "https://roc.az.gov/before-hire",
-        "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know"
+        "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
+        "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-unclog-a-drain-that-s-hopelessly-clogged/view-all",
+        "https://www.energy.gov/energysaver/selecting-new-water-heater"
       ],
       "site_id": "site-3",
-      "slug": "request-service"
+      "slug": "contact"
     },
     {
       "eligible": [
@@ -551,7 +553,7 @@
         "https://www.abcwua.org/notice-freeze-warning/"
       ],
       "site_id": "site-4",
-      "slug": "service-hours"
+      "slug": "contact"
     },
     {
       "eligible": [
