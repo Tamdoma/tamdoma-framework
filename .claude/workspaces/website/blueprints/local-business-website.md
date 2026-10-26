@@ -877,6 +877,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - `variants_dir`: audited variants directory (round 1) or the directory holding the refined canon (loop rounds)
 - `deliverable_dir`: the mockups deliverable directory (owns `_lens-review/` round state)
 - Partner identity at `.spec/shared/infrastructure/partner.yaml` (doctor halts `MISSING_PARTNER_IDENTITY` without it)
+- `gallery_presentation`: object whose `brand_tokens` hold six values — `accent`, `on_accent`, `background`, `surface`, `text`, `font_family` — resolved by the handoff writer from the project's design-system `tokens.yaml`, each value's source token path written to the execution log; `font_delivery` carries the design system's recorded font note (`{assets_root, fonts[]}`) whenever `font_family` names a non-system family
 
 **Output:**
 - Shareable client review link (reported to the operator)
