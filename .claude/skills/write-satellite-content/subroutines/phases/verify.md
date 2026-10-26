@@ -46,7 +46,7 @@ Run from the repo root:
 bun .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff_path>
 ```
 
-The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `body_sha256`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
 
 ### 2. Judge
 

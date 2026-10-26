@@ -1321,6 +1321,7 @@ function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: st
     pages: site.pages.map((page) => ({
       slug: page.slug,
       kind: page.kind,
+      body_sha256: page.body === null ? null : sha256(page.body),
       headings: page.headings,
       opening_paragraph: page.opening_paragraph,
       client_mentions: page.client_mentions,
