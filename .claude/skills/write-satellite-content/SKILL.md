@@ -47,15 +47,9 @@ inputs:
         - key: gate_handoff_path
           type: path
           description: "Path to this verify handoff JSON; the script reads its id as gate_handoff_id."
-libraries:
-  required:
-    - path: subroutines/shared/cross-site-copy-rule.md
-context_loading:
-  mode: conditional
-  always:
-    libraries: [subroutines/shared/cross-site-copy-rule.md]
 kit:
   quickref: kit/quickref.md
+  contracts: subroutines/shared/cross-site-copy-rule.md
 routes:
   default: []
   prep:
