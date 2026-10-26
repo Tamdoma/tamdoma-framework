@@ -74,6 +74,12 @@ function briefDirection(kind: string): Record<string, unknown> {
 }
 const BODY = 'intro paragraph one.\n\nmiddle paragraph two.\n';
 const LINKED_BODY = BODY + '\n' + CLIENT_LINK_MD + '\n';
+// Cross-site fixtures: the copy floor compares every kind verbatim, so
+// multi-site tests that do not exercise copy give each site its own prose.
+const siteBody = (siteId: string, slug: string): string =>
+  'opening notes for ' + siteId + ' ' + slug + '.\n\nclosing notes for ' + siteId + ' ' + slug + '.\n';
+const siteLinkedBody = (siteId: string, slug: string): string =>
+  siteBody(siteId, slug) + '\nSee ' + CLIENT_LINK_MD + ' on ' + siteId + ' ' + slug + '.\n';
 const FOOTER = '<footer><a href="https://client.example/">Client Home</a></footer>';
 
 const tmpRoots: string[] = [];
@@ -1028,10 +1034,10 @@ describe('verify-network', () => {
     const linkQ = '[the first question](/pipes/question-a)';
     writeLinkPlan(repo, 'site-1', 'footer', ['topics', 'child-a'].map((slug) => ({ slug })));
     writeLinkPlan(repo, 'site-2', 'footer', ['pipes', 'question-a'].map((slug) => ({ slug })));
-    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n');
-    writePage(repo, 'site-1', 'child-a', 'article', BODY);
-    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n');
-    writePage(repo, 'site-2', 'question-a', 'question_detail', BODY);
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'site-1 hub notes.\n\nSee ' + linkA + ' here.\n');
+    writePage(repo, 'site-1', 'child-a', 'article', siteBody('site-1', 'child-a'));
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'site-2 cluster notes.\n\nSee ' + linkQ + ' here.\n');
+    writePage(repo, 'site-2', 'question-a', 'question_detail', siteBody('site-2', 'question-a'));
     writeBriefWith(repo, 'site-1', 'topics', 'topic_hub', { children: staleChildren });
     writeBrief(repo, 'site-1', 'child-a', 'article');
     writeBriefWith(repo, 'site-2', 'pipes', 'topic_cluster', { children: staleCluster });
@@ -1089,8 +1095,8 @@ describe('verify-network', () => {
     // Criterion 3's other half: a repaired body that links the added child
     // passes verify for both hub kinds. Rewrite the bodies, refresh
     // evidence and manifest hashes, and rerun the same gate.
-    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n\nAlso [the new child page](/topics/child-c).\n');
-    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n\nAlso [the new question](/pipes/question-b).\n');
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'site-1 hub notes.\n\nSee ' + linkA + ' here.\n\nAlso [the new child page](/topics/child-c).\n');
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'site-2 cluster notes.\n\nSee ' + linkQ + ' here.\n\nAlso [the new question](/pipes/question-b).\n');
     writeEvidence(repo, 'site-1', 'topics');
     writeEvidence(repo, 'site-2', 'pipes');
     writeWeaveManifest(repo, 'site-1', [
@@ -1571,16 +1577,16 @@ describe('verify-network', () => {
     writeProviders(repo);
     // Home: exactly one client-domain link in the homepage body, none elsewhere.
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
-    writePage(repo, 'site-1', 'index', 'home', LINKED_BODY);
-    writePage(repo, 'site-1', 'about-us', 'article', BODY);
+    writePage(repo, 'site-1', 'index', 'home', siteLinkedBody('site-1', 'index'));
+    writePage(repo, 'site-1', 'about-us', 'article', siteBody('site-1', 'about-us'));
     // Rank: exactly one on the planned top-N page, none elsewhere.
     writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
-    writePage(repo, 'site-2', 'top-5', 'article', LINKED_BODY);
-    writePage(repo, 'site-2', 'runner-up', 'article', BODY);
+    writePage(repo, 'site-2', 'top-5', 'article', siteLinkedBody('site-2', 'top-5'));
+    writePage(repo, 'site-2', 'runner-up', 'article', siteBody('site-2', 'runner-up'));
     // Footer: no authored client link anywhere; the renderer owns it.
     writeLinkPlan(repo, 'site-3', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
-    writePage(repo, 'site-3', 'page-01', 'article', BODY);
-    writePage(repo, 'site-3', 'page-02', 'article', BODY);
+    writePage(repo, 'site-3', 'page-01', 'article', siteBody('site-3', 'page-01'));
+    writePage(repo, 'site-3', 'page-02', 'article', siteBody('site-3', 'page-02'));
     for (const site of ['site-1', 'site-2', 'site-3']) {
       for (const slug of (site === 'site-1' ? ['index', 'about-us'] : site === 'site-2' ? ['top-5', 'runner-up'] : ['page-01', 'page-02'])) {
         writeEvidence(repo, site, slug);
@@ -2239,21 +2245,21 @@ describe('verify-network', () => {
     writeProviders(repo);
     // Footer site carrying an extra client link in body copy.
     writeLinkPlan(repo, 'site-4', 'footer', [{ slug: 'page-01' }]);
-    writePage(repo, 'site-4', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-4', 'page-01', 'article', siteLinkedBody('site-4', 'page-01'));
     // Footer site citing the client domain: bare URLs count.
     writeLinkPlan(repo, 'site-5', 'footer', [{ slug: 'page-01' }]);
-    writePage(repo, 'site-5', 'page-01', 'article', BODY + '\nSource: [press](' + 'https' + '://' + 'client.example' + '/press), 2026-09-01\n');
+    writePage(repo, 'site-5', 'page-01', 'article', siteBody('site-5', 'page-01') + '\nSource: [press](' + 'https' + '://' + 'client.example' + '/press), 2026-09-01\n');
     // Rank site with a second client-domain link on another ranked item and a
     // repeated link on the planned page; a subdomain link also counts.
     const twoLinks = 'first [Client Home](' + 'https' + '://' + 'client.example' + '/) here.\n\n' +
       'again [Client Home](' + 'https' + '://' + 'www.client.example' + '/x) there.\n';
     writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
     writePage(repo, 'site-2', 'top-5', 'article', twoLinks);
-    writePage(repo, 'site-2', 'runner-up', 'article', LINKED_BODY);
+    writePage(repo, 'site-2', 'runner-up', 'article', siteLinkedBody('site-2', 'runner-up'));
     // Home site whose homepage carries no link at all.
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
-    writePage(repo, 'site-1', 'index', 'home', BODY);
-    writePage(repo, 'site-1', 'about-us', 'article', BODY);
+    writePage(repo, 'site-1', 'index', 'home', siteBody('site-1', 'index'));
+    writePage(repo, 'site-1', 'about-us', 'article', siteBody('site-1', 'about-us'));
     for (const entry of [
       ['site-4', 'page-01'], ['site-5', 'page-01'],
       ['site-2', 'top-5'], ['site-2', 'runner-up'],
@@ -2388,7 +2394,7 @@ describe('verify-network', () => {
     writeProviders(repo);
     for (const siteId of sites) {
       writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
-      writePage(repo, siteId, 'page-01', 'article', BODY);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
       writeEvidence(repo, siteId, 'page-01');
       writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
       // Every other field stays short but distinct per site so the only
@@ -2474,7 +2480,7 @@ describe('verify-network', () => {
     // not-found strings; none reach the four-word repeat threshold.
     for (const siteId of sites) {
       writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
-      writePage(repo, siteId, 'page-01', 'article', BODY);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
       writeEvidence(repo, siteId, 'page-01');
       writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
     }
@@ -2578,19 +2584,23 @@ describe('verify-network', () => {
 
     test('copy exemptions: a repeated verified quotation or required factual passage emits no repair; a topic-term-only repeat does', async () => {
       // Repo A: a repeated sentence marked as a verified quotation, and one
-      // bound as a required factual passage, both pass.
+      // bound as a required factual passage, both pass. The two repeated
+      // passages are distinct so each exemption arm is exercised alone.
       const repoA = makeRepo();
-      const quoted = 'Falls are the leading cause of injury for adults 65 and older.';
-      twoSiteArticles(repoA, quoted);
+      const quoted = 'A certified instructor reviewed this material.';
+      const passage = 'Falls are the leading cause of injury for adults 65 and older.';
+      twoSiteArticles(repoA, 'unused fixture body');
       writeTopicFacts(repoA, [
         { site_id: 'site-1', slug: 'page-01', page_kind: 'article', display_title: 'Page 01', facts: [TOPIC_FACT] },
         { site_id: 'site-2', slug: 'page-01', page_kind: 'article', display_title: 'Page 01', facts: [TOPIC_FACT] }
       ]);
       for (const siteId of ['site-1', 'site-2']) {
+        writePage(repoA, siteId, 'page-01', 'article', siteId + ' opens this note.\n\n' + quoted + '\n\n' + passage + '\n');
         writeEvidence(repoA, siteId, 'page-01', {
-          quotations: ['A certified instructor reviewed this material.'],
-          topicBindings: [{ fact_id: TOPIC_FACT.id, passage: TOPIC_FACT.excerpt }]
+          quotations: [quoted],
+          topicBindings: [{ fact_id: TOPIC_FACT.id, passage }]
         });
+        writeWeaveManifest(repoA, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
       }
       const handoffA = writeGateHandoff(repoA);
       const rA = await runVerify(repoA, handoffA);
@@ -2601,9 +2611,11 @@ describe('verify-network', () => {
       // provider and a topic term; no evidence marks it, so it flags.
       const repoB = makeRepo();
       const topicSentence = 'Client Co keeps Tucson drains clear.';
-      twoSiteArticles(repoB, topicSentence);
+      twoSiteArticles(repoB, 'unused fixture body');
       for (const siteId of ['site-1', 'site-2']) {
+        writePage(repoB, siteId, 'page-01', 'article', siteId + ' opens this note.\n\n' + topicSentence + '\n');
         writeEvidence(repoB, siteId, 'page-01');
+        writeWeaveManifest(repoB, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
       }
       const handoffB = writeGateHandoff(repoB);
       const rB = await runVerify(repoB, handoffB);
