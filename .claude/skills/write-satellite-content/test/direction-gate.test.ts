@@ -330,7 +330,25 @@ describe('editorial-direction-complete gate', () => {
     writeDirectionForSite(repo.artifact, 'site-2');
     writeLedger(repo, ['site-1', 'site-2'], updateCycle({
       'site-1': { state: 'deployed' },
-      'site-2': { state: 'open' }
+      // An open site with no pending ideas produces no briefs; one pending
+      // new_article is what the direction slice must reach.
+      'site-2': {
+        state: 'open',
+        ideas: [{
+          idea: {
+            kind: 'new_article',
+            idea_id: 'idea-1',
+            slug: 'page-02',
+            page_kind: 'article',
+            subject: 'site-2 update subject',
+            title: 'Page Two',
+            group: 'Pipes',
+            rationale: 'fresh'
+          },
+          outcome: { status: 'pending' },
+          planned_slug: null
+        }]
+      }
     }));
     const r = runGate(repo);
     expect(r.code, r.output).toBe(0);
@@ -341,9 +359,9 @@ describe('editorial-direction-complete gate', () => {
     });
     expect(prep.code, prep.stderr + prep.stdout).toBe(0);
     expect(fs.readFileSync(path.join(briefDir, 'home.json'), 'utf8')).toBe(briefBytesBefore);
-    // The open site's new briefs carry its direction.
+    // The open site's new-article brief carries its direction.
     const brief = JSON.parse(
-      fs.readFileSync(path.join(repo.artifact, 'site-2', '04-content', 'briefs', 'home.json'), 'utf8')
+      fs.readFileSync(path.join(repo.artifact, 'site-2', '04-content', 'briefs', 'page-02.json'), 'utf8')
     ) as { direction: { reader_purpose: string } };
     expect(brief.direction.reader_purpose).toContain('site-2');
   });
