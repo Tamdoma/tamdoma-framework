@@ -424,7 +424,7 @@ export async function prepareRenderedReview(
           const version = await resolveRendererVersion({ siteRoot, siteId });
           // A package site resolves no pooled table; its unit emits modules {}.
           const table = hasSitePackage(siteRoot)
-            ? { header_nav: [], hero: [], columns: [], footer: [] }
+            ? { header_nav: [], hero: [], hierarchy: [], columns: [], footer: [] }
             : loadVariantModuleTable(version);
           return [siteId, { version, table }];
         },

@@ -908,7 +908,7 @@ export async function verifyRenderedReview(
       // Package sites ship no module table: an empty table keeps the pinned
       // map total so an assignment finding halts REVIEW_MODULE_NOT_PINNED.
       const table = hasSitePackage(siteRoot)
-        ? { header_nav: [], hero: [], columns: [], footer: [] }
+        ? { header_nav: [], hero: [], hierarchy: [], columns: [], footer: [] }
         : loadVariantModuleTable(version);
       pinned.set(siteId, { version, table });
     }
