@@ -175,15 +175,18 @@ describe('contact page end-to-end', () => {
     await buildNetworkInputs(net);
     await planAndPrep(net);
 
-    // Recorded draws before the update marks site-5 read-only.
+    // Recorded draws before the update marks site-5 read-only. New plans
+    // give every site's contact page the fixed route /contact/ and title
+    // Contact; only the field_profile:layout pair still draws from a pool.
     const firstDraw = new Map<string, { slug: string; pairKey: string; urlPath: string }>();
     for (const siteId of [...AFFECTED, PEER]) {
       const entry = contactEntry(net, siteId);
       firstDraw.set(siteId, { slug: entry.slug, pairKey: pairKey(entry.contact_pair), urlPath: entry.url_path });
+      expect(entry.slug, siteId + ' contact slug').toBe('contact');
+      expect(entry.url_path, siteId + ' contact route').toBe('/contact');
+      expect(entry.display_title, siteId + ' contact title').toBe('Contact');
     }
-    const drawnSlugs = [...firstDraw.values()].map((entry) => entry.slug);
     const drawnPairs = [...firstDraw.values()].map((entry) => entry.pairKey);
-    expect(new Set(drawnSlugs).size, 'contact slugs must draw without replacement').toBe(5);
     expect(new Set(drawnPairs).size, 'contact pairs must draw without replacement').toBe(5);
 
     // Write + assemble: every sitemap page on the four affected sites gets a
@@ -284,11 +287,9 @@ describe('contact page end-to-end', () => {
       assertByteIdentical(siteId + ' under the update plan', stripPlan(affectedBeforeUpdate.get(siteId)!), stripPlan(siteTree(net, siteId)));
     }
     const peerPair = firstDraw.get(PEER)!.pairKey;
-    const peerSlug = firstDraw.get(PEER)!.slug;
     for (const siteId of AFFECTED) {
       const entry = contactEntry(net, siteId);
       expect(pairKey(entry.contact_pair) === peerPair, siteId + ' must not draw the reserved peer pair ' + peerPair).toBe(false);
-      expect(entry.slug === peerSlug, siteId + ' must not draw the reserved peer slug ' + peerSlug).toBe(false);
     }
 
     // Rerun determinism: same inputs, byte-identical trees and the same draws.
@@ -382,41 +383,36 @@ describe('contact page end-to-end', () => {
     process.stdout.write('E2E_TEMP_ROOT ' + net.root + '\n');
   }, 240000);
 
-  test('missing contact pool halts CONTACT_POOL_MISSING before any site write', async () => {
+  test('a missing contact pool no longer halts: every site draws /contact/', async () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, NETWORK_ID_MISS);
     await buildNetworkInputs(net);
-    rmSync(join(net.artifactRoot, CONTACT_POOL_REL));
+    rmSync(join(net.artifactRoot, CONTACT_POOL_REL), { force: true });
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
-    let message = '';
-    try {
-      await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
-    } catch (error) {
-      message = (error as Error).message;
+    await seedEligible(net);
+    await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    for (const siteId of [...AFFECTED, PEER]) {
+      const entry = contactEntry(net, siteId);
+      expect(entry.slug, siteId + ' contact slug').toBe('contact');
+      expect(entry.url_path, siteId + ' contact route').toBe('/contact');
+      expect(entry.display_title, siteId + ' contact title').toBe('Contact');
     }
-    expect(message.includes('CONTACT_POOL_MISSING'), 'missing pool should halt CONTACT_POOL_MISSING, got: ' + message).toBe(true);
-    expect(message.includes('required'), 'the halt should name required and available counts, got: ' + message).toBe(true);
-    expect(existsSync(join(net.artifactRoot, 'site-1', '01-persona/persona.json')), 'no persona may be written before the halt').toBe(false);
   });
 
-  test('a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at plan', async () => {
+  test('a legacy undersized contact pool no longer halts planning', async () => {
     const root = ensureRunRoot();
     const net = seedRoot(root, NETWORK_ID_SHORT);
     await buildNetworkInputs(net);
-    const poolPath = join(net.artifactRoot, CONTACT_POOL_REL);
-    const pool = readJson<{ slugs: string[] }>(poolPath);
-    pool.slugs = pool.slugs.slice(0, 4);
-    writeJson(poolPath, pool);
+    // A pre-change pool file still on disk is ignored, not enforced.
+    writeJson(join(net.artifactRoot, CONTACT_POOL_REL), { slugs: ['parking'] });
     await runInit({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN }, await hostingDeps(net.configPath));
-    let message = '';
-    try {
-      await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
-    } catch (error) {
-      message = (error as Error).message;
+    await seedEligible(net);
+    await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
+    for (const siteId of [...AFFECTED, PEER]) {
+      const entry = contactEntry(net, siteId);
+      expect(entry.slug, siteId + ' contact slug').toBe('contact');
+      expect(entry.url_path, siteId + ' contact route').toBe('/contact');
     }
-    expect(message.includes('CONTACT_POOL_TOO_SMALL'), 'short pool should halt CONTACT_POOL_TOO_SMALL, got: ' + message).toBe(true);
-    expect(message.includes('5') && message.includes('4'), 'the halt should name required and available counts, got: ' + message).toBe(true);
-    expect(existsSync(join(net.artifactRoot, 'site-1', '01-persona/persona.json')), 'no persona may be written before the halt').toBe(false);
   });
 
   test('a network larger than the contact pair count halts naming both counts', async () => {

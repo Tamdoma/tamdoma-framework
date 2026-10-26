@@ -12,7 +12,7 @@ import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/p
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
-import { currentSnapshot, deployedSnapshotRoot, publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { currentSnapshot, deployedSnapshotRoot, publishSnapshot, snapshotTreeHash } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
@@ -175,11 +175,7 @@ function writeSizedPools(config: FullConfig): void {
     };
     const needs = requiredPoolCounts(input, refs.get(site.site_id)! as never);
     for (const need of needs) {
-      if (need.pool === 'slug' && need.page_kind === 'contact') {
-        // the planner draws one contact slug per site without replacement, so
-        // the shared pool sizes to the site count like build-pools does.
-        slugNeeds.set('contact/default', (slugNeeds.get('contact/default') ?? 0) + need.count);
-      } else if (need.pool === 'slug') {
+      if (need.pool === 'slug') {
         const key = need.page_kind + '/' + need.route_key;
         slugNeeds.set(key, Math.max(slugNeeds.get(key) ?? 0, need.count));
       } else if (need.pool === 'neighborhoods') {
@@ -1355,6 +1351,65 @@ test('an update replan against a snapshot with old titles completes without PLAN
   const snapSchema = JSON.parse(readFileSync(join(site2Snap.tree_root, '02-schema', 'schema.json'), 'utf8')) as unknown;
   const writtenSchema = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '02-schema', 'schema.json'), 'utf8')) as unknown;
   expect(stableJsonForHash(writtenSchema as never) === stableJsonForHash(snapSchema as never), 'the schema derived from recorded titles stays unchanged').toBe(true);
+});
+
+test('an update cycle keeps a recorded pooled contact slug and title', async () => {
+  // site-1's deployed snapshot holds a sitemap drawn before the /contact/
+  // rule: its contact entry keeps the pooled slug parking, so the update
+  // must reproduce that route and title instead of normalizing to contact.
+  const pooledSlug = 'parking';
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const sitemapPath = join(artifactRoot, 'site-1', '03-ia', 'sitemap.json');
+  const sitemap = loadSitemap(sitemapPath);
+  sitemap.pages = sitemap.pages.map((page) => page.page_kind === 'contact'
+    ? { ...page, slug: pooledSlug, url_path: '/parking', display_title: 'Parking' }
+    : page.page_kind === 'thank_you'
+      ? { ...page, url_path: '/parking/thank-you', parent_url_path: '/parking' }
+      : page);
+  writeJson(sitemapPath, sitemap);
+  const labeled = JSON.parse(readFileSync(configPath, 'utf8')) as FullConfig;
+  const providersDoc = JSON.parse(readFileSync(join(artifactRoot, '00-network', 'providers.json'), 'utf8')) as {
+    geographies: Array<{ target_city: string; providers: Array<{ name: string; website: { value: string } }> }>
+  };
+  const cfgSite = (labeled.sites as TestSite[]).find((site) => site.site_id === 'site-1')!;
+  const oldSchema = renderSiteSchema({
+    siteType: cfgSite.site_type,
+    sitemap,
+    persona: loadPersona(join(artifactRoot, 'site-1', '01-persona', 'persona.json')),
+    intake: (cfgSite.entity_intake ?? null) as never,
+    geography: { city: cfgSite.target_city, region: labeled.geography.region, country: labeled.geography.country },
+    seedHex: siteSeed(sha256(stableJsonForHash(labeled as never)), 'site-1'),
+    siteBaseUrl: 'https://site-1.example',
+    client: { name: labeled.client.name, primary_site: labeled.client.primary_site },
+    providers: providersDoc.geographies.find((entry) => entry.target_city === cfgSite.target_city)!.providers
+  });
+  // The snapshot holds only the files the keep and refuse gates read: the
+  // recorded persona, the pooled-slug sitemap and its re-rendered schema.
+  const revision = 'rev-parking';
+  const snapshotSiteRoot = join(deployedSnapshotRoot(networkId, 'site-1'), 'revisions', revision, 'tree');
+  mkdirSync(join(snapshotSiteRoot, '01-persona'), { recursive: true });
+  mkdirSync(join(snapshotSiteRoot, '03-ia'), { recursive: true });
+  mkdirSync(join(snapshotSiteRoot, '02-schema'), { recursive: true });
+  writeFileSync(join(snapshotSiteRoot, '01-persona', 'persona.json'), readFileSync(join(artifactRoot, 'site-1', '01-persona', 'persona.json')));
+  writeJson(join(snapshotSiteRoot, '03-ia', 'sitemap.json'), sitemap);
+  writeJson(join(snapshotSiteRoot, '02-schema', 'schema.json'), oldSchema);
+  const snapshotRoot = deployedSnapshotRoot(networkId, 'site-1');
+  writeJson(join(snapshotRoot, 'revisions', revision, 'snapshot.json'), {
+    revision,
+    dist_tree_hash: 'd'.repeat(64),
+    version_id: null,
+    deployed_at: NOW,
+    tree_hash: snapshotTreeHash(join(snapshotRoot, 'revisions', revision, 'tree'))
+  });
+  writeJson(join(snapshotRoot, 'current.json'), { revision });
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(lastPlanEntry().status === 'completed', 'the update plan should complete, got ' + JSON.stringify(lastPlanEntry())).toBe(true);
+  const written = loadSitemap(sitemapPath);
+  const contact = written.pages.find((page) => page.page_kind === 'contact')!;
+  expect(contact.slug === pooledSlug && contact.url_path === '/parking' && contact.display_title === 'Parking',
+    'the recorded pooled route and title should survive the update, got ' + JSON.stringify(contact)).toBe(true);
 });
 
 test('a handed-off affected site halts UPDATE_SITE_HANDED_OFF', async () => {
