@@ -37,6 +37,10 @@ function stageRepair(root: string, version: string): string {
 
 test("regression F3: an old-pin assignment repair remains parseable by its renderer", async () => {
 	const root: string = mkdtempSync(join(tmpdir(), "old-pin-repair-"));
+	// setRepoRootOverride does not clear the cached root (detectRepoRoot
+	// checks the cache first); a sibling file's beforeAll may already have
+	// cached a fixture root, so reset before binding the override.
+	resetRepoRootCache();
 	setRepoRootOverride(root);
 	try {
 		const siteRoot: string = stageRepair(root, "1.10.1");
@@ -63,6 +67,7 @@ test("regression A-F2: resolve and repair draws reserve offline peer profiles", 
 		.pop() as string;
 	for (const action of ["fresh", "legacy", "repair"] as const) {
 		const root: string = mkdtempSync(join(tmpdir(), "profile-occupancy-"));
+		resetRepoRootCache();
 		setRepoRootOverride(root);
 		try {
 			const siteRoot: string = stageRepair(root, version);
