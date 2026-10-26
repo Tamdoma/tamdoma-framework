@@ -340,6 +340,27 @@ describe('check-site-design CLI', () => {
     }
   });
 
+  test('the save CLI refuses external candidates, script URLs, embedded scripts and external form actions', () => {
+    const cases: readonly { template: string; content: string; rule: string }[] = [
+      { template: 'home', content: '<img srcset="/local.png 1x, https://external.invalid/photo.png 2x">', rule: 'SITE_PACKAGE_EXTERNAL' },
+      { template: 'home', content: '<a href="java&#x09;script:alert(1)">Open</a>', rule: 'SITE_PACKAGE_EXTERNAL' },
+      { template: 'home', content: '<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>', rule: 'SITE_PACKAGE_SCRIPT' },
+      { template: 'contact', content: '<form action="https://external.invalid/submit"><input name="name"><input name="email"><textarea name="message"></textarea></form>', rule: 'SITE_PACKAGE_EXTERNAL' }
+    ];
+    const results: { exit: number; out: string }[] = cases.map((entry): { exit: number; out: string } => {
+      const root: string = mkdtempSync(join(tmpdir(), 'site-design-safety-cli-'));
+      try {
+        const built: BuiltPackage = writeSite(root, ALL_KINDS);
+        writeFileSync(join(built.packageDir, 'templates', entry.template + '.html'), entry.content);
+        return runCli(root);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+    expect(results.map((result) => result.exit)).toEqual(cases.map(() => 1));
+    for (const [index, entry] of cases.entries()) expect(results[index].out).toContain(entry.rule);
+  });
+
   test('a violating package exits 1 and prints rule plus detail', () => {
     const root = mkdtempSync(join(tmpdir(), 'site-design-cli-'));
     try {
