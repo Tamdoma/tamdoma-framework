@@ -1243,7 +1243,10 @@ test('fresh plan titles provider_review, service_city and geo_cluster pages from
   expect(reviewPages.length, 'a review site should draw provider_review pages').toBeGreaterThan(0);
   for (const page of reviewPages) {
     expect(page.display_title === page.provider_name, 'provider_review title should equal provider_name byte for byte, got ' + JSON.stringify(page)).toBe(true);
-    expect(page.slug === slugFor(page.provider_name as string), 'provider_review slug is unchanged slugify(provider_name)').toBe(true);
+    // accent-safe-slugs criterion 1: the accented provider folds to the
+    // new-rule literal; ASCII providers keep matching the pre-change oracle.
+    const expectedSlug = page.provider_name === mixed ? 'aroe-health-wellness-co' : slugFor(page.provider_name as string);
+    expect(page.slug === expectedSlug, 'provider_review slug is ' + expectedSlug + ', got ' + page.slug).toBe(true);
     expect(page.url_path.endsWith('/' + page.slug), 'provider_review url_path is unchanged').toBe(true);
   }
   const mixedPage = reviewPages.find((page) => page.provider_name === mixed)!;
