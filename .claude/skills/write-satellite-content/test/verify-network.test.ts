@@ -2787,6 +2787,29 @@ describe('verify-network', () => {
       expect(readRepairs(repoB).repairs.length).toBe(2);
     });
 
+    test('copy factual passage: a bound passage exempts every sentence', async () => {
+      const repo = makeRepo();
+      const passage = 'The report records one inspection per month. The schedule covers the whole year.';
+      twoSiteArticles(repo, passage);
+      writeTopicFacts(repo, ['site-1', 'site-2'].map((siteId) => ({
+        site_id: siteId,
+        slug: 'page-01',
+        page_kind: 'article',
+        display_title: 'Page 01',
+        facts: [{ ...TOPIC_FACT, excerpt: passage }]
+      })));
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + passage + '\n');
+        writeEvidence(repo, siteId, 'page-01', {
+          topicBindings: [{ fact_id: TOPIC_FACT.id, passage }]
+        });
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      }
+      const result = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    });
+
     test('copy short authored repeat: three-word prose routes paragraphs repairs', async () => {
       const repo = makeRepo();
       const repeated = 'Compare written estimates.';
