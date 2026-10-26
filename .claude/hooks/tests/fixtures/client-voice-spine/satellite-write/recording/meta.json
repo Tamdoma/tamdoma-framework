@@ -39,5 +39,22 @@
   "session_ids": [
     "97da9538-89be-4326-b194-32236e2b20cf"
   ],
-  "wall_seconds": 154
+  "wall_seconds": 154,
+  "post_capture": {
+    "adapted_in": "leaf editorial-direction (2026-10-26)",
+    "adapted_at_revision": "8899ebeab2f7785138807adf7cb79591fb9edd2a",
+    "note": "Session-end artifacts below were adapted after capture, not re-recorded: part-label-colliding body and page headings renamed to reader-facing text, hash-bound fields (body_sha256, anchor_judgments_body_sha256) and rationale mentions of renamed paragraphs rebound, and briefs gained the direction/voice fields prepare-briefs emits under the tightened schema. Transcript, handoffs, dispatch-1, manifest and verify artifacts are untouched capture output.",
+    "original_dir": "original/",
+    "transforms": ".claude/hooks/tests/client-voice-spine-adaptations.test.ts",
+    "brief_fields_added": [
+      "direction",
+      "temperament",
+      "tone_of_voice",
+      "voice_seed",
+      "writing_instructions"
+    ],
+    "direction_source": "../../seed/artifact/site-1/04-content/editorial-direction.json (hand-written fixture per the leaf's no-paid-run rule)",
+    "voice_source": "../../seed/artifact/site-1/01-persona/persona.json",
+    "proof": "bun test .claude/hooks/tests/client-voice-spine-adaptations.test.ts replays each declared transform over original/ and reproduces the committed file byte-for-byte"
+  }
 }
