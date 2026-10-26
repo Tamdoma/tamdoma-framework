@@ -29,15 +29,15 @@ const pageHtml = `<!doctype html><html><head><meta name="viewport" content="widt
 <div class="menu-slot">${navHtml}</div></header><main>Body</main></body></html>`;
 
 let browser: Browser | null = null;
-let server: { origin: string; close: () => Promise<void> } | null = null;
+let server: { origin: string; close: () => Promise<unknown> } | null = null;
 let root: string | null = null;
 
 beforeAll(async () => {
 	root = mkdtempSync(join(tmpdir(), 'package-menu-'));
 	writeFileSync(join(root, 'index.html'), pageHtml);
 	writeFileSync(join(root, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40"></svg>');
-	server = serveStatic(root);
-	browser = await launchTestBrowser(chromium, { headless: true });
+	server = await serveStatic(root, null);
+	browser = await launchTestBrowser(chromium);
 });
 
 afterAll(async () => {
@@ -75,13 +75,13 @@ describe('package menu chrome', () => {
 	test(
 		'the summary toggle is still clickable with script disabled',
 		async () => {
-			const origin = (server as { origin: string }).origin;
+			const origin2 = (server as { origin: string }).origin;
 			const context = await (browser as Browser).newContext({
 				viewport: { width: 360, height: 720 },
 				javaScriptEnabled: false,
 			});
 			const page = await context.newPage();
-			await page.goto(origin + '/index.html');
+			await page.goto(origin2 + '/index.html');
 			const menu = page.locator('details.site-menu');
 			await menu.locator('summary').click();
 			expect(await menu.getAttribute('open')).not.toBeNull();

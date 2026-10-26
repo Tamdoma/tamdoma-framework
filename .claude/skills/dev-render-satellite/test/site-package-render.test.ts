@@ -46,7 +46,7 @@ import {
 import { currentBuildInputHashes } from '../../_shared/libraries/build-record';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const REPO = resolve(HERE, '..', '..', '..');
+const REPO = resolve(HERE, '..', '..', '..', '..');
 const SITE_PACKAGES = join(
 	REPO,
 	'.claude',
@@ -59,9 +59,26 @@ const SITE_PACKAGES = join(
 	'site-packages',
 );
 
+interface ChainRunCtx extends RunRoot {
+	report: never[];
+}
+
 const roots: string[] = [];
-const seedPackageRun = (tag: string): RunRoot => {
-	const ctx = makeRunRoot(mkdtempSync(join(tmpdir(), 'pkg-render-' + tag + '-')));
+const seedPackageRun = (tag: string): ChainRunCtx => {
+	const base = makeRunRoot(mkdtempSync(join(tmpdir(), 'pkg-render-' + tag + '-')));
+	const ctx: ChainRunCtx = {
+		...base,
+		artifactRoot: join(base.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID),
+		controlRoot: join(
+			base.runRoot,
+			'.spec',
+			'workspaces',
+			'seo',
+			'satellite-network',
+			CHAIN_NETWORK_ID,
+		),
+		report: [],
+	};
 	roots.push(ctx.runRoot);
 	linkOrSandboxClaude(ctx, REPO, null);
 	seedChain(ctx);
@@ -79,16 +96,16 @@ const seedPackageRun = (tag: string): RunRoot => {
 	return ctx;
 };
 
-const renderNetwork = (ctx: RunRoot, upgrade?: { to_version: string; site_ids: string[] }) =>
+const renderNetwork = (ctx: ChainRunCtx, upgrade?: { to_version: string; site_ids: string[] }) =>
 	renderSites(CHAIN_NETWORK_ID, undefined, {
 		dev_source: true,
 		...(upgrade === undefined ? {} : { renderer_upgrade: upgrade }),
 	});
 
-const distDir = (ctx: RunRoot, siteId: string): string =>
+const distDir = (ctx: ChainRunCtx, siteId: string): string =>
 	join(chainRoot(ctx), siteId, '07-build', 'dist');
 
-const readDist = (ctx: RunRoot, siteId: string, rel: string): string =>
+const readDist = (ctx: ChainRunCtx, siteId: string, rel: string): string =>
 	readFileSync(join(distDir(ctx, siteId), rel), 'utf8');
 
 const cleanup = (): void => {
@@ -165,7 +182,8 @@ describe('site-package render', () => {
 			const hub = readDist(ctx, 'site-2', 'drain-specialists/index.html');
 			for (const child of children) {
 				expect(hub).toContain(`href="${child.url_path}"`);
-				expect(hub).toContain(child.display_title);
+				// text bindings escape (& → &amp;), matching esc() in context.ts.
+				expect(hub).toContain(child.display_title.replaceAll('&', '&amp;'));
 			}
 		} finally {
 			cleanup();
