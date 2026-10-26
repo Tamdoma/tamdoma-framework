@@ -1222,7 +1222,7 @@ function collectPageCopy(
     }
   }
   const exemptNorms = new Set(
-    [...marks, ...headings].map(normalizeSentence).filter((norm) => norm !== '')
+    [...marks, ...headings].flatMap(pageSentences).map(normalizeSentence).filter((norm) => norm !== '')
   );
   for (const chunk of prose.split(/\n[ \t]*\n/)) {
     const text = chunk.replace(/^\s*#{1,6}\s.*$/gm, ' ').trim();
