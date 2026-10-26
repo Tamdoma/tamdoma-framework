@@ -29,6 +29,7 @@ import {
   type TopicFactsPage,
 } from '../../arch-discover-providers/scripts/topic-facts';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import {
   networkArtifactRoot,
@@ -64,9 +65,9 @@ import {
   pageBodySha256,
   parseMarkdownDocument,
   type DossierGeography,
-  type EditorialIdentity,
   type SuppliedFacts,
 } from './content-weaver-contract';
+import { intentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
 import { buildUpdateBlock, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
@@ -178,12 +179,6 @@ interface DilutorsDoc {
   }[];
 }
 
-interface PersonaDoc {
-  credentials?: unknown;
-  affiliations?: unknown;
-  editorial_identity?: EditorialIdentity;
-}
-
 interface EvidenceDoc {
   applied_ideas?: { cycle_id: string; idea_id: string }[];
   generation?: { body_sha256?: string };
@@ -208,7 +203,8 @@ interface SiteInputs {
   sitemap: Sitemap;
   linkPlanBySlug: Map<string, LinkPlanPageEntry>;
   dilutorsBySlug: Map<string, { url: string; title: string }[]>;
-  persona: PersonaDoc;
+  persona: Persona;
+  direction: DirectionDoc;
   geography: DossierGeography | null;
   allowlist: string[];
   suppliedFacts: SuppliedFacts | undefined;
@@ -228,7 +224,8 @@ function siteInputs(
   const sitemap: Sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
   const linkPlan: LinkPlanDoc = loadLinkPlan(join(siteRoot, '04-content', 'link-plan.json'));
   const dilutors: DilutorsDoc = loadDilutors(join(siteRoot, '04-content', 'dilutors.json'));
-  const persona: PersonaDoc = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
+  const persona = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
+  const direction = loadDirection(join(siteRoot, '04-content', 'editorial-direction.json'));
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
   const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
@@ -244,6 +241,7 @@ function siteInputs(
       ])
     ),
     persona,
+    direction,
     geography,
     allowlist,
     suppliedFacts,
@@ -677,7 +675,13 @@ export async function main(args: string[]): Promise<number> {
     const inputs = siteInputs(artifactRoot, siteId, geo.city, dossier, geo.suppliedFacts);
     const cycle = openCycleSite(ledger, siteId);
 
-    if (cycle === null) {
+    // An open site the last cycle left with no ideas and no build output
+    // has never been woven: its units are the whole sitemap, like a site
+    // outside any cycle. An open site with ideas stays idea-driven.
+    const firstBuild = cycle !== null
+      && cycle.site.ideas.length === 0
+      && !existsSync(join(siteRootAbs, '04-content', 'weave-manifest.json'));
+    if (cycle === null || firstBuild) {
       for (const page of inputs.sitemap.pages) {
         assertCanonicalPageKind(page.page_kind);
         const unit = unitFor(siteId, page.slug, page.page_kind, relBase, false);
@@ -870,6 +874,19 @@ function briefJson(
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
     editorial_identity: inputs.persona.editorial_identity,
+    direction: {
+      reader_purpose: inputs.direction.reader_purpose,
+      required_facts: inputs.direction.required_facts,
+      section_intents: intentsFor(inputs.direction, fields.page_kind) ?? [],
+    },
+    tone_of_voice: inputs.persona.tone_of_voice,
+    temperament: inputs.persona.temperament,
+    writing_instructions: inputs.persona.writing_instructions,
+    voice_seed: {
+      sentence_length_band: inputs.persona.voice_seed.sentence_length_band,
+      formality: inputs.persona.voice_seed.formality,
+      clause_depth_target: inputs.persona.voice_seed.clause_depth_target,
+    },
     ...(fields.page_kind === 'contact' && sitemapPage?.contact_pair !== undefined
       ? { contact_pair: sitemapPage.contact_pair }
       : {}),

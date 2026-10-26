@@ -49,6 +49,7 @@ import {
   type TopicFactsPage,
 } from '../../arch-discover-providers/scripts/topic-facts';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { applyDilutorSwaps } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import { findChromeCollisions } from './dedupe-chrome';
@@ -93,6 +94,7 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
+import { intentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 import {
   HomeDisplayHalt,
@@ -235,6 +237,8 @@ interface SiteCtx {
   allowlist: string[];
   geography: DossierGeography | null;
   editorialIdentity: EditorialIdentity | undefined;
+  persona: Persona;
+  direction: DirectionDoc | undefined;
   suppliedFacts: SuppliedFacts | undefined;
   manifest: WeaveManifest;
   linkPlan: LinkPlanDoc;
@@ -343,6 +347,10 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   // titles plus the per-page geography the allowlist builder reads.
   const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
   const persona = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
+  // Pre-direction sites still verify: an absent file leaves direction unset
+  // and repair fallbacks simply omit the key.
+  const directionFile = join(contentDir, 'editorial-direction.json');
+  const direction = existsSync(directionFile) ? loadDirection(directionFile) : undefined;
   const linkPlan: LinkPlanDoc = loadLinkPlan(join(contentDir, 'link-plan.json'));
   const manifestFile = join(contentDir, 'weave-manifest.json');
   if (!existsSync(manifestFile)) throw haltErr('WEAVE_MANIFEST_MISSING: ' + manifestFile);
@@ -380,6 +388,8 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     allowlist,
     geography,
     editorialIdentity: persona.editorial_identity,
+    persona,
+    direction,
     suppliedFacts,
     manifest: manifest as WeaveManifest,
     linkPlan,
@@ -1242,6 +1252,20 @@ function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], peers: R
 
 // ---------- repair briefs ----------
 
+// The four voice fields every repair input copies from the persona; the
+// signature/banned transition pools and sensory preference never leave the
+// persona file.
+const voiceFields = (site: SiteCtx): JsonRecord => ({
+  tone_of_voice: site.persona.tone_of_voice,
+  temperament: site.persona.temperament,
+  writing_instructions: site.persona.writing_instructions,
+  voice_seed: {
+    sentence_length_band: site.persona.voice_seed.sentence_length_band,
+    formality: site.persona.voice_seed.formality,
+    clause_depth_target: site.persona.voice_seed.clause_depth_target,
+  },
+});
+
 // Repair brief = the prep brief's copy with the update block refreshed from
 // the open cycle's outcomes and pre-repair source bodies under update.sources.
 function repairBrief(
@@ -1299,19 +1323,21 @@ function repairBrief(
         proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}),
         provider_context: site.geography,
         editorial_identity: site.editorialIdentity,
+        ...voiceFields(site),
         ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
       };
     }
     const doc = siteBody(site, bucket.slug);
     const fm = doc?.frontmatter ?? {};
     const title = typeof fm.title === 'string' ? fm.title : bucket.slug;
+    const kind = typeof fm.kind === 'string' ? fm.kind : 'article';
     // No prep brief to copy: the facts reload from the frozen file.
     const facts = site.topicFacts.get(siteId + '/' + bucket.slug)?.facts;
     return {
       _schema_version: '1.0.0',
       site_id: siteId,
       slug: bucket.slug,
-      page_kind: typeof fm.kind === 'string' ? fm.kind : 'article',
+      page_kind: kind,
       url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
       title,
       schema_payload_path: '02-schema/schema.json',
@@ -1320,6 +1346,16 @@ function repairBrief(
       proper_noun_allowlist: buildPageProperNounAllowlist(site.allowlist, title, site.pagesBySlug.get(bucket.slug) ?? {}, (facts ?? []).map((fact) => fact.publisher)),
       provider_context: site.geography,
       editorial_identity: site.editorialIdentity,
+      // Pre-direction sites verify without the file; dilutor_choice units are
+      // the only repair input that omits direction by contract.
+      ...(site.direction === undefined ? {} : {
+        direction: {
+          reader_purpose: site.direction.reader_purpose,
+          required_facts: site.direction.required_facts,
+          section_intents: intentsFor(site.direction, kind) ?? [],
+        },
+      }),
+      ...voiceFields(site),
       ...(site.suppliedFacts === undefined ? {} : { supplied_facts: site.suppliedFacts }),
     };
   })();

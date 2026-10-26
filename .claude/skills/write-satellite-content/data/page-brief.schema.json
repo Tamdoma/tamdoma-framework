@@ -15,7 +15,12 @@
     "dilutors",
     "proper_noun_allowlist",
     "provider_context",
-    "editorial_identity"
+    "editorial_identity",
+    "direction",
+    "tone_of_voice",
+    "temperament",
+    "writing_instructions",
+    "voice_seed"
   ],
   "properties": {
     "_schema_version": {
@@ -141,6 +146,67 @@
         "topic_focus": { "type": "string", "pattern": "\\S" },
         "research_method": { "type": "string", "pattern": "\\S" },
         "voice": { "type": "string", "pattern": "\\S" }
+      }
+    },
+    "direction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reader_purpose",
+        "required_facts",
+        "section_intents"
+      ],
+      "properties": {
+        "reader_purpose": { "type": "string", "minLength": 1 },
+        "required_facts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "section_intents": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "tone_of_voice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "temperament": {
+      "type": "string",
+      "minLength": 1
+    },
+    "writing_instructions": {
+      "type": "string",
+      "minLength": 1
+    },
+    "voice_seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sentence_length_band",
+        "formality",
+        "clause_depth_target"
+      ],
+      "properties": {
+        "sentence_length_band": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max",
+            "target_mean",
+            "target_variance"
+          ],
+          "properties": {
+            "min": { "type": "integer", "minimum": 6, "maximum": 18 },
+            "max": { "type": "integer", "minimum": 14, "maximum": 34 },
+            "target_mean": { "type": "integer", "minimum": 10, "maximum": 26 },
+            "target_variance": { "type": "integer", "minimum": 2, "maximum": 10 }
+          }
+        },
+        "formality": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "clause_depth_target": { "type": "integer", "minimum": 1, "maximum": 3 }
       }
     },
     "topic_facts": {
