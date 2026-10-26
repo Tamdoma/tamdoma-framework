@@ -115,6 +115,20 @@ function runRewrite(dir: string): SpawnSyncReturns<string> {
 }
 
 describe('restyle preparation', (): void => {
+  test('refuses unreferenced disk drift before changing the round', (): void => {
+    const f: Fixture = makeFixture();
+    try {
+      write(join(f.publishDir, '.editor-backup.tmp'), 'unrecorded backup');
+      const before: Record<string, string> = treeManifest(f.dir);
+      const prepared: SpawnSyncReturns<string> = runPrepare(f.dir);
+      expect(prepared.status, prepared.stdout + prepared.stderr).not.toBe(0);
+      expect(prepared.stderr).toContain('.editor-backup.tmp');
+      expect(treeManifest(f.dir)).toEqual(before);
+    } finally {
+      rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
   test('refuses with the cause named and changes no file when the active round lacks publish.json', (): void => {
     const f: Fixture = makeFixture();
     try {
