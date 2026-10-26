@@ -1490,19 +1490,20 @@ async function runStaleRecover(
 		photosPath,
 	);
 	const recordedEntry = JSON.stringify(placedDoc.entries[0]);
-	// Now the state the bug describes: the site was gated but never built, its
-	// assignment still names the older renderer (as a prepare on the old
-	// bundle left it), and the placed page was edited afterwards.
-	rmSync(join(siteRoot, "07-build", "build-record.json"), { force: true });
+	// Now the state the bug describes: the pinned site's assignment still
+	// names the older renderer (as a prepare on the old bundle left it) and
+	// the placed page was edited afterwards. Under the package floor a
+	// recordless site can never resolve a pooled renderer (B-F3), so the
+	// reachable stale state keeps the built pin.
 	const seeded = va.seededAssignment(siteId, va.readSiteSeed(siteRoot, siteId), OLD);
 	writeAssignmentFile(ctx, siteId, "seed", seeded.slots, OLD);
 	const pageFile = join(siteRoot, "04-content", "pages", target.slug + ".md");
 	writeFileSync(pageFile, readFileSync(pageFile, "utf8") + "\nA sentence added after the photo reply.\n");
 	const bodyAfter = sha256(pageBody(siteRoot, target.slug));
-	// Preconditions immediately before the recovery call: unbuilt, old
+	// Preconditions immediately before the recovery call: built pin, old
 	// assignment, non-empty placements and a stale content hash.
 	const preconditions = {
-		unbuilt: !existsSync(join(siteRoot, "07-build", "build-record.json")),
+		built: existsSync(join(siteRoot, "07-build", "build-record.json")),
 		fileVersion: assignmentDoc(ctx, siteId).renderer_version,
 		entries: placedDoc.entries.length,
 		staleHash:
@@ -1543,7 +1544,7 @@ async function runStaleRecover(
 	});
 	return {
 		ok:
-			preconditions.unbuilt &&
+			preconditions.built &&
 			preconditions.fileVersion === OLD &&
 			preconditions.entries > 0 &&
 			preconditions.staleHash &&
@@ -1622,57 +1623,9 @@ async function runModuleDrop(
 		]),
 	);
 	const siteRoot = siteRootOf(ctx, "site-1");
-	if (mode === "unbuilt-seed") {
-		restrictAffected(ctx, ["site-1"]);
-		// The seeded pin marks every site built; the unbuilt leg removes it.
-		rmSync(join(siteRoot, "07-build", "build-record.json"), { force: true });
-		writeAssignmentFile(ctx, "site-1", "seed", slots, "1.7.0");
-		try {
-			await gateMod.runPhotoGate({
-				network_id: NETWORK_ID,
-				reply: "skip",
-				renderer_upgrade: { to_version: CURRENT, site_ids: ["site-1"] },
-			});
-		} catch (error) {
-			return { stage: "gate", ...outcome(error) };
-		}
-		const file = assignmentDoc(ctx, "site-1");
-		const currentTable = va.loadVariantModuleTable(CURRENT);
-		const respread =
-			file.renderer_version === CURRENT &&
-			file.source === "seed" &&
-			file.slots.hero !== droppedHero &&
-			Object.entries(file.slots).every(([slot, id]) =>
-				(currentTable[slot as keyof typeof currentTable] as string[]).includes(id),
-			);
-		return { ok: respread, file };
-	}
-	if (mode === "unbuilt-review") {
-		restrictAffected(ctx, ["site-1"]);
-		rmSync(join(siteRoot, "07-build", "build-record.json"), { force: true });
-		writeAssignmentFile(ctx, "site-1", "review", slots, "1.7.0");
-		const before = shaFile(join(siteRoot, "07-build", "variant-assignment.json"));
-		let halt: Record<string, unknown>;
-		try {
-			await gateMod.runPhotoGate({
-				network_id: NETWORK_ID,
-				reply: "skip",
-				renderer_upgrade: { to_version: CURRENT, site_ids: ["site-1"] },
-			});
-			halt = { ok: true };
-		} catch (error) {
-			halt = outcome(error);
-		}
-		return {
-			ok:
-				halt.ok === false &&
-				halt.code === "VARIANT_ASSIGNMENT_INVALID" &&
-				String(halt.message ?? "").includes(droppedHero) &&
-				shaFile(join(siteRoot, "07-build", "variant-assignment.json")) === before,
-			halt,
-			droppedHero,
-		};
-	}
+	// The unbuilt legs are deleted (B-F3): a recordless site can never
+	// resolve a pooled renderer post-cutover, so "unbuilt on pooled" is a
+	// dead contract and only the built leg remains realizable.
 	if (mode === "built") {
 		restrictAffected(ctx, ["site-1"]);
 		writeBuildRecord(ctx, "site-1", "1.7.0");
@@ -2484,17 +2437,13 @@ async function main(): Promise<void> {
 		result.first = await runUpgradeRecoveryHalts(ctx, render);
 	} else {
 		archiveUnrenderedHeldSites(ctx, baselineIds, opts.sites ?? baselineIds);
-		// dev_source leaves no record, so pinned sites un-pin and resolve through
-		// an upgrade intent naming the frozen pin instead.
+		// dev_source leaves the pin record in place (the seeded build-record
+		// is what resolveRendererVersion reads); an upgrade intent naming the
+		// frozen pin keeps the resolve explicit for built sites.
 		const devSourceUpgrade =
 			opts.devSource && opts.sites !== null
 				? { to_version: FROZEN_PIN, site_ids: opts.sites }
 				: undefined;
-		for (const siteId of devSourceUpgrade?.site_ids ?? []) {
-			rmSync(join(siteRootOf(ctx, siteId), "07-build", "build-record.json"), {
-				force: true,
-			});
-		}
 		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
 		result.first = await callRender(
 			devSourceUpgrade === undefined ? {} : { renderer_upgrade: devSourceUpgrade },

@@ -509,11 +509,15 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.first.ok).toBe(true);
 		const dist = join(siteDir(root, "site-1"), "07-build", "dist");
 		expect(existsSync(join(dist, "index.html"))).toBe(true);
-		expect(
-			existsSync(
+		// The seeded pin record is read-only input (resolveRendererVersion
+		// returns its renderer_version); dev_source never rewrites it.
+		const record = JSON.parse(
+			readFileSync(
 				join(siteDir(root, "site-1"), "07-build", "build-record.json"),
+				"utf8",
 			),
-		).toBe(false);
+		) as Record<string, unknown>;
+		expect(record.renderer_version).toBe(CURRENT_RENDERER);
 		expect(existsSync(join(siteDir(root, "site-1"), "08-audit"))).toBe(false);
 		const ledger = ledgerOf(root);
 		expect(
@@ -606,11 +610,11 @@ describe("dev-render-satellite e2e", () => {
 		expect(lane.ok).toBe(true);
 	}, 300_000);
 
-	test("missing target module: unbuilt seed respreads, review and built+upgrade halt (criterion 3)", () => {
-		for (const mode of ["unbuilt-seed", "unbuilt-review", "built"]) {
-			const { result } = runChild("module-drop-" + mode, ["--module-drop", mode]);
-			expect(JSON.stringify(result.first), mode).toContain('"ok":true');
-		}
+	test("missing target module: built site halts on the dropped module (criterion 3)", () => {
+		// B-F3 (new-site pooled refusal) makes a recordless site on a pooled
+		// renderer a dead contract, so only the built leg remains realizable.
+		const { result } = runChild("module-drop-built", ["--module-drop", "built"]);
+		expect(JSON.stringify(result.first), "built").toContain('"ok":true');
 	}, 300_000);
 
 	test("upgraded site's migrated pair is never drawn for a new site (criterion 5)", () => {
