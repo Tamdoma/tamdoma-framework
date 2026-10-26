@@ -11,7 +11,7 @@
  * Lens widget at serve time, and a second injection surface would collide.
  * Identical inputs produce byte-identical output (no timestamps, no randomness).
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
 import { parseFontDeliveryNote, type FontEntry, type FontNote } from '../../_shared/scripts/check-font-delivery';
@@ -420,6 +420,8 @@ if (import.meta.main) {
   writeFileSync(outPath, generateGalleryHtml(variantFiles, title, round, presentation), 'utf8');
   if (presentation.font_delivery !== undefined) {
     writeFileSync(join(variantsDir, '_font-delivery.json'), presentation.font_delivery.raw, 'utf8');
+  } else {
+    rmSync(join(variantsDir, '_font-delivery.json'), { force: true });
   }
   console.log(JSON.stringify({ ok: true, out: outPath, variants: variantFiles }, null, 2));
 }
