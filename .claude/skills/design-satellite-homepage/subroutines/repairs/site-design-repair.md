@@ -60,7 +60,7 @@ Run `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` and fi
 
 ## Log
 
-Write `outputs.log_path` as a log-facts log:
+Write `outputs.log_path` as a log-facts log. List `manifest.json` and every file it declares as individual file paths in `outputs`, including each template, chrome, stylesheet, logo, mark, font file and font licence. Expand the declared-file entry below once per file. Never list the package directory.
 
 ```yaml
 ---
@@ -70,7 +70,9 @@ coverage: complete
 units:
   - unit_id: <id>
     result: done
-    outputs: [<design dir path>]
+    outputs:
+      - <design dir path>/manifest.json
+      - <design dir path>/<declared file path>
     findings: []
 ---
 ```
