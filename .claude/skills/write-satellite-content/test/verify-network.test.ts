@@ -199,6 +199,9 @@ function writeBriefWith(repo: RepoFixture, siteId: string, slug: string, kind: s
     dilutors: [],
     proper_noun_allowlist: [],
     provider_context: null,
+    editorial_identity: IDENTITY,
+    direction: briefDirection(kind),
+    ...BRIEF_VOICE,
     ...extra
   });
 }

@@ -20,6 +20,7 @@ import {
   type Ctx,
 } from '../../../workspaces/seo/satellite-network/test/run-fixture-network';
 import { cleanupLiveRoots, livePrepRun, readJson, runPrep } from './live-plan-run';
+import { writeDirectionForSite } from './direction-fixture';
 import {
   buildPageProperNounAllowlist,
   buildReviewProperNounAllowlist,
@@ -135,6 +136,8 @@ describe('prepare-briefs against live plan output', () => {
     expect(bodyPlanned).toBeGreaterThan(0);
     expect(dilutorEntries).toBeGreaterThan(0);
 
+    // Prep's direction step, played by the hand-written fixture files.
+    for (const siteId of siteIds) writeDirectionForSite(ctx.artifactRoot, siteId);
     const result = runPrep(runRoot);
     expect(result.code, 'prepare-briefs exit ' + result.code + ': ' + result.stderr + result.stdout).toBe(0);
 
