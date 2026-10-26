@@ -115,7 +115,8 @@ const ruleFacts = (overrides?: Partial<SitePackageRuleFacts>): SitePackageRuleFa
 });
 
 const bindingSetLabel = (set: BindingSet): string =>
-  `{{${set.text.join('}}, {{')}}` + '}' + ` text, {{{${set.html.join('}}}, {{{')}}} HTML`;
+  set.text.map((name: string): string => '{{' + name + '}}').join(', ') +
+  ' text, ' + set.html.map((name: string): string => '{{{' + name + '}}}').join(', ') + ' HTML';
 
 const bindingSetsText = (facts: SitePackageRuleFacts): string => {
   const groups = new Map<BindingSet, string[]>();
