@@ -721,7 +721,7 @@ async function routeContrastRepair(
   waves['W-contrast'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(jobs, waves['W-contrast'].sessions);
   recordStep(consumer, paths, abs, 'repair');
-  closeDesignPhase(consumer, paths, 'contrast repair wave for ' + site);
+  advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W-contrast');
   if (replantSite2) {
     await plantSite2(paths);
@@ -781,20 +781,6 @@ function evaluatePlanted(consumer: ReplayConsumer, handoffAbs: string, logAbs: s
     return parsed.disposition === 'complete' ? 'complete' : 'other';
   } catch {
     return 'other';
-  }
-}
-
-// Phase close after a design wave. advance-phase --manifest is the honest
-// close; when the outcome path cannot produce a complete record for the
-// planted unit the plan's D7 fallback is the in-process advancePhase, with
-// the refusal logged. A refusal for any other reason propagates.
-function closeDesignPhase(consumer: ReplayConsumer, paths: ConsumerPaths, reason: string): void {
-  try {
-    advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
-  } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes('missing unit outputs')) throw error;
-    log('manifest close refused (' + reason + '): ' + error.message.split('\n').pop() + ' — advanceOrdinary fallback (plan D7)');
-    advanceOrdinary(consumer.root, DESIGN_PHASE, 'network-build');
   }
 }
 
@@ -1149,12 +1135,9 @@ async function recordAttempt(startedAt: number): Promise<void> {
   snapshotDesignDir(path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design'), 's3-site-1-design');
   await plantSite2(paths);
   const plantedLogAbs = writePlantedLog(consumer, site2Abs);
-  const plantedOutcome = evaluatePlanted(consumer, site2Abs, plantedLogAbs);
-  if (plantedOutcome !== 'complete') {
-    log('evaluateAttempt produced no complete current record for unit ' + SITE2 + ' (planted); advanceOrdinary fallback armed (plan D7)');
-  }
+  evaluatePlanted(consumer, site2Abs, plantedLogAbs);
   recordPlantedStep(consumer, paths, site2Abs);
-  closeDesignPhase(consumer, paths, 'planted unit ' + SITE2 + ' outcome ' + plantedOutcome);
+  advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W3');
 
   // Build, two passes (live-replay shape): --dev-source dists feed the audit
@@ -1202,7 +1185,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     waves['W-binding'] = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, wBindJobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
     checkWaveTiers(wBindJobs, waves['W-binding'].sessions);
     for (const file of prepBind.design_handoffs) recordStep(consumer, paths, path.join(handoffsDir, file), 'repair');
-    closeDesignPhase(consumer, paths, 'binding repair wave');
+    advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
     settleWave('W-binding');
     runBun([BUILD_SCRIPT, '--network', NETWORK_ID, '--dev-source'], consumer.root, 'network-build dev-source pass (after binding repair)');
   }
@@ -1273,7 +1256,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   // Same stage-boundary rule: the accept gate writes acceptance into the
   // repaired dir after W6; r4 records the post-repair pre-acceptance state.
   snapshotDesignDir(path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design'), 'r4-site-2-repair');
-  closeDesignPhase(consumer, paths, 'repair wave for ' + SITE2);
+  advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W5');
 
   // Rebuild both sites (same two passes), then recapture: the request
