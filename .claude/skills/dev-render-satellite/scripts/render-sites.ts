@@ -669,9 +669,6 @@ export async function renderSites(
 			siteRootFor: (siteId: string): string =>
 				siteArtifactRoot(networkId, siteId),
 			targets: targets
-				.filter((siteId) =>
-					versionLt(versionBySiteId.get(siteId) as string, PACKAGE_MIN_RENDERER),
-				)
 				.map((siteId) => ({
 					siteId,
 					siteRoot: siteArtifactRoot(networkId, siteId),

@@ -66,7 +66,6 @@ import {
 import { loadSitemap } from "../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract";
 import { listPhotoTargets } from "./photo-targets";
 import {
-	PACKAGE_MIN_RENDERER,
 	RENDERER_VERSION,
 	RenderNetworkHalt,
 	resolveRendererVersion,
@@ -466,7 +465,6 @@ export async function runPhotoGate(
 			siteRootFor: (siteId: string): string =>
 				siteArtifactRoot(input.network_id, siteId),
 			targets: plans
-				.filter((plan) => versionLt(plan.rendererVersion, PACKAGE_MIN_RENDERER))
 				.map((plan) => ({
 					siteId: plan.siteId,
 					siteRoot: plan.siteRoot,

@@ -21,7 +21,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
-import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -149,15 +148,25 @@ const ledgerOf = (root: string) =>
 const siteDir = (root: string, siteId: string) =>
 	join(root, "seo", "satellite-network", NETWORK_ID, siteId);
 
-/** Running renderer version from the skill's modules.json (bump-proof literals). */
-const CURRENT_RENDERER = (
-	JSON.parse(
-		readFileSync(
-			join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
-			"utf8",
-		),
-	) as { renderer_version: string }
-).renderer_version;
+/**
+ * The renderer version every seeded site resolves: the newest frozen pooled
+ * bundle. The source tree ships no modules.json post-cutover (1.12.0 is the
+ * package line), so "current" for the pooled suite is the max renderers/ dir.
+ */
+const CURRENT_RENDERER = readdirSync(
+	join(REPO, ".claude", "skills", "dev-render-satellite", "renderers"),
+)
+	.filter((name) => /^\d+\.\d+\.\d+$/.test(name))
+	.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
 
 describe("dev-render-satellite e2e", () => {
 	test("renders all sites, audits pass unmodified, ledger carries receipts", () => {
@@ -765,7 +774,7 @@ describe("dev-render-satellite e2e", () => {
 				slots: Record<string, string>;
 			};
 			expect(file.source).toBe("seed");
-			expect(file.renderer_version).toBe(RENDERER_VERSION);
+			expect(file.renderer_version).toBe(CURRENT_RENDERER);
 			pairs.add(`${file.slots.hero}|${file.slots.columns}`);
 			const html = readFileSync(
 				join(siteDir(root, siteId), "07-build", "dist", "index.html"),

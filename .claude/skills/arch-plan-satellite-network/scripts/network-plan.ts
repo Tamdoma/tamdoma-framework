@@ -2,9 +2,7 @@
 // network-plan.ts: satellite network plan loop (plan D3 + D12 integration).
 // For every site in affectedSites (config order) it runs the producers:
 // persona (generatePersona), sitemap (generateSitemap), schema (renderSiteSchema),
-// link allocation (allocateSiteLinks), image slots (planImageSlots), and the
-// chrome plan (03-ia/chrome-plan.json), whose allocation is computed once per
-// run by planChrome over the full config set with peer files reserving seats.
+// link allocation (allocateSiteLinks) and image slots (planImageSlots).
 // Every
 // output is written to a <target>.plan-tmp file and renamed into place. One
 // 'network-plan' phase_log entry is appended per run; a halt mid-loop appends a
@@ -86,7 +84,6 @@ import {
   type RecordedDilutorFit,
   type SitePlacement
 } from './link-allocator';
-import { ChromePlanHalt, parseChromePlan, planChrome } from './chrome-plan';
 import { planImageSlots } from './slot-planner';
 import { assertControlRoot, siteSeed } from './init';
 import { contactPairs, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -652,25 +649,6 @@ async function planSites(
     if (peer.identityId !== null) reservedIdentityIds.add(peer.identityId);
   }
 
-  // Chrome allocation (plan D1 + D2): one planChrome call over the full config
-  // set. Non-affected peers reserve seats through their recorded
-  // 03-ia/chrome-plan.json files, read once here in config order; a peer set
-  // exceeding a quota halts CHROME_MIX_IMPOSSIBLE before any site work. A peer
-  // whose file does not exist yet reserves nothing; a file that fails to parse
-  // or validate halts CHROME_PLAN_INVALID.
-  const configSiteIds = config.sites.map((configSite) => configSite.site_id);
-  const chromePlans = planChrome(networkId, configSiteIds, (siteId) => {
-    const planPath = join(siteRoot(cli.artifactRoot, siteId), '03-ia', 'chrome-plan.json');
-    if (!existsSync(planPath)) return null;
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(readFileSync(planPath, 'utf8')) as unknown;
-    } catch (error) {
-      throw new ChromePlanHalt('CHROME_PLAN_INVALID', siteId, planPath + ': ' + (error as Error).message);
-    }
-    return parseChromePlan(parsed, siteId);
-  }, (siteId) => affectedSet.has(siteId));
-
   // A handed-off affected site halts before any write (G9).
   for (const siteId of affected) {
     const siteEntry = ledger.sites.find((site) => site.site_id === siteId);
@@ -1105,7 +1083,6 @@ async function planSites(
         { relPath: '01-persona/persona.json', absPath: join(root, '01-persona', 'persona.json'), bytes: personaBytes },
         { relPath: '01-persona/persona-log.json', absPath: join(root, '01-persona', 'persona-log.json'), bytes: personaLogBytes },
         { relPath: '03-ia/sitemap.json', absPath: join(root, '03-ia', 'sitemap.json'), bytes: Buffer.from(stableJsonForHash(state.sitemap as never), 'utf8') },
-        { relPath: '03-ia/chrome-plan.json', absPath: join(root, '03-ia', 'chrome-plan.json'), bytes: Buffer.from(stableJsonForHash(chromePlans.get(siteId) as never), 'utf8') },
         { relPath: '02-schema/schema.json', absPath: join(root, '02-schema', 'schema.json'), bytes: Buffer.from(stableJsonForHash(schema as never), 'utf8') },
         { relPath: '04-content/link-plan.json', absPath: join(root, '04-content', 'link-plan.json'), bytes: Buffer.from(stableJsonForHash(linkPlan as never), 'utf8') },
         { relPath: '04-content/dilutors.json', absPath: join(root, '04-content', 'dilutors.json'), bytes: Buffer.from(stableJsonForHash(dilutors as never), 'utf8') },

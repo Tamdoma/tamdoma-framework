@@ -486,7 +486,7 @@ export async function renderSitePackage(input: {
 	const packageDir = path.join(input.siteRoot, SITE_PACKAGE_DIR);
 	const written: string[] = [];
 
-	const loaded = loadSiteInputs(input.siteRoot, siteId, input.siteUrl, input.seed, true);
+	const loaded = loadSiteInputs(input.siteRoot, siteId, input.siteUrl, input.seed);
 	const requiredKinds = [...new Set(loaded.sitemapPages.map((page) => page.page_kind))];
 	const invalid = validateSitePackage(packageDir, requiredKinds);
 	if (invalid.length > 0) {
@@ -557,7 +557,7 @@ export async function renderSitePackage(input: {
 		rmSync(previewDir, { recursive: true, force: true });
 		mkdirSync(previewDir, { recursive: true });
 		const { faces } = copyPackageFonts(packageDir, pkg, previewDir, "", siteId);
-		const stylesheet = tokensToStylesheet(tokens, undefined, faces, "package", packageStylesheet);
+		const stylesheet = tokensToStylesheet(tokens, faces, packageStylesheet);
 		writeFileSync(path.join(previewDir, "preview.css"), stylesheet);
 		const logoName = path.basename(pkg.logo);
 		const logoSvg = readFileSync(path.join(packageDir, pkg.logo), "utf8");
@@ -602,7 +602,7 @@ export async function renderSitePackage(input: {
 	const assetsDir = path.join(distDir, PACKAGE_ASSETS);
 	mkdirSync(assetsDir, { recursive: true });
 	const { faces, preloads } = copyPackageFonts(packageDir, pkg, assetsDir, "/assets/", siteId);
-	const stylesheet = tokensToStylesheet(tokens, undefined, faces, "package", packageStylesheet);
+	const stylesheet = tokensToStylesheet(tokens, faces, packageStylesheet);
 	const cssName = "site." + sha256Hex(stylesheet).slice(0, 16) + ".css";
 	writeFileSync(path.join(assetsDir, cssName), stylesheet);
 	const logoSvg = readFileSync(path.join(packageDir, pkg.logo), "utf8");
@@ -681,7 +681,7 @@ export async function renderSitePackage(input: {
 	const { faces: previewFaces } = copyPackageFonts(packageDir, pkg, previewDir, "", siteId);
 	writeFileSync(
 		path.join(previewDir, "tokens.css"),
-		tokensToStylesheet(tokens, undefined, previewFaces, "package", packageStylesheet),
+		tokensToStylesheet(tokens, previewFaces, packageStylesheet),
 	);
 	const previewLogoName = path.basename(pkg.logo);
 	writeFileSync(path.join(previewDir, previewLogoName), logoSvg);

@@ -6,47 +6,27 @@
  */
 
 import {
-	copyFileSync,
 	existsSync,
-	mkdirSync,
 	readdirSync,
 	readFileSync,
-	rmSync,
 	statSync,
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
-import { dump as dumpYaml, load as loadYaml, YAMLException } from "js-yaml";
+import { load as loadYaml, YAMLException } from "js-yaml";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
-import { findBodyH1s } from "../../../shared/satellite-markdown/body-h1";
-import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
 import { hasSitePackage } from "../../_shared/libraries/site-design";
 import type {
 	ContactPair,
 	SiteType,
 } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
-import {
-	type ChromeJson,
-	SECTION_KINDS,
-	parseChromeJson,
-	sectionRoots,
-} from "../../_shared/libraries/chrome-copy";
-// Lazy import: the bootstrap subtree's module init eagerly reads pooled
-// schemas (slot-plan.schema.json) that package-mode freezes don't ship.
-// Bun inlines the dynamic import with deferred init, so bundled render.js
-// keeps builtins-only specifiers while the pooled path still runs it.
-type RunBootstrap = typeof import("../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs").runBootstrap;
-import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
-import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
+import { SECTION_KINDS } from "../../_shared/libraries/chrome-copy";
 import type {
-	ChromePlan,
-	PageContext,
 	PlacedPhoto,
 	RenderedPage,
 } from "../templates/context";
-import { tokensToStylesheet } from "../templates/styles";
 import {
 	PhotoHalt,
 	type PhotoEntry,
@@ -55,31 +35,14 @@ import {
 } from "./photo-image";
 import { renderSitePackage } from "./site-package-render";
 import {
-	DESIGN_MIN_RENDERER,
-	DesignRenderHalt,
-	designStylesheet,
 	designVersionLt,
-	loadDesignFacts,
-	readDesignManifest,
-	resolveHomepageDesign,
-	verifyDesignFonts,
-	type DesignFontPlan,
-	type DesignSiteFacts,
 } from "./homepage-design-render";
 import { listPhotoTargets } from "./photo-targets";
-import { type PageSource, render404, renderPage } from "./render-page";
-import { parseTokensYaml } from "./tokens-css";
+import type { PageSource } from "./render-page";
 import {
 	loadVariantModuleFile,
 	ownModulesPath,
-	resolveVariantAssignment,
 } from "./variant-assignment";
-import {
-	type DesignProfile,
-	fontFacesFor,
-	fontsDirFor,
-	type FontFaceSrc,
-} from "./profiles";
 
 /**
  * First renderer whose path requires a site-design package. Kept as a local
@@ -147,11 +110,7 @@ export interface SiteInputs {
 	schemaPages: Record<string, { payload: unknown[] }>;
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
-	// Pooled-sidecar reads; null in package mode, which never reads
-	// chrome.json or chrome-plan.json (plan D3/D9).
-	chrome: ChromeJson | null;
 	contactUrlPath: string;
-	chromePlan: ChromePlan | null;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -175,56 +134,6 @@ function readJsonFile(filePath: string, siteId: string, code: string): unknown {
 		);
 	}
 }
-
-const HEADER_BEHAVIOURS = ["pinned", "pinned-bar", "static"] as const;
-const MOBILE_MENUS = ["drawer", "overlay", "sheet"] as const;
-
-/**
- * 03-ia/chrome-plan.json (plan D1/D3): the only renderer source for header
- * behaviour and mobile menu. Never read from variant-assignment.json.
- */
-function parseChromePlan(value: unknown, siteId: string): ChromePlan {
-	const invalid = (detail: string): never =>
-		halt(siteId, "CHROME_PLAN_INVALID", siteId + ": " + detail);
-	if (!isRecord(value))
-		halt(siteId, "CHROME_PLAN_INVALID", siteId + ": chrome-plan.json is not an object");
-	if (value._schema_version !== "1.0.0")
-		invalid(
-			"chrome-plan.json _schema_version expected 1.0.0, got " +
-				JSON.stringify(value._schema_version),
-		);
-	if (value.site_id !== siteId)
-		invalid(
-			"chrome-plan.json site_id " +
-				JSON.stringify(value.site_id) +
-				" does not match " + siteId,
-		);
-	const headerBehaviour = value.header_behaviour;
-	if (
-		typeof headerBehaviour !== "string" ||
-		!(HEADER_BEHAVIOURS as readonly string[]).includes(headerBehaviour)
-	)
-		invalid(
-			"chrome-plan.json header_behaviour " +
-				JSON.stringify(headerBehaviour) +
-				" is not one of " + HEADER_BEHAVIOURS.join("|"),
-		);
-	const mobileMenu = value.mobile_menu;
-	if (
-		typeof mobileMenu !== "string" ||
-		!(MOBILE_MENUS as readonly string[]).includes(mobileMenu)
-	)
-		invalid(
-			"chrome-plan.json mobile_menu " +
-				JSON.stringify(mobileMenu) +
-				" is not one of " + MOBILE_MENUS.join("|"),
-		);
-	return {
-		headerBehaviour: headerBehaviour as ChromePlan["headerBehaviour"],
-		mobileMenu: mobileMenu as ChromePlan["mobileMenu"],
-	};
-}
-
 const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 
 function parseFrontmatter(
@@ -277,7 +186,6 @@ export function loadSiteInputs(
 	siteId: string,
 	siteUrl: string,
 	seed: string | null,
-	packageMode = false,
 ): SiteInputs {
 	const personaPath = path.join(siteRoot, "01-persona", "persona.json");
 	const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
@@ -309,22 +217,6 @@ export function loadSiteInputs(
 	const siteType = sitemapRaw.site_type;
 	if (typeof siteType !== "string" || !(siteType in SECTION_KINDS))
 		halt(siteId, "INPUT_MISSING", "sitemap.json has no valid site_type");
-	const chromePath = path.join(siteRoot, "04-content", "chrome.json");
-	const chromePlanPath = path.join(siteRoot, "03-ia", "chrome-plan.json");
-	if (!packageMode) {
-		if (!existsSync(chromePath))
-			halt(
-				siteId,
-				"CHROME_COPY_MISSING",
-				siteId + ": required input missing: " + chromePath,
-			);
-		if (!existsSync(chromePlanPath))
-			halt(
-				siteId,
-				"CHROME_PLAN_MISSING",
-				siteId + ": required input missing: " + chromePlanPath,
-			);
-	}
 	const schemaPages = schema.pages;
 	if (!isRecord(schemaPages))
 		halt(siteId, "INPUT_MISSING", "schema.json has no pages map");
@@ -365,15 +257,6 @@ export function loadSiteInputs(
 		}
 		return page as unknown as SitemapPage;
 	});
-	const chrome = packageMode
-		? null
-		: parseChromeJson(
-				readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"),
-				siteId,
-				sectionRoots(sitemapPages, siteType as SiteType).map(
-					(root) => root.route,
-				),
-			);
 	const contactEntry = sitemapPages.find(
 		(page) => page.page_kind === "contact",
 	);
@@ -393,12 +276,6 @@ export function loadSiteInputs(
 			"THANK_YOU_ROUTE_MISSING",
 			"sitemap.json has no thank_you route under " + contactEntry.url_path,
 		);
-	const chromePlan = packageMode
-		? null
-		: parseChromePlan(
-				readJsonFile(chromePlanPath, siteId, "CHROME_PLAN_INVALID"),
-				siteId,
-			);
 	return {
 		siteRoot,
 		distDir: path.join(siteRoot, "07-build", "dist"),
@@ -411,9 +288,7 @@ export function loadSiteInputs(
 		schemaPages: schemaPages as Record<string, { payload: unknown[] }>,
 		linkPlanClientLink: clientLink,
 		siteType: siteType as SiteType,
-		chrome,
 		contactUrlPath: contactEntry.url_path,
-		chromePlan,
 	};
 }
 
@@ -502,60 +377,9 @@ export function copyHashedAsset(
 	return `/assets/${name}`;
 }
 
-const BOOTSTRAP_SVGS = ["logo.svg", "background.svg", "og-card-template.svg"];
 
 /** #371: WebP srcset widths emitted for hero-background photos (source stays last). */
 const HERO_SRCSET_WIDTHS = [640, 1024] as const;
-const BOOTSTRAP_LIBRARY_FILES = [
-	".claude/skills/design-bootstrap-image-slots/data/prompt-components.json",
-	".claude/shared/logo-templates/version.json",
-	".claude/shared/background-patterns/version.json",
-] as const;
-
-function fileSha256(filePath: string): string {
-	return existsSync(filePath) ? sha256Hex(readFileSync(filePath)) : "";
-}
-
-export function bootstrapStamp(
-	siteRoot: string,
-	tokensPath: string,
-	photosPath: string,
-): Record<string, unknown> {
-	return {
-		_schema_version: "1.0.0",
-		svg_only: true,
-		inputs: {
-			tokens_sha256: fileSha256(tokensPath),
-			persona_sha256: fileSha256(
-				path.join(siteRoot, "01-persona", "persona.json"),
-			),
-			library_sha256: sha256Hex(
-				BOOTSTRAP_LIBRARY_FILES.map((rel) => fileSha256(rel)).join("|"),
-			),
-			photos_sha256: fileSha256(photosPath),
-		},
-	};
-}
-
-function stampMatches(
-	stampPath: string,
-	expected: Record<string, unknown>,
-	imagesDir: string,
-): boolean {
-	if (
-		!existsSync(stampPath) ||
-		!BOOTSTRAP_SVGS.every((name) => existsSync(path.join(imagesDir, name)))
-	)
-		return false;
-	try {
-		return (
-			JSON.stringify(JSON.parse(readFileSync(stampPath, "utf8"))) ===
-			JSON.stringify(expected)
-		);
-	} catch {
-		return false;
-	}
-}
 
 const photosValidators = new Map<
 	string,
@@ -805,51 +629,6 @@ interface PipelineResult {
 	rendererVersion: string;
 }
 
-/** #372: the one preloaded face is the body family's 400 weight. */
-function fontPreload(
-	faces: FontFaceSrc[],
-	profile: DesignProfile | null,
-): string[] | undefined {
-	const href = faces.find(
-		(face) => face.family === profile?.fonts.body.family && face.weight === 400,
-	)?.href;
-	return href === undefined ? undefined : [href];
-}
-
-function copyProfileFonts(siteId: string, rendererVersion: string, profileFaces: readonly FontFaceSrc[], outFonts: string): void {
-	const fontsDir = fontsDirFor(rendererVersion);
-	if (fontsDir === null) {
-		halt(siteId, "FONT_MANIFEST_MISSING", `renderer ${rendererVersion} has no fonts/ payload`);
-	}
-	mkdirSync(outFonts, { recursive: true });
-	for (const face of profileFaces) {
-		const bytes = readFileSync(path.join(fontsDir, face.file));
-		if (sha256Hex(bytes) !== face.sha256) {
-			halt(siteId, "FONT_MANIFEST_MISSING", `fonts/${face.file} sha256 drifted from the manifest for ${face.family} ${face.weight}`);
-		}
-		writeFileSync(path.join(outFonts, face.file), bytes);
-	}
-	const licenseRecords: Record<string, { family: string; weight: number; license: string; licenseFile: string; sha256: string }> = {};
-	for (const face of profileFaces) {
-		licenseRecords[face.file] = {
-			family: face.family,
-			weight: face.weight,
-			license: face.license,
-			licenseFile: face.licenseFile,
-			sha256: face.sha256,
-		};
-	}
-	writeFileSync(
-		path.join(outFonts, "licenses.json"),
-		`${JSON.stringify(licenseRecords, null, 2)}\n`,
-	);
-	// License texts copy verbatim beside the manifest that references them.
-	const outLicenses = path.join(outFonts, "licenses");
-	mkdirSync(outLicenses, { recursive: true });
-	for (const face of profileFaces) {
-		copyFileSync(path.join(fontsDir, face.licenseFile), path.join(outFonts, face.licenseFile));
-	}
-}
 
 async function runPipeline(input: {
 	siteId: string;
@@ -873,308 +652,21 @@ async function runPipeline(input: {
 			`site ${siteId} carries a site-design package but renderer ${resolvedVersion} is below ${PACKAGE_MIN_RENDERER}`,
 		);
 	}
-	if (!pkgSite && !designVersionLt(resolvedVersion, PACKAGE_MIN_RENDERER)) {
+	if (!pkgSite) {
 		halt(
 			siteId,
 			"SITE_PACKAGE_MISSING",
 			`site ${siteId} resolved renderer ${resolvedVersion} which requires a site-design package (05-design-system/site-design)`,
 		);
 	}
-	if (pkgSite) {
-		return renderSitePackage({
-			siteId,
-			siteRoot: input.siteRoot,
-			siteUrl: input.siteUrl,
-			seed: input.seed,
-			rendererVersion: resolvedVersion,
-			prepare: input.prepare,
-		});
-	}
-	const loaded = loadSiteInputs(
-		input.siteRoot,
-		siteId,
-		input.siteUrl,
-		input.seed,
-	);
-	const written: string[] = [];
-
-	// Homepage design (plan D10-D13): every design check is a pure read and
-	// must precede tokens.yaml and rmSync(distDir), so a design halt leaves
-	// the site tree byte-identical. Prepare mode skips the design path (D18).
-	const rendererVersion = resolvedVersion;
-	let designManifest: ReturnType<typeof readDesignManifest> | null = null;
-	let designFacts: DesignSiteFacts | null = null;
-	let designFonts: DesignFontPlan[] = [];
-	if (!input.prepare && hasHomepageDesign(input.siteRoot)) {
-		if (designVersionLt(rendererVersion, DESIGN_MIN_RENDERER)) {
-			throw new SiteRenderHalt(
-				"DESIGN_VERSION_UNSUPPORTED",
-				siteId,
-				`site ${siteId} carries a homepage design but renderer ${rendererVersion} is below ${DESIGN_MIN_RENDERER}`,
-			);
-		}
-		try {
-			designManifest = readDesignManifest(input.siteRoot, siteId);
-			designFacts = loadDesignFacts(input.siteRoot, siteId);
-			designFonts = verifyDesignFonts(input.siteRoot, siteId, designManifest);
-			resolveHomepageDesign({ siteRoot: input.siteRoot, facts: designFacts });
-		} catch (error) {
-			if (error instanceof DesignRenderHalt) {
-				throw new SiteRenderHalt(error.code, siteId, error.message);
-			}
-			throw error;
-		}
-	}
-
-	const tokensYaml =
-		designManifest === null
-			? generateSatelliteTokens(loaded.persona as never)
-			: dumpYaml(designManifest.palette, { sortKeys: true, noRefs: true });
-	const tokensDir = path.join(loaded.siteRoot, "05-design-system");
-	mkdirSync(tokensDir, { recursive: true });
-	const tokensPath = path.join(tokensDir, "tokens.yaml");
-	writeFileSync(tokensPath, tokensYaml);
-	written.push("05-design-system/tokens.yaml");
-	try {
-		stampTokensFile(tokensPath);
-	} catch (error) {
-		halt(
-			siteId,
-			"TOKEN_VERIFY_FAILED",
-			`token contrast stamp failed: ${(error as Error).message}`,
-		);
-	}
-	const stampedYaml = readFileSync(tokensPath, "utf8");
-	const tokens = parseTokensYaml(stampedYaml);
-
-	// Photos validate before SVG regeneration so a bad entry halts before the
-	// stamp flips. Prepare mode skips them: the gate previews without photos.
-	const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
-	const imagesDir = path.join(loaded.siteRoot, "06-images");
-	mkdirSync(imagesDir, { recursive: true });
-	const stampPath = path.join(imagesDir, ".bootstrap-stamp.json");
-	const stamp = bootstrapStamp(loaded.siteRoot, tokensPath, path.join(imagesDir, "photos.json"));
-	if (!stampMatches(stampPath, stamp, imagesDir)) {
-		try {
-			const runBootstrap: RunBootstrap = (
-				await import(
-					"../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs"
-				)
-			).runBootstrap;
-			await runBootstrap({
-				persona_path: path.join(loaded.siteRoot, "01-persona", "persona.json"),
-				page_schema_path: path.join(
-					loaded.siteRoot,
-					"02-schema",
-					"schema.json",
-				),
-				design_tokens_path: tokensPath,
-				geography: "fixture",
-				output_path: loaded.siteRoot,
-				svg_only: true,
-			});
-		} catch (error) {
-			halt(
-				siteId,
-				"BOOTSTRAP_FAILED",
-				`image bootstrap failed: ${(error as Error).message}`,
-			);
-		}
-		writeFileSync(stampPath, `${JSON.stringify(stamp, null, 2)}\n`);
-		written.push("06-images/");
-	}
-
-	const chrome = loaded.chrome as ChromeJson;
-	const chromePlan = loaded.chromePlan as ChromePlan;
-	const { assignment, profile, wroteAssignment } = await resolveVariantAssignment({
+	return renderSitePackage({
 		siteId,
 		siteRoot: input.siteRoot,
-		seed: loaded.seed,
-		rendererVersion,
+		siteUrl: input.siteUrl,
+		seed: input.seed,
+		rendererVersion: resolvedVersion,
+		prepare: input.prepare,
 	});
-	if (wroteAssignment) written.push("07-build/variant-assignment.json");
-
-	// Drawn profile: faces resolve against the record's own renderer version
-	// so a site pinned on an old line never borrows the running pool's files.
-	const profileFaces =
-		profile === null
-			? []
-			: fontFacesFor(profile, rendererVersion).map(
-				(face): FontFaceSrc => ({ ...face, href: (input.prepare ? "fonts/" : "/assets/fonts/") + face.file }),
-			);
-	const stylesheet = tokensToStylesheet(tokens, profile ?? undefined, profileFaces);
-	const ctx: PageContext = {
-		siteId,
-		siteUrl: loaded.siteUrl,
-		businessName: String(loaded.persona.business_name ?? siteId),
-		clientLink: loaded.linkPlanClientLink,
-		nav: sectionRoots(loaded.sitemapPages, loaded.siteType).map(
-			(root) => ({
-				urlPath: root.route,
-				title: chrome.nav_labels[root.route] as string,
-				depth: 0,
-			}),
-		),
-		chromePlan,
-		chrome: {
-			menuLabel: chrome.menu_label,
-			footerLine: chrome.footer_line,
-			strapline: chrome.strapline ?? null,
-			notFound: {
-				heading: chrome.not_found.heading,
-				body: chrome.not_found.body,
-				returnLink: chrome.not_found.return_link,
-			},
-		},
-		contactUrlPath: loaded.contactUrlPath,
-		assignment,
-		fonts: profileFaces,
-		assets: input.prepare
-			? {
-					stylesheet: "preview.css",
-					fontPreload: fontPreload(profileFaces, profile),
-					background: "../background.svg",
-					ogCard: "../og-card-template.svg",
-					favicon: "../favicon.png",
-				}
-			: {
-					stylesheet: "",
-					background: "",
-					ogCard: "",
-					favicon: "/favicon.png",
-				},
-		rendererVersion,
-	};
-
-	const sources = collectSources(loaded, siteId);
-	const bodyH1s = sources.flatMap((source) =>
-		findBodyH1s(source.bodyMarkdown).map(
-			(h1) => `${source.urlPath} body line ${h1.line}: ${h1.text}`,
-		),
-	);
-	if (bodyH1s.length > 0)
-		halt(
-			siteId,
-			"BODY_H1_PRESENT",
-			`site ${siteId}: page bodies contain an h1, but the hero prints the only h1 from the planned title.\n${bodyH1s.join("\n")}\nRepair those bodies through write-satellite-content: assemble-page.ts refuses a body h1.`,
-		);
-	const titleByPath = new Map(
-		loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
-	);
-
-	if (input.prepare) {
-		const previewDir = path.join(imagesDir, "preview");
-		rmSync(previewDir, { recursive: true, force: true });
-		mkdirSync(previewDir, { recursive: true });
-		if (profileFaces.length > 0) {
-			copyProfileFonts(siteId, rendererVersion, profileFaces, path.join(previewDir, "fonts"));
-		}
-		writeFileSync(path.join(previewDir, "preview.css"), stylesheet);
-		for (const source of sources) {
-			const slug =
-				loaded.sitemapPages.find((page) => page.url_path === source.urlPath)
-					?.slug ?? source.urlPath.replaceAll("/", "");
-			const { page: rendered } = renderPage(ctx, source, titleByPath);
-			writeFileSync(path.join(previewDir, `${slug}.html`), rendered.html);
-		}
-		written.push("06-images/preview/");
-		return { pages: [], written, rendererVersion };
-	}
-
-	const distDir = loaded.distDir;
-	rmSync(distDir, { recursive: true, force: true });
-	const assetsDir = path.join(distDir, "assets");
-	mkdirSync(assetsDir, { recursive: true });
-	const cssName = `site.${sha256Hex(stylesheet).slice(0, 16)}.css`;
-	writeFileSync(path.join(assetsDir, cssName), stylesheet);
-	ctx.assets = {
-		stylesheet: `/assets/${cssName}`,
-		background: copyHashedAsset(
-			path.join(imagesDir, "background.svg"),
-			assetsDir,
-			"background",
-			siteId,
-		),
-		ogCard: copyHashedAsset(
-			path.join(imagesDir, "og-card-template.svg"),
-			assetsDir,
-			"og-card",
-			siteId,
-		),
-		favicon: "/favicon.png",
-		fontPreload: fontPreload(profileFaces, profile),
-	};
-	if (profileFaces.length > 0) {
-		copyProfileFonts(siteId, rendererVersion, profileFaces, path.join(assetsDir, "fonts"));
-	}
-	ctx.photos = await copyPhotosToAssets(photos, assetsDir, siteId);
-
-	// Design assets: the bound home body resolves again with the placed photo
-	// hrefs, fonts copy under dist/assets/fonts/<family-slug>/, and home.<hash>.css
-	// carries the faces, the --design-font-* vars and verbatim home.css.
-	if (designManifest !== null && designFacts !== null) {
-		const realSlots = Object.fromEntries(
-			Object.entries(designFacts.photoSlots).map(([target, slot]) => {
-				const placed = (ctx.photos ?? []).find(
-					(photo) => photo.page === "/" && photo.target === target,
-				);
-				return [target, { ...slot, href: placed?.href ?? slot.href }];
-			}),
-		);
-		const resolved = resolveHomepageDesign({
-			siteRoot: input.siteRoot,
-			facts: { ...designFacts, photoSlots: realSlots },
-		});
-		const fontsOut = path.join(assetsDir, "fonts");
-		for (const font of designFonts) {
-			const familyDir = path.join(fontsOut, font.slug);
-			mkdirSync(familyDir, { recursive: true });
-			for (const file of font.files) copyFileSync(file.src, path.join(familyDir, file.name));
-			copyFileSync(font.licence.src, path.join(familyDir, font.licence.name));
-		}
-		const homeCss = designStylesheet(input.siteRoot, siteId, designFonts);
-		const homeCssName = `home.${sha256Hex(homeCss).slice(0, 16)}.css`;
-		writeFileSync(path.join(assetsDir, homeCssName), homeCss);
-		const bodyFont = designFonts.find((font) => font.role === "body");
-		const firstBodyFile = bodyFont?.files[0];
-		ctx.design = {
-			bodyHtml: resolved.bodyHtml,
-			stylesheet: `/assets/${homeCssName}`,
-			fontPreloads:
-				bodyFont !== undefined && firstBodyFile !== undefined
-					? [`/assets/fonts/${bodyFont.slug}/${firstBodyFile.name}`]
-					: [],
-		};
-	}
-
-	const rendered: RenderedPage[] = [];
-	for (const source of sources) {
-		const { page } = renderPage(ctx, source, titleByPath);
-		const outPath = path.join(distDir, distRoutePath(source.urlPath));
-		mkdirSync(path.dirname(outPath), { recursive: true });
-		writeFileSync(outPath, page.html);
-		rendered.push(page);
-	}
-	const notFound = render404(ctx);
-	writeFileSync(path.join(distDir, "404.html"), notFound.html);
-	rendered.push(notFound);
-
-	const urls = loaded.sitemapPages
-		.filter((page) => page.noindex !== true)
-		.map(
-		(page) =>
-			`  <url><loc>${escapeXml(canonicalLoc(loaded.siteUrl, page.url_path))}</loc></url>`,
-	);
-	writeFileSync(
-		path.join(distDir, "sitemap.xml"),
-		`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
-	);
-	writeFileSync(
-		path.join(distDir, "robots.txt"),
-		`User-agent: *\nAllow: /\nSitemap: ${loaded.siteUrl}/sitemap.xml\n`,
-	);
-	written.push("07-build/dist/");
-	return { pages: rendered, written, rendererVersion };
 }
 
 /**
