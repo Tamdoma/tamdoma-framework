@@ -19,6 +19,13 @@ import { forkPromptEntry } from './harness/paged-prompt';
  * the child in launched_agents while agent_lifecycle holds no entry for it.
  * The leaf's own transcripts are labelled synthetic; the worker transcript
  * reuses the forkPromptEntry fingerprint so context delivery stands.
+ *
+ * Test numbering is this file's own criterion numbering. The
+ * pruned-child-sibling-path leaf (#394) adds: the worker transcript lives
+ * at <root>/<session>/subagents/agent-<worker>.jsonl as Claude Code writes
+ * it, each child's transcript sits beside it (its sibling), a transcript
+ * placed only at the old doubled path is refused as missing, and an absent
+ * sibling refusal names the sibling path.
  */
 
 const SOURCE_ROOT = process.cwd();
@@ -87,7 +94,11 @@ function clearStateArtifacts(): void {
   const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
   for (const filePath of [
     STATE_PATH, STATE_PATH + '.bak', STATE_PATH + '.tmp', STATE_PATH + '.lock',
-    EVIDENCE_PATH, leaseFilePath, leaseFilePath + '.lock'
+    EVIDENCE_PATH, leaseFilePath, leaseFilePath + '.lock',
+    // Every scenario shares SESSION/WORKER/CHILD ids, so the flat subagents
+    // layout lands them on one path set; drop it or a prior scenario's
+    // transcript answers for a later one.
+    path.join(TEMP_ROOT, SESSION)
   ]) {
     fs.rmSync(filePath, { recursive: true, force: true });
   }
@@ -237,13 +248,21 @@ function writeWorkerTranscript(filePath: string): void {
   ].join('\n') + '\n');
 }
 
-// Mirrors deriveAgentTranscriptPath: <dirname(workerTx)>/<session>/subagents/agent-<child>.jsonl
+// The child's transcript is the sibling of the worker's: Claude Code keeps
+// every subagent transcript of a session flat under <session>/subagents/.
 function childTranscriptPath(workerTranscriptPath: string, childId: string): string {
+  return path.join(path.dirname(workerTranscriptPath), 'agent-' + childId + '.jsonl');
+}
+
+// The doubled layout the #378 version derived from the worker transcript:
+// <dirname(workerTx)>/<session>/subagents/agent-<child>.jsonl. Nothing must
+// read this path; the fixture writes it only to prove refusal.
+function doubledChildTranscriptPath(workerTranscriptPath: string, childId: string): string {
   return path.join(path.dirname(workerTranscriptPath), SESSION, 'subagents', 'agent-' + childId + '.jsonl');
 }
 
 interface ChildVariant {
-  kind: 'ok' | 'missing' | 'unparseable' | 'unparseable-ts' | 'at-stop' | 'late-stop'
+  kind: 'ok' | 'missing' | 'doubled-only' | 'unparseable' | 'unparseable-ts' | 'at-stop' | 'late-stop'
     | 'entry-after' | 'launch-agent' | 'launch-bash' | 'no-handback' | 'offer-unknown';
   childId?: string;
 }
@@ -335,13 +354,19 @@ async function seedScenario(label: string, route: 'suspended' | 'deferred' | 'fo
   writeSuccessLog(log);
   await seedBoundDispatch(handoff, SESSION, toolUseId);
 
-  const workerTx = path.join(TEMP_ROOT, '.temp', 'transcripts', label, 'agent-' + WORKER + '.jsonl');
+  // The real Claude Code layout: <root>/<session>/subagents/agent-<worker>.jsonl
+  // with every child transcript beside it.
+  const workerTx = path.join(TEMP_ROOT, SESSION, 'subagents', 'agent-' + WORKER + '.jsonl');
   writeWorkerTranscript(workerTx);
   const children = opts.children ?? [{ kind: 'ok' }];
   const launched = children.map((c) => c.childId ?? CHILD);
   for (const child of children) {
     const id = child.childId ?? CHILD;
     if (child.kind === 'missing') continue;
+    if (child.kind === 'doubled-only') {
+      writeFile(doubledChildTranscriptPath(workerTx, id), childTranscriptLines(id, 'ok').join('\n') + '\n');
+      continue;
+    }
     writeFile(childTranscriptPath(workerTx, id), childTranscriptLines(id, child.kind).join('\n') + '\n');
   }
   seedSuspendedWorker({
@@ -420,8 +445,9 @@ test('criterion 1: all three replay routes complete a suspended attempt whose pr
 }, { timeout: 120000 });
 
 test('criterion 2: every child-proof failure leaves the attempt unresolved naming the child', async () => {
-  const cases: Array<{ label: string; variant: ChildVariant['kind']; expect: string }> = [
-    { label: 'missing transcript', variant: 'missing', expect: 'missing or unreadable' },
+  const cases: Array<{ label: string; variant: ChildVariant['kind']; expect: string; namesSiblingPath?: boolean; opts?: Parameters<typeof seedScenario>[2] }> = [
+    { label: 'missing transcript', variant: 'missing', expect: 'missing or unreadable', namesSiblingPath: true },
+    { label: 'transcript only at the old doubled path', variant: 'doubled-only', expect: 'missing or unreadable', namesSiblingPath: true },
     { label: 'unparseable line', variant: 'unparseable', expect: 'unparseable' },
     { label: 'unknown offer', variant: 'offer-unknown', expect: 'unknown' },
     { label: 'unresolved Agent launch', variant: 'launch-agent', expect: 'launch' },
@@ -430,17 +456,23 @@ test('criterion 2: every child-proof failure leaves the attempt unresolved namin
     { label: 'unparseable timestamp', variant: 'unparseable-ts', expect: 'timestamp' },
     { label: 'stamped at the worker stop', variant: 'at-stop', expect: 'at or after' },
     { label: 'stamped after the worker stop', variant: 'late-stop', expect: 'at or after' },
-    { label: 'attributed entry after handback', variant: 'entry-after', expect: 'handback' }
+    { label: 'attributed entry after handback', variant: 'entry-after', expect: 'handback' },
+    // The suspended stop carries no worker transcript path, so the child's
+    // sibling path cannot be derived even though the file exists.
+    { label: 'no worker transcript on record', variant: 'ok', expect: 'cannot be derived', opts: { suspendedFields: { agent_transcript_path: undefined } } }
   ];
   for (const c of cases) {
     await inTempRoot(async () => {
-      const seeded = await seedScenario('c2-' + c.variant, 'suspended', { children: [{ kind: c.variant }] });
+      const seeded = await seedScenario('c2-' + c.variant, 'suspended', { ...c.opts, children: [{ kind: c.variant }] });
       const result = runRecheck(seeded);
       const out = String(result.stdout);
       expect(result.status, c.label + ': ' + out + ' ' + String(result.stderr)).toBe(1);
       expect(out, c.label + ': unresolved').toContain('unresolved');
       expect(out, c.label + ': names the child').toContain(CHILD);
       expect(out.toLowerCase(), c.label + ': names the reason').toContain(c.expect.toLowerCase());
+      if (c.namesSiblingPath === true) {
+        expect(out, c.label + ': refusal names the sibling path').toContain(seeded.childTranscriptPath);
+      }
       expect(getDispatches()[seeded.dispatch.window_key]?.completed_at, c.label + ': not completed').toBeUndefined();
       for (const record of readEvidenceRecords()) {
         expect(record.recovered_children, c.label + ': no recovered-child proof written').toBeUndefined();

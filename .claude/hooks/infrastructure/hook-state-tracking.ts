@@ -61,6 +61,14 @@ export function deriveAgentTranscriptPath(transcriptPath: string | null, session
   return path.join(path.dirname(transcriptPath), sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
 }
 
+// Claude Code keeps every subagent transcript of a session flat in the
+// session's subagents/ directory, so one subagent's transcript is the
+// sibling of another's: <dirname(worker_transcript)>/agent-<agent_id>.jsonl
+export function deriveSiblingAgentTranscriptPath(workerTranscriptPath: string | null, agentId: string): string | null {
+  if (workerTranscriptPath === null) return null;
+  return path.join(path.dirname(workerTranscriptPath), 'agent-' + agentId + '.jsonl');
+}
+
 // Host stamps that mean the call was denied before the tool ran. Any other
 // stamp (interrupted, cancelled) or none keeps today's behavior.
 export const DENIED_DISPATCH_KINDS = [
