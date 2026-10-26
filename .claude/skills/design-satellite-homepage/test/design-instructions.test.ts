@@ -1,9 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { SITE_PACKAGE_RULES } from "../../_shared/libraries/site-design";
+import {
+	CONTACT_FIELDS,
+	SITE_PACKAGE_RULES,
+	sitePackageRules,
+} from "../../_shared/libraries/site-design";
+import { checkSubroutines } from "../scripts/check-design-instructions";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "check-design-instructions.ts");
 const SUBROUTINES = join(import.meta.dir, "..", "subroutines");
@@ -43,15 +48,71 @@ describe("check-design-instructions", () => {
 		expect(result.stdout).toContain("site-design");
 	});
 
-	test("site-design.ts names every SITE_PACKAGE_ rule inside SITE_PACKAGE_RULES", () => {
+	test("site-design.ts names every SITE_PACKAGE_ rule outside the rule statement inside SITE_PACKAGE_RULES", () => {
 		// The agreement fails when either side changes alone: a new validator
 		// literal not stated in the export is caught here; prose drift in the
-		// export is caught by the fenced-block check above.
+		// export is caught by the fenced-block check above. The sweep excludes
+		// the marked statement region itself — literals living only inside the
+		// generator must not count as evidence the validator names them
+		// (review-B F2).
 		const source = readFileSync(join(import.meta.dir, "..", "..", "_shared", "libraries", "site-design.ts"), "utf8");
-		const literals = [...new Set([...source.matchAll(/\bSITE_PACKAGE_[A-Z_]+\b/g)].map((match) => match[0]))]
+		const marked = source.match(/\/\/ --- site-package-rules begin ---[\s\S]*?\/\/ --- site-package-rules end ---/);
+		expect(marked).not.toBeNull();
+		const code = source.replace(marked![0], "");
+		const literals = [...new Set([...code.matchAll(/\bSITE_PACKAGE_[A-Z_]+\b/g)].map((match) => match[0]))]
 			.filter((literal) => literal !== "SITE_PACKAGE_RULES");
 		for (const literal of literals) {
 			expect(SITE_PACKAGE_RULES).toContain(literal);
+		}
+	});
+
+	test("an existing validator rule changed alone breaks the subroutine agreement", () => {
+		// Criterion 3's validator-side case (review-B F2): the published
+		// rules are rendered from the validator's rule facts, so an
+		// enumerable-condition change under an existing rule id alters the
+		// text and the unchanged instruction blocks must fail agreement.
+		const scannedPaths = ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"];
+		const firstBlock = (markdown: string): string => markdown.match(/```[^\n]*\n([\s\S]*?)\n```/)![1];
+		const stage = (
+			dir: string,
+			mutate: (path: string, content: string) => string,
+		): void => {
+			for (const relative of scannedPaths) {
+				const source = readFileSync(join(SUBROUTINES, relative), "utf8");
+				cpSync(join(SUBROUTINES, relative), join(dir, relative));
+				writeFileSync(join(dir, relative), mutate(relative, source));
+			}
+		};
+		const changed = sitePackageRules({
+			contactFields: [...CONTACT_FIELDS, "phone"],
+		});
+		expect(changed).not.toBe(SITE_PACKAGE_RULES);
+		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-agreement-"));
+		try {
+			stage(tmp, (path, content) =>
+				path === "units/site-design.md" || path === "repairs/site-design-repair.md"
+					? content.replace(firstBlock(content), changed)
+					: content,
+			);
+			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
+		} finally {
+			rmSync(tmp, { recursive: true, force: true });
+		}
+		// Instruction-side drift stays a distinct failure: a block that
+		// adds a rule the validator never published must not pass.
+		const drifted = mkdtempSync(join(tmpdir(), "design-instructions-drift-"));
+		try {
+			stage(drifted, (path, content) =>
+				path === "units/site-design.md"
+					? content.replace(
+							firstBlock(content),
+							`${firstBlock(content)}\n- SITE_PACKAGE_MANIFEST: the manifest may also record a notes field.`,
+						)
+					: content,
+			);
+			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
+		} finally {
+			rmSync(drifted, { recursive: true, force: true });
 		}
 	});
 
