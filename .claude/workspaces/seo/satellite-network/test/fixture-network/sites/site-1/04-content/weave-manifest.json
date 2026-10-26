@@ -824,7 +824,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b2",
         "tool_use_id": "write-satellite-batch:thank-you",
-        "body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9"
+        "body_sha256": "a6dafa422b60192dd5e40180c0a8634cfab3a0a08e0b51be8db85dc5f503296a"
       },
       "links": [
         {
@@ -849,7 +849,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "654d63cc6e63c89a6ae93fb45a05aba144fa46c8cec958b5725bd3bc1322e4e9",
+      "anchor_judgments_body_sha256": "a6dafa422b60192dd5e40180c0a8634cfab3a0a08e0b51be8db85dc5f503296a",
       "anchor_judgments": [
         {
           "anchor_text": "how to prevent frozen pipes",
