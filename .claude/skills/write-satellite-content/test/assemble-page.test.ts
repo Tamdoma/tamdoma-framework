@@ -1837,6 +1837,25 @@ describe('topic-facts assembly', () => {
   });
 });
 
+test('a repair copied from a pre-direction stored brief assembles without rewriting it', async () => {
+  const fx: Fixture = makeSite();
+  const newFields: string[] = ['direction', 'tone_of_voice', 'temperament', 'writing_instructions', 'voice_seed'];
+  const storedBrief: Record<string, unknown> = Object.fromEntries(
+    Object.entries(baseBrief()).filter(([key]) => !newFields.includes(key))
+  );
+  writeJson(fx.briefPath, storedBrief);
+  const storedBytes: string = fs.readFileSync(fx.briefPath, 'utf8');
+  const repairPath: string = path.join(fx.contentDir, 'briefs', 'repairs', SLUG + '.json');
+  writeJson(repairPath, { ...storedBrief, provider_context: storedBrief.provider_context });
+  write(fx.bodyPath, CLEAN_BODY);
+  writeDraft(fx, expectedFinalBody(CLEAN_BODY, storedBrief));
+
+  const result: { exit: number; stdout: string; stderr: string } = await assemble(fx.root, repairPath, fx.bodyPath);
+  expect(result.exit, result.stdout + result.stderr).toBe(0);
+  expect(fs.existsSync(fx.pagePath)).toBe(true);
+  expect(fs.readFileSync(fx.briefPath, 'utf8')).toBe(storedBytes);
+});
+
 // editorial-direction criterion 6: a body heading that equals an internal
 // part label of the brief's page_kind refuses assembly naming the heading;
 // every other heading text still assembles. The label list is the same
