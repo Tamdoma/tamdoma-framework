@@ -48,7 +48,7 @@ import type { AgentLifecycleEntry, HookStateData, SkillDispatch, SuspendedStop }
 import {
   claimDispatch,
   clearEffortFailure,
-  deriveAgentTranscriptPath,
+  deriveSiblingAgentTranscriptPath,
   evaluateAgentStopBefore,
   lifecycleKey,
   noStartAfterStop,
@@ -240,8 +240,8 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
 // Untimed metadata records (api-request-blob and kin) never refuse; only
 // the final handback result's timestamp is read. Any failure returns the
 // detail the child-not-terminal condition carries, naming the child.
-function proveAbsentChildTerminal(childAgentId: string, sessionId: string, parentTranscriptPath: string | null, workerStopAt: number): AbsentChildJudgment {
-  const childPath = deriveAgentTranscriptPath(parentTranscriptPath, sessionId, childAgentId);
+function proveAbsentChildTerminal(childAgentId: string, sessionId: string, workerTranscriptPath: string | null, workerStopAt: number): AbsentChildJudgment {
+  const childPath = deriveSiblingAgentTranscriptPath(workerTranscriptPath, childAgentId);
   if (childPath === null) {
     return { reason: `child ${childAgentId} transcript path cannot be derived (no worker transcript on record)` };
   }
