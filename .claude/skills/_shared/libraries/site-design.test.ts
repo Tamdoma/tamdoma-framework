@@ -1,0 +1,340 @@
+import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { load as loadYaml } from 'js-yaml';
+import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
+import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
+import {
+  parseSitePackage,
+  sitePackageHash,
+  sitePackageToTokensYaml,
+  validateSitePackage,
+  SitePackageViolation,
+  type SitePackage,
+} from './site-design';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const GENERIC_KINDS = ['home', 'service', 'service_city', 'about', 'blog_post', 'thank_you'] as const;
+const CONTACT = 'contact';
+const ALL_KINDS = [...GENERIC_KINDS, CONTACT];
+
+const persona = (id: string): Persona => ({
+  _schema_version: '1.1.0',
+  persona_id: id,
+  business_name: `Biz ${id}`,
+  brand_archetype: 'disruptor' as Persona['brand_archetype'],
+  temperament: 'warm' as Persona['temperament'],
+  tone_of_voice: 'test',
+  writing_instructions: 'test',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 20, target_mean: 14, target_variance: 12 },
+    formality: 0.5,
+    signature_transitions: ['for example'],
+    banned_transitions: ['moreover'],
+    sensory_preference: 'mixed',
+    clause_depth_target: 2
+  },
+  editorial_identity: {
+    identity_id: 'ed-01',
+    site_reason: 'self-test site reason',
+    topic_focus: 'self-test topic focus',
+    research_method: 'self-test research method',
+    voice: 'self-test voice'
+  }
+});
+
+// Palette values come from the real token solver so every emitted scheme
+// clears SATELLITE_COLOUR_PAIRS without hand-tuned hexes. Persona ids chosen
+// for their derived mode: p00000011 light, p00000006 dark, p00000000 both.
+const schemeFor = (scheme: 'light' | 'dark'): Record<string, unknown> => {
+  const yaml = generateSatelliteTokens(persona(scheme === 'light' ? 'p00000011' : 'p00000006'));
+  const colors = (loadYaml(yaml) as { semantic: { colors: Record<string, Record<string, unknown>> } }).semantic.colors;
+  return colors[scheme] as Record<string, unknown>;
+};
+
+const GENERIC_TEMPLATE = '<main>{{{body}}}{{page.title}}{{site.name}}</main>\n';
+const CONTACT_TEMPLATE = '<main>{{{body}}}{{page.title}}{{site.name}}<form><input name="name"><input name="email"><textarea name="message"></textarea></form></main>\n';
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20"><path d="M0 0h100v20H0z"/></svg>\n';
+const MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M0 0h20v20H0z"/></svg>\n';
+const FONT_BYTES = Buffer.from('stub woff2 bytes');
+
+const sha256Hex = (content: string | Buffer): string => createHash('sha256').update(content).digest('hex');
+
+interface PackageOptions {
+  mode?: 'light' | 'dark' | 'both';
+  kinds?: readonly string[];
+}
+
+interface BuiltPackage {
+  packageDir: string;
+  manifestPath: string;
+  manifest: Record<string, unknown>;
+}
+
+// Writes a complete version-2 package on disk and returns the manifest the
+// validator sees. `opts.kinds` names the sitemap's distinct page_kinds; every
+// kind gets a declared template.
+const writePackage = (root: string, opts: PackageOptions = {}): BuiltPackage => {
+  const mode = opts.mode ?? 'light';
+  const kinds = opts.kinds ?? ALL_KINDS;
+  const packageDir = join(root, '05-design-system', 'site-design');
+  const write = (rel: string, content: string | Buffer): void => {
+    mkdirSync(dirname(join(packageDir, rel)), { recursive: true });
+    writeFileSync(join(packageDir, rel), content);
+  };
+  const paletteSchemes = mode === 'both' ? (['light', 'dark'] as const) : ([mode] as const);
+  const palette = Object.fromEntries(paletteSchemes.map((scheme) => [scheme, schemeFor(scheme)]));
+  const templates = Object.fromEntries(kinds.map((kind) => [kind, `templates/${kind}.html`]));
+  const manifest: Record<string, unknown> = {
+    manifest_version: 2,
+    cycle: 1,
+    revision: 1,
+    repairs_used: 0,
+    theme_mode: mode,
+    direction: 'test direction',
+    palette,
+    fonts: [{
+      family: 'Inter',
+      role: 'body',
+      licence: 'OFL-1.1',
+      licence_path: 'fonts/OFL.txt',
+      files: [{ path: 'fonts/inter-latin-400-normal.woff2', sha256: sha256Hex(FONT_BYTES), weight: 400, style: 'normal', first_screen: true }]
+    }],
+    templates,
+    chrome: 'chrome.html',
+    stylesheet: 'site.css',
+    logo: 'logo.svg',
+    mark: 'mark.svg',
+    acceptance: null
+  };
+  write('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+  write('site.css', 'body { color: var(--text-primary); }\n');
+  write('chrome.html', '<html><body>{{{nav}}}{{{body}}}{{site.name}}{{page.title}}</body></html>\n');
+  for (const kind of kinds) write(`templates/${kind}.html`, kind === CONTACT ? CONTACT_TEMPLATE : GENERIC_TEMPLATE);
+  write('logo.svg', LOGO_SVG);
+  write('mark.svg', MARK_SVG);
+  write('fonts/inter-latin-400-normal.woff2', FONT_BYTES);
+  write('fonts/OFL.txt', 'SIL OPEN FONT LICENSE\n');
+  return { packageDir, manifestPath: join(packageDir, 'manifest.json'), manifest };
+};
+
+const rewriteManifest = (built: BuiltPackage, manifest: Record<string, unknown>): void => {
+  writeFileSync(built.manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+};
+
+const rules = (violations: Array<{ rule: string; detail: string }>): string[] => violations.map((violation) => violation.rule);
+const hasRule = (violations: Array<{ rule: string; detail: string }>, rule: string, ...needles: string[]): boolean =>
+  violations.some((violation) => violation.rule === rule && needles.every((needle) => violation.detail.includes(needle)));
+
+const withPackage = (opts: PackageOptions, fn: (built: BuiltPackage, root: string) => void): void => {
+  const root = mkdtempSync(join(tmpdir(), 'site-design-'));
+  try {
+    fn(writePackage(root, opts), root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+};
+
+// Writes the package under a site root carrying a sitemap, for the CLI cases.
+const writeSite = (root: string, kinds: readonly string[], opts: PackageOptions = {}): BuiltPackage => {
+  mkdirSync(join(root, '03-ia'), { recursive: true });
+  writeFileSync(
+    join(root, '03-ia', 'sitemap.json'),
+    JSON.stringify({ pages: kinds.map((kind) => ({ page_kind: kind, url_path: '/' + kind })) })
+  );
+  return writePackage(root, opts);
+};
+
+describe('site package validation', () => {
+  test('a valid package validates clean and decodes every font face', () => {
+    withPackage({}, (built) => {
+      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+      const pkg = parseSitePackage(readFileSync(built.manifestPath, 'utf8')) as SitePackage;
+      expect(pkg.fonts[0].files[0].weight).toBe(400);
+      expect(pkg.fonts[0].files[0].style).toBe('normal');
+    });
+  });
+
+  test('a palette key outside the renderer set is refused naming key and scheme, and the conversion halts on the same rule id', () => {
+    withPackage({}, (built) => {
+      const manifest = structuredClone(built.manifest) as { palette: { light: { brand: Record<string, string> } } };
+      manifest.palette.light.brand.bogusAccent = '#123456';
+      rewriteManifest(built, manifest);
+      const violations = validateSitePackage(built.packageDir, ALL_KINDS);
+      expect(hasRule(violations, 'SITE_PACKAGE_PALETTE_KEY', 'bogusAccent', 'light')).toBe(true);
+      const thrown = (() => {
+        try {
+          sitePackageToTokensYaml(parseSitePackage(readFileSync(built.manifestPath, 'utf8')) as SitePackage);
+          return null;
+        } catch (error) {
+          return error;
+        }
+      })();
+      expect(thrown).toBeInstanceOf(SitePackageViolation);
+      expect((thrown as SitePackageViolation).rule).toBe('SITE_PACKAGE_PALETTE_KEY');
+    });
+  });
+
+  test('a dark-only package passes, and a both package missing dark is refused naming dark', () => {
+    withPackage({ mode: 'dark' }, (built) => {
+      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+    });
+    withPackage({ mode: 'both' }, (built) => {
+      const manifest = structuredClone(built.manifest) as { palette: Record<string, unknown> };
+      delete manifest.palette.dark;
+      rewriteManifest(built, manifest);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_THEME_MODE', 'dark')).toBe(true);
+    });
+  });
+
+  test('contrast is checked in every emitted scheme', () => {
+    withPackage({}, (built) => {
+      const manifest = structuredClone(built.manifest) as { palette: { light: { text: Record<string, string>; surface: Record<string, string> } } };
+      manifest.palette.light.text.primary = manifest.palette.light.surface.base;
+      rewriteManifest(built, manifest);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTRAST', 'light')).toBe(true);
+    });
+  });
+
+  test('a face whose name cannot be decoded, or whose declared weight disagrees, is refused', () => {
+    withPackage({}, (built) => {
+      const manifest = structuredClone(built.manifest) as { fonts: Array<{ files: Array<{ path: string }> }> };
+      manifest.fonts[0].files[0].path = 'fonts/inter-regular.woff2';
+      rewriteManifest(built, manifest);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_FONT_NAME', 'inter-regular.woff2')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      const manifest = structuredClone(built.manifest) as { fonts: Array<{ files: Array<{ weight: number }> }> };
+      manifest.fonts[0].files[0].weight = 700;
+      rewriteManifest(built, manifest);
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_FONT_NAME', 'inter-latin-400-normal.woff2')).toBe(true);
+    });
+  });
+
+  test('a missing template for a sitemap kind is refused naming the kind', () => {
+    withPackage({ kinds: ['home'] }, (built) => {
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_TEMPLATE', 'contact')).toBe(true);
+    });
+  });
+
+  test('bindings outside the grammar are refused', () => {
+    for (const binding of ['{{bogus}}', '{{{bogus}}}']) {
+      withPackage({}, (built) => {
+        writeFileSync(join(built.packageDir, 'templates', 'home.html'), `<main>${binding}</main>\n`);
+        expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_BINDING', 'bogus', 'home')).toBe(true);
+      });
+    }
+  });
+
+  test('script, event-handler attribute and external reference are refused', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main><script>alert(1)</script>{{{body}}}</main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_SCRIPT', 'home.html')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main onhover="x()">{{{body}}}</main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_HANDLER', 'onhover', 'home.html')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main>{{{body}}}<img src="https://evil.example/x.png"></main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_EXTERNAL', 'https://evil.example/x.png', 'home.html')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><image href="https://evil.example/x.png"/></svg>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_EXTERNAL', 'mark.svg')).toBe(true);
+    });
+  });
+
+  test('the contact rule: exactly one form with name/email/message; action allowed', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}</main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form><input name="name"><input name="email"></form></main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'message')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form><input name="name"><input name="email"><textarea name="message"></textarea></form><form></form></main>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_CONTACT_FORM', 'contact')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}<form action="/sent"><input name="name"><input name="email"><textarea name="message"></textarea></form></main>\n');
+      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+    });
+  });
+
+  test('logo and mark shape rules', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h100v20H0z"/></svg>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_VIEWBOX', 'logo.svg')).toBe(true);
+    });
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'mark.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><text x="0" y="10">A</text></svg>\n');
+      expect(hasRule(validateSitePackage(built.packageDir, ALL_KINDS), 'SITE_PACKAGE_MARK_TEXT', 'mark.svg')).toBe(true);
+    });
+  });
+});
+
+describe('sitePackageHash', () => {
+  test('changes when a declared file changes and ignores undeclared files', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-design-hash-'));
+    try {
+      const built = writePackage(root, {});
+      const before = await sitePackageHash(root);
+      writeFileSync(join(built.packageDir, 'notes.txt'), 'undeclared\n');
+      expect(await sitePackageHash(siteRoot)).toBe(before);
+      writeFileSync(join(built.packageDir, 'site.css'), 'body { color: red; }\n');
+      const after = await sitePackageHash(siteRoot);
+      expect(after).not.toBe(before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('shared key definition', () => {
+  test('tokens-css hexMap imports the shared key set instead of literals', () => {
+    const source = readFileSync(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'tokens-css.ts'), 'utf8');
+    expect(source).toMatch(/from ['"].*site-design['"]/);
+    expect(source).not.toContain("'accentHover'");
+  });
+});
+
+describe('check-site-design CLI', () => {
+  const runCli = (siteRoot: string): { exit: number; out: string } => {
+    const proc = Bun.spawnSync({
+      cmd: ['bun', join(REPO, '.claude', 'skills', '_shared', 'scripts', 'check-site-design.ts'), siteRoot],
+      stdout: 'pipe',
+      stderr: 'pipe'
+    });
+    return { exit: proc.exitCode, out: new TextDecoder().decode(proc.stdout) + new TextDecoder().decode(proc.stderr) };
+  };
+
+  test('a valid site exits 0', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-design-cli-'));
+    try {
+      writeSite(root, ALL_KINDS);
+      expect(runCli(root).exit).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a violating package exits 1 and prints rule plus detail', () => {
+    const root = mkdtempSync(join(tmpdir(), 'site-design-cli-'));
+    try {
+      const built = writeSite(root, ALL_KINDS);
+      writeFileSync(join(built.packageDir, 'templates', 'home.html'), '<main>{{bogus}}</main>\n');
+      const result = runCli(root);
+      expect(result.exit).toBe(1);
+      expect(result.out).toContain('SITE_PACKAGE_BINDING');
+      expect(result.out).toContain('bogus');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

@@ -18,20 +18,23 @@ import { finalBodyFor } from '../../../../skills/write-satellite-content/scripts
 import { rebuildSessionBodies } from '../lib/session-bodies';
 import { buildSteps } from './run-fixture-network';
 
-// Spine stage registration (design chain-spine table): five homepage chain
-// steps in the satellite fixture spine. Red until run-fixture-network.ts
-// carries them.
+// Spine stage registration (design chain-spine table): the chain lane after
+// site-design-contract — display copy and design plan unchanged, the
+// homepage-only pair replaced by the shared package site-design + real
+// design-check stages; variety-review stays recorded until its owner lands.
 describe('homepage chain spine steps', () => {
   const expected: Array<{ name: string; kind: string; mode: string }> = [
     { name: 'chain-per-site-display-copy', kind: 'model', mode: 'recorded' },
     { name: 'chain-network-design-plan', kind: 'model', mode: 'recorded' },
-    { name: 'chain-per-site-homepage-design', kind: 'model', mode: 'recorded' },
-    { name: 'chain-per-site-homepage-render', kind: 'script', mode: 'real' },
+    { name: 'chain-per-site-site-design', kind: 'model', mode: 'fixture' },
+    { name: 'chain-per-site-design-check', kind: 'script', mode: 'real' },
     { name: 'chain-network-variety-review', kind: 'model', mode: 'recorded' },
   ];
 
-  test('buildSteps registers the five chain steps in order with the spine kinds', () => {
+  test('buildSteps registers the chain steps in order with the spine kinds and drops the homepage-only pair', () => {
     const names = buildSteps().map((step) => step.name);
+    expect(names).not.toContain('chain-per-site-homepage-design');
+    expect(names).not.toContain('chain-per-site-homepage-render');
     const indexes = expected.map((row) => names.indexOf(row.name));
     for (const row of expected) {
       expect(names).toContain(row.name);
