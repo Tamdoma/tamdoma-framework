@@ -344,7 +344,7 @@ const checkBindings = (rel: string, content: string, set: BindingSet, push: (rul
 const EXTERNAL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'data', 'cite', 'poster', 'formaction', 'action'];
 
 const isExternalReference = (value: string): boolean => {
-  const trimmed = value.trim();
+  const trimmed: string = value.replace(/[\t\n\r]/g, '').trim();
   return trimmed.startsWith('//') || /^(?:https?:|javascript:)/i.test(trimmed);
 };
 
@@ -357,12 +357,12 @@ const checkSafety = (rel: string, content: string, push: (rule: string, detail: 
     for (const [name, value] of Object.entries(element.attributes)) {
       if (/^on/i.test(name)) {
         push('SITE_PACKAGE_HANDLER', rel + ': ' + name);
+      } else if (name.toLowerCase() === 'srcdoc') {
+        checkSafety(rel, value, push);
+      } else if (['srcset', 'imagesrcset'].includes(name.toLowerCase()) && value.split(',').some(isExternalReference)) {
+        push('SITE_PACKAGE_EXTERNAL', rel + ': ' + value.trim());
       } else if (EXTERNAL_ATTRIBUTES.includes(name.toLowerCase()) && isExternalReference(value)) {
-        // B-contact: a <form> action may point anywhere; other elements with an
-        // action attribute are still checked.
-        if (!(element.tagName === 'FORM' && name.toLowerCase() === 'action')) {
-          push('SITE_PACKAGE_EXTERNAL', rel + ': ' + value.trim());
-        }
+        push('SITE_PACKAGE_EXTERNAL', rel + ': ' + value.trim());
       }
     }
   }
