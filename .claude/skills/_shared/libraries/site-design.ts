@@ -763,17 +763,23 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
   const manifestPath = join(packageDir, 'manifest.json');
   const manifest = manifestObject(await readFile(manifestPath, 'utf8'));
   const hash = createHash('sha256');
-  const push = async (name: string, path: string): Promise<void> => {
-    const body = await readFile(path);
+  const push = async (name: string, body: Uint8Array): Promise<void> => {
     hash.update(Buffer.concat([Buffer.from(name + ':' + String(body.length) + ':', 'utf8'), body]));
   };
-  await push('manifest.json', manifestPath);
+  // The manifest is hashed with acceptance nulled: acceptance is the
+  // downstream write verify makes, not package input — hashing it would mark
+  // every accepted site stale on `design` forever (same reason
+  // homepageDesignHash excludes review fields).
+  await push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null }), 'utf8'));
+  const pushFile = async (name: string, path: string): Promise<void> => {
+    await push(name, await readFile(path));
+  };
   for (const rel of manifestDeclaredPaths(manifest)) {
     const path = join(packageDir, rel);
     if (!existsSync(path)) {
       throw violation('SITE_PACKAGE_FILE_MISSING', rel);
     }
-    await push(rel, path);
+    await pushFile(rel, path);
   }
   return hash.digest('hex');
 }

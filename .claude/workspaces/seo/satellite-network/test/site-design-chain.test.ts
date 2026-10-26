@@ -114,10 +114,10 @@ describe('site-design chain stages', () => {
         expect(
           existsSync(join(chainRoot(ctx), siteId, '07-build', 'dist', 'index.html')),
         ).toBe(true);
-        const manifest = readJson<{ acceptance: { written_at: string | null } }>(
+        const manifest = readJson<{ acceptance: unknown }>(
           join(chainRoot(ctx), siteId, '05-design-system', 'site-design', 'manifest.json'),
         );
-        expect(manifest.acceptance.written_at).toBeNull();
+        expect(manifest.acceptance).toBeNull();
       }
     } finally {
       project.cleanup();
