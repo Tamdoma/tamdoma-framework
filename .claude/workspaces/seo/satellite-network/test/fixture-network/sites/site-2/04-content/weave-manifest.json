@@ -262,13 +262,13 @@
     },
     {
       "site_id": "site-2",
-      "page_slug": "24-7-services",
+      "page_slug": "contact",
       "url": "https://aspe.org/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "24-7-services",
+      "page_slug": "contact",
       "url": "https://www.env.nm.gov/septic/approved-products/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -1187,7 +1187,7 @@
       ]
     },
     {
-      "slug": "24-7-services",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",

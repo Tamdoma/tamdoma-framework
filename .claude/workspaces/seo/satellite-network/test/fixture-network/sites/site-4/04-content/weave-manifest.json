@@ -124,25 +124,25 @@
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -986,7 +986,7 @@
       ]
     },
     {
-      "slug": "service-hours",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",

@@ -69,11 +69,11 @@
       "depth": 1
     },
     {
-      "url_path": "/estimate-air",
-      "slug": "estimate-air",
+      "url_path": "/contact",
+      "slug": "contact",
       "page_kind": "contact",
       "parent_url_path": "/",
-      "display_title": "Estimate Air",
+      "display_title": "Contact",
       "depth": 1,
       "contact_pair": {
         "field_profile": "minimal",
@@ -81,11 +81,19 @@
       }
     },
     {
-      "url_path": "/family-owned-blog-post-winter-17",
-      "slug": "family-owned-blog-post-winter-17",
+      "url_path": "/family-owned-blog-post-energy-45",
+      "slug": "family-owned-blog-post-energy-45",
       "page_kind": "blog_post",
       "parent_url_path": "/",
-      "display_title": "Family Owned Blog Post Winter 17",
+      "display_title": "Family Owned Blog Post Energy 45",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-blog-post-summer-16",
+      "slug": "family-owned-blog-post-summer-16",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Blog Post Summer 16",
       "depth": 1
     },
     {
@@ -105,18 +113,10 @@
       "depth": 1
     },
     {
-      "url_path": "/family-owned-blog-post-quiet-10",
-      "slug": "family-owned-blog-post-quiet-10",
-      "page_kind": "blog_post",
-      "parent_url_path": "/",
-      "display_title": "Family Owned Blog Post Quiet 10",
-      "depth": 1
-    },
-    {
-      "url_path": "/estimate-air/thank-you",
+      "url_path": "/contact/thank-you",
       "slug": "thank-you",
       "page_kind": "thank_you",
-      "parent_url_path": "/estimate-air",
+      "parent_url_path": "/contact",
       "display_title": "Thank You",
       "depth": 2,
       "noindex": true

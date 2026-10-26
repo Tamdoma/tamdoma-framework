@@ -262,32 +262,23 @@ test('criterion 5: an update without its state inputs returns uncertified naming
   ).toBe(true);
 });
 
-test('F1: contact pool failures return diagnostics and block dependent draws', async () => {
-  for (const mode of ['undersized', 'missing'] as const) {
+test('F1: every new site draws the contact page at /contact and a missing contact pool blocks nothing', async () => {
+  for (const mode of ['present', 'missing'] as const) {
     stage();
-    const contactPath = join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
     if (mode === 'missing') {
-      rmSync(contactPath);
-    } else {
-      const pool = JSON.parse(readFileSync(contactPath, 'utf8')) as { slugs: string[] };
-      writeFileSync(contactPath, JSON.stringify({ ...pool, slugs: pool.slugs.slice(0, 1) }));
+      rmSync(join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json'));
     }
-    const code = mode === 'missing' ? 'CONTACT_POOL_MISSING' : 'CONTACT_POOL_TOO_SMALL';
     const result = await preview(null);
-    expect(result.run_failures.map((failure) => failure.code)).toEqual([code]);
-    for (const site of result.sites) {
-      expect(site.status).toBe('blocked');
-      expect(site.persona_cell).toBeUndefined();
-      expect(site.sitemap).toBeUndefined();
-    }
-
-    const qaPath = join(artifactRoot, '00-network', 'pools', 'qa-questions.json');
-    rmSync(qaPath);
-    const incomplete = await preview(null);
-    expect(incomplete.run_failures.map((failure) => failure.code)).toEqual([code]);
-    for (const site of incomplete.sites) {
-      expect(site.status).toBe('blocked');
-      expect(site.independent_failures).toContainEqual({ code: 'POOL_PATH_MISSING', detail: qaPath });
+    expect(result.status).toBe('certified');
+    expect(result.run_failures).toEqual([]);
+    for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+      const entry = siteEntry(result, siteId);
+      expect(entry.status, siteId + ' should draw, got ' + JSON.stringify(entry.failure)).toBe('drawn');
+      const contact = entry.sitemap!.pages.find((page) => page.page_kind === 'contact');
+      expect(contact, siteId + ' should draw a contact page').toBeDefined();
+      expect(contact!.slug, siteId + ' contact slug').toBe('contact');
+      expect(contact!.url_path, siteId + ' contact route').toBe('/contact');
+      expect(contact!.display_title, siteId + ' contact title').toBe('Contact');
     }
   }
 });

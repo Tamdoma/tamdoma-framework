@@ -8,7 +8,7 @@ meta_description: Your request form went through. Use the site coverage on line-
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
-url_path: /request-service/thank-you
+url_path: /contact/thank-you
 ---
 
 # Thank You

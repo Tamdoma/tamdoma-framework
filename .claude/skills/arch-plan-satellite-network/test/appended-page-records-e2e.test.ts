@@ -177,7 +177,8 @@ async function hostingDeps(configPath: string): Promise<InitDeps> {
 }
 
 // Partner slug pools for the added partner_business site: service,
-// service_city and blog_post draw by archetype, contact and about by default.
+// service_city and blog_post draw by archetype, about by default. The contact
+// page needs no pool: new plans route it at /contact/.
 // Sizes sit above the page-mix ceilings so any drawn count passes.
 function partnerSlugEntries(): ObsSlugEntry[] {
   const entries: ObsSlugEntry[] = [];
@@ -193,7 +194,6 @@ function partnerSlugEntries(): ObsSlugEntry[] {
     push('service_city', archetype, 5, 'coverage-' + stem);
     push('blog_post', archetype, 6, 'notebook-' + stem);
   }
-  push('contact', 'default', 8, 'contact');
   push('about', 'default', 4, 'about');
   return entries;
 }

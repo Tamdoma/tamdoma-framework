@@ -1,7 +1,7 @@
 // site-draws.ts: the planner's pool-dependent draws as one read-only
 // calculation (page-draw-preview leaf). It replays network-plan's draw order
 // over config-order sites — persona cell (assignPersonaCell), contact
-// slug/pair, the sitemap group draw (generateSitemap with earlier sites'
+// pair, the sitemap group draw (generateSitemap with earlier sites'
 // record exclusions) and per-page dilutor counts (digestMod like
 // allocateDilutors) — and reports per site the draws, a failure with
 // need/have, or blocked. It writes nothing: personas come back as cells,
@@ -10,7 +10,7 @@
 // decisions; the pool check (pool-parity) consumes the same result.
 //
 // Update mode (an open update cycle in the ledger): non-affected sites are
-// peers whose recorded persona cell, sitemap record ids and contact values
+// peers whose recorded persona cell, sitemap record ids and contact pair
 // feed the same blacklists. A missing peer file returns status 'uncertified'
 // naming the missing input and computes nothing. A fresh network is always
 // certified.
@@ -176,13 +176,12 @@ export function previewPoolPaths(artifactRoot: string, geo: SiteGeography): Pool
 interface PeerDrawState {
   cell: PersonaCell;
   businessName: string;
-  contactSlugs: string[];
   contactPairKeys: string[];
   recordIds: string[];
   recordDraws: RecordDraw[];
 }
 
-// A peer contributes its recorded cell, contact values and record ids; a
+// A peer contributes its recorded cell, contact pair and record ids; a
 // missing persona or sitemap makes the whole preview uncertified.
 function peerDrawState(artifactRoot: string, siteId: string, missing: string[]): PeerDrawState | null {
   const personaPath = join(artifactRoot, siteId, '01-persona', 'persona.json');
@@ -202,7 +201,6 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
       temperament: persona.temperament
     },
     businessName: persona.business_name,
-    contactSlugs: contactPages.map((page) => page.slug),
     contactPairKeys: contactPages
       .map((page) => (page as SitemapPage & { contact_pair?: ContactPair }).contact_pair)
       .filter((pair): pair is ContactPair => pair !== undefined)
@@ -218,17 +216,6 @@ function peerDrawState(artifactRoot: string, siteId: string, missing: string[]):
 // minus the exclusions that preceded it in config order; a first pick landing
 // on a trailing peer's recorded value retries once with the full reservation
 // set folded in.
-function drawContactSlug(pool: string[], reserved: Set<string>, excluded: Set<string>, seed: string): string {
-  const available = pool.filter((slug) => !excluded.has(slug));
-  let slug = available[hashIndex(available.length, seed, 'contact-slug')];
-  if (reserved.has(slug)) {
-    const widened = new Set([...excluded, ...reserved]);
-    const retryPool = pool.filter((slugValue) => !widened.has(slugValue));
-    slug = retryPool[hashIndex(retryPool.length, seed, 'contact-slug:retry')];
-  }
-  return slug;
-}
-
 function drawContactPair(reserved: Set<string>, excluded: Set<string>, seed: string): ContactPair {
   const pairs = contactPairs();
   const available = pairs.filter((pair) => !excluded.has(pair.field_profile + ':' + pair.layout));
@@ -558,22 +545,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
   }
 
-  // Contact pool (D1/D11): required when anything draws.
-  let contactPoolSlugs: string[] = [];
-  if (affected.length > 0) {
-    const contactPoolPath = join(artifact_root, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
-    if (!existsSync(contactPoolPath)) {
-      runFailure(new Error('CONTACT_POOL_MISSING'), 'CONTACT_POOL_MISSING', contactPoolPath + ': required ' + affected.length + ', available 0');
-    } else {
-      contactPoolSlugs = (JSON.parse(readFileSync(contactPoolPath, 'utf8')) as { slugs: string[] }).slugs;
-      const reserved = new Set([...peers.values()].flatMap((peer) => peer.contactSlugs));
-      const available = contactPoolSlugs.filter((slug) => !reserved.has(slug)).length;
-      if (available < affected.length) {
-        runFailure(new Error('CONTACT_POOL_TOO_SMALL'), 'CONTACT_POOL_TOO_SMALL', contactPoolPath + ': required ' + affected.length + ', available ' + available);
-      }
-    }
-  }
-
   let citations: FrozenCitation[] = [];
   const citationsPath = join(artifact_root, '00-network', 'citations.json');
   try {
@@ -638,7 +609,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   );
 
   const blacklist: BlacklistCell[] = [];
-  const contactSlugBlacklist = new Set<string>();
   const contactPairBlacklist = new Set<string>();
   // sibling-name-distinct: every name a site may not render clashing —
   // recorded peer names, kept persona names and configured overrides, in that
@@ -656,7 +626,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     const override = effectivePreviewSite(config, configSite.site_id).business_name_override;
     if (override !== undefined) reservedNames.push({ name: override, site_id: configSite.site_id });
   }
-  const reservedContactSlugs = new Set([...peers.values()].flatMap((peer) => peer.contactSlugs));
   const reservedContactPairs = new Set([...peers.values()].flatMap((peer) => peer.contactPairKeys));
   const excludedRecordIds = new Set<string>();
   for (const peer of peers.values()) {
@@ -680,7 +649,6 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       };
       if (peer !== undefined) {
         blacklist.push({ brand_archetype: peer.cell.brand_archetype, temperament: peer.cell.temperament });
-        for (const slug of peer.contactSlugs) contactSlugBlacklist.add(slug);
         for (const key of peer.contactPairKeys) contactPairBlacklist.add(key);
       }
       continue;
@@ -759,13 +727,28 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       businessName = allocation.name;
       reservedNames.push({ name: allocation.name, site_id: siteId });
     }
-    const contactSlug = drawContactSlug(contactPoolSlugs, reservedContactSlugs, contactSlugBlacklist, seed);
-    contactSlugBlacklist.add(contactSlug);
     const contactPair = drawContactPair(reservedContactPairs, contactPairBlacklist, seed);
     contactPairBlacklist.add(contactPair.field_profile + ':' + contactPair.layout);
 
+    // The recorded sitemap feeds the contact slug and the idea-collision
+    // slugs: the deployed snapshot's copy first, then the artifact copy for
+    // an update-cycle site that lacks snapshot coverage. Fresh plans resolve
+    // the contact route to 'contact' with no recorded input.
+    const current = updateMode ? snapshotBySiteId.get(siteId) ?? null : null;
+    const snapshot: { tree_root: string } | null = current === null ? null : { tree_root: current.tree_root };
+    const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
+    const artifactSitemapPath = join(artifact_root, siteId, '03-ia', 'sitemap.json');
+    const recordedSitemapPath = snapshotSitemapPath !== null && existsSync(snapshotSitemapPath)
+      ? snapshotSitemapPath
+      : updateMode && existsSync(artifactSitemapPath)
+        ? artifactSitemapPath
+        : null;
+
     let drawnSitemap: Sitemap;
+    let recordedSitemap: Sitemap | null;
     try {
+      recordedSitemap = recordedSitemapPath === null ? null : loadSitemap(recordedSitemapPath);
+      const contactSlug = recordedSitemap?.pages.find((page) => page.page_kind === 'contact')?.slug ?? 'contact';
       drawnSitemap = generateSitemap({
         site_type: site.site_type,
         niche: config.client.industry,
@@ -800,20 +783,13 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     }
 
     // Emitted pages: resolution simulates on the in-memory ledger clone.
-    let snapshot: { tree_root: string } | null = null;
     let emitted: CycleIdea[] = [];
     let appended: SitemapPage[] = [];
     let decisions: IdeaDecision[] = [];
     let cycleId: string | null = null;
     if (updateMode && simLedger !== null) {
       try {
-        const current = snapshotBySiteId.get(siteId) ?? null;
-        snapshot = current === null ? null : { tree_root: current.tree_root };
-        const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
-        const snapshotSitemap = snapshotSitemapPath === null || !existsSync(snapshotSitemapPath)
-          ? null
-          : loadSitemap(snapshotSitemapPath);
-        const snapshotSlugs = new Set((snapshotSitemap?.pages ?? []).map((page) => page.slug));
+        const snapshotSlugs = new Set((recordedSitemap?.pages ?? []).map((page) => page.slug));
         let ledgerView: NetworkLedger = simLedger;
         const cycleEntry = openCycleSite(ledgerView, siteId);
         if (cycleEntry !== null) {

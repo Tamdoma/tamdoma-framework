@@ -2,7 +2,7 @@
   "binding": {
     "citations_sha256": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
     "config_sha256": "0a931119d55f0b37117bed8c24909f114f69804b922a1aee40b2a4b3661b7e43",
-    "pages_sha256": "28fc62b12e8be7f5ebe37c96516ca656497e29e5a53f0d42ccccfbf8fd8335dc"
+    "pages_sha256": "69ad37437728cb94b7c06577eba298010c78db483ff2e7cd6b26c43844b94eb9"
   },
   "generated_at": "2026-10-23T15:26:41Z",
   "network_id": "fixture-network-2026-q1",
@@ -88,7 +88,7 @@
         "https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention"
       ],
       "site_id": "site-1",
-      "slug": "helpful-resources"
+      "slug": "contact"
     },
     {
       "eligible": [
@@ -299,7 +299,7 @@
         "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/winter-storm/frozen-pipes.html"
       ],
       "site_id": "site-2",
-      "slug": "24-7-services"
+      "slug": "contact"
     },
     {
       "eligible": [
@@ -452,7 +452,7 @@
         "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know"
       ],
       "site_id": "site-3",
-      "slug": "request-service"
+      "slug": "contact"
     },
     {
       "eligible": [
@@ -551,7 +551,7 @@
         "https://www.abcwua.org/notice-freeze-warning/"
       ],
       "site_id": "site-4",
-      "slug": "service-hours"
+      "slug": "contact"
     },
     {
       "eligible": [

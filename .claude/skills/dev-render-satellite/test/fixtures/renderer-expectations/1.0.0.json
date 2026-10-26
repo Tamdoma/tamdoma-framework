@@ -1,27 +1,27 @@
 {
   "renderer_version": "1.0.0",
-  "recorded_with_bun": "1.4.3",
+  "recorded_with_bun": "1.4.4",
   "site_url_pattern": "https://<site_id>.fixture.test",
   "sites": {
     "site-1": {
-      "dist_tree_hash": "0cb22fcdee3f8c80a472fce7a71f0b13e12125d6dc778f0762b715ec3613eda9",
+      "dist_tree_hash": "76f9bcad982166ea7002ac2ac5a81d84b13abc6416640750736147735862f6d5",
       "tokens_sha256": "46fa791e701660e2cef8c79e8df1e20af4db745724fcca4b98c3b0394176af0d",
-      "manifest_sha256": "49223690ec89e2bda294f1954e1f75e75588de9487c8b6df91c021e75eca067b"
+      "manifest_sha256": "8ec147be5bb181411c939b53e16ebe3187e6051caa1198fed036f9ba63a53e45"
     },
     "site-2": {
-      "dist_tree_hash": "248f78872a94b80d0610773261f4a54a612a8910b0f729b6413aa7e89a1480d2",
+      "dist_tree_hash": "2f8fee7c0a7027dcc4a3491a759b4c4164aee59e60a12e01c33b8c3a8768c684",
       "tokens_sha256": "6bbfa31f4c937870b3b853615159eed894e0f12d122d4eed21c58acaa3dd4fce",
-      "manifest_sha256": "d71ae1b2111f69ec38fe43935ad791bbadd1fb7ac93ecb685b7c725d43a72e7e"
+      "manifest_sha256": "4899318615ce5a69bae2d9ca3e2c8230b1452efd16e69812ff3b830fefe6d926"
     },
     "site-3": {
-      "dist_tree_hash": "3520285e470cad1774df599d5023b685c54eb951257161640eafdae473d8c726",
+      "dist_tree_hash": "5b829982c5315d5d7b4f596397bdffe9338f5480af2dfd7f8c89d731ef3d87fe",
       "tokens_sha256": "24eff2a60bad1e49a3ed7b09a285dc900a52f759c78e6d7ee32a06e450fb5a3a",
-      "manifest_sha256": "170b21ce349fb562af540be717ec2f34c70ef054b545e5c495dfbe061487f0cb"
+      "manifest_sha256": "6c2e68af7e21631b32aadeea30578aa043b86aaf417400a577b03931ff427499"
     },
     "site-4": {
-      "dist_tree_hash": "315bc4080e90bccec7db717eb8881048d31360cdc4035c8cb0db82ea1a7be9b1",
+      "dist_tree_hash": "62b5b404ec29d1404160552e049fa5f620c181126bcc8617a79ec06cffb42d2b",
       "tokens_sha256": "835bb37016cdf560fa9217c234cac911839184fe252ccbeb52b456ff74315e2f",
-      "manifest_sha256": "635ba46be524852b17210d0ce09ff6ed253f421e61bc9d52d89520354ec58b11"
+      "manifest_sha256": "d85f77b986d743743f0951aa5eb0ac08c0ddd23e808e2f7301e7b38f78d7e188"
     }
   }
 }

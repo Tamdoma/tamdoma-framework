@@ -138,7 +138,6 @@ describe("valid build", () => {
         "pools/qa-topics.json",
         "pools/slug-pools/about/default.json",
         "pools/slug-pools/blog_post/family_owned.json",
-        "pools/slug-pools/contact/default.json",
         "pools/slug-pools/geo_cluster/default.json",
         "pools/slug-pools/question_detail/default.json",
         "pools/slug-pools/service/family_owned.json",
@@ -146,6 +145,9 @@ describe("valid build", () => {
         "pools/slug-pools/topic_cluster/default.json"
       ].sort());
       expect(rel.every((path) => statSync(join(outputDir(dir), path)).isFile())).toBe(true);
+      // contact-route: recorded observations still list contact slug entries;
+      // the build skips them, provisioning no contact pool file.
+      expect(existsSync(join(outputDir(dir), "pools/slug-pools/contact/default.json"))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -488,7 +490,7 @@ describe("--check preflight (plan C9)", () => {
       const before = treeHash(outputDir(dir));
       const result = await check(dir);
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain("OK 17 files pass");
+      expect(result.stdout).toContain("OK 16 files pass");
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });

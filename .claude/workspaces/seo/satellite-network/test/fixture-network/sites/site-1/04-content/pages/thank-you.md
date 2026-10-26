@@ -8,7 +8,7 @@ meta_description: Your message went through. Keep reading about the aging system
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: Thank You
-url_path: /helpful-resources/thank-you
+url_path: /contact/thank-you
 ---
 
 # Thank You

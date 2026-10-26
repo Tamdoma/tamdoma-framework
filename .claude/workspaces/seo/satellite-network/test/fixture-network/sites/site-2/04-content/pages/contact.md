@@ -6,9 +6,9 @@ _weaver_skill_version: 1.0.0
 kind: contact
 meta_description: Send a question about heavy-use wear, upkeep routines, or lifespan through the form on this page. Submissions are read on the site.
 schema_payload_path: 02-schema/schema.json
-slug: 24-7-services
+slug: contact
 title: 24 7 Services
-url_path: /24-7-services
+url_path: /contact
 ---
 
 ## Write to us

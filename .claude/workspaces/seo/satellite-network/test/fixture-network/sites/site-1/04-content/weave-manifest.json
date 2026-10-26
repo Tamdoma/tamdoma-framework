@@ -124,19 +124,19 @@
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://aspe.org/pipeline/watersense-revises-tank-type-toilet-specification/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://roc.az.gov/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -623,7 +623,7 @@
       ]
     },
     {
-      "slug": "helpful-resources",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",

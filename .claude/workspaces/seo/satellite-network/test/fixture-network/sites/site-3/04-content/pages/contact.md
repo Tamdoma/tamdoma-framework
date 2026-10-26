@@ -6,9 +6,9 @@ _weaver_skill_version: 1.0.0
 kind: contact
 meta_description: Send in a quote or a job to be priced line by line. This page carries the request form and says what happens to your submission.
 schema_payload_path: 02-schema/schema.json
-slug: request-service
+slug: contact
 title: Request Service
-url_path: /request-service
+url_path: /contact
 ---
 
 # Request Service

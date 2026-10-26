@@ -262,13 +262,13 @@
     },
     {
       "site_id": "site-3",
-      "page_slug": "request-service",
+      "page_slug": "contact",
       "url": "https://www.energystar.gov/products/solar_water_heaters",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-3",
-      "page_slug": "request-service",
+      "page_slug": "contact",
       "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -1142,7 +1142,7 @@
       ]
     },
     {
-      "slug": "request-service",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",
