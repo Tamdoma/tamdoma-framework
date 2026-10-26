@@ -12,17 +12,17 @@
       "session_id": "content-summit-notes-2026-q4-r1-b1",
       "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about:anchor-1",
       "verdict": "YES",
-      "rationale": "The link sits in the community connection paragraph as further reading and matches the linked page title on exercise and physical activity."
+      "rationale": "The link sits in the Summit paragraph as further reading and matches the linked page title on exercise and physical activity."
     }
   ],
   "claim_bindings": [],
-  "anchor_judgments_body_sha256": "705852f2550120924166c0262f22916619f1c34a46f14e28c9b933ede4b48072",
+  "anchor_judgments_body_sha256": "778cf215a15c161beb7439ea960f5c1746433a3e6b727721c50e30ff50d7210f",
   "topic_bindings": [],
   "refusals": [],
   "generation": {
     "source": "session",
     "session_id": "content-summit-notes-2026-q4-r1-b1",
     "tool_use_id": "content-summit-notes-2026-q4-r1-b1:site-1/about",
-    "body_sha256": "705852f2550120924166c0262f22916619f1c34a46f14e28c9b933ede4b48072"
+    "body_sha256": "778cf215a15c161beb7439ea960f5c1746433a3e6b727721c50e30ff50d7210f"
   }
 }
