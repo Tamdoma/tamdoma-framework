@@ -3,7 +3,7 @@ name: dev-lens-connector
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Consumes the Lens annotation integration through partitioned connector subroutines for mockup and built-site review: doctor, provision, publish, site-host registration, site-round opening, pull, resolve, and closure verification. Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable review round artifacts, and typed halt codes.
+  Consumes the Lens annotation integration through partitioned connector subroutines for mockup and built-site review: doctor, provision, publish, gallery restyle, site-host registration, site-round opening, pull, resolve, and closure verification. Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable review round artifacts, and typed halt codes.
 model: claude-opus-5-5
 effort: medium
 output-type: artifact
@@ -66,6 +66,19 @@ inputs:
           type: string
           description: "Human title for the generated gallery index; defaults to the project name from review state."
     - when:
+        target: connectors/restyle
+      required:
+        - key: deliverable_dir
+          type: path
+          description: "Mockup deliverable folder owning `_lens-review/` state."
+        - key: gallery_presentation
+          type: object
+          description: "Complete presentation for the regenerated gallery: `brand_tokens` with all six values (accent, on_accent, background, surface, text, font_family); optional `font_delivery` note (`{assets_root, fonts[]}` with non-generic named families)."
+      optional:
+        - key: gallery_title
+          type: string
+          description: "Human title for the regenerated gallery index; defaults to the existing index's `<title>` text."
+    - when:
         target: connectors/pull
       required:
         - key: deliverable_dir
@@ -109,6 +122,8 @@ routes:
     - connectors/open-site-round
   pull:
     - connectors/pull
+  restyle:
+    - connectors/restyle
   resolve:
     - connectors/resolve
   verify-closures:
@@ -140,13 +155,14 @@ Take either audited mockup variants or a deployed built site to a client-ready L
 | `connectors/doctor` | Verify partner identity (YAML gate + read-only `partner` record), runner health, and mockup-host reachability; prompt exact DNS records and wait when the host is dead. | Before provisioning or any review round. | yes | partner YAML | doctor report or typed halt |
 | `connectors/provision` | Ensure project → operator id-paste pause → mockup host → CNAME wait → refresh → domain → project key; idempotent across re-runs. | The Lens project surface for a client is not fully provisioned. | yes | project_name, mockup_host | provisioned project + review-state write |
 | `connectors/publish` | Generate the deterministic gallery, compose the upload, ensure one review link starting at the gallery, verify identity round-trip, write round state. | Variants (round 1) or the refined canon (loop rounds) are ready for client review. | yes | variants_dir, deliverable_dir | shareable review URL + `round-NNN/publish.json` |
+| `connectors/restyle` | Repaint the active round's published gallery in place from a new presentation; re-upload the round, verify the served restyle, rewrite `publish.json`. | An already-published gallery needs new brand styling. | yes | deliverable_dir, gallery_presentation | recorded review URL + rewritten `round-NNN/publish.json` |
 | `connectors/register-site-host` | Register an exact built-site staging host through the guarded Lens integration command. | A workers.dev staging deployment is ready for Lens review. | yes | site_host | registered host evidence |
 | `connectors/open-site-round` | Verify the served build and exactly-once widget markers, ensure the root review link, and open durable site review state. | A successful review deployment is ready to share. | yes | deliverable_dir, site_host, built_dist_path, deployment_evidence_path | root review URL + site round state |
 | `connectors/pull` | Run the integration pull and copy the snapshot byte-identically into `_lens-review/round-NNN/annotations.json`; report that path for refine's `annotations_path`. | The client has annotated and refine needs a fresh snapshot. | yes | deliverable_dir | durable snapshot path + freshness state |
 | `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
 | `connectors/verify-closures` | Audit resolved Lens annotations against one supplied proof manifest without mutating Lens or review state. | A resolved-state proof coverage report is needed. | yes | deliverable_dir, applied_annotations_path | integration-owned `verify-closures.latest.json` |
 
-When the resolved route carries no entries, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a mockup client-review objective maps to `connectors/doctor` → `connectors/provision` → `connectors/publish`; a built-site review objective maps to `connectors/register-site-host` → `connectors/open-site-round`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
+When the resolved route carries no entries, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a mockup client-review objective maps to `connectors/doctor` → `connectors/provision` → `connectors/publish`; a built-site review objective maps to `connectors/register-site-host` → `connectors/open-site-round`; a gallery-restyle objective maps to `connectors/restyle`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
 
 ## Dispatch
 
