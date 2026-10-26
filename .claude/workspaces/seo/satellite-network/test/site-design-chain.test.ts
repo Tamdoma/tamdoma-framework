@@ -106,10 +106,13 @@ describe('site-design chain stages', () => {
         'chain-per-site-site-render:pass',
       ]);
       for (const siteId of ['site-1', 'site-2']) {
-        const record = readJson<{ audit_status: string; renderer_version: string }>(
+        const record = readJson<{ renderer_version: string }>(
           join(chainRoot(ctx), siteId, '07-build', 'build-record.json'),
         );
-        expect(record.audit_status).toBe('pass');
+        const readiness = readJson<{ overall_status: string }>(
+          join(chainRoot(ctx), siteId, '08-audit', 'deploy-readiness.json'),
+        );
+        expect(readiness.overall_status).toBe('pass');
         expect(record.renderer_version).toBe('1.12.0');
         expect(
           existsSync(join(chainRoot(ctx), siteId, '07-build', 'dist', 'index.html')),
