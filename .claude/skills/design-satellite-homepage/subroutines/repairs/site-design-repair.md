@@ -2,7 +2,7 @@
 name: site-design-repair
 parent_skill: design-satellite-homepage
 version: "1.0.0"
-description: Repair an existing saved homepage design against the reasons a binding halt or reviewer recorded.
+description: Repair an existing whole-site design package under 05-design-system/site-design/ against the reasons a binding halt or reviewer recorded.
 inputs:
   required:
     - key: spec_path
@@ -21,8 +21,56 @@ inputs:
 
 Applies only when the spec carries a `repair` object.
 
-Re-read the existing `05-design-system/homepage-design/` files (`manifest.json`, `home.html`, `home.css`, `fonts/`) and the spec fields. The steering input is `repair.reasons`: binding-repair evidence (`binding-repair.json` beside the manifest when present) or reviewer reasons. Apply them to the existing design; everything else in the design stays.
+## Session reading
 
-The output contract, the published binding rule, the semantic-carrier rule, the renderer-owned `<head>` statement and the font-fetch step are the same as `units/site-design.md`; follow it.
+Read `.claude/skills/_shared/libraries/frontend-design/SKILL.md` before designing — the vendored skill supplies the design judgment.
 
-Write the updated design with `revision: repair.revision`, `repairs_used: 1`, `acceptance: null` in `manifest.json`.
+## The rules
+
+```
+The site design package lives at SITE_PACKAGE_DIR (05-design-system/site-design): manifest.json plus every file the manifest declares — one template per sitemap page kind, chrome.html, site.css, logo.svg, mark.svg and fonts/.
+The save check is `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>`; it exits 1 printing "rule: detail" lines until every violation is fixed.
+SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is 2, cycle/revision/repairs_used are numbers, theme_mode is light|dark|both, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present.
+SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.
+SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (light|dark, or both).
+SITE_PACKAGE_PALETTE_KEY: palette groups stay inside surface|text|border|brand|surface_foreground and keys stay inside the renderer token key sets.
+SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.
+SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations.
+SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
+SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
+SITE_PACKAGE_HANDLER: no element carries an on* attribute.
+SITE_PACKAGE_EXTERNAL: href/src/xlink:href/data/cite/poster/formaction/action and srcset/imagesrcset never carry external or javascript: references; CSS url() and @import never reference external URLs.
+SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with name/email/message fields.
+SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.
+SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.
+SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.
+SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.
+SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.
+```
+
+## Repair
+
+Re-read the existing package under `05-design-system/site-design/` (`manifest.json`, `chrome.html`, `site.css`, `logo.svg`, `mark.svg`, `templates/`, `fonts/`) and the spec fields. The steering input is `repair.reasons`; apply it to the existing package — everything else stays.
+
+The output contract, the reading inputs, the font-fetch step and the constraints are the same as `units/site-design.md`; follow it. Write `manifest.json` with `cycle`, `revision` and `repairs_used` copied from the spec and `acceptance: null`.
+
+## Final gate
+
+Run `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` and fix every printed violation until exit 0.
+
+## Log
+
+Write `outputs.log_path` as a log-facts log:
+
+```yaml
+---
+skill: design-satellite-homepage
+result: DONE
+coverage: complete
+units:
+  - unit_id: <id>
+    result: done
+    outputs: [<design dir path>]
+    findings: []
+---
+```

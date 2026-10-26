@@ -2,15 +2,18 @@
 name: network-plan
 parent_skill: design-satellite-homepage
 version: "1.0.0"
-description: Write the network homepage directions file, one industry-derived direction per site.
+description: Write the network directions file, one industry-derived direction plus one idea per page kind per site.
 inputs:
   required:
     - key: directions_path
       type: path
-      description: Path of the homepage-directions.json file this unit writes.
+      description: Path of the directions JSON file this unit writes.
     - key: network_config_path
       type: path
       description: Path of the network config JSON naming the sites and client identity fields.
+    - key: network_root
+      type: path
+      description: Network root holding each site's 03-ia/sitemap.json.
 ---
 
 # Network Plan
@@ -18,19 +21,20 @@ inputs:
 Read the network config at `network_config_path`. Write `directions_path` as a JSON array:
 
 ```json
-[{"site_id": "<site>", "direction": "<direction>"}]
+[{"site_id": "<site>", "direction": "<direction>", "kinds": {"<page_kind>": "<idea>"}}]
 ```
 
 Rules:
 
-1. The array carries exactly one direction per site the config lists, covering every site and no other site.
-2. Every direction names only industry-derived design ideas: visual language, typography, mood, composition. It never names the client's `name`, `brand`, `business_name_override`, or `domain`, and never names a site's real business name or domain.
-3. No two sites share a direction. Each site gets a distinct direction so the rendered homepages diverge.
+1. The array carries exactly one entry per site the config lists, covering every site and no other site.
+2. `kinds` carries one idea per page kind that site's sitemap uses — read each site's `<network_root>/<site_id>/03-ia/sitemap.json` (`network_root` arrives on the handoff inputs and the spec).
+3. Every direction and every kind idea names only industry-derived design ideas: visual language, typography, mood, composition. Neither may name the client's `name`, `brand`, `business_name_override`, or `domain`, nor a site's real business name or domain.
+4. No two sites share a direction, and no two sites share the same idea for the same page kind — each site gets a distinct direction and distinct ideas so the rendered pages diverge.
 
 Before finishing, run:
 
 ```bash
-bun .claude/skills/design-satellite-homepage/scripts/check-homepage-directions.ts <directions_path> <network_config_path>
+bun .claude/skills/design-satellite-homepage/scripts/check-homepage-directions.ts <directions_path> <network_config_path> <network_root>
 ```
 
 A non-zero exit means the file is invalid: fix the named problem and re-run until it exits 0.
