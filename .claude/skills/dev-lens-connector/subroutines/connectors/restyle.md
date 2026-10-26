@@ -45,7 +45,9 @@ Read `<deliverable_dir>/_lens-review/session.json` via `scripts/libraries/review
 Serialize the `gallery_presentation` input to a fresh `mktemp`-created path under the system temp directory — never `<deliverable_dir>/_lens-review/gallery-presentation.json` or any path inside the deliverable. A refused prepare must change no file, so the presentation bytes stay outside the reviewed tree.
 
 ```bash
-bun .claude/skills/dev-lens-connector/scripts/restyle-prepare.ts --deliverable-dir "<deliverable_dir>" --presentation "<temp_path>"
+bun .claude/skills/dev-lens-connector/scripts/restyle-prepare.ts --deliverable-dir "<deliverable_dir>" --presentation "<temp_path>" [--title "<gallery_title>"]
+
+Pass `--title` only when the `gallery_title` input is present; the script defaults to the existing index's `<title>` text.
 ```
 
 The script verifies the active round's `publish.json` classification (reviewed paths and recorded gallery-only paths), refuses when a newer round folder exists under `_lens-review/` or `_lens-publish/` or when any reviewed path is missing or drifted, regenerates `index.html` from the recorded publish set and the new presentation, then installs it plus `_font-delivery.json` atomically and deletes stale gallery-only paths. A nonzero exit is a refusal: the script names every offending path and has changed zero files — propagate the refusal verbatim with its named cause; do not retry, repair, or reclassify.
