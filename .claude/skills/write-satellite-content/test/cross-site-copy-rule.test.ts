@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { buildContext } from '../../_shared/scripts/context-build';
+import { TEST_SPEC_ROOT_ENV } from '../../_shared/libraries/repo-paths';
 
 const SKILL = resolve(import.meta.dir, '..');
 const RULE = resolve(SKILL, 'subroutines/shared/cross-site-copy-rule.md');
@@ -26,6 +29,28 @@ const exemptSection = ruleLines.slice(
 ).filter((line) => line.startsWith('- '));
 
 describe('cross-site copy rule agreement', () => {
+  test('the injected article writer reads the shared rule and every exemption', () => {
+    const specRoot = mkdtempSync(join(tmpdir(), 'copy-rule-context-'));
+    const previousSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
+    process.env[TEST_SPEC_ROOT_ENV] = specRoot;
+    try {
+      writeFileSync(join(specRoot, 'handoff.json'), JSON.stringify({
+        skill: 'write-satellite-batch',
+        work: { items: [{ unit_id: 'site-1/page-01', unit_type: 'article', spec_path: 'fixture-brief.json' }] }
+      }));
+      const result = buildContext({ skillName: 'write-satellite-batch', handoffPath: '/.spec/handoff.json' });
+      if (result.status === 'fail') throw new Error(result.reason);
+      expect(result.text).toContain('## Subroutine: targeted/page-kind-article');
+      for (const line of [...rulesSection, ...exemptSection]) {
+        expect(result.text.includes(line), line).toBe(true);
+      }
+    } finally {
+      if (previousSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
+      else process.env[TEST_SPEC_ROOT_ENV] = previousSpecRoot;
+      rmSync(specRoot, { recursive: true, force: true });
+    }
+  });
+
   test('the shared rule file exists with a rule statement and an exemption list', () => {
     expect(existsSync(RULE), 'missing ' + RULE).toBe(true);
     expect(rulesSection.length, 'rule bullets found').toBeGreaterThan(0);
