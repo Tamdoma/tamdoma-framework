@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import {
 	CONTACT_FIELDS,
+	PAGE_KIND_BINDINGS,
 	SITE_PACKAGE_RULES,
+	parseSitePackage,
 	sitePackageRules,
+	type SitePackage,
 } from "../../_shared/libraries/site-design";
 import { checkSubroutines } from "../scripts/check-design-instructions";
 
@@ -113,6 +116,44 @@ describe("check-design-instructions", () => {
 			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
 		} finally {
 			rmSync(drifted, { recursive: true, force: true });
+		}
+	});
+
+	test("published generic, list and chrome bindings pass the real save check", (): void => {
+		const rule: string = SITE_PACKAGE_RULES.split("\n").find((line: string): boolean => line.startsWith("SITE_PACKAGE_BINDING:"))!;
+		const examples: { id: string; binding: string }[] = [...rule.matchAll(/\{{2,}([^{}]+)\}{2,}/g)]
+			.map((match: RegExpExecArray): { id: string; binding: string } => ({ id: match[1], binding: match[0] }));
+		const fixture: string = join(import.meta.dir, "../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1");
+		const saveCheck: string = join(import.meta.dir, "../../_shared/scripts/check-site-design.ts");
+		const root: string = mkdtempSync(join(tmpdir(), "published-bindings-"));
+		try {
+			for (const kind of ["home", "comparison", "chrome"]) {
+				const siteRoot: string = join(root, kind);
+				const packageDir: string = join(siteRoot, "05-design-system/site-design");
+				cpSync(fixture, packageDir, { recursive: true });
+				const manifestPath: string = join(packageDir, "manifest.json");
+				const manifest: SitePackage = parseSitePackage(readFileSync(manifestPath, "utf8"));
+				const templates: Record<string, string> = kind === "comparison"
+					? { ...manifest.templates, comparison: "templates/comparison.html" }
+					: manifest.templates;
+				const bindings: { id: string; binding: string }[] = examples.filter(({ id }): boolean =>
+					PAGE_KIND_BINDINGS[kind].text.includes(id) || PAGE_KIND_BINDINGS[kind].html.includes(id),
+				);
+				expect([...new Set(bindings.map(({ id }): string => id))].sort()).toEqual([
+					...PAGE_KIND_BINDINGS[kind].text, ...PAGE_KIND_BINDINGS[kind].html,
+				].sort());
+				const target: string = kind === "chrome" ? manifest.chrome : templates[kind];
+				writeFileSync(join(packageDir, target), bindings.map(({ binding }): string => binding).join(""));
+				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
+				mkdirSync(join(siteRoot, "03-ia"));
+				writeFileSync(join(siteRoot, "03-ia/sitemap.json"), JSON.stringify({
+					pages: Object.keys(templates).map((page_kind: string): { page_kind: string } => ({ page_kind })),
+				}));
+				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8" });
+				expect(result.status, String(result.stdout) + String(result.stderr)).toBe(0);
+			}
+		} finally {
+			rmSync(root, { recursive: true, force: true });
 		}
 	});
 
