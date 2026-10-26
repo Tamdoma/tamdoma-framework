@@ -1,0 +1,28 @@
+[
+  {
+    "site_id": "site-1",
+    "direction": "Warm neighborhood workshop: sun-baked terracotta, sand, and deep water-blue accents, a rounded humanist serif for headings with a friendly sans for body, hand-drawn wrench and faucet spot illustrations, a large photo-led hero of a tradesperson at a home sink with a prominent call button, then stacked service tiles and a short family-crew story band. Mood is approachable, reliable, and local.",
+    "kinds": {
+      "home": "Photo-led hero of a tradesperson at a sink with an oversized call button, then stacked service tiles and a family-crew story band.",
+      "service": "Warm explainer layout: each service introduced with a hand-drawn spot illustration and a what-to-expect strip.",
+      "service_city": "Same warm explainer frame with a neighborhood callout naming the service area near the top.",
+      "about": "Story-first layout with a timeline of the family crew and workshop photography.",
+      "contact": "Reassuring single-card form panel beside a short response-time promise and workshop photo.",
+      "blog_post": "Casual field-note article pages with generous reading measure and inline wrench-and-pipe spot art.",
+      "thank_you": "Friendly confirmation panel mirroring the workshop palette with a next-steps strip."
+    }
+  },
+  {
+    "site_id": "site-2",
+    "direction": "Technical field-guide editorial: cool slate and copper-pipe accent palette on off-white, a condensed grotesk for headings paired with a monospace for spec labels and ratings, blueprint-style hairline rules and pipe-schematic line icons, a dense comparison-table composition with side-by-side provider cards and clear score bars. Mood is neutral, analytical, and trustworthy.",
+    "kinds": {
+      "home": "Dense comparison-table hero over blueprint hairlines, score bars on side-by-side provider cards.",
+      "comparison": "Full-width comparison matrix with monospace spec columns and pinned score headers.",
+      "provider_review": "Field-guide review page with a ratings sidebar in monospace and schematic section dividers.",
+      "topn_list": "Ranked list with numbered blueprint index marks and compact spec rows per entry.",
+      "about": "Methodology-led page: data sources, rating rubric and editorial standards in ledger-like rows.",
+      "contact": "Compact intake form with labeled spec-style fields and a short verification note.",
+      "thank_you": "Minimal confirmation card restating the request as a logged spec entry."
+    }
+  }
+]

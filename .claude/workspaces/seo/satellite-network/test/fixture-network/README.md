@@ -30,7 +30,7 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | network-comparison-audit | script | real |
 | network-rendered-review | script | real |
 | chain-per-site-display-copy | model | recorded |
-| chain-network-design-plan | model | recorded |
+| chain-network-design-plan | model | fixture |
 | chain-per-site-site-design | model | fixture |
 | chain-per-site-design-check | script | real |
 | chain-network-variety-review | model | recorded |
@@ -66,19 +66,25 @@ verdict.
 `homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
 homepage design chain: five `chain-*` spine steps run over a second seeded
 network inside the same run root. The recorded steps replay one paid
-recording, `chain-per-site-site-design` copies the committed `site-packages/`
-in place of the model's output, and `chain-per-site-design-check` runs the
+recording, `chain-network-design-plan` and `chain-per-site-site-design` copy
+the committed `design-plan/` directions and `site-packages/` in place of the
+model's outputs, and `chain-per-site-design-check` runs the
 real `check-site-design.ts` over each copied package.
 
 - `homepage-chain/seed/` — pre-design state for site-1 and site-2 (control +
   `00-network/` + per-site trees) trimmed from one throwaway fixture-runner
   run; derivation and consumer boundaries in `seed/PROVENANCE.md`.
+- `homepage-chain/design-plan/` — the committed hand-written widened
+  directions file (`homepage-directions.json`, labelled hand-written by its
+  `HAND-WRITTEN.md`); `chain-network-design-plan` copies it into
+  `00-network/` and the real directions check gates it against the seeded
+  sitemaps.
 - `homepage-chain/site-packages/` — committed hand-written site-design
   packages for site-1 and site-2; `chain-per-site-site-design` copies them
   into each site's `05-design-system/site-design`.
 - `homepage-chain/recordings/` — written once by the paid capture run;
-  `s1-display-copy/`, `s2-network-design-plan/`, `r4-site-2-repair/`,
-  `s5-review-negative/`, `s5-review-accept/`. Do not hand-edit.
+  `s1-display-copy/`, `s5-review-negative/`, `s5-review-accept/`. Do not
+  hand-edit.
 
 Chain steps (`buildSteps()` order, after `network-rendered-review`; the
 recorded steps skip until `recordings/` exists):
@@ -86,7 +92,7 @@ recorded steps skip until `recordings/` exists):
 | step | kind | run |
 | --- | --- | --- |
 | chain-per-site-display-copy | model | recorded |
-| chain-network-design-plan | model | recorded |
+| chain-network-design-plan | model | fixture |
 | chain-per-site-site-design | model | fixture |
 | chain-per-site-design-check | script | real |
 | chain-network-variety-review | model | recorded |

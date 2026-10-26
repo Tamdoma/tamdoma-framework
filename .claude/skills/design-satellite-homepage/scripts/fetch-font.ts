@@ -5,9 +5,13 @@
  * Queries api.fontsource.org/v1/fonts/<family>, refuses licences outside
  * {OFL-1.1, Apache-2.0} before any write, downloads the default-subset woff2
  * files plus LICENSE from the versioned npm CDN under
- * <design_dir>/fonts/<family>/, sha256s every woff2 and prints the manifest
- * fonts[] entry as one JSON object on stdout. A fonts dir already holding
- * woff2 + LICENSE prints the entry without touching the API or the files.
+ * <design_dir>/fonts/<family>/, sha256s every woff2, decodes weight and
+ * style from each file name (the validator's decode) and prints the
+ * manifest fonts[] entry as one JSON object on stdout: {family, role,
+ * licence, licence_path, files: [{path, sha256, weight, style,
+ * first_screen}]} with first_screen false — the session flips it on the
+ * faces the first screen uses. A fonts dir already holding woff2 +
+ * LICENSE prints the entry without touching the API or the files.
  *
  * Usage:
  *   bun fetch-font.ts <family_id> <heading|body> <fallback> [design_dir]
@@ -23,6 +27,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { FONT_FACE_NAME } from '../../_shared/libraries/site-design';
 
 const OPEN_LICENCES = new Set(['OFL-1.1', 'Apache-2.0']);
 
@@ -59,28 +64,37 @@ interface FontsourceMeta {
 interface FontEntry {
 	family: string;
 	role: string;
-	fallback: string;
-	source: 'fontsource';
-	version: string;
 	licence: string;
 	licence_path: string;
-	files: { path: string; sha256: string }[];
+	files: { path: string; sha256: string; weight: number; style: 'normal' | 'italic'; first_screen: boolean }[];
 }
 
 const sha256 = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
+
+// Same decode the package validator runs: weight and style come from the
+// file name, never the manifest fields.
+const decodeFace = (name: string): { weight: number; style: 'normal' | 'italic' } => {
+	const match = name.match(FONT_FACE_NAME);
+	if (match === null) {
+		throw new Error(name + ': expected <family>-<subset>-<weight>-<style>.woff2');
+	}
+	return { weight: Number.parseInt(match[3], 10), style: match[4] as 'normal' | 'italic' };
+};
 
 function manifestEntry(meta: { family: string; license: string; npmVersion: string }, names: string[]): FontEntry {
 	return {
 		family: meta.family,
 		role,
-		fallback,
-		source: 'fontsource',
-		version: meta.npmVersion,
 		licence: meta.license,
 		licence_path: 'fonts/' + family + '/LICENSE',
 		files: names
 			.filter((name) => name.endsWith('.woff2'))
-			.map((name) => ({ path: 'fonts/' + family + '/' + name, sha256: sha256(join(fontsDir, name)) })),
+			.map((name) => ({
+				path: 'fonts/' + family + '/' + name,
+				sha256: sha256(join(fontsDir, name)),
+				...decodeFace(name),
+				first_screen: false,
+			})),
 	};
 }
 

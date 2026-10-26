@@ -2,7 +2,7 @@
 name: site-design
 parent_skill: design-satellite-homepage
 version: "1.0.0"
-description: Write one site's saved homepage design under 05-design-system/homepage-design/ from industry plus direction only.
+description: Write one site's whole-site design package under 05-design-system/site-design/ from industry, direction and per-kind ideas only.
 inputs:
   required:
     - key: spec_path
@@ -21,52 +21,70 @@ inputs:
 
 ## Inputs
 
-Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `home_body_path`, `home_display_path`, `photos_path`, `output_dir`, and optionally `repair` carrying `{reasons, revision, repairs_used}`.
+Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, and optionally `repair` carrying `{reasons, revision, repairs_used}`.
 
-Read the site's verified home body markdown at `home_body_path`, the `home_display_path` sidecar, and the photos JSON at `photos_path`.
+## Session reading
 
-Give the design nothing else: the industry and the direction in the spec are the only steering. Do not hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog.
+Read `.claude/skills/_shared/libraries/frontend-design/SKILL.md` before designing — the vendored skill supplies the design judgment.
 
-## Functional rules
+The steering inputs are `industry`, `direction` and the per-kind `kinds` ideas only. Never hand the designer a wireframe, a house style, a fixed set of sections, or a reference catalog (style_hints, section_list, layout_catalog).
 
-The renderer owns `<head>`, the site header/chrome, nav chrome and the favicon; `home.html` is the `<body>` inner fragment only.
-
-Semantic-carrier rule: every element carrying text must carry exactly one surface class (`bg-surface-base`, `bg-surface-card` or `bg-surface-elevated`) and exactly one text-role class (`text-role-body`, `text-role-heading`, `text-role-muted`, `text-role-link` or `text-role-inverse`). The palette's `semantic.colors.<scheme>.surface_foreground` declarations are what those classes resolve to.
-
-The published binding rule, verbatim:
+## The rules
 
 ```
-Bindings are {{ kind.id }} markers in home.html with optional inner whitespace.
-copy.<sectionId> or copy.opening: the element's sole text child; the element receives that section's rendered markdown as innerHTML. Every copy group must be bound exactly once.
-display.headline and display.line.<n> (1-based): text position; the h1 must be exactly one element whose sole text child is {{display.headline}}.
-nav.<id>: text position; id is a nav url_path minus the leading slash ("/" becomes "home").
-route.<slug>: href only; any sitemap slug resolves to its url_path. contact: href only; resolves to the contact url_path.
-photo.<slot>: src or href only, resolving to the placed photo href. photo.<slot>.alt: alt only (decorative photos resolve empty).
-A binding in the wrong position, an unknown id, an unbound copy section, or a missing h1 halts the build and writes binding-repair.json {site, binding, evidence, missing}.
-home.html carries no <script>, no on* attribute and no javascript: attribute value.
+The site design package lives at SITE_PACKAGE_DIR (05-design-system/site-design): manifest.json plus every file the manifest declares — one template per sitemap page kind, chrome.html, site.css, logo.svg, mark.svg and fonts/.
+The save check is `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>`; it exits 1 printing "rule: detail" lines until every violation is fixed.
+SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is 2, cycle/revision/repairs_used are numbers, theme_mode is light|dark|both, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present.
+SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.
+SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (light|dark, or both when theme_mode is both).
+SITE_PACKAGE_PALETTE_KEY: palette groups stay inside surface|text|border|brand|surface_foreground and keys stay inside the renderer token key sets.
+SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.
+SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind's set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: home, service, service_city, blog_post, about, contact, thank_you (the generic fallback for any unlisted kind): {{page.title}}, {{site.name}} text, {{{body}}} HTML; comparison, provider_review, topn_list: {{page.title}}, {{site.name}} text, {{{body}}}, {{{items}}} HTML; chrome.html: {{site.name}}, {{page.title}} text, {{{nav}}}, {{{body}}} HTML.
+SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.
+SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.
+SITE_PACKAGE_HANDLER: no element carries an on* attribute.
+SITE_PACKAGE_EXTERNAL: href/src/xlink:href/data/cite/poster/formaction/action and srcset/imagesrcset never carry external or javascript: references; CSS url() and @import never reference external URLs.
+SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with name/email/message fields.
+SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.
+SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.
+SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.
+SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.
+SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.
 ```
+
+## Reading inputs
+
+Read the sitemap at `sitemap_path` for page kinds and slugs, the chrome at `chrome_path`, every page body under `bodies_dir` whose sitemap kind this package covers (bodies bind as `{{{body}}}` and the template styles them — the session designs the container, not the copy), the display sidecar at `home_display_path`, and the photos JSON at `photos_path`.
 
 ## Output contract
 
-Write under `<site_root>/05-design-system/homepage-design/` (the spec's `output_dir` resolves inside it):
+Write under `<site_root>/05-design-system/site-design/`:
 
-- `manifest.json` — exactly the `HomepageDesignManifest` shape:
+- `manifest.json` — the skeleton:
   ```json
   {
-    "manifest_version": 1,
+    "manifest_version": 2,
+    "cycle": 0,
+    "revision": 0,
+    "repairs_used": 0,
+    "theme_mode": "light",
     "direction": "<spec direction>",
     "palette": {},
     "fonts": [],
-    "revision": 1,
-    "repairs_used": 0,
+    "templates": {"<kind>": "templates/<kind>.html"},
+    "chrome": "chrome.html",
+    "stylesheet": "site.css",
+    "logo": "logo.svg",
+    "mark": "mark.svg",
     "acceptance": null
   }
   ```
-  `palette` is the tokens-yaml object shape from `satellite-tokens.schema.json` (`meta`, `primitive.colors.brand` with `primary`/`secondary`/`accent` scales, `semantic.colors.<scheme>.surface` and `.surface_foreground`).
-- `home.html` — the bound body fragment following the rules above.
-- `home.css` — the verbatim design styles. Use the semantic carriers for text contrast and `var(--design-font-heading)`/`var(--design-font-body)` for the chosen fonts.
-
-Revision: a create unit, or an operator-named redesign where the spec carries no `repair` object, writes `revision: 1` and `repairs_used: 0` (when the spec carries no `revision` or `repairs_used` fields at all, that is revision 1 and repairs_used 0; an operator-named redesign of a site with a saved design raises previous revision by 1). A repair unit (the spec carries a `repair` object) writes `revision: repair.revision` and `repairs_used: 1`. Always `acceptance: null`.
+  `cycle`, `revision` and `repairs_used` are copied verbatim from the spec; a create or operator-redesign unit writes `repairs_used: 0`.
+- `chrome.html` — header/footer/menu chrome, identical on every page.
+- `site.css` — the design styles.
+- `logo.svg` and `mark.svg` — draw a mark that still reads at 16px favicon size.
+- `templates/<kind>.html` — one template for every kind the sitemap uses.
+- `fonts/` — fetched font files and their licence files.
 
 ## Fonts
 
@@ -76,11 +94,21 @@ For each chosen family run:
 bun .claude/skills/design-satellite-homepage/scripts/fetch-font.ts <family_id> <role> <fallback> <design_dir>
 ```
 
-It prints the `manifest.json` `fonts[]` entry JSON to stdout; paste it verbatim. A refusal exit (non-open licence or API error) means pick another family; never hand-write font files.
+It prints the manifest `fonts[]` entry as JSON; paste it verbatim, then set `first_screen: true` on the faces the first screen uses (it emits `first_screen: false`). A refusal exit means pick another family; never hand-write font files.
+
+## Constraints
+
+- No `<script>` anywhere — menu behavior is renderer-owned.
+- Hub/children sections bind verified facts only — absent facts stay absent.
+- No headings that print template part names.
+
+## Final gate
+
+Run `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` and fix every printed violation until exit 0.
 
 ## Log
 
-Write `outputs.log_path` as a log-facts log:
+Write `outputs.log_path` as a log-facts log. List `manifest.json` and every file it declares as individual file paths in `outputs`, including each template, chrome, stylesheet, logo, mark, font file and font licence. Expand the declared-file entry below once per file. Never list the package directory.
 
 ```yaml
 ---
@@ -90,7 +118,9 @@ coverage: complete
 units:
   - unit_id: <id>
     result: done
-    outputs: [<design dir path>]
+    outputs:
+      - <design dir path>/manifest.json
+      - <design dir path>/<declared file path>
     findings: []
 ---
 ```

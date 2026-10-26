@@ -79,11 +79,11 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 	const config: SatelliteNetworkConfig = readJson(join(ctx.controlRoot, 'satellite-network-config.json'));
 	writeJson(join(ctx.artifactRoot, 'network.json'), config);
 	writeJson(join(ctx.artifactRoot, '00-network/homepage-directions.json'), config.sites.map((site, index) => ({
-		site_id: site.site_id, direction: 'industry direction ' + index,
+		site_id: site.site_id, direction: 'industry direction ' + index, kinds: { home: 'kind idea ' + index },
 	})));
 	writeJson(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { headline: { text: 'Comfort', claims: [] }, lines: [] });
-	writeJson(join(siteRootOf(ctx, 'site-1'), '05-design-system/homepage-design/manifest.json'), { revision: 1, repairs_used: 0 });
-	const requestPath: string = join(siteRootOf(ctx, 'site-1'), '05-design-system/homepage-design/binding-repair.json');
+	writeJson(join(siteRootOf(ctx, 'site-1'), '05-design-system/site-design/manifest.json'), { manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0 });
+	const requestPath: string = join(siteRootOf(ctx, 'site-1'), '05-design-system/site-design/binding-repair.json');
 	writeJson(requestPath, { site: 'site-1', binding: '{{photo.hero}}', evidence: 'no placed photo hero', missing: 'photo' });
 	const first: ReturnType<typeof spawnSync> = spawnSync('bun', [prepScript, NETWORK_ID, '--root', ctx.artifactRoot], { encoding: 'utf8' });
 	expect(first.status, String(first.stderr)).toBe(0);
@@ -96,7 +96,7 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 	expect(prepared.needs_photo_gate).not.toContain('site-1');
 	expect(prepared.design_handoffs).toContain('site-1.json');
 	} finally {
-		rmSync(join(siteRootOf(ctx, 'site-1'), '05-design-system/homepage-design'), { recursive: true, force: true });
+		rmSync(join(siteRootOf(ctx, 'site-1'), '05-design-system/site-design'), { recursive: true, force: true });
 		rmSync(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { force: true });
 	}
 });

@@ -736,7 +736,7 @@ export function mergeVarietyFindings(
   // slot) cannot take another repair; a site absent from the map holds the
   // full allowance.
   const holdsAllowance = (siteId: string): boolean =>
-    (sites.get(siteId)?.repairs_used ?? 0) + 1 < DESIGN_REPAIR_ALLOWANCE;
+    (sites.get(siteId)?.repairs_used ?? 0) < DESIGN_REPAIR_ALLOWANCE;
   for (const pair of findings.pairs) {
     if (!pair.same_design) continue;
     const reasons = Object.entries(pair.reasons).map(

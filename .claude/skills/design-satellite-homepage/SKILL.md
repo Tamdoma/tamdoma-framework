@@ -44,7 +44,7 @@ Handoff path: $ARGUMENTS
 
 For the orchestrator driving the `network-homepage-design` phase. The network root is the satellite-network workspace root for `network_id`.
 
-1. Run `bun .claude/skills/design-satellite-homepage/scripts/design-prep.ts <network_id>` and read `<network_root>/00-network/homepage-design-prep.json`.
+1. Run `bun .claude/skills/design-satellite-homepage/scripts/design-prep.ts <network_id>` and read `<network_root>/00-network/homepage-design-prep.json`. The plan handoff's `network_root` input feeds the `homepage-directions-valid` gate (`check-homepage-directions.ts` reads each site's sitemap under it).
 2. When prep emits `homepage-design-handoffs/network-plan.json`, dispatch it first (one session).
 3. After the plan dispatch returns, re-run `design-prep.ts`, then dispatch (a) `display-copy-handoffs/<site>.json` on `write-satellite-content` for `needs_display_copy` sites, (b) `bun .claude/skills/dev-render-satellite/scripts/photo-gate.ts --network <id> --sites <ids>` for `needs_photo_gate` sites (operator-driven reply path), (c) site design handoffs in parallel, max 5.
 4. After each returned dispatch, run `record-design-step.ts --handoff <path> --step <plan|design|repair|display-copy> --site <id|-> --revision <n|null>`.
@@ -56,8 +56,8 @@ For the orchestrator driving the `network-homepage-design` phase. The network ro
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `units/network-plan` | Write the network homepage directions file, one industry-derived direction per site. | Prep emitted the network-plan handoff (directions absent). | no | directions_path, network_config_path | 00-network/homepage-directions.json |
-| `units/site-design` | Write one site's saved homepage design from industry and direction only. | A create or operator-redesign unit was emitted for the site. | no | spec_path, directions_path | 05-design-system/homepage-design/ |
-| `repairs/site-design-repair` | Repair the saved design against binding-repair or reviewer reasons. | The spec carries a repair object. | no | spec_path | updated 05-design-system/homepage-design/, revision+1, repairs_used 1 |
+| `units/site-design` | Write one site's design package from industry, direction and per-kind ideas. | A create or operator-redesign unit was emitted for the site. | no | spec_path, directions_path | 05-design-system/site-design/ |
+| `repairs/site-design-repair` | Repair the saved package against binding-repair or reviewer reasons. | The spec carries a repair object. | no | spec_path | updated 05-design-system/site-design/, revision+1, repairs_used 1 |
 
 ## Work
 

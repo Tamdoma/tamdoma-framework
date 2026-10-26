@@ -13,8 +13,9 @@ import { parse as parseHtml } from 'node-html-parser';
 import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
 
 export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
-
-export type ThemeMode = 'light' | 'dark' | 'both';
+export const MANIFEST_VERSION = 2;
+export const THEME_MODES = ['light', 'dark', 'both'] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
 export type PageKind = string;
 
 export class SitePackageViolation extends Error {
@@ -50,7 +51,7 @@ export const PALETTE_KEY_SETS: Readonly<Record<string, readonly string[]>> = {
 // {{name}} is text, {{{name}}} is renderer-owned HTML. Templates keyed by an
 // unknown kind fall back to the generic set.
 
-interface BindingSet {
+export interface BindingSet {
   html: readonly string[];
   text: readonly string[];
 }
@@ -71,6 +72,94 @@ export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
   contact: GENERIC_BINDINGS,
   thank_you: GENERIC_BINDINGS
 };
+
+// ---------- Validator fact constants ----------
+// The enumerable conditions the validator enforces. The published rule
+// statement below is rendered from these constants, so a change to a rule's
+// enforced values changes the text and breaks the instruction agreement.
+
+export const EXTERNAL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'data', 'cite', 'poster', 'formaction', 'action'] as const;
+export const SRCSET_ATTRIBUTES = ['srcset', 'imagesrcset'] as const;
+export const CONTACT_FIELDS = ['name', 'email', 'message'] as const;
+export const FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
+
+// --- site-package-rules begin ---
+// The published rule statement the design instructions carry verbatim
+// (BINDING_RULE precedent): a sibling unit embeds this text in its
+// subroutines, so any drift between the two fails the agreement check. The
+// text is rendered from the validator fact constants above and
+// PAGE_KIND_BINDINGS so an enumerable-condition change under an existing
+// rule id cannot leave the instructions behind (review-B F2).
+
+export interface SitePackageRuleFacts {
+  manifestVersion: number;
+  themeModes: readonly string[];
+  paletteGroups: readonly string[];
+  externalAttributes: readonly string[];
+  srcsetAttributes: readonly string[];
+  contactFields: readonly string[];
+  bindings: Readonly<Record<string, BindingSet>>;
+  genericBindings: BindingSet;
+}
+
+const ruleFacts = (overrides?: Partial<SitePackageRuleFacts>): SitePackageRuleFacts => ({
+  manifestVersion: MANIFEST_VERSION,
+  themeModes: THEME_MODES,
+  paletteGroups: Object.keys(PALETTE_KEY_SETS),
+  externalAttributes: EXTERNAL_ATTRIBUTES,
+  srcsetAttributes: SRCSET_ATTRIBUTES,
+  contactFields: CONTACT_FIELDS,
+  bindings: PAGE_KIND_BINDINGS,
+  genericBindings: GENERIC_BINDINGS,
+  ...overrides
+});
+
+const bindingSetLabel = (set: BindingSet): string =>
+  set.text.map((name: string): string => '{{' + name + '}}').join(', ') +
+  ' text, ' + set.html.map((name: string): string => '{{{' + name + '}}}').join(', ') + ' HTML';
+
+const bindingSetsText = (facts: SitePackageRuleFacts): string => {
+  const groups = new Map<BindingSet, string[]>();
+  for (const [kind, set] of Object.entries(facts.bindings)) {
+    groups.set(set, [...(groups.get(set) ?? []), kind]);
+  }
+  const parts: string[] = [];
+  for (const [set, kinds] of groups) {
+    const listed = kinds.filter((kind) => kind !== 'chrome');
+    if (listed.length === 0) continue;
+    const label = listed.join(', ') + (set === facts.genericBindings ? ' (the generic fallback for any unlisted kind)' : '');
+    parts.push(`${label}: ${bindingSetLabel(set)}`);
+  }
+  parts.push(`chrome.html: ${bindingSetLabel(facts.bindings.chrome)}`);
+  return parts.join('; ');
+};
+
+export function sitePackageRules(overrides?: Partial<SitePackageRuleFacts>): string {
+  const facts = ruleFacts(overrides);
+  return [
+    'The site design package lives at SITE_PACKAGE_DIR (05-design-system/site-design): manifest.json plus every file the manifest declares — one template per sitemap page kind, chrome.html, site.css, logo.svg, mark.svg and fonts/.',
+    'The save check is `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>`; it exits 1 printing "rule: detail" lines until every violation is fixed.',
+    `SITE_PACKAGE_MANIFEST: manifest.json parses, manifest_version is ${facts.manifestVersion}, cycle/revision/repairs_used are numbers, theme_mode is ${facts.themeModes.join('|')}, direction and the declared-file paths are non-empty strings, palette and templates are objects, fonts is an array, acceptance is present.`,
+    'SITE_PACKAGE_FILE_MISSING: every declared file exists under the package dir.',
+    `SITE_PACKAGE_THEME_MODE: palette carries exactly the scheme set theme_mode declares (${facts.themeModes.filter((mode) => mode !== 'both').join('|')}, or both when theme_mode is both).`,
+    `SITE_PACKAGE_PALETTE_KEY: palette groups stay inside ${facts.paletteGroups.join('|')} and keys stay inside the renderer token key sets.`,
+    'SITE_PACKAGE_PALETTE_VALUE: every token key carries a #rrggbb hex value; surface_foreground.<surface>.<role> is a <group>.<key> token reference inside the token key sets.',
+    `SITE_PACKAGE_BINDING: templates and chrome carry only bindings inside their kind\'s set — {{name}} text positions, {{{name}}} renderer-owned HTML; unknown ids and stray braces are violations. The sets: ${bindingSetsText(facts)}.`,
+    'SITE_PACKAGE_TEMPLATE: every sitemap page kind declares a template.',
+    'SITE_PACKAGE_SCRIPT: no template, chrome or SVG carries <script>.',
+    'SITE_PACKAGE_HANDLER: no element carries an on* attribute.',
+    `SITE_PACKAGE_EXTERNAL: ${facts.externalAttributes.join('/')} and ${facts.srcsetAttributes.join('/')} never carry external or javascript: references; CSS url() and @import never reference external URLs.`,
+    `SITE_PACKAGE_CONTACT_FORM: the contact template carries exactly one form with ${facts.contactFields.join('/')} fields.`,
+    'SITE_PACKAGE_VIEWBOX: logo.svg and mark.svg declare a viewBox.',
+    'SITE_PACKAGE_MARK_TEXT: mark.svg carries no <text> element.',
+    'SITE_PACKAGE_FONT_NAME: every font file is named <family>-<subset>-<weight>-<style>.woff2 and its declared weight/style agree with the decoded name.',
+    'SITE_PACKAGE_FONT_SHA: every font file\'s sha256 matches the manifest.',
+    'SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.'
+  ].join('\n');
+}
+
+export const SITE_PACKAGE_RULES = sitePackageRules();
+// --- site-package-rules end ---
 
 // ---------- Manifest types ----------
 
@@ -93,7 +182,7 @@ export interface SitePackageFont {
 export type PaletteRow = Record<string, unknown>;
 
 export interface SitePackage {
-  manifest_version: 2;
+  manifest_version: typeof MANIFEST_VERSION;
   cycle: number;
   revision: number;
   repairs_used: number;
@@ -136,8 +225,6 @@ const requireRecord = (value: unknown, field: string): Record<string, unknown> =
   }
   return value;
 };
-
-const FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
 
 const decodeFontFace = (path: string): { weight: number; style: 'normal' | 'italic' } => {
   const match = basename(path).match(FONT_FACE_NAME);
@@ -189,12 +276,12 @@ export function parseSitePackage(jsonText: string): SitePackage {
     throw violation('SITE_PACKAGE_MANIFEST', 'file: ' + (error instanceof Error ? error.message : String(error)));
   }
   const root = requireRecord(value, 'root');
-  if (root.manifest_version !== 2) {
-    throw violation('SITE_PACKAGE_MANIFEST', 'manifest_version: expected 2, got ' + JSON.stringify(root.manifest_version));
+  if (root.manifest_version !== MANIFEST_VERSION) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'manifest_version: expected ' + String(MANIFEST_VERSION) + ', got ' + JSON.stringify(root.manifest_version));
   }
   const themeMode = root.theme_mode;
-  if (themeMode !== 'light' && themeMode !== 'dark' && themeMode !== 'both') {
-    throw violation('SITE_PACKAGE_MANIFEST', 'theme_mode: expected light, dark or both, got ' + JSON.stringify(themeMode));
+  if (!THEME_MODES.includes(themeMode as ThemeMode)) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'theme_mode: expected ' + THEME_MODES.join(', ') + ', got ' + JSON.stringify(themeMode));
   }
   if (!Array.isArray(root.fonts)) {
     throw violation('SITE_PACKAGE_MANIFEST', 'fonts: ' + (root.fonts === undefined ? 'missing' : 'expected array'));
@@ -211,11 +298,11 @@ export function parseSitePackage(jsonText: string): SitePackage {
     parsedTemplates[kind] = path;
   }
   return {
-    manifest_version: 2,
+    manifest_version: MANIFEST_VERSION,
     cycle: requireNumber(root, 'cycle'),
     revision: requireNumber(root, 'revision'),
     repairs_used: requireNumber(root, 'repairs_used'),
-    theme_mode: themeMode,
+    theme_mode: themeMode as ThemeMode,
     direction: requireString(root, 'direction'),
     palette: requireRecord(root.palette, 'palette') as Record<string, PaletteRow>,
     fonts: root.fonts.map((font, index) => parseFont(font, 'fonts[' + index + ']')),
@@ -341,8 +428,6 @@ const checkBindings = (rel: string, content: string, set: BindingSet, push: (rul
 
 // ---------- Safety scan ----------
 
-const EXTERNAL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'data', 'cite', 'poster', 'formaction', 'action'];
-
 const isExternalReference = (value: string): boolean => {
   const trimmed: string = value.replace(/[\t\n\r]/g, '').trim();
   return trimmed.startsWith('//') || /^(?:https?:|javascript:)/i.test(trimmed);
@@ -359,9 +444,9 @@ const checkSafety = (rel: string, content: string, push: (rule: string, detail: 
         push('SITE_PACKAGE_HANDLER', rel + ': ' + name);
       } else if (name.toLowerCase() === 'srcdoc') {
         checkSafety(rel, value, push);
-      } else if (['srcset', 'imagesrcset'].includes(name.toLowerCase()) && value.split(',').some(isExternalReference)) {
+      } else if ((SRCSET_ATTRIBUTES as readonly string[]).includes(name.toLowerCase()) && value.split(',').some(isExternalReference)) {
         push('SITE_PACKAGE_EXTERNAL', rel + ': ' + value.trim());
-      } else if (EXTERNAL_ATTRIBUTES.includes(name.toLowerCase()) && isExternalReference(value)) {
+      } else if ((EXTERNAL_ATTRIBUTES as readonly string[]).includes(name.toLowerCase()) && isExternalReference(value)) {
         push('SITE_PACKAGE_EXTERNAL', rel + ': ' + value.trim());
       }
     }
@@ -381,7 +466,7 @@ const checkContactForm = (rel: string, content: string, push: (rule: string, det
     push('SITE_PACKAGE_CONTACT_FORM', rel + ': expected exactly one form, found ' + String(forms.length));
     return;
   }
-  for (const field of ['name', 'email', 'message']) {
+  for (const field of CONTACT_FIELDS) {
     const present = forms[0].querySelectorAll('[name]').some((element) => element.getAttribute('name') === field);
     if (!present) push('SITE_PACKAGE_CONTACT_FORM', rel + ': missing field ' + field);
   }

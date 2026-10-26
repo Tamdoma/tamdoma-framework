@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "check-homepage-directions.ts");
@@ -14,8 +14,40 @@ function run(args: string[]): { status: number; out: string } {
 	};
 }
 
-function setup(directions: unknown): { directionsPath: string; configPath: string } {
+const SITE_KINDS: Record<string, string[]> = {
+	"site-1": ["home", "service", "about", "contact"],
+	"site-2": ["home", "comparison", "topn_list", "contact"],
+};
+
+function kindsMap(idea: (kind: string, site: string) => string, sites: string[] = Object.keys(SITE_KINDS)): Record<string, Record<string, string>> {
+	return Object.fromEntries(
+		sites.map((site) => [
+			site,
+			Object.fromEntries((SITE_KINDS[site] ?? []).map((kind) => [kind, idea(kind, site)])),
+		]),
+	);
+}
+
+const DEFAULT_IDEAS = kindsMap((kind, site) => `${site} idea for ${kind} pages`);
+
+interface Setup {
+	dir: string;
+	directionsPath: string;
+	configPath: string;
+	networkRoot: string;
+}
+
+function setup(directions: unknown, kinds: Record<string, string[]> = SITE_KINDS): Setup {
 	const dir = mkdtempSync(join(tmpdir(), "directions-"));
+	const networkRoot = join(dir, "network");
+	for (const [siteId, kinds_] of Object.entries(kinds)) {
+		const sitemapDir = join(networkRoot, siteId, "03-ia");
+		mkdirSync(sitemapDir, { recursive: true });
+		writeFileSync(
+			join(sitemapDir, "sitemap.json"),
+			JSON.stringify({ pages: kinds_.map((page_kind) => ({ page_kind, url_path: `/${page_kind}`, slug: page_kind })) })
+		);
+	}
 	const directionsPath = join(dir, "homepage-directions.json");
 	writeFileSync(directionsPath, JSON.stringify(directions));
 	const configPath = join(dir, "config.json");
@@ -23,78 +55,169 @@ function setup(directions: unknown): { directionsPath: string; configPath: strin
 		configPath,
 		JSON.stringify({
 			client: { name: "Bright Smile Dental", industry: "dental clinics" },
-			sites: [
-				{ site_id: "site-1", business_name_override: "Sunset Family Dentistry", domain: { preferred_name: "sunset-family.example" } },
-				{ site_id: "site-2", domain: { preferred_name: "smile-guide.example" } },
-			],
+			sites: Object.keys(kinds).map((site_id, index) =>
+				site_id === "site-1"
+					? { site_id, business_name_override: "Sunset Family Dentistry", domain: { preferred_name: "sunset-family.example" } }
+					: { site_id, domain: { preferred_name: `peer-${index}.example` } }
+			),
 		})
 	);
-	return { directionsPath, configPath };
+	return { dir, directionsPath, configPath, networkRoot };
+}
+
+function entry(site_id: string, direction: string, ideas: Record<string, string> = DEFAULT_IDEAS[site_id] ?? {}): unknown {
+	return { site_id, direction, kinds: ideas };
 }
 
 describe("check-homepage-directions", () => {
 	test("F7: refuses directions naming the client's primary domain", (): void => {
 		const dir: string = mkdtempSync(join(tmpdir(), 'directions-client-domain-'));
 		try {
+			const networkRoot: string = join(dir, 'network');
+			mkdirSync(join(networkRoot, 'site-1', '03-ia'), { recursive: true });
+			writeFileSync(join(networkRoot, 'site-1', '03-ia', 'sitemap.json'), JSON.stringify({ pages: [{ page_kind: 'home', url_path: '/', slug: 'home' }] }));
 			const directionsPath: string = join(dir, 'directions.json');
 			const configPath: string = join(dir, 'config.json');
 			writeFileSync(configPath, JSON.stringify({
 				client: { name: 'Lakefront Comfort Systems', primary_site: 'https://lakefrontcomfortsystems.com' },
 				sites: [{ site_id: 'site-1', domain: { preferred_name: 'indoor-air.example' } }],
 			}));
-			writeFileSync(directionsPath, JSON.stringify([{ site_id: 'site-1', direction: 'Use lakefrontcomfortsystems.com as the visual reference' }]));
-			expect(run([directionsPath, configPath]).status).toBe(1);
+			writeFileSync(directionsPath, JSON.stringify([{ site_id: 'site-1', direction: 'Use lakefrontcomfortsystems.com as the visual reference', kinds: { home: 'duct-schematic editorial' } }]));
+			expect(run([directionsPath, configPath, networkRoot]).status).toBe(1);
 		} finally {
 			rmSync(dir, { recursive: true });
 		}
 	});
 
-	test("accepts a set-exact, distinct, clean directions file", () => {
-		const { directionsPath, configPath } = setup([
-			{ site_id: "site-1", direction: "mid-century editorial restraint" },
-			{ site_id: "site-2", direction: "brutalist typographic posters" },
+	test("accepts a set-exact, distinct, clean widened directions file", () => {
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "mid-century editorial restraint"),
+			entry("site-2", "brutalist typographic posters"),
 		]);
-		expect(run([directionsPath, configPath]).status).toBe(0);
+		try {
+			expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
 	});
 
-	test("refuses a direction carrying a client or business-name token", () => {
-		const { directionsPath, configPath } = setup([
-			{ site_id: "site-1", direction: "Sunset Family Dentistry homepage look" },
-			{ site_id: "site-2", direction: "swiss grid minimalism" },
+	test("refuses a site missing its whole-site direction", () => {
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			{ site_id: "site-1", kinds: DEFAULT_IDEAS["site-1"] },
+			entry("site-2", "swiss grid minimalism"),
 		]);
-		const result = run([directionsPath, configPath]);
-		expect(result.status).toBe(1);
-		expect(result.out).toContain("site-1");
+		try {
+			const result = run([directionsPath, configPath, networkRoot]);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain("site-1");
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
+	});
+
+	test("refuses a site lacking an idea for a page kind its sitemap uses", () => {
+		const ideas = { ...DEFAULT_IDEAS["site-2"] };
+		delete ideas["topn_list"];
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "mid-century editorial restraint"),
+			entry("site-2", "brutalist typographic posters", ideas),
+		]);
+		try {
+			const result = run([directionsPath, configPath, networkRoot]);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain("topn_list");
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
+	});
+
+	test("refuses a kinds entry naming a page kind the sitemap does not use", () => {
+		const ideas = { ...DEFAULT_IDEAS["site-1"], article: "extra article idea" };
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "mid-century editorial restraint", ideas),
+			entry("site-2", "brutalist typographic posters"),
+		]);
+		try {
+			const result = run([directionsPath, configPath, networkRoot]);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain("article");
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
+	});
+
+	test("refuses two sites repeating the same idea for a shared page kind", () => {
+		const ideas1 = { ...DEFAULT_IDEAS["site-1"], contact: "calm triage card with one field row" };
+		const ideas2 = { ...DEFAULT_IDEAS["site-2"], contact: "calm triage card with one field row" };
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "mid-century editorial restraint", ideas1),
+			entry("site-2", "brutalist typographic posters", ideas2),
+		]);
+		try {
+			const result = run([directionsPath, configPath, networkRoot]);
+			expect(result.status).toBe(1);
+			expect(result.out.toLowerCase()).toContain("idea");
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
+	});
+
+	test("refuses a direction or idea carrying a client, business-name or domain token", () => {
+		for (const bad of [
+			[entry("site-1", "Sunset Family Dentistry homepage look"), entry("site-2", "swiss grid minimalism")],
+			[entry("site-1", "mid-century editorial restraint", { ...DEFAULT_IDEAS["site-1"], home: "sunset-family.example hero" }), entry("site-2", "swiss grid minimalism")],
+		]) {
+			const { dir, directionsPath, configPath, networkRoot } = setup(bad);
+			try {
+				const result = run([directionsPath, configPath, networkRoot]);
+				expect(result.status).toBe(1);
+				expect(result.out).toContain("site-1");
+			} finally {
+				rmSync(dir, { recursive: true });
+			}
+		}
 	});
 
 	test("accepts a direction naming only industry vocabulary the client name shares", () => {
 		// A.F4 realistic source: a client name carrying the industry word
-		// ("Bright Smile Dental"). Criterion 3 requires directions name only
-		// industry-derived ideas, so the industry token must not be denied.
-		const { directionsPath, configPath } = setup([
-			{ site_id: "site-1", direction: "dental clinical warmth" },
-			{ site_id: "site-2", direction: "swiss grid minimalism" },
+		// ("Bright Smile Dental"). Directions must name only industry-derived
+		// ideas, so the industry token itself can never be denied.
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "dental clinical warmth"),
+			entry("site-2", "swiss grid minimalism"),
 		]);
-		expect(run([directionsPath, configPath]).status).toBe(0);
+		try {
+			expect(run([directionsPath, configPath, networkRoot]).status).toBe(0);
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
 	});
 
 	test("refuses duplicate directions", () => {
-		const { directionsPath, configPath } = setup([
-			{ site_id: "site-1", direction: "brutalist typographic posters" },
-			{ site_id: "site-2", direction: "brutalist typographic posters" },
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "brutalist typographic posters"),
+			entry("site-2", "brutalist typographic posters"),
 		]);
-		const result = run([directionsPath, configPath]);
-		expect(result.status).toBe(1);
-		expect(result.out.toLowerCase()).toContain("duplicate");
+		try {
+			const result = run([directionsPath, configPath, networkRoot]);
+			expect(result.status).toBe(1);
+			expect(result.out.toLowerCase()).toContain("duplicate");
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
 	});
 
 	test("refuses a non-covering site set", () => {
-		const { directionsPath, configPath } = setup([
-			{ site_id: "site-1", direction: "one" },
+		const { dir, directionsPath, configPath, networkRoot } = setup([
+			entry("site-1", "one"),
 		]);
-		const result = run([directionsPath, configPath]);
-		expect(result.status).toBe(1);
-		expect(result.out).toContain("site-2");
+		try {
+			const result = run([directionsPath, configPath, networkRoot]);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain("site-2");
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
 	});
 
 	test("the gate file binds this check to the network-plan route", () => {

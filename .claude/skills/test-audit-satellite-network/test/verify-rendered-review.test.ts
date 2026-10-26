@@ -499,3 +499,33 @@ test("the rendered-satellite-variety subroutine names the finding schema keys an
     expect(doc, "subroutine must name " + token).toContain(token);
   }
 });
+
+// site-design-producer (criterion 4): one automatic repair per design cycle —
+// DESIGN_REPAIR_ALLOWANCE is 1, so repairs_used 0 still holds it and
+// repairs_used 1 is spent; a site absent from the map holds it too.
+test("the repair allowance is one per design cycle", async () => {
+  const { DESIGN_REPAIR_ALLOWANCE } = await import("../../_shared/libraries/homepage-design");
+  expect(DESIGN_REPAIR_ALLOWANCE).toBe(1);
+});
+
+test("mergeVarietyFindings holds the allowance only below repairs_used 1", async () => {
+  const { mergeVarietyFindings } = await varietyVerify();
+  const holds = mergeVarietyFindings(
+    VARIETY_FINDINGS as never,
+    new Map([
+      ["site-1", { repairs_used: 0, revision: 1 }],
+      ["site-2", { repairs_used: 0, revision: 1 }],
+    ]),
+  );
+  expect(holds.blocked).toEqual([]);
+  expect(holds.requests.size).toBe(1);
+  const spent = mergeVarietyFindings(
+    VARIETY_FINDINGS as never,
+    new Map([
+      ["site-1", { repairs_used: 1, revision: 2 }],
+      ["site-2", { repairs_used: 1, revision: 2 }],
+    ]),
+  );
+  expect(spent.requests.size).toBe(0);
+  expect(spent.blocked.length).toBe(2);
+});

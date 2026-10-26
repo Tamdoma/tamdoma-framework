@@ -13,6 +13,11 @@
  * consumed by writing consumed_at once their handoff is emitted, and an
  * existing handoff is retained only for the same revision.
  *
+ * The design a site carries is the site-design package at
+ * 05-design-system/site-design/manifest.json (manifest_version 2, loose
+ * read of {cycle, revision, repairs_used}); a legacy homepage-design/ dir
+ * is never a package.
+ *
  * Usage:
  *   bun design-prep.ts <network_id> [--root <artifact_root>]
  *
@@ -29,14 +34,16 @@ import {
 	networkArtifactRoot,
 	networkConfigPath,
 } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { affectedSites, cycleBaseline, openCycleSite } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
 	readNetworkLedger,
 	readSatelliteConfig,
+	type NetworkLedger,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { DESIGN_MIN_RENDERER } from '../../dev-render-satellite/scripts/homepage-design-render';
+import { RENDERER_VERSION } from '../../dev-render-satellite/scripts/render-sites';
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
+import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
 import {
 	BLOCKED_VARIETY_ROWS_SCHEMA,
 	mergeBlockedVarietyRows,
@@ -68,6 +75,7 @@ interface RootConfig {
 	config: NetworkSites;
 	siteIds: string[];
 	configInputPath: string;
+	ledger: NetworkLedger | null;
 }
 
 const artifactRoot = rootFlag !== undefined ? rootFlag : networkArtifactRoot(networkId);
@@ -88,6 +96,7 @@ async function loadNetwork(): Promise<RootConfig> {
 			config: raw,
 			siteIds: raw.sites.map((site) => site.site_id),
 			configInputPath: join(artifactRoot, 'network.json'),
+			ledger: null,
 		};
 	}
 	const config = await readSatelliteConfig(networkId);
@@ -96,6 +105,7 @@ async function loadNetwork(): Promise<RootConfig> {
 		config,
 		siteIds: affectedSites(ledger, config),
 		configInputPath: repoRelativePath(networkConfigPath(networkId)),
+		ledger,
 	};
 }
 
@@ -216,8 +226,9 @@ function planHandoff(): Handoff {
 			manifest_path: manifestRel,
 			directions_path: directionsRel,
 			network_config_path: netConfigInputPath,
+			network_root: netRel,
 		},
-		verified_inputs: ['manifest_path', 'directions_path', 'network_config_path'],
+		verified_inputs: ['manifest_path', 'directions_path', 'network_config_path', 'network_root'],
 		outputs: {
 			deliverable_dir: netRel + '/00-network/',
 			log_path: logDirRel + '/' + id + '.md',
@@ -236,6 +247,8 @@ function planHandoff(): Handoff {
 interface SiteUnit {
 	siteId: string;
 	revision: number;
+	cycle: number;
+	repairsUsed: number;
 	repair: { reasons: string[]; revision: number; repairs_used: number } | null;
 }
 
@@ -265,14 +278,14 @@ function siteHandoff(unit: SiteUnit): Handoff {
 		inputs: { ...inputs, network_config_path: netConfigInputPath },
 		verified_inputs: ['manifest_path', 'directions_path', 'network_config_path'],
 		outputs: {
-			deliverable_dir: netRel + '/' + unit.siteId + '/05-design-system/homepage-design/',
+			deliverable_dir: netRel + '/' + unit.siteId + '/05-design-system/site-design/',
 			log_path: logDirRel + '/' + id + '.md',
 		},
 		work: {
 			items: [{
 				unit_id: unit.siteId,
 				unit_type: 'site',
-				path: netRel + '/' + unit.siteId + '/05-design-system/homepage-design',
+				path: netRel + '/' + unit.siteId + '/05-design-system/site-design/manifest.json',
 				spec_path: netRel + '/00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 			}],
 		},
@@ -320,7 +333,7 @@ function writeSpec(name: string, spec: Record<string, unknown>): void {
 	writeFileSync(join(specsDir, name + '.yaml'), yaml.dump(spec));
 }
 
-const { config, siteIds, configInputPath: netConfigInputPath } = await loadNetwork();
+const { config, siteIds, configInputPath: netConfigInputPath, ledger } = await loadNetwork();
 const industry = config.client?.industry ?? null;
 const now = new Date().toISOString();
 mkdirSync(networkRel, { recursive: true });
@@ -345,6 +358,7 @@ if (!existsSync(directionsPath)) {
 		site_ids: siteIds,
 		directions_path: directionsRel,
 		output: '00-network/homepage-directions.json',
+		network_root: netRel,
 	});
 	writeJson(join(handoffsDir, 'network-plan.json'), planHandoff());
 	writeFileSync(
@@ -358,34 +372,75 @@ if (!existsSync(directionsPath)) {
 	);
 	prep.network_plan_handoff = 'network-plan.json';
 	pruneHandoffs(new Set(['network-plan.json']));
-	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: DESIGN_MIN_RENDERER, site_ids: [] });
+	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: RENDERER_VERSION, site_ids: [] });
 	await writeBlockedRows(blockedRows);
 	writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
 	process.exit(0);
 }
 
-const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as { site_id: string; direction: string }[];
-const directionBySiteId = new Map(directions.map((entry) => [entry.site_id, entry.direction]));
+interface DirectionEntry {
+	site_id: string;
+	direction?: string;
+	kinds?: Record<string, string>;
+}
+
+const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as DirectionEntry[];
+const directionBySiteId = new Map(directions.map((entry) => [entry.site_id, entry]));
 const designRequest = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(join(networkRel, 'homepage-design-request.json'));
 const operatorNamed = new Set(designRequest?.operator_named_sites ?? []);
 const designUnits: SiteUnit[] = [];
 
+// The package manifest is a loose read: presence plus the three numbers the
+// cycle bookkeeping needs. Anything else (absent, malformed, a legacy v1
+// homepage-design manifest under homepage-design/) counts as no package.
+interface PackageManifest {
+	cycle: number;
+	revision: number;
+	repairs_used: number;
+}
+
+function readPackage(siteRoot: string): PackageManifest | null {
+	const raw = readJsonIf<{ manifest_version?: unknown; cycle?: unknown; revision?: unknown; repairs_used?: unknown }>(
+		join(siteRoot, SITE_PACKAGE_DIR, 'manifest.json')
+	);
+	if (raw === null || raw.manifest_version !== 2) return null;
+	if (typeof raw.cycle !== 'number' || typeof raw.revision !== 'number' || typeof raw.repairs_used !== 'number') return null;
+	return { cycle: raw.cycle, revision: raw.revision, repairs_used: raw.repairs_used };
+}
+
+function currentCycle(pkg: PackageManifest | null): number {
+	return pkg?.cycle ?? 0;
+}
+
+// D5 create rule: no package and the site is unbuilt. Under --root there is
+// no ledger, so a missing build record alone counts; in production a site
+// with an open cycle entry also needs baseline 'none' (never deployed).
+function isUnbuilt(siteRoot: string, siteId: string): boolean {
+	if (existsSync(join(siteRoot, '07-build', 'build-record.json'))) return false;
+	if (ledger === null) return true;
+	const open = openCycleSite(ledger, siteId);
+	return open === null || cycleBaseline(open.site) === null;
+}
+
 for (const siteId of siteIds) {
 	const siteRoot = join(artifactRoot, siteId);
-	const designDir = join(siteRoot, '05-design-system', 'homepage-design');
-	const manifest = readJsonIf<{ revision: number; repairs_used: number }>(join(designDir, 'manifest.json'));
-	const currentRevision: number = manifest?.revision ?? 0;
-	const bindingRepairPath = join(designDir, 'binding-repair.json');
+	const pkg = readPackage(siteRoot);
+	const currentRevision: number = pkg?.revision ?? 0;
+	const bindingRepairPath = join(siteRoot, SITE_PACKAGE_DIR, 'binding-repair.json');
 	const reviewRequestPath = join(siteRoot, '05-design-system', 'design-review-request.json');
 	const bindingRepair = readJsonIf<{ missing?: string; binding?: string; evidence?: string; photo_gate_completed_at?: string } & RequestFile>(bindingRepairPath);
 	const reviewRequest = readJsonIf<{ reasons?: string[] } & RequestFile>(reviewRequestPath);
 	const hasDisplayCopy = existsSync(join(siteRoot, '04-content', 'home-display.json'));
 	const operatorRedesign: boolean = operatorNamed.has(siteId) && !isConsumed(designRequest, siteId, currentRevision);
 
+	// Repair units require a package: a package-less site with a pending
+	// request falls through to create/skip by the D5 rule. repairCycle
+	// pairs with repair; both are 'not-repair'/undefined without a package.
 	let repair: SiteUnit['repair'] | 'not-repair' = 'not-repair';
+	let repairCycle: number | undefined;
 	let reasons: string[] = [];
 	let requestPath: string | null = null;
-	if (bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
+	if (pkg !== null && bindingRepair !== null && !isConsumed(bindingRepair, siteId, currentRevision)) {
 		if (bindingRepair.missing === 'copy' && !hasDisplayCopy) {
 			mkdirSync(displayCopyDir, { recursive: true });
 			if (!existsSync(join(displayCopyDir, siteId + '.json'))) {
@@ -400,11 +455,13 @@ for (const siteId of siteIds) {
 			continue;
 		}
 		reasons = [bindingRepair.evidence ?? bindingRepair.binding ?? 'binding repair'].filter((text) => text.length > 0);
-		repair = { reasons, revision: bindingRepair.design_revisions?.[siteId] ?? currentRevision + 1, repairs_used: manifest?.repairs_used ?? 0 };
+		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
+		repairCycle = pkg.cycle;
 		requestPath = bindingRepairPath;
-	} else if (reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
+	} else if (pkg !== null && reviewRequest !== null && !isConsumed(reviewRequest, siteId, currentRevision)) {
 		reasons = reviewRequest.reasons ?? [];
-		repair = { reasons, revision: reviewRequest.design_revisions?.[siteId] ?? currentRevision + 1, repairs_used: manifest?.repairs_used ?? 0 };
+		repair = { reasons, revision: pkg.revision + 1, repairs_used: 1 };
+		repairCycle = pkg.cycle;
 		requestPath = reviewRequestPath;
 	}
 
@@ -413,14 +470,16 @@ for (const siteId of siteIds) {
 		requestPath = join(networkRel, 'homepage-design-request.json');
 	}
 
-	if (repair !== 'not-repair' && repair !== null && (manifest?.repairs_used ?? 0) + 1 >= DESIGN_REPAIR_ALLOWANCE) {
+	// D6: the one-repair-per-cycle bound — a package that already spent its
+	// repair takes a blocked row instead of another unit.
+	if (repair !== 'not-repair' && repair !== null && pkg !== null && pkg.repairs_used >= DESIGN_REPAIR_ALLOWANCE) {
 		prep.blocked.push(siteId);
-		blockedRows.push({ site: siteId, revision: manifest?.revision ?? 0, reasons, at: now });
+		blockedRows.push({ site: siteId, revision: pkg.revision, reasons, at: now });
 		continue;
 	}
 
 	if (repair === 'not-repair') {
-		if (manifest === null) {
+		if (pkg === null && isUnbuilt(siteRoot, siteId)) {
 			repair = null;
 		} else {
 			continue;
@@ -442,9 +501,12 @@ for (const siteId of siteIds) {
 
 	const unit: SiteUnit = {
 		siteId,
-		// revision feeds only the handoff id: creates and operator-named redesigns
-		// get prev+1, repairs get the spec's raised revision.
-		revision: repair === null ? (manifest?.revision ?? 0) + 1 : repair.revision,
+		// revision feeds the handoff id: creates and operator-named redesigns
+		// get prev+1 (a fresh create lands cycle 1 revision 1), repairs get
+		// the spec's raised revision inside the package's current cycle.
+		revision: repair === null ? currentRevision + 1 : repair.revision,
+		cycle: repair === null ? currentCycle(pkg) + 1 : repairCycle ?? 1,
+		repairsUsed: repair === null ? 0 : 1,
 		repair: repair,
 	};
 	const handoff: Handoff = siteHandoff(unit);
@@ -453,15 +515,23 @@ for (const siteId of siteIds) {
 	if (previousHandoff === null || previousHandoff.id !== handoff.id) {
 		writeJson(handoffPath, handoff);
 	}
+	const direction = directionBySiteId.get(siteId);
 	const spec: Record<string, unknown> = {
 		unit: 'site',
 		site_id: siteId,
 		industry,
-		direction: directionBySiteId.get(siteId) ?? null,
-		home_body_path: '04-content/pages/home.md',
+		direction: direction?.direction ?? null,
+		kinds: direction?.kinds ?? {},
+		sitemap_path: '03-ia/sitemap.json',
+		chrome_path: '04-content/chrome.json',
+		bodies_dir: '04-content/pages',
 		home_display_path: '04-content/home-display.json',
 		photos_path: '06-images/photos.json',
-		output_dir: '05-design-system/homepage-design',
+		site_root: netRel + '/' + siteId,
+		output_dir: '05-design-system/site-design',
+		cycle: unit.cycle,
+		revision: unit.revision,
+		repairs_used: unit.repairsUsed,
 	};
 	if (unit.repair !== null) spec.repair = unit.repair;
 	writeSpec(siteId, spec);
@@ -480,20 +550,20 @@ writeFileSync(
 	renderManifest(designUnits.map((unit) => ({
 		unit_id: unit.siteId,
 		unit_type: 'site',
-		path: unit.siteId + '/05-design-system/homepage-design',
+		path: unit.siteId + '/05-design-system/site-design/manifest.json',
 		spec_path: '00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 	})), now)
 );
 // D10's pin covers every designed site — an unchanged site with a
 // below-floor renderer halts the build without the upgrade, so site_ids is
-// sites carrying a saved manifest plus this run's emitted units (their
-// manifests land when the dispatched worker writes the design).
+// sites carrying a package plus this run's emitted units (their packages
+// land when the dispatched worker writes the design).
 const designedSiteIds = siteIds.filter((siteId) =>
-	existsSync(join(artifactRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json'))
+	readPackage(join(artifactRoot, siteId)) !== null
 	|| designUnits.some((unit) => unit.siteId === siteId)
 );
 writeJson(join(networkRel, 'renderer-upgrade.json'), {
-	to_version: DESIGN_MIN_RENDERER,
+	to_version: RENDERER_VERSION,
 	site_ids: designedSiteIds,
 });
 await writeBlockedRows(blockedRows);

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -16,7 +17,7 @@ import {
 } from '../../../../skills/write-satellite-content/scripts/content-weaver-contract';
 import { finalBodyFor } from '../../../../skills/write-satellite-content/scripts/assemble-page';
 import { rebuildSessionBodies } from '../lib/session-bodies';
-import { buildSteps } from './run-fixture-network';
+import { buildSteps, REPO as REPO_ROOT } from './run-fixture-network';
 
 // Spine stage registration (design chain-spine table): the chain lane after
 // site-design-contract — display copy and design plan unchanged, the
@@ -25,7 +26,7 @@ import { buildSteps } from './run-fixture-network';
 describe('homepage chain spine steps', () => {
   const expected: Array<{ name: string; kind: string; mode: string }> = [
     { name: 'chain-per-site-display-copy', kind: 'model', mode: 'recorded' },
-    { name: 'chain-network-design-plan', kind: 'model', mode: 'recorded' },
+    { name: 'chain-network-design-plan', kind: 'model', mode: 'fixture' },
     { name: 'chain-per-site-site-design', kind: 'model', mode: 'fixture' },
     { name: 'chain-per-site-design-check', kind: 'script', mode: 'real' },
     { name: 'chain-network-variety-review', kind: 'model', mode: 'recorded' },
@@ -45,6 +46,34 @@ describe('homepage chain spine steps', () => {
       expect(step.kind).toBe(row.kind);
       expect(step.run.mode).toBe(row.mode);
     }
+  });
+
+  const CHAIN_HOME = join(dirname(fileURLToPath(import.meta.url)), 'fixture-network', 'homepage-chain');
+
+  test('the widened directions fixture is committed, labelled hand-written, and passes the real check', () => {
+    const directionsPath = join(CHAIN_HOME, 'design-plan', 'homepage-directions.json');
+    expect(existsSync(directionsPath)).toBe(true);
+    expect(existsSync(join(CHAIN_HOME, 'design-plan', 'HAND-WRITTEN.md'))).toBe(true);
+    // The committed fixture is widened: every site carries a whole-site
+    // direction plus one idea per page kind its seed sitemap uses, checked
+    // through the real gate.
+    const check = spawnSync('bun', [
+      join(REPO_ROOT, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'),
+      directionsPath,
+      join(CHAIN_HOME, 'seed', 'control', 'satellite-network-config.json'),
+      join(CHAIN_HOME, 'seed', 'sites'),
+    ], { encoding: 'utf8' });
+    expect(check.status, String(check.stderr)).toBe(0);
+    const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as Array<{ kinds?: Record<string, string> }>;
+    for (const entry of directions) {
+      expect(typeof entry.kinds).toBe('object');
+      expect(Object.keys(entry.kinds ?? {}).length).toBeGreaterThan(0);
+    }
+  });
+
+  test('the homepage-design stage recordings are deleted', () => {
+    expect(existsSync(join(CHAIN_HOME, 'recordings', 's2-network-design-plan'))).toBe(false);
+    expect(existsSync(join(CHAIN_HOME, 'recordings', 'r4-site-2-repair'))).toBe(false);
   });
 });
 

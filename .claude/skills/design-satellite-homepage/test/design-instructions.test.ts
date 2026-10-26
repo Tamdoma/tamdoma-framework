@@ -1,11 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { BINDING_RULE } from "../../dev-render-satellite/scripts/homepage-design-render";
+import {
+	CONTACT_FIELDS,
+	PAGE_KIND_BINDINGS,
+	SITE_PACKAGE_RULES,
+	parseSitePackage,
+	sitePackageRules,
+	type SitePackage,
+} from "../../_shared/libraries/site-design";
+import { checkSubroutines } from "../scripts/check-design-instructions";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "check-design-instructions.ts");
+const SUBROUTINES = join(import.meta.dir, "..", "subroutines");
 
 function run(args: string[]): { status: number; stdout: string; stderr: string } {
 	const result = spawnSync("bun", [SCRIPT, ...args], { encoding: "utf8" });
@@ -20,17 +29,132 @@ const VALID_SPEC = `unit: site
 site_id: site-1
 industry: dental clinics
 direction: mid-century editorial restraint with clinical precision
-home_body_path: 07-content/home/body.md
+kinds:
+  home: operatory-tour hero with calm instrumentation labels
+  service: procedure explainer with numbered tray cards
+sitemap_path: 03-ia/sitemap.json
+chrome_path: 04-content/chrome.json
+bodies_dir: 04-content/pages
 home_display_path: 04-content/home-display.json
-photos_path: 07-assets/photos.json
-output_dir: 05-design-system/homepage-design
+photos_path: 06-images/photos.json
+site_root: /seo/satellite-network/net/site-1
+output_dir: 05-design-system/site-design
+cycle: 1
+revision: 1
+repairs_used: 0
 `;
 
 describe("check-design-instructions", () => {
-	test("published rule text in site-design.md matches BINDING_RULE verbatim", () => {
+	test("the subroutines' rule block equals SITE_PACKAGE_RULES verbatim", () => {
 		const result = run(["--check-subroutines"]);
 		expect(result.status).toBe(0);
 		expect(result.stdout).toContain("site-design");
+	});
+
+	test("site-design.ts names every SITE_PACKAGE_ rule outside the rule statement inside SITE_PACKAGE_RULES", () => {
+		// The agreement fails when either side changes alone: a new validator
+		// literal not stated in the export is caught here; prose drift in the
+		// export is caught by the fenced-block check above. The sweep excludes
+		// the marked statement region itself — literals living only inside the
+		// generator must not count as evidence the validator names them
+		// (review-B F2).
+		const source = readFileSync(join(import.meta.dir, "..", "..", "_shared", "libraries", "site-design.ts"), "utf8");
+		const marked = source.match(/\/\/ --- site-package-rules begin ---[\s\S]*?\/\/ --- site-package-rules end ---/);
+		expect(marked).not.toBeNull();
+		const code = source.replace(marked![0], "");
+		const literals = [...new Set([...code.matchAll(/\bSITE_PACKAGE_[A-Z_]+\b/g)].map((match) => match[0]))]
+			.filter((literal) => literal !== "SITE_PACKAGE_RULES");
+		for (const literal of literals) {
+			expect(SITE_PACKAGE_RULES).toContain(literal);
+		}
+	});
+
+	test("an existing validator rule changed alone breaks the subroutine agreement", () => {
+		// Criterion 3's validator-side case (review-B F2): the published
+		// rules are rendered from the validator's rule facts, so an
+		// enumerable-condition change under an existing rule id alters the
+		// text and the unchanged instruction blocks must fail agreement.
+		const scannedPaths = ["units/site-design.md", "units/network-plan.md", "repairs/site-design-repair.md"];
+		const firstBlock = (markdown: string): string => markdown.match(/```[^\n]*\n([\s\S]*?)\n```/)![1];
+		const stage = (
+			dir: string,
+			mutate: (path: string, content: string) => string,
+		): void => {
+			for (const relative of scannedPaths) {
+				const source = readFileSync(join(SUBROUTINES, relative), "utf8");
+				cpSync(join(SUBROUTINES, relative), join(dir, relative));
+				writeFileSync(join(dir, relative), mutate(relative, source));
+			}
+		};
+		const changed = sitePackageRules({
+			contactFields: [...CONTACT_FIELDS, "phone"],
+		});
+		expect(changed).not.toBe(SITE_PACKAGE_RULES);
+		const tmp = mkdtempSync(join(tmpdir(), "design-instructions-agreement-"));
+		try {
+			stage(tmp, (path, content) =>
+				path === "units/site-design.md" || path === "repairs/site-design-repair.md"
+					? content.replace(firstBlock(content), changed)
+					: content,
+			);
+			expect(checkSubroutines(tmp).length).toBeGreaterThan(0);
+		} finally {
+			rmSync(tmp, { recursive: true, force: true });
+		}
+		// Instruction-side drift stays a distinct failure: a block that
+		// adds a rule the validator never published must not pass.
+		const drifted = mkdtempSync(join(tmpdir(), "design-instructions-drift-"));
+		try {
+			stage(drifted, (path, content) =>
+				path === "units/site-design.md"
+					? content.replace(
+							firstBlock(content),
+							`${firstBlock(content)}\n- SITE_PACKAGE_MANIFEST: the manifest may also record a notes field.`,
+						)
+					: content,
+			);
+			expect(checkSubroutines(drifted).length).toBeGreaterThan(0);
+		} finally {
+			rmSync(drifted, { recursive: true, force: true });
+		}
+	});
+
+	test("published generic, list and chrome bindings pass the real save check", (): void => {
+		const rule: string = SITE_PACKAGE_RULES.split("\n").find((line: string): boolean => line.startsWith("SITE_PACKAGE_BINDING:"))!;
+		const examples: { id: string; binding: string }[] = [...rule.matchAll(/\{{2,}([^{}]+)\}{2,}/g)]
+			.map((match: RegExpExecArray): { id: string; binding: string } => ({ id: match[1], binding: match[0] }));
+		const fixture: string = join(import.meta.dir, "../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1");
+		const saveCheck: string = join(import.meta.dir, "../../_shared/scripts/check-site-design.ts");
+		const root: string = mkdtempSync(join(tmpdir(), "published-bindings-"));
+		try {
+			for (const kind of ["home", "comparison", "chrome"]) {
+				const siteRoot: string = join(root, kind);
+				const packageDir: string = join(siteRoot, "05-design-system/site-design");
+				cpSync(fixture, packageDir, { recursive: true });
+				const manifestPath: string = join(packageDir, "manifest.json");
+				const manifest: SitePackage = parseSitePackage(readFileSync(manifestPath, "utf8"));
+				const templates: Record<string, string> = kind === "comparison"
+					? { ...manifest.templates, comparison: "templates/comparison.html" }
+					: manifest.templates;
+				const bindings: { id: string; binding: string }[] = examples.filter(({ id }): boolean =>
+					PAGE_KIND_BINDINGS[kind].text.includes(id) || PAGE_KIND_BINDINGS[kind].html.includes(id),
+				);
+				expect([...new Set(bindings.map(({ id }): string => id))].sort()).toEqual([
+					...PAGE_KIND_BINDINGS[kind].text, ...PAGE_KIND_BINDINGS[kind].html,
+				].sort());
+				const target: string = kind === "chrome" ? manifest.chrome : templates[kind];
+				writeFileSync(join(packageDir, target), bindings.map(({ binding }): string => binding).join(""));
+				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
+				mkdirSync(join(siteRoot, "03-ia"));
+				writeFileSync(join(siteRoot, "03-ia/sitemap.json"), JSON.stringify({
+					pages: Object.keys(templates).map((page_kind: string): { page_kind: string } => ({ page_kind })),
+				}));
+				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8" });
+				expect(result.status, String(result.stdout) + String(result.stderr)).toBe(0);
+			}
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 
 	test("a spec file carrying only declared fields passes", () => {
@@ -50,7 +174,8 @@ describe("check-design-instructions", () => {
 		expect(result.stdout + result.stderr).toContain("style_hints");
 	});
 
-	test("BINDING_RULE exists and names the h1 binding", () => {
-		expect(BINDING_RULE).toContain("display.headline");
+	test("the instructions point the session at the real save check", () => {
+		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
+		expect(subroutine).toContain("check-site-design.ts");
 	});
 });

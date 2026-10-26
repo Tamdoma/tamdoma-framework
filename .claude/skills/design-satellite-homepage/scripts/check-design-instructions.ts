@@ -1,27 +1,26 @@
 #!/usr/bin/env bun
 // Purpose: keep the design-satellite-homepage instruction surface inside the
-// steering-only contract: instructions carry industry, copy, sidecar, photos
-// and direction plus the renderer's functional rules, and nothing else.
-// --check-subroutines verifies site-design.md still publishes BINDING_RULE
-// verbatim, the renderer-owned chrome statement and the semantic-carrier rule,
-// and that no subroutine carries forbidden steering fields.
+// steering-only contract: instructions carry industry, copy, sidecar, photos,
+// direction and kinds plus the package rules, and nothing else.
+// --check-subroutines verifies site-design.md and site-design-repair.md each
+// publish SITE_PACKAGE_RULES verbatim and load the vendored frontend-design
+// skill, that network-plan.md names the directions check, and that no
+// subroutine carries forbidden steering fields.
 // --spec <file> rejects a unit spec carrying keys outside the declared set.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load as loadYaml } from "js-yaml";
-import { BINDING_RULE } from "../../dev-render-satellite/scripts/homepage-design-render";
-import {
-	SEMANTIC_SURFACE_PREFIX,
-	SEMANTIC_SURFACE_ROLES,
-	SEMANTIC_TEXT_PREFIX,
-	SEMANTIC_TEXT_ROLES,
-} from "../../_shared/schemas/semantic-carrier-contract";
+import { SITE_PACKAGE_RULES } from "../../_shared/libraries/site-design";
 
-const SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
-const FORBIDDEN_TOKENS = ["style_hints", "section_list", "layout_catalog", "layout:"] as const;
+const DEFAULT_SUBROUTINES_DIR = join(import.meta.dir, "..", "subroutines");
+// Steering tokens count only in key position: the instructions name them
+// inside the sentence forbidding them, so the scan requires the YAML-key
+// shape (token followed by a colon).
+const FORBIDDEN_TOKENS = ["style_hints:", "section_list:", "layout_catalog:", "layout:"] as const;
+const VENDORED_SKILL = "_shared/libraries/frontend-design/SKILL.md";
 
-const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "directions_path", "output"]);
-const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "home_body_path", "home_display_path", "photos_path", "output_dir", "repair"]);
+const NETWORK_PLAN_KEYS = new Set(["unit", "industry", "site_ids", "directions_path", "output", "network_root"]);
+const SITE_KEYS = new Set(["unit", "site_id", "industry", "direction", "kinds", "sitemap_path", "chrome_path", "bodies_dir", "home_display_path", "photos_path", "site_root", "output_dir", "cycle", "revision", "repairs_used", "repair"]);
 const REPAIR_KEYS = new Set(["reasons", "revision", "repairs_used"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,8 +39,8 @@ function fail(name: string, detail: string): string {
 	return `FAIL ${name}: ${detail}`;
 }
 
-function readSubroutine(rel: string): string {
-	const path = join(SUBROUTINES_DIR, rel);
+function readSubroutine(dir: string, rel: string): string {
+	const path = join(dir, rel);
 	try {
 		return readFileSync(path, "utf8");
 	} catch {
@@ -49,35 +48,38 @@ function readSubroutine(rel: string): string {
 	}
 }
 
-function checkSubroutines(): string[] {
+// The package rule block is the contract: each file must carry one fenced
+// code block whose content equals SITE_PACKAGE_RULES verbatim.
+function checkRuleBlock(rel: string, content: string, name: string): string | null {
+	const fencedBlocks = [...content.matchAll(/```[^\n]*\n([\s\S]*?)\n```/g)].map((match) => match[1]);
+	return fencedBlocks.includes(SITE_PACKAGE_RULES)
+		? null
+		: fail(name, `subroutines/${rel}: no fenced block equals SITE_PACKAGE_RULES verbatim`);
+}
+
+export function checkSubroutines(dir: string = DEFAULT_SUBROUTINES_DIR): string[] {
 	const failures: string[] = [];
 
-	const siteDesign = readSubroutine(join("units", "site-design.md"));
-	const fencedBlocks = [...siteDesign.matchAll(/```[^\n]*\n([\s\S]*?)\n```/g)].map((match) => match[1]);
-	if (!fencedBlocks.includes(BINDING_RULE)) {
-		failures.push(fail("site-design", "units/site-design.md: no fenced block equals BINDING_RULE verbatim"));
-	}
-	for (const role of SEMANTIC_SURFACE_ROLES) {
-		if (!siteDesign.includes(SEMANTIC_SURFACE_PREFIX + role)) {
-			failures.push(fail("site-design", `units/site-design.md: missing semantic-carrier class ${SEMANTIC_SURFACE_PREFIX + role}`));
+	for (const rel of [join("units", "site-design.md"), join("repairs", "site-design-repair.md")] as const) {
+		const name = rel.split("/").pop()!.replace(/\.md$/, "");
+		const content = readSubroutine(dir, rel);
+		const block = checkRuleBlock(rel, content, name);
+		if (block !== null) failures.push(block);
+		if (!content.includes(VENDORED_SKILL)) {
+			failures.push(fail(name, `subroutines/${rel}: missing vendored skill reference ${VENDORED_SKILL}`));
 		}
 	}
-	for (const role of SEMANTIC_TEXT_ROLES) {
-		if (!siteDesign.includes(SEMANTIC_TEXT_PREFIX + role)) {
-			failures.push(fail("site-design", `units/site-design.md: missing semantic-carrier class ${SEMANTIC_TEXT_PREFIX + role}`));
-		}
-	}
-	for (const needle of ["renderer owns", "<head>", "chrome", "favicon"] as const) {
-		if (!siteDesign.includes(needle)) {
-			failures.push(fail("site-design", `units/site-design.md: renderer-owned head/chrome statement missing (${needle})`));
-		}
+
+	const networkPlan = readSubroutine(dir, join("units", "network-plan.md"));
+	if (!networkPlan.includes("check-homepage-directions.ts")) {
+		failures.push(fail("network-plan", "units/network-plan.md: missing check-homepage-directions.ts"));
 	}
 
 	// site-design.md is the file that shapes every design — it is the
 	// highest-risk drift target and stays inside the same scan.
 	for (const rel of [join("units", "site-design.md"), join("units", "network-plan.md"), join("repairs", "site-design-repair.md")] as const) {
 		const name = rel.split("/").pop()!.replace(/\.md$/, "");
-		const content = readSubroutine(rel);
+		const content = readSubroutine(dir, rel);
 		for (const token of FORBIDDEN_TOKENS) {
 			if (content.includes(token)) {
 				failures.push(fail(name, `subroutines/${rel}: forbidden steering token ${token}`));
@@ -118,22 +120,24 @@ function checkSpec(path: string): string[] {
 	return failures;
 }
 
-const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === "--check-subroutines") {
-	const failures = checkSubroutines();
-	if (failures.length > 0) {
-		for (const line of failures) process.stderr.write(line + "\n");
-		process.exit(1);
+if (import.meta.main) {
+	const args = process.argv.slice(2);
+	if (args.length === 1 && args[0] === "--check-subroutines") {
+		const failures = checkSubroutines();
+		if (failures.length > 0) {
+			for (const line of failures) process.stderr.write(line + "\n");
+			process.exit(1);
+		}
+		process.stdout.write("OK site-design\nOK network-plan\nOK site-design-repair\n");
+		process.exit(0);
 	}
-	process.stdout.write("OK site-design\nOK network-plan\nOK site-design-repair\n");
-	process.exit(0);
-}
-if (args.length === 2 && args[0] === "--spec") {
-	const failures = checkSpec(args[1]);
-	if (failures.length > 0) {
-		for (const line of failures) process.stderr.write(line + "\n");
-		process.exit(1);
+	if (args.length === 2 && args[0] === "--spec") {
+		const failures = checkSpec(args[1]);
+		if (failures.length > 0) {
+			for (const line of failures) process.stderr.write(line + "\n");
+			process.exit(1);
+		}
+		process.exit(0);
 	}
-	process.exit(0);
+	usage();
 }
-usage();
