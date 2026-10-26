@@ -34,5 +34,7 @@ export function findBodyHeadings(markdown: string): BodyHeading[] {
 }
 
 export function findBodyH1s(markdown: string): BodyH1[] {
-	return findBodyHeadings(markdown).filter((heading) => heading.tag === "h1");
+	return findBodyHeadings(markdown)
+		.filter((heading) => heading.tag === "h1")
+		.map((heading) => ({ line: heading.line, text: heading.text }));
 }
