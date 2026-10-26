@@ -1,10 +1,13 @@
-// Site-design chain stages (site-design-contract criterion 6): the fixture
-// spine's site-design stage copies committed hand-written packages into the
-// seeded chain network and the real save-check stage validates them; a broken
-// package halts the chain at chain-per-site-design-check.
+// Site-design chain stages (site-design-contract criterion 6,
+// renderer-package-cutover criteria 2 + 10): the fixture spine's site-design
+// stage copies committed hand-written packages into the seeded chain network,
+// the real save-check stage validates them, and the real site-render stage
+// renders the packages into audited dists; a broken package halts the chain
+// at chain-per-site-design-check.
 
 import { describe, expect, test } from 'bun:test';
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readJson } from '../../../../skills/dev-render-satellite/test/fixture-ctx';
 import { join } from 'node:path';
 import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
 import {
@@ -78,6 +81,44 @@ describe('site-design chain stages', () => {
         'chain-per-site-site-design:pass',
         'chain-per-site-design-check:fail'
       ]);
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  test('the site-render stage builds audited package dists for both sites', async () => {
+    // The render stage runs after design-check and before the recorded
+    // variety-review: runPerSite render + audit pass and the audited network
+    // comparison over the rendered pair. Acceptance stays unwritten here —
+    // variety-review owns it.
+    const project = createTempProjectRoot('site-design-render-');
+    try {
+      const ctx = ctxFor(project.root);
+      const steps = runPhases('design').filter((step) =>
+        step.name !== 'chain-network-variety-review',
+      );
+      await executeSteps(steps, ctx);
+      expect(ctx.report.map((row) => row.id + ':' + row.status)).toEqual([
+        'chain-per-site-display-copy:pass',
+        'chain-network-design-plan:pass',
+        'chain-per-site-site-design:pass',
+        'chain-per-site-design-check:pass',
+        'chain-per-site-site-render:pass',
+      ]);
+      for (const siteId of ['site-1', 'site-2']) {
+        const record = readJson<{ audit_status: string; renderer_version: string }>(
+          join(chainRoot(ctx), siteId, '07-build', 'build-record.json'),
+        );
+        expect(record.audit_status).toBe('pass');
+        expect(record.renderer_version).toBe('1.12.0');
+        expect(
+          existsSync(join(chainRoot(ctx), siteId, '07-build', 'dist', 'index.html')),
+        ).toBe(true);
+        const manifest = readJson<{ acceptance: { written_at: string | null } }>(
+          join(chainRoot(ctx), siteId, '05-design-system', 'site-design', 'manifest.json'),
+        );
+        expect(manifest.acceptance.written_at).toBeNull();
+      }
     } finally {
       project.cleanup();
     }
