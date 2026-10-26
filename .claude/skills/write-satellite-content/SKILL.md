@@ -50,6 +50,10 @@ inputs:
 libraries:
   required:
     - path: subroutines/shared/cross-site-copy-rule.md
+context_loading:
+  mode: conditional
+  always:
+    libraries: [subroutines/shared/cross-site-copy-rule.md]
 kit:
   quickref: kit/quickref.md
 routes:
