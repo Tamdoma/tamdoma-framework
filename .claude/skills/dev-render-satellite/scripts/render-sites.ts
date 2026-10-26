@@ -181,9 +181,17 @@ export async function resolveRendererVersion(input: {
 	siteId: string;
 	upgrade?: { to_version: string; site_ids: string[] };
 }): Promise<string> {
-	if (input.upgrade?.site_ids.includes(input.siteId) === true)
-		return input.upgrade.to_version;
 	const recordPath = path.join(input.siteRoot, "07-build", "build-record.json");
+	if (input.upgrade?.site_ids.includes(input.siteId) === true) {
+		if (versionLt(input.upgrade.to_version, PACKAGE_MIN_RENDERER) && !existsSync(recordPath)) {
+			throw new RenderNetworkHalt(
+				"SITE_PACKAGE_VERSION_UNSUPPORTED",
+				input.siteId,
+				`new site ${input.siteId} cannot use pooled renderer ${input.upgrade.to_version}; renderer ${PACKAGE_MIN_RENDERER} or newer is required`,
+			);
+		}
+		return input.upgrade.to_version;
+	}
 	if (existsSync(recordPath)) {
 		const record = await parseBuildRecord(input.siteRoot);
 		return record.renderer_version;
