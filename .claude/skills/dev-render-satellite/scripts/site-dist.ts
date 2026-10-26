@@ -33,7 +33,11 @@ import {
 	parseChromeJson,
 	sectionRoots,
 } from "../../_shared/libraries/chrome-copy";
-import { runBootstrap } from "../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs";
+// Lazy import: the bootstrap subtree's module init eagerly reads pooled
+// schemas (slot-plan.schema.json) that package-mode freezes don't ship.
+// Bun inlines the dynamic import with deferred init, so bundled render.js
+// keeps builtins-only specifiers while the pooled path still runs it.
+type RunBootstrap = typeof import("../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs").runBootstrap;
 import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
 import type {
@@ -952,6 +956,11 @@ async function runPipeline(input: {
 	const stamp = bootstrapStamp(loaded.siteRoot, tokensPath, path.join(imagesDir, "photos.json"));
 	if (!stampMatches(stampPath, stamp, imagesDir)) {
 		try {
+			const runBootstrap: RunBootstrap = (
+				await import(
+					"../../design-bootstrap-image-slots/scripts/run-bootstrap.mjs"
+				)
+			).runBootstrap;
 			await runBootstrap({
 				persona_path: path.join(loaded.siteRoot, "01-persona", "persona.json"),
 				page_schema_path: path.join(
