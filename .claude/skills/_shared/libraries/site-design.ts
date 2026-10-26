@@ -1,0 +1,586 @@
+// site-design-contract: the single rule definition for the whole-site design
+// package (plan D1, D2, D9-D15). The manifest boundary parse, the save-time
+// validator, the palette -> tokens.yaml conversion and the declared-file hash
+// all live here so the save check and the build can never drift on what a
+// valid package is. tokens-css.ts imports the token key sets from this module.
+
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { dump as dumpYaml } from 'js-yaml';
+import { parse as parseHtml } from 'node-html-parser';
+import { checkSatellitePairs, type YamlValue } from '../../test-audit-satellite-network/scripts/contrast-core';
+
+export const SITE_PACKAGE_DIR = join('05-design-system', 'site-design');
+
+export type ThemeMode = 'light' | 'dark' | 'both';
+export type PageKind = string;
+
+export class SitePackageViolation extends Error {
+  constructor(
+    public readonly rule: string,
+    public readonly detail: string
+  ) {
+    super(rule + ': ' + detail);
+    this.name = 'SitePackageViolation';
+  }
+}
+
+const violation = (rule: string, detail: string): SitePackageViolation =>
+  new SitePackageViolation(rule, detail);
+
+// ---------- Token key sets (single definition shared with tokens-css.ts) ----------
+
+export const TOKEN_SURFACE_KEYS = ['base', 'card', 'elevated'] as const;
+export const TOKEN_TEXT_KEYS = ['primary', 'secondary', 'muted', 'inverse'] as const;
+export const TOKEN_BORDER_KEYS = ['default', 'subtle'] as const;
+export const TOKEN_BRAND_KEYS = ['accent', 'accentHover', 'onAccent'] as const;
+export const TOKEN_FOREGROUND_ROLES = ['body', 'heading', 'muted', 'link', 'inverse'] as const;
+
+export const PALETTE_KEY_SETS: Readonly<Record<string, readonly string[]>> = {
+  surface: TOKEN_SURFACE_KEYS,
+  text: TOKEN_TEXT_KEYS,
+  border: TOKEN_BORDER_KEYS,
+  brand: TOKEN_BRAND_KEYS,
+  surface_foreground: TOKEN_FOREGROUND_ROLES
+};
+
+// ---------- Binding grammar (plan D9) ----------
+// {{name}} is text, {{{name}}} is renderer-owned HTML. Templates keyed by an
+// unknown kind fall back to the generic set.
+
+interface BindingSet {
+  html: readonly string[];
+  text: readonly string[];
+}
+
+const GENERIC_BINDINGS: BindingSet = { html: ['body'], text: ['page.title', 'site.name'] };
+const LIST_BINDINGS: BindingSet = { html: ['body', 'items'], text: ['page.title', 'site.name'] };
+
+export const PAGE_KIND_BINDINGS: Readonly<Record<string, BindingSet>> = {
+  chrome: { html: ['nav', 'body'], text: ['site.name', 'page.title'] },
+  home: GENERIC_BINDINGS,
+  service: GENERIC_BINDINGS,
+  service_city: GENERIC_BINDINGS,
+  blog_post: GENERIC_BINDINGS,
+  about: GENERIC_BINDINGS,
+  comparison: LIST_BINDINGS,
+  provider_review: LIST_BINDINGS,
+  topn_list: LIST_BINDINGS,
+  contact: GENERIC_BINDINGS,
+  thank_you: GENERIC_BINDINGS
+};
+
+// ---------- Manifest types ----------
+
+export interface FontFace {
+  path: string;
+  sha256: string;
+  first_screen: boolean;
+  weight: number;
+  style: 'normal' | 'italic';
+}
+
+export interface SitePackageFont {
+  family: string;
+  role: string;
+  licence: string;
+  licence_path: string;
+  files: FontFace[];
+}
+
+export type PaletteRow = Record<string, unknown>;
+
+export interface SitePackage {
+  manifest_version: 2;
+  cycle: number;
+  revision: number;
+  repairs_used: number;
+  theme_mode: ThemeMode;
+  direction: string;
+  palette: Record<string, PaletteRow>;
+  fonts: SitePackageFont[];
+  templates: Record<PageKind, string>;
+  chrome: string;
+  stylesheet: string;
+  logo: string;
+  mark: string;
+  acceptance: unknown;
+}
+
+// ---------- Manifest parse ----------
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const requireString = (value: Record<string, unknown>, key: string, label = key): string => {
+  const entry = value[key];
+  if (typeof entry !== 'string' || entry === '') {
+    throw violation('SITE_PACKAGE_MANIFEST', label + ': ' + (entry === undefined ? 'missing' : 'expected non-empty string, got ' + typeof entry));
+  }
+  return entry;
+};
+
+const requireNumber = (value: Record<string, unknown>, key: string, label = key): number => {
+  const entry = value[key];
+  if (typeof entry !== 'number') {
+    throw violation('SITE_PACKAGE_MANIFEST', label + ': ' + (entry === undefined ? 'missing' : 'expected number, got ' + typeof entry));
+  }
+  return entry;
+};
+
+const requireRecord = (value: unknown, field: string): Record<string, unknown> => {
+  if (!isRecord(value)) {
+    throw violation('SITE_PACKAGE_MANIFEST', field + ': ' + (value === undefined ? 'missing' : 'expected object'));
+  }
+  return value;
+};
+
+const FONT_FACE_NAME = /^(.+)-([a-z0-9]+)-(\d{3})-(normal|italic)\.woff2$/;
+
+const decodeFontFace = (path: string): { weight: number; style: 'normal' | 'italic' } => {
+  const match = basename(path).match(FONT_FACE_NAME);
+  if (match === null) {
+    throw violation('SITE_PACKAGE_FONT_NAME', basename(path) + ': expected <family>-<subset>-<weight>-<style>.woff2');
+  }
+  return { weight: Number.parseInt(match[3], 10), style: match[4] as 'normal' | 'italic' };
+};
+
+const parseFontFace = (value: unknown, field: string): FontFace => {
+  const record = requireRecord(value, field);
+  const path = requireString(record, 'path', field + '.path');
+  const decoded = decodeFontFace(path);
+  const declaredWeight = record.weight;
+  if (declaredWeight !== undefined && declaredWeight !== decoded.weight) {
+    throw violation('SITE_PACKAGE_FONT_NAME', basename(path) + ': declared weight ' + String(declaredWeight) + ' disagrees with decoded ' + String(decoded.weight));
+  }
+  const declaredStyle = record.style;
+  if (declaredStyle !== undefined && declaredStyle !== decoded.style) {
+    throw violation('SITE_PACKAGE_FONT_NAME', basename(path) + ': declared style ' + String(declaredStyle) + ' disagrees with decoded ' + decoded.style);
+  }
+  const firstScreen = record.first_screen;
+  if (typeof firstScreen !== 'boolean') {
+    throw violation('SITE_PACKAGE_MANIFEST', field + '.first_screen: ' + (firstScreen === undefined ? 'missing' : 'expected boolean'));
+  }
+  return { path, sha256: requireString(record, 'sha256', field + '.sha256'), first_screen: firstScreen, weight: decoded.weight, style: decoded.style };
+};
+
+const parseFont = (value: unknown, field: string): SitePackageFont => {
+  const record = requireRecord(value, field);
+  if (!Array.isArray(record.files)) {
+    throw violation('SITE_PACKAGE_MANIFEST', field + '.files: ' + (record.files === undefined ? 'missing' : 'expected array'));
+  }
+  return {
+    family: requireString(record, 'family', field + '.family'),
+    role: requireString(record, 'role', field + '.role'),
+    licence: requireString(record, 'licence', field + '.licence'),
+    licence_path: requireString(record, 'licence_path', field + '.licence_path'),
+    files: record.files.map((file, index) => parseFontFace(file, field + '.files[' + index + ']'))
+  };
+};
+
+/** Structural parse only: shape, field types and font-face name decode. */
+export function parseSitePackage(jsonText: string): SitePackage {
+  let value: unknown;
+  try {
+    value = JSON.parse(jsonText);
+  } catch (error) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'file: ' + (error instanceof Error ? error.message : String(error)));
+  }
+  const root = requireRecord(value, 'root');
+  if (root.manifest_version !== 2) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'manifest_version: expected 2, got ' + JSON.stringify(root.manifest_version));
+  }
+  const themeMode = root.theme_mode;
+  if (themeMode !== 'light' && themeMode !== 'dark' && themeMode !== 'both') {
+    throw violation('SITE_PACKAGE_MANIFEST', 'theme_mode: expected light, dark or both, got ' + JSON.stringify(themeMode));
+  }
+  if (!Array.isArray(root.fonts)) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'fonts: ' + (root.fonts === undefined ? 'missing' : 'expected array'));
+  }
+  if (!('acceptance' in root)) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'acceptance: missing');
+  }
+  const templates = requireRecord(root.templates, 'templates');
+  const parsedTemplates: Record<string, string> = {};
+  for (const [kind, path] of Object.entries(templates)) {
+    if (typeof path !== 'string' || path === '') {
+      throw violation('SITE_PACKAGE_MANIFEST', 'templates.' + kind + ': expected non-empty string path');
+    }
+    parsedTemplates[kind] = path;
+  }
+  return {
+    manifest_version: 2,
+    cycle: requireNumber(root, 'cycle'),
+    revision: requireNumber(root, 'revision'),
+    repairs_used: requireNumber(root, 'repairs_used'),
+    theme_mode: themeMode,
+    direction: requireString(root, 'direction'),
+    palette: requireRecord(root.palette, 'palette') as Record<string, PaletteRow>,
+    fonts: root.fonts.map((font, index) => parseFont(font, 'fonts[' + index + ']')),
+    templates: parsedTemplates,
+    chrome: requireString(root, 'chrome'),
+    stylesheet: requireString(root, 'stylesheet'),
+    logo: requireString(root, 'logo'),
+    mark: requireString(root, 'mark'),
+    acceptance: root.acceptance
+  };
+}
+
+// ---------- Declared files ----------
+
+const declaredFiles = (pkg: SitePackage): string[] => {
+  const paths = [
+    ...Object.values(pkg.templates),
+    pkg.chrome,
+    pkg.stylesheet,
+    pkg.logo,
+    pkg.mark,
+    ...pkg.fonts.flatMap((font) => [font.licence_path, ...font.files.map((file) => file.path)])
+  ];
+  return [...new Set(paths)].sort();
+};
+
+// ---------- Palette checks ----------
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+const checkPaletteRow = (scheme: string, row: PaletteRow, push: (rule: string, detail: string) => void): boolean => {
+  let bad = false;
+  const fail = (rule: string, detail: string): void => {
+    bad = true;
+    push(rule, detail);
+  };
+  for (const group of Object.keys(row)) {
+    if (!(group in PALETTE_KEY_SETS)) {
+      fail('SITE_PACKAGE_PALETTE_KEY', scheme + '.' + group + ': unknown palette group');
+    }
+  }
+  for (const [group, keys] of Object.entries(PALETTE_KEY_SETS)) {
+    if (group === 'surface_foreground') continue;
+    const entries = row[group];
+    if (!isRecord(entries)) {
+      fail('SITE_PACKAGE_PALETTE_VALUE', scheme + '.' + group + ': ' + (entries === undefined ? 'missing' : 'expected object'));
+      continue;
+    }
+    for (const key of Object.keys(entries)) {
+      if (!keys.includes(key)) {
+        fail('SITE_PACKAGE_PALETTE_KEY', scheme + '.' + group + '.' + key + ': key outside renderer set');
+      }
+    }
+    for (const key of keys) {
+      const entry = entries[key];
+      if (entry === undefined) {
+        fail('SITE_PACKAGE_PALETTE_VALUE', scheme + '.' + group + '.' + key + ': missing');
+      } else if (typeof entry !== 'string' || !HEX.test(entry)) {
+        fail('SITE_PACKAGE_PALETTE_VALUE', scheme + '.' + group + '.' + key + ': expected #rrggbb, got ' + JSON.stringify(entry));
+      }
+    }
+  }
+  const foreground = row.surface_foreground;
+  if (!isRecord(foreground)) {
+    fail('SITE_PACKAGE_PALETTE_VALUE', scheme + '.surface_foreground: ' + (foreground === undefined ? 'missing' : 'expected object'));
+    return bad;
+  }
+  for (const key of Object.keys(foreground)) {
+    if (!TOKEN_SURFACE_KEYS.includes(key as (typeof TOKEN_SURFACE_KEYS)[number])) {
+      fail('SITE_PACKAGE_PALETTE_KEY', scheme + '.surface_foreground.' + key + ': key outside renderer set');
+    }
+  }
+  for (const surface of TOKEN_SURFACE_KEYS) {
+    const roles = foreground[surface];
+    if (!isRecord(roles)) {
+      fail('SITE_PACKAGE_PALETTE_VALUE', scheme + '.surface_foreground.' + surface + ': ' + (roles === undefined ? 'missing' : 'expected object'));
+      continue;
+    }
+    for (const role of Object.keys(roles)) {
+      if (!TOKEN_FOREGROUND_ROLES.includes(role as (typeof TOKEN_FOREGROUND_ROLES)[number])) {
+        fail('SITE_PACKAGE_PALETTE_KEY', scheme + '.surface_foreground.' + surface + '.' + role + ': role outside renderer set');
+      }
+    }
+    for (const role of TOKEN_FOREGROUND_ROLES) {
+      const ref = roles[role];
+      const field = scheme + '.surface_foreground.' + surface + '.' + role;
+      if (ref === undefined) {
+        fail('SITE_PACKAGE_PALETTE_VALUE', field + ': missing');
+        continue;
+      }
+      if (typeof ref !== 'string') {
+        fail('SITE_PACKAGE_PALETTE_VALUE', field + ': expected a group.key token reference, got ' + JSON.stringify(ref));
+        continue;
+      }
+      const dot = ref.indexOf('.');
+      const refGroup = dot < 0 ? ref : ref.slice(0, dot);
+      const refKey = dot < 0 ? '' : ref.slice(dot + 1);
+      const refKeys = PALETTE_KEY_SETS[refGroup];
+      if (refKeys === undefined || refGroup === 'surface_foreground' || !refKeys.includes(refKey)) {
+        fail('SITE_PACKAGE_PALETTE_VALUE', field + ': ' + ref + ' is outside the token key set');
+      }
+    }
+  }
+  return bad;
+};
+
+// ---------- Binding check ----------
+
+const BINDING_PATTERN = /\{\{\{([^{}]*)\}\}\}|\{\{([^{}]*)\}\}|\{\{+|\}\}+/g;
+
+const checkBindings = (rel: string, content: string, set: BindingSet, push: (rule: string, detail: string) => void): void => {
+  for (const match of content.matchAll(BINDING_PATTERN)) {
+    const [text, triple, double] = match;
+    if (triple !== undefined) {
+      if (!set.html.includes(triple.trim())) push('SITE_PACKAGE_BINDING', rel + ': ' + text);
+    } else if (double !== undefined) {
+      if (!set.text.includes(double.trim())) push('SITE_PACKAGE_BINDING', rel + ': ' + text);
+    } else {
+      push('SITE_PACKAGE_BINDING', rel + ': stray braces ' + text);
+    }
+  }
+};
+
+// ---------- Safety scan ----------
+
+const EXTERNAL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'data', 'cite', 'poster', 'formaction', 'action'];
+
+const isExternalReference = (value: string): boolean => {
+  const trimmed = value.trim();
+  return trimmed.startsWith('//') || /^(?:https?:|javascript:)/i.test(trimmed);
+};
+
+const checkSafety = (rel: string, content: string, push: (rule: string, detail: string) => void): void => {
+  if (/<script(?=[\s/>]|$)/i.test(content)) {
+    push('SITE_PACKAGE_SCRIPT', rel);
+  }
+  const root = parseHtml(content);
+  for (const element of root.querySelectorAll('*')) {
+    for (const [name, value] of Object.entries(element.attributes)) {
+      if (/^on/i.test(name)) {
+        push('SITE_PACKAGE_HANDLER', rel + ': ' + name);
+      } else if (EXTERNAL_ATTRIBUTES.includes(name.toLowerCase()) && isExternalReference(value)) {
+        // B-contact: a <form> action may point anywhere; other elements with an
+        // action attribute are still checked.
+        if (!(element.tagName === 'FORM' && name.toLowerCase() === 'action')) {
+          push('SITE_PACKAGE_EXTERNAL', rel + ': ' + value.trim());
+        }
+      }
+    }
+  }
+  for (const match of content.matchAll(/url\(\s*['"]?([^'")\s]*)['"]?\s*\)|@import\b/gi)) {
+    push('SITE_PACKAGE_EXTERNAL', rel + ': ' + (match[1] !== undefined && match[1] !== '' ? match[1] : match[0]));
+  }
+};
+
+// ---------- Contact form ----------
+
+const checkContactForm = (rel: string, content: string, push: (rule: string, detail: string) => void): void => {
+  const root = parseHtml(content);
+  const forms = root.querySelectorAll('form');
+  if (forms.length !== 1) {
+    push('SITE_PACKAGE_CONTACT_FORM', rel + ': expected exactly one form, found ' + String(forms.length));
+    return;
+  }
+  for (const field of ['name', 'email', 'message']) {
+    const present = forms[0].querySelectorAll('[name]').some((element) => element.getAttribute('name') === field);
+    if (!present) push('SITE_PACKAGE_CONTACT_FORM', rel + ': missing field ' + field);
+  }
+};
+
+// ---------- SVG shape ----------
+
+const checkSvg = (rel: string, content: string, isMark: boolean, push: (rule: string, detail: string) => void): void => {
+  const svg = parseHtml(content).querySelector('svg');
+  const viewBox = svg?.getAttribute('viewBox') ?? svg?.getAttribute('viewbox');
+  if (viewBox === undefined || viewBox === '') {
+    push('SITE_PACKAGE_VIEWBOX', rel);
+  }
+  if (isMark && /<text(?=[\s/>]|$)/i.test(content)) {
+    push('SITE_PACKAGE_MARK_TEXT', rel);
+  }
+};
+
+// ---------- Validator ----------
+
+export function validateSitePackage(packageDir: string, requiredKinds: readonly string[]): SitePackageViolation[] {
+  const violations: SitePackageViolation[] = [];
+  const push = (rule: string, detail: string): void => {
+    violations.push(violation(rule, detail));
+  };
+
+  const manifestPath = join(packageDir, 'manifest.json');
+  if (!existsSync(manifestPath)) {
+    return [violation('SITE_PACKAGE_MANIFEST', 'manifest.json: missing')];
+  }
+  let pkg: SitePackage;
+  try {
+    pkg = parseSitePackage(readFileSync(manifestPath, 'utf8'));
+  } catch (error) {
+    if (error instanceof SitePackageViolation) return [error];
+    throw error;
+  }
+
+  const present = new Set<string>();
+  for (const rel of declaredFiles(pkg)) {
+    if (existsSync(join(packageDir, rel))) {
+      present.add(rel);
+    } else {
+      push('SITE_PACKAGE_FILE_MISSING', rel);
+    }
+  }
+
+  const wantedSchemes = pkg.theme_mode === 'both' ? ['light', 'dark'] : [pkg.theme_mode];
+  for (const scheme of wantedSchemes) {
+    if (!(scheme in pkg.palette)) push('SITE_PACKAGE_THEME_MODE', scheme + ': required by theme_mode ' + pkg.theme_mode);
+  }
+  for (const scheme of Object.keys(pkg.palette)) {
+    if (!wantedSchemes.includes(scheme)) push('SITE_PACKAGE_THEME_MODE', scheme + ': not in theme_mode ' + pkg.theme_mode);
+  }
+
+  const paletteBad = new Set<string>();
+  for (const [scheme, row] of Object.entries(pkg.palette)) {
+    if (checkPaletteRow(scheme, row, push)) paletteBad.add(scheme);
+  }
+
+  for (const font of pkg.fonts) {
+    for (const file of font.files) {
+      if (!present.has(file.path)) continue;
+      const digest = createHash('sha256').update(readFileSync(join(packageDir, file.path))).digest('hex');
+      if (digest !== file.sha256.toLowerCase()) {
+        push('SITE_PACKAGE_FONT_SHA', file.path + ': sha256 mismatch');
+      }
+    }
+  }
+
+  for (const kind of requiredKinds) {
+    if (!(kind in pkg.templates)) push('SITE_PACKAGE_TEMPLATE', kind + ': no template declared');
+  }
+
+  const checkFile = (rel: string, fn: (content: string) => void): void => {
+    if (!present.has(rel)) return;
+    fn(readFileSync(join(packageDir, rel), 'utf8'));
+  };
+
+  const bindingTargets = new Map<string, BindingSet>();
+  for (const [kind, rel] of Object.entries(pkg.templates)) {
+    bindingTargets.set(rel, PAGE_KIND_BINDINGS[kind] ?? GENERIC_BINDINGS);
+  }
+  bindingTargets.set(pkg.chrome, PAGE_KIND_BINDINGS.chrome);
+  for (const [rel, set] of bindingTargets) {
+    checkFile(rel, (content) => checkBindings(rel, content, set, push));
+  }
+
+  const safetyFiles = new Set<string>([...Object.values(pkg.templates), pkg.chrome, pkg.logo, pkg.mark]);
+  for (const rel of safetyFiles) {
+    checkFile(rel, (content) => checkSafety(rel, content, push));
+  }
+
+  const contactRel = pkg.templates.contact;
+  if (contactRel !== undefined) {
+    checkFile(contactRel, (content) => checkContactForm(contactRel, content, push));
+  }
+
+  checkFile(pkg.logo, (content) => checkSvg(pkg.logo, content, false, push));
+  checkFile(pkg.mark, (content) => checkSvg(pkg.mark, content, true, push));
+
+  for (const scheme of wantedSchemes) {
+    const row = pkg.palette[scheme];
+    if (row === undefined || paletteBad.has(scheme)) continue;
+    let findings: ReturnType<typeof checkSatellitePairs>;
+    try {
+      findings = checkSatellitePairs({
+        meta: { theme_mode: scheme },
+        semantic: { colors: { [scheme]: row as YamlValue } }
+      });
+    } catch (error) {
+      push('SITE_PACKAGE_CONTRAST', scheme + ': ' + (error instanceof Error ? error.message : String(error)));
+      continue;
+    }
+    for (const finding of findings) {
+      push(
+        'SITE_PACKAGE_CONTRAST',
+        finding.scheme + ': ' + finding.pair.state + ' ' + finding.pair.use + ' ' + finding.pair.foreground +
+          ' on ' + finding.pair.background + ' ratio ' + finding.ratio.toFixed(3) + ' < ' + String(finding.required)
+      );
+    }
+  }
+
+  return violations;
+}
+
+// ---------- tokens.yaml conversion ----------
+
+export function sitePackageToTokensYaml(pkg: SitePackage): string {
+  for (const [scheme, row] of Object.entries(pkg.palette)) {
+    let first: SitePackageViolation | null = null;
+    checkPaletteRow(scheme, row, (rule, detail) => {
+      if (first === null) first = violation(rule, detail);
+    });
+    if (first !== null) throw first;
+  }
+  return dumpYaml(
+    {
+      meta: { name: pkg.direction, theme_mode: pkg.theme_mode },
+      semantic: { colors: pkg.palette }
+    },
+    { sortKeys: true, noRefs: true }
+  );
+}
+
+// ---------- Hash ----------
+
+const manifestObject = (jsonText: string): Record<string, unknown> => {
+  let value: unknown;
+  try {
+    value = JSON.parse(jsonText);
+  } catch (error) {
+    throw violation('SITE_PACKAGE_MANIFEST', 'manifest.json: ' + (error instanceof Error ? error.message : String(error)));
+  }
+  return requireRecord(value, 'manifest.json');
+};
+
+const manifestDeclaredPaths = (manifest: Record<string, unknown>): string[] => {
+  const paths: string[] = [];
+  if (isRecord(manifest.templates)) {
+    for (const path of Object.values(manifest.templates)) if (typeof path === 'string') paths.push(path);
+  }
+  for (const key of ['chrome', 'stylesheet', 'logo', 'mark']) {
+    const value = manifest[key];
+    if (typeof value === 'string') paths.push(value);
+  }
+  if (Array.isArray(manifest.fonts)) {
+    for (const font of manifest.fonts) {
+      if (!isRecord(font)) continue;
+      if (typeof font.licence_path === 'string') paths.push(font.licence_path);
+      if (Array.isArray(font.files)) {
+        for (const file of font.files) {
+          if (isRecord(file) && typeof file.path === 'string') paths.push(file.path);
+        }
+      }
+    }
+  }
+  return [...new Set(paths)].sort();
+};
+
+// One sha256 over manifest.json and every declared file, each pushed as a
+// length-prefixed name:len:bytes pair; declared files in canonical sorted
+// order. A declared file absent on disk is a violation, undeclared files are
+// ignored (homepageDesignHash pattern, plan D2).
+export async function sitePackageHash(siteRoot: string): Promise<string> {
+  const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
+  const manifestPath = join(packageDir, 'manifest.json');
+  const manifest = manifestObject(await readFile(manifestPath, 'utf8'));
+  const hash = createHash('sha256');
+  const push = async (name: string, path: string): Promise<void> => {
+    const body = await readFile(path);
+    hash.update(Buffer.concat([Buffer.from(name + ':' + String(body.length) + ':', 'utf8'), body]));
+  };
+  await push('manifest.json', manifestPath);
+  for (const rel of manifestDeclaredPaths(manifest)) {
+    const path = join(packageDir, rel);
+    if (!existsSync(path)) {
+      throw violation('SITE_PACKAGE_FILE_MISSING', rel);
+    }
+    await push(rel, path);
+  }
+  return hash.digest('hex');
+}
