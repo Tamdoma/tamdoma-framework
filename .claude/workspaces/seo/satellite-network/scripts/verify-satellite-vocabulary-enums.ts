@@ -178,6 +178,8 @@ const OWNER_TABLE: Record<string, Owner> = {
   [CONFIG + '/$defs/site_override/properties/overrides/properties/site_type']: siteType,
   [CONFIG + '/$defs/site_override/properties/overrides/properties/domain/properties/mode']: L(LEDGER_TS, 'SiteLedgerDomain.mode'),
   [WORKSPACE_SCHEMA_DIR + '/voice-seed.schema.json::/properties/sensory_preference']: sensory,
+  [WORKSPACE_SCHEMA_DIR + '/satellite-tokens.schema.json::/allOf/0/if/properties/meta/properties/theme_mode']: P('dark', 'both'),
+  [WORKSPACE_SCHEMA_DIR + '/satellite-tokens.schema.json::/allOf/1/if/properties/meta/anyOf/1/properties/theme_mode']: P('light', 'both'),
   [SKILL('arch-define-entity/data/persona.schema.json') + '::/properties/brand_archetype']: T(PERSONA_TS, 'BRAND_ARCHETYPES'),
   [SKILL('arch-define-entity/data/persona.schema.json') + '::/properties/temperament']: T(PERSONA_TS, 'TEMPERAMENTS'),
   [SKILL('arch-define-entity/data/persona.schema.json') + '::/properties/voice_seed/properties/sensory_preference']: sensory,
