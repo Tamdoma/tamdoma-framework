@@ -817,8 +817,6 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   const siteIds = chainConfigSites(ctx);
   const checked: string[] = [];
   for (const siteId of siteIds) {
-    const designDir = join(chainRoot(ctx), siteId, '05-design-system', 'site-design');
-    if (!existsSync(designDir)) return 'skipped: ' + siteId + ' has no site-design package (chain-site-design step did not run)';
     const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], stdout: 'pipe', stderr: 'pipe' });
     if (proc.exitCode !== 0) {
       const out = (new TextDecoder().decode(proc.stdout) + new TextDecoder().decode(proc.stderr)).trim();
