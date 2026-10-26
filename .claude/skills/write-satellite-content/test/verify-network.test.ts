@@ -2787,6 +2787,25 @@ describe('verify-network', () => {
       expect(readRepairs(repoB).repairs.length).toBe(2);
     });
 
+    test('copy short authored repeat: three-word prose routes paragraphs repairs', async () => {
+      const repo = makeRepo();
+      const repeated = 'Compare written estimates.';
+      twoSiteArticles(repo, repeated);
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + repeated + '\n');
+        writeEvidence(repo, siteId, 'page-01');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      }
+      const result = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stderr).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      expect(repairs.length).toBe(2);
+      for (const repair of repairs) {
+        expect(repair.kind).toBe('paragraphs');
+        expect((repair.items as string[]).some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated))).toBe(true);
+      }
+    });
+
     test('copy verdict body binding: middle edits stale affected and read-only peer verdicts', async () => {
       for (const peer of [false, true]) {
         const repo = makeRepo();
