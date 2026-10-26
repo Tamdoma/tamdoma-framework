@@ -15,12 +15,7 @@
     "dilutors",
     "proper_noun_allowlist",
     "provider_context",
-    "editorial_identity",
-    "direction",
-    "tone_of_voice",
-    "temperament",
-    "writing_instructions",
-    "voice_seed"
+    "editorial_identity"
   ],
   "properties": {
     "_schema_version": {
