@@ -18,6 +18,7 @@ import {
 } from './libraries/review-state';
 import {
   classifyRoundFiles,
+  collectLocalRefs,
   parsePublishJson,
   scanPublishFiles,
   sha256File,
@@ -82,12 +83,15 @@ if (import.meta.main) {
     refuse(offenders.length > 0 ? offenders : ['index.html (not recorded in publish.json files[])']);
   }
 
-  const allowed = new Set<string>([...classification.reviewed.keys(), 'index.html', ...classification.galleryOnly, FONT_NOTE]);
+  const refs: ReturnType<typeof collectLocalRefs> = collectLocalRefs(readFileSync(join(publishDir, 'index.html'), 'utf8'), publishDir, publishDir);
+  if (refs.missing.length > 0 || refs.outside.length > 0) refuse([...refs.missing, ...refs.outside]);
+  const allowed = new Set<string>([...classification.reviewed.keys(), 'index.html', ...classification.galleryOnly, ...refs.present, FONT_NOTE]);
   const drift = scanPublishFiles(publishDir).filter((path) => !allowed.has(path));
   if (drift.length > 0) refuse(drift);
 
   const galleryOnlyCurrent = [...new Set([
     ...classification.galleryOnly.filter((path) => existsSync(join(publishDir, path))),
+    ...refs.present.filter((path) => path !== 'index.html' && !classification.reviewed.has(path)),
     ...(existsSync(join(publishDir, FONT_NOTE)) ? [FONT_NOTE] : [])
   ])].sort();
   const files: PublishFileEntry[] = [
