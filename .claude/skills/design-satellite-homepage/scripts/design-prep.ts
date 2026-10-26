@@ -563,7 +563,7 @@ const designedSiteIds = siteIds.filter((siteId) =>
 	|| designUnits.some((unit) => unit.siteId === siteId)
 );
 writeJson(join(networkRel, 'renderer-upgrade.json'), {
-	to_version: RENDERER_VERSION,
+	to_version: PACKAGE_MIN_RENDERER,
 	site_ids: designedSiteIds,
 });
 await writeBlockedRows(blockedRows);
