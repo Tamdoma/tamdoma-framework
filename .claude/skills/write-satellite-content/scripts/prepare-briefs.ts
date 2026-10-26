@@ -67,7 +67,7 @@ import {
   type DossierGeography,
   type SuppliedFacts,
 } from './content-weaver-contract';
-import { intentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
+import { requireIntentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
 import { buildUpdateBlock, isValidChoiceFile } from './update-units';
 import {
   requestIdFor,
@@ -874,11 +874,13 @@ function briefJson(
     client_url: inputs.clientUrl,
     planned_topn_slug: inputs.plannedTopnSlug,
     editorial_identity: inputs.persona.editorial_identity,
-    direction: {
-      reader_purpose: inputs.direction.reader_purpose,
-      required_facts: inputs.direction.required_facts,
-      section_intents: intentsFor(inputs.direction, fields.page_kind) ?? [],
-    },
+    ...(fields.page_kind === 'dilutor_choice' ? {} : {
+      direction: {
+        reader_purpose: inputs.direction.reader_purpose,
+        required_facts: inputs.direction.required_facts,
+        section_intents: requireIntentsFor(inputs.direction, fields.page_kind),
+      },
+    }),
     tone_of_voice: inputs.persona.tone_of_voice,
     temperament: inputs.persona.temperament,
     writing_instructions: inputs.persona.writing_instructions,

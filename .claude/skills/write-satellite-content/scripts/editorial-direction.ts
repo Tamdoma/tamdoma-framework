@@ -3,7 +3,7 @@
 // the instructions' agreement test all read this module.
 
 import Ajv2020 from 'ajv/dist/2020';
-import { loadJsonArtifact, parseWithSchema } from '../../_shared/libraries/artifact-contract';
+import { ArtifactLoadStop, loadJsonArtifact, parseWithSchema } from '../../_shared/libraries/artifact-contract';
 
 export interface DirectionDoc {
   _schema_version: string;
@@ -47,6 +47,19 @@ export function loadDirection(file: string): DirectionDoc {
 
 export function intentsFor(direction: DirectionDoc, kind: string): string[] | undefined {
   return direction.section_intents[kind];
+}
+
+export function requireIntentsFor(direction: DirectionDoc, kind: string): string[] {
+  const intents: string[] | undefined = intentsFor(direction, kind);
+  if (intents === undefined) {
+    throw new ArtifactLoadStop(
+      'DIRECTION_INVALID',
+      direction.site_id + '/04-content/editorial-direction.json',
+      'section_intents/' + kind,
+      'missing page-kind intents for site=' + direction.site_id
+    );
+  }
+  return intents;
 }
 
 export function normalizeFragment(text: string): string {

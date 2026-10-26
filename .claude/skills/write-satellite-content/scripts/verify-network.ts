@@ -94,7 +94,7 @@ import {
   type TopicBinding,
 } from './content-weaver-contract';
 import { ideaSlug, resolveDilutorEntry, slugify } from './update-units';
-import { intentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
+import { requireIntentsFor, loadDirection, type DirectionDoc } from './editorial-direction';
 import { EMPTY_GEOGRAPHY, paragraphs, unknownProperNoun } from './assemble-page';
 import {
   HomeDisplayHalt,
@@ -1352,7 +1352,7 @@ function repairBrief(
         direction: {
           reader_purpose: site.direction.reader_purpose,
           required_facts: site.direction.required_facts,
-          section_intents: intentsFor(site.direction, kind) ?? [],
+          section_intents: requireIntentsFor(site.direction, kind),
         },
       }),
       ...voiceFields(site),
