@@ -40,4 +40,4 @@ The geography this site names is Albuquerque.
 
 ## Next step
 
-Start with the water heater and drain guides, then fill in the worksheet beside a quote you have. If you want a job priced, use the request service page on this site. For reference, [the preface to the 2021 International Plumbing Code](https://codes.iccsafe.org/content/IPC2021P1/preface) is available to read.
+Start with the water heater and drain guides, then fill in the worksheet beside a quote you have. If you want a job priced, use the contact page on this site. For reference, [the preface to the 2021 International Plumbing Code](https://codes.iccsafe.org/content/IPC2021P1/preface) is available to read.

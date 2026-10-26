@@ -1,35 +1,43 @@
 {
   "_schema_version": "1.0.0",
-  "site_id": "site-3",
-  "slug": "request-service",
+  "site_id": "site-4",
+  "slug": "contact",
   "page_kind": "contact",
-  "url_path": "/request-service",
-  "title": "Request Service",
+  "url_path": "/contact",
+  "title": "Contact",
   "schema_payload_path": "02-schema/schema.json",
   "dilutors": [
     {
-      "url": "https://www.energystar.gov/products/solar_water_heaters",
-      "title": "Solar Water Heaters | ENERGY STAR"
+      "url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
+      "title": "What is the WaterSense Label and How Does it Apply? - Canada Green Building Council (CAGBC)"
     },
     {
       "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
       "title": "How to Clean and Unclog a Kitchen Sink Drain (DIY) | Family Handyman"
+    },
+    {
+      "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
+      "title": "Water Use and Conservation - NM Office of the State Engineer"
+    },
+    {
+      "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
+      "title": "Permits City of Tucson"
     }
   ],
   "proper_noun_allowlist": [
     "Cottonwood Plumbing & Drain",
-    "Request Service",
+    "Contact",
     "Albuquerque"
   ],
   "provider_context": null,
   "client_url": "https://cottonwood-plumbing.example/",
   "planned_topn_slug": null,
   "editorial_identity": {
-    "identity_id": "ed-06",
-    "site_reason": "This site exists to help readers budget honestly, including the costs quotes tend to leave out.",
-    "topic_focus": "Line-item cost breakdowns, hidden fees, and where quotes diverge from final invoices.",
-    "research_method": "Collects published price ranges and permit fee schedules, then reconstructs realistic totals.",
-    "voice": "A numbers-first explainer that shows its math."
+    "identity_id": "ed-19",
+    "site_reason": "This site exists to explain what a fair price looks like before a real quote is on the table.",
+    "topic_focus": "Pricing mechanics, negotiation levers, and the difference between a bid and an estimate.",
+    "research_method": "Surveys published rate guides and cost databases, then explains the spread.",
+    "voice": "An unhurried explainer that makes pricing legible."
   },
   "direction": {
     "reader_purpose": "A Tucson homeowner comparing plumbing work gets a grounded answer here.",
@@ -57,7 +65,7 @@
     "clause_depth_target": 2
   },
   "contact_pair": {
-    "field_profile": "commercial",
-    "layout": "two-column"
+    "field_profile": "callback",
+    "layout": "stacked"
   }
 }

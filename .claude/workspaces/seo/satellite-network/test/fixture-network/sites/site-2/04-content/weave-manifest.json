@@ -262,13 +262,13 @@
     },
     {
       "site_id": "site-2",
-      "page_slug": "24-7-services",
+      "page_slug": "contact",
       "url": "https://aspe.org/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "24-7-services",
+      "page_slug": "contact",
       "url": "https://www.env.nm.gov/septic/approved-products/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -1187,12 +1187,12 @@
       ]
     },
     {
-      "slug": "24-7-services",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b5",
-        "tool_use_id": "write-satellite-batch:24-7-services",
+        "tool_use_id": "write-satellite-batch:contact",
         "body_sha256": "add057fc3eff569aac551bcf5cc7420d06f92416deb020f603ee29c056165067"
       },
       "links": [
@@ -1219,7 +1219,7 @@
           "verdict": "YES",
           "rationale": "Anchor names the target organization, matching its title.",
           "session_id": "content-fixture-network-2026-q1-r1-b5",
-          "tool_use_id": "write-satellite-batch:24-7-services"
+          "tool_use_id": "write-satellite-batch:contact"
         },
         {
           "anchor_text": "New Mexico Environment Department's approved septic products list",
@@ -1227,7 +1227,7 @@
           "verdict": "YES",
           "rationale": "Anchor restates the target's title and describes what the page lists.",
           "session_id": "content-fixture-network-2026-q1-r1-b5",
-          "tool_use_id": "write-satellite-batch:24-7-services"
+          "tool_use_id": "write-satellite-batch:contact"
         }
       ]
     },

@@ -124,25 +124,25 @@
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www.cagbc.org/news-resources/cagbc-news/what-is-the-watersense-label-and-how-does-it-apply/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www.ose.nm.gov/WUC/wuc_homeOwners.php",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-4",
-      "page_slug": "service-hours",
+      "page_slug": "contact",
       "url": "https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -986,12 +986,12 @@
       ]
     },
     {
-      "slug": "service-hours",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b9",
-        "tool_use_id": "write-satellite-batch:service-hours",
+        "tool_use_id": "write-satellite-batch:contact",
         "body_sha256": "f085dc61b2aba606ed1b78b2620f22790ae54270df35e8670214d1d6c296baa5"
       },
       "links": [
@@ -1032,7 +1032,7 @@
           "verdict": "YES",
           "rationale": "The target is a CAGBC news article titled 'What is the WaterSense Label and How Does it Apply?', so the anchor describes it accurately and the sentence ties it to quotes naming water-saving fixtures.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:service-hours"
+          "tool_use_id": "write-satellite-batch:contact"
         },
         {
           "anchor_text": "Family Handyman's guide to cleaning and unclogging a kitchen sink drain",
@@ -1040,7 +1040,7 @@
           "verdict": "YES",
           "rationale": "The target is Family Handyman's 'How to Clean and Unclog a Kitchen Sink Drain (DIY)', matching the anchor wording.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:service-hours"
+          "tool_use_id": "write-satellite-batch:contact"
         },
         {
           "anchor_text": "The New Mexico Office of the State Engineer's water use and conservation page for homeowners",
@@ -1048,7 +1048,7 @@
           "verdict": "YES",
           "rationale": "The target is the NM Office of the State Engineer's Water Use and Conservation homeowners page (wuc_homeOwners), matching the anchor.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:service-hours"
+          "tool_use_id": "write-satellite-batch:contact"
         },
         {
           "anchor_text": "the City of Tucson permits page",
@@ -1056,7 +1056,7 @@
           "verdict": "YES",
           "rationale": "The target is the City of Tucson Planning and Development Services permits page, and the sentence presents it only as one example of how a city lists permits.",
           "session_id": "content-fixture-network-2026-q1-r1-b9",
-          "tool_use_id": "write-satellite-batch:service-hours"
+          "tool_use_id": "write-satellite-batch:contact"
         }
       ]
     },

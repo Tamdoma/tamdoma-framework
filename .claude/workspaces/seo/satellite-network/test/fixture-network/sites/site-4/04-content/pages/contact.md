@@ -6,9 +6,9 @@ _weaver_skill_version: 1.0.0
 kind: contact
 meta_description: Write to us about a plumbing quote that doesn't add up. This page carries a form, and your submission is read on the site.
 schema_payload_path: 02-schema/schema.json
-slug: service-hours
-title: Service Hours
-url_path: /service-hours
+slug: contact
+title: Contact
+url_path: /contact
 ---
 
 ## Write to us

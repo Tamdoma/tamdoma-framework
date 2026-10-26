@@ -124,19 +124,19 @@
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://aspe.org/pipeline/watersense-revises-tank-type-toilet-specification/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://roc.az.gov/",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "helpful-resources",
+      "page_slug": "contact",
       "url": "https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -623,12 +623,12 @@
       ]
     },
     {
-      "slug": "helpful-resources",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",
         "session_id": "write-satellite-batch-b1",
-        "tool_use_id": "helpful-resources",
+        "tool_use_id": "contact",
         "body_sha256": "81ce691e241a154b212bdb7bbb29b9f36c249ced16093a47215905776768e617"
       },
       "links": [
@@ -662,7 +662,7 @@
           "verdict": "YES",
           "rationale": "The This Old House guide is about fixing a leaking toilet, matching the anchor.",
           "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "helpful-resources"
+          "tool_use_id": "contact"
         },
         {
           "anchor_text": "WaterSense revises its tank-type toilet specification",
@@ -670,7 +670,7 @@
           "verdict": "YES",
           "rationale": "The ASPE Pipeline article is about WaterSense revising its tank-type toilet specification, matching the anchor.",
           "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "helpful-resources"
+          "tool_use_id": "contact"
         },
         {
           "anchor_text": "Arizona Registrar of Contractors",
@@ -678,7 +678,7 @@
           "verdict": "YES",
           "rationale": "The Arizona Registrar of Contractors home page matches the contractor-check sentence.",
           "session_id": "write-satellite-batch-b1",
-          "tool_use_id": "helpful-resources"
+          "tool_use_id": "contact"
         }
       ]
     },

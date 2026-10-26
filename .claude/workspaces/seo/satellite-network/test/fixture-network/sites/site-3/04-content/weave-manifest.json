@@ -262,13 +262,13 @@
     },
     {
       "site_id": "site-3",
-      "page_slug": "request-service",
+      "page_slug": "contact",
       "url": "https://www.energystar.gov/products/solar_water_heaters",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
     {
       "site_id": "site-3",
-      "page_slug": "request-service",
+      "page_slug": "contact",
       "url": "https://www2.familyhandyman.com/plumbing/drain-repair/how-to-clear-clogged-sink-drains/view-all",
       "iso_timestamp": "2026-10-18T13:56:48.918Z"
     },
@@ -1142,12 +1142,12 @@
       ]
     },
     {
-      "slug": "request-service",
+      "slug": "contact",
       "kind": "contact",
       "generation": {
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b7",
-        "tool_use_id": "write-satellite-batch:request-service",
+        "tool_use_id": "write-satellite-batch:contact",
         "body_sha256": "c984aa02fb83701f75b109d18d6fad0f6193aaf5548598577a1e8da18a48f5fa"
       },
       "links": [
@@ -1174,7 +1174,7 @@
           "verdict": "YES",
           "rationale": "Anchor names the ENERGY STAR solar water heaters page, matching the target.",
           "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:request-service"
+          "tool_use_id": "write-satellite-batch:contact"
         },
         {
           "anchor_text": "how to clean and unclog a kitchen sink drain",
@@ -1182,7 +1182,7 @@
           "verdict": "YES",
           "rationale": "Anchor names the kitchen sink drain unclogging guide, matching the target and the clogged drain framing.",
           "session_id": "content-fixture-network-2026-q1-r1-b7",
-          "tool_use_id": "write-satellite-batch:request-service"
+          "tool_use_id": "write-satellite-batch:contact"
         }
       ]
     },
