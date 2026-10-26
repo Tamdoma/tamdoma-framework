@@ -4,9 +4,9 @@
  *
  * Runs on the staged publish directory before any upload. Round 1 requires
  * the variant-review summary.json with accepted: true and every staged file's
- * SHA-256 equal to the summary files[] (the generated index.html and assets
- * referenced only by it are exempt — they are generated gallery furniture,
- * not reviewed bytes). When the workspace state holds a
+ * SHA-256 equal to the summary files[] (the generated index.html, the gallery's
+ * _font-delivery.json note, and assets referenced only by index.html are
+ * exempt — they are generated gallery furniture, not reviewed bytes). When the workspace state holds a
  * selection record (--state, default .spec/orchestrator/state.md), the selected
  * artifact's live bytes plus its local assets are also re-hashed against the
  * summary files[] and selected_artifact_hash, so bytes changed after the
@@ -129,7 +129,7 @@ if (import.meta.main) {
   );
   const problems: string[] = [];
   for (const file of files) {
-    if (file.path === 'index.html') continue;
+    if (file.path === 'index.html' || file.path === '_font-delivery.json') continue;
     const sha = expected.get(file.path);
     if (sha === undefined) {
       if (!galleryOnly.has(file.path)) problems.push(file.path + ' is absent from summary files[]');

@@ -2,15 +2,19 @@
 /**
  * Deterministic gallery-index generator for connectors/publish.
  *
- * Input: a directory of variant HTML files. Output: one index.html that links
- * every variant with relative hrefs, sorted by filename. The output carries
- * zero widget markup and zero CSP meta tags — the Mockups Worker injects the
+ * Input: a directory of variant HTML files plus a required --presentation JSON
+ * carrying brand_tokens with all six values (accent, on_accent, background,
+ * surface, text, font_family) and an optional font_delivery note. Output: one
+ * index.html that links every variant with relative hrefs, sorted by filename,
+ * plus _font-delivery.json written verbatim beside it when font_delivery is
+ * present. The output carries zero widget markup and zero CSP meta tags — the Mockups Worker injects the
  * Lens widget at serve time, and a second injection surface would collide.
  * Identical inputs produce byte-identical output (no timestamps, no randomness).
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readActiveSet } from '../../_shared/scripts/active-set';
+import { parseFontDeliveryNote, type FontEntry, type FontNote } from '../../_shared/scripts/check-font-delivery';
 import { intendedHtmlFiles } from './stage-publish-set';
 
 export function listVariantFiles(variantsDir: string): string[] {
@@ -21,22 +25,27 @@ export function listVariantFiles(variantsDir: string): string[] {
 
 type PreviewMode = 'iframe' | 'static';
 
-interface BrandTokens {
-  accent?: string;
-  background?: string;
-  surface?: string;
-  text?: string;
-  font_family?: string;
+const BRAND_TOKEN_KEYS = ['accent', 'on_accent', 'background', 'surface', 'text', 'font_family'] as const;
+type BrandTokenKey = (typeof BRAND_TOKEN_KEYS)[number];
+
+export interface BrandTokens {
+  accent: string;
+  on_accent: string;
+  background: string;
+  surface: string;
+  text: string;
+  font_family: string;
 }
 
 export interface GalleryPresentation {
   logo_path?: string;
   brand_name?: string;
-  brand_tokens?: BrandTokens;
+  brand_tokens: BrandTokens;
   intro?: string;
   guidance?: string;
   display_names?: Record<string, string>;
   preview?: PreviewMode;
+  font_delivery?: { note: FontNote; raw: string };
 }
 
 export interface VariantDisplay {
@@ -105,22 +114,29 @@ function parsePreviewMode(value: unknown): PreviewMode | undefined {
   return value;
 }
 
-function parseBrandTokens(raw: unknown): BrandTokens | undefined {
-  if (raw === undefined) return undefined;
-  const record = requireObject(raw, 'brand_tokens');
-  assertKnownKeys(record, ['accent', 'background', 'surface', 'text', 'font_family'], 'brand_tokens.');
-  const tokens: BrandTokens = {};
-  const accent = optionalString(record, 'accent', 'brand_tokens.');
-  const background = optionalString(record, 'background', 'brand_tokens.');
-  const surface = optionalString(record, 'surface', 'brand_tokens.');
-  const text = optionalString(record, 'text', 'brand_tokens.');
-  const fontFamily = optionalString(record, 'font_family', 'brand_tokens.');
-  if (accent !== undefined) tokens.accent = parseColor(accent, 'accent');
-  if (background !== undefined) tokens.background = parseColor(background, 'background');
-  if (surface !== undefined) tokens.surface = parseColor(surface, 'surface');
-  if (text !== undefined) tokens.text = parseColor(text, 'text');
-  if (fontFamily !== undefined) tokens.font_family = parseFontFamily(fontFamily);
+function parseBrandTokens(raw: unknown): BrandTokens {
+  const record = raw === undefined ? {} : requireObject(raw, 'brand_tokens');
+  assertKnownKeys(record, [...BRAND_TOKEN_KEYS], 'brand_tokens.');
+  const missing: string[] = [];
+  const tokens = {} as Record<BrandTokenKey, string>;
+  for (const key of BRAND_TOKEN_KEYS) {
+    const value = optionalString(record, key, 'brand_tokens.');
+    if (value === undefined) {
+      missing.push(key);
+      continue;
+    }
+    tokens[key] = key === 'font_family' ? parseFontFamily(value) : parseColor(value, key);
+  }
+  if (missing.length > 0) {
+    throw new Error(`gallery_presentation.brand_tokens missing required value(s): ${missing.join(', ')}`);
+  }
   return tokens;
+}
+
+function parseFontDelivery(raw: unknown): { note: FontNote; raw: string } {
+  const rawText = JSON.stringify(raw);
+  const note = parseFontDeliveryNote(rawText, 'gallery_presentation.font_delivery');
+  return { note, raw: rawText };
 }
 
 function parseDisplayNames(raw: unknown, variantFiles: string[]): Record<string, string> | undefined {
@@ -142,22 +158,25 @@ function parseDisplayNames(raw: unknown, variantFiles: string[]): Record<string,
 
 export function parsePresentation(raw: unknown, variantFiles: string[]): GalleryPresentation {
   const record = requireObject(raw, '');
-  assertKnownKeys(record, ['logo_path', 'brand_name', 'brand_tokens', 'intro', 'guidance', 'display_names', 'preview'], '');
-  const presentation: GalleryPresentation = {};
-  const logoPath = optionalString(record, 'logo_path', '');
+  assertKnownKeys(record, ['logo_path', 'brand_name', 'brand_tokens', 'intro', 'guidance', 'display_names', 'preview', 'font_delivery'], '');
+  // Every present field is validated before the required-tokens completeness
+  // check so a malformed value names its own field, not a missing one.
+  const logoPathValue = optionalString(record, 'logo_path', '');
+  const logoPath = logoPathValue === undefined ? undefined : parseLogoPath(logoPathValue);
   const brandName = optionalString(record, 'brand_name', '');
   const intro = optionalString(record, 'intro', '');
   const guidance = optionalString(record, 'guidance', '');
-  const brandTokens = parseBrandTokens(record.brand_tokens);
   const displayNames = parseDisplayNames(record.display_names, variantFiles);
   const preview = parsePreviewMode(record.preview);
-  if (logoPath !== undefined) presentation.logo_path = parseLogoPath(logoPath);
+  const fontDelivery = record.font_delivery === undefined ? undefined : parseFontDelivery(record.font_delivery);
+  const presentation: GalleryPresentation = { brand_tokens: parseBrandTokens(record.brand_tokens) };
+  if (logoPath !== undefined) presentation.logo_path = logoPath;
   if (brandName !== undefined) presentation.brand_name = brandName;
-  if (brandTokens !== undefined) presentation.brand_tokens = brandTokens;
   if (intro !== undefined) presentation.intro = intro;
   if (guidance !== undefined) presentation.guidance = guidance;
   if (displayNames !== undefined) presentation.display_names = displayNames;
   if (preview !== undefined) presentation.preview = preview;
+  if (fontDelivery !== undefined) presentation.font_delivery = fontDelivery;
   return presentation;
 }
 
@@ -179,12 +198,14 @@ export function deriveVariantDisplay(file: string, sortIndex: number, overrides:
 }
 
 function cssTokenLines(tokens: BrandTokens | undefined): string[] {
+  if (tokens === undefined) return [];
   return [
-    `  --gallery-accent:${tokens?.accent ?? '#2563eb'};`,
-    `  --gallery-background:${tokens?.background ?? '#f8fafc'};`,
-    `  --gallery-surface:${tokens?.surface ?? '#ffffff'};`,
-    `  --gallery-text:${tokens?.text ?? '#172033'};`,
-    `  --gallery-font:${tokens?.font_family ?? 'Inter, ui-sans-serif, system-ui, sans-serif'};`
+    `  --gallery-accent:${tokens.accent};`,
+    `  --gallery-on-accent:${tokens.on_accent};`,
+    `  --gallery-background:${tokens.background};`,
+    `  --gallery-surface:${tokens.surface};`,
+    `  --gallery-text:${tokens.text};`,
+    `  --gallery-font:${tokens.font_family};`
   ];
 }
 
@@ -224,16 +245,48 @@ function renderPreview(file: string, preview: PreviewMode): string {
   ].join('\n');
 }
 
+function escapeCssFontFamily(value: string): string {
+  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+}
+
+function fontHeadLines(delivery: { note: FontNote; raw: string }): string[] {
+  const lines: string[] = [];
+  for (const entry of delivery.note.fonts) {
+    if (entry.source === 'provider-embed' && entry.embed_url !== null && entry.embed_url.trim() !== '') {
+      lines.push('<style>', `@import url("${escapeHtml(entry.embed_url)}");`, '</style>');
+    }
+  }
+  const fontFaces: string[] = delivery.note.fonts
+    .filter((entry: FontEntry) => entry.source === 'local')
+    .flatMap((entry: FontEntry) => entry.files.map((file) => {
+      const weight = file.weight_min === undefined
+        ? undefined
+        : file.weight_max !== undefined && file.weight_max !== file.weight_min
+          ? `${file.weight_min} ${file.weight_max}`
+          : `${file.weight_min}`;
+      return [
+        '@font-face{',
+        `font-family:"${escapeCssFontFamily(entry.family)}";`,
+        ...(weight === undefined ? [] : [`font-weight:${weight};`]),
+        `font-style:${file.style ?? 'normal'};`,
+        `src:url("./${delivery.note.assets_root}/${file.path}");`,
+        '}'
+      ].join('');
+    }));
+  if (fontFaces.length > 0) lines.push('<style>', ...fontFaces, '</style>');
+  return lines;
+}
+
 export function generateGalleryHtml(
   variantFiles: string[],
   title: string,
   round: number,
-  presentation: GalleryPresentation = {}
+  presentation?: GalleryPresentation
 ): string {
-  const preview = presentation.preview ?? 'iframe';
+  const preview = presentation?.preview ?? 'iframe';
   const items = variantFiles
     .map((file, index) => {
-      const display = deriveVariantDisplay(file, index, presentation.display_names ?? {});
+      const display = deriveVariantDisplay(file, index, presentation?.display_names ?? {});
       const escapedFile = escapeHtml(file);
       return [
         `        <a href="./${escapedFile}" data-variant-card class="variant-card">`,
@@ -246,9 +299,10 @@ export function generateGalleryHtml(
       ].join('\n');
     })
     .join('\n');
-  const brandRow = renderBrandRow(presentation);
-  const intro = presentation.intro === undefined ? [] : [`      <p class="intro">${escapeHtml(presentation.intro)}</p>`];
-  const guidance = presentation.guidance === undefined ? [] : [`      <p class="guidance">${escapeHtml(presentation.guidance)}</p>`];
+  const brandRow = presentation === undefined ? [] : renderBrandRow(presentation);
+  const intro = presentation?.intro === undefined ? [] : [`      <p class="intro">${escapeHtml(presentation.intro)}</p>`];
+  const guidance = presentation?.guidance === undefined ? [] : [`      <p class="guidance">${escapeHtml(presentation.guidance)}</p>`];
+  const fontLines = presentation?.font_delivery === undefined ? [] : fontHeadLines(presentation.font_delivery);
   return [
     '<!doctype html>',
     '<html lang="en">',
@@ -256,9 +310,10 @@ export function generateGalleryHtml(
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
+    ...fontLines,
     '<style>',
     ':root{',
-    ...cssTokenLines(presentation.brand_tokens),
+    ...cssTokenLines(presentation?.brand_tokens),
     '}',
     '*{box-sizing:border-box}',
     'body{margin:0;background:var(--gallery-background);color:var(--gallery-text);font-family:var(--gallery-font);line-height:1.5}',
@@ -277,7 +332,7 @@ export function generateGalleryHtml(
     '.preview-pane iframe{width:128%;height:128%;border:0;transform:scale(.78);transform-origin:0 0;pointer-events:none;background:white}',
     '.preview-pane-static{display:grid;place-items:center;color:color-mix(in srgb,var(--gallery-text) 56%,transparent);font-weight:700}',
     '.variant-meta{display:flex;align-items:center;gap:10px;min-width:0}',
-    '.variant-chip{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border-radius:999px;background:var(--gallery-accent);color:white;font-weight:800}',
+    '.variant-chip{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;border-radius:999px;background:var(--gallery-accent);color:var(--gallery-on-accent);font-weight:800}',
     '.variant-name{min-width:0;overflow-wrap:anywhere;font-size:1.04rem;font-weight:800}',
     '.footer{margin:0;color:color-mix(in srgb,var(--gallery-text) 55%,transparent);font-size:.9rem}',
     '@media (prefers-reduced-motion:reduce){.variant-card{transition:none}.variant-card:hover{transform:none}}',
@@ -334,7 +389,7 @@ if (import.meta.main) {
     args = parseArgs(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>] [--state <state.md>]');
+    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> --presentation <path> [--out <path>] [--state <state.md>]');
     process.exit(2);
   }
   const variantsDir = args['variants-dir'];
@@ -342,7 +397,11 @@ if (import.meta.main) {
   const roundText = args.round ?? '';
   const round = /^\d+$/.test(roundText) ? Number.parseInt(roundText, 10) : NaN;
   if (!variantsDir || !title || !Number.isInteger(round) || round < 1) {
-    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>] [--state <state.md>]');
+    console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> --presentation <path> [--out <path>] [--state <state.md>]');
+    process.exit(2);
+  }
+  if (args.presentation === undefined) {
+    console.error(`--presentation <path> is required: gallery_presentation.brand_tokens must carry all six values (${BRAND_TOKEN_KEYS.join(', ')})`);
     process.exit(2);
   }
   const variantFiles = round === 1 ? galleryVariantFiles(variantsDir, args.state) : intendedHtmlFiles(variantsDir, round, args.state);
@@ -350,16 +409,17 @@ if (import.meta.main) {
     console.error(`No variant HTML files found in ${variantsDir}`);
     process.exit(1);
   }
-  let presentation: GalleryPresentation | undefined;
-  if (args.presentation !== undefined) {
-    try {
-      presentation = parsePresentation(JSON.parse(readFileSync(args.presentation, 'utf8')), variantFiles);
-    } catch (error) {
-      console.error(error instanceof Error ? error.message : String(error));
-      process.exit(2);
-    }
+  let presentation: GalleryPresentation;
+  try {
+    presentation = parsePresentation(JSON.parse(readFileSync(args.presentation, 'utf8')), variantFiles);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
   }
   const outPath = args.out ?? join(variantsDir, 'index.html');
   writeFileSync(outPath, generateGalleryHtml(variantFiles, title, round, presentation), 'utf8');
+  if (presentation.font_delivery !== undefined) {
+    writeFileSync(join(variantsDir, '_font-delivery.json'), presentation.font_delivery.raw, 'utf8');
+  }
   console.log(JSON.stringify({ ok: true, out: outPath, variants: variantFiles }, null, 2));
 }

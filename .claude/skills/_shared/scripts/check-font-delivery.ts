@@ -1,4 +1,7 @@
-// Validates font delivery notes for a directory of variants or a component library.
+// Validates font delivery notes for a directory of variants, a gallery publish
+// set, or a component library. index.html (the generated gallery) is covered by
+// the directory-level _font-delivery.json note; a non-generic family scanned in
+// index.html with no covering entry yields FONT_INPUT_MISSING input=note.
 // Usage: bun check-font-delivery.ts --dir <dir> | --self-test
 // Exit 0 when every note passes; exit 1 on any FONT_INPUT_MISSING, FONT_NOTE_STALE or FONT_VAR_UNRESOLVED line.
 // No network calls: kit access is judged from the recorded access.status only.
@@ -8,11 +11,14 @@ import { basename, extname, join } from 'node:path';
 type Source = 'local' | 'provider-embed' | 'google' | 'system';
 type Owner = 'client' | 'operator';
 
-interface FontFile {
+export interface FontFile {
   path: string;
+  weight_min?: number;
+  weight_max?: number;
+  style?: string;
 }
 
-interface FontEntry {
+export interface FontEntry {
   family: string;
   source: Source;
   files: FontFile[];
@@ -21,7 +27,7 @@ interface FontEntry {
   access: { status: string; owner: Owner };
 }
 
-interface FontNote {
+export interface FontNote {
   assets_root: string;
   fonts: FontEntry[];
 }
@@ -44,7 +50,7 @@ const FONT_FAMILY_RE: RegExp = /font-family\s*:\s*([^;}]+)/gi;
 const CUSTOM_PROP_RE: RegExp = /(--[A-Za-z0-9_-]+)\s*:\s*([^;}]+)/g;
 const CSS_WIDE_KEYWORDS: ReadonlySet<string> = new Set(['inherit', 'initial', 'revert', 'revert-layer', 'unset']);
 
-const parseNote = (raw: string, origin: string): FontNote => {
+export const parseFontDeliveryNote = (raw: string, origin: string): FontNote => {
   const data: unknown = JSON.parse(raw);
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error(origin + ': font delivery note is not an object');
@@ -67,8 +73,12 @@ const parseNote = (raw: string, origin: string): FontNote => {
         : {};
     const files: FontFile[] = Array.isArray(e.files)
       ? (e.files as unknown[]).map((x: unknown): FontFile => {
-          const p: unknown = x && typeof x === 'object' ? (x as Record<string, unknown>).path : undefined;
-          return { path: typeof p === 'string' ? p : '' };
+          const rec: Record<string, unknown> = x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+          const file: FontFile = { path: typeof rec.path === 'string' ? rec.path : '' };
+          if (typeof rec.weight_min === 'number') file.weight_min = rec.weight_min;
+          if (typeof rec.weight_max === 'number') file.weight_max = rec.weight_max;
+          if (typeof rec.style === 'string') file.style = rec.style;
+          return file;
         })
       : [];
     return {
@@ -250,9 +260,23 @@ const checkDir = (dir: string): CheckResult => {
   const lines: string[] = [];
   const errors: string[] = [];
   const htmlFiles: string[] = readdirSync(dir, { withFileTypes: true })
-    .filter((d) => d.isFile() && (d.name === 'final.html' || /^variant-.*\.html$/.test(d.name)))
+    .filter((d) => d.isFile() && (d.name === 'index.html' || d.name === 'final.html' || /^variant-.*\.html$/.test(d.name)))
     .map((d) => d.name)
     .sort();
+
+  // The directory-level note is parsed first so its families can cover
+  // index.html, which carries no embedded note of its own.
+  let dirFamilies: string[] = [];
+  const jsonPath: string = join(dir, '_font-delivery.json');
+  if (existsSync(jsonPath)) {
+    try {
+      const note: FontNote = parseFontDeliveryNote(readFileSync(jsonPath, 'utf8'), '_font-delivery.json');
+      dirFamilies = note.fonts.map((f) => f.family.toLowerCase());
+      for (const f of note.fonts) lines.push(...gateEntry(f, join(dir, note.assets_root)));
+    } catch (e) {
+      errors.push('check-font-delivery: ' + (e as Error).message);
+    }
+  }
 
   for (const name of htmlFiles) {
     const filePath: string = join(dir, name);
@@ -261,31 +285,25 @@ const checkDir = (dir: string): CheckResult => {
     let families: string[] = [];
     if (noteMatch !== null) {
       try {
-        const note: FontNote = parseNote(noteMatch[1], name);
+        const note: FontNote = parseFontDeliveryNote(noteMatch[1], name);
         families = note.fonts.map((f) => f.family.toLowerCase());
         for (const f of note.fonts) lines.push(...gateEntry(f, join(dir, note.assets_root)));
       } catch (e) {
         errors.push('check-font-delivery: ' + (e as Error).message);
       }
     }
+    const coverage: string[] = [...families, ...dirFamilies];
     const scan: FamilyScan = scanFamilies(htmlBodies(html));
     for (const family of scan.families) {
-      if (!families.includes(family.toLowerCase())) {
+      if (coverage.includes(family.toLowerCase())) continue;
+      if (name === 'index.html') {
+        lines.push('FONT_INPUT_MISSING family=' + family + ' input=note owner=operator');
+      } else {
         lines.push('FONT_NOTE_STALE file=' + name + ' family=' + family);
       }
     }
     for (const name2 of scan.unresolved) {
       lines.push('FONT_VAR_UNRESOLVED file=' + name + ' var=' + name2);
-    }
-  }
-
-  const jsonPath: string = join(dir, '_font-delivery.json');
-  if (existsSync(jsonPath)) {
-    try {
-      const note: FontNote = parseNote(readFileSync(jsonPath, 'utf8'), '_font-delivery.json');
-      for (const f of note.fonts) lines.push(...gateEntry(f, join(dir, note.assets_root)));
-    } catch (e) {
-      errors.push('check-font-delivery: ' + (e as Error).message);
     }
   }
 
@@ -364,21 +382,23 @@ const runSelfTest = (): number => {
   return 0;
 };
 
-const args: string[] = process.argv.slice(2);
-const dirIdx: number = args.indexOf('--dir');
-if (args.includes('--self-test')) {
-  process.exit(runSelfTest());
-} else if (dirIdx >= 0 && args[dirIdx + 1] !== undefined) {
-  const dir: string = args[dirIdx + 1];
-  if (!existsSync(dir)) {
-    console.error('check-font-delivery: directory not found: ' + dir);
+if (import.meta.main) {
+  const args: string[] = process.argv.slice(2);
+  const dirIdx: number = args.indexOf('--dir');
+  if (args.includes('--self-test')) {
+    process.exit(runSelfTest());
+  } else if (dirIdx >= 0 && args[dirIdx + 1] !== undefined) {
+    const dir: string = args[dirIdx + 1];
+    if (!existsSync(dir)) {
+      console.error('check-font-delivery: directory not found: ' + dir);
+      process.exit(2);
+    }
+    const result: CheckResult = checkDir(dir);
+    for (const line of result.lines) console.log(line);
+    for (const err of result.errors) console.error(err);
+    process.exit(result.lines.length === 0 && result.errors.length === 0 ? 0 : 1);
+  } else {
+    console.error('usage: check-font-delivery.ts --dir <dir> | --self-test');
     process.exit(2);
   }
-  const result: CheckResult = checkDir(dir);
-  for (const line of result.lines) console.log(line);
-  for (const err of result.errors) console.error(err);
-  process.exit(result.lines.length === 0 && result.errors.length === 0 ? 0 : 1);
-} else {
-  console.error('usage: check-font-delivery.ts --dir <dir> | --self-test');
-  process.exit(2);
 }
