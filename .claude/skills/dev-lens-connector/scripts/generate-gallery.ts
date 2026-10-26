@@ -197,7 +197,7 @@ export function deriveVariantDisplay(file: string, sortIndex: number, overrides:
   };
 }
 
-function cssTokenLines(tokens: BrandTokens | undefined): string[] {
+function cssTokenLines(tokens: BrandTokens): string[] {
   if (tokens === undefined) return [];
   return [
     `  --gallery-accent:${tokens.accent};`,
@@ -281,12 +281,12 @@ export function generateGalleryHtml(
   variantFiles: string[],
   title: string,
   round: number,
-  presentation?: GalleryPresentation
+  presentation: GalleryPresentation
 ): string {
-  const preview = presentation?.preview ?? 'iframe';
+  const preview = presentation.preview ?? 'iframe';
   const items = variantFiles
     .map((file, index) => {
-      const display = deriveVariantDisplay(file, index, presentation?.display_names ?? {});
+      const display = deriveVariantDisplay(file, index, presentation.display_names ?? {});
       const escapedFile = escapeHtml(file);
       return [
         `        <a href="./${escapedFile}" data-variant-card class="variant-card">`,
@@ -299,10 +299,10 @@ export function generateGalleryHtml(
       ].join('\n');
     })
     .join('\n');
-  const brandRow = presentation === undefined ? [] : renderBrandRow(presentation);
-  const intro = presentation?.intro === undefined ? [] : [`      <p class="intro">${escapeHtml(presentation.intro)}</p>`];
-  const guidance = presentation?.guidance === undefined ? [] : [`      <p class="guidance">${escapeHtml(presentation.guidance)}</p>`];
-  const fontLines = presentation?.font_delivery === undefined ? [] : fontHeadLines(presentation.font_delivery);
+  const brandRow = renderBrandRow(presentation);
+  const intro = presentation.intro === undefined ? [] : [`      <p class="intro">${escapeHtml(presentation.intro)}</p>`];
+  const guidance = presentation.guidance === undefined ? [] : [`      <p class="guidance">${escapeHtml(presentation.guidance)}</p>`];
+  const fontLines = presentation.font_delivery === undefined ? [] : fontHeadLines(presentation.font_delivery);
   return [
     '<!doctype html>',
     '<html lang="en">',
@@ -313,7 +313,7 @@ export function generateGalleryHtml(
     ...fontLines,
     '<style>',
     ':root{',
-    ...cssTokenLines(presentation?.brand_tokens),
+    ...cssTokenLines(presentation.brand_tokens),
     '}',
     '*{box-sizing:border-box}',
     'body{margin:0;background:var(--gallery-background);color:var(--gallery-text);font-family:var(--gallery-font);line-height:1.5}',

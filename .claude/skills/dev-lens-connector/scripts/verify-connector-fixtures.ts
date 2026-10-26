@@ -945,7 +945,7 @@ function createPublishFixture(): PublishFixture {
       '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head>' +
       '<body><img src="assets/logo.svg"><p>' + file + '</p></body></html>');
   }
-  writeFileSync(join(dir, 'index.html'), generateGalleryHtml(variantFiles, 'Fixture Gallery', 1));
+  writeFileSync(join(dir, 'index.html'), generateGalleryHtml(variantFiles, 'Fixture Gallery', 1, MIN_PRESENTATION));
   writeFileSync(join(dir, 'variant-01-brief.md'), '# brief');
   writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
   writeFileSync(join(dir, '_variant-review', 'variant-01.json'), '{}');
