@@ -33,6 +33,7 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | chain-network-design-plan | model | fixture |
 | chain-per-site-site-design | model | fixture |
 | chain-per-site-design-check | script | real |
+| chain-per-site-site-render | script | real |
 | chain-network-variety-review | model | recorded |
 | network-preapproval-status | script | real |
 | network-human-gate | script | real |
@@ -95,6 +96,7 @@ recorded steps skip until `recordings/` exists):
 | chain-network-design-plan | model | fixture |
 | chain-per-site-site-design | model | fixture |
 | chain-per-site-design-check | script | real |
+| chain-per-site-site-render | script | real |
 | chain-network-variety-review | model | recorded |
 
 The capture command, grant bound and spend bound are listed under Command
