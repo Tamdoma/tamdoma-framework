@@ -213,6 +213,30 @@ describe('restyle preparation', (): void => {
 });
 
 describe('restyle publish.json rewrite', (): void => {
+  test('records newly referenced gallery assets and converges on rerun', (): void => {
+    const f: Fixture = makeFixture();
+    try {
+      const logoPath: string = 'gallery/new-logo.png';
+      write(join(f.publishDir, logoPath), 'replacement gallery logo');
+      write(join(f.dir, 'presentation.json'), JSON.stringify({ ...PRESENTATION, logo_path: logoPath }));
+      const prepared: SpawnSyncReturns<string> = runPrepare(f.dir);
+      expect(prepared.status, prepared.stdout + prepared.stderr).toBe(0);
+      const rewritten: SpawnSyncReturns<string> = runRewrite(f.dir);
+      expect(rewritten.status, rewritten.stdout + rewritten.stderr).toBe(0);
+      const publish: { files: Array<{ path: string; sha256: string }> } = JSON.parse(readFileSync(f.publishJson, 'utf8')) as { files: Array<{ path: string; sha256: string }> };
+      const hashes: Map<string, string> = new Map(publish.files.map((file): [string, string] => [file.path, file.sha256]));
+      expect(hashes.get(logoPath)).toBe(sha256File(join(f.publishDir, logoPath)));
+      const before: Record<string, string> = treeManifest(f.dir);
+      const preparedAgain: SpawnSyncReturns<string> = runPrepare(f.dir);
+      expect(preparedAgain.status, preparedAgain.stdout + preparedAgain.stderr).toBe(0);
+      const rewrittenAgain: SpawnSyncReturns<string> = runRewrite(f.dir);
+      expect(rewrittenAgain.status, rewrittenAgain.stdout + rewrittenAgain.stderr).toBe(0);
+      expect(treeManifest(f.dir)).toEqual(before);
+    } finally {
+      rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
   test('records new gallery hashes, keeps round, reviewed paths and hashes, review record and review link; session files untouched', (): void => {
     const f: Fixture = makeFixture();
     try {
