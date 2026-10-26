@@ -52,7 +52,10 @@ const stageSite = (siteId: string): string => {
 	const root = mkdtempSync(join(tmpdir(), 'check-site-design-'));
 	roots.push(root);
 	const siteRoot = join(root, siteId);
-	cpSync(join(CHAIN_SEED, 'sites', siteId, '03-ia'), join(siteRoot, '03-ia'), { recursive: true });
+	// The save check renders real page inputs (persona, schema, content,
+	// link plan) through the build's loader, so the whole seeded site root
+	// must stage, not only the sitemap.
+	cpSync(join(CHAIN_SEED, 'sites', siteId), siteRoot, { recursive: true });
 	cpSync(join(SITE_PACKAGES, siteId), join(siteRoot, '05-design-system', 'site-design'), { recursive: true });
 	return siteRoot;
 };

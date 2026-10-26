@@ -823,10 +823,11 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
 const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
   const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
   ensureDilutorLivenessStub();
-  // The audited pass reports the runner-pinned tool versions the same way
-  // runOnce and insideRun do; without them a real halt is masked by the
-  // missing-exiftool version check.
-  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
+  // The audited pass runs real lighthouse + blepsis (review-B F2): no
+  // recorded outputs are staged, so the audit falls back to the live tools.
+  // Only the exiftool version stays pinned — the binary is not installed and
+  // no chain site carries photo evidence it would read. PATH gains
+  // node_modules/.bin so the project's own lighthouse entry resolves.
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
   // renderSites resolves the network through the repo-root cache keyed to
   // CLAUDE_PROJECT_DIR: callers that run steps bare (bun test ctxFor,
@@ -834,7 +835,12 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
   // env + cwd + reset here, the same binding runOnce/insideRun give their
   // callers.
   const { resetRepoRootCache } = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'));
-  const savedEnv = new Map<string, string | undefined>(['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT'].map((key) => [key, process.env[key]]));
+  const savedEnv = new Map<string, string | undefined>(['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'PATH', 'AUDIT_SATELLITE_LIGHTHOUSE_VERSION', 'AUDIT_SATELLITE_EXIFTOOL_VERSION'].map((key) => [key, process.env[key]]));
+  process.env.PATH = join(REPO, 'node_modules', '.bin') + ':' + (process.env.PATH ?? '');
+  // Cleared only after savedEnv captured the caller's pin: the finally
+  // restores it for the verify legs while the audited render runs the live
+  // tool.
+  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
   const savedCwd = process.cwd();
   process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
   process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
@@ -849,11 +855,6 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
     if (!existsSync(modulesLink)) symlinkSync(join(REPO, 'node_modules'), modulesLink, 'dir');
     process.chdir(ctx.runRoot);
     await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
-    const config = readJson<Record<string, unknown>>(join(chainControl(ctx), 'satellite-network-config.json'));
-    const evidenceRoot = join(ctx.runRoot, '.fixture-evidence', CHAIN_NETWORK_ID);
-    for (const siteId of chainConfigSites(ctx)) {
-      await writeToolEvidence(join(chainRoot(ctx), siteId), join(evidenceRoot, siteId), config);
-    }
     // The recorded upgrade pin predates package renders (D13): left at its
     // recorded version every package site refuses
     // SITE_PACKAGE_VERSION_UNSUPPORTED, so the audited pass re-pins
@@ -864,7 +865,6 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
     writeJson(upgradePath, upgrade);
     const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
       renderer_upgrade: upgrade,
-      audit_evidence_dir: evidenceRoot,
       frozen_time_iso: FROZEN
     });
     if (summary.comparisonStatus !== 'pass') {

@@ -125,5 +125,7 @@ describe('site-design chain stages', () => {
     } finally {
       project.cleanup();
     }
-  });
+  // Real lighthouse + contrast runs per audited site need minutes, not the
+  // bun default.
+  }, 900_000);
 });

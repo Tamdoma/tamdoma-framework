@@ -128,7 +128,13 @@ describe("check-design-instructions", () => {
 		const root: string = mkdtempSync(join(tmpdir(), "published-bindings-"));
 		try {
 			for (const kind of ["home", "comparison", "chrome"]) {
+				// The save check renders real page inputs through the build's
+				// loader (B's F1), so stage the whole seeded site root — persona,
+				// schema, sitemap, content and link plan — not a synthetic
+				// sitemap.
 				const siteRoot: string = join(root, kind);
+				const seedSite: string = join(import.meta.dir, "../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1");
+				cpSync(seedSite, siteRoot, { recursive: true });
 				const packageDir: string = join(siteRoot, "05-design-system/site-design");
 				cpSync(fixture, packageDir, { recursive: true });
 				const manifestPath: string = join(packageDir, "manifest.json");
@@ -155,21 +161,6 @@ describe("check-design-instructions", () => {
 					: "<main id=\"main\">" + unique.join("") + "</main>";
 				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
-				mkdirSync(join(siteRoot, "03-ia"));
-				// The save check renders real pages, so the sitemap needs the same
-				// per-page fields loadSiteInputs requires (site_type, url, title,
-				// depth); the check gates on schema-minimal pages.
-				writeFileSync(join(siteRoot, "03-ia/sitemap.json"), JSON.stringify({
-					site_type: "partner_business",
-					pages: Object.keys(templates).map((page_kind: string, index: number) => ({
-						page_kind,
-						url_path: index === 0 ? "/" : "/" + page_kind,
-						slug: index === 0 ? "index" : page_kind,
-						display_title: page_kind,
-						depth: 0,
-						parent_url_path: null,
-					})),
-				}));
 				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8" });
 				expect(result.status, String(result.stdout) + String(result.stderr)).toBe(0);
 			}
