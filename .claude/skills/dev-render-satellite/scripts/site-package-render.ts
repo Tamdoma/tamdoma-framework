@@ -725,10 +725,8 @@ export async function renderSitePackage(input: {
 
 /**
  * Render every sitemap page plus the emitted 404 through the same
- * renderPackagePage the build uses, with synthetic page bodies: the save
- * check has no content files, so bodies expand empty and every renderable
- * surface the model authors — chrome parse, binding expansion, logo viewBox,
- * menu, items, carrier markup — is exercised by the real emitter. Render
+ * renderPackagePage the build uses, loading the actual content, persona,
+ * schema and client link through the build's input loader. Render
  * halts surface as SITE_PACKAGE_RENDER violations; the emitted HTML then runs
  * through the audit's own semantic-carrier check so a page the build's
  * contrast leg would refuse fails the save check too (SITE_PACKAGE_CARRIER).
@@ -737,12 +735,12 @@ export async function renderSitePackage(input: {
  */
 export function checkPackagePagesRender(input: {
 	siteId: string;
+	siteRoot: string;
 	packageDir: string;
 	pkg: SitePackage;
-	sitemapPages: SiteInputs["sitemapPages"];
-	siteType: SiteType;
 }): SitePackageViolation[] {
 	const siteId = input.siteId;
+	const loaded: SiteInputs = loadSiteInputs(input.siteRoot, siteId, "https://" + siteId + ".check", null);
 	const violations: SitePackageViolation[] = [];
 	let chrome: { htmlAttrs: string; bodyAttrs: string; inner: string };
 	let width = "0";
@@ -774,21 +772,21 @@ export function checkPackagePagesRender(input: {
 	}
 	const ctx: PackageRenderContext = {
 		siteId,
-		siteUrl: "https://" + siteId + ".check",
-		businessName: siteId,
+		siteUrl: loaded.siteUrl,
+		businessName: String(loaded.persona.business_name ?? siteId),
 		packageDir: input.packageDir,
 		pkg: input.pkg,
-		loaded: { sitemapPages: input.sitemapPages },
+		loaded,
 		photos: [],
 		titleByPath: new Map(
-			input.sitemapPages.map((page) => [page.url_path, page.display_title]),
+			loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 		),
 		chrome,
-		menuHtml: packageMenuHtml(packageNav(input.sitemapPages, input.siteType)),
+		menuHtml: packageMenuHtml(packageNav(loaded.sitemapPages, loaded.siteType)),
 		itemsHtmlByPath: new Map(
-			input.sitemapPages.map((page) => [page.url_path, packageItemsHtml({ sitemapPages: input.sitemapPages }, page.url_path)]),
+			loaded.sitemapPages.map((page) => [page.url_path, packageItemsHtml(loaded, page.url_path)]),
 		),
-		clientLinkHtml: "",
+		clientLinkHtml: packageClientLinkHtml(loaded),
 		logoHtml,
 	};
 	const checkAssets: PackagePageAssets = {
@@ -799,19 +797,7 @@ export function checkPackagePagesRender(input: {
 		fontPreloads: [],
 	};
 	const sources: PageSource[] = [
-		...input.sitemapPages.map(
-			(page): PageSource => ({
-				urlPath: page.url_path,
-				title: page.display_title,
-				metaDescription: "",
-				pageKind: page.page_kind,
-				depth: page.depth,
-				parentUrlPath: page.parent_url_path,
-				noindex: page.noindex === true,
-				bodyMarkdown: "",
-				schemaGraph: [],
-			}),
-		),
+		...collectSources(loaded, siteId),
 		{
 			urlPath: "/404",
 			title: "Page not found",

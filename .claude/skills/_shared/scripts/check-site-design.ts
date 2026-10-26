@@ -17,8 +17,6 @@ import {
 import {
   checkPackagePagesRender,
 } from '../../dev-render-satellite/scripts/site-package-render';
-import type { SitemapPage } from '../../dev-render-satellite/scripts/site-dist';
-import type { SiteType } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 const [siteRoot] = process.argv.slice(2);
 if (siteRoot === undefined || siteRoot === '') {
@@ -60,29 +58,11 @@ if (violations.length === 0) {
   const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
   violations.push(...checkPackageRender(packageDir, pkg));
   if (violations.length === 0) {
-    const siteType = (sitemap as { site_type?: unknown }).site_type;
-    if (typeof siteType !== 'string' || siteType === '') sitemapFail('missing site_type');
-    const sitemapPages = (pages as unknown[]).map((page): SitemapPage => {
-      const row = page as { url_path?: unknown; page_kind?: unknown; parent_url_path?: unknown; display_title?: unknown; depth?: unknown; noindex?: unknown; slug?: unknown };
-      if (typeof row.url_path !== 'string' || typeof row.display_title !== 'string' || typeof row.depth !== 'number') {
-        sitemapFail('page missing url_path/display_title/depth');
-      }
-      return {
-        url_path: row.url_path,
-        slug: typeof row.slug === 'string' ? row.slug : row.url_path.replaceAll('/', ''),
-        page_kind: row.page_kind as string,
-        parent_url_path: typeof row.parent_url_path === 'string' ? row.parent_url_path : null,
-        display_title: row.display_title,
-        depth: row.depth,
-        noindex: row.noindex === true,
-      };
-    });
     violations.push(...checkPackagePagesRender({
       siteId: siteRoot.split('/').pop() ?? 'site',
+      siteRoot,
       packageDir,
       pkg,
-      sitemapPages,
-      siteType: siteType as SiteType,
     }));
   }
 }
