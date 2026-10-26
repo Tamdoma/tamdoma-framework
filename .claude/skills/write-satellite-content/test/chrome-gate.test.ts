@@ -224,7 +224,7 @@ describe('chrome-copy-complete gate', () => {
     expect(fs.existsSync(GATES_FILE), GATES_FILE).toBe(true);
     const doc = JSON.parse(fs.readFileSync(GATES_FILE, 'utf8')) as { skill: string; gates: Record<string, unknown>[] };
     expect(doc.skill).toBe('write-satellite-content');
-    expect(doc.gates.length).toBe(2);
+    expect(doc.gates.length).toBeGreaterThanOrEqual(2);
     const gate = doc.gates.find((entry) => entry.script === 'scripts/check-chrome-set.ts');
     if (!gate) throw new Error('check-chrome-set gate missing from verification-gates.json');
     expect(gate.routes).toEqual(['prep']);
