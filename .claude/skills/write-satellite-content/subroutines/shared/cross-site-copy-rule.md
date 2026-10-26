@@ -16,7 +16,6 @@ A repeated sentence is exempt only through one of these verbatim normalized matc
 - A sentence matching a `supplied_facts` value.
 - A verbatim verified quotation recorded in the page evidence's `quotations`.
 - A required factual passage bound in `topic_bindings[].passage` or `claim_bindings[].claim`.
-- A marked `disclaimer_sentences` entry.
 - A markdown heading or section-root display title (conventional interface labels).
 - A sentence is never exempt only because it names a topic term or provider.
 

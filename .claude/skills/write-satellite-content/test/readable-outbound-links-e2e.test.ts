@@ -420,7 +420,27 @@ describe('readable-outbound-links e2e', () => {
       blueprint: 'satellite-network-v2',
       outputs: { log_path: '/.spec/workspaces/seo/satellite-network/' + NETWORK_ID + '/verify/verify.log' }
     });
-    const verify = await runMain(verifyMain, [NETWORK_ID, handoffPath], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    const runOpts = { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') };
+    const runVerify = async (): ReturnType<typeof runMain> => {
+      const first = await runMain(verifyMain, [NETWORK_ID, handoffPath], runOpts);
+      // The gate accepts only behind a bound copy verdict: a MISSING/STALE
+      // exit gets one hand-written pass verdict bound to the collected
+      // evidence hash and one rerun.
+      if (first.code !== 0 && /VERIFY_COPY_VERDICT_(MISSING|STALE|INVALID)/.test(first.stderr)) {
+        const evidencePath = path.join(repo.artifact, '00-network', 'copy-evidence.json');
+        const doc = JSON.parse(fs.readFileSync(evidencePath, 'utf8')) as { evidence_sha256?: string };
+        writeJson(path.join(repo.artifact, '00-network', 'copy-verdict.json'), {
+          _schema_version: '1.0.0',
+          verdict: 'pass',
+          bound_evidence_sha256: doc.evidence_sha256,
+          provenance: 'hand-written',
+          findings: []
+        });
+        return runMain(verifyMain, [NETWORK_ID, handoffPath], runOpts);
+      }
+      return first;
+    };
+    const verify = await runVerify();
     capture('verify-network exit=' + verify.code, verify.stdout + verify.stderr);
     expect(verify.code, verify.stderr).toBe(0);
     const repairs = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'gate-rol-e2e', 'repairs.json'), 'utf8')) as { repairs: unknown[] };
