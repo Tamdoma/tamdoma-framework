@@ -36,7 +36,7 @@ import {
   type ReviewSession,
   type SiteReviewSession
 } from './libraries/review-state';
-import { deriveVariantDisplay, generateGalleryHtml, listVariantFiles, parsePresentation } from './generate-gallery';
+import { deriveVariantDisplay, generateGalleryHtml, listVariantFiles, parsePresentation, type BrandTokens, type GalleryPresentation } from './generate-gallery';
 import { classifyProbeFailure, probeMockupHost } from './probe-mockup-host';
 
 interface MetaSlice {
@@ -52,6 +52,24 @@ const { extractMetaSlice } = require('../../_shared/libraries/meta-slice/index.j
 
 const skillRoot = '.claude/skills/dev-lens-connector';
 const fixtureRoot = `${skillRoot}/fixtures`;
+const galleryPresentationFixturePath = join(fixtureRoot, 'gallery/presentation.json');
+
+const MIN_BRAND_TOKENS: BrandTokens = {
+  accent: '#2f6fed',
+  on_accent: '#ffffff',
+  background: '#f8fafc',
+  surface: '#ffffff',
+  text: '#172033',
+  font_family: 'Fixture Sans, Arial, sans-serif'
+};
+
+const MIN_PRESENTATION: GalleryPresentation = { brand_tokens: MIN_BRAND_TOKENS };
+
+const writeMinimalPresentation = (dir: string): string => {
+  const presentationPath = join(dir, 'presentation.json');
+  writeFileSync(presentationPath, JSON.stringify({ brand_tokens: MIN_BRAND_TOKENS }));
+  return presentationPath;
+};
 const fixtureDeliverableDir = mkdtempSync(join(tmpdir(), 'lens-connector-deliverable-'));
 const reviewStateSchema = JSON.parse(readFileSync(join(skillRoot, 'data/review-state.schema.json'), 'utf8')) as object;
 const validateReviewState = new Ajv2020({ allErrors: true, strict: false, unicodeRegExp: false }).compile(reviewStateSchema);
@@ -436,7 +454,7 @@ interface GalleryFixtureContext {
 
 function createGalleryFixtureContext(): GalleryFixtureContext {
   const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
-  return { variantFiles, galleryFirst: generateGalleryHtml(variantFiles, 'Fixture Gallery', 1) };
+  return { variantFiles, galleryFirst: generateGalleryHtml(variantFiles, 'Fixture Gallery', 1, MIN_PRESENTATION) };
 }
 
 function recordPublishIdentityCases(record: RecordCase, gallery: GalleryFixtureContext): void {
@@ -457,7 +475,7 @@ function recordPublishIdentityCases(record: RecordCase, gallery: GalleryFixtureC
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['404', 'Fixture Gallery', expectedPublishIdentity.linkMarker]));
   record('publish-identity-round-trip-mismatch', expectHalt(publishIdentityGate({
     status: 200,
-    body: generateGalleryHtml(gallery.variantFiles, 'Unexpected Gallery', 1),
+    body: generateGalleryHtml(gallery.variantFiles, 'Unexpected Gallery', 1, MIN_PRESENTATION),
     missClass: 'no-object'
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['200', 'no-object', 'Fixture Gallery']));
 }
@@ -517,6 +535,7 @@ function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandof
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json')), context), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json')), context), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['site_host']));
+  record('handoff-publish-missing-presentation', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-presentation.json')), context), 'INVALID_HANDOFF', ['gallery_presentation']));
 }
 
 interface GalleryOutputs extends GalleryFixtureContext {
@@ -541,31 +560,59 @@ function createGalleryOutputs(gallery: GalleryFixtureContext): GalleryOutputs {
     },
     guidance: 'Open any card to inspect the full page.',
     intro: 'Review the prepared concepts below.',
+    font_delivery: {
+      assets_root: 'assets/fonts',
+      fonts: [
+        {
+          family: 'Fixture Sans',
+          source: 'local',
+          files: [{ path: 'fixture-sans.woff2', weight_min: 400, weight_max: 400, style: 'normal' }],
+          embed_url: null,
+          license_evidence: 'Fixture OFL license on file',
+          access: { status: 'not-needed', owner: 'operator' }
+        },
+        {
+          family: 'Arial',
+          source: 'system',
+          files: [],
+          embed_url: null,
+          license_evidence: 'system font',
+          access: { status: 'not-needed', owner: 'operator' }
+        }
+      ]
+    },
     brand_tokens: {
       font_family: 'Fixture Sans, Arial, sans-serif',
       text: 'rgb(23, 32, 51)',
       surface: '#ffffff',
       background: 'hsl(210, 40%, 96%)',
+      on_accent: '#ffffff',
       accent: '#2f6fed'
     },
     brand_name: 'Fixture Brand'
   }, gallery.variantFiles);
   const singleVariantFiles = listVariantFiles(join(fixtureRoot, 'gallery/single-variant'));
+  const withTokens = (extra: Omit<GalleryPresentation, 'brand_tokens'>): GalleryPresentation => ({ ...extra, brand_tokens: MIN_BRAND_TOKENS });
   return {
     ...gallery,
-    gallerySecond: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 1),
+    gallerySecond: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 1, MIN_PRESENTATION),
     presentationGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 7, presentation),
     presentationGalleryShuffled: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 7, presentationShuffled),
-    logoGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 4, { logo_path: 'assets/fixture-logo.svg', brand_name: 'Fixture Brand' }),
-    prefixedLogoGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 4, { logo_path: './assets/fixture-logo.svg' }),
-    staticGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 2, { preview: 'static' }),
-    hostileFilenameGallery: generateGalleryHtml([...gallery.variantFiles, 'variant-03-bad"><script data-x.html'], 'Fixture Gallery', 1),
+    logoGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 4, withTokens({ logo_path: 'assets/fixture-logo.svg', brand_name: 'Fixture Brand' })),
+    prefixedLogoGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 4, withTokens({ logo_path: './assets/fixture-logo.svg' })),
+    staticGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 2, withTokens({ preview: 'static' })),
+    hostileFilenameGallery: generateGalleryHtml([...gallery.variantFiles, 'variant-03-bad"><script data-x.html'], 'Fixture Gallery', 1, MIN_PRESENTATION),
     singleVariantFiles,
-    singleGallery: generateGalleryHtml(singleVariantFiles, 'Single Fixture Gallery', 1)
+    singleGallery: generateGalleryHtml(singleVariantFiles, 'Single Fixture Gallery', 1, MIN_PRESENTATION)
   };
 }
 
 function recordGalleryGeneratorCase(record: RecordCase, gallery: GalleryOutputs): void {
+  const generatorSource: string = readFileSync(join(skillRoot, 'scripts', 'generate-gallery.ts'), 'utf8');
+  const cssTokenLinesBody: string = generatorSource.slice(
+    generatorSource.indexOf('function cssTokenLines'),
+    generatorSource.indexOf('function renderBrandRow')
+  );
   record('gallery-generator', [
     ...failureIf(gallery.galleryFirst !== gallery.gallerySecond, 'gallery output is not deterministic across runs'),
     ...failureIf(gallery.presentationGallery !== gallery.presentationGalleryShuffled, 'presentation gallery output depends on JSON key order'),
@@ -587,6 +634,22 @@ function recordGalleryGeneratorCase(record: RecordCase, gallery: GalleryOutputs)
     ...failureIf(gallery.singleVariantFiles.length !== 1, `expected 1 single variant fixture, found ${gallery.singleVariantFiles.length}`),
     ...expectPrefixSafeGalleryReferences('single-variant gallery', gallery.singleGallery),
     ...failureIf(!gallery.singleGallery.includes('href="./variant-01-solo.html"'), 'single-variant gallery does not link its variant')
+  ]);
+  record('gallery-brand-token-values', [
+    ...failureIf(!gallery.presentationGallery.includes('--gallery-accent:#2f6fed;'), 'gallery accent is not the presentation accent'),
+    ...failureIf(!gallery.presentationGallery.includes('--gallery-on-accent:#ffffff;'), 'gallery on_accent is not the presentation on_accent'),
+    ...failureIf(!gallery.presentationGallery.includes('--gallery-background:hsl(210, 40%, 96%);'), 'gallery background is not the presentation background'),
+    ...failureIf(!gallery.presentationGallery.includes('--gallery-surface:#ffffff;'), 'gallery surface is not the presentation surface'),
+    ...failureIf(!gallery.presentationGallery.includes('--gallery-text:rgb(23, 32, 51);'), 'gallery text is not the presentation text'),
+    ...failureIf(!gallery.presentationGallery.includes('--gallery-font:Fixture Sans, Arial, sans-serif;'), 'gallery font is not the presentation font_family'),
+    ...failureIf(!gallery.presentationGallery.includes('background:var(--gallery-accent);color:var(--gallery-on-accent)'), 'variant chip does not paint text with --gallery-on-accent'),
+    ...['#2563eb', '#f8fafc', '#172033', 'Inter, ui-sans-serif']
+      .filter((literal) => cssTokenLinesBody.includes(literal))
+      .map((literal) => `generator source still holds a brand fallback ${literal}`),
+    ...(cssTokenLinesBody.includes('??') ? ['cssTokenLines still defaults a brand token with ??'] : []),
+    ...(generatorSource.includes('color:white') || generatorSource.includes('color: white')
+      ? ['generator source still hard-codes white chip text']
+      : [])
   ]);
 }
 
@@ -617,7 +680,10 @@ function recordGalleryPresentationCases(record: RecordCase, gallery: GalleryOutp
     ...expectError(() => parsePresentation({ logo_path: '' }, gallery.variantFiles), ['logo_path']),
     ...expectError(() => parsePresentation({ logo_path: 'https://example.com/logo.svg' }, gallery.variantFiles), ['logo_path']),
     ...expectError(() => parsePresentation({ logo_path: '/logo.svg' }, gallery.variantFiles), ['logo_path']),
-    ...expectError(() => parsePresentation({ logo_path: '../logo.svg' }, gallery.variantFiles), ['logo_path'])
+    ...expectError(() => parsePresentation({ logo_path: '../logo.svg' }, gallery.variantFiles), ['logo_path']),
+    ...expectError(() => parsePresentation({ brand_tokens: { accent: '#fff' } }, gallery.variantFiles), ['on_accent', 'background', 'surface', 'text', 'font_family']),
+    ...expectError(() => parsePresentation({ brand_tokens: { ...MIN_BRAND_TOKENS, surface: undefined } }, gallery.variantFiles), ['surface']),
+    ...expectError(() => parsePresentation({ brand_tokens: MIN_BRAND_TOKENS, font_delivery: { fonts: 'nope' } }, gallery.variantFiles), ['font_delivery'])
   ]);
 }
 
@@ -627,7 +693,9 @@ function recordGalleryCliCases(record: RecordCase): void {
     '--variants-dir',
     join(fixtureRoot, 'gallery/variants'),
     '--title',
-    'Fixture Gallery'
+    'Fixture Gallery',
+    '--presentation',
+    galleryPresentationFixturePath
   ], { encoding: 'utf8' });
   record('gallery-cli-requires-round', [
     ...(missingRound.status === 2 ? [] : [`expected missing --round exit 2, got ${missingRound.status ?? 'null'}`]),
@@ -641,10 +709,62 @@ function recordGalleryCliCases(record: RecordCase): void {
       '--title',
       'Fixture Gallery',
       '--round',
-      roundText
+      roundText,
+      '--presentation',
+      galleryPresentationFixturePath
     ], { encoding: 'utf8' });
     return invalidRound.status === 2 ? [] : [`expected --round ${roundText} exit 2, got ${invalidRound.status ?? 'null'}`];
   }));
+  const cliTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-cli-'));
+  try {
+    writeFileSync(join(cliTemp, 'variant-01-a.html'), '<html>one</html>');
+    writeFileSync(join(cliTemp, '_variant-assignments.yaml'), 'variants:\n  - {path: variant-01-a.html}\n');
+    const noPresentation = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
+      '--variants-dir',
+      cliTemp,
+      '--title',
+      'Fixture Gallery',
+      '--round',
+      '1'
+    ], { encoding: 'utf8' });
+    record('gallery-cli-requires-presentation', [
+      ...(noPresentation.status !== null && noPresentation.status !== 0
+        ? []
+        : [`expected missing --presentation non-zero exit, got ${noPresentation.status ?? 'null'}`]),
+      ...(noPresentation.stderr.includes('--presentation') ? [] : [`missing --presentation refusal did not name --presentation: ${noPresentation.stderr}`]),
+      ...['accent', 'on_accent', 'background', 'surface', 'text', 'font_family']
+        .filter((field) => !noPresentation.stderr.includes(field))
+        .map((field) => `missing --presentation refusal did not name ${field}: ${noPresentation.stderr}`),
+      ...(existsSync(join(cliTemp, 'index.html')) ? ['refused run still wrote index.html'] : [])
+    ]);
+    const partialTokens = { ...MIN_BRAND_TOKENS } as Record<string, string | undefined>;
+    delete partialTokens.on_accent;
+    delete partialTokens.surface;
+    writeFileSync(join(cliTemp, 'partial.json'), JSON.stringify({ brand_tokens: partialTokens }));
+    const partial = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
+      '--variants-dir',
+      cliTemp,
+      '--title',
+      'Fixture Gallery',
+      '--round',
+      '1',
+      '--presentation',
+      join(cliTemp, 'partial.json')
+    ], { encoding: 'utf8' });
+    record('gallery-cli-refuses-partial-presentation', [
+      ...(partial.status !== null && partial.status !== 0
+        ? []
+        : [`expected partial presentation non-zero exit, got ${partial.status ?? 'null'}`]),
+      ...['on_accent', 'surface']
+        .filter((field) => !partial.stderr.includes(field))
+        .map((field) => `partial presentation refusal did not name ${field}: ${partial.stderr}`),
+      ...(existsSync(join(cliTemp, 'index.html')) ? ['refused run still wrote index.html'] : [])
+    ]);
+  } finally {
+    rmSync(cliTemp, { recursive: true, force: true });
+  }
 }
 
 function recordGalleryMaterializationCase(record: RecordCase, variantFiles: string[]): void {
@@ -671,11 +791,132 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
     record('gallery-materialized-publish-dir', [
       ...(generated.status === 0 ? [] : [`gallery CLI failed: ${generated.stderr}`]),
       ...(existsSync(join(publishTemp, 'index.html')) ? [] : ['generated publish dir missing index.html']),
-      ...publishEntries.filter((entry) => entry.endsWith('.json')).map((entry) => `publish dir contains JSON artifact ${entry}`)
+      ...publishEntries
+        .filter((entry) => entry.endsWith('.json') && entry !== '_font-delivery.json')
+        .map((entry) => `publish dir contains JSON artifact ${entry}`)
     ]);
   } finally {
     rmSync(publishTemp, { recursive: true, force: true });
     rmSync(presentationTemp, { recursive: true, force: true });
+  }
+}
+
+// --- Gallery font-delivery case (connectors/publish Steps 2/2.5/2.9) ---
+
+function runFontGate(dir: string): { status: number | null; stdout: string; stderr: string } {
+  return spawnSync(process.execPath, [
+    '.claude/skills/_shared/scripts/check-font-delivery.ts',
+    '--dir',
+    dir
+  ], { encoding: 'utf8' });
+}
+
+function recordGalleryFontDeliveryCase(record: RecordCase, variantFiles: string[]): void {
+  const variantsTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-fonts-'));
+  try {
+    const variantsSource = join(fixtureRoot, 'gallery/variants');
+    for (const file of variantFiles) copyFileSync(join(variantsSource, file), join(variantsTemp, file));
+    mkdirSync(join(variantsTemp, 'assets', 'fonts'), { recursive: true });
+    copyFileSync(
+      join(variantsSource, 'assets', 'fonts', 'fixture-sans.woff2'),
+      join(variantsTemp, 'assets', 'fonts', 'fixture-sans.woff2')
+    );
+    writeFileSync(join(variantsTemp, '_variant-assignments.yaml'), 'variants:\n' + variantFiles.map((file) => '  - {path: ' + file + '}').join('\n'));
+    const generated = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
+      '--variants-dir',
+      variantsTemp,
+      '--title',
+      'Fixture Gallery',
+      '--round',
+      '1',
+      '--presentation',
+      galleryPresentationFixturePath
+    ], { encoding: 'utf8' });
+    const indexHtml = existsSync(join(variantsTemp, 'index.html')) ? readFileSync(join(variantsTemp, 'index.html'), 'utf8') : '';
+    const stagedDir = join(variantsTemp, 'staged');
+    const staged = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts',
+      '--variants-dir',
+      variantsTemp,
+      '--round',
+      '1',
+      '--out',
+      stagedDir
+    ], { encoding: 'utf8' });
+    const gateClean = runFontGate(stagedDir);
+    record('gallery-font-delivery-covered', [
+      ...(generated.status === 0 ? [] : [`gallery CLI failed: ${generated.stderr}`]),
+      ...(indexHtml.includes('@font-face') ? [] : ['gallery does not emit @font-face for a local delivered family']),
+      ...(indexHtml.includes('./assets/fonts/fixture-sans.woff2') ? [] : ['gallery @font-face does not name the ./-prefixed delivered file']),
+      ...expectNoArtifactSignature(indexHtml),
+      ...(existsSync(join(variantsTemp, '_font-delivery.json'))
+        ? []
+        : ['generator did not write _font-delivery.json beside index.html']),
+      ...(existsSync(join(variantsTemp, '_font-delivery.json')) &&
+        JSON.stringify(JSON.parse(readFileSync(join(variantsTemp, '_font-delivery.json'), 'utf8'))) ===
+          JSON.stringify(JSON.parse(readFixture('gallery/presentation.json')).font_delivery)
+        ? []
+        : ['_font-delivery.json does not carry the presentation font_delivery verbatim']),
+      ...(staged.status === 0 ? [] : [`staging failed: ${staged.stderr}`]),
+      ...(existsSync(join(stagedDir, '_font-delivery.json')) ? [] : ['staged publish set is missing _font-delivery.json']),
+      ...(existsSync(join(stagedDir, 'assets', 'fonts', 'fixture-sans.woff2')) ? [] : ['staged publish set is missing the referenced font file']),
+      ...(gateClean.status === 0 ? [] : [`font-delivery gate failed a delivered gallery: ${gateClean.stdout} ${gateClean.stderr}`])
+    ]);
+
+    const bareDir = join(variantsTemp, 'staged-bare');
+    const stagedBare = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/stage-publish-set.ts',
+      '--variants-dir',
+      variantsTemp,
+      '--round',
+      '1',
+      '--out',
+      bareDir
+    ], { encoding: 'utf8' });
+    if (stagedBare.status === 0) rmSync(join(bareDir, '_font-delivery.json'), { force: true });
+    const gateBare = runFontGate(bareDir);
+    record('gallery-font-delivery-uncovered', [
+      ...(stagedBare.status === 0 ? [] : [`bare staging failed: ${stagedBare.stderr}`]),
+      ...(gateBare.status !== 0
+        ? []
+        : ['font-delivery gate passed a gallery naming a non-system family with no note']),
+      ...(gateBare.stdout.includes('FONT_INPUT_MISSING') && gateBare.stdout.includes('Fixture Sans')
+        ? []
+        : [`gate output missing FONT_INPUT_MISSING for Fixture Sans: ${gateBare.stdout}`])
+    ]);
+
+    const presentation = JSON.parse(readFixture('gallery/presentation.json')) as Record<string, unknown>;
+    writeFileSync(join(variantsTemp, 'system-presentation.json'), JSON.stringify({
+      ...presentation,
+      font_delivery: undefined,
+      brand_tokens: { ...(presentation.brand_tokens as Record<string, unknown>), font_family: 'ui-sans-serif, system-ui, sans-serif' }
+    }));
+    const generatedSystem = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
+      '--variants-dir',
+      variantsTemp,
+      '--title',
+      'Fixture Gallery',
+      '--round',
+      '1',
+      '--presentation',
+      join(variantsTemp, 'system-presentation.json'),
+      '--out',
+      join(variantsTemp, 'system-index.html')
+    ], { encoding: 'utf8' });
+    const systemIndex = existsSync(join(variantsTemp, 'system-index.html')) ? readFileSync(join(variantsTemp, 'system-index.html'), 'utf8') : '';
+    const systemDir = join(variantsTemp, 'staged-system');
+    mkdirSync(systemDir, { recursive: true });
+    copyFileSync(join(variantsTemp, 'system-index.html'), join(systemDir, 'index.html'));
+    const gateSystem = runFontGate(systemDir);
+    record('gallery-font-delivery-system-stack', [
+      ...(generatedSystem.status === 0 ? [] : [`system-stack gallery CLI failed: ${generatedSystem.stderr}`]),
+      ...expectNoArtifactSignature(systemIndex),
+      ...(gateSystem.status === 0 ? [] : [`font-delivery gate failed a system-stack gallery: ${gateSystem.stdout} ${gateSystem.stderr}`])
+    ]);
+  } finally {
+    rmSync(variantsTemp, { recursive: true, force: true });
   }
 }
 
@@ -762,11 +1003,13 @@ function recordSelectionPublishCases(record: RecordCase): void {
       '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head>' +
       '<body><img src="assets/logo.svg"><p>operator pick</p></body></html>');
     writeSelectionState(selected, 'operator-pick.html');
+    const presentationPath = writeMinimalPresentation(selected.dir);
     const generated = runConnectorScript('generate-gallery.ts', [
       '--variants-dir', selected.dir,
       '--title', 'Fixture Gallery',
       '--round', '1',
-      '--state', selected.selectionStatePath
+      '--state', selected.selectionStatePath,
+      '--presentation', presentationPath
     ]);
     const indexHtml = readFileSync(join(selected.dir, 'index.html'), 'utf8');
     record('selection-gallery-links-selected-only', [
@@ -806,11 +1049,13 @@ function recordSelectionPublishCases(record: RecordCase): void {
     writeFileSync(join(nullSelection.dir, 'operator-pick.html'),
       '<!doctype html><html><body><p>operator pick</p></body></html>');
     writeSelectionState(nullSelection, null);
+    const presentationPath = writeMinimalPresentation(nullSelection.dir);
     const generated = runConnectorScript('generate-gallery.ts', [
       '--variants-dir', nullSelection.dir,
       '--title', 'Fixture Gallery',
       '--round', '1',
-      '--state', nullSelection.selectionStatePath
+      '--state', nullSelection.selectionStatePath,
+      '--presentation', presentationPath
     ]);
     const indexHtml = readFileSync(join(nullSelection.dir, 'index.html'), 'utf8');
     const staged = stage(nullSelection, 1, nullSelection.selectionStatePath);
@@ -1168,6 +1413,7 @@ async function run(): Promise<void> {
     recordGalleryPresentationCases(record, outputs);
     recordGalleryCliCases(record);
     recordGalleryMaterializationCase(record, gallery.variantFiles);
+    recordGalleryFontDeliveryCase(record, gallery.variantFiles);
   });
   await guard('staging-and-evidence-cases', () => recordStagingAndEvidenceCases(record));
   await guard('selection-freshness-cases', () => recordSelectionFreshnessCases(record));

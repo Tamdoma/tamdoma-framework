@@ -1,0 +1,11 @@
+{
+  "assets_root": "_font-assets",
+  "fonts": [{
+    "family": "Kit Sans",
+    "source": "provider-embed",
+    "files": [],
+    "embed_url": null,
+    "license_evidence": "kit license on file",
+    "access": {"status": "granted", "owner": "client"}
+  }]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "handoff-v1",
+  "id": "lens-invalid-missing-presentation-fixture",
+  "skill": "dev-lens-connector",
+  "mode": "direct",
+  "route": "default",
+  "objective": "Take the audited mockup variants to a client-ready Lens review link.",
+  "inputs": {
+    "project_name": "Fixture Client Site",
+    "mockup_host": "mockups.fixture.example",
+    "variants_dir": ".claude/skills/dev-lens-connector/fixtures/gallery/variants",
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
+  },
+  "outputs": {
+    "log_path": ".temp/fixtures/lens-connector/invalid-presentation.log.md",
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
+  },
+  "user_confirmation": { "proceed": true }
+}

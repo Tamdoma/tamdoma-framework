@@ -1,0 +1,11 @@
+{
+  "assets_root": "_font-assets",
+  "fonts": [{
+    "family": "Brand Sans",
+    "source": "local",
+    "files": [{"path": "fonts/brand-sans.woff2", "weight_min": 400, "weight_max": 400, "style": "normal"}],
+    "embed_url": null,
+    "license_evidence": "OFL 1.1",
+    "access": {"status": "not-needed", "owner": "operator"}
+  }]
+}

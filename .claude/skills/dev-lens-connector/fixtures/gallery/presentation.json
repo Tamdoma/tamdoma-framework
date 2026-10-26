@@ -2,10 +2,32 @@
   "brand_name": "Fixture Brand",
   "brand_tokens": {
     "accent": "#2f6fed",
+    "on_accent": "#ffffff",
     "background": "hsl(210, 40%, 96%)",
     "surface": "#ffffff",
     "text": "rgb(23, 32, 51)",
     "font_family": "Fixture Sans, Arial, sans-serif"
+  },
+  "font_delivery": {
+    "assets_root": "assets/fonts",
+    "fonts": [
+      {
+        "family": "Fixture Sans",
+        "source": "local",
+        "files": [{"path": "fixture-sans.woff2", "weight_min": 400, "weight_max": 400, "style": "normal"}],
+        "embed_url": null,
+        "license_evidence": "Fixture OFL license on file",
+        "access": {"status": "not-needed", "owner": "operator"}
+      },
+      {
+        "family": "Arial",
+        "source": "system",
+        "files": [],
+        "embed_url": null,
+        "license_evidence": "system font",
+        "access": {"status": "not-needed", "owner": "operator"}
+      }
+    ]
   },
   "intro": "Review the prepared concepts below.",
   "guidance": "Open any card to inspect the full page.",

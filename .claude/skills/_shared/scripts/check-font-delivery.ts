@@ -327,6 +327,18 @@ const SELF_TEST_CASES: SelfTestCase[] = [
     expect: 'FONT_NOTE_STALE file=variant-x.html family=Sneaky Sans',
   },
   { dir: 'synthetic-var-generic-only', ok: true, expect: '' },
+  {
+    dir: 'gallery-index-uncovered',
+    ok: false,
+    expect: 'FONT_INPUT_MISSING family=Fixture Sans input=note owner=operator',
+  },
+  { dir: 'gallery-index-local-covered', ok: true, expect: '' },
+  { dir: 'gallery-index-system-stack', ok: true, expect: '' },
+  {
+    dir: 'gallery-index-embed',
+    ok: false,
+    expect: 'FONT_INPUT_MISSING family=Kit Sans input=kit-access owner=client',
+  },
 ];
 
 const runSelfTest = (): number => {
