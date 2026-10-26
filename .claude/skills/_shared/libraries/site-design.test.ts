@@ -286,9 +286,9 @@ describe('sitePackageHash', () => {
       const built = writePackage(root, {});
       const before = await sitePackageHash(root);
       writeFileSync(join(built.packageDir, 'notes.txt'), 'undeclared\n');
-      expect(await sitePackageHash(siteRoot)).toBe(before);
+      expect(await sitePackageHash(root)).toBe(before);
       writeFileSync(join(built.packageDir, 'site.css'), 'body { color: red; }\n');
-      const after = await sitePackageHash(siteRoot);
+      const after = await sitePackageHash(root);
       expect(after).not.toBe(before);
     } finally {
       rmSync(root, { recursive: true, force: true });
