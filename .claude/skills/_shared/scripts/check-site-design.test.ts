@@ -105,4 +105,19 @@ describe('check-site-design render coverage', () => {
 			cleanup();
 		}
 	});
+
+	test('a contact form with an action fails the shared save check', () => {
+		const siteRoot: string = stageSite('site-1');
+		try {
+			writeFileSync(
+				join(siteRoot, '05-design-system', 'site-design', 'templates', 'contact.html'),
+				'<main>{{page.title}}{{{body}}}<form action="/submit"><input name="name"><input name="email"><textarea name="message"></textarea></form></main>\n',
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+		} finally {
+			cleanup();
+		}
+	});
 });
