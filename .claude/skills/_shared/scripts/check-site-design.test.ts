@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,6 +116,36 @@ describe('check-site-design render coverage', () => {
 			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
 			expect(result.status).toBe(1);
 			expect(result.out).toContain('SITE_PACKAGE_CONTACT_FORM');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('chrome without a <body> fails through the real render pass', () => {
+		const siteRoot: string = stageSite('site-1');
+		try {
+			writeFileSync(
+				join(siteRoot, '05-design-system', 'site-design', 'chrome.html'),
+				'{{site.name}}{{{nav}}}{{{body}}}\n',
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_RENDER');
+			expect(result.out).toContain('body');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a package without semantic carriers fails the audit carrier rule', () => {
+		const siteRoot: string = stageSite('site-1');
+		try {
+			const chromePath = join(siteRoot, '05-design-system', 'site-design', 'chrome.html');
+			const src = readFileSync(chromePath, 'utf8');
+			writeFileSync(chromePath, src.replace(' class="bg-surface-base text-role-body"', ''));
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CARRIER');
 		} finally {
 			cleanup();
 		}

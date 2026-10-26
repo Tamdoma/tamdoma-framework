@@ -148,13 +148,27 @@ describe("check-design-instructions", () => {
 				// sets, so write each published binding a single time inside it.
 				const unique: string[] = [...new Set(bindings.map(({ binding }): string => binding))];
 				const content: string = kind === "chrome"
-					? unique.join("")
+					// The real render pass parses <body> out of chrome.html (B's F1)
+					// and the audit's carrier check requires one surface+role class
+					// covering every text element (review-A).
+					? "<html><body class=\"bg-surface-base text-role-body\">" + unique.join("") + "</body></html>"
 					: "<main id=\"main\">" + unique.join("") + "</main>";
 				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
 				mkdirSync(join(siteRoot, "03-ia"));
+				// The save check renders real pages, so the sitemap needs the same
+				// per-page fields loadSiteInputs requires (site_type, url, title,
+				// depth); the check gates on schema-minimal pages.
 				writeFileSync(join(siteRoot, "03-ia/sitemap.json"), JSON.stringify({
-					pages: Object.keys(templates).map((page_kind: string): { page_kind: string } => ({ page_kind })),
+					site_type: "partner_business",
+					pages: Object.keys(templates).map((page_kind: string, index: number) => ({
+						page_kind,
+						url_path: index === 0 ? "/" : "/" + page_kind,
+						slug: index === 0 ? "index" : page_kind,
+						display_title: page_kind,
+						depth: 0,
+						parent_url_path: null,
+					})),
 				}));
 				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8" });
 				expect(result.status, String(result.stdout) + String(result.stderr)).toBe(0);

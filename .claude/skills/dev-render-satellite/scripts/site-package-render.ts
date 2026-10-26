@@ -43,6 +43,7 @@ import {
 	type StylesheetFontFace,
 	tokensToStylesheet,
 } from "../templates/styles";
+import { validateStaticSemanticCarrier } from "../../test-audit-satellite-network/scripts/contrast-core";
 import { parseTokensYaml } from "./tokens-css";
 import {
 	assertNoRawHtml,
@@ -201,7 +202,7 @@ function packageBreadcrumbs(
 }
 
 /** <ul> of the sitemap's children of urlPath: title + link only (sitemap carries no more). */
-function packageItemsHtml(loaded: SiteInputs, urlPath: string): string {
+function packageItemsHtml(loaded: Pick<SiteInputs, "sitemapPages">, urlPath: string): string {
 	const items = loaded.sitemapPages
 		.filter((page) => page.parent_url_path === urlPath)
 		.map(
@@ -296,7 +297,7 @@ interface PackageRenderContext {
 	businessName: string;
 	packageDir: string;
 	pkg: SitePackage;
-	loaded: SiteInputs;
+	loaded: Pick<SiteInputs, "sitemapPages">;
 	photos: PlacedPhoto[];
 	titleByPath: Map<string, string>;
 	chrome: { htmlAttrs: string; bodyAttrs: string; inner: string };
@@ -394,7 +395,10 @@ function renderPackagePage(
 // ---------- Nav ----------
 
 /** depth-0 pages plus section roots, deduped; labels come from display_title. */
-function packageNav(loaded: SiteInputs): NavEntry[] {
+function packageNav(
+	sitemapPages: SiteInputs["sitemapPages"],
+	siteType: SiteType,
+): NavEntry[] {
 	const entries: NavEntry[] = [];
 	const seen = new Set<string>();
 	const push = (urlPath: string, title: string): void => {
@@ -402,11 +406,11 @@ function packageNav(loaded: SiteInputs): NavEntry[] {
 		seen.add(urlPath);
 		entries.push({ urlPath, title, depth: 0 });
 	};
-	for (const page of loaded.sitemapPages.filter((entry) => entry.depth === 0)) {
+	for (const page of sitemapPages.filter((entry) => entry.depth === 0)) {
 		push(page.url_path, page.display_title);
 	}
-	for (const root of sectionRoots(loaded.sitemapPages, loaded.siteType)) {
-		const title = loaded.sitemapPages.find((page) => page.url_path === root.route)?.display_title;
+	for (const root of sectionRoots(sitemapPages, siteType)) {
+		const title = sitemapPages.find((page) => page.url_path === root.route)?.display_title;
 		push(root.route, title ?? root.route);
 	}
 	return entries;
@@ -546,7 +550,7 @@ export async function renderSitePackage(input: {
 		sources.map((source) => [source.urlPath, packageItemsHtml(loaded, source.urlPath)]),
 	);
 	const clientLinkHtml = packageClientLinkHtml(loaded);
-	const menuHtml = packageMenuHtml(packageNav(loaded));
+	const menuHtml = packageMenuHtml(packageNav(loaded.sitemapPages, loaded.siteType));
 	const chromeSource = readFileSync(path.join(packageDir, pkg.chrome), "utf8");
 
 	const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
@@ -715,4 +719,130 @@ export async function renderSitePackage(input: {
 	}
 	written.push("07-build/preview/");
 	return { pages: rendered, written, rendererVersion: input.rendererVersion };
+}
+
+// ---------- Save-check render pass (check.review F1 + review-A carrier finding) ----------
+
+/**
+ * Render every sitemap page plus the emitted 404 through the same
+ * renderPackagePage the build uses, with synthetic page bodies: the save
+ * check has no content files, so bodies expand empty and every renderable
+ * surface the model authors — chrome parse, binding expansion, logo viewBox,
+ * menu, items, carrier markup — is exercised by the real emitter. Render
+ * halts surface as SITE_PACKAGE_RENDER violations; the emitted HTML then runs
+ * through the audit's own semantic-carrier check so a page the build's
+ * contrast leg would refuse fails the save check too (SITE_PACKAGE_CARRIER).
+ * Returns violations; the caller still runs validateSitePackage and
+ * checkPackageRender first.
+ */
+export function checkPackagePagesRender(input: {
+	siteId: string;
+	packageDir: string;
+	pkg: SitePackage;
+	sitemapPages: SiteInputs["sitemapPages"];
+	siteType: SiteType;
+}): SitePackageViolation[] {
+	const siteId = input.siteId;
+	const violations: SitePackageViolation[] = [];
+	let chrome: { htmlAttrs: string; bodyAttrs: string; inner: string };
+	let width = "0";
+	let height = "0";
+	let logoHtml = "";
+	try {
+		chrome = chromeParts(
+			readFileSync(path.join(input.packageDir, input.pkg.chrome), "utf8"),
+			siteId,
+		);
+		const logoPath = path.join(input.packageDir, input.pkg.logo);
+		if (existsSync(logoPath)) {
+			const dims = logoDimensions(readFileSync(logoPath, "utf8"), siteId);
+			width = dims.width;
+			height = dims.height;
+			logoHtml =
+				'<img class="site-logo" src="' +
+				escAttr(path.basename(input.pkg.logo)) +
+				'" width="' + width +
+				'" height="' + height +
+				'" alt="">';
+		}
+	} catch (error) {
+		if (error instanceof SiteRenderHalt) {
+			violations.push(new SitePackageViolation("SITE_PACKAGE_RENDER", error.message));
+			return violations;
+		}
+		throw error;
+	}
+	const ctx: PackageRenderContext = {
+		siteId,
+		siteUrl: "https://" + siteId + ".check",
+		businessName: siteId,
+		packageDir: input.packageDir,
+		pkg: input.pkg,
+		loaded: { sitemapPages: input.sitemapPages },
+		photos: [],
+		titleByPath: new Map(
+			input.sitemapPages.map((page) => [page.url_path, page.display_title]),
+		),
+		chrome,
+		menuHtml: packageMenuHtml(packageNav(input.sitemapPages, input.siteType)),
+		itemsHtmlByPath: new Map(
+			input.sitemapPages.map((page) => [page.url_path, packageItemsHtml({ sitemapPages: input.sitemapPages }, page.url_path)]),
+		),
+		clientLinkHtml: "",
+		logoHtml,
+	};
+	const checkAssets: PackagePageAssets = {
+		stylesheetHref: "tokens.css",
+		faviconHref: "favicon.png",
+		logoHref: path.basename(input.pkg.logo),
+		fontHrefPrefix: "",
+		fontPreloads: [],
+	};
+	const sources: PageSource[] = [
+		...input.sitemapPages.map(
+			(page): PageSource => ({
+				urlPath: page.url_path,
+				title: page.display_title,
+				metaDescription: "",
+				pageKind: page.page_kind,
+				depth: page.depth,
+				parentUrlPath: page.parent_url_path,
+				noindex: page.noindex === true,
+				bodyMarkdown: "",
+				schemaGraph: [],
+			}),
+		),
+		{
+			urlPath: "/404",
+			title: "Page not found",
+			metaDescription: "The page you were looking for does not exist.",
+			pageKind: "not_found",
+			depth: 0,
+			parentUrlPath: null,
+			noindex: true,
+			bodyMarkdown: "The page you were looking for does not exist.\n\n[Return to the homepage](/)",
+			schemaGraph: [],
+		},
+	];
+	for (const source of sources) {
+		let page: RenderedPage;
+		try {
+			page = renderPackagePage(ctx, source, checkAssets);
+		} catch (error) {
+			if (error instanceof SiteRenderHalt) {
+				violations.push(new SitePackageViolation("SITE_PACKAGE_RENDER", source.urlPath + ": " + error.message));
+				continue;
+			}
+			throw error;
+		}
+		for (const finding of validateStaticSemanticCarrier(page.html)) {
+			violations.push(
+				new SitePackageViolation(
+					"SITE_PACKAGE_CARRIER",
+					source.urlPath + " " + finding.selector + ": " + finding.excerpt + " — " + finding.unresolvedReason,
+				),
+			);
+		}
+	}
+	return violations;
 }

@@ -48,6 +48,8 @@ SITE_PACKAGE_FONT_SHA: every font file's sha256 matches the manifest.
 SITE_PACKAGE_CONTRAST: every declared semantic contrast pair of each scheme meets its ratio.
 SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link target.
 SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.
+SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).
+SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.
 ```
 
 ## Repair
