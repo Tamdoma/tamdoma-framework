@@ -42,7 +42,7 @@ if (import.meta.main) {
   const expected: string[] = [];
   const title = /<title>[^<]*<\/title>/i.exec(index);
   if (title !== null) expected.push(title[0]);
-  for (const match of index.matchAll(/href="(\\.\/[^"]+)"/g)) expected.push(`href="${match[1]}"`);
+  for (const match of index.matchAll(/href="(\.\/[^"]+)"/g)) expected.push(`href="${match[1]}"`);
   for (const line of index.split('\n')) {
     if (line.trimStart().startsWith('--gallery-')) expected.push(line.trim());
   }
