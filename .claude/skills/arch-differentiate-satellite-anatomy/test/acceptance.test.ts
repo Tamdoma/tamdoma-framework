@@ -31,6 +31,7 @@ interface SitemapLike {
     question_text?: string;
     topic_slug?: string;
     geo_scope?: string;
+    group?: string;
   }>;
 }
 
@@ -423,7 +424,10 @@ function validateSourcedTitles(): void {
   assert(reviews.length >= 5, `sourced-title review sitemap below provider_review floor: ${reviews.length}`);
   for (const page of reviews) {
     assert(page.display_title === page.provider_name, `provider_review display_title ${JSON.stringify(page.display_title)} is not its provider_name ${JSON.stringify(page.provider_name)}`);
-    assert(page.slug === slugifyProvider(page.provider_name!), `provider_review slug ${page.slug} is not slugify(provider_name)`);
+    // accent-safe-slugs: the accented provider folds to the new-rule literal;
+    // ASCII providers keep matching the pre-change oracle.
+    const expectedSlug = page.provider_name === mixed ? 'aroe-health-wellness-co' : slugifyProvider(page.provider_name!);
+    assert(page.slug === expectedSlug, `provider_review slug ${page.slug} is not ${expectedSlug}`);
     assert(page.url_path.endsWith('/' + page.slug), `provider_review url_path ${page.url_path} does not end at its slug`);
   }
   const mixedPage = reviews.find((page) => page.provider_name === mixed);
@@ -464,11 +468,106 @@ function validateSourcedTitles(): void {
   }
 }
 
+// accent-safe-slugs criteria 1/2: decomposable accents fold to base letters
+// on every slugified name surface, and the generator shares pool-paths'
+// exported slugify (no local copy).
+function validateAccentFoldSlugs(): void {
+  const fixtureDir = path.join(skillRoot, 'test', 'fixtures');
+  const providersPath = path.join(fixtureDir, 'providers.json');
+  const localQaDir = path.join(fixtureDir, 'local-qa');
+  const mutantDir = path.join(scratchRoot, 'accent-fold-mutants');
+  fs.rmSync(mutantDir, { recursive: true, force: true });
+  fs.mkdirSync(mutantDir, { recursive: true });
+  const writeMutant = <T>(sourcePath: string, fileName: string, mutate: (file: T) => void): string => {
+    const file = readJson<T>(sourcePath);
+    mutate(file);
+    const mutantPath = path.join(mutantDir, fileName);
+    fs.writeFileSync(mutantPath, `${JSON.stringify(file, null, 2)}\n`, 'utf8');
+    return mutantPath;
+  };
+
+  const mutantProviders = writeMutant(providersPath, 'providers.json', (file: ProvidersFileLike) => {
+    const phoenixGeo = file.geographies.find((entry) => entry.target_city === 'Phoenix')!;
+    const renamed = phoenixGeo.providers[1].name;
+    phoenixGeo.providers[1].name = 'Ar\u014de Health';
+    phoenixGeo.ranking.order = phoenixGeo.ranking.order.map((name) => name === renamed ? 'Ar\u014de Health' : name);
+    phoenixGeo.ranking.evidence = phoenixGeo.ranking.evidence.map((entry) => ({ ...entry, provider: entry.provider === renamed ? 'Ar\u014de Health' : entry.provider }));
+  });
+  const review = generateSitemap({
+    site_type: 'review_or_comparison',
+    niche: 'hvac',
+    geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+    seed: '0x01',
+    persona_path: path.join(fixtureDir, 'personas', 'persona-01.json'),
+    providers_path: mutantProviders,
+    pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
+  });
+  const aroe = review.pages.find((page) => page.provider_name === 'Ar\u014de Health');
+  assert(aroe !== undefined, 'accented provider has no provider_review page');
+  assert(aroe.slug === 'aroe-health', `accented provider slug ${aroe.slug} is not aroe-health`);
+  assert(aroe.url_path.endsWith('/aroe-health'), `accented provider url_path ${aroe.url_path} does not end at aroe-health`);
+  assert(review.site_id === 'hvac-phoenix-az-persona-01', `ASCII site_id changed: ${review.site_id}`);
+
+  const partnerPools = skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' });
+  const mutantNeighborhoods = writeMutant(partnerPools.neighborhoods_path, 'neighborhoods.json', (file: PoolFile) => {
+    file.neighborhoods = file.neighborhoods!.map((name) => `Qu\u00e9bec ${name}`);
+  });
+  const partner = generateSitemap({
+    site_type: 'partner_business',
+    niche: 'hvac',
+    geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+    seed: '0x01',
+    persona_path: path.join(fixtureDir, 'personas', 'persona-01.json'),
+    providers_path: providersPath,
+    pool_paths: { ...partnerPools, neighborhoods_path: mutantNeighborhoods }
+  });
+  for (const page of partner.pages.filter((entry) => entry.page_kind === 'service_city')) {
+    assert(page.slug === `quebec-${slugifyProvider(page.city!.replace('Qu\u00e9bec ', ''))}`, `service_city slug ${page.slug} did not fold its accented city`);
+  }
+
+  const mutantTopics = writeMutant(path.join(localQaDir, 'qa-topics.json'), 'qa-topics.json', (file: { topics: string[] }) => {
+    file.topics = file.topics.map((topic) => `Se\u00f1or ${topic}`);
+  });
+  const mutantQuestions = writeMutant(path.join(localQaDir, 'qa-questions.json'), 'qa-questions.json', (file: { questions: Array<{ group: string }> }) => {
+    file.questions = file.questions.map((question) => ({ ...question, group: `Se\u00f1or ${question.group}` }));
+  });
+  const mutantScopes = writeMutant(path.join(localQaDir, 'qa-geo-scopes.json'), 'qa-geo-scopes.json', (file: { scopes: string[] }) => {
+    file.scopes = file.scopes.map((scope) => `M\u00fcnchen ${scope}`);
+  });
+  const localQa = generateSitemap(localQaInput({
+    pool_paths: {
+      name_pool_dir: path.join(skillRoot, '..', 'arch-define-entity', 'data', 'name-pools'),
+      slug_pool_dir: path.join(localQaDir, 'slug-pools'),
+      name_topics: { kind: 'archetype_pool' },
+      qa_questions_path: mutantQuestions,
+      qa_topics_path: mutantTopics,
+      neighborhoods_path: mutantNeighborhoods,
+      qa_geo_scopes_path: mutantScopes,
+      page_records_path: path.join(localQaDir, 'page-records.json')
+    }
+  }));
+  const geoClusters = localQa.pages.filter((page) => page.page_kind === 'geo_cluster');
+  assert(geoClusters.length > 0, 'local_qa mutant draws no geo_cluster pages');
+  for (const page of geoClusters) {
+    assert(page.slug === `munchen-${slugifyProvider(page.geo_scope!.replace('M\u00fcnchen ', ''))}`, `geo_cluster slug ${page.slug} did not fold its accented scope`);
+  }
+  const topicClusters = localQa.pages.filter((page) => page.page_kind === 'topic_cluster');
+  assert(topicClusters.length > 0, 'local_qa mutant draws no topic_cluster pages');
+  for (const page of topicClusters) {
+    assert(page.slug === `senor-${slugifyProvider(page.group!.replace('Se\u00f1or ', ''))}`, `topic_cluster slug ${page.slug} did not fold its accented topic`);
+  }
+
+  const generatorSource = fs.readFileSync(path.join(skillRoot, 'scripts', 'generate-sitemap.ts'), 'utf8');
+  assert(!/function slugify/.test(generatorSource), 'generate-sitemap.ts keeps a local slugify copy');
+  assert(/import \{[^}]*\bslugify\b[^}]*\} from '[^']*pool-paths'/.test(generatorSource), 'generate-sitemap.ts does not import the shared slugify');
+}
+
 validateExamples();
 validatePoolFloors();
 validatePoolSmells();
 validateRuntimeContracts();
 validateProviderPipeline();
 validateSourcedTitles();
+validateAccentFoldSlugs();
 
 console.log('arch-differentiate-satellite-anatomy acceptance passed with v1 archetype pools, provider file pipeline, and production Jaccard threshold contract.');
