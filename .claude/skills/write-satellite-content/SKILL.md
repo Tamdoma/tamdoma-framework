@@ -49,6 +49,7 @@ inputs:
           description: "Path to this verify handoff JSON; the script reads its id as gate_handoff_id."
 kit:
   quickref: kit/quickref.md
+  contracts: subroutines/shared/cross-site-copy-rule.md
 routes:
   default: []
   prep:
@@ -105,6 +106,7 @@ routes:
 | `phases/verify` | Recheck finalized pages and write the gate-repairs envelope. | Content verify gate for a network run. | ordered-only | network_id, network_root, gate_handoff_path | repairs envelope |
 | `shared/disclaimer-instruction` | State the disclaimer rule every page writer follows. | Any page may carry a disclaimer. | yes | editorial_identity, supplied_facts | marked disclaimer sentences, verbatim in the body |
 | `shared/chrome-copy-instruction` | State the chrome copy rule for the per-site `chrome.json` file. | The prep step or a chrome repair unit writes `chrome.json`. | yes | editorial_identity, section-root display titles | valid `04-content/chrome.json` |
+| `shared/cross-site-copy-rule` | Single source of the cross-site copy rule and exemptions. | Writer guidance, the verify judgment step, and paragraph copy repairs. | yes | evidence draft | none — instruction file |
 
 
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.

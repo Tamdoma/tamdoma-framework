@@ -38,6 +38,10 @@ Worked examples:
 - The page's job comes from its page-kind subroutine.
 - Sentences are plain and clear.
 - There are no word counts and no banned-word lists.
+- Never repeat another network site's authored sentence verbatim.
+- No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
+- Write each page's headings, opening and client-mention passages in the site's own voice and facts.
+- When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
 
 ## Anchor judgments
 

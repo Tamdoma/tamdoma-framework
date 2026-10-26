@@ -574,6 +574,29 @@ async function main(): Promise<void> {
     id: 'u8-gate-1',
     outputs: { report_dir: join(RUN_ROOT, 'gate-run') },
   });
+  // The gate accepts only behind a bound copy verdict: a MISSING/STALE/
+  // INVALID collect exit gets one hand-written pass verdict bound to the
+  // collected evidence hash and one rerun.
+  const collect = spawnSync(process.execPath, [join(SCRIPTS, 'write-satellite-content', 'scripts', 'verify-network.ts'), NETWORK_ID, gateHandoffPath], {
+    cwd: RUN_ROOT,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: RUN_ROOT, TAMDOMA_TEST_SPEC_ROOT: join(RUN_ROOT, '.spec') },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const collectStderr = collect.stderr.toString();
+  if ((collect.status ?? -1) !== 0) {
+    if (!/VERIFY_COPY_VERDICT_(MISSING|STALE|INVALID)/.test(collectStderr)) {
+      fail('verify-network collect exit ' + collect.status + ': ' + collectStderr.slice(0, 2000));
+    }
+    const evidence = readJson<{ evidence_sha256: string }>(join(ARTIFACT_ROOT, '00-network', 'copy-evidence.json'));
+    writeJson(join(ARTIFACT_ROOT, '00-network', 'copy-verdict.json'), {
+      _schema_version: '1.0.0',
+      verdict: 'pass',
+      bound_evidence_sha256: evidence.evidence_sha256,
+      provenance: 'hand-written',
+      findings: [],
+    });
+  }
   runStep([join(SCRIPTS, 'write-satellite-content', 'scripts', 'verify-network.ts'), NETWORK_ID, gateHandoffPath], RUN_ROOT, 'verify-network');
   const findings = readJson<{ verdict: string; findings: unknown[] }>(join(RUN_ROOT, 'gate-run', 'findings.json'));
   if (findings.verdict !== 'pass' || findings.findings.length !== 0) {

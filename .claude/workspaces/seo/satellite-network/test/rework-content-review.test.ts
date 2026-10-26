@@ -376,7 +376,26 @@ describe('satellite lane rerun on a built network', () => {
 			gateHandoffPath,
 			readFileSync(GATE_HANDOFF, 'utf8').split(CONSUMER_PLACEHOLDER).join(root)
 		);
-		const verify = runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoffPath]);
+		// The gate accepts only behind a bound copy verdict: a MISSING/STALE/
+		// INVALID exit gets one hand-written pass verdict bound to the
+		// collected evidence hash and one rerun.
+		const collect = runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoffPath]);
+		let verify = collect;
+		if (collect.code !== 0 && /VERIFY_COPY_VERDICT_(MISSING|STALE|INVALID)/.test(collect.stderr)) {
+			const evidenceFile = join(networkRoot, '00-network', 'copy-evidence.json');
+			const evidence = JSON.parse(readFileSync(evidenceFile, 'utf8')) as { evidence_sha256: string };
+			writeText(
+				join(networkRoot, '00-network', 'copy-verdict.json'),
+				JSON.stringify({
+					_schema_version: '1.0.0',
+					verdict: 'pass',
+					bound_evidence_sha256: evidence.evidence_sha256,
+					provenance: 'hand-written',
+					findings: []
+				}, null, 2) + '\n'
+			);
+			verify = runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoffPath]);
+		}
 		expectOk(verify, 'verify-network');
 	});
 

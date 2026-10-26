@@ -51,6 +51,15 @@ export interface PurchaseApproval {
   sites: PurchaseApprovalSite[];
 }
 
+// The content-verify copy floor's one-repair-per-page record: each row pins
+// the body hash the repair was emitted against so a second naming on a
+// changed body reads as a new repair request (verify-network.ts).
+export interface CopyRepairRecord {
+  slug: string;
+  finding: string;
+  body_sha256: string;
+}
+
 export interface SiteLedger {
   site_id: string;
   current_state: string;
@@ -60,6 +69,7 @@ export interface SiteLedger {
   cf_api_token_env?: string;
   halt_reason?: string;
   handed_off?: boolean;
+  copy_repairs?: CopyRepairRecord[];
   [key: string]: string | number | boolean | null | object | undefined;
 }
 
@@ -206,6 +216,13 @@ function assertLedgerSchemaValid(ledger: unknown, ledgerPath: string): void {
     const message = firstError?.message ?? 'unknown schema violation';
     throw new Error(`HALT: LEDGER_SCHEMA_INVALID: ${ledgerPath}: ${failingPath}: ${message}`);
   }
+}
+
+// Writability probe for callers whose update would otherwise die inside
+// updateNetworkLedger on rows written before a schema rule existed (fixture
+// peers carry ids site_ledger's pattern never accepted).
+export function isNetworkLedgerSchemaValid(ledger: unknown): boolean {
+  return Boolean(ledgerValidator()(ledger));
 }
 
 export async function createNetworkLedger(networkId: string, ledger: NetworkLedger): Promise<void> {

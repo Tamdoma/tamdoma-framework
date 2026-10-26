@@ -162,6 +162,7 @@ interface EvidenceDraft {
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
   disclaimer_body_sha256?: string;
+  quotations?: string[];
 }
 
 interface ManifestLinkRow {

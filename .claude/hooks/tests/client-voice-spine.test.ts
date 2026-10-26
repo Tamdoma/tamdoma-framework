@@ -222,6 +222,27 @@ function expectOk(result: RunResult, label: string): void {
   expect(result.code, label + ' exit ' + result.code + ': ' + result.stderr + result.stdout).toBe(0);
 }
 
+// The gate accepts only behind a bound copy verdict: a MISSING/STALE/INVALID
+// collect exit gets one hand-written pass verdict bound to the collected
+// evidence hash and one rerun.
+function expectVerified(root: string, gateHandoff: string): void {
+  const networkRoot: string = path.join(root, 'seo', 'satellite-network', NETWORK_ID);
+  let result: RunResult = runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]);
+  if (result.code !== 0 && /VERIFY_COPY_VERDICT_(MISSING|STALE|INVALID)/.test(result.stderr)) {
+    const evidenceFile: string = path.join(networkRoot, '00-network', 'copy-evidence.json');
+    const evidence: { evidence_sha256: string } = readJson<{ evidence_sha256: string }>(evidenceFile);
+    writeText(path.join(networkRoot, '00-network', 'copy-verdict.json'), JSON.stringify({
+      _schema_version: '1.0.0',
+      verdict: 'pass',
+      bound_evidence_sha256: evidence.evidence_sha256,
+      provenance: 'hand-written',
+      findings: []
+    }, null, 2) + '\n');
+    result = runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]);
+  }
+  expectOk(result, 'verify-network');
+}
+
 function prepare(root: string): void {
   expectOk(runScript(root, PREP_SCRIPT, [NETWORK_ID]), 'prepare-briefs');
 }
@@ -1645,7 +1666,7 @@ describe('stage 4: write', () => {
 
       const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
       writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-      expectOk(runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]), 'verify-network');
+      expectVerified(root, gateHandoff);
       const repairs: { repairs: unknown[] } = readJson<{ repairs: unknown[] }>(
         path.join(root, 'seo', 'satellite-network', NETWORK_ID, '08-review', 'repairs.json'),
       );
@@ -1809,7 +1830,7 @@ function expectSatelliteVerifies(): void {
     expectOk(runScript(root, FINALIZE_SCRIPT, [NETWORK_ID]), 'finalize-network');
     const gateHandoff: string = path.join(root, '.spec', 'workspaces', 'seo', 'orchestrator', 'handoffs', 'content-verify-gate-1.json');
     writeText(gateHandoff, fs.readFileSync(recorded('verify', 'gate-handoff.json'), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
-    expectOk(runScript(root, VERIFY_SCRIPT, [NETWORK_ID, gateHandoff]), 'verify-network');
+    expectVerified(root, gateHandoff);
   }
 }
 

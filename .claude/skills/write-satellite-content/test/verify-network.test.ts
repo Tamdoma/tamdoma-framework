@@ -74,6 +74,12 @@ function briefDirection(kind: string): Record<string, unknown> {
 }
 const BODY = 'intro paragraph one.\n\nmiddle paragraph two.\n';
 const LINKED_BODY = BODY + '\n' + CLIENT_LINK_MD + '\n';
+// Cross-site fixtures: the copy floor compares every kind verbatim, so
+// multi-site tests that do not exercise copy give each site its own prose.
+const siteBody = (siteId: string, slug: string): string =>
+  'opening notes for ' + siteId + ' ' + slug + '.\n\nclosing notes for ' + siteId + ' ' + slug + '.\n';
+const siteLinkedBody = (siteId: string, slug: string): string =>
+  siteBody(siteId, slug) + '\nSee ' + CLIENT_LINK_MD + ' on ' + siteId + ' ' + slug + '.\n';
 const FOOTER = '<footer><a href="https://client.example/">Client Home</a></footer>';
 
 const tmpRoots: string[] = [];
@@ -134,7 +140,7 @@ function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Recor
   });
 }
 
-function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null, copyRepairs?: Record<string, unknown[]>): void {
   writeJson(path.join(repo.control, 'ledger.json'), {
     _schema_version: '0.4.0',
     network_id: NETWORK_ID,
@@ -150,7 +156,8 @@ function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | n
       domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
       drip_state: 'pending',
       drip_last_run_ts: null,
-      last_updated_at: '2026-09-01T00:00:00Z'
+      last_updated_at: '2026-09-01T00:00:00Z',
+      ...(copyRepairs?.[id] === undefined ? {} : { copy_repairs: copyRepairs[id] })
     })),
     phase_log: [],
     drip_history: null,
@@ -251,6 +258,7 @@ interface EvidenceOpts {
   ideaIds?: string[];
   refusals?: unknown[];
   disclaimerSentences?: string[];
+  quotations?: string[];
   metaDescription?: string;
 }
 
@@ -273,7 +281,8 @@ function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: Ev
     ...(opts.disclaimerSentences === undefined ? {} : {
       disclaimer_sentences: opts.disclaimerSentences,
       disclaimer_body_sha256: bodyHash
-    })
+    }),
+    ...(opts.quotations === undefined ? {} : { quotations: opts.quotations })
   });
 }
 
@@ -525,8 +534,47 @@ function runScript(repo: RepoFixture, script: string, args: string[]): Promise<R
   });
 }
 
-function runVerify(repo: RepoFixture, handoffArg: string): Promise<RunResult> {
+function runVerifyOnce(repo: RepoFixture, handoffArg: string): Promise<RunResult> {
   return runScript(repo, VERIFY, [NETWORK_ID, handoffArg]);
+}
+
+function copyEvidencePath(repo: RepoFixture): string {
+  return path.join(repo.artifact, '00-network', 'copy-evidence.json');
+}
+
+function copyVerdictPath(repo: RepoFixture): string {
+  return path.join(repo.artifact, '00-network', 'copy-verdict.json');
+}
+
+// Hand-written verdict in the shape the verify session writes: the bound
+// hash is copied from the collected evidence file, so the verdict is bound
+// to the current compared bodies.
+function writeVerdict(repo: RepoFixture, verdict: 'pass' | 'findings', findings: unknown[], boundSha256?: string): void {
+  let bound = boundSha256 ?? '0'.repeat(64);
+  if (boundSha256 === undefined && fs.existsSync(copyEvidencePath(repo))) {
+    const doc = JSON.parse(fs.readFileSync(copyEvidencePath(repo), 'utf8')) as { evidence_sha256?: string };
+    if (typeof doc.evidence_sha256 === 'string') bound = doc.evidence_sha256;
+  }
+  writeJson(copyVerdictPath(repo), {
+    _schema_version: '1.0.0',
+    verdict,
+    bound_evidence_sha256: bound,
+    provenance: 'hand-written',
+    findings
+  });
+}
+
+// The gate accepts only behind a verdict bound to the collected evidence:
+// a run that exits on a missing or stale verdict gets one hand-written pass
+// verdict (the shape phases/verify.md tells the session to write) and one
+// rerun. Other exits return unchanged.
+async function runVerify(repo: RepoFixture, handoffArg: string): Promise<RunResult> {
+  const first = await runVerifyOnce(repo, handoffArg);
+  if (first.code !== 0 && /VERIFY_COPY_VERDICT_(MISSING|STALE|INVALID)/.test(first.stderr)) {
+    writeVerdict(repo, 'pass', []);
+    return runVerifyOnce(repo, handoffArg);
+  }
+  return first;
 }
 
 // The one real CLI run kept for verify-network (runner-tests D8): AC7.1's
@@ -986,10 +1034,10 @@ describe('verify-network', () => {
     const linkQ = '[the first question](/pipes/question-a)';
     writeLinkPlan(repo, 'site-1', 'footer', ['topics', 'child-a'].map((slug) => ({ slug })));
     writeLinkPlan(repo, 'site-2', 'footer', ['pipes', 'question-a'].map((slug) => ({ slug })));
-    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n');
-    writePage(repo, 'site-1', 'child-a', 'article', BODY);
-    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n');
-    writePage(repo, 'site-2', 'question-a', 'question_detail', BODY);
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'site-1 hub notes.\n\nSee ' + linkA + ' here.\n');
+    writePage(repo, 'site-1', 'child-a', 'article', siteBody('site-1', 'child-a'));
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'site-2 cluster notes.\n\nSee ' + linkQ + ' here.\n');
+    writePage(repo, 'site-2', 'question-a', 'question_detail', siteBody('site-2', 'question-a'));
     writeBriefWith(repo, 'site-1', 'topics', 'topic_hub', { children: staleChildren });
     writeBrief(repo, 'site-1', 'child-a', 'article');
     writeBriefWith(repo, 'site-2', 'pipes', 'topic_cluster', { children: staleCluster });
@@ -1047,8 +1095,8 @@ describe('verify-network', () => {
     // Criterion 3's other half: a repaired body that links the added child
     // passes verify for both hub kinds. Rewrite the bodies, refresh
     // evidence and manifest hashes, and rerun the same gate.
-    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n\nAlso [the new child page](/topics/child-c).\n');
-    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n\nAlso [the new question](/pipes/question-b).\n');
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'site-1 hub notes.\n\nSee ' + linkA + ' here.\n\nAlso [the new child page](/topics/child-c).\n');
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'site-2 cluster notes.\n\nSee ' + linkQ + ' here.\n\nAlso [the new question](/pipes/question-b).\n');
     writeEvidence(repo, 'site-1', 'topics');
     writeEvidence(repo, 'site-2', 'pipes');
     writeWeaveManifest(repo, 'site-1', [
@@ -1529,16 +1577,16 @@ describe('verify-network', () => {
     writeProviders(repo);
     // Home: exactly one client-domain link in the homepage body, none elsewhere.
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
-    writePage(repo, 'site-1', 'index', 'home', LINKED_BODY);
-    writePage(repo, 'site-1', 'about-us', 'article', BODY);
+    writePage(repo, 'site-1', 'index', 'home', siteLinkedBody('site-1', 'index'));
+    writePage(repo, 'site-1', 'about-us', 'article', siteBody('site-1', 'about-us'));
     // Rank: exactly one on the planned top-N page, none elsewhere.
     writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
-    writePage(repo, 'site-2', 'top-5', 'article', LINKED_BODY);
-    writePage(repo, 'site-2', 'runner-up', 'article', BODY);
+    writePage(repo, 'site-2', 'top-5', 'article', siteLinkedBody('site-2', 'top-5'));
+    writePage(repo, 'site-2', 'runner-up', 'article', siteBody('site-2', 'runner-up'));
     // Footer: no authored client link anywhere; the renderer owns it.
     writeLinkPlan(repo, 'site-3', 'footer', [{ slug: 'page-01' }, { slug: 'page-02' }]);
-    writePage(repo, 'site-3', 'page-01', 'article', BODY);
-    writePage(repo, 'site-3', 'page-02', 'article', BODY);
+    writePage(repo, 'site-3', 'page-01', 'article', siteBody('site-3', 'page-01'));
+    writePage(repo, 'site-3', 'page-02', 'article', siteBody('site-3', 'page-02'));
     for (const site of ['site-1', 'site-2', 'site-3']) {
       for (const slug of (site === 'site-1' ? ['index', 'about-us'] : site === 'site-2' ? ['top-5', 'runner-up'] : ['page-01', 'page-02'])) {
         writeEvidence(repo, site, slug);
@@ -2010,7 +2058,7 @@ describe('verify-network', () => {
     ))).toBe(true);
   });
 
-  test('cross-site repeat: an unmarked matching sentence on a non-About page does not flag', async () => {
+  test('non-About authored repeat: an unmarked sentence repeated on two article pages flags both', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -2019,7 +2067,8 @@ describe('verify-network', () => {
     writePersona(repo, 'site-2');
     writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
     writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
-    const body = 'intro notes.\n\nThis guide is written by one person with no outside staff.\n';
+    const repeated = 'This guide is written by one person with no outside staff.';
+    const body = 'intro notes.\n\n' + repeated + '\n';
     for (const siteId of ['site-1', 'site-2']) {
       writePage(repo, siteId, 'page-01', 'article', body);
       writeBrief(repo, siteId, 'page-01', 'article');
@@ -2030,7 +2079,16 @@ describe('verify-network', () => {
 
     const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
-    expect(readRepairs(repo).repairs).toEqual([]);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(2);
+    for (const siteId of ['site-1', 'site-2']) {
+      const other = siteId === 'site-1' ? 'site-2' : 'site-1';
+      const entry = repairs.find((e) => e.unit_id === siteId + '/page-01')!;
+      expect(entry.kind).toBe('paragraphs');
+      expect((entry.items as string[]).some((item) =>
+        item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated) && item.includes(other)
+      )).toBe(true);
+    }
   });
 
   test('cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer', async () => {
@@ -2187,21 +2245,21 @@ describe('verify-network', () => {
     writeProviders(repo);
     // Footer site carrying an extra client link in body copy.
     writeLinkPlan(repo, 'site-4', 'footer', [{ slug: 'page-01' }]);
-    writePage(repo, 'site-4', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-4', 'page-01', 'article', siteLinkedBody('site-4', 'page-01'));
     // Footer site citing the client domain: bare URLs count.
     writeLinkPlan(repo, 'site-5', 'footer', [{ slug: 'page-01' }]);
-    writePage(repo, 'site-5', 'page-01', 'article', BODY + '\nSource: [press](' + 'https' + '://' + 'client.example' + '/press), 2026-09-01\n');
+    writePage(repo, 'site-5', 'page-01', 'article', siteBody('site-5', 'page-01') + '\nSource: [press](' + 'https' + '://' + 'client.example' + '/press), 2026-09-01\n');
     // Rank site with a second client-domain link on another ranked item and a
     // repeated link on the planned page; a subdomain link also counts.
     const twoLinks = 'first [Client Home](' + 'https' + '://' + 'client.example' + '/) here.\n\n' +
       'again [Client Home](' + 'https' + '://' + 'www.client.example' + '/x) there.\n';
     writeLinkPlan(repo, 'site-2', 'rank', [{ slug: 'top-5' }, { slug: 'runner-up' }], 'top-5');
     writePage(repo, 'site-2', 'top-5', 'article', twoLinks);
-    writePage(repo, 'site-2', 'runner-up', 'article', LINKED_BODY);
+    writePage(repo, 'site-2', 'runner-up', 'article', siteLinkedBody('site-2', 'runner-up'));
     // Home site whose homepage carries no link at all.
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'index', page_kind: 'home' }, { slug: 'about-us' }], 'index');
-    writePage(repo, 'site-1', 'index', 'home', BODY);
-    writePage(repo, 'site-1', 'about-us', 'article', BODY);
+    writePage(repo, 'site-1', 'index', 'home', siteBody('site-1', 'index'));
+    writePage(repo, 'site-1', 'about-us', 'article', siteBody('site-1', 'about-us'));
     for (const entry of [
       ['site-4', 'page-01'], ['site-5', 'page-01'],
       ['site-2', 'top-5'], ['site-2', 'runner-up'],
@@ -2336,7 +2394,7 @@ describe('verify-network', () => {
     writeProviders(repo);
     for (const siteId of sites) {
       writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
-      writePage(repo, siteId, 'page-01', 'article', BODY);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
       writeEvidence(repo, siteId, 'page-01');
       writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
       // Every other field stays short but distinct per site so the only
@@ -2422,7 +2480,7 @@ describe('verify-network', () => {
     // not-found strings; none reach the four-word repeat threshold.
     for (const siteId of sites) {
       writeLinkPlan(repo, siteId, 'footer', [{ slug: 'page-01' }]);
-      writePage(repo, siteId, 'page-01', 'article', BODY);
+      writePage(repo, siteId, 'page-01', 'article', siteBody(siteId, 'page-01'));
       writeEvidence(repo, siteId, 'page-01');
       writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
     }
@@ -2500,6 +2558,351 @@ describe('verify-network', () => {
     expect(repairs[0].unit_id).toBe('site-1/page-b');
     const items = repairs[0].items as string[];
     expect(items.some((item) => item.startsWith('unknown_proper_noun:') && item.includes('Alpha Plumbing Services'))).toBe(true);
+  });
+
+  // network-copy-review: the floor compares authored sentences on every page
+  // kind, the session judges the collected evidence, and acceptance requires
+  // a verdict bound to the current bodies.
+  describe('network copy review', () => {
+    const TWO_SITE_ARTICLE = (shared: string): string =>
+      'intro notes.\n\n' + shared + '\n';
+
+    function twoSiteArticles(repo: RepoFixture, shared: string, kind = 'article'): void {
+      writeConfig(repo, ['site-1', 'site-2']);
+      writeLedger(repo, ['site-1', 'site-2'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writePersona(repo, 'site-2');
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+      writeLinkPlan(repo, 'site-2', 'footer', [{ slug: 'page-01' }]);
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', kind, TWO_SITE_ARTICLE(shared));
+        writeBrief(repo, siteId, 'page-01', kind);
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind, judgments: [], links: [] }]);
+      }
+    }
+
+    test('copy exemptions: a repeated verified quotation or required factual passage emits no repair; a topic-term-only repeat does', async () => {
+      // Repo A: a repeated sentence marked as a verified quotation, and one
+      // bound as a required factual passage, both pass. The two repeated
+      // passages are distinct so each exemption arm is exercised alone.
+      const repoA = makeRepo();
+      const quoted = 'A certified instructor reviewed this material.';
+      const passage = 'Falls are the leading cause of injury for adults 65 and older.';
+      twoSiteArticles(repoA, 'unused fixture body');
+      writeTopicFacts(repoA, [
+        { site_id: 'site-1', slug: 'page-01', page_kind: 'article', display_title: 'Page 01', facts: [TOPIC_FACT] },
+        { site_id: 'site-2', slug: 'page-01', page_kind: 'article', display_title: 'Page 01', facts: [TOPIC_FACT] }
+      ]);
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repoA, siteId, 'page-01', 'article', siteId + ' opens this note.\n\n' + quoted + '\n\n' + passage + '\n');
+        writeEvidence(repoA, siteId, 'page-01', {
+          quotations: [quoted],
+          topicBindings: [{ fact_id: TOPIC_FACT.id, passage }]
+        });
+        writeWeaveManifest(repoA, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      }
+      const handoffA = writeGateHandoff(repoA);
+      const rA = await runVerify(repoA, handoffA);
+      expect(rA.code, 'repoA exit ' + rA.code + ': ' + rA.stderr + rA.stdout).toBe(0);
+      expect(readRepairs(repoA).repairs).toEqual([]);
+
+      // Repo B: the same surface but the shared sentence only names the
+      // provider and a topic term; no evidence marks it, so it flags.
+      const repoB = makeRepo();
+      const topicSentence = 'Client Co keeps Tucson drains clear.';
+      twoSiteArticles(repoB, 'unused fixture body');
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repoB, siteId, 'page-01', 'article', siteId + ' opens this note.\n\n' + topicSentence + '\n');
+        writeEvidence(repoB, siteId, 'page-01');
+        writeWeaveManifest(repoB, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      }
+      const handoffB = writeGateHandoff(repoB);
+      const rB = await runVerify(repoB, handoffB);
+      expect(rB.code, 'repoB exit ' + rB.code + ': ' + rB.stderr + rB.stdout).toBe(0);
+      const repairsB = readRepairs(repoB).repairs;
+      expect(repairsB.length).toBe(2);
+      expect(repairsB.every((e) => e.kind === 'paragraphs')).toBe(true);
+      expect(repairsB.every((e) =>
+        (e.items as string[]).some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(topicSentence))
+      )).toBe(true);
+    });
+
+    test('copy evidence file: headings, opening paragraph, client-mention passages and heading sequence per page kind', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1', 'peer-9'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'about' }]);
+      const aboutBody = 'We file Albuquerque permits weekly.\n\n## How we read specs\n\nNotes on Client Co filings.\n\n### What we keep\n\nclosing notes.\n';
+      writePage(repo, 'site-1', 'about', 'about', aboutBody);
+      writeBrief(repo, 'site-1', 'about', 'about');
+      writeEvidence(repo, 'site-1', 'about');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+      writePage(repo, 'peer-9', 'about', 'about', 'peer intro.\n\n## Peer heading\n\npeer notes.\n');
+      writeWeaveManifest(repo, 'peer-9', [{ slug: 'about', kind: 'about', judgments: [], links: [] }]);
+      const handoff = writeGateHandoff(repo);
+
+      const r = await runVerifyOnce(repo, handoff);
+      expect(r.code, 'collect run: ' + r.stderr + r.stdout).toBe(1);
+      expect(r.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+
+      const file = copyEvidencePath(repo);
+      expect(fs.existsSync(file), 'copy evidence written on collect').toBe(true);
+      const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+        sites: {
+          site_id: string;
+          read_only: boolean;
+          pages: {
+            slug: string;
+            kind: string;
+            headings: string[];
+            opening_paragraph: string;
+            client_mentions: string[];
+            heading_sequence: number[];
+          }[];
+        }[];
+      };
+      const site1 = doc.sites.find((s) => s.site_id === 'site-1')!;
+      expect(site1.read_only).toBe(false);
+      const about = site1.pages.find((p) => p.slug === 'about')!;
+      expect(about.kind).toBe('about');
+      expect(about.headings).toEqual(['How we read specs', 'What we keep']);
+      expect(about.heading_sequence).toEqual([2, 3]);
+      expect(about.opening_paragraph).toContain('We file Albuquerque permits weekly');
+      expect(about.client_mentions.length).toBe(1);
+      expect(about.client_mentions[0]).toContain('Client Co');
+      const peer = doc.sites.find((s) => s.site_id === 'peer-9')!;
+      expect(peer.read_only).toBe(true);
+      expect(peer.pages[0].headings).toEqual(['Peer heading']);
+    });
+
+    test('copy verdict routing: findings route to affected pages naming both passages, never to read-only peers', async () => {
+      const repo = makeRepo();
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1', 'peer-9'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'p1' }, { slug: 'p2' }]);
+      writePage(repo, 'site-1', 'p1', 'article', 'site-1 intro.\n\nsite-1 keeps field notes.\n');
+      writePage(repo, 'site-1', 'p2', 'article', 'site-1 second page.\n\nsite-1 closes quietly.\n');
+      writeBrief(repo, 'site-1', 'p1', 'article');
+      writeBrief(repo, 'site-1', 'p2', 'article');
+      writeEvidence(repo, 'site-1', 'p1');
+      writeEvidence(repo, 'site-1', 'p2');
+      writeWeaveManifest(repo, 'site-1', [
+        { slug: 'p1', kind: 'article', judgments: [], links: [] },
+        { slug: 'p2', kind: 'article', judgments: [], links: [] }
+      ]);
+      writePage(repo, 'peer-9', 'q1', 'article', 'peer keeps field notes.\n');
+      writePage(repo, 'peer-9', 'q2', 'article', 'peer second page.\n');
+      writeWeaveManifest(repo, 'peer-9', [
+        { slug: 'q1', kind: 'article', judgments: [], links: [] },
+        { slug: 'q2', kind: 'article', judgments: [], links: [] }
+      ]);
+      const handoff = writeGateHandoff(repo);
+
+      const collect = await runVerifyOnce(repo, handoff);
+      expect(collect.code, 'collect: ' + collect.stderr).toBe(1);
+      expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+
+      writeVerdict(repo, 'findings', [
+        {
+          finding: 'same opening framing',
+          pages: [
+            { site_id: 'site-1', slug: 'p1', passage: 'site-1 keeps field notes' },
+            { site_id: 'site-1', slug: 'p2', passage: 'site-1 second page' },
+            { site_id: 'peer-9', slug: 'q1', passage: 'peer keeps field notes' }
+          ]
+        },
+        {
+          finding: 'peer-only pair',
+          pages: [
+            { site_id: 'peer-9', slug: 'q1', passage: 'peer keeps field notes' },
+            { site_id: 'peer-9', slug: 'q2', passage: 'peer second page' }
+          ]
+        }
+      ]);
+      const r = await runVerifyOnce(repo, handoff);
+      expect(r.code, 'route run: ' + r.stderr + r.stdout).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      const units = repairs.map((e) => e.unit_id).sort();
+      expect(units).toEqual(['site-1/p1', 'site-1/p2']);
+      for (const entry of repairs) {
+        expect(entry.kind).toBe('paragraphs');
+        expect((entry.items as string[]).some((item) =>
+          item.startsWith('cross_site_copy_review:') && item.includes('same opening framing') && item.includes('peer-9')
+        )).toBe(true);
+      }
+      const p1Item = (repairs.find((e) => e.unit_id === 'site-1/p1')!.items as string[]).find((i) => i.startsWith('cross_site_copy_review:'))!;
+      expect(p1Item).toContain('site-1 keeps field notes');
+      expect(p1Item).toContain('peer keeps field notes');
+      // Read-only peer: no repair, nothing written under the peer dir.
+      expect(fs.existsSync(path.join(contentDir(repo, 'peer-9'), 'briefs'))).toBe(false);
+
+      // A finding naming a page absent from the collected evidence is invalid.
+      writeVerdict(repo, 'findings', [
+        { finding: 'ghost', pages: [{ site_id: 'site-1', slug: 'missing', passage: 'x' }] }
+      ]);
+      const bad = await runVerifyOnce(repo, handoff);
+      expect(bad.code).toBe(1);
+      expect(bad.stderr).toContain('VERIFY_COPY_VERDICT_INVALID');
+    });
+
+    test('copy repair limit: a page named again after its copy repair halts to the operator; a same-body re-emit does not', async () => {
+      const repo = makeRepo();
+      const repeated = 'This guide is written by one person with no outside staff.';
+      twoSiteArticles(repo, repeated);
+      // site-1/page-01 already took one copy repair on a different body.
+      writeLedger(repo, ['site-1', 'site-2'], null, {
+        'site-1': [{
+          slug: 'page-01',
+          finding: 'cross_site_sentence_repeat: earlier framing',
+          body_sha256: hash('older-body')
+        }]
+      });
+      for (const siteId of ['site-1', 'site-2']) {
+        writeEvidence(repo, siteId, 'page-01');
+      }
+      const handoff = writeGateHandoff(repo);
+      writeVerdict(repo, 'pass', [], '0'.repeat(64));
+
+      const first = await runVerifyOnce(repo, handoff);
+      expect(first.code).toBe(1);
+      expect(first.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+      writeVerdict(repo, 'pass', []);
+      const r = await runVerifyOnce(repo, handoff);
+      expect(r.code, 'limit run: ' + r.stderr + r.stdout).toBe(1);
+      expect(r.stderr).toContain('VERIFY_COPY_REPAIR_LIMIT');
+      expect(r.stderr).toContain('site-1/page-01');
+      expect(r.stderr).toContain('cross_site_sentence_repeat');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+
+      // Same record bound to the page's current body: the repair has not
+      // landed, so the emit re-runs rather than blocking.
+      const repoB = makeRepo();
+      twoSiteArticles(repoB, repeated);
+      writeLedger(repoB, ['site-1', 'site-2'], null, {
+        'site-1': [{
+          slug: 'page-01',
+          finding: 'cross_site_sentence_repeat: same round',
+          body_sha256: pageHash(repoB, 'site-1', 'page-01')
+        }]
+      });
+      for (const siteId of ['site-1', 'site-2']) {
+        writeEvidence(repoB, siteId, 'page-01');
+      }
+      const handoffB = writeGateHandoff(repoB);
+      const rb = await runVerify(repoB, handoffB);
+      expect(rb.code, 're-emit run: ' + rb.stderr + rb.stdout).toBe(0);
+      expect(readRepairs(repoB).repairs.length).toBe(2);
+    });
+
+    test('copy factual passage: a bound passage exempts every sentence', async () => {
+      const repo = makeRepo();
+      const passage = 'The report records one inspection per month. The schedule covers the whole year.';
+      twoSiteArticles(repo, passage);
+      writeTopicFacts(repo, ['site-1', 'site-2'].map((siteId) => ({
+        site_id: siteId,
+        slug: 'page-01',
+        page_kind: 'article',
+        display_title: 'Page 01',
+        facts: [{ ...TOPIC_FACT, excerpt: passage }]
+      })));
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + passage + '\n');
+        writeEvidence(repo, siteId, 'page-01', {
+          topicBindings: [{ fact_id: TOPIC_FACT.id, passage }]
+        });
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      }
+      const result = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stderr).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+    });
+
+    test('copy short authored repeat: three-word prose routes paragraphs repairs', async () => {
+      const repo = makeRepo();
+      const repeated = 'Compare written estimates.';
+      twoSiteArticles(repo, repeated);
+      for (const siteId of ['site-1', 'site-2']) {
+        writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\n' + repeated + '\n');
+        writeEvidence(repo, siteId, 'page-01');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+      }
+      const result = await runVerify(repo, writeGateHandoff(repo));
+      expect(result.code, result.stderr).toBe(0);
+      const repairs = readRepairs(repo).repairs;
+      expect(repairs.length).toBe(2);
+      for (const repair of repairs) {
+        expect(repair.kind).toBe('paragraphs');
+        expect((repair.items as string[]).some((item) => item.startsWith('cross_site_sentence_repeat:') && item.includes(repeated))).toBe(true);
+      }
+    });
+
+    test('copy verdict body binding: middle edits stale affected and read-only peer verdicts', async () => {
+      for (const peer of [false, true]) {
+        const repo = makeRepo();
+        twoSiteArticles(repo, 'unused fixture body');
+        if (peer) writeConfig(repo, ['site-1']);
+        for (const siteId of ['site-1', 'site-2']) {
+          writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\nOriginal middle notes for ' + siteId + '.\n');
+          writeEvidence(repo, siteId, 'page-01');
+          writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+        }
+        const handoff = writeGateHandoff(repo);
+        const collect = await runVerifyOnce(repo, handoff);
+        expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+        writeVerdict(repo, 'pass', []);
+        const accepted = await runVerifyOnce(repo, handoff);
+        expect(accepted.code, accepted.stderr).toBe(0);
+        expect(readRepairs(repo).repairs).toEqual([]);
+
+        const changedSite = peer ? 'site-2' : 'site-1';
+        writePage(repo, changedSite, 'page-01', 'article', changedSite + ' opening.\n\nRewritten middle copy for ' + changedSite + '.\n');
+        writeEvidence(repo, changedSite, 'page-01');
+        writeWeaveManifest(repo, changedSite, [{ slug: 'page-01', kind: 'article' }]);
+        const stale = await runVerifyOnce(repo, handoff);
+        expect(stale.code, stale.stderr).toBe(1);
+        expect(stale.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+      }
+    });
+
+    test('copy verdict gate: missing or stale verdict refuses acceptance; a bound pass verdict accepts', async () => {
+      const repo = makeRepo();
+      twoSiteArticles(repo, 'distinct per site');
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 intro.\n\nsite-1 own notes.\n');
+      writePage(repo, 'site-2', 'page-01', 'article', 'site-2 intro.\n\nsite-2 own notes.\n');
+      for (const siteId of ['site-1', 'site-2']) {
+        writeEvidence(repo, siteId, 'page-01');
+        writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      }
+      const handoff = writeGateHandoff(repo);
+
+      const missing = await runVerifyOnce(repo, handoff);
+      expect(missing.code).toBe(1);
+      expect(missing.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+      expect(fs.existsSync(repairsPath(repo))).toBe(false);
+
+      writeVerdict(repo, 'pass', [], '0'.repeat(64));
+      const stale = await runVerifyOnce(repo, handoff);
+      expect(stale.code).toBe(1);
+      expect(stale.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+
+      writeVerdict(repo, 'pass', []);
+      const pass = await runVerifyOnce(repo, handoff);
+      expect(pass.code, 'bound pass: ' + pass.stderr + pass.stdout).toBe(0);
+      expect(readRepairs(repo).repairs).toEqual([]);
+
+      // A repaired page stales the bound verdict again.
+      writePage(repo, 'site-1', 'page-01', 'article', 'site-1 rewritten.\n\nfresh notes.\n');
+      writeEvidence(repo, 'site-1', 'page-01');
+      writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [], links: [] }]);
+      const staleAfterRepair = await runVerifyOnce(repo, handoff);
+      expect(staleAfterRepair.code).toBe(1);
+      expect(staleAfterRepair.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+    });
   });
 });
 

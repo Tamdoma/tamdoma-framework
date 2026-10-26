@@ -962,7 +962,6 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
       ['workspaces', 'global'],
       ['extensions'],
       ['schemas'],
-      ['skills'],
       ['workflow']
     ]) {
       fs.cpSync(
@@ -971,6 +970,21 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
         { recursive: true }
       );
     }
+    // The skill registry reads only each skill's SKILL.md; copying the
+    // ~100MB skills tree here times the setup budget out under suite load.
+    const copySkillFiles = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          copySkillFiles(full);
+        } else if (entry.isFile() && entry.name === 'SKILL.md') {
+          const dest = full.replace(sourceRoot, tempRoot);
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          fs.copyFileSync(full, dest);
+        }
+      }
+    };
+    copySkillFiles(path.join(sourceRoot, '.claude', 'skills'));
   });
 
   test('checkpoint approval advances through inserted effective phase before clearing gate', () => {
