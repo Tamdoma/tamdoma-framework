@@ -1091,6 +1091,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-cf-workers-deploy/validation/preflight:emdash_placement',
     'dev-cf-workers-deploy:emdash_placement',
     'dev-lens-connector/connectors/publish:gallery_presentation',
+    'dev-lens-connector/connectors/restyle:gallery_presentation',
     'dev-lens-connector:gallery_presentation',
     'meta-update-skill-subroutines/migration/legacy-structure:context_targets',
     'meta-update-skill-subroutines/updater/skill-table:context_targets',
