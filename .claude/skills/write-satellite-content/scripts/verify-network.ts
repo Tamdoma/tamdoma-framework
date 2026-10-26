@@ -123,6 +123,7 @@ const ITEM_KIND: Record<string, string> = {
   unsourced_number: 'paragraphs',
   update_idea_pending: 'paragraphs',
   body_h1: 'paragraphs',
+  part_label_heading: 'paragraphs',
   methodology_note_missing: 'review',
   meta_description_missing_or_invalid: 'review',
   provider_context_missing: 'review',
