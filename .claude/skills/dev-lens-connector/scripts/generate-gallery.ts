@@ -245,15 +245,15 @@ function renderPreview(file: string, preview: PreviewMode): string {
   ].join('\n');
 }
 
-function escapeCssFontFamily(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+function escapeCssString(value: string): string {
+  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('<', '\\3c ');
 }
 
 function fontHeadLines(delivery: { note: FontNote; raw: string }): string[] {
   const lines: string[] = [];
   for (const entry of delivery.note.fonts) {
-    if (entry.source === 'provider-embed' && entry.embed_url !== null && entry.embed_url.trim() !== '') {
-      lines.push('<style>', `@import url("${escapeHtml(entry.embed_url)}");`, '</style>');
+    if ((entry.source === 'provider-embed' || entry.source === 'google') && entry.embed_url !== null && entry.embed_url.trim() !== '') {
+      lines.push('<style>', `@import url("${escapeCssString(entry.embed_url)}");`, '</style>');
     }
   }
   const fontFaces: string[] = delivery.note.fonts
@@ -266,7 +266,7 @@ function fontHeadLines(delivery: { note: FontNote; raw: string }): string[] {
           : `${file.weight_min}`;
       return [
         '@font-face{',
-        `font-family:"${escapeCssFontFamily(entry.family)}";`,
+        `font-family:"${escapeCssString(entry.family)}";`,
         ...(weight === undefined ? [] : [`font-weight:${weight};`]),
         `font-style:${file.style ?? 'normal'};`,
         `src:url("./${delivery.note.assets_root}/${file.path}");`,

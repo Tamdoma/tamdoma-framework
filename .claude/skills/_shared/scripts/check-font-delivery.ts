@@ -252,6 +252,8 @@ const gateEntry = (entry: FontEntry, assetsRoot: string): string[] => {
     if (entry.embed_url === null || entry.embed_url.trim() === '' || entry.access.status !== 'granted') {
       lines.push(missing('kit-access'));
     }
+  } else if (entry.source === 'google' && (entry.embed_url === null || entry.embed_url.trim() === '')) {
+    lines.push(missing('embed-url'));
   }
   return lines;
 };
