@@ -46,7 +46,7 @@ const SITES: SiteSpec[] = ([
 ] as Array<Omit<SiteSpec, 'region'>>).map((s) => ({ ...s, region: siteRegion(controlSite(s.site_id), CONTROL_CONFIG.geography.region) }));
 
 type StepKind = 'script' | 'model' | 'external';
-type StepRun = 'real' | 'recorded';
+type StepRun = 'real' | 'recorded' | 'fixture';
 export interface StepRow { id: string; kind: StepKind; run: StepRun; status: 'pass' | 'fail'; detail: string; duration_ms: number }
 
 
@@ -111,13 +111,14 @@ export interface Ctx {
 type RunCtx = Ctx;
 
 // Exported step contract for the negative suite (plan Implementation notes).
-// run.paths lists repo-relative fixture sources a recorded step copies in.
+// run.paths lists repo-relative fixture sources a recorded or fixture step
+// copies in.
 // group/network annotate the homepage-chain steps: group selects the phase
 // lane for runPhases, network names the second seeded network they operate on.
 export interface FixtureStep {
   name: string;
   kind: 'script' | 'model' | 'external';
-  run: { mode: 'real' } | { mode: 'recorded'; paths: string[] };
+  run: { mode: 'real' } | { mode: 'recorded'; paths: string[] } | { mode: 'fixture'; paths: string[] };
   group?: string;
   network?: string;
   reads: string[];
@@ -698,8 +699,7 @@ export const CHAIN_NETWORK_ID = 'homepage-chain-2026-q4';
 export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
 const CHAIN_RECORDINGS = join(CHAIN_HOME, 'recordings');
-const CHAIN_PLANTED = join(CHAIN_HOME, 'planted', 'palette.json');
-const CHAIN_BINDINGS = join(CHAIN_HOME, 'planted', 'bindings.json');
+const CHAIN_SITE_PACKAGES = join(CHAIN_HOME, 'site-packages');
 export const chainRoot = (ctx: RunCtx): string => join(ctx.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainControl = (ctx: RunCtx): string => join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainStage = (name: string): string => join(CHAIN_RECORDINGS, name);
@@ -795,56 +795,38 @@ export const execChainDesignPlan = async (ctx: RunCtx): Promise<string> => {
   return 'directions x' + directions.length;
 };
 
-export const execChainHomepageDesign = async (ctx: RunCtx): Promise<string> => {
+// Site-design stage (site-design-contract D7): the committed hand-written
+// packages stand in for the model's site-design output. The fixture run
+// mode names committed sources instead of recordings.
+export const execChainSiteDesign = (ctx: RunCtx): string => {
   seedChain(ctx);
-  const skip = chainRecordingsAbsent();
-  if (skip !== null) return skip;
-  const stage1 = chainStage('s3-site-1-design');
-  const stage2 = chainStage('s3-site-2-planted');
-  for (const stage of [stage1, stage2]) {
-    if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
+  const siteIds = chainConfigSites(ctx);
+  const designRel = join('05-design-system', 'site-design');
+  for (const siteId of siteIds) {
+    const pkg = join(CHAIN_SITE_PACKAGES, siteId);
+    if (!existsSync(pkg)) throw new Error('CHAIN_RECORDING_MISSING: ' + pkg);
+    copyTree(pkg, join(chainRoot(ctx), siteId, designRel));
   }
-  const designRel = join('05-design-system', 'homepage-design');
-  const site1Design = join(chainRoot(ctx), 'site-1', designRel);
-  const site2Design = join(chainRoot(ctx), 'site-2', designRel);
-  copyTree(findDesignSource(stage1), site1Design);
-  // The planted look-alike is instantiated by the shared rule from the site-1
-  // recording, then byte-compared against the planted recording: any drift
-  // between the rule and what the paid run placed is a spine failure.
-  const plantedSource = findDesignSource(stage2);
-  const plantedManifest = readJson<{ revision: number }>(join(plantedSource, 'manifest.json'));
-  const lookalike = await import(join(REPO, '.claude', 'workflow', 'scripts', 'lib', 'homepage-lookalike.ts'));
-  const renderForFacts = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'homepage-design-render.ts'));
-  const dstFacts = renderForFacts.loadDesignFacts(join(chainRoot(ctx), 'site-2'), 'site-2');
-  lookalike.instantiatePlantedLookalike({
-    srcDesignDir: site1Design,
-    dstDesignDir: site2Design,
-    paletteOverride: readJson<Record<string, unknown>>(CHAIN_PLANTED),
-    revision: plantedManifest.revision,
-    bindingRemap: readJson<Record<string, string>>(CHAIN_BINDINGS),
-    precondition: {
-      copyGroupIds: dstFacts.copySections,
-      displayLineCount: dstFacts.lines.length,
-      hasDisplay: dstFacts.hasDisplay === true,
-      navIds: new Set(dstFacts.navEntries.map((entry: { id: string }) => entry.id)),
-      routeSlugs: new Set(Object.keys(dstFacts.routePaths)),
-      photoSlots: new Set(Object.keys(dstFacts.photoSlots))
+  return 'site packages x' + siteIds.length;
+};
+
+const CHECK_SITE_DESIGN = join(REPO, '.claude', 'skills', '_shared', 'scripts', 'check-site-design.ts');
+
+export const execChainDesignCheck = (ctx: RunCtx): string => {
+  seedChain(ctx);
+  const siteIds = chainConfigSites(ctx);
+  const checked: string[] = [];
+  for (const siteId of siteIds) {
+    const designDir = join(chainRoot(ctx), siteId, '05-design-system', 'site-design');
+    if (!existsSync(designDir)) return 'skipped: ' + siteId + ' has no site-design package (chain-site-design step did not run)';
+    const proc = Bun.spawnSync({ cmd: ['bun', CHECK_SITE_DESIGN, join(chainRoot(ctx), siteId)], stdout: 'pipe', stderr: 'pipe' });
+    if (proc.exitCode !== 0) {
+      const out = (new TextDecoder().decode(proc.stdout) + new TextDecoder().decode(proc.stderr)).trim();
+      throw new Error('CHAIN_DESIGN_CHECK_FAILED: ' + siteId + ' exit ' + proc.exitCode + ': ' + out);
     }
-  });
-  for (const rel of walk(plantedSource)) {
-    const produced = readFileSync(join(site2Design, rel));
-    const recorded = readFileSync(join(plantedSource, rel));
-    if (sha256(produced) !== sha256(recorded)) {
-      throw new Error('CHAIN_PLANTED_DRIFT: ' + rel + ' differs from ' + join(plantedSource, rel));
-    }
+    checked.push(siteId);
   }
-  const render = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'homepage-design-render.ts'));
-  for (const siteId of chainConfigSites(ctx)) {
-    const root = join(chainRoot(ctx), siteId);
-    render.resolveHomepageDesign({ siteRoot: root, facts: render.loadDesignFacts(root, siteId) });
-    render.verifyDesignFonts(root, siteId, render.readDesignManifest(root, siteId));
-  }
-  return 'designs resolved + planted verified';
+  return 'design check x' + checked.length;
 };
 
 // run-sites over both chain sites: the dev-source pass writes the dist the
@@ -873,24 +855,6 @@ const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
   if (summary.comparisonStatus !== 'pass') {
     throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
   }
-};
-
-export const execChainHomepageRender = async (ctx: RunCtx): Promise<string> => {
-  seedChain(ctx);
-  const skip = chainRecordingsAbsent();
-  if (skip !== null) return skip;
-  const siteIds = chainConfigSites(ctx);
-  for (const siteId of siteIds) {
-    if (!existsSync(join(chainRoot(ctx), siteId, '05-design-system', 'homepage-design', 'manifest.json'))) {
-      return 'skipped: ' + siteId + ' has no homepage design (chain-design step did not run)';
-    }
-  }
-  await chainRunBuild(ctx);
-  const capture = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-site-capture.ts'));
-  for (const siteId of siteIds) {
-    await capture.captureSite(join(chainRoot(ctx), siteId), null);
-  }
-  return 'render + stub captures x' + siteIds.length;
 };
 
 const chainGateHandoff = (ctx: RunCtx, name: string): string => {
@@ -1054,7 +1018,7 @@ const chainSiteDirs = (sub: string) => ['site-1', 'site-2'].map((id) => CHAIN_NE
 interface StepSpec {
   name: string;
   kind: StepKind;
-  run: { mode: 'real' } | { mode: 'recorded'; paths: string[] };
+  run: { mode: 'real' } | { mode: 'recorded'; paths: string[] } | { mode: 'fixture'; paths: string[] };
   group?: string;
   network?: string;
   reads: string[];
@@ -1150,16 +1114,16 @@ const steps: StepSpec[] = [
     writes: [CHAIN_NET + '/00-network/homepage-directions.json', CHAIN_NET + '/00-network/renderer-upgrade.json']
   },
   {
-    name: 'chain-per-site-homepage-design', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted'] }, exec: execChainHomepageDesign,
+    name: 'chain-per-site-site-design', kind: 'model', run: { mode: 'fixture', paths: [FIXTURE + '/homepage-chain/site-packages/site-1', FIXTURE + '/homepage-chain/site-packages/site-2'] }, exec: execChainSiteDesign,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [FIXTURE + '/homepage-chain/recordings/s3-site-1-design/', FIXTURE + '/homepage-chain/recordings/s3-site-2-planted/', FIXTURE + '/homepage-chain/planted/palette.json', FIXTURE + '/homepage-chain/planted/bindings.json'],
-    writes: chainSiteDirs('05-design-system/homepage-design/')
+    reads: [FIXTURE + '/homepage-chain/site-packages/site-1/', FIXTURE + '/homepage-chain/site-packages/site-2/'],
+    writes: chainSiteDirs('05-design-system/site-design/')
   },
   {
-    name: 'chain-per-site-homepage-render', kind: 'script', run: { mode: 'real' }, exec: execChainHomepageRender,
+    name: 'chain-per-site-design-check', kind: 'script', run: { mode: 'real' }, exec: execChainDesignCheck,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [...chainSiteDirs('05-design-system/homepage-design/'), CHAIN_NET + '/00-network/renderer-upgrade.json'],
-    writes: [...chainSiteDirs('07-build/'), ...chainSiteDirs('08-audit/'), ...chainSiteDirs('08-review/capture/'), CHAIN_NET + '/09-network/']
+    reads: [...chainSiteDirs('05-design-system/site-design/'), ...chainSiteDirs('03-ia/sitemap.json')],
+    writes: []
   },
   {
     name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept', FIXTURE + '/homepage-chain/recordings/r4-site-2-repair'] }, exec: execChainVarietyReview,
