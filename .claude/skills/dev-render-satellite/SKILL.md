@@ -3,7 +3,7 @@ name: dev-render-satellite
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Deterministic satellite-network site renderer. Converts upstream artifacts (persona, sitemap, schema, content markdown, link plan) into a static dist per site (zero-JS except one inline menu Escape/focus-leave handler), seeds variant assignments, emits tokens and image manifests, then hands off to the unmodified per-site audit. Records site-render and network-build ledger receipts.
+  Deterministic satellite-network site renderer. Renders site-design packages with upstream persona, sitemap, schema, content markdown and link plan into a static dist per site (zero-JS except one inline menu Escape/focus-leave handler), then runs the per-site audit. Rebuilds already-built pooled sites through their frozen renderer. Records site-render and network-build ledger receipts.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -69,7 +69,7 @@ routes:
 
 Render each affected satellite site into a semantic-carrier static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays compatible with the existing audit and deploy pipeline: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what it reads.
 
-Header behaviour and menu come from each site's `03-ia/chrome-plan.json` (`header_behaviour`: pinned | pinned-bar | static, `mobile_menu`: drawer | overlay | sheet), never from variant-assignment.json. Every header variant renders the full section-root nav through one `<details class="site-menu">`: pinned adds a sticky header, pinned-bar a sticky body-level topbar plus a static header nav row, static stays plain. The only script emitted besides JSON-LD is one inline handler that closes the open menu on Escape (refocusing the toggle) and on focus leaving it; opening and toggle-closing are native `<details>`, so pages still work with JS disabled. This pooled chrome applies only to sites pinned to frozen renderers below 1.12.0; 1.12.0 sites take their chrome, header behaviour and menu from the saved site-design package (design.md §site-design package), and network plan no longer writes chrome-plan.json.
+Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` and the only script besides JSON-LD: Escape closes the menu and refocuses its toggle, and focus leaving closes it. Opening and toggle-closing work with JS disabled. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`.
 
 ## Subroutines
 
@@ -126,25 +126,27 @@ The CLI writes the render report under the network artifact root and appends the
 ## Output
 
 - `07-build/dist/` per rendered site (HTML, hashed assets, sitemap.xml, robots.txt, 404.html).
-- `07-build/build-record.json`, `07-build/variant-assignment.json` per site. The assignment record (schema 1.1.0) carries slots plus the seeded `profile` id drawn from `profiles.json`; 1.0.0 records upgrade in place.
-- `07-build/favicon-assignment.json` per site: the site's permanent mark (`<shape>:<accent>:<letter>` from `.claude/shared/favicon-marks/`) plus the full draw recipe. It is authoritative for re-renders; the PNG at `dist/favicon.png` is byte-derivable from it. Marks are unique across the live network and change only via `run-sites.ts --favicon-reassign <site-id>`.
+- `07-build/build-record.json` per site. Package sites record `sitePackageHash` as `input_hashes.design` and generate no variant assignment. Frozen pooled rebuilds retain their existing assignment/profile records.
+- `07-build/favicon-assignment.json` per site. Package sites record `source: 'package'` and hashes for their mark SVG and its 96px PNG raster at `dist/favicon.png`. Frozen pooled sites retain catalog marks and draw recipes.
 - `08-audit/` per site (produced by the audit skill during the run).
 - `09-network/` network comparison artifacts and `reports/<network>-render-sites.md`.
 - Ledger: `site-render` entry per site, `network-build` entry per run.
 
-## Homepage Design
+## Site Design Package
 
-A site may carry `05-design-system/homepage-design/`: `manifest.json` (v1), `home.html`, `home.css` and `fonts/`. With the design present and the resolved renderer at 1.11.0 or newer, the homepage renders from the bound design instead of the hero and content modules: `tokens.yaml` serializes the manifest palette, design font files plus licences copy to `dist/assets/fonts/<family>/` (sha256-verified), and `home.<hash>.css` carries the faces, the `--design-font-heading|body` vars and verbatim home.css. A designed site pinned below 1.11.0 halts `DESIGN_VERSION_UNSUPPORTED`; `prepare` (photo-gate preview) ignores the design.
+Renderer 1.12.0 requires `05-design-system/site-design/manifest.json` and its declared chrome, stylesheet, page-kind templates, logo, mark and font files. The package supplies the palette and fonts for every page. Font bytes are sha256-verified, copied with licences to `dist/assets/fonts/`, and emitted with declared weight/style. Each page preloads exactly the faces marked `first_screen`. Photo-gate previews use the package without photos.
 
-`home.html` bindings are `{{ kind.id }}` with optional inner whitespace: `copy.<sectionId>` and `copy.opening` are an element's sole text child and receive that copy group's rendered markdown (every group bound exactly once); `display.headline` and `display.line.<n>` (1-based) are text positions, with the h1 exactly one element whose sole text child is `{{display.headline}}`; `nav.<id>` is a text label (id = url_path minus `/`, so `/` is `home`); `route.<slug>` and `contact` bind `href` only; `photo.<slot>` binds `src`/`href` and `photo.<slot>.alt` binds `alt` (decorative resolves empty). Design halts precede every write: `DESIGN_MANIFEST_VERSION`, `DESIGN_SCRIPT_FORBIDDEN` (`<script`, `on*` attributes, `javascript:` values), `DESIGN_FONT_MISSING`, and the binding halts `DESIGN_BINDING_UNRESOLVED`, `DESIGN_BINDING_UNBOUND`, `DESIGN_BINDING_INVALID` — each binding halt writes `binding-repair.json` {site, binding, evidence, missing `copy|photo|design`} first.
+The shared [site-design contract](../_shared/libraries/site-design.ts) defines package validation and binding sets. Check a saved package with `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` from the repo root. The renderer keeps head metadata, schema, canonical links, binding expansion and safety checks. It sizes the logo from its viewBox and derives the favicon from the package mark.
+
+New sites use 1.12.0. A package pinned below it halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 halts `SITE_PACKAGE_MISSING`. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
 
 ## Validation Checklist
 
 - [ ] Every emitted page carries exactly one bg-surface ancestor and one text-role class per text element.
 - [ ] Only JSON-LD script tags plus the single inline site-menu Escape/focus-leave handler are emitted.
-- [ ] Every referenced asset (css, svg) exists under dist/assets/ with content-hash naming.
-- [ ] variant-assignment.json is written before dist emission; fixture files are honored verbatim.
-- [ ] The recorded profile's woff2 faces land in dist/assets/fonts/ with licenses.json; each page emits exactly one font preload.
+- [ ] Stylesheet and logo assets exist under dist/assets/ with content-hash naming.
+- [ ] Package sites generate no pooled assignment, profile, chrome plan or catalog assets.
+- [ ] Package font files and licences land in dist/assets/fonts/; preload links match the faces marked first_screen.
 - [ ] runPerSite is called unmodified with handoffs compatible with the audit and deploy pipeline.
 - [ ] site-render and network-build ledger entries exist with output hashes.
 - [ ] Failures write failed ledger entries and exit non-zero.
