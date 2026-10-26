@@ -257,6 +257,13 @@ describe('site package validation', () => {
     });
   });
 
+  test('an SVG gradient reference within the same logo is allowed', () => {
+    withPackage({}, (built) => {
+      writeFileSync(join(built.packageDir, 'logo.svg'), '<svg viewBox="0 0 20 20"><defs><linearGradient id="grad"><stop stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><path fill="url(#grad)" d="M0 0h20v20H0z"/></svg>');
+      expect(validateSitePackage(built.packageDir, ALL_KINDS)).toEqual([]);
+    });
+  });
+
   test('the contact rule: exactly one form with name/email/message; action allowed', () => {
     withPackage({}, (built) => {
       writeFileSync(join(built.packageDir, 'templates', 'contact.html'), '<main>{{{body}}}</main>\n');
