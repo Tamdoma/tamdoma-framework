@@ -42,7 +42,7 @@ inputs:
   optional:
     - key: contact_slug
       type: string
-      description: "Planner-drawn contact slug; when present the contact page uses it instead of drawing from the slug pool."
+      description: "Recorded slug for the contact page that the update path feeds; fresh plans leave it unset and the contact page uses slug 'contact'."
     - key: contact_pair
       type: object
       description: "Field-profile/layout pair stamped on the contact page; defaults to the first vocabulary pair."
@@ -78,7 +78,7 @@ This skill has no subroutines; it always executes the whole-skill path documente
 
 This skill receives all inputs via a handoff JSON file passed as $ARGUMENTS. The orchestrator resolves all paths before spawn; the skill reads persona_path and providers_path and writes outputs.sitemap_path.
 
-Required inputs are site_type, niche, geography, seed, persona_path, providers_path, and pool_paths. Optional inputs are contact_slug and contact_pair, planner-drawn overrides for the single contact page.
+Required inputs are site_type, niche, geography, seed, persona_path, providers_path, and pool_paths. Optional inputs are contact_slug (the slug an update cycle replays; fresh plans use 'contact') and contact_pair (planner-drawn pair for the single contact page).
 
 ## Process
 
@@ -112,7 +112,7 @@ For the record kinds article, topic_hub, topn_list, and comparison, read pool_pa
 
 ### Step 5: Build Pages
 
-For review_or_comparison, load the providers file at providers_path (shape per data/providers.schema.json), select the geography where target_city equals geography.city, and draw provider_review names as ranking.order.slice(0, count) in order with client.name first; provider_review skips the pool draw and topn_list pages carry the full ranking.order in providers. For the remaining kinds draw without replacement from their pools: slugs for the non-record kinds, question records for question_detail, topics for topic_cluster, geo scopes for geo_cluster, and neighborhoods for service_city slugs. Record-backed pages take slug and display_title from the record and parent by exact group match: article pages under the topic_hub page of their group, comparison pages under the topn_list page of their group. question_detail display titles come from the question text, topic_cluster titles from the topic text, provider_review takes its provider_name, service_city takes its city, geo_cluster takes its geo_scope, and slug-pool kinds keep titleize(slug). provider_review and service_city order their rule-named parents by sha256(seed + slug) ascending, then assign children round-robin across that order; parent-child-rules.json declares this in its _selection block. The contact page uses the handoff contact_slug when present and stamps contact_pair (the handoff value or the first vocabulary pair); every contact page gains a nested thank_you child at <contact>/thank-you with slug thank-you and noindex: true. Record-backed pages persist record_id, subject, and group; topic_cluster pages persist group. Compute url_path from the parent chain and enforce reserved-slug exclusion.
+For review_or_comparison, load the providers file at providers_path (shape per data/providers.schema.json), select the geography where target_city equals geography.city, and draw provider_review names as ranking.order.slice(0, count) in order with client.name first; provider_review skips the pool draw and topn_list pages carry the full ranking.order in providers. For the remaining kinds draw without replacement from their pools: slugs for the non-record kinds, question records for question_detail, topics for topic_cluster, geo scopes for geo_cluster, and neighborhoods for service_city slugs. Record-backed pages take slug and display_title from the record and parent by exact group match: article pages under the topic_hub page of their group, comparison pages under the topn_list page of their group. question_detail display titles come from the question text, topic_cluster titles from the topic text, provider_review takes its provider_name, service_city takes its city, geo_cluster takes its geo_scope, and slug-pool kinds keep titleize(slug). provider_review and service_city order their rule-named parents by sha256(seed + slug) ascending, then assign children round-robin across that order; parent-child-rules.json declares this in its _selection block. The contact page takes slug 'contact' (or the contact_slug an update cycle replays) and stamps contact_pair (the handoff value or the first vocabulary pair); every contact page gains a nested thank_you child at <contact>/thank-you with slug thank-you and noindex: true. Record-backed pages persist record_id, subject, and group; topic_cluster pages persist group. Compute url_path from the parent chain and enforce reserved-slug exclusion.
 
 ### Step 6: Validate and Write
 
