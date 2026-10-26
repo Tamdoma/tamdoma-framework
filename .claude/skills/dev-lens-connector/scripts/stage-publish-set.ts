@@ -34,7 +34,7 @@ function isNeverStaged(relPath: string): boolean {
 }
 
 /**
- * Local referenced files under root. Mirrors review-variants.mjs localFiles()
+ * Local referenced files under root. Shares mockup-dependencies.ts's attribute rule
  * so the staged set equals the reviewed summary files[] set, except
  * root-absolute refs which staging skips outright.
  */
