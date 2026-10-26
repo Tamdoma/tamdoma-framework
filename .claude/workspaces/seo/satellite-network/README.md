@@ -124,7 +124,7 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
 | `09-maintenance/` | 15, 16 | Maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
 
-`05-design-system/` is the sole satellite token home. A `design-scratch/` or layout folder is not a valid phase result and is not a downstream token source. `05-design-system/homepage-design/` is the optional saved homepage design (`manifest.json`, `home.html`, `home.css`, `fonts/`) the renderer binds, plus `binding-repair.json` when a build halts on a broken binding.
+`05-design-system/` is the sole satellite token home. A `design-scratch/` or layout folder is not a valid phase result and is not a downstream token source. `05-design-system/site-design/` is the whole-site design package (`manifest.json` plus the declared `templates/`, `chrome.html`, `site.css`, `logo.svg`, `mark.svg`, `fonts/`) the design check validates. `05-design-system/homepage-design/` is the optional saved homepage design (`manifest.json`, `home.html`, `home.css`, `fonts/`) the renderer binds, plus `binding-repair.json` when a build halts on a broken binding.
 
 ## Operator Intent Vocabulary
 

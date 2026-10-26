@@ -62,7 +62,7 @@ import {
   type PhaseEvent,
 } from './run-satellite-live-replay';
 import { instantiatePlantedLookalike, ensurePlantedPhotoSlots } from './lib/homepage-lookalike';
-import { loadDesignFacts } from '../../skills/dev-render-satellite/scripts/homepage-design-render';
+import { loadDesignFacts } from '../../skills/dev-render-satellite/scripts/design-facts';
 import { rebuildSessionBodies } from '../../workspaces/seo/satellite-network/lib/session-bodies';
 
 const ROOT: string = path.resolve(__dirname, '../../..');

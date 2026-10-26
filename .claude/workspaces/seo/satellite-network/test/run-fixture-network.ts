@@ -700,6 +700,7 @@ export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
 const CHAIN_RECORDINGS = join(CHAIN_HOME, 'recordings');
 const CHAIN_SITE_PACKAGES = join(CHAIN_HOME, 'site-packages');
+const CHAIN_DESIGN_PLAN = join(CHAIN_HOME, 'design-plan');
 export const chainRoot = (ctx: RunCtx): string => join(ctx.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainControl = (ctx: RunCtx): string => join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainStage = (name: string): string => join(CHAIN_RECORDINGS, name);
@@ -732,17 +733,6 @@ const chainRecordedSiteFile = (stage: string, siteId: string, rel: string): stri
 const findChainFile = (dir: string, basename: string): string | null =>
   walk(dir).filter((rel) => rel.split('/').pop() === basename)[0] ?? null;
 
-// A recorded design stage carries the design dir plus session records; the
-// design dir is the subdirectory holding manifest.json (prefer the canonical
-// 05-design-system/homepage-design path when the stage mirrors the site tree).
-const findDesignSource = (stage: string): string => {
-  const canonical = join(stage, '05-design-system', 'homepage-design');
-  if (existsSync(join(canonical, 'manifest.json'))) return canonical;
-  const rel = walk(stage).find((path) => path === 'manifest.json' || path.endsWith('/manifest.json'));
-  if (rel === undefined) throw new Error('CHAIN_RECORDING_MISSING: no manifest.json under ' + stage);
-  return join(stage, dirname(rel));
-};
-
 export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
   seedChain(ctx);
   for (const siteId of chainConfigSites(ctx)) {
@@ -771,20 +761,20 @@ export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
   return 'display copy x' + chainConfigSites(ctx).length;
 };
 
+// Design-plan stage (site-design-contract): the committed hand-written
+// widened directions stand in for the model's plan output. The fixture run
+// mode names committed sources instead of recordings, and the real
+// directions check gates them against the seeded sitemaps.
 export const execChainDesignPlan = async (ctx: RunCtx): Promise<string> => {
   seedChain(ctx);
-  const skip = chainRecordingsAbsent();
-  if (skip !== null) return skip;
-  const stage = chainStage('s2-network-design-plan');
-  if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
   const net00 = join(chainRoot(ctx), '00-network');
-  for (const name of ['homepage-directions.json', 'renderer-upgrade.json']) {
-    const src = findChainFile(stage, name);
-    if (src === null) throw new Error('CHAIN_RECORDING_MISSING: ' + name + ' under ' + stage);
-    copyFileSync(join(stage, src), join(net00, name));
-  }
+  const directionsSrc = join(CHAIN_DESIGN_PLAN, 'homepage-directions.json');
+  if (!existsSync(directionsSrc)) throw new Error('CHAIN_RECORDING_MISSING: ' + directionsSrc);
+  copyFileSync(directionsSrc, join(net00, 'homepage-directions.json'));
+  const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
+  writeJson(join(net00, 'renderer-upgrade.json'), { to_version: renderSites.RENDERER_VERSION, site_ids: chainConfigSites(ctx) });
   const proc = Bun.spawnSync({
-    cmd: ['bun', join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'), join(net00, 'homepage-directions.json'), join(chainControl(ctx), 'satellite-network-config.json')],
+    cmd: ['bun', join(REPO, '.claude', 'skills', 'design-satellite-homepage', 'scripts', 'check-homepage-directions.ts'), join(net00, 'homepage-directions.json'), join(chainControl(ctx), 'satellite-network-config.json'), chainRoot(ctx)],
     stdout: 'pipe',
     stderr: 'pipe'
   });
@@ -969,12 +959,9 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
       throw new Error('CHAIN_ACCEPTANCE_PRELOADED: ' + siteId + ' carries acceptance before the accept leg');
     }
   }
-  // Accept leg: the repaired site-2 design lands, both sites rebuild and
-  // recapture, and the recorded accept reviews let verify write acceptance
+  // Accept leg: both sites rebuild and recapture over the package sites as
+  // they stand, and the recorded accept reviews let verify write acceptance
   // into both manifests.
-  const repairStage = chainStage('r4-site-2-repair');
-  if (!existsSync(repairStage)) throw new Error('CHAIN_RECORDING_MISSING: ' + repairStage);
-  copyTree(findDesignSource(repairStage), join(chainRoot(ctx), 'site-2', designRel));
   await chainRunBuild(ctx);
   await replayChainReviewLeg(ctx, 's5-review-accept', 's5-accept');
   const designHash = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'homepage-design.ts'));
@@ -1106,9 +1093,9 @@ const steps: StepSpec[] = [
     writes: chainSiteDirs('04-content/home-display.json')
   },
   {
-    name: 'chain-network-design-plan', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s2-network-design-plan'] }, exec: execChainDesignPlan,
+    name: 'chain-network-design-plan', kind: 'model', run: { mode: 'fixture', paths: [FIXTURE + '/homepage-chain/design-plan'] }, exec: execChainDesignPlan,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [FIXTURE + '/homepage-chain/recordings/s2-network-design-plan/', CHAIN_CTL + '/satellite-network-config.json'],
+    reads: [FIXTURE + '/homepage-chain/design-plan/', CHAIN_CTL + '/satellite-network-config.json'],
     writes: [CHAIN_NET + '/00-network/homepage-directions.json', CHAIN_NET + '/00-network/renderer-upgrade.json']
   },
   {
@@ -1124,9 +1111,9 @@ const steps: StepSpec[] = [
     writes: []
   },
   {
-    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept', FIXTURE + '/homepage-chain/recordings/r4-site-2-repair'] }, exec: execChainVarietyReview,
+    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept'] }, exec: execChainVarietyReview,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [FIXTURE + '/homepage-chain/recordings/s5-review-negative/', FIXTURE + '/homepage-chain/recordings/r4-site-2-repair/', FIXTURE + '/homepage-chain/recordings/s5-review-accept/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
+    reads: [FIXTURE + '/homepage-chain/recordings/s5-review-negative/', FIXTURE + '/homepage-chain/recordings/s5-review-accept/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
     writes: [...chainSiteDirs('08-review/'), CHAIN_NET + '/08-review/', CHAIN_NET + '/09-network/']
   },
   {
