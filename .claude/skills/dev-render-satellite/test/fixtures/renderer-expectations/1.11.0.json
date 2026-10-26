@@ -4,22 +4,22 @@
   "site_url_pattern": "https://<site_id>.fixture.test",
   "sites": {
     "site-1": {
-      "dist_tree_hash": "06a65df0e07a2a21480d52ba6a1272800dc42a0cd8ac4095f75935b074b2ce3e",
+      "dist_tree_hash": "e27d1779af1207ea5381a07e11eb2e821ec15f900d1667cbf1c9b892c12e0ab0",
       "tokens_sha256": "46fa791e701660e2cef8c79e8df1e20af4db745724fcca4b98c3b0394176af0d",
       "manifest_sha256": ""
     },
     "site-2": {
-      "dist_tree_hash": "82335047a5142253c6bd8ed1d81b35f82f4c9aa901e50970ca62fda26946b70a",
+      "dist_tree_hash": "6ec09075823e82718e3d7c411ad85973c69eb11634d80beb18a60c8b5589f0ef",
       "tokens_sha256": "6bbfa31f4c937870b3b853615159eed894e0f12d122d4eed21c58acaa3dd4fce",
       "manifest_sha256": ""
     },
     "site-3": {
-      "dist_tree_hash": "d9e1cab3ba9166c3246c11c0c080459c17383c4657804de074ca2dd50207cd84",
+      "dist_tree_hash": "7a31a2f1893707f55be107129d0285f8462a295302df62869b6a6e9c067ad330",
       "tokens_sha256": "24eff2a60bad1e49a3ed7b09a285dc900a52f759c78e6d7ee32a06e450fb5a3a",
       "manifest_sha256": ""
     },
     "site-4": {
-      "dist_tree_hash": "8be9606c969448cee55b6119758a553dabf2c1c628dbc29bc0ade196182c4d6d",
+      "dist_tree_hash": "78bdeada85b0271ed37db3e54d5e00dabd1beff8dc68b01cd2ce00101fd20e66",
       "tokens_sha256": "835bb37016cdf560fa9217c234cac911839184fe252ccbeb52b456ff74315e2f",
       "manifest_sha256": ""
     }
