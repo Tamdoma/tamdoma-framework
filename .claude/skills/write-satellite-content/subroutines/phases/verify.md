@@ -32,9 +32,13 @@ inputs:
 
 ## Purpose
 
-Recheck every finalized page of the network's affected sites plus update-cycle findings, write one repair brief per flagged unit, and emit the gate-repairs envelope bound to this handoff's id.
+Recheck every finalized page of the network's affected sites plus update-cycle findings, judge cross-site copy against the shared rule, write one repair brief per flagged unit, and emit the gate-repairs envelope bound to this handoff's id.
 
 ## Procedure
+
+The phase is collect, judge, verdict, rerun. The same command runs collect and the acceptance gate; the judgment and verdict are session work between the two runs.
+
+### 1. Collect
 
 Run from the repo root:
 
@@ -42,4 +46,41 @@ Run from the repo root:
 bun .claude/skills/write-satellite-content/scripts/verify-network.ts <network_id> <gate_handoff_path>
 ```
 
-The script writes the findings doc and shells to gate-repairs `emit` with route `content-verify`: `repairs: []` on a full pass, one repair entry per flagged page on fail, and no file on halt. Any non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+The script writes `00-network/copy-evidence.json` — per site, each page's `slug`, `kind`, `headings`, `opening_paragraph`, `client_mentions`, `heading_sequence` and `exempt_sentences`, with read-only ledger peers marked `read_only` — plus its top-level `evidence_sha256`. When no `00-network/copy-verdict.json` binds that evidence it exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID`; those exits open the judgment step and are not a phase halt. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
+
+### 2. Judge
+
+Read `00-network/copy-evidence.json` and `subroutines/shared/cross-site-copy-rule.md`. The rule and its exemptions:
+
+- Never repeat another network site's authored sentence verbatim.
+- No repeated framing: the same claim structured the same way, the same headings, openings or client-mention phrasing as another site.
+- Write each page's headings, opening and client-mention passages in the site's own voice and facts.
+- When the page quotes a verified source or must carry a required factual passage, record the sentence verbatim in the evidence draft's `quotations` (quotations) or bind it in `topic_bindings`/`claim_bindings` (factual passages).
+- A sentence matching a `supplied_facts` value.
+- A verbatim verified quotation recorded in the page evidence's `quotations`.
+- A required factual passage bound in `topic_bindings[].passage` or `claim_bindings[].claim`.
+- A marked `disclaimer_sentences` entry.
+- A markdown heading or section-root display title (conventional interface labels).
+- A sentence is never exempt only because it names a topic term or provider.
+
+The mechanical floor already emits its verbatim repeats as `cross_site_sentence_repeat` findings; the judgment is for what the floor missed — repeated framing across sites and token synonyms of another site's copy. A judgment finding is a `cross_site_copy_review`.
+
+### 3. Verdict
+
+Write `00-network/copy-verdict.json`:
+
+```json
+{
+  "_schema_version": "1.0.0",
+  "verdict": "pass",
+  "bound_evidence_sha256": "<the evidence file's evidence_sha256>",
+  "provenance": "verify-session",
+  "findings": [{ "finding": "<what repeats and why>", "pages": [{ "site_id": "<site>", "slug": "<page>", "passage": "<the colliding text>" }] }]
+}
+```
+
+`verdict` is `pass` with an empty `findings` array or `findings` with every judgment finding. `bound_evidence_sha256` equals the `evidence_sha256` of the evidence file just judged, so a changed or repaired page stales the verdict. Each `pages` entry names one colliding page and its passage verbatim.
+
+### 4. Rerun
+
+Run the same command again. A `findings` verdict routes `paragraphs` repairs to each named affected page, naming each colliding passage and site; peers named in a finding only inform the repair text and never get a repair. A missing, stale or invalid verdict exits 1 naming `VERIFY_COPY_VERDICT_MISSING`, `VERIFY_COPY_VERDICT_STALE` or `VERIFY_COPY_VERDICT_INVALID` and never writes `repairs.json`. A page already copy-repaired once and named again halts `VERIFY_COPY_REPAIR_LIMIT` for the operator. Any other non-zero exit or `HALT` line stops the phase; report the printed code verbatim.
