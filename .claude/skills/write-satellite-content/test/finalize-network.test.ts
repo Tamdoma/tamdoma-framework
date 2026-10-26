@@ -37,6 +37,22 @@ const IDENTITY = {
   voice: 'fixture voice'
 };
 
+const BRIEF_DIRECTION = {
+  direction: {
+    reader_purpose: 'A Tucson reader comparing plumbing work gets a grounded answer.',
+    required_facts: ['the named Tucson conditions'],
+    section_intents: ['open on the reader problem', 'show the evidence', 'close on the next step']
+  },
+  tone_of_voice: 'Fixture Journal sounds steady and plain.',
+  temperament: 'neutral',
+  writing_instructions: 'Write as Fixture Journal: favor grounded explanations and concrete details.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
+    formality: 3,
+    clause_depth_target: 2
+  }
+};
+
 // Writer-valid persona (arch-define-entity/data/persona.schema.json 1.1.0).
 const PERSONA = {
   _schema_version: '1.1.0',
@@ -335,6 +351,7 @@ function writeBrief(
     proper_noun_allowlist: [],
     provider_context: null,
     editorial_identity: IDENTITY,
+    ...BRIEF_DIRECTION,
     ...(update === null ? {} : { update })
   });
 }
@@ -573,7 +590,8 @@ describe('finalize-network', () => {
       dilutors: [FIXTURE_DILUTOR],
       proper_noun_allowlist: [],
       provider_context: null,
-      editorial_identity: IDENTITY
+      editorial_identity: IDENTITY,
+      ...BRIEF_DIRECTION
     });
 
     // The worker's draft: body file plus draft evidence, neither stamped.
