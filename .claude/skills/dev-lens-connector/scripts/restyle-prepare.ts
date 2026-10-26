@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { decodeHtml } from '../../../../shared/html-entities';
 import {
   readReviewSession,
   REVIEW_DIR_NAME,
@@ -53,7 +54,7 @@ function refuse(offenders: string[]): never {
 
 function indexTitle(html: string): string | null {
   const match = /<title>([^<]*)<\/title>/i.exec(html);
-  return match === null ? null : match[1];
+  return match === null ? null : decodeHtml(match[1]);
 }
 
 function writeFileAtomic(filePath: string, content: string): void {
