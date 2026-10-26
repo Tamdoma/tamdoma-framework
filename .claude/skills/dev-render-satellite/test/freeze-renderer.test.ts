@@ -34,6 +34,10 @@ test("an ignored freeze output can be corrected and retried without a partial fr
 			encoding: "utf8",
 			timeout: 90_000,
 		});
+		// The 90s subprocess timeout bounds each real freeze call; the outer
+		// test budget must exceed three calls plus the repo archive/extract
+		// under merge-suite parallelism (observed 129-142s wall on red runs,
+		// vs 104-129s for the same passing subprocess work).
 		const blocked: SpawnSyncReturns<string> = freeze();
 		expect(blocked.status).toBe(1);
 		expect(blocked.stderr).toContain("FREEZE_IGNORED_FILES");
@@ -52,4 +56,4 @@ test("an ignored freeze output can be corrected and retried without a partial fr
 		rmSync(root, { recursive: true, force: true });
 		expect(existsSync(root)).toBe(false);
 	}
-}, 120_000);
+}, 300_000);
