@@ -20,9 +20,6 @@ inputs:
       type: path
     - key: network_config_path
       type: path
-  optional:
-    - key: network_root
-      type: path
 routes:
   network-plan: [units/network-plan]
   default: [units/site-design, repairs/site-design-repair]
