@@ -945,7 +945,7 @@ export async function runDesignPhase(
   const displayCopyDir = path.join(net00, 'display-copy-handoffs');
 
   const config: { sites: { site_id: string }[] } = JSON.parse(fs.readFileSync(paths.configPath, 'utf8'));
-  const hasDesign: boolean = config.sites.some((site) => fs.existsSync(path.join(paths.artifactRoot, site.site_id, '05-design-system/homepage-design/manifest.json')));
+  const hasDesign: boolean = config.sites.some((site) => fs.existsSync(path.join(paths.artifactRoot, site.site_id, '05-design-system/site-design/manifest.json')));
   const requestPath: string = path.join(net00, 'homepage-design-request.json');
   const request: { operator_named_sites: string[] } = fs.existsSync(requestPath)
     ? JSON.parse(fs.readFileSync(requestPath, 'utf8'))
@@ -981,7 +981,7 @@ export async function runDesignPhase(
   const recordStep = (handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy', toolUseId: string): void => {
     const doc = readHandoff(handoffAbs);
     const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
-    const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+    const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'site-design', 'manifest.json');
     const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
       ? (JSON.parse(fs.readFileSync(manifestAbs, 'utf8')) as { revision?: unknown }).revision
       : undefined;

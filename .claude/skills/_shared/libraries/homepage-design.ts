@@ -13,7 +13,7 @@ export const HOMEPAGE_DESIGN_DIR = join("05-design-system", "homepage-design");
 
 // network-variety-review (plan D7/D10): how many homepage-design repairs a
 // site may spend before it blocks instead of taking another request.
-export const DESIGN_REPAIR_ALLOWANCE = 2;
+export const DESIGN_REPAIR_ALLOWANCE = 1;
 
 export type HomepageDesignHaltCode = "DESIGN_MANIFEST_VERSION" | "DESIGN_MANIFEST_INVALID";
 
