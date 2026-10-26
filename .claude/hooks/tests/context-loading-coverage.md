@@ -63,6 +63,7 @@
 | dev-lens-connector | no_libraries | 0 | 0 | - |
 | dev-render-satellite | no_libraries | 0 | 0 | - |
 | digital-pr-angles | no_libraries | 0 | 0 | - |
+| frontend-design | no_libraries | 0 | 0 | - |
 | humanizer | no_libraries | 0 | 0 | - |
 | humanizer-validator | no_libraries | 0 | 0 | - |
 | meta-batch-slot-1 | no_libraries | 0 | 0 | - |
