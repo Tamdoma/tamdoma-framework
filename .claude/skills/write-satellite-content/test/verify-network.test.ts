@@ -2787,6 +2787,34 @@ describe('verify-network', () => {
       expect(readRepairs(repoB).repairs.length).toBe(2);
     });
 
+    test('copy verdict body binding: middle edits stale affected and read-only peer verdicts', async () => {
+      for (const peer of [false, true]) {
+        const repo = makeRepo();
+        twoSiteArticles(repo, 'unused fixture body');
+        if (peer) writeConfig(repo, ['site-1']);
+        for (const siteId of ['site-1', 'site-2']) {
+          writePage(repo, siteId, 'page-01', 'article', siteId + ' opening.\n\nOriginal middle notes for ' + siteId + '.\n');
+          writeEvidence(repo, siteId, 'page-01');
+          writeWeaveManifest(repo, siteId, [{ slug: 'page-01', kind: 'article' }]);
+        }
+        const handoff = writeGateHandoff(repo);
+        const collect = await runVerifyOnce(repo, handoff);
+        expect(collect.stderr).toContain('VERIFY_COPY_VERDICT_MISSING');
+        writeVerdict(repo, 'pass', []);
+        const accepted = await runVerifyOnce(repo, handoff);
+        expect(accepted.code, accepted.stderr).toBe(0);
+        expect(readRepairs(repo).repairs).toEqual([]);
+
+        const changedSite = peer ? 'site-2' : 'site-1';
+        writePage(repo, changedSite, 'page-01', 'article', changedSite + ' opening.\n\nRewritten middle copy for ' + changedSite + '.\n');
+        writeEvidence(repo, changedSite, 'page-01');
+        writeWeaveManifest(repo, changedSite, [{ slug: 'page-01', kind: 'article' }]);
+        const stale = await runVerifyOnce(repo, handoff);
+        expect(stale.code, stale.stderr).toBe(1);
+        expect(stale.stderr).toContain('VERIFY_COPY_VERDICT_STALE');
+      }
+    });
+
     test('copy verdict gate: missing or stale verdict refuses acceptance; a bound pass verdict accepts', async () => {
       const repo = makeRepo();
       twoSiteArticles(repo, 'distinct per site');
