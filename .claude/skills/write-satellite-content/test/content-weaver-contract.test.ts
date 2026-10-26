@@ -158,10 +158,9 @@ test("contact and thank_you anatomies carry no form or receipt sections", () => 
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   const contact = anatomy.page_kinds.contact;
   const thankYou = anatomy.page_kinds.thank_you;
-  // Contact: no form instruction and no reply/receipt note survives the
-  // renderer removing the contact form; reach-note describes the honest
-  // no-delivery state instead.
-  assert.deepEqual(contact.required_sections, ["invitation", "reach-note"]);
+  // Contact: the page carries a real designed form, so the #297-era
+  // no-reply note contradicts it; only the invitation stays required.
+  assert.deepEqual(contact.required_sections, ["invitation"]);
   assert.deepEqual(contact.optional_sections, ["nap-block", "hours", "map-placeholder", "service-area-note"]);
   // Thank-you: confirmation names the dead-end page state and no privacy-note
   // remains because nothing describes a submission anymore.
@@ -172,6 +171,13 @@ test("contact and thank_you anatomies carry no form or receipt sections", () => 
       assert.equal(section.includes("form"), false, `${kind}: ${section} must not name a form`);
     }
   }
+});
+
+test("contact writer instructions carry no no-reply part and keep the no-invented-contact rule", () => {
+  const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", "page-kind-contact.md"), "utf8");
+  assert.equal(/no.?reply/i.test(subroutine), false, "contact subroutine: no-reply wording removed");
+  assert.equal(/reach.?note/i.test(subroutine), false, "contact subroutine: reach-note removed");
+  assert.equal(subroutine.includes("No invented phone, street address, email, or map location"), true, "contact subroutine: no-invented-contact rule stays");
 });
 
 function fixtureBodyForKind(kind: string, anatomy: any): string {
