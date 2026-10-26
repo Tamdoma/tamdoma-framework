@@ -517,9 +517,20 @@ export function sitePackageToTokensYaml(pkg: SitePackage): string {
     });
     if (first !== null) throw first;
   }
+  const scheme: 'light' | 'dark' = pkg.theme_mode === 'dark' ? 'dark' : 'light';
+  const brand: Record<(typeof TOKEN_BRAND_KEYS)[number], string> = pkg.palette[scheme].brand as Record<(typeof TOKEN_BRAND_KEYS)[number], string>;
   return dumpYaml(
     {
       meta: { name: pkg.direction, theme_mode: pkg.theme_mode },
+      primitive: {
+        colors: {
+          brand: {
+            primary: { '500': brand.accent },
+            secondary: { '500': brand.accentHover },
+            accent: { '500': brand.accent }
+          }
+        }
+      },
       semantic: { colors: pkg.palette }
     },
     { sortKeys: true, noRefs: true }
