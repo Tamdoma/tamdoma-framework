@@ -330,6 +330,7 @@ describe('assemble parity (criterion 4)', () => {
         research_method: 'Permit records plus published provider pricing',
         voice: 'Measured technician-adjacent explainer',
       },
+      ...BRIEF_DIRECTION,
     };
   }
 
@@ -369,8 +370,11 @@ describe('assemble parity (criterion 4)', () => {
       );
 
       const inputs = parityInputs();
-      const newDir = writeParityContent(path.join(project.root, 'new'), inputs);
-      const oldDir = writeParityContent(path.join(project.root, 'old'), inputs);
+      // The new schema requires direction/voice fields the baseline schema
+      // forbids, so the baseline dir writes the stripped briefs; the fields
+      // are assembly inputs only and never reach page or evidence output.
+      const newDir = writeParityContent(path.join(project.root, 'new'), inputs, true);
+      const oldDir = writeParityContent(path.join(project.root, 'old'), inputs, false);
       const runAssemble = (
         scriptDir: string,
         contentDir: string,
@@ -501,6 +505,24 @@ interface ParityInputs {
   swapSlug: string;
 }
 
+// The fields prepare-briefs now emits on every brief; fixtures that feed
+// real assemble must carry them under the tightened page-brief schema.
+const BRIEF_DIRECTION = {
+  direction: {
+    reader_purpose: 'A Tucson homeowner comparing plumbing work gets a grounded answer.',
+    required_facts: ['the named Tucson conditions'],
+    section_intents: ['open on the reader problem', 'show the evidence', 'close on the next step'],
+  },
+  tone_of_voice: 'Fixture Journal sounds steady and plain.',
+  temperament: 'neutral',
+  writing_instructions: 'Write as Fixture Journal: favor grounded explanations and concrete details.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
+    formality: 3,
+    clause_depth_target: 2,
+  },
+};
+
 function parityInputs(): ParityInputs {
   return { sentinelSlug: 'frozen-pipes', swapSlug: 'repair-page' };
 }
@@ -510,7 +532,7 @@ function parityInputs(): ParityInputs {
 // (injectClientLink path) and a swap-mode update page whose body is the
 // already-published Markdown (swap path). Both evidence drafts seed the
 // exact hash the page's body will produce — the way the real writer binds.
-function writeParityContent(root: string, inputs: ParityInputs): string {
+function writeParityContent(root: string, inputs: ParityInputs, withDirection: boolean): string {
   const contentDir = path.join(
     root,
     'seo',
@@ -550,6 +572,7 @@ function writeParityContent(root: string, inputs: ParityInputs): string {
         research_method: 'Permit records plus published provider pricing',
         voice: 'Measured technician-adjacent explainer',
       },
+      ...(withDirection ? BRIEF_DIRECTION : {}),
     },
     sessionBody: sentinelBody,
     evidenceBody: sentinelBody.replace(
@@ -609,6 +632,7 @@ function writeParityContent(root: string, inputs: ParityInputs): string {
           },
         ],
       },
+      ...(withDirection ? BRIEF_DIRECTION : {}),
     },
     sessionBody: swapBody,
     evidenceBody: swapBody,
