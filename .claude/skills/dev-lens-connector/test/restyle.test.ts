@@ -229,6 +229,34 @@ describe('restyle publish.json rewrite', (): void => {
 });
 
 describe('restyle rerun convergence', (): void => {
+  test('preserves generator-escaped titles across interrupted reruns', (): void => {
+    const f: Fixture = makeFixture();
+    try {
+      const filesPath: string = join(f.dir, 'published-html.json');
+      write(filesPath, JSON.stringify(['imported/x-abc123/page.html', 'variant-1-alpha.html', 'variant-2-beta.html']));
+      const generated: SpawnSyncReturns<string> = spawnSync('bun', [GENERATE,
+        '--variants-dir', f.publishDir, '--title', 'A & B <C> "D"', '--round', '1',
+        '--presentation', join(f.dir, 'presentation.json'), '--files', filesPath
+      ], { encoding: 'utf8' });
+      expect(generated.status, generated.stdout + generated.stderr).toBe(0);
+      const indexPath: string = join(f.publishDir, 'index.html');
+      const generatedIndex: string = readFileSync(indexPath, 'utf8');
+      const prepared: SpawnSyncReturns<string> = runPrepare(f.dir);
+      expect(prepared.status, prepared.stdout + prepared.stderr).toBe(0);
+      expect(readFileSync(indexPath, 'utf8')).toBe(generatedIndex);
+      const rewritten: SpawnSyncReturns<string> = runRewrite(f.dir);
+      expect(rewritten.status, rewritten.stdout + rewritten.stderr).toBe(0);
+      const before: Record<string, string> = treeManifest(f.dir);
+      const preparedAgain: SpawnSyncReturns<string> = runPrepare(f.dir);
+      expect(preparedAgain.status, preparedAgain.stdout + preparedAgain.stderr).toBe(0);
+      const rewrittenAgain: SpawnSyncReturns<string> = runRewrite(f.dir);
+      expect(rewrittenAgain.status, rewrittenAgain.stdout + rewrittenAgain.stderr).toBe(0);
+      expect(treeManifest(f.dir)).toEqual(before);
+    } finally {
+      rmSync(f.dir, { recursive: true, force: true });
+    }
+  });
+
   test('rerunning from each interruption point reaches the same files and publish.json', (): void => {
     const f: Fixture = makeFixture();
     try {
