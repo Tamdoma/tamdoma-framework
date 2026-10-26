@@ -99,6 +99,19 @@ function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unkn
       research_method: 'Permit records plus published provider pricing',
       voice: 'Measured technician-adjacent explainer',
     },
+    direction: {
+      reader_purpose: 'A Tucson homeowner comparing plumbing work gets a grounded answer here.',
+      required_facts: ['the named Tucson conditions', 'the linked sources behind claims'],
+      section_intents: ['open on the reader problem', 'show what the evidence says', 'close on the next step'],
+    },
+    tone_of_voice: 'The site sounds measured and plain, with grounded explanations for readers.',
+    temperament: 'neutral',
+    writing_instructions: 'Write as a measured technician-adjacent explainer: favor grounded comparisons, calm confidence and concrete details without sounding salesy.',
+    voice_seed: {
+      sentence_length_band: { min: 8, max: 22, target_mean: 14, target_variance: 4 },
+      formality: 3,
+      clause_depth_target: 2,
+    },
     ...overrides,
   };
 }
