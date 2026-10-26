@@ -64,6 +64,7 @@ import {
   type IdeaOutcome,
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
+  isNetworkLedgerSchemaValid,
   readNetworkLedger,
   readSatelliteConfig,
   updateNetworkLedger,
@@ -162,6 +163,7 @@ const ITEM_KIND: Record<string, string> = {
   dilutor_anchor_is_url: 'links',
   outbound_link_unplanned: 'links',
   cross_site_sentence_repeat: 'paragraphs',
+  cross_site_copy_review: 'paragraphs',
   chrome_copy_invalid: 'chrome',
   chrome_copy_repeat: 'chrome',
   home_display_invalid: 'display',
@@ -228,6 +230,7 @@ interface EvidenceDoc {
   topic_bindings?: unknown;
   refusals?: Refusal[];
   disclaimer_sentences?: string[];
+  quotations?: string[];
 }
 
 interface SiteCtx {
@@ -1091,42 +1094,73 @@ async function applyDilutorResolutions(networkId: string, site: SiteCtx, cycleId
   });
 }
 
-// ---------- cross-site sentence repeats ----------
+// ---------- cross-site copy floor and review ----------
 
-// Sentences are split on runs of . ! ? and …; the injected footer is stripped
+// Sentences split after runs of . ! ? and … keeping the terminal mark, so a
+// repair detail quotes the authored sentence; the injected footer is stripped
 // like checkPage does so boilerplate link chrome never counts as prose. Links
 // and URLs go before the split: a URL contains the split punctuation, so it
 // fragments into fake sentences ("cabq") that match across sites. Inline
 // links and images keep their text; reference targets and bare URLs drop.
-export function aboutSentences(body: string): string[] {
+// Code fences and markdown heading lines are not prose either: the floor
+// compares authored sentences on every page kind, so '# Pricing' must not
+// read as one.
+function rawPageSentences(body: string): string[] {
   return body
     .replace(/<footer>[\s\S]*?<\/footer>/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^\s*#{1,6}\s.*$/gm, ' ')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
     .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, ' ')
     .replace(/<https?:\/\/[^>]*>/g, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
-    .split(/[.!?…]+/)
+    .split(/(?<=[.!?…])/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
 }
+
+export function pageSentences(body: string): string[] {
+  return rawPageSentences(body)
+    .map((part) => part.replace(/[.!?…]+$/, '').trim())
+    .filter((part) => part.length > 0);
+}
+
+// Kept for the test surface; the floor collects every page kind now.
+export const aboutSentences = pageSentences;
 
 export function normalizeSentence(sentence: string): string {
   return sentence.toLowerCase().replace(/\p{P}+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
-interface RepeatSource {
-  siteId: string;
-  aboutPages: { slug: string; body: string }[];
-  disclaimers: { slug: string; sentences: string[] }[];
+// The collected copy surface: every manifest page of every affected site plus
+// read-only ledger peers, written to 00-network/copy-evidence.json so the
+// verify session can judge collisions the verbatim floor cannot see.
+interface CollectedSentence {
+  text: string;
+  norm: string;
+  exempt: boolean;
 }
 
-function evidenceDirSlugs(dir: string): string[] {
-  try {
-    return readdirSync(dir).filter((name) => name.endsWith('.json')).sort();
-  } catch {
-    return [];
-  }
+interface CollectedPage {
+  slug: string;
+  kind: string;
+  body: string | null;
+  headings: string[];
+  heading_sequence: number[];
+  opening_paragraph: string;
+  client_mentions: string[];
+  sentences: CollectedSentence[];
+  // Normalized disclaimer_sentences marks: a marked sentence counts toward the
+  // repeat floor unconditionally, like an About page's whole body.
+  repeat_marks: Set<string>;
+  exempt_sentences: string[];
+}
+
+interface CollectedSite {
+  site_id: string;
+  read_only: boolean;
+  pages: CollectedPage[];
 }
 
 function readBodyFile(contentDir: string, slug: string): string | null {
@@ -1137,42 +1171,105 @@ function readBodyFile(contentDir: string, slug: string): string | null {
   }
 }
 
-// Evidence-marked disclaimer sentences, kept only when the sentence appears
-// verbatim in that page's published body. Unreadable evidence or pages are
-// dropped, matching the repeat pass's never-halt rule.
-function markedDisclaimers(contentDir: string): { slug: string; sentences: string[] }[] {
-  const dir = join(contentDir, 'evidence');
-  const out: { slug: string; sentences: string[] }[] = [];
-  for (const file of evidenceDirSlugs(dir)) {
-    const slug = file.slice(0, -'.json'.length);
-    let doc: EvidenceDoc;
-    try {
-      doc = JSON.parse(readFileSync(join(dir, file), 'utf8')) as EvidenceDoc;
-    } catch {
-      continue;
-    }
-    const body = readBodyFile(contentDir, slug);
-    if (body === null) continue;
-    const sentences = (doc.disclaimer_sentences ?? []).filter((s) => typeof s === 'string' && body.includes(s));
-    if (sentences.length > 0) out.push({ slug, sentences });
+// A peer's committed evidence doc, or null on an absent or unparseable file;
+// peers are read-only, so unreadable inputs shrink their surface silently.
+function peerEvidenceDoc(contentDir: string, slug: string): EvidenceDoc | null {
+  const file = join(contentDir, 'evidence', slug + '.json');
+  if (!existsSync(file)) return null;
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as EvidenceDoc;
+  } catch {
+    return null;
   }
-  return out;
 }
 
-// Affected-site sources use the manifest to find about pages and the already
-// parsed body cache.
-function affectedRepeatSource(site: SiteCtx): RepeatSource {
-  const aboutPages = site.manifest.pages
-    .filter((entry) => entry.kind === 'about')
-    .map((entry) => ({ slug: entry.slug, body: siteBody(site, entry.slug)?.body ?? null }))
-    .filter((entry): entry is { slug: string; body: string } => entry.body !== null);
-  return { siteId: site.siteId, aboutPages, disclaimers: markedDisclaimers(site.contentDir) };
+// A sentence is compared as authored unless it matches a mark the page's own
+// evidence or the site's own config/structure supplies (plan D5): supplied
+// facts, verified quotations, bound factual passages and claims, markdown
+// headings and section-root display titles. Disclaimer sentences are marked
+// repeats, not exemptions — a shared marked disclaimer still flags.
+function collectPageCopy(
+  entry: ManifestPage,
+  body: string | null,
+  evidence: EvidenceDoc | null,
+  suppliedFacts: SuppliedFacts | undefined,
+  titles: string[],
+  clientTerms: string[]
+): CollectedPage {
+  const headings: string[] = [];
+  const heading_sequence: number[] = [];
+  let opening_paragraph = '';
+  const marks: string[] = [...titles];
+  if (suppliedFacts !== undefined) {
+    marks.push(...[suppliedFacts.author_name, suppliedFacts.narrator_headcount, suppliedFacts.background]
+      .filter((value): value is string => typeof value === 'string'));
+  }
+  if (evidence !== null) {
+    if (Array.isArray(evidence.quotations)) marks.push(...evidence.quotations);
+    if (Array.isArray(evidence.topic_bindings)) {
+      marks.push(...(evidence.topic_bindings as { passage?: unknown }[]).map((b) => b.passage ?? ''));
+    }
+    if (Array.isArray(evidence.claim_bindings)) {
+      marks.push(...evidence.claim_bindings.map((b) => b.claim));
+    }
+  }
+  const repeat_marks = new Set(
+    (evidence !== null && Array.isArray(evidence.disclaimer_sentences) ? evidence.disclaimer_sentences : [])
+      .map(normalizeSentence)
+      .filter((norm) => norm !== '')
+  );
+  if (body === null) {
+    return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions: [], sentences: [], repeat_marks, exempt_sentences: [] };
+  }
+  const prose = body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ').replace(/```[\s\S]*?```/g, ' ');
+  for (const line of prose.split('\n')) {
+    const heading = /^\s{0,3}(#{2,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (heading !== null) {
+      heading_sequence.push(heading[1].length);
+      headings.push(heading[2]);
+    }
+  }
+  const exemptNorms = new Set(
+    [...marks, ...headings].map(normalizeSentence).filter((norm) => norm !== '')
+  );
+  for (const chunk of prose.split(/\n[ \t]*\n/)) {
+    const text = chunk.replace(/^\s*#{1,6}\s.*$/gm, ' ').trim();
+    if (text.length > 0) {
+      opening_paragraph = text;
+      break;
+    }
+  }
+  const sentences = rawPageSentences(body)
+    .map((text) => ({ text, norm: normalizeSentence(text) }))
+    .filter((sentence) => sentence.norm !== '')
+    .map((sentence): CollectedSentence => ({ ...sentence, exempt: exemptNorms.has(sentence.norm) }));
+  const lowerTerms = clientTerms.map((term) => term.toLowerCase());
+  const client_mentions = sentences
+    .map((sentence) => sentence.text)
+    .filter((text) => lowerTerms.some((term) => text.toLowerCase().includes(term)));
+  const exempt_sentences = [...new Set(sentences.filter((sentence) => sentence.exempt).map((sentence) => sentence.norm))].sort();
+  return { slug: entry.slug, kind: entry.kind, body, headings, heading_sequence, opening_paragraph, client_mentions, sentences, repeat_marks, exempt_sentences };
+}
+
+function collectAffectedCopy(site: SiteCtx, clientTerms: string[]): CollectedSite {
+  const titlesBySlug = new Map(site.sitemap.pages.map((page) => [page.slug, page.display_title]));
+  return {
+    site_id: site.siteId,
+    read_only: false,
+    pages: site.manifest.pages.map((entry) => {
+      const title = titlesBySlug.get(entry.slug);
+      const titles = [...site.chromeRoots.map((root) => root.display_title), ...(title === undefined ? [] : [title])];
+      return collectPageCopy(entry, siteBody(site, entry.slug)?.body ?? null, evidenceDoc(site, entry.slug), site.suppliedFacts, titles, clientTerms);
+    }),
+  };
 }
 
 // A peer with a missing or unreadable content dir contributes nothing; a peer
-// whose manifest or a page file fails to parse simply has fewer sentences.
-function peerRepeatSource(artifactRoot: string, siteId: string): RepeatSource | null {
-  const contentDir = join(artifactRoot, siteId, '04-content');
+// whose manifest, sitemap or a page file fails to parse simply has a smaller
+// surface. Nothing under a peer dir is ever written.
+function collectPeerCopy(artifactRoot: string, siteId: string, config: SatelliteNetworkConfig, clientTerms: string[]): CollectedSite | null {
+  const siteRoot = join(artifactRoot, siteId);
+  const contentDir = join(siteRoot, '04-content');
   try {
     readdirSync(contentDir);
   } catch {
@@ -1184,55 +1281,90 @@ function peerRepeatSource(artifactRoot: string, siteId: string): RepeatSource | 
   } catch {
     manifest = null;
   }
-  const aboutPages = (manifest?.pages ?? [])
-    .filter((entry) => entry.kind === 'about')
-    .map((entry) => ({ slug: entry.slug, body: readBodyFile(contentDir, entry.slug) }))
-    .filter((entry): entry is { slug: string; body: string } => entry.body !== null);
-  return { siteId, aboutPages, disclaimers: markedDisclaimers(contentDir) };
+  let sitemap: Sitemap | null = null;
+  try {
+    sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+  } catch {
+    sitemap = null;
+  }
+  const titlesByPath = new Map((sitemap?.pages ?? []).map((page) => [page.url_path, page.display_title]));
+  const titlesBySlug = new Map((sitemap?.pages ?? []).map((page) => [page.slug, page.display_title]));
+  const rootTitles = sitemap === null
+    ? []
+    : sectionRoots(sitemap.pages, sitemap.site_type).map((root) => titlesByPath.get(root.route) ?? root.route);
+  const suppliedFacts = normalizeSuppliedFacts(
+    (config.sites.find((cfgSite) => cfgSite.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts
+  );
+  return {
+    site_id: siteId,
+    read_only: true,
+    pages: (manifest?.pages ?? []).map((entry) => {
+      const title = titlesBySlug.get(entry.slug);
+      const titles = [...rootTitles, ...(title === undefined ? [] : [title])];
+      return collectPageCopy(entry, readBodyFile(contentDir, entry.slug), peerEvidenceDoc(contentDir, entry.slug), suppliedFacts, titles, clientTerms);
+    }),
+  };
 }
+
+// The evidence file the verdict binds: evidence_sha256 covers the serialized
+// sites array, so any changed page body stales the bound verdict.
+function collectCopyEvidence(artifactRoot: string, sites: SiteCtx[], peerIds: string[], config: SatelliteNetworkConfig, clientName: string, clientHost: string | null): { doc: JsonRecord; collected: CollectedSite[] } {
+  const clientTerms = [clientName, ...(clientHost === null ? [] : [clientHost])];
+  const collected: CollectedSite[] = [
+    ...sites.map((site) => collectAffectedCopy(site, clientTerms)),
+    ...peerIds.map((siteId) => collectPeerCopy(artifactRoot, siteId, config, clientTerms))
+      .filter((site): site is CollectedSite => site !== null),
+  ];
+  const serialized = collected.map((site) => ({
+    site_id: site.site_id,
+    read_only: site.read_only,
+    pages: site.pages.map((page) => ({
+      slug: page.slug,
+      kind: page.kind,
+      headings: page.headings,
+      opening_paragraph: page.opening_paragraph,
+      client_mentions: page.client_mentions,
+      heading_sequence: page.heading_sequence,
+      exempt_sentences: page.exempt_sentences,
+    })),
+  }));
+  const doc: JsonRecord = {
+    _schema_version: '1.0.0',
+    evidence_sha256: sha256(JSON.stringify(serialized)),
+    sites: serialized,
+  };
+  return { doc, collected };
+}
+
+// The verbatim floor only compares sentences long enough to carry authored
+// copy — same 4-word bar chrome-repeat uses so short conventional lines
+// ("intro notes") never reach it. About pages keep the old whole-body pass
+// and evidence-marked disclaimer sentences count at any length.
+const MIN_REPEAT_WORDS = 4;
 
 // Collect normalized sentences per (site, page), then flag every normalized
 // form carried by two or more distinct sites. Peers contribute sentences but
-// never receive items; supplied_facts values are skipped everywhere.
-function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], peers: RepeatSource[], config: SatelliteNetworkConfig): void {
-  const supplied = new Set<string>();
-  for (const cfgSite of config.sites) {
-    const facts = (cfgSite as { supplied_facts?: SuppliedFacts }).supplied_facts;
-    if (facts === undefined) continue;
-    for (const value of [facts.author_name, facts.narrator_headcount, facts.background]) {
-      const norm = value === undefined ? '' : normalizeSentence(value);
-      if (norm !== '') supplied.add(norm);
-    }
-  }
-
+// never receive items; a sentence exempt on one site still flags that site's
+// copies when another site carries it unmarked.
+function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[]): void {
   const occurrences = new Map<string, { sentence: string; bySite: Map<string, Set<string>> }>();
-  const record = (siteId: string, slug: string, sentence: string): void => {
-    const norm = normalizeSentence(sentence);
-    if (norm === '' || supplied.has(norm)) return;
-    let group = occurrences.get(norm);
-    if (group === undefined) {
-      group = { sentence: sentence.trim(), bySite: new Map() };
-      occurrences.set(norm, group);
-    }
-    let slugs = group.bySite.get(siteId);
-    if (slugs === undefined) {
-      slugs = new Set();
-      group.bySite.set(siteId, slugs);
-    }
-    slugs.add(slug);
-  };
-
-  const sources: RepeatSource[] = sites.map(affectedRepeatSource);
-  sources.push(...peers);
-  for (const source of sources) {
-    for (const page of source.aboutPages) {
-      for (const sentence of aboutSentences(page.body)) {
-        record(source.siteId, page.slug, sentence);
-      }
-    }
-    for (const entry of source.disclaimers) {
-      for (const sentence of entry.sentences) {
-        record(source.siteId, entry.slug, sentence);
+  for (const source of collected) {
+    for (const page of source.pages) {
+      const countsEverySentence = page.kind === 'about';
+      for (const sentence of page.sentences) {
+        if (sentence.exempt) continue;
+        if (!countsEverySentence && !page.repeat_marks.has(sentence.norm) && sentence.norm.split(' ').length < MIN_REPEAT_WORDS) continue;
+        let group = occurrences.get(sentence.norm);
+        if (group === undefined) {
+          group = { sentence: sentence.text, bySite: new Map() };
+          occurrences.set(sentence.norm, group);
+        }
+        let slugs = group.bySite.get(source.site_id);
+        if (slugs === undefined) {
+          slugs = new Set();
+          group.bySite.set(source.site_id, slugs);
+        }
+        slugs.add(page.slug);
       }
     }
   }
@@ -1248,6 +1380,136 @@ function repeatFindings(buckets: Map<string, Bucket>, sites: SiteCtx[], peers: R
       }
     }
   }
+}
+
+// ---------- copy verdict ----------
+
+interface CopyVerdictPage {
+  site_id: string;
+  slug: string;
+  passage: string;
+}
+
+interface CopyVerdict {
+  verdict: 'pass' | 'findings';
+  bound_evidence_sha256: string;
+  findings: { finding: string; pages: CopyVerdictPage[] }[];
+}
+
+function isCopyVerdictPage(value: unknown): value is CopyVerdictPage {
+  if (typeof value !== 'object' || value === null) return false;
+  const page = value as Record<string, unknown>;
+  return typeof page.site_id === 'string' && typeof page.slug === 'string' && typeof page.passage === 'string';
+}
+
+// The verdict is a session artifact parsed defensively: any unreadable file
+// or wrong shape is INVALID, and anything naming a page the collected
+// evidence does not cover is rejected at routing time.
+function loadCopyVerdict(file: string): CopyVerdict | null {
+  if (!existsSync(file)) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw haltErr('COPY_VERDICT_INVALID: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
+  }
+  const doc = parsed as Record<string, unknown>;
+  const findings = doc.findings;
+  const shapeOk =
+    (doc.verdict === 'pass' || doc.verdict === 'findings')
+    && typeof doc.bound_evidence_sha256 === 'string'
+    && Array.isArray(findings)
+    && findings.every((entry) => {
+      if (typeof entry !== 'object' || entry === null) return false;
+      const finding = entry as Record<string, unknown>;
+      return typeof finding.finding === 'string' && Array.isArray(finding.pages) && finding.pages.every(isCopyVerdictPage);
+    });
+  if (!shapeOk) throw haltErr('COPY_VERDICT_INVALID: ' + file + ': wrong shape');
+  return {
+    verdict: doc.verdict as 'pass' | 'findings',
+    bound_evidence_sha256: doc.bound_evidence_sha256 as string,
+    findings: findings as CopyVerdict['findings'],
+  };
+}
+
+// A findings verdict routes a paragraphs repair to every named affected page;
+// peer members appear in the item detail but never receive a repair. Members
+// absent from the collected evidence make the verdict invalid.
+function routeCopyVerdict(buckets: Map<string, Bucket>, sites: SiteCtx[], collected: CollectedSite[], verdict: CopyVerdict): void {
+  if (verdict.verdict !== 'findings') return;
+  const known = new Set(collected.flatMap((site) => site.pages.map((page) => site.site_id + '/' + page.slug)));
+  const sitesById = new Map(sites.map((site) => [site.siteId, site]));
+  for (const entry of verdict.findings) {
+    for (const member of entry.pages) {
+      const unitId = member.site_id + '/' + member.slug;
+      if (!known.has(unitId)) throw haltErr('COPY_VERDICT_INVALID: finding names a page absent from the evidence: ' + unitId);
+      const site = sitesById.get(member.site_id);
+      if (site === undefined) continue;
+      const others = entry.pages.filter((page) => page !== member);
+      const detail = JSON.stringify(entry.finding)
+        + ': this page ' + JSON.stringify(member.passage)
+        + ' collides with '
+        + others.map((page) => page.site_id + '/' + page.slug + ' ' + JSON.stringify(page.passage)).join(', ');
+      add(buckets, site, member.slug, 'cross_site_copy_review', detail);
+    }
+  }
+}
+
+// ---------- copy repair limit ----------
+
+const COPY_ITEM_CODES = new Set(['cross_site_sentence_repeat', 'cross_site_copy_review']);
+
+// One copy repair per page: a page named by a copy item while its ledger row
+// already records a repair against a different body hash halts to the
+// operator. The same hash is the gate's own rerun before the repair lands —
+// the emit re-runs instead of blocking.
+function checkCopyRepairLimit(buckets: Map<string, Bucket>, sites: SiteCtx[], ledger: NetworkLedger): void {
+  for (const bucket of buckets.values()) {
+    const copyItem = bucket.items.find((item) => COPY_ITEM_CODES.has(item.code));
+    if (copyItem === undefined) continue;
+    const record = ledger.sites.find((row) => row.site_id === bucket.site_id)
+      ?.copy_repairs?.find((entry) => entry.slug === bucket.slug);
+    if (record === undefined) continue;
+    const site = sites.find((candidate) => candidate.siteId === bucket.site_id);
+    const body = site === undefined ? null : siteBody(site, bucket.slug)?.body ?? null;
+    if (body !== null && record.body_sha256 === sha256(body)) continue;
+    throw haltErr('COPY_REPAIR_LIMIT: ' + bucket.unit_id + ': ' + copyItem.code + ' (recorded: ' + record.finding + ')');
+  }
+}
+
+// After a successful fail emit, upsert each copy-flagged page's record so a
+// second naming on a changed body halts. Same-slug rows are replaced, never
+// appended twice; peers are never recorded. A ledger that fails the schema
+// before the write (fixture peers carry ids site_ledger's pattern rejects)
+// cannot accept the row, so the skip is loud but not fatal.
+async function recordCopyRepairs(networkId: string, buckets: Map<string, Bucket>, sites: SiteCtx[], ledger: NetworkLedger): Promise<void> {
+  const flagged = [...buckets.values()].flatMap((bucket) => {
+    const item = bucket.items.find((entry) => COPY_ITEM_CODES.has(entry.code));
+    if (item === undefined) return [];
+    const site = sites.find((candidate) => candidate.siteId === bucket.site_id);
+    const body = site === undefined ? null : siteBody(site, bucket.slug)?.body ?? null;
+    return body === null ? [] : [{ site_id: bucket.site_id, slug: bucket.slug, finding: item.code + ': ' + item.detail, body_sha256: sha256(body) }];
+  });
+  if (flagged.length === 0) return;
+  if (!isNetworkLedgerSchemaValid(ledger)) {
+    process.stderr.write('VERIFY_COPY_REPAIR_RECORD_SKIPPED: ledger fails schema: ' + networkId + '\n');
+    return;
+  }
+  await updateNetworkLedger(networkLedgerPath(networkId), (current) => ({
+    ...current,
+    sites: current.sites.map((row) => {
+      const records = flagged.filter((entry) => entry.site_id === row.site_id);
+      if (records.length === 0) return row;
+      const slugs = new Set(records.map((entry) => entry.slug));
+      return {
+        ...row,
+        copy_repairs: [
+          ...(row.copy_repairs ?? []).filter((entry) => !slugs.has(entry.slug)),
+          ...records.map((entry) => ({ slug: entry.slug, finding: entry.finding, body_sha256: entry.body_sha256 })),
+        ],
+      };
+    }),
+  }));
 }
 
 // ---------- repair briefs ----------
@@ -1474,21 +1736,41 @@ export async function main(args: string[]): Promise<number> {
         updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
       }
     }
-    // Peers are ledger sites outside the affected set; repeat sources are
-    // read-only, so nothing under a peer dir is ever written.
+    // Peers are ledger sites outside the affected set; copy and chrome
+    // sources are read-only, so nothing under a peer dir is ever written.
     const affectedSet = new Set(affected);
-    const peers = inputs.ledger.sites
+    const peerIds = inputs.ledger.sites
       .map((site) => site.site_id)
-      .filter((id) => !affectedSet.has(id))
-      .map((id) => peerRepeatSource(artifactRoot, id))
-      .filter((source): source is RepeatSource => source !== null);
-    repeatFindings(buckets, sites, peers, inputs.config);
-    const peerChromes = inputs.ledger.sites
-      .map((site) => site.site_id)
-      .filter((id) => !affectedSet.has(id))
+      .filter((id) => !affectedSet.has(id));
+    const peerChromes = peerIds
       .map((id) => chromeSource(join(artifactRoot, id, '04-content'), id))
       .filter((source): source is { siteId: string; chrome: ChromeJson } => source !== null);
     chromeRepeatFindings(buckets, chromeRepeats, sites, peerChromes);
+    // No affected site means nothing is accepted this run: the copy gate,
+    // evidence write and repair limit all stand down.
+    if (sites.length > 0) {
+      const clientHost = urlHost(inputs.dossier.client.website);
+      const { doc: evidenceDocJson, collected } = collectCopyEvidence(
+        artifactRoot,
+        sites,
+        peerIds,
+        inputs.config,
+        inputs.dossier.client.name,
+        clientHost
+      );
+      atomicWrite(join(artifactRoot, '00-network', 'copy-evidence.json'), JSON.stringify(evidenceDocJson, null, 2) + '\n');
+      repeatFindings(buckets, sites, collected);
+      // The verdict gate blocks acceptance only: a run with findings emits them
+      // regardless, so the repair loop never deadlocks on an unwritten verdict.
+      const copyVerdict = loadCopyVerdict(join(artifactRoot, '00-network', 'copy-verdict.json'));
+      if (copyVerdict === null && buckets.size === 0) throw haltErr('COPY_VERDICT_MISSING: 00-network/copy-verdict.json');
+      if (copyVerdict !== null && copyVerdict.bound_evidence_sha256 !== evidenceDocJson.evidence_sha256) {
+        throw haltErr('COPY_VERDICT_STALE: bound ' + copyVerdict.bound_evidence_sha256
+          + ' but evidence is ' + String(evidenceDocJson.evidence_sha256));
+      }
+      if (copyVerdict !== null) routeCopyVerdict(buckets, sites, collected, copyVerdict);
+      checkCopyRepairLimit(buckets, sites, inputs.ledger);
+    }
   } catch (error) {
     verdict = 'halt';
     haltDetail = error instanceof Error ? error.message : String(error);
@@ -1593,6 +1875,9 @@ export async function main(args: string[]): Promise<number> {
     if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
   }
   if (emitExitCode !== 0) return emitExitCode;
+  // The copy-repair record lands only after emit returns 0 on a fail verdict:
+  // pass and halt paths record nothing.
+  if (verdict === 'fail') await recordCopyRepairs(networkId, buckets, sites, (inputs as Inputs).ledger);
   return verdict === 'halt' ? 1 : 0;
 }
 
