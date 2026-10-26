@@ -1822,6 +1822,43 @@ describe('topic-facts prep', () => {
 // direction slice for its page kind and the persona voice fields, and no
 // transition phrase from the persona's signature or banned pools.
 describe('editorial-direction brief fields', () => {
+  test('an idea introducing an uncovered page kind refuses until its direction supplies intents', async () => {
+    const repo: RepoFixture = baseRepo(['site-1'], 1);
+    writeLedger(repo, ['site-1'], [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-09-02T00:00:00Z',
+      sites: [cycleSite('site-1', [pendingIdea({
+        kind: 'new_article',
+        idea_id: 'blog-idea',
+        subject: 'tankless water heaters',
+        title: 'Planning a Water Heater Replacement',
+        slug: 'water-heater-replacement',
+        page_kind: 'blog_post',
+        group: null,
+        rationale: 'fresh'
+      })])],
+      gate_intent: null
+    }]);
+    const refused: RunResult = await runPrep(repo);
+    expect(refused.code, refused.stdout + refused.stderr).toBe(1);
+    expect(refused.stderr).toContain('DIRECTION_INVALID');
+    expect(refused.stderr).toContain('site-1');
+    expect(refused.stderr).toContain('section_intents/blog_post');
+    const briefFile: string = path.join(repo.artifact, 'site-1/04-content/briefs/water-heater-replacement.json');
+    expect(fs.existsSync(briefFile)).toBe(false);
+
+    const directionFile: string = path.join(repo.artifact, 'site-1/04-content/editorial-direction.json');
+    const direction: { section_intents: Record<string, string[]> } = JSON.parse(fs.readFileSync(directionFile, 'utf8'));
+    const intents: string[] = ['identify the replacement decision', 'compare the supplied options', 'plan the next appointment'];
+    writeJson(directionFile, {
+      ...direction,
+      section_intents: { ...direction.section_intents, blog_post: intents }
+    });
+    expectOk(await runPrep(repo));
+    const brief: { direction: { section_intents: string[] } } = JSON.parse(fs.readFileSync(briefFile, 'utf8'));
+    expect(brief.direction.section_intents).toEqual(intents);
+  });
+
   test('each brief carries direction, voice fields and no transition pools', async () => {
     const repo = baseRepo(['site-1'], 2);
     const r = await runPrep(repo);
