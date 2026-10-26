@@ -1,6 +1,6 @@
 // Validates font delivery notes for a directory of variants, a gallery publish
 // set, or a component library. index.html (the generated gallery) is covered by
-// the directory-level _font-delivery.json note; a non-generic family scanned in
+// the directory-level _font-delivery.json note; a non-system family scanned in
 // index.html with no covering entry yields FONT_INPUT_MISSING input=note.
 // Usage: bun check-font-delivery.ts --dir <dir> | --self-test
 // Exit 0 when every note passes; exit 1 on any FONT_INPUT_MISSING, FONT_NOTE_STALE or FONT_VAR_UNRESOLVED line.
