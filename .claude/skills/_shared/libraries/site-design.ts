@@ -367,6 +367,7 @@ const checkSafety = (rel: string, content: string, push: (rule: string, detail: 
     }
   }
   for (const match of content.matchAll(/url\(\s*['"]?([^'")\s]*)['"]?\s*\)|@import\b/gi)) {
+    if (match[1] !== undefined && match[1].startsWith('#')) continue;
     push('SITE_PACKAGE_EXTERNAL', rel + ': ' + (match[1] !== undefined && match[1] !== '' ? match[1] : match[0]));
   }
 };
