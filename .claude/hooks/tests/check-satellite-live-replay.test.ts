@@ -149,7 +149,6 @@ function buildEvidence(): Evidence {
       capture_manifest_hash: captureHash,
       review_session_id: 'sess-review',
       p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
-      p2: [],
       result: 'pass',
       findings: [],
     });

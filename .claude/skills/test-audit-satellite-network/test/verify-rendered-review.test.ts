@@ -1,31 +1,17 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import type {
   P1Result,
   ReviewFinding,
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
 import {
-  loadVariantModuleTable,
-  type VariantModuleTable,
-} from "../../dev-render-satellite/scripts/variant-assignment";
-import {
-  measuredProfileFailures,
   measuredStateFailures,
   mergeReviewFindings,
   requireMenuOpenEvidence,
 } from "../scripts/verify-rendered-review";
-
-// satellite-review-pinned-modules: merge's pinned-map argument uses real
-// frozen tables; fixture proposals pick ids out of those tables, never a
-// hand-copied copy of another file's entries.
-const TEST_TABLE_VERSION = "1.8.7";
-const TEST_TABLE = loadVariantModuleTable(TEST_TABLE_VERSION);
-const pinned = (siteIds: string[]): ReadonlyMap<string, { version: string; table: VariantModuleTable }> =>
-  new Map(siteIds.map((siteId) => [siteId, { version: TEST_TABLE_VERSION, table: TEST_TABLE }]));
 
 const review = (result: "pass" | "fail", findings: ReviewFinding[]): SiteReview => ({
   _schema_version: "1.0.0",
@@ -35,7 +21,6 @@ const review = (result: "pass" | "fail", findings: ReviewFinding[]): SiteReview 
   capture_manifest_hash: "c".repeat(64),
   review_session_id: "session-1",
   p1: [],
-  p2: [],
   result,
   findings,
 });
@@ -44,6 +29,22 @@ const reviewsWith = (findings: ReviewFinding[], result: "pass" | "fail" = "fail"
   new Map<string, { review: SiteReview }>([
     ["site-1", { review: review(result, findings) }],
   ]);
+
+test("mergeReviewFindings halts PAGE_CONTENT_REPAIR_REQUIRED naming site and page", () => {
+  const reviews = reviewsWith([
+    { kind: "page_content", url_path: "/pricing", failure: "thin pricing copy" },
+  ]);
+  let thrown: unknown;
+  try {
+    mergeReviewFindings("net-1", ["site-1"], reviews);
+  } catch (error) {
+    thrown = error;
+  }
+  expect((thrown as { code?: string })?.code).toBe("PAGE_CONTENT_REPAIR_REQUIRED");
+  expect((thrown as Error).message).toBe(
+    "HALT: PAGE_CONTENT_REPAIR_REQUIRED: site=site-1 url_path=/pricing: thin pricing copy",
+  );
+});
 
 test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path and entry on a photo finding", () => {
   const reviews = reviewsWith([
@@ -56,7 +57,7 @@ test("mergeReviewFindings halts PHOTO_REPAIR_REQUIRED naming site, photos path a
   ]);
   let thrown: unknown;
   try {
-    mergeReviewFindings("net-1", ["site-1"], reviews, pinned(["site-1"]));
+    mergeReviewFindings("net-1", ["site-1"], reviews);
   } catch (error) {
     thrown = error;
   }
@@ -78,7 +79,57 @@ test("mergeReviewFindings ignores photo findings on a passing review", () => {
     ],
     "pass",
   );
-  expect(mergeReviewFindings("net-1", ["site-1"], reviews, pinned(["site-1"]))).toEqual([]);
+  expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
+});
+
+test("mergeReviewFindings merges chrome findings into one undispatched repair entry per site", () => {
+  const chrome: Extract<ReviewFinding, { kind: "chrome" }>[] = [
+    { kind: "chrome", field: "nav.font_family", failure: "nav font identical to site-2" },
+    { kind: "chrome", field: "footer.alignment", failure: "footer identical to site-3" },
+  ];
+  const repairs = mergeReviewFindings(
+    "net-1",
+    ["site-1"],
+    reviewsWith(chrome),
+  );
+  expect(repairs).toEqual([
+    {
+      unit_id: "site-1/chrome",
+      path: "site-1/04-content/chrome.json",
+      kind: "chrome",
+      items: chrome,
+      spec_path:
+        "seo/satellite-network/net-1/site-1/08-review/site-review.json",
+    },
+  ]);
+});
+
+// all-kind-design-review (plan D5): design findings never produce a dispatch
+// entry — they feed mergeVarietyFindings' design-request merge, so a failed
+// review carrying only design findings passes the merge empty.
+test("mergeReviewFindings returns no dispatch entry for design-only findings", () => {
+  const reviews = reviewsWith([
+    {
+      kind: "design",
+      url_path: "/pricing",
+      heading: "card-grid",
+      failure: "heading prints the template part name",
+    },
+  ]);
+  expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
+});
+
+test("mergeReviewFindings halts REVIEW_FINDINGS_MISSING on a bare failed review", () => {
+  let thrown: unknown;
+  try {
+    mergeReviewFindings("net-1", ["site-1"], reviewsWith([]));
+  } catch (error) {
+    thrown = error;
+  }
+  expect((thrown as { code?: string })?.code).toBe("REVIEW_FINDINGS_MISSING");
+  expect((thrown as Error).message).toBe(
+    "HALT: REVIEW_FINDINGS_MISSING: site=site-1: failed review carries no findings",
+  );
 });
 
 test("requireMenuOpenEvidence halts REVIEW_MENU_EVIDENCE_MISSING naming the site", () => {
@@ -192,133 +243,15 @@ test("the rubric names every field the cross-check judges", () => {
     "toggle_visible",
     "rows",
     "overflow_px",
-    "peer_capture_path",
-    "design_profile",
   ]) {
     expect(rubric, "rubric must name " + token).toContain(token);
   }
 });
 
-// review-profile-teeth: the measured design-profile cross-check. profilePool
-// null means the site's renderer ships no pool; a null design_profile on a
-// profiled site means the capture predates the field ('missing').
-
-const PROFILE = {
-  heading_family: "'Fraunces', Georgia, serif",
-  body_family: "'IBM Plex Sans', system-ui, sans-serif",
-  spacing: "1.6rem",
-  radius: "0.2rem",
-};
-
-test("measuredProfileFailures passes a matching measured block", () => {
-  expect(measuredProfileFailures({ design_profile: { ...PROFILE } }, PROFILE)).toEqual([]);
-});
-
-test("measuredProfileFailures passes a stack with the same primary family and other fallbacks", () => {
-  const block = { ...PROFILE, heading_family: "fraunces, serif", body_family: '"IBM Plex Sans", Arial' };
-  expect(measuredProfileFailures({ design_profile: block }, PROFILE)).toEqual([]);
-});
-
-test("measuredProfileFailures reports 'missing' when the field is absent or null", () => {
-  for (const measured of [{}, { design_profile: null }]) {
-    const failures = measuredProfileFailures(measured, PROFILE);
-    expect(failures.length).toBe(1);
-    expect(failures[0]).toContain("missing");
-  }
-});
-
-test.each(["heading_family", "body_family", "spacing", "radius"])(
-  "measuredProfileFailures names the differing field %s",
-  (field) => {
-    const block = { ...PROFILE, [field]: "wrong" };
-    const failures = measuredProfileFailures({ design_profile: block }, PROFILE);
-    expect(failures.some((failure) => failure.includes(field))).toBe(true);
-  },
-);
-
-test("measuredProfileFailures compares all four fields together", () => {
-  const failures = measuredProfileFailures(
-    { design_profile: { heading_family: "a", body_family: "b", spacing: "c", radius: "d" } },
-    PROFILE,
-  );
-  expect(failures.length).toBe(4);
-});
-
-test("mergeReviewFindings passes an assignment finding's profile tuple through verbatim", () => {
-  const profile = {
-    peer: "site-2",
-    page_kind: "home",
-    region: "main" as const,
-    capture_path: "site-1/08-review/capture/home-1440.png",
-    peer_capture_path: "site-2/08-review/capture/home-1440.png",
-  };
-  const finding = {
-    kind: "assignment" as const,
-    slots: {},
-    failure: "home identical to site-2",
-    profile,
-  };
-  const repairs = mergeReviewFindings("net-1", ["site-1"], reviewsWith([finding]), pinned(["site-1"]));
-  expect(repairs[0].items).toEqual([finding]);
-});
-
-test("mergeReviewFindings still merges assignment findings into one repair entry", () => {
-  const assignments: Extract<ReviewFinding, { kind: "assignment" }>[] = [
-    {
-      kind: "assignment",
-      slots: { hero: TEST_TABLE.hero[0] },
-      failure: "chrome identical to site-2",
-    },
-    {
-      kind: "assignment",
-      slots: { footer: TEST_TABLE.footer[0] },
-      failure: "footer identical to site-3",
-    },
-  ];
-  const repairs = mergeReviewFindings(
-    "net-1",
-    ["site-1"],
-    reviewsWith(assignments),
-    pinned(["site-1"]),
-  );
-  expect(repairs).toEqual([
-    {
-      unit_id: "site-1",
-      path: "site-1/08-review/site-review.json",
-      kind: "assignment",
-      items: assignments,
-      spec_path:
-        "seo/satellite-network/net-1/site-1/08-review/capture/manifest.json",
-    },
-  ]);
-});
-
-// satellite-review-pinned-modules (criterion 3): the subroutine enumerates no
-// module ids — every proposal is directed at the item's handed pinned_modules
-// list. The union is built from the frozen renderer tables themselves, so a
-// new renderer release can never make the doc silently legal again.
-test("rendered-satellite-review.md enumerates no module ids and directs proposals at pinned_modules", () => {
-  const skillDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "dev-render-satellite");
-  const doc = readFileSync(
-    join(skillDir, "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
-    "utf8",
-  );
-  // Pooled bundles carry modules.json; 1.12.0's package bundle does not and
-  // carries no module table to enumerate.
-  const allIds = new Set(
-    readdirSync(join(skillDir, "renderers"))
-      .filter((version) => existsSync(join(skillDir, "renderers", version, "modules.json")))
-      .flatMap((version) => Object.values(loadVariantModuleTable(version)).flat()),
-  );
-  for (const id of allIds) {
-    expect(new RegExp(`\\b${id}\\b`).test(doc), `doc must not enumerate module id ${id}`).toBe(false);
-  }
-  expect(doc).toContain("pinned_modules");
-});
-
 // ---------------------------------------------------------------------------
-// network-variety-review: the finding schema the unit instructions and verify
-// share (criterion 2) and the pair-to-request/blocked mapping (criterion 3).
+// network-variety-review (plan D2): the kind/state finding schema the unit
+// instructions and verify share. Pair-to-request routing coverage lives in
+// all-kind-review.test.ts; only the parser and writer surfaces stay here.
 // ---------------------------------------------------------------------------
 
 const VARIETY_REASONS = {
@@ -330,21 +263,21 @@ const VARIETY_REASONS = {
 
 const VARIETY_FINDINGS = {
   _schema_version: "1.0.0",
-  review_session_id: "rendered-review-r1-b1/homepage-variety",
+  review_session_id: "rendered-review-r1-b1/network-variety",
   sites: ["site-1", "site-2"],
   capture_manifest_hashes: {
     "site-1": "a".repeat(64),
     "site-2": "b".repeat(64),
   },
   pairs: [
-    { sites: ["site-1", "site-2"], same_design: true, reasons: VARIETY_REASONS },
+    { sites: ["site-1", "site-2"], page_kind: "home", state: "default", same_design: true, reasons: VARIETY_REASONS },
+    { sites: ["site-1", "site-2"], state: "desktop-chrome", same_design: false, reasons: VARIETY_REASONS },
+    { sites: ["site-1", "site-2"], state: "phone-menu-open", same_design: false, reasons: VARIETY_REASONS },
   ],
 };
 
 const varietyRecords = async () =>
   await import("../../_shared/libraries/satellite-review-records");
-const varietyVerify = async () =>
-  await import("../scripts/verify-rendered-review");
 
 test("parseVarietyFindings returns the parsed findings for a valid value", async () => {
   const { parseVarietyFindings } = await varietyRecords();
@@ -369,6 +302,8 @@ test.each([
   ["a non-sha256 capture hash", { ...VARIETY_FINDINGS, capture_manifest_hashes: { "site-1": "x", "site-2": "b".repeat(64) } }],
   ["a non-pair sites entry", { ...VARIETY_FINDINGS, pairs: [{ ...VARIETY_FINDINGS.pairs[0], sites: ["site-1"] }] }],
   ["a capture hash for an unlisted site", { ...VARIETY_FINDINGS, capture_manifest_hashes: { ...VARIETY_FINDINGS.capture_manifest_hashes, "site-3": "c".repeat(64) } }],
+  ["a chrome-state pair carrying page_kind", { ...VARIETY_FINDINGS, pairs: [{ sites: ["site-1", "site-2"], state: "desktop-chrome", page_kind: "home", same_design: false, reasons: VARIETY_REASONS }] }],
+  ["a default-state pair missing page_kind", { ...VARIETY_FINDINGS, pairs: [{ sites: ["site-1", "site-2"], state: "default", same_design: false, reasons: VARIETY_REASONS }] }],
 ])("parseVarietyFindings rejects %s", async (_name, broken) => {
   const { parseVarietyFindings } = await varietyRecords();
   expect(() => parseVarietyFindings(broken)).toThrow();
@@ -388,95 +323,11 @@ test("writeVarietyFindings writes schema-valid JSON a fresh parse accepts", asyn
   }
 });
 
-test("mergeVarietyFindings picks the first site still holding an allowance", async () => {
-  const { mergeVarietyFindings } = await varietyVerify();
-  const out = mergeVarietyFindings(
-    VARIETY_FINDINGS as never,
-    new Map([
-      ["site-1", { repairs_used: 1, revision: 2 }],
-      ["site-2", { repairs_used: 0, revision: 1 }],
-    ]),
-  );
-  expect(out.blocked).toEqual([]);
-  expect(out.requests.get("site-2")?.reasons.length).toBe(4);
-  expect(out.requests.has("site-1")).toBe(false);
-});
-
-test("mergeVarietyFindings treats an undesigned site as holding its allowance", async () => {
-  const { mergeVarietyFindings } = await varietyVerify();
-  const out = mergeVarietyFindings(
-    {
-      ...VARIETY_FINDINGS,
-      sites: ["site-1", "site-9"],
-      pairs: [{ sites: ["site-1", "site-9"], same_design: true, reasons: VARIETY_REASONS }],
-    } as never,
-    new Map([["site-1", { repairs_used: 1, revision: 2 }]]),
-  );
-  expect(out.requests.has("site-9")).toBe(true);
-  expect(out.blocked).toEqual([]);
-});
-
-test("mergeVarietyFindings merges two pairs' reasons onto one request", async () => {
-  const { mergeVarietyFindings } = await varietyVerify();
-  const findings = {
-    ...VARIETY_FINDINGS,
-    sites: ["site-1", "site-2", "site-3"],
-    pairs: [
-      { sites: ["site-1", "site-2"], same_design: true, reasons: VARIETY_REASONS },
-      { sites: ["site-1", "site-3"], same_design: true, reasons: { ...VARIETY_REASONS, composition: "mirrored columns" } },
-      { sites: ["site-2", "site-3"], same_design: false, reasons: VARIETY_REASONS },
-    ],
-  };
-  const out = mergeVarietyFindings(
-    findings as never,
-    new Map([
-      ["site-1", { repairs_used: 0, revision: 1 }],
-      ["site-2", { repairs_used: 0, revision: 1 }],
-      ["site-3", { repairs_used: 0, revision: 1 }],
-    ]),
-  );
-  const request = out.requests.get("site-1");
-  expect(request?.reasons.length).toBe(8);
-  expect(request?.pairs).toEqual([
-    ["site-1", "site-2"],
-    ["site-1", "site-3"],
-  ]);
-  expect(out.requests.size).toBe(1);
-});
-
-test("mergeVarietyFindings blocks both sites of a pair with no allowance", async () => {
-  const { mergeVarietyFindings } = await varietyVerify();
-  const out = mergeVarietyFindings(
-    VARIETY_FINDINGS as never,
-    new Map([
-      ["site-1", { repairs_used: 1, revision: 2 }],
-      ["site-2", { repairs_used: 1, revision: 3 }],
-    ]),
-  );
-  expect(out.requests.size).toBe(0);
-  expect(out.blocked.map((row) => row.site)).toEqual(["site-1", "site-2"]);
-  expect(out.blocked.map((row) => row.revision)).toEqual([2, 3]);
-  expect(out.blocked.every((row) => row.reasons.length === 4)).toBe(true);
-});
-
-test("mergeVarietyFindings emits nothing for an all-distinct findings", async () => {
-  const { mergeVarietyFindings } = await varietyVerify();
-  const out = mergeVarietyFindings(
-    {
-      ...VARIETY_FINDINGS,
-      pairs: [{ sites: ["site-1", "site-2"], same_design: false, reasons: VARIETY_REASONS }],
-    } as never,
-    new Map([["site-1", { repairs_used: 0, revision: 1 }]]),
-  );
-  expect(out.requests.size).toBe(0);
-  expect(out.blocked).toEqual([]);
-});
-
 // Criterion 2's other half: the unit's instructions carry the same schema.
 test("the rendered-satellite-variety subroutine names the finding schema keys and artifacts", () => {
   const doc = readFileSync(
     join(
-      dirname(fileURLToPath(import.meta.url)),
+      __dirname,
       "..",
       "..",
       "test-audit-design-impeccable",
@@ -495,39 +346,10 @@ test("the rendered-satellite-variety subroutine names the finding schema keys an
     "capture_manifest_hashes",
     "variety-findings.json",
     "variety-spec.json",
-    "home-1440.png",
-    "home-360.png",
+    "desktop-chrome",
+    "phone-menu-open",
+    "page_kind",
   ]) {
     expect(doc, "subroutine must name " + token).toContain(token);
   }
-});
-
-// site-design-producer (criterion 4): one automatic repair per design cycle —
-// DESIGN_REPAIR_ALLOWANCE is 1, so repairs_used 0 still holds it and
-// repairs_used 1 is spent; a site absent from the map holds it too.
-test("the repair allowance is one per design cycle", async () => {
-  const { DESIGN_REPAIR_ALLOWANCE } = await import("../../_shared/libraries/homepage-design");
-  expect(DESIGN_REPAIR_ALLOWANCE).toBe(1);
-});
-
-test("mergeVarietyFindings holds the allowance only below repairs_used 1", async () => {
-  const { mergeVarietyFindings } = await varietyVerify();
-  const holds = mergeVarietyFindings(
-    VARIETY_FINDINGS as never,
-    new Map([
-      ["site-1", { repairs_used: 0, revision: 1 }],
-      ["site-2", { repairs_used: 0, revision: 1 }],
-    ]),
-  );
-  expect(holds.blocked).toEqual([]);
-  expect(holds.requests.size).toBe(1);
-  const spent = mergeVarietyFindings(
-    VARIETY_FINDINGS as never,
-    new Map([
-      ["site-1", { repairs_used: 1, revision: 2 }],
-      ["site-2", { repairs_used: 1, revision: 2 }],
-    ]),
-  );
-  expect(spent.requests.size).toBe(0);
-  expect(spent.blocked.length).toBe(2);
 });
