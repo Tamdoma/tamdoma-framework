@@ -1433,6 +1433,12 @@ describe("package chrome measurement", () => {
     });
   }, 240000);
 
+  test("pooled two-bar header measures the sibling desktop nav row", async () => {
+    const { b, url } = await setup();
+    const fit = await pageMeasure.measureHeaderFit(b, url("topbar.html"), 1440, 800, null);
+    expect(fit).toEqual({ rows: 1, overflow_px: 0 });
+  }, 120000);
+
   test("pooled header keeps the anchor brand rule and measures unchanged", async () => {
     const { b, url } = await setup();
 
