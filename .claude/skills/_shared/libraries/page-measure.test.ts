@@ -1242,7 +1242,7 @@ describe("package chrome measurement", () => {
         join(root, "covered-toggle.html"),
         PKG_PAGE(
           "#veil { position: fixed; top: 0; left: 0; right: 0; height: 4rem; background: #fff; z-index: 99; }",
-          '<div class="tall"></div>',
+          '<div id="veil"></div><div class="tall"></div>',
         ),
       );
       writeFileSync(
@@ -1256,7 +1256,7 @@ describe("package chrome measurement", () => {
       writeFileSync(
         join(root, "clipped-mixed.html"),
         PKG_PAGE(
-          "header.masthead { max-width: 340px; overflow: hidden; }",
+          "header.masthead { max-width: 200px; overflow: hidden; }",
           '<div class="tall"></div>',
           PKG_HEADER(
             '<a href="/"><img class="site-logo" src="/logo.svg" width="120" height="24" alt=""></a>' +
@@ -1278,13 +1278,19 @@ describe("package chrome measurement", () => {
           '<div class="tall"></div>',
         ),
       );
-      // A summary painted over by the veil: the menu can neither open nor
-      // report a clean tap-close.
+      // A summary whose activation is cancelled: the menu can neither open
+      // nor report a clean tap-close. (The veil fixture cannot model this —
+      // the open probe uses a synthetic element click that ignores paint
+      // order; a cancelled activation is the same stays-closed state the
+      // failure path measures.)
       writeFileSync(
         join(root, "covered-summary.html"),
         PKG_PAGE(
-          "#veil { position: fixed; top: 0; left: 0; right: 0; height: 4rem; background: #fff; z-index: 99; } header.masthead { position: static; }",
-          '<div class="tall"></div>',
+          "",
+          '<div class="tall"></div><script>' +
+            'document.querySelector("details.site-menu > summary")' +
+            '.addEventListener("click", function (event) { event.preventDefault(); });' +
+            "</script>",
         ),
       );
     }
