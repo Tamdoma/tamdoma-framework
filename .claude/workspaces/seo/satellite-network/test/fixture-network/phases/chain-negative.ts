@@ -10,7 +10,7 @@
 //
 // Usage: bun .claude/workspaces/seo/satellite-network/test/fixture-network/phases/chain-negative.ts
 
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   chainRoot,
@@ -46,6 +46,22 @@ export async function runPhase(): Promise<void> {
   });
   if (existsSync(REQUEST_PATH(ctx))) {
     fail('CHAIN_TAMPER_HOLD', 'verify emitted ' + REQUEST_PATH(ctx) + ' with the planted pair deleted');
+  }
+  // Review finding B-F4: the variety worker now judges favicon artwork in
+  // the desktop-chrome row. The committed review/favicon leg replays a
+  // desktop-chrome verdict whose imagery reason names the favicon — it
+  // must route to the same design request the planted home pair did. The
+  // accept leg is the differing-artwork counterpart (same lattice, no
+  // verdict), proven by execChainVarietyReview in the main chain.
+  const faviconFixture = join(FIXTURE_ROOT, 'homepage-chain', 'review', 'favicon');
+  if (existsSync(faviconFixture)) {
+    await insideRun(ctx, async () => {
+      await replayChainReviewLeg(ctx, 'favicon', 'favicon');
+    });
+    if (!existsSync(REQUEST_PATH(ctx))) {
+      fail('CHAIN_FAVICON_ROUTE', 'verify emitted no ' + REQUEST_PATH(ctx) + ' for the favicon-artwork verdict');
+    }
+    rmSync(REQUEST_PATH(ctx));
   }
   const network = CHAIN_NETWORK_ID;
   console.log('CHAIN_NEGATIVE PASS ' + network + ': no design-review-request without the planted pair');

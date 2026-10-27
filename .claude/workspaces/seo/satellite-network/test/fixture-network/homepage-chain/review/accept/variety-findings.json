@@ -75,7 +75,7 @@
         "composition": "site-1 carries a brand-left header with underlined nav right and a full-width footer; site-2 centers the brand over a wrapped nav and a narrower footer column set.",
         "type": "Header brand and nav links differ in family and weight: site-1 underlined sans, site-2 spaced small-caps links.",
         "colour": "The chrome grounds differ: site-1 cream header over a warm tint, site-2 dark header with light links.",
-        "imagery": "site-1 ships a square mark in the header, site-2 a wordmark only; no shared chrome art."
+        "imagery": "The favicon.png artwork differs: site-1 ships a square wrench mark, site-2 a wordmark-only badge, and the header logos repeat that distinct artwork."
       },
       "state": "desktop-chrome"
     },

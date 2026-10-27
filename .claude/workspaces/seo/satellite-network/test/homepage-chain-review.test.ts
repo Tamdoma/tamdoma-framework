@@ -32,7 +32,7 @@ describe('homepage-chain review fixtures', () => {
     expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-accept'))).toBe(false);
   });
 
-  for (const leg of ['negative', 'accept'] as const) {
+  for (const leg of ['negative', 'accept', 'favicon'] as const) {
     describe(`review/${leg}`, () => {
       const legDir = join(CHAIN_HOME, 'review', leg);
 
@@ -83,5 +83,32 @@ describe('homepage-chain review fixtures', () => {
       JSON.parse(readFileSync(join(CHAIN_HOME, 'review', 'negative', 'variety-findings.json'), 'utf8')),
     );
     expect(keys(findings.pairs)).toEqual(keys(negative.pairs));
+  });
+
+  // check.review B-F4: the variety worker judges favicon artwork inside the
+  // desktop-chrome row. The committed favicon leg plants that verdict (the
+  // imagery reason names favicon.png); chain-negative replays it and asserts
+  // the design request lands, while the accept leg is the differing-artwork
+  // counterpart that clears it.
+  test('the favicon leg plants a desktop-chrome verdict whose imagery reason names the favicon', () => {
+    const findings = parseVarietyFindings(
+      JSON.parse(readFileSync(join(CHAIN_HOME, 'review', 'favicon', 'variety-findings.json'), 'utf8')),
+    );
+    const planted = findings.pairs.filter((pair) => pair.same_design);
+    expect(planted.length).toBe(1);
+    expect(planted[0]?.state).toBe('desktop-chrome');
+    expect((planted[0]?.reasons.imagery ?? '').toLowerCase()).toContain('favicon');
+    // Only the chrome verdict differs from the accept lattice: the home
+    // pair must carry differing reasons so the favicon is what holds the gate.
+    expect(findings.pairs.filter((pair) => !pair.same_design).length).toBe(findings.pairs.length - 1);
+  });
+
+  test('the accept leg imagery reason names differing favicon artwork', () => {
+    const findings = parseVarietyFindings(
+      JSON.parse(readFileSync(join(CHAIN_HOME, 'review', 'accept', 'variety-findings.json'), 'utf8')),
+    );
+    const chrome = findings.pairs.find((pair) => pair.state === 'desktop-chrome');
+    expect((chrome?.reasons.imagery ?? '').toLowerCase()).toContain('favicon');
+    expect(chrome?.same_design).toBe(false);
   });
 });
