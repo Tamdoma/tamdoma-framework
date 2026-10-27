@@ -103,9 +103,10 @@ export interface EffortEvidenceRecord {
   supersedes: string | null;
   // Children the completion recovered from their own transcripts (no
   // lifecycle entry), one proof each: agent id, transcript path, sha256 of
-  // the transcript content and the accepted handback timestamp. Written
-  // only when every absent child's proof passed; absent on every other
-  // record. (pruned-child-replay)
+  // the transcript content, the accepted terminal entry's timestamp and
+  // which terminal shape was accepted. Written only when every absent
+  // child's proof passed; absent on every other record.
+  // (pruned-child-replay, pruned-child-terminal)
   recovered_children?: RecoveredChildProof[];
   recorded_at: string;
 }
@@ -302,7 +303,7 @@ function toolResultToolUseId(entry: TranscriptEntry): string | null {
 // whose toolUseResult succeeded and whose toolEndsTurn closed the run,
 // correlated to a prior tool_use block named SubagentHandback. The result's
 // own message is only the host acknowledgement.
-function isHandbackResult(entry: TranscriptEntry, entries: TranscriptEntry[], index: number): boolean {
+export function isHandbackResult(entry: TranscriptEntry, entries: TranscriptEntry[], index: number): boolean {
   if (!isSuccessfulHandbackResult(entry)) return false;
   const toolUseId = toolResultToolUseId(entry);
   if (toolUseId === null) return false;
@@ -388,22 +389,36 @@ interface TaskNotice {
   status: string | null;
 }
 
+// The accepted terminal shape of an attributed transcript: the last
+// attributed entry is the correlated successful SubagentHandback result
+// ('handback') or an assistant entry with stop_reason end_turn, non-empty
+// text and no tool_use block ('final-reply'). Anything else — a tool_use,
+// a pending or failed tool result, a reply without end_turn — is no
+// terminal entry (null). index is the transcript line index, timestamp
+// the entry's raw timestamp field for the caller to parse and bound.
+export interface WorkerTerminal {
+  shape: 'handback' | 'final-reply';
+  index: number;
+  timestamp: unknown;
+}
+
 // One scan of a worker's attributed transcript entries for the legacy
 // terminal evidence a pre-ledger replay needs: every async Agent launch and
-// every background Bash launch it recorded (reported by name), plus the first
-// successful SubagentHandback message. A transcript ending on the handback
-// result with no launches is terminal evidence for a pre-ledger record. A
-// background Bash launch is closed only by its host notice (terminal-signals
-// Q1): an attributed user entry with isMeta, origin task-notification /
-// session-task, <tool-use-id> equal to the launch's tool_use id, <task-id>
-// equal to the id the launch result recorded when it recorded one,
-// <status>completed</status>, placed after the launch and before the final
-// SubagentHandback call. Agent launches never close.
+// every background Bash launch it recorded (reported by name), the first
+// successful SubagentHandback message, and the accepted terminal entry. A
+// transcript ending on the handback result with no launches is terminal
+// evidence for a pre-ledger record; the pruned-child replay also accepts a
+// final-reply terminal. A background Bash launch is closed only by its host
+// notice (terminal-signals Q1): an attributed user entry with isMeta, origin
+// task-notification / session-task, <tool-use-id> equal to the launch's
+// tool_use id, <task-id> equal to the id the launch result recorded when it
+// recorded one, <status>completed</status>, placed after the launch and
+// before the terminal entry. Agent launches never close.
 export function inspectWorkerTranscript(
   transcriptPath: string,
   agentId: string,
   sessionId: string,
-): { launches: string[]; handbackMessage: string | null } {
+): { launches: string[]; handbackMessage: string | null; terminal: WorkerTerminal | null } {
   const entries = readTranscriptEntries(transcriptPath) ?? [];
   const launches: LegacyLaunch[] = [];
   const notices: TaskNotice[] = [];
@@ -463,14 +478,33 @@ export function inspectWorkerTranscript(
     }
   }
 
+  // The last attributed entry is the terminal entry the run ended on: the
+  // final handback call's successful result, or an end_turn assistant reply
+  // with non-empty text and no tool_use block. Everything else — a tool_use,
+  // a pending or failed result, a reply without end_turn — has no terminal.
+  const last = attributed[attributed.length - 1];
+  let terminal: WorkerTerminal | null = null;
+  if (last !== undefined) {
+    if (last.entry.type === 'user' && isHandbackResult(last.entry, entries, last.index)) {
+      terminal = { shape: 'handback', index: last.index, timestamp: (last.entry as { timestamp?: unknown }).timestamp };
+    } else if (last.entry.type === 'assistant'
+      && (last.entry.message !== null && typeof last.entry.message === 'object')
+      && (last.entry.message as { stop_reason?: unknown }).stop_reason === 'end_turn'
+      && assistantText(last.entry) !== ''
+      && !contentBlocks(last.entry).some((block) => block.type === 'tool_use')) {
+      terminal = { shape: 'final-reply', index: last.index, timestamp: (last.entry as { timestamp?: unknown }).timestamp };
+    }
+  }
+
   // A notice closes a Bash launch only when it arrives after the launch and
-  // before the final handback call, names the launch, and reports completed.
+  // before the terminal entry, names the launch, and reports completed. With
+  // no terminal entry nothing closes: the launch stays open either way.
   const closedIds = new Set<string>();
   for (const launch of launches) {
-    if (!launch.label.startsWith('Bash background task') || launch.toolUseId === null || finalCallIndex < 0) continue;
+    if (!launch.label.startsWith('Bash background task') || launch.toolUseId === null || terminal === null) continue;
     const closed = notices.some((notice) =>
       notice.index > launch.index
-      && notice.index < finalCallIndex
+      && notice.index < terminal.index
       && notice.toolUseId === launch.toolUseId
       && notice.status === 'completed'
       && (launch.taskId === null || notice.taskId === launch.taskId));
@@ -479,16 +513,14 @@ export function inspectWorkerTranscript(
 
   // The handback message stands only when the last attributed entry is the
   // final call's successful result.
-  const last = attributed[attributed.length - 1];
-  const handbackMessage = last !== undefined && finalCallId !== null
-    && isSuccessfulHandbackResult(last.entry)
-    && toolResultToolUseId(last.entry) === finalCallId
+  const handbackMessage = terminal !== null && terminal.shape === 'handback'
     ? finalCallMessage
     : null;
 
   return {
     launches: launches.filter((launch) => launch.toolUseId === null || !closedIds.has(launch.toolUseId)).map((launch) => launch.label),
     handbackMessage,
+    terminal,
   };
 }
 

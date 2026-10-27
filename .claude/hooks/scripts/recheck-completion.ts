@@ -17,15 +17,17 @@
  * worker transcript and drains through the completer; a suspended record
  * re-judges its retained stop against the lifecycle ledger (only child
  * terminal stops recorded before that stop count, a launched child with no
- * lifecycle entry proves terminal from its own transcript ending on a
- * successful handback stamped before that stop, and a worker SubagentStart
- * after it keeps it suspended); a killed run re-completes from its landed
- * log with rebuilt fork evidence; every other claimed record replays as
- * before. Terminal evidence is the ledger for post-ledger records and, for
- * pre-ledger records, a transcript with no async Agent or background Bash
- * launch that ends on its own successful handback. The deferred,
- * fork-completion and suspended routes share the one stop re-judge; live
- * SubagentStop evaluation never reads child transcripts.
+ * lifecycle entry proves terminal from its own transcript — ending on the
+ * correlated successful handback result or an end_turn reply stamped before
+ * that stop, with a successful handback anywhere when it was offered — and a
+ * worker SubagentStart after it keeps it suspended); a killed run
+ * re-completes from its landed log with rebuilt fork evidence; every other
+ * claimed record replays as before. Terminal evidence is the ledger for
+ * post-ledger records and, for pre-ledger records, a transcript with no
+ * async Agent or background Bash launch that ends on its own successful
+ * handback. The deferred, fork-completion and suspended routes share the
+ * one stop re-judge; live SubagentStop evaluation never reads child
+ * transcripts.
  *
  * Report shapes (stdout): `completed` exit 0; `verified; phase still waits
  * on: <names>` exit 1 (the attempt verified, close blockers remain);
@@ -40,6 +42,7 @@ import { parseHandoffFile } from '../infrastructure/handoff';
 import {
   buildForkEvidence,
   inspectWorkerTranscript,
+  isHandbackResult,
   resolveHandbackOffer
 } from '../infrastructure/effort-evidence';
 import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
@@ -235,11 +238,16 @@ function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycl
 // (pruned under the pre-#361 TTL): the child's own transcript at the derived
 // path is the only surviving first-hand record. It proves the child terminal
 // when every line parses, its offer resolution is not unknown, no launch is
-// unresolved and the last attributed entry is a successful SubagentHandback
-// result stamped strictly before the worker stop it was judged against.
-// Untimed metadata records (api-request-blob and kin) never refuse; only
-// the final handback result's timestamp is read. Any failure returns the
-// detail the child-not-terminal condition carries, naming the child.
+// unresolved, and the last attributed entry is an accepted terminal entry —
+// the correlated successful SubagentHandback result, or an end_turn
+// assistant reply with non-empty text and no tool_use — stamped strictly
+// before the worker stop it was judged against. An offered child also owes
+// a successful handback: the terminal handback result itself, or one
+// anywhere before a final-reply terminal, mirroring the ledger receipt
+// evaluateAgentStopBefore reads. Untimed metadata records
+// (api-request-blob and kin) never refuse; only the terminal entry's
+// timestamp is read. Any failure returns the detail the child-not-terminal
+// condition carries, naming the child.
 function proveAbsentChildTerminal(childAgentId: string, sessionId: string, workerTranscriptPath: string | null, workerStopAt: number): AbsentChildJudgment {
   const childPath = deriveSiblingAgentTranscriptPath(workerTranscriptPath, childAgentId);
   if (childPath === null) {
@@ -272,26 +280,29 @@ function proveAbsentChildTerminal(childAgentId: string, sessionId: string, worke
   if (inspection.launches.length > 0) {
     return { reason: `child ${childAgentId} transcript has open launches: ${inspection.launches.join(', ')}` };
   }
-  if (inspection.handbackMessage === null) {
-    return { reason: `child ${childAgentId} transcript does not end on a successful handback` };
+  const terminal = inspection.terminal;
+  if (terminal === null) {
+    return { reason: `child ${childAgentId} transcript does not end on a successful handback or an end_turn reply` };
   }
-  const lastAttributed = entries.filter((entry) =>
-    (entry.type === 'assistant' || entry.type === 'user') && entry.agentId === childAgentId && entry.sessionId === sessionId);
-  const finalEntry = lastAttributed[lastAttributed.length - 1] as TranscriptEntry & { timestamp?: unknown };
-  const stamp = finalEntry?.timestamp;
-  const handbackAt = typeof stamp === 'string' ? Date.parse(stamp) : Number.NaN;
-  if (!Number.isFinite(handbackAt)) {
-    return { reason: `child ${childAgentId} handback result has no parseable timestamp` };
+  if (offer.state === 'offered' && terminal.shape === 'final-reply'
+    && !entries.some((entry, index) => index < terminal.index && isHandbackResult(entry, entries, index))) {
+    return { reason: `child ${childAgentId} was offered and has no successful handback` };
   }
-  if (handbackAt >= workerStopAt) {
-    return { reason: `child ${childAgentId} handback stamped at or after the worker stop` };
+  const stamp = terminal.timestamp;
+  const terminalAt = typeof stamp === 'string' ? Date.parse(stamp) : Number.NaN;
+  if (!Number.isFinite(terminalAt)) {
+    return { reason: `child ${childAgentId} terminal entry has no parseable timestamp` };
+  }
+  if (terminalAt >= workerStopAt) {
+    return { reason: `child ${childAgentId} terminal stamped at or after the worker stop` };
   }
   return {
     proof: {
       agent_id: childAgentId,
       transcript_path: childPath,
       transcript_sha256: crypto.createHash('sha256').update(content).digest('hex'),
-      handback_timestamp: stamp as string
+      handback_timestamp: stamp as string,
+      terminal: terminal.shape
     }
   };
 }

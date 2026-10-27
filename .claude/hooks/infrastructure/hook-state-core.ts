@@ -455,14 +455,18 @@ export interface StopCondition {
 }
 
 // Transcript proof that one pruned child (no lifecycle entry) reached its
-// terminal handback before the worker stop it was judged against: the child's
-// own file, its bytes' digest and the accepted handback stamp. Written onto
-// the replay's effort-evidence record; never onto the ledger.
+// terminal entry before the worker stop it was judged against: the child's
+// own file, its bytes' digest, the accepted terminal entry's stamp and
+// which terminal shape was accepted — the correlated successful handback
+// result or a final end_turn reply. `handback_timestamp` keeps its key and
+// means the accepted terminal entry's stamp, whichever shape was taken.
+// Written onto the replay's effort-evidence record; never onto the ledger.
 export interface RecoveredChildProof {
   agent_id: string;
   transcript_path: string;
   transcript_sha256: string;
   handback_timestamp: string;
+  terminal: 'handback' | 'final-reply';
 }
 
 export interface SuspendedStop {
