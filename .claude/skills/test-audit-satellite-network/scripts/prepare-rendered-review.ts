@@ -51,6 +51,7 @@ import {
 } from "../../_shared/libraries/satellite-review-records";
 import {
   captureSite,
+  measurementIdentity,
   readSitemap,
 } from "../../_shared/libraries/satellite-site-capture";
 import {
@@ -206,17 +207,6 @@ const readStoredRequest = (
   };
 };
 
-// Capture contract version: bumped when the capture set or measured shapes
-// change so a stored request under the old contract recaptures instead of
-// resuming (phone-chrome-fit D8: 2 adds phone header captures and the
-// extended menu-open shape; review-profile-teeth: 3 adds the measured
-// design_profile block on default captures; satellite-review-pinned-modules:
-// 4 adds the per-site pinned module handoff; network-variety-review: 5 adds
-// the designed-network all-sites fingerprint and peer captures;
-// all-kind-design-review: 6 makes the all-sites fingerprint unconditional,
-// binds site_package_hash, and renames the variety unit network-variety).
-const CAPTURE_CONTRACT_VERSION = "6";
-
 // The request fingerprint hashes the capture inputs: the affected site set
 // plus each site's build record bytes, dist tree, and sitemap bytes. A rerun
 // where all of these match resumes the request and never recaptures.
@@ -261,7 +251,7 @@ const requirementsFingerprint = async (
     stableJsonForHash({
       network_id: networkId,
       site_ids: siteIds,
-      capture_contract: CAPTURE_CONTRACT_VERSION,
+      measurement_identity: await measurementIdentity(),
       sites,
     }),
   );
@@ -289,7 +279,8 @@ const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
     manifest.dist_tree_hash ===
       (await treeHashOrEmpty(path.join(siteRoot, "07-build", "dist"))) &&
     existsSync(recordPath) &&
-    manifest.build_record_hash === (await hashFileBytes(recordPath));
+    manifest.build_record_hash === (await hashFileBytes(recordPath)) &&
+    manifest.measurement_hash === (await measurementIdentity());
   if (!capturedInputsCurrent) return false;
   if (hasSitePackage(siteRoot)) {
     return (
