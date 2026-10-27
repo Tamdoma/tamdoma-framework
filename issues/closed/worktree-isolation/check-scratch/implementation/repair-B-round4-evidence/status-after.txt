@@ -1,3 +1,0 @@
-!! .env
-!! .pi-command-logs/
-!! node_modules/

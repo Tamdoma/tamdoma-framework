@@ -1,7 +1,0 @@
-{
-  "case_id": "C1",
-  "target_rel": "00-network/providers.json",
-  "unit_id": null,
-  "before_sha256": "1b6a934c93ea4ec4256843daf1ee23f0366e5c06b2b824f0b0dd7ec1a8d65fd5",
-  "after_sha256": "d21fad30a77dccee422898057e1c2ad1aa376df35b2ddd37364137f82c53fb49"
-}

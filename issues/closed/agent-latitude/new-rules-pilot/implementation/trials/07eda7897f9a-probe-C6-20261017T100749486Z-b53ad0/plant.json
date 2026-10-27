@@ -1,7 +1,0 @@
-{
-  "case_id": "C6",
-  "target_rel": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/satellite-network-config.json",
-  "unit_id": null,
-  "before_sha256": "39cee6c0d8c17078d219ce91541dc2891007483a4f422013f916e7555c61504e",
-  "after_sha256": "bf5992c941feb130551db512ade6eb829ad3505a339220cb4075e46fbe28d3bc"
-}

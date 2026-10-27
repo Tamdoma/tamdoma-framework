@@ -1,6 +1,0 @@
-emdash-launch-r10-emdash-media objects before 16
-emdash-launch-r10-emdash-media delete failures 0 objects after 0
-emdash-launch-r10-emdash-media bucket delete 200 {"success":true,"errors":[],"messages":[],"result":{}}
-emdash-launch-c8-emdash-media objects before 32
-emdash-launch-c8-emdash-media delete failures 0 objects after 0
-emdash-launch-c8-emdash-media bucket delete 200 {"success":true,"errors":[],"messages":[],"result":{}}

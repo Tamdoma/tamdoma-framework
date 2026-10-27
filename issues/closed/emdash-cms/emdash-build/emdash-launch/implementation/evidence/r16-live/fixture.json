@@ -1,9 +1,0 @@
-{
-  "root": "/tmp/tmpv0qb7_k9",
-  "project": "/tmp/tmpv0qb7_k9/proj",
-  "worker": "emdash-launch-r16",
-  "domain": "emdash-launch-r16.tamdoma.ai",
-  "fixtureSource": ".claude/skills/dev-build-emdash/test/fixture-simple-banner",
-  "imageSectionSource": ".claude/skills/dev-build-emdash/test/fixture/src/data/pages/home.json",
-  "head": "351b6667e1b124c8f705146dca3e144ff020c053"
-}

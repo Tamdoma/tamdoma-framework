@@ -1,8 +1,0 @@
-{
-  "pass": true,
-  "offer_slug": "autumn-promo",
-  "hub_check_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/logs/development/dev-cf-workers-deploy/hub-check.json",
-  "deploy_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/infrastructure/deploy.yaml",
-  "setup": "SETUP_COMPLETE",
-  "checked_at": "2026-10-03T07:12:18.445Z"
-}

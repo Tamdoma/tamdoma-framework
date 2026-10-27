@@ -1,7 +1,0 @@
-{
-  "case_id": "H1",
-  "target_rel": "site-2/01-persona/persona.json",
-  "unit_id": null,
-  "before_sha256": "7e24f8fb2d4fa3f822466d6f990675760012e4f54abb24cb0b24b15f22ccd242",
-  "after_sha256": "1dfcffd5313bb5d22c20318429e9ebfd7c5d2ba193b714d4682f20dcf2e67993"
-}

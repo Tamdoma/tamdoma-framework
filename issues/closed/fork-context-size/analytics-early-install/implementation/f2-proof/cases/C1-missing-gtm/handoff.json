@@ -1,9 +1,0 @@
-{
-  "project_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/C1-missing-gtm",
-  "output_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/C1-missing-gtm",
-  "project_name": "mpa-navigation-C1-missing-gtm",
-  "analytics_config_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/C1-missing-gtm/analytics-config.yaml",
-  "integrations_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/C1-missing-gtm/.spec/shared/business/integrations/google-analytics.yaml",
-  "offer_slug": null,
-  "route": ["analytics/consent-lifecycle", "analytics/ga4-direct", "analytics/gtm", "analytics/apply-config"]
-}

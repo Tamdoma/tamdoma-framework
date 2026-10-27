@@ -1,4 +1,0 @@
-Saved HEAD: d9bd887699a6cb3be3414669dac37689ceffbd07
-Index tree: a8b7e431ba95f29d01e011ad265f1924b7c9b802
-Previous stack tree: a8b7e431ba95f29d01e011ad265f1924b7c9b802
-Unstaged changes: .claude/hooks/checksums.json (previous selftest generation)

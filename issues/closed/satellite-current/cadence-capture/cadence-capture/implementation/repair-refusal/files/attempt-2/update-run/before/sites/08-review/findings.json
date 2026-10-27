@@ -1,9 +1,0 @@
-{
-  "route": "content-verify",
-  "verdict": "pass",
-  "blueprint": "satellite-network-v2",
-  "output_dir": "/seo/satellite-network/fixture-network-2026-q1",
-  "units_per_batch": 8,
-  "gate_handoff_id": "content-verify-gate-capture-1",
-  "findings": []
-}

@@ -1,9 +1,0 @@
-{
-  "project_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/P-install-ga4",
-  "output_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/P-install-ga4",
-  "project_name": "mpa-navigation-P-install-ga4",
-  "analytics_config_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/P-install-ga4/analytics-config.yaml",
-  "integrations_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/analytics-early-install-r3/.tmp-f2/P-install-ga4/.spec/shared/business/integrations/google-analytics.yaml",
-  "offer_slug": null,
-  "route": ["analytics/consent-lifecycle", "analytics/ga4-direct", "analytics/gtm", "analytics/apply-config"]
-}

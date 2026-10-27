@@ -1,3 +1,0 @@
-GET / -> 200
-GET /_emdash/api/dashboard (Bearer EMDASH_TOKEN) -> 200
-checked_at 2026-10-02T20:45:41.380Z

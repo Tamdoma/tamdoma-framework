@@ -1,8 +1,0 @@
-{
-  "success": true,
-  "commandName": "test-live-slow",
-  "status": "forked",
-  "background": true,
-  "agentId": "adb933afa7ff0fc87",
-  "result": "Running in the background as @test-live-slow"
-}

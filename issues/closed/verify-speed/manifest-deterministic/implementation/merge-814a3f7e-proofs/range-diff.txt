@@ -1,3 +1,0 @@
-1:  d54bc3764 = 1:  8fabe67a7 fix(hooks): deterministic checksums manifest without _generated timestamp
-2:  4d8e9fa97 = 2:  6973cd64c test(hooks): rebase and determinism proof for checksums manifest
-3:  90c318f77 = 3:  0414a3a51 chore(hooks): regenerate deterministic checksums manifest

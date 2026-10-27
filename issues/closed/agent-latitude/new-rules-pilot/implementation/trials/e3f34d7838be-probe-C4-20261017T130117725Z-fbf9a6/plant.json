@@ -1,7 +1,0 @@
-{
-  "case_id": "C4",
-  "target_rel": "site-1/04-content/pages/rita-ranch.md",
-  "unit_id": "site-1/rita-ranch",
-  "before_sha256": "6e9d5be46b14f28b48a94f5f5715916b8ad1bbca258cf185c786a764246e0249",
-  "after_sha256": null
-}

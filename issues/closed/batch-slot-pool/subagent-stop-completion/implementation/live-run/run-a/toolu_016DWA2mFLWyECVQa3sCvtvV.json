@@ -1,7 +1,0 @@
-{
-  "success": true,
-  "commandName": "test-live-batch",
-  "status": "forked",
-  "agentId": "a794bd9895fe2f24d",
-  "result": "DONE\nLog /.spec/testing/logs/test-live-batch/live-001.md\nCoverage complete"
-}

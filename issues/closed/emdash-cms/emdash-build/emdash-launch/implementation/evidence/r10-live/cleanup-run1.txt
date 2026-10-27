@@ -1,9 +1,0 @@
-delete domain 200 
-delete worker 200 
-delete trigger 200 
-delete connection 200 
-delete d1 200 
-delete kv 200 
-delete r2 emdash-launch-r10-emdash-media 409 10008:The bucket you tried to delete (emdash-launch-r10-emdash-media) is not empty (account <account>).
-delete r2 emdash-launch-c8-emdash-media 409 10008:The bucket you tried to delete (emdash-launch-c8-emdash-media) is not empty (account <account>).
-{"scripts":[],"domains":[],"d1":[],"kv":[],"r2":["emdash-launch-c8-emdash-media","emdash-launch-r10-emdash-media"],"connectionsStatus":404,"connections":[],"triggersStatus":200,"triggers":[]}

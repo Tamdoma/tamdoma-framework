@@ -1,4 +1,0 @@
-== media bucket empty+delete ==
-deleted objects: 0
-bucket DELETE: 404
-objects readback: 404

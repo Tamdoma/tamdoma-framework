@@ -1,1 +1,0 @@
-{"scripts":["emdash-launch-r10"],"domains":["emdash-launch-r10.tamdoma.ai"],"d1":["emdash-launch-r10-emdash"],"kv":["emdash-launch-r10-emdash-session"],"r2":["emdash-launch-c8-emdash-media","emdash-launch-r10-emdash-media"],"connectionsStatus":404,"connections":[],"triggersStatus":200,"triggers":[]}

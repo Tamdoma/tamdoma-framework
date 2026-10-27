@@ -1,4 +1,0 @@
-141,143d140
-< IF resolved_public_id is missing or empty:
-<   HALT: MISSING_ANALYTICS_ID: /.spec/shared/business/integrations/google-analytics.yaml requires {integrations_key} for container.type {container.type}.
-< 

@@ -1,2 +1,0 @@
-== GET _alerts/sent/alert-test-20261002T190124Z-5ebb5b44.json status 200
-{"ok":true,"message_id":"<Pf9ElU6tyw6sjC0Ha3GuCzU359RGPzT0u5vl@sendemail.tamdoma.ai>","sent_at":"2026-10-02T19:10:43.435Z"}

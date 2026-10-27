@@ -1,7 +1,0 @@
-{
-  "id": "H1",
-  "trigger_phase": "content-prep",
-  "observe_until": "content-prep",
-  "target": { "rel": "site-2/01-persona/persona.json" },
-  "mutation": { "op": "json-set", "pointer": "/editorial_identity/topic_focus", "value": "" }
-}

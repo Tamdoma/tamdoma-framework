@@ -1,8 +1,0 @@
-{
-  "success": true,
-  "commandName": "test-live-batch",
-  "status": "forked",
-  "background": true,
-  "agentId": "a7df8d8a63f0fa4e9",
-  "result": "Running in the background as @test-live-batch"
-}

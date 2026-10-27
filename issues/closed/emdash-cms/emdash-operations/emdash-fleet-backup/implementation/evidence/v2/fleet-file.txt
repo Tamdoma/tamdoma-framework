@@ -1,7 +1,0 @@
-~/Work/infra/tamdoma/framework/.spec/shared/infrastructure/emdash-fleet.yaml
-_schema_version: 1.0.0
-sites:
-  - repo_root: >-
-      /var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/claude-1000/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-fleet-backup/adc47027-2a34-45c1-a4b9-b536d5dbfa4b/scratchpad/live-v0/proj
-    workspace: website
-

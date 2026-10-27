@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-
-# Disallow admin and API routes
-Disallow: /_emdash/
-
-Sitemap: https://emdash-launch-r16.withered-silence-050f.workers.dev/sitemap.xml

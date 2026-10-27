@@ -1,8 +1,0 @@
-/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' https://region1.google-analytics.com https://www.google-analytics.com; font-src 'self'; connect-src 'self' https://analytics.google.com https://api.botpoison.com https://region1.google-analytics.com https://www.google-analytics.com; form-action 'self' https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  X-Frame-Options: DENY
-
-https://:version.:subdomain.workers.dev/*
-  X-Robots-Tag: noindex

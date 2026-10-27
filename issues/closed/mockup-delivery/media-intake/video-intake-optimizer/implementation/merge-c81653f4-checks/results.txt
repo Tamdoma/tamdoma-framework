@@ -1,6 +1,0 @@
-parity: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity'; AKROGON_BASE=9b49ea69e2141ac0ac2501b5a880fa1866bb854e
-contracts: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run contracts:verify'; AKROGON_BASE=9b49ea69e2141ac0ac2501b5a880fa1866bb854e
-test: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:parity && bun run contracts:verify'; AKROGON_BASE=9b49ea69e2141ac0ac2501b5a880fa1866bb854e
-test_changed: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c ': "${AKROGON_BASE:?AKROGON_BASE is required}" && bun run hooks:parity && bun run contracts:verify'; AKROGON_BASE=9b49ea69e2141ac0ac2501b5a880fa1866bb854e
-selftest: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run hooks:selftest'; AKROGON_BASE=9b49ea69e2141ac0ac2501b5a880fa1866bb854e
-verify: exit=0; command=flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c 'bun install --frozen-lockfile' && sh -c 'bun run framework:verify'; AKROGON_BASE=9b49ea69e2141ac0ac2501b5a880fa1866bb854e

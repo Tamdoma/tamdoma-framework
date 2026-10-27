@@ -1,4 +1,0 @@
-Result=success
-ExecMainStartTimestamp=Fri 2026-10-02 20:14:16 CEST
-ExecMainExitTimestamp=Fri 2026-10-02 20:14:25 CEST
-ExecMainStatus=0

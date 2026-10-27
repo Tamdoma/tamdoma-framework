@@ -1,2 +1,0 @@
-{"start":1791638607975,"end":1791638608610,"ms":635,"exit":0,"cmd":"/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/spawn-deadlines/node_modules/bun/bin/bun.exe x wrangler@4.143.1 deploy --dry-run --outdir dist --config wrangler-bundle.jsonc"}
-{"start":1791638608614,"end":1791638609259,"ms":645,"exit":1,"cmd":"/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/spawn-deadlines/node_modules/bun/bin/bun.exe x wrangler@4.143.1 deploy --dry-run --outdir missing-dist --config wrangler-bundle.jsonc"}

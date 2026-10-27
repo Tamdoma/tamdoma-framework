@@ -1,4 +1,0 @@
-111c111
-< When `offer_slug` is bound, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable. Otherwise read `analytics-config.yaml` from `analytics_config_path`; when `container.type` is not `gtm`, this entry ends and logs itself as not applicable.
----
-> When `offer_slug` is absent, offer runs install analytics through the offer path and this entry ends and logs itself as not applicable. Otherwise read `analytics-config.yaml` from `analytics_config_path`; when `container.type` is not `gtm`, this entry ends and logs itself as not applicable.

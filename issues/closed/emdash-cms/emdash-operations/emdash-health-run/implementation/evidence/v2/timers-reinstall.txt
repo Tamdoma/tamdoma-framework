@@ -1,6 +1,0 @@
-NEXT                          LEFT LAST                         PASSED UNIT                      ACTIVATES
-Fri 2026-10-02 21:00:00 CEST 36min -                                 - emdash-fleet-health.timer emdash-fleet-health.service
-Sat 2026-10-03 05:00:00 CEST    8h Fri 2026-10-02 12:43:15 CEST      - emdash-fleet-backup.timer emdash-fleet-backup.service
-
-2 timers listed.
-Pass --all to see loaded but inactive timers, too.

@@ -1,6 +1,0 @@
-{
-  "command": "akrogon run-check --name verify -- sh -c 'akrogon guard ancestors && flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c '\"'\"'bun install --frozen-lockfile --backend=copyfile'\"'\"' && akrogon guard own-modules && sh -c '\"'\"'bun run framework:verify'\"'\"''",
-  "exit": 1,
-  "head": "61aaa948fa5d6813b2e0fda8e582004c5d992a31",
-  "base": "ee8255d11184f58ff7ba9fcd0214b4103454a0eb"
-}

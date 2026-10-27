@@ -1,9 +1,0 @@
-== after first cron past aged heartbeat (18:50 tick)
-== GET _runner/watch-state.json status 200
-{"runner_alerts":[{"inbox":"ops@mdconsultingny.com","kind":"health","sent_for_heartbeat_finished_at":"2026-10-02T15:45:55.079Z"}]}
-== LIST prefix=_alerts/
-_alerts/sent/20261002T103131Z-emdash-fleet-v0-neg.json  123b  undefined
-_alerts/sent/20261002T180715Z-emdash-health-v0-homepage-fail.json  123b  undefined
-_alerts/sent/20261002T180820Z-emdash-health-v0-homepage-recovered.json  123b  undefined
-_alerts/sent/20261002T180853Z-emdash-health-v0.json  123b  undefined
-_alerts/sent/20261002T181835Z-emdash-upgrade-v1.json  123b  undefined
