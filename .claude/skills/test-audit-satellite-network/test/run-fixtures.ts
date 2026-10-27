@@ -44,7 +44,7 @@ import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { hashFileBytes, parseReviewEnvelopeValue, parseSiteReview, treeHashOrEmpty, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
 import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
-import { homepageDesignHash } from '../../_shared/libraries/homepage-design';
+import { sitePackageHash } from '../../_shared/libraries/site-design';
 import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
@@ -2034,16 +2034,22 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       ...(site.profile !== undefined ? { profile: site.profile } : {})
     });
     // network-variety-review: `designed` sites carry a full saved design
-    // (manifest + render sources) before the build record so
-    // homepageDesignHash sees every render input, matching production order.
+    // package (manifest + declared render sources) before the build record
+    // so sitePackageHash sees every render input, matching production order.
     if (site.designed === true) {
-      const designDir = join(siteRoot, '05-design-system', 'homepage-design');
+      const designDir = join(siteRoot, '05-design-system', 'site-design');
       writeJson(join(designDir, 'manifest.json'), {
-        manifest_version: 1, direction: 'fixture direction ' + site.siteId, palette: {}, fonts: [],
-        revision: 1, repairs_used: 0, acceptance: null
+        manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0,
+        theme_mode: 'light', direction: 'fixture direction ' + site.siteId,
+        palette: {}, fonts: [], acceptance: null,
+        templates: { home: 'templates/home.html' },
+        chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
       });
-      writeText(join(designDir, 'home.html'), '<main><h1>' + site.siteId + '</h1></main>\n');
-      writeText(join(designDir, 'home.css'), '/* ' + site.siteId + ' */\n');
+      writeText(join(designDir, 'templates', 'home.html'), '<main><h1>' + site.siteId + '</h1></main>\n');
+      writeText(join(designDir, 'chrome.html'), '<html><body class="bg-surface-base text-role-body">{{{body}}}</body></html>\n');
+      writeText(join(designDir, 'site.css'), '/* ' + site.siteId + ' */\n');
+      writeText(join(designDir, 'logo.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
+      writeText(join(designDir, 'mark.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
     }
     await faviconize(siteRoot, site.siteId);
     await buildRecord.writeBuildRecord(siteRoot, {
@@ -5626,10 +5632,25 @@ async function run(): Promise<CaseResult[]> {
     radius: '0.5rem' // prof-serif-led radiusRem
   };
   const writeHomepageDesignManifest = (networkRoot: string, siteId: string): void => {
-    writeJson(join(networkRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json'), {
-      manifest_version: 1, direction: 'fixture', palette: {}, fonts: designedFonts,
-      revision: 1, repairs_used: 0, acceptance: null
+    // renderer-package-cutover: the designed-site contract is the site-design
+    // package (manifest_version 2); declared font licences must exist on disk
+    // for sitePackageHash, and parseSitePackage requires the full field set.
+    const designDir = join(networkRoot, siteId, '05-design-system', 'site-design');
+    writeJson(join(designDir, 'manifest.json'), {
+      manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0,
+      theme_mode: 'light', direction: 'fixture', palette: {}, fonts: designedFonts,
+      acceptance: null,
+      templates: { home: 'templates/home.html' },
+      chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
     });
+    writeText(join(designDir, 'templates', 'home.html'), '<main><h1>' + siteId + '</h1></main>\n');
+    writeText(join(designDir, 'chrome.html'), '<html><body class="bg-surface-base text-role-body">{{{body}}}</body></html>\n');
+    writeText(join(designDir, 'site.css'), '/* ' + siteId + ' */\n');
+    writeText(join(designDir, 'logo.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
+    writeText(join(designDir, 'mark.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
+    for (const font of designedFonts) {
+      writeText(join(designDir, font.licence_path), font.licence + ' ' + font.family + '\n');
+    }
   };
 
   // Designed-network verify cases that never exercise the variety outcome
@@ -5662,11 +5683,12 @@ async function run(): Promise<CaseResult[]> {
       pairs
     });
   };
+  // Package sites carry no variant profile: the manifest's design stack is
+  // the expectation on EVERY page's default capture, not just the homepage.
   const overwriteHomeDesignProfile = (networkRoot: string, siteId: string, block: Record<string, unknown> | null): void => {
     const captureDir = join(networkRoot, siteId, '08-review', 'capture');
     const captureManifest = readJsonFile<{ pages: Array<{ url_path: string; captures: Array<{ state: string; measured_json: string }> }> }>(join(captureDir, 'manifest.json'));
     for (const page of captureManifest.pages) {
-      if (page.url_path !== '/') continue;
       for (const capture of page.captures) {
         if (capture.state !== 'default') continue;
         overwriteDesignProfile(networkRoot, siteId, capture.measured_json, block);
@@ -6063,7 +6085,7 @@ async function run(): Promise<CaseResult[]> {
         varietyReviewSite('site-2', true)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
       // site-2's allowance is spent; the pair must send site-1 back.
-      const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'homepage-design', 'manifest.json');
+      const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'site-design', 'manifest.json');
       const manifest2 = readJsonFile<Record<string, unknown>>(manifest2Path);
       writeJson(manifest2Path, { ...manifest2, repairs_used: 1 });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
@@ -6097,7 +6119,7 @@ async function run(): Promise<CaseResult[]> {
         varietyReviewSite('site-2', true)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
       for (const siteId of ['site-1', 'site-2']) {
-        const manifestPath = join(networkRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json');
+        const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
         writeJson(manifestPath, { ...manifest, repairs_used: 1 });
       }
@@ -6163,17 +6185,17 @@ async function run(): Promise<CaseResult[]> {
         { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
       ]));
       await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-      const manifestPath = join(networkRoot, 'site-1', '05-design-system', 'homepage-design', 'manifest.json');
+      const manifestPath = join(networkRoot, 'site-1', '05-design-system', 'site-design', 'manifest.json');
       const manifest = readJsonFile<{ acceptance: { design_hash?: string; build_record_hash?: string; review_record?: string } | null }>(manifestPath);
       if (manifest.acceptance === null || manifest.acceptance === undefined) fail('acceptance missing');
       const acceptance = manifest.acceptance as { design_hash: string; build_record_hash: string; review_record: string };
-      if (acceptance.design_hash !== await homepageDesignHash(join(networkRoot, 'site-1'))) fail('acceptance.design_hash');
+      if (acceptance.design_hash !== await sitePackageHash(join(networkRoot, 'site-1'))) fail('acceptance.design_hash');
       const review = await parseSiteReview(join(networkRoot, 'site-1'));
       if (acceptance.build_record_hash !== review.build_record_hash) fail('acceptance.build_record_hash');
       if (acceptance.review_record !== '08-review/repairs.json') fail('acceptance.review_record');
       // A later render-input change makes the recorded acceptance stale.
       writeJson(manifestPath, { ...manifest, direction: 'a different direction' });
-      if (await homepageDesignHash(join(networkRoot, 'site-1')) === acceptance.design_hash) fail('acceptance stayed fresh after a render-input change');
+      if (await sitePackageHash(join(networkRoot, 'site-1')) === acceptance.design_hash) fail('acceptance stayed fresh after a render-input change');
       const status = readFileSync(join(networkRoot, 'STATUS.html'), 'utf8');
       if (!status.includes('DOM') || !status.includes('design-system')) fail('STATUS missing check scope');
       if (!status.includes('appearance')) fail('STATUS missing the appearance scope');
@@ -6196,7 +6218,7 @@ async function run(): Promise<CaseResult[]> {
       await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
       if (!existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request not written for site-1');
       for (const siteId of ['site-1', 'site-2']) {
-        const manifest = readJsonFile<{ acceptance: unknown }>(join(networkRoot, siteId, '05-design-system', 'homepage-design', 'manifest.json'));
+        const manifest = readJsonFile<{ acceptance: unknown }>(join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json'));
         if (manifest.acceptance !== null) fail(siteId + ' acceptance written despite a named pair');
       }
       return 'pass' as const;
@@ -6232,14 +6254,16 @@ async function run(): Promise<CaseResult[]> {
       await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
       ], {
-        'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'judged assignment failure' }] }
+        // Package sites ship no module table: the failed review uses an
+        // assignment finding without slots so no module check can trip.
+        'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: {}, failure: 'judged assignment failure' }] }
       }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
       ]));
       const envelope: RenderedReviewEnvelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
       if (envelope.repairs.length !== 1) fail('expected the failed review repair');
-      const manifest: { acceptance: object | null } = readJsonFile(join(networkRoot, 'site-1', '05-design-system', 'homepage-design', 'manifest.json'));
+      const manifest: { acceptance: object | null } = readJsonFile(join(networkRoot, 'site-1', '05-design-system', 'site-design', 'manifest.json'));
       if (manifest.acceptance !== null) fail('failed review received acceptance');
       return 'pass' as const;
     } finally {

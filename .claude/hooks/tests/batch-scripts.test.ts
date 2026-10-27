@@ -45,6 +45,7 @@ for (const rel of [
   '.claude/skills/admin-satellite-help',
   '.claude/skills/dev-build-astro',
   '.claude/skills/dev-render-satellite',
+  '.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts',
   '.claude/schemas',
   '.claude/workspaces/global',
   '.claude/workspaces/website',

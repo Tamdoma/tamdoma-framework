@@ -16,8 +16,13 @@ import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/bu
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { main as assembleMain } from '../scripts/assemble-page';
 import { main as verifyMain } from '../scripts/verify-network';
-import { renderPage, type PageSource } from '../../dev-render-satellite/scripts/render-page';
-import type { PageContext } from '../../dev-render-satellite/templates/context';
+import {
+  assertNoRawHtml,
+  bodyWithPhotos,
+  canonicalUrl,
+  jsonLdBlock,
+  type PageSource
+} from '../../dev-render-satellite/scripts/render-page';
 import {
   bodyLinks,
   injectClientLink,
@@ -208,25 +213,12 @@ function orderedListItems(html: string): string[] {
   return [...match[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((item) => item[1]);
 }
 
-const RENDER_CTX: PageContext = {
-  siteId: REVIEW_SITE,
-  siteUrl: 'https://tucsoncoolingscout.example',
-  businessName: 'Tucson Cooling Scout',
-  clientLink: { url: CLIENT_URL, text: 'Sunrise Air' },
-  nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
-  chrome: {
-    menuLabel: 'Menu',
-    footerLine: 'Independent cooling reviews for Tucson.',
-    strapline: null,
-    notFound: { heading: 'Page not found', body: 'This page does not exist.', returnLink: 'Back to the homepage' }
-  },
-  contactUrlPath: '/schedule-a-visit',
-  chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
-  assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
-  assets: { stylesheet: '/assets/site.x.css', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg', favicon: '/favicon.png' },
-  rendererVersion: '1.0.0'
-};
+const SITE_URL = 'https://tucsoncoolingscout.example';
 
+// The pooled renderPage entry point was retired by the package cutover; the
+// real page-emission primitives it used survive in render-page.ts, so this
+// helper composes the same document: head (title/meta/canonical/JSON-LD) +
+// the rendered body html the renderer emits.
 function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKind: string, urlPath: string, title: string): string {
   const doc = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repoRoot, siteId), 'pages', slug + '.md'), 'utf8'));
   const schemaGraph = readFixtureJson('schema-payloads/' + slug + '.json') as unknown[];
@@ -241,8 +233,15 @@ function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKin
     schemaGraph,
     noindex: false
   };
-  const { page } = renderPage({ ...RENDER_CTX, siteId }, source, new Map());
-  return page.html;
+  assertNoRawHtml(source.bodyMarkdown, source.urlPath);
+  const head =
+    '<meta charset="utf-8"><title>' + source.title + '</title>' +
+    '<meta name="description" content="' + source.metaDescription + '">' +
+    '<link rel="canonical" href="' + canonicalUrl(SITE_URL, source.urlPath) + '">' +
+    jsonLdBlock(source.schemaGraph);
+  return '<!doctype html><html><head>' + head + '</head><body><main>' +
+    bodyWithPhotos(source.bodyMarkdown, [], source.urlPath) +
+    '</main></body></html>';
 }
 
 function makeRepo(): { root: string; control: string; artifact: string } {

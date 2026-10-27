@@ -44,6 +44,7 @@ for (const rel of [
   path.join('.claude', 'skills', 'write-content'),
   path.join('.claude', 'skills', 'dev-build-astro'),
   path.join('.claude', 'skills', 'dev-render-satellite'),
+  path.join('.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'contrast-core.ts'),
   path.join('.claude', 'workspaces', 'seo', 'satellite-network'),
 ]) {
   fs.cpSync(path.join(checkoutRoot, rel), path.join(tmpDir, rel), { recursive: true });
