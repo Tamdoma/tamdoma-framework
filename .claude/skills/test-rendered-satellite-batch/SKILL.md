@@ -16,9 +16,12 @@ batch:
   units:
     site: phases/rendered-satellite-review
     network-variety: phases/rendered-satellite-variety
+  repairs:
+    chrome: phases/rendered-satellite-review
   reads:
     create: [spec_path]
     review: [path, spec_path]
+    repair: [path, spec_path]
 ---
 
 # Test Rendered Satellite Batch (forked)

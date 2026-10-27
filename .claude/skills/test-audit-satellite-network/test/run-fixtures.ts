@@ -2185,7 +2185,7 @@ const varietyFindingsFor = (networkRoot: string, siteIds: string[], samePairs: V
       const judged: [string, string] = flagged !== undefined ? flagged.sites : canonical;
       let firstDefault = true;
       for (const kind of shared) {
-        const isSame = flagged !== undefined && firstDefault;
+        const isSame = flagged !== undefined && flagged.same_design && firstDefault;
         pairs.push({
           sites: judged,
           state: 'default',
@@ -4221,7 +4221,9 @@ async function run(): Promise<CaseResult[]> {
         // Prep-only staging: stageReviewNetwork also writes site reviews,
         // which would mark every unit emitted-skip and void the fit drive.
         const { networkId, networkRoot, controlRoot } = reviewNet('fitregroup-2026-q2');
-        await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 10 }, (_, i) => ({
+        // 9 sites + the unconditional network-variety unit = 10 units = one
+        // handoff under the batch cap.
+        await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 9 }, (_, i) => ({
           siteId: 'site-' + (i + 1),
           pages: [{ url_path: '/', page_kind: 'home' }]
         })));
@@ -5752,7 +5754,9 @@ async function run(): Promise<CaseResult[]> {
     ['VARIETY_COVERAGE_MISSING'],
     { updateCycles: [varietyCycle('site-1', 'site-2')] },
     async (networkRoot) => {
-      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], []));
+      // Dropping site-2's entries leaves the file under-covered: verify
+      // halts VARIETY_COVERAGE_MISSING naming the gap.
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1'], []));
     }
   ));
 
