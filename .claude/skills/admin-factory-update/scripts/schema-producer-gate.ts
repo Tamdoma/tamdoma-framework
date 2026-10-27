@@ -128,7 +128,7 @@ const captureProducerSnapshot = (cwd: string, base: BaseSelection): ProducerSnap
     `Producer gate requires a merge base between ${base.ref} and HEAD`,
   ).toString("utf8").trim();
   return {
-    base_input: base.ref,
+    base_input: base.source === "origin/HEAD" ? "origin/HEAD" : base.ref,
     base_source: base.source,
     base_ref: baseRef,
     head_ref: headRef,
@@ -175,7 +175,7 @@ export const runProducerGate = (cwd: string, opts: { readonly base: BaseSelectio
 
 const hasOriginHead = (cwd: string): boolean => {
   try {
-    resolveCommit(cwd, "origin/HEAD", "Producer gate probes origin/HEAD as the implicit base");
+    resolveCommit(cwd, "refs/remotes/origin/HEAD", "Producer gate probes origin/HEAD as the implicit base");
     return true;
   } catch (error) {
     if (error instanceof GitCommandError && error.status !== null) return false;
@@ -195,7 +195,7 @@ const resolveBase = (cwd: string, argv: readonly string[], env: NodeJS.ProcessEn
     return { ref: envBase, source: "AKROGON_BASE" };
   }
   if (hasOriginHead(cwd)) {
-    return { ref: "origin/HEAD", source: "origin/HEAD" };
+    return { ref: "refs/remotes/origin/HEAD", source: "origin/HEAD" };
   }
   throw new UsageError(argv.length, USAGE);
 };
