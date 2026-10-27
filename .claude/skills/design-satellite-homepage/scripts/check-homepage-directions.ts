@@ -71,9 +71,12 @@ export function validateHomepageDirections(
 		if (!directionIds.has(id)) violations.push('missing direction for site ' + id);
 	}
 
+	const directionTexts: { site_id: string; direction: string }[] = [];
 	for (const entry of entries) {
 		if (typeof entry.direction !== 'string' || normalize(entry.direction) === '') {
 			violations.push('site ' + entry.site_id + ' missing a non-empty direction');
+		} else {
+			directionTexts.push({ site_id: entry.site_id, direction: entry.direction });
 		}
 	}
 
@@ -101,9 +104,8 @@ export function validateHomepageDirections(
 	}
 
 	const normalized = new Map<string, string[]>();
-	for (const entry of entries) {
-		const key = normalize(entry.direction ?? '');
-		if (key === '') continue;
+	for (const entry of directionTexts) {
+		const key = normalize(entry.direction);
 		const sites = normalized.get(key) ?? [];
 		sites.push(entry.site_id);
 		normalized.set(key, sites);
@@ -163,8 +165,10 @@ export function validateHomepageDirections(
 			}
 		}
 	};
+	for (const entry of directionTexts) {
+		deny(entry.direction.toLowerCase(), entry, 'direction');
+	}
 	for (const entry of entries) {
-		deny((entry.direction ?? '').toLowerCase(), entry, 'direction');
 		for (const [kind, idea] of ideaBySiteKind.get(entry.site_id) ?? []) {
 			deny(idea.toLowerCase(), entry, 'idea for ' + kind);
 		}
