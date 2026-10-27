@@ -14,6 +14,11 @@ inputs:
     - key: network_root
       type: path
       description: Network root holding each site's 03-ia/sitemap.json.
+  optional:
+    - key: directions_violations
+      type: array
+      items_type: string
+      description: "Violation list from the directions validator when the existing file failed it; absent when the file was missing."
 ---
 
 # Network Plan
@@ -30,6 +35,10 @@ Rules:
 2. `kinds` carries one idea per page kind that site's sitemap uses — read each site's `<network_root>/<site_id>/03-ia/sitemap.json` (`network_root` arrives on the handoff inputs and the spec).
 3. Every direction and every kind idea names only industry-derived design ideas: visual language, typography, mood, composition. Neither may name the client's `name`, `brand`, `business_name_override`, or `domain`, nor a site's real business name or domain.
 4. No two sites share a direction, and no two sites share the same idea for the same page kind — each site gets a distinct direction and distinct ideas so the rendered pages diverge.
+
+## Repair mode
+
+When `directions_violations` is present (the spec's `violations` field carries the same list), `directions_path` names an existing directions file that already held steering — it is both the old file and the write target. Read it, keep every direction and per-kind idea the violations do not name, and rewrite only the violating entries. Then run the gate below until exit 0.
 
 Before finishing, run:
 
