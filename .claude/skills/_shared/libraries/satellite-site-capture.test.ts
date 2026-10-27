@@ -123,6 +123,34 @@ test("manifest records the measurement_hash over the three measurement sources",
   }
 });
 
+test("real capture persists missing-menu failure and its screenshot", async () => {
+  const siteRoot: string = mkdtempSync(join(tmpdir(), "site-capture-menuless-"));
+  const browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> = await pageMeasure.launchIsolatedBrowser();
+  try {
+    await writeFixtureSite(siteRoot);
+    await captureSite(siteRoot, browser);
+    const manifest: Awaited<ReturnType<typeof readManifest>> = await readManifest(siteRoot);
+    const menu: ManifestCapture = manifest.pages
+      .flatMap((page: ManifestPageEntry): ManifestCapture[] => page.captures)
+      .find((capture: ManifestCapture): boolean => capture.state === "menu-open")!;
+    const captureDir: string = join(siteRoot, "08-review", "capture");
+    const measured: { menu_open: pageMeasure.MenuOpenMeasure } = JSON.parse(
+      await readFile(join(captureDir, menu.measured_json), "utf8"),
+    );
+    expect(measured.menu_open).toEqual({
+      open: false,
+      controls: 0,
+      last_link_visible: false,
+      closes: { tap: { closed: false, focus_on_toggle: false } },
+      js_off: { opens: false, closes: false },
+    });
+    expect(sha256(await readFile(join(captureDir, menu.png)))).toBe(menu.png_sha256);
+  } finally {
+    await pageMeasure.closeBrowser(browser);
+    rmSync(siteRoot, { recursive: true, force: true });
+  }
+}, 240000);
+
 test("stub capture adds state entries: filenames, heights, page placement", async () => {
   const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-"));
   try {
