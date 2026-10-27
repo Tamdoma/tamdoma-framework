@@ -22,6 +22,7 @@ import type {
 	ContactPair,
 	SiteType,
 } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+import type { LinkPlan } from "../../test-audit-satellite-network/scripts/link-payload-core";
 import {
 	ChromeCopyHalt,
 	SECTION_KINDS,
@@ -113,6 +114,7 @@ export interface SiteInputs {
 	sitemapPages: SitemapPage[];
 	pagesDir: string;
 	schemaPages: Record<string, { payload: unknown[] }>;
+	linkPlan: LinkPlan | null;
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
 	contactUrlPath: string;
@@ -212,10 +214,7 @@ export function loadSiteInputs(
 		unknown
 	>;
 	const linkPlan = existsSync(linkPlanPath)
-		? (readJsonFile(linkPlanPath, siteId, "INPUT_MISSING") as Record<
-				string,
-				unknown
-			>)
+		? (readJsonFile(linkPlanPath, siteId, "INPUT_MISSING") as LinkPlan)
 		: null;
 	const pages = sitemapRaw.pages;
 	if (!Array.isArray(pages) || pages.length === 0)
@@ -310,6 +309,7 @@ export function loadSiteInputs(
 		sitemapPages,
 		pagesDir,
 		schemaPages: schemaPages as Record<string, { payload: unknown[] }>,
+		linkPlan,
 		linkPlanClientLink: clientLink,
 		siteType: siteType as SiteType,
 		contactUrlPath: contactEntry.url_path,

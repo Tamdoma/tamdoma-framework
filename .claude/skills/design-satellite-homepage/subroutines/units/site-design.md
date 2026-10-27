@@ -21,7 +21,7 @@ inputs:
 
 ## Inputs
 
-Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, and optionally `repair` carrying `{reasons, revision, repairs_used}`.
+Read the spec YAML at `work.items[0].spec_path`. Fields: `unit`, `site_id`, `industry`, `direction`, `kinds` (page_kind → idea map), `sitemap_path`, `chrome_path`, `bodies_dir`, `home_display_path`, `photos_path`, `site_root`, `output_dir` (`05-design-system/site-design`), `cycle`, `revision`, `repairs_used`, `client_link_placement` (the site's link-plan placement: footer | rank | home | null — when it is footer the chrome must carry `{{{client_link}}}` inside its footer), and optionally `repair` carrying `{reasons, revision, repairs_used}`.
 
 ## Session reading
 
@@ -54,6 +54,7 @@ SITE_PACKAGE_MAIN: every template carries a <main> element for the skip-link tar
 SITE_PACKAGE_H1: chrome and templates carry no literal <h1>; each template emits exactly one h1 source through {{page.title}}.
 SITE_PACKAGE_CARRIER: rendered pages place every text element under exactly one bg-surface-<role> class and one text-role-<role> class (the semantic-carrier contract the audited contrast check enforces).
 SITE_PACKAGE_RENDER: the real page emitter accepts the package — chrome parses, every binding expands, logo.svg viewBox carries unitless width and height.
+SITE_PACKAGE_CLIENT_LINK: rendered pages carry the link plan's client link — a footer-placement site's chrome carries {{{client_link}}} in its footer, and every sitemap route's client-anchor count, position, text and target match the audit's link payload rule.
 ```
 
 ## Reading inputs

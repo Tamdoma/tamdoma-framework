@@ -42,6 +42,7 @@ output_dir: 05-design-system/site-design
 cycle: 1
 revision: 1
 repairs_used: 0
+client_link_placement: rank
 `;
 
 describe("check-design-instructions", () => {
@@ -189,5 +190,12 @@ describe("check-design-instructions", () => {
 	test("the instructions point the session at the real save check", () => {
 		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
 		expect(subroutine).toContain("check-site-design.ts");
+	});
+
+	test("the site-design unit instructions name the spec's client_link_placement", () => {
+		// The designer learns the link-plan placement only from the spec and
+		// these instructions; the text must state the field (criterion 4).
+		const subroutine = readFileSync(join(SUBROUTINES, "units", "site-design.md"), "utf8");
+		expect(subroutine).toContain("client_link_placement");
 	});
 });

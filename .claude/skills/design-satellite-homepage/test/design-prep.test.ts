@@ -21,6 +21,8 @@ interface FixtureSite {
 	bindingRepair?: object;
 	reviewRequest?: object;
 	homeDisplay?: boolean;
+	/** write 04-content/link-plan.json with this site_placement */
+	clientLinkPlacement?: "footer" | "rank" | "home";
 	/** write 07-build/build-record.json (the site was built once) */
 	built?: boolean;
 }
@@ -55,6 +57,16 @@ function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorName
 		if (site.homeDisplay !== false) {
 			mkdirSync(join(siteDir, "04-content"), { recursive: true });
 			writeFileSync(join(siteDir, "04-content", "home-display.json"), "{}");
+		}
+		if (site.clientLinkPlacement !== undefined) {
+			writeFileSync(
+				join(siteDir, "04-content", "link-plan.json"),
+				JSON.stringify({
+					site_placement: site.clientLinkPlacement,
+					client_url: "https://client.example/",
+					pages: [],
+				})
+			);
 		}
 		if (site.built) {
 			mkdirSync(join(siteDir, "07-build"), { recursive: true });
@@ -214,6 +226,13 @@ describe("design-prep classification", () => {
 		writeFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "{}");
 		expect(run("test-network", root).status).toBe(0);
 		expect(handoffs(root)).toEqual([]);
+	});
+
+	test("the spec carries the site's client_link_placement", () => {
+		const root = fixtureNetwork({ "site-1": { clientLinkPlacement: "rank" } });
+		expect(run("test-network", root).status).toBe(0);
+		expect(handoffs(root)).toContain("site-1.json");
+		expect(spec(root, "site-1").client_link_placement).toBe("rank");
 	});
 
 	test("the renderer upgrade pin lists every designed site", () => {

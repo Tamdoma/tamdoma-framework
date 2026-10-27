@@ -64,6 +64,47 @@ const cleanup = (): void => {
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 };
 
+/**
+ * A footer-placement stage of site-1: the link plan is rewritten to
+ * site_placement 'footer' with a footer client_link on every sitemap slug
+ * (the 0.2.0 plan shape footer sites carry), and the seed's planned body
+ * client link is stripped from home.md — footer placement permits zero
+ * client anchors outside the footer.
+ */
+const stageFooterSite = (siteId: string): string => {
+	const siteRoot = stageSite(siteId);
+	const sitemap = JSON.parse(
+		readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8'),
+	) as { pages: Array<{ slug: string; page_kind: string }> };
+	const clientUrl = 'https://cottonwood-plumbing.example/';
+	writeFileSync(
+		join(siteRoot, '04-content', 'link-plan.json'),
+		JSON.stringify({
+			site_placement: 'footer',
+			client_url: clientUrl,
+			pages: sitemap.pages.map((page) => ({
+				slug: page.slug,
+				page_kind: page.page_kind,
+				client_link: {
+					url: clientUrl,
+					anchor_type: 'branded',
+					anchor_text: 'Cottonwood Plumbing',
+					position: 'footer',
+				},
+			})),
+		}),
+	);
+	const homePath = join(siteRoot, '04-content', 'pages', 'home.md');
+	writeFileSync(
+		homePath,
+		readFileSync(homePath, 'utf8').replaceAll(
+			'[plumbing](https://cottonwood-plumbing.example/)',
+			'plumbing',
+		),
+	);
+	return siteRoot;
+};
+
 describe('check-site-design render coverage', () => {
 	test('the committed packages pass the save check silently', () => {
 		try {
@@ -135,6 +176,64 @@ describe('check-site-design render coverage', () => {
 			expect(result.status).toBe(1);
 			expect(result.out).toContain('SITE_PACKAGE_RENDER');
 			expect(result.out).toContain('body');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a footer chrome without the client link fails the save check', () => {
+		const siteRoot: string = stageFooterSite('site-1');
+		try {
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a footer chrome carrying the client link passes the save check', () => {
+		const siteRoot: string = stageFooterSite('site-1');
+		try {
+			const chromePath = join(siteRoot, '05-design-system', 'site-design', 'chrome.html');
+			const src = readFileSync(chromePath, 'utf8');
+			writeFileSync(chromePath, src.replace('{{site.name}}', '<footer>{{{client_link}}}</footer>{{site.name}}'));
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(0);
+			expect(result.out).toBe('');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a footer chrome with the client link outside the footer fails the save check', () => {
+		const siteRoot: string = stageFooterSite('site-1');
+		try {
+			const chromePath = join(siteRoot, '05-design-system', 'site-design', 'chrome.html');
+			const src = readFileSync(chromePath, 'utf8');
+			writeFileSync(chromePath, src.replace('{{site.name}}', '<p>{{{client_link}}}</p>{{site.name}}'));
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
+		} finally {
+			cleanup();
+		}
+	});
+
+	test('a home-placement site still fails the save check when its planned body link is absent', () => {
+		const siteRoot: string = stageSite('site-1');
+		try {
+			const homePath = join(siteRoot, '04-content', 'pages', 'home.md');
+			writeFileSync(
+				homePath,
+				readFileSync(homePath, 'utf8').replaceAll(
+					'[plumbing](https://cottonwood-plumbing.example/)',
+					'plumbing',
+				),
+			);
+			const result: ReturnType<typeof runCheck> = runCheck(siteRoot);
+			expect(result.status).toBe(1);
+			expect(result.out).toContain('SITE_PACKAGE_CLIENT_LINK');
 		} finally {
 			cleanup();
 		}

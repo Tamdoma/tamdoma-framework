@@ -555,6 +555,15 @@ for (const siteId of siteIds) {
 		writeJson(handoffPath, handoff);
 	}
 	const direction = directionBySiteId.get(siteId);
+	// The link plan is optional and the field is informational: a missing or
+	// malformed plan emits null, not a prep halt.
+	let clientLinkPlacement: string | null = null;
+	try {
+		const plan = readJsonIf<{ site_placement?: unknown }>(join(siteRoot, '04-content', 'link-plan.json'));
+		if (plan?.site_placement === 'footer' || plan?.site_placement === 'rank' || plan?.site_placement === 'home') {
+			clientLinkPlacement = plan.site_placement;
+		}
+	} catch {}
 	const spec: Record<string, unknown> = {
 		unit: 'site',
 		site_id: siteId,
@@ -571,6 +580,7 @@ for (const siteId of siteIds) {
 		cycle: unit.cycle,
 		revision: unit.revision,
 		repairs_used: unit.repairsUsed,
+		client_link_placement: clientLinkPlacement,
 	};
 	if (unit.repair !== null) spec.repair = unit.repair;
 	writeSpec(siteId, spec);
