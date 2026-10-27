@@ -12,10 +12,10 @@
           "request_id": "sha256:d9263caa10939be9586fcf9fce32e780a4a02b097453e765a58788fe6e17a62e",
           "attempt_id": "unit-outcome-rendered-review-r1-b1",
           "artifact_revision": {
-            "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "d2c2fc1f096a8a72f0f02e8f883f0dc3f0ef9e1a5db3c03aa5954d255e325d1d",
-            "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "d2c2fc1f096a8a72f0f02e8f883f0dc3f0ef9e1a5db3c03aa5954d255e325d1d"
+            "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457",
+            "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457"
           },
-          "input_revision": "sha256:f15e9d0d6f33ef7887e4db81f7e977e7702b7f1bf24974a6c603c878c25e7f60",
+          "input_revision": "sha256:cb53db139669ada2f5713c529512315cc6e01b92fc876c73b4485a97c639a653",
           "evidence": {
             "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
             "result": "done",
@@ -24,7 +24,7 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-24T14:00:20.859Z",
+          "recorded_at": "2026-10-27T02:27:49.541Z",
           "log_fingerprint": "391c31a420734c6bc6a26c75fa7b2999f9f80c7a6ad23e730f7dc237255b731e",
           "attempts": [
             {
@@ -32,10 +32,10 @@
               "disposition": "complete",
               "attempt_id": "unit-outcome-rendered-review-r1-b1",
               "artifact_revision": {
-                "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "d2c2fc1f096a8a72f0f02e8f883f0dc3f0ef9e1a5db3c03aa5954d255e325d1d",
-                "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "d2c2fc1f096a8a72f0f02e8f883f0dc3f0ef9e1a5db3c03aa5954d255e325d1d"
+                "/seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457",
+                "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457"
               },
-              "input_revision": "sha256:f15e9d0d6f33ef7887e4db81f7e977e7702b7f1bf24974a6c603c878c25e7f60",
+              "input_revision": "sha256:cb53db139669ada2f5713c529512315cc6e01b92fc876c73b4485a97c639a653",
               "evidence": {
                 "log_path": "/.spec/testing/logs/test-rendered-satellite-batch/2026-10-24-unit-outcome-rendered-review-r1-b1.md",
                 "result": "done",
@@ -44,7 +44,7 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-24T14:00:20.859Z",
+              "recorded_at": "2026-10-27T02:27:49.541Z",
               "log_fingerprint": "391c31a420734c6bc6a26c75fa7b2999f9f80c7a6ad23e730f7dc237255b731e"
             }
           ]

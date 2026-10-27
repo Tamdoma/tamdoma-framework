@@ -2,17 +2,20 @@
 /**
  * RECORD HOMEPAGE CHAIN - runs the one granted two-site paid run inside a
  * replay consumer and writes the homepage-chain spine recordings (plan
- * D1-D8/U3).
+ * D1-D8/U3): the s1-display-copy stage plus the spend ledger (D8).
  *
  * The committed homepage-chain seed (fixture-network/homepage-chain/seed) is
  * placed in a consumer built from this worktree's committed HEAD and entered
  * at network-homepage-design. W1 plans directions, W2 writes display copy
  * (two write-satellite-content sessions side by side), W3 designs site-1 on a
- * slot while site-2 gets the planted look-alike (lib/homepage-lookalike.ts),
- * W4 builds + reviews + verifies into the site-2 design-review-request, W5
- * repairs site-2, and W6 rebuilds + re-reviews into both manifests'
- * acceptance. Every launch wave is spend-gated (USD 15 cap plus a
- * ledger-vs-result-files tamper check) and every dispatch is tier-checked.
+ * slot while site-2 gets the planted look-alike (lib/homepage-lookalike.ts
+ * byte-copies the site design package), W4 builds + reviews + verifies into
+ * the site-2 design-review-request, W5 repairs site-2, and W6 rebuilds +
+ * re-reviews into both manifests' acceptance. The recording set narrows to
+ * s1-display-copy plus spend.json (plan D8): the later stages replay from
+ * committed fixtures, not this run. Every launch wave is spend-gated
+ * (USD 15 cap plus a ledger-vs-result-files tamper check) and every dispatch
+ * is tier-checked.
  * The run root plus its ~/.claude.json trust keys are removed on success and
  * failure.
  *
@@ -61,14 +64,13 @@ import {
   type ConsumerPaths,
   type PhaseEvent,
 } from './run-satellite-live-replay';
-import { instantiatePlantedLookalike, ensurePlantedPhotoSlots } from './lib/homepage-lookalike';
-import { loadDesignFacts } from '../../skills/dev-render-satellite/scripts/design-facts';
+import { instantiatePlantedLookalike } from './lib/homepage-lookalike';
+import { SITE_PACKAGE_DIR } from '../../skills/_shared/libraries/site-design';
 import { rebuildSessionBodies } from '../../workspaces/seo/satellite-network/lib/session-bodies';
 
 const ROOT: string = path.resolve(__dirname, '../../..');
 export const CHAIN_ROOT: string = path.join(ROOT, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain');
 export const SEED_ROOT: string = path.join(CHAIN_ROOT, 'seed');
-export const PLANTED_ROOT: string = path.join(CHAIN_ROOT, 'planted');
 export const RECORDINGS_ROOT: string = path.join(CHAIN_ROOT, 'recordings');
 
 const BLUEPRINT = 'satellite-network-v2';
@@ -454,7 +456,7 @@ function readHandoff(abs: string): DesignHandoffDoc {
 function recordStep(consumer: ReplayConsumer, paths: ConsumerPaths, handoffAbs: string, step: 'plan' | 'design' | 'repair' | 'display-copy'): void {
   const doc = readHandoff(handoffAbs);
   const site = String(doc.work?.items?.[0]?.unit_id ?? '-');
-  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+  const manifestAbs = path.join(paths.artifactRoot, site, SITE_PACKAGE_DIR, 'manifest.json');
   const siteRevision = site !== '-' && fs.existsSync(manifestAbs)
     ? readJson<{ revision?: unknown }>(manifestAbs).revision
     : undefined;
@@ -470,7 +472,7 @@ function recordStep(consumer: ReplayConsumer, paths: ConsumerPaths, handoffAbs: 
 function recordPlantedStep(consumer: ReplayConsumer, paths: ConsumerPaths, handoffAbs: string): void {
   const doc = readHandoff(handoffAbs);
   const site = String(doc.work?.items?.[0]?.unit_id ?? SITE2);
-  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+  const manifestAbs = path.join(paths.artifactRoot, site, SITE_PACKAGE_DIR, 'manifest.json');
   const revision = fs.existsSync(manifestAbs) ? readJson<{ revision?: unknown }>(manifestAbs).revision ?? null : null;
   const row = {
     site,
@@ -489,61 +491,18 @@ function recordPlantedStep(consumer: ReplayConsumer, paths: ConsumerPaths, hando
 }
 
 // ---------------------------------------------------------------------------
-// The planted unit (plan D6/D7): instantiate the look-alike, write the log the
-// handoff declares, record its outcome through evaluateAttempt inside the
-// consumer (its path resolution reads repoRoot()), then close the phase.
+// The planted unit (plan D6/D8): byte-copy site-1's site design package onto
+// site-2, write the log the handoff declares, record its outcome through
+// evaluateAttempt inside the consumer (its path resolution reads repoRoot()),
+// then close the phase.
 // ---------------------------------------------------------------------------
 
-async function plantSite2(paths: ConsumerPaths): Promise<void> {
-  const srcDesignDir = path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design');
-  const dstDesignDir = path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design');
-  const palette = readJson<Record<string, unknown>>(path.join(PLANTED_ROOT, 'palette.json'));
-  const committedRemap = readJson<Record<string, string>>(path.join(PLANTED_ROOT, 'bindings.json'));
-  // Photo bindings need placed assets, not just remapped names: plant the
-  // missing slots on site-2 (generated jpg + photos.json entry) so the run
-  // holds whichever {{photo.*}} the site-1 model bound (G15).
-  const plantedPhotos = await ensurePlantedPhotoSlots({
-    siteRoot: path.join(paths.artifactRoot, SITE2),
-    srcDesignDir,
-    bindingRemap: committedRemap,
-  });
-  if (plantedPhotos.planted.length > 0) {
-    log('planted site-2 photo slots: ' + JSON.stringify(plantedPhotos.planted));
-  }
-  const facts = loadDesignFacts(path.join(paths.artifactRoot, SITE2), SITE2);
-  const result = instantiatePlantedLookalike({
-    srcDesignDir,
-    dstDesignDir,
-    paletteOverride: palette,
-    revision: 1,
-    bindingRemap: plantedPhotos.remap,
-    precondition: {
-      copyGroupIds: facts.copySections,
-      displayLineCount: facts.lines.length,
-      hasDisplay: facts.hasDisplay === true,
-      navIds: new Set(facts.navEntries.map((entry) => entry.id)),
-      routeSlugs: new Set(Object.keys(facts.routePaths)),
-      photoSlots: new Set(Object.keys(facts.photoSlots)),
-    },
-  });
-  log('planted site-2 look-alike: ' + result.written.length + ' files from site-1');
-  // Snapshot the planted tree now: W5's repair rewrites designDir(SITE2), so
-  // copying at writeRecordingSet time would record the repaired revision.
-  snapshotDesignDir(dstDesignDir, 's3-site-2-planted');
-}
-
-// Stage-boundary design snapshots: a recording carries the design dir the
-// way the stage left it, not the post-W6 live dir (whose manifest holds the
-// verify-written acceptance). Snapshots land under <runRoot>/snapshots/.
-function snapshotDesignDir(designDir: string, stage: string): void {
-  const dest = stageSnapshotDir(stage);
-  fs.rmSync(dest, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.cpSync(designDir, dest, { recursive: true });
-}
-
-function stageSnapshotDir(stage: string): string {
-  return path.join(RUN_ROOT, 'snapshots', stage);
+function plantSite2(paths: ConsumerPaths): void {
+  const result = instantiatePlantedLookalike(
+    path.join(paths.artifactRoot, SITE1),
+    path.join(paths.artifactRoot, SITE2),
+  );
+  log('planted site-2 look-alike: ' + result.written.length + ' package files from site-1');
 }
 
 // ---------------------------------------------------------------------------
@@ -697,7 +656,7 @@ async function routeContrastRepair(
     site = SITE1;
     replantSite2 = true;
   }
-  const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+  const manifestAbs = path.join(paths.artifactRoot, site, SITE_PACKAGE_DIR, 'manifest.json');
   const manifest = fs.existsSync(manifestAbs) ? readJson<{ repairs_used?: unknown }>(manifestAbs) : null;
   if (manifest === null || manifest.repairs_used === 1) {
     log('audited-build contrast halt on ' + site + ' is not routable (no repair allowance left); the halt propagates');
@@ -724,7 +683,7 @@ async function routeContrastRepair(
   advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W-contrast');
   if (replantSite2) {
-    await plantSite2(paths);
+    plantSite2(paths);
     log('re-planted site-2 look-alike from repaired site-1');
   }
   return true;
@@ -753,9 +712,8 @@ function writePlantedLog(consumer: ReplayConsumer, handoffAbs: string): string {
     '',
     '# planted site-2 homepage design',
     '',
-    'site-2 was never dispatched: its homepage design is the planted look-alike',
-    'instantiated from site-1 by lib/homepage-lookalike.ts under palette override',
-    'planted/palette.json (plan D6/D7).',
+    'site-2 was never dispatched: its site design package is the planted',
+    'look-alike byte-copied from site-1 by lib/homepage-lookalike.ts (plan D6/D8).',
     '',
   ];
   const logAbs = path.join(consumer.root, logRel.replace(/^\/+/, ''));
@@ -877,45 +835,13 @@ function writeMeta(destDir: string, input: {
   });
 }
 
-// The negative pass's artifacts are snapshotted into round1Dir right after
-// gate 1: W5 consumes the request file and W6 overwrites findings, site
-// reviews and repairs, so the recordings read the snapshots, not the lanes.
-export interface Round1Snapshot { findings: string | null; reviews: Record<string, string>; request: string }
-
-// Copies gate-1's negative-pass artifacts into round1Dir, which need not
-// exist yet (G11): findings may be absent, the request and both reviews are
-// always present after a passing gate.
-export function snapshotRound1(artifactRoot: string, round1Dir: string): Round1Snapshot {
-  fs.mkdirSync(round1Dir, { recursive: true });
-  const findingsAbs = path.join(artifactRoot, '08-review', 'variety-findings.json');
-  const requestAbs = path.join(artifactRoot, SITE2, '05-design-system', 'design-review-request.json');
-  const round1: Round1Snapshot = {
-    findings: fs.existsSync(findingsAbs) ? path.join(round1Dir, 'variety-findings.json') : null,
-    reviews: {},
-    request: path.join(round1Dir, 'design-review-request.json'),
-  };
-  if (round1.findings !== null) fs.copyFileSync(findingsAbs, round1.findings);
-  for (const site of SITE_IDS) {
-    const reviewAbs = path.join(artifactRoot, site, '08-review', 'site-review.json');
-    round1.reviews[site] = path.join(round1Dir, 'site-review-' + site + '.json');
-    fs.copyFileSync(reviewAbs, round1.reviews[site]);
-  }
-  fs.copyFileSync(requestAbs, round1.request);
-  return round1;
-}
-
 export function writeRecordingSet(input: {
   consumer: ReplayConsumer;
   paths: ConsumerPaths;
   waves: Record<string, WaveRecord>;
-  reviewGate1RepairsAbs: string;
-  reviewGate2RepairsAbs: string;
-  round1: Round1Snapshot;
-  designSnapshotsAbs: { site1: string; planted: string; repair: string };
-  out: { recordingsRoot: string; plantedRoot: string; spendPath: string };
+  out: { recordingsRoot: string; spendPath: string };
 }): void {
   const { consumer, paths, waves, out } = input;
-  const reviewDirOf = (site: string): string => path.join(paths.artifactRoot, site, '08-review');
   // Copy into a sibling and swap in, so a mid-copy failure keeps the last
   // landed recordings instead of a half-written tree.
   const staged = out.recordingsRoot + '.next';
@@ -930,67 +856,6 @@ export function writeRecordingSet(input: {
   }
   writeDispatchDirs(s1, waves.W2);
   writeMeta(s1, { caseName: 's1-display-copy', wave: 'W2', sessions: waves.W2.sessions });
-
-  // s2-network-design-plan: the directions file the W1 session wrote plus the
-  // renderer-upgrade pin design-prep emits, which the build pass consumes.
-  const s2 = path.join(RECORDINGS_ROOT, 's2-network-design-plan');
-  copyRewritten(path.join(paths.artifactRoot, '00-network', 'homepage-directions.json'), path.join(s2, 'homepage-directions.json'), consumer.root);
-  copyRewritten(path.join(paths.artifactRoot, '00-network', 'renderer-upgrade.json'), path.join(s2, 'renderer-upgrade.json'), consumer.root);
-  writeDispatchDirs(s2, waves.W1);
-  writeMeta(s2, { caseName: 's2-network-design-plan', wave: 'W1', sessions: waves.W1.sessions });
-
-  // s3 site designs: the stage-boundary snapshots (the spine byte-compares
-  // them); the live dirs now carry the post-W6 acceptance the stages never
-  // saw (review finding B-F1).
-  const s3a = path.join(RECORDINGS_ROOT, 's3-site-1-design');
-  fs.cpSync(input.designSnapshotsAbs.site1, path.join(s3a, 'homepage-design'), { recursive: true });
-  writeDispatchDirs(s3a, waves.W3);
-  writeMeta(s3a, { caseName: 's3-site-1-design', wave: 'W3', sessions: waves.W3.sessions });
-
-  const s3b = path.join(RECORDINGS_ROOT, 's3-site-2-planted');
-  fs.cpSync(input.designSnapshotsAbs.planted, path.join(s3b, 'homepage-design'), { recursive: true });
-  fs.copyFileSync(path.join(out.plantedRoot, 'palette.json'), path.join(s3b, 'palette.json'));
-  fs.copyFileSync(path.join(out.plantedRoot, 'PLANTED.md'), path.join(s3b, 'PLANTED.md'));
-  writeText(path.join(s3b, 'spec-note.md'), [
-    '# planted spec note',
-    '',
-    'site-2 was never dispatched: this design dir was instantiated from',
-    'site-1 by instantiatePlantedLookalike under planted/palette.json,',
-    'revision 1, repairs_used 0, acceptance null (plan D6).',
-    '',
-  ].join('\n'));
-  writeMeta(s3b, { caseName: 's3-site-2-planted', wave: 'W3', sessions: [] });
-
-  // r4-site-2-repair: the repaired design (its stage-time snapshot, before
-  // the accept gate wrote acceptance) plus the request that ordered it.
-  const r4 = path.join(RECORDINGS_ROOT, 'r4-site-2-repair');
-  fs.cpSync(input.designSnapshotsAbs.repair, path.join(r4, 'homepage-design'), { recursive: true });
-  copyRewritten(input.round1.request, path.join(r4, 'design-review-request.json'), consumer.root);
-  writeDispatchDirs(r4, waves.W5);
-  writeMeta(r4, { caseName: 'r4-site-2-repair', wave: 'W5', sessions: waves.W5.sessions });
-
-  // s5 review passes: findings, both site reviews, the gate envelopes, and
-  // the request file the negative pass emitted.
-  const s5n = path.join(RECORDINGS_ROOT, 's5-review-negative');
-  if (input.round1.findings !== null) {
-    copyRewritten(input.round1.findings, path.join(s5n, 'variety-findings.json'), consumer.root);
-  }
-  for (const site of SITE_IDS) {
-    copyRewritten(input.round1.reviews[site], path.join(s5n, site, 'site-review.json'), consumer.root);
-  }
-  copyRewritten(input.reviewGate1RepairsAbs, path.join(s5n, 'repairs.json'), consumer.root);
-  copyRewritten(input.round1.request, path.join(s5n, 'design-review-request.json'), consumer.root);
-  writeDispatchDirs(s5n, waves.W4);
-  writeMeta(s5n, { caseName: 's5-review-negative', wave: 'W4', sessions: waves.W4.sessions });
-
-  const s5a = path.join(RECORDINGS_ROOT, 's5-review-accept');
-  copyRewritten(path.join(paths.artifactRoot, '08-review', 'variety-findings.json'), path.join(s5a, 'variety-findings.json'), consumer.root);
-  for (const site of SITE_IDS) {
-    copyRewritten(path.join(reviewDirOf(site), 'site-review.json'), path.join(s5a, site, 'site-review.json'), consumer.root);
-  }
-  copyRewritten(input.reviewGate2RepairsAbs, path.join(s5a, 'repairs.json'), consumer.root);
-  writeDispatchDirs(s5a, waves.W6);
-  writeMeta(s5a, { caseName: 's5-review-accept', wave: 'W6', sessions: waves.W6.sessions });
 
   fs.copyFileSync(out.spendPath, path.join(RECORDINGS_ROOT, 'spend.json'));
   fs.rmSync(out.recordingsRoot, { recursive: true, force: true });
@@ -1030,14 +895,14 @@ function assertDesignRequest(paths: ConsumerPaths): void {
   const pairs = Array.isArray(request.pairs) ? request.pairs : [];
   const namesPlantedPair = pairs.some((pair) => Array.isArray(pair) && pair.length === 2
     && pair.includes(SITE1) && pair.includes(SITE2));
-  if (request.source !== 'homepage-variety' || !namesPlantedPair) {
+  if (request.source !== 'network-variety' || !namesPlantedPair) {
     fail('design-review-request does not name the planted pair [' + SITE1 + ', ' + SITE2 + ']: ' + JSON.stringify(request));
   }
 }
 
 export function assertAcceptance(paths: ConsumerPaths): void {
   for (const site of SITE_IDS) {
-    const manifestAbs = path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json');
+    const manifestAbs = path.join(paths.artifactRoot, site, SITE_PACKAGE_DIR, 'manifest.json');
     const manifest = readJson<{ acceptance?: unknown }>(manifestAbs);
     if (manifest.acceptance === null || manifest.acceptance === undefined) {
       fail('acceptance missing on ' + site + ' design manifest after the accept gate');
@@ -1130,10 +995,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   waves.W3 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w3Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w3Jobs, waves.W3.sessions);
   recordStep(consumer, paths, site1Abs, 'design');
-  // Stage-boundary snapshot (review F1): the W6 accept gate writes
-  // acceptance into this dir later; s3-site-1-design records it as it stood.
-  snapshotDesignDir(path.join(paths.artifactRoot, SITE1, '05-design-system', 'homepage-design'), 's3-site-1-design');
-  await plantSite2(paths);
+  plantSite2(paths);
   const plantedLogAbs = writePlantedLog(consumer, site2Abs);
   evaluatePlanted(consumer, site2Abs, plantedLogAbs);
   recordPlantedStep(consumer, paths, site2Abs);
@@ -1153,7 +1015,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     const bindingRepairs = SITE_IDS
       .map((site) => ({
         site,
-        abs: path.join(paths.artifactRoot, site, '05-design-system', 'homepage-design', 'binding-repair.json'),
+        abs: path.join(paths.artifactRoot, site, SITE_PACKAGE_DIR, 'binding-repair.json'),
       }))
       .filter((entry) => fs.existsSync(entry.abs));
     // A planted binding-repair.json means the precondition failed to catch a
@@ -1221,7 +1083,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
   checkWaveTiers(reviewJobs1, waves.W4.sessions);
   const reviewManifest1 = reviewManifestRel(paths.artifactRoot, paths.networkOut);
   advanceChecked(consumer.root, REVIEW_PHASE, '--manifest', reviewManifest1, VERIFY_PHASE);
-  const gate1 = runGatePhase(consumer, paths, {
+  runGatePhase(consumer, paths, {
     networkId: NETWORK_ID,
     phaseName: VERIFY_PHASE,
     gateSkill: REVIEW_GATE_SKILL,
@@ -1233,10 +1095,6 @@ async function recordAttempt(startedAt: number): Promise<void> {
     receiptLogRel: repoRel(consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-1.log.json')),
   }, phaseEvents);
   assertDesignRequest(paths);
-  // Snapshot the negative pass's artifacts now that the gate wrote them:
-  // W5 consumes the request file and W6 rewrites findings, site reviews and
-  // repairs, so the recordings read the snapshots, not the lanes.
-  const round1 = snapshotRound1(paths.artifactRoot, path.join(RUN_ROOT, 'round1'));
   settleWave('W4');
 
   // W5: re-enter the design phase; prep consumes the review request and emits
@@ -1253,9 +1111,6 @@ async function recordAttempt(startedAt: number): Promise<void> {
   waves.W5 = { sessions: await runBatchChunk(consumer, paths, DESIGN_PHASE, w5Jobs, BIND_SEAMS), expectedTierFor: () => SKILL_TIER[DESIGN_SKILL] as Tier };
   checkWaveTiers(w5Jobs, waves.W5.sessions);
   recordStep(consumer, paths, repairAbs, 'repair');
-  // Same stage-boundary rule: the accept gate writes acceptance into the
-  // repaired dir after W6; r4 records the post-repair pre-acceptance state.
-  snapshotDesignDir(path.join(paths.artifactRoot, SITE2, '05-design-system', 'homepage-design'), 'r4-site-2-repair');
   advanceChecked(consumer.root, DESIGN_PHASE, '--manifest', paths.networkOut + '/' + DESIGN_MANIFEST_REL, 'network-build');
   settleWave('W5');
 
@@ -1306,15 +1161,7 @@ async function recordAttempt(startedAt: number): Promise<void> {
     consumer,
     paths,
     waves,
-    reviewGate1RepairsAbs: gate1.repairsPath,
-    reviewGate2RepairsAbs: gate2.repairsPath,
-    round1,
-    designSnapshotsAbs: {
-      site1: stageSnapshotDir('s3-site-1-design'),
-      planted: stageSnapshotDir('s3-site-2-planted'),
-      repair: stageSnapshotDir('r4-site-2-repair'),
-    },
-    out: { recordingsRoot: RECORDINGS_ROOT, plantedRoot: PLANTED_ROOT, spendPath: SPEND_PATH },
+    out: { recordingsRoot: RECORDINGS_ROOT, spendPath: SPEND_PATH },
   });
   log('wall time so far: ' + Math.round((Date.now() - startedAt) / 1000) + 's');
 }

@@ -4,8 +4,7 @@
 // 08-review/request.json carries the requirements fingerprint; a
 // matching rerun skips captureSite entirely and emits the unfinished units'
 // handoffs under the next free round, while a mismatch recaptures every site
-// through captureSite (the shared helper apply-review-repair reuses for
-// recapture). Either way the review manifest holds every affected unit and
+// through captureSite. Either way the review manifest holds every affected unit and
 // batch-lane.ts create runs with phase network-rendered-review and worker
 // test-rendered-satellite-batch.
 //
@@ -50,22 +49,19 @@ import {
   siteReviewPath,
   treeHashOrEmpty,
 } from "../../_shared/libraries/satellite-review-records";
-import { captureSite } from "../../_shared/libraries/satellite-site-capture";
 import {
-  SITE_PACKAGE_DIR,
+  captureSite,
+  readSitemap,
+} from "../../_shared/libraries/satellite-site-capture";
+import {
   hasSitePackage,
-  parseSitePackage,
+  sitePackageHash,
 } from "../../_shared/libraries/site-design";
 import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import {
   requestIdFor,
   unfinishedUnits,
 } from "../../_shared/scripts/unit-outcomes";
-import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
-import {
-  loadVariantModuleTable,
-  type VariantModuleTable,
-} from "../../dev-render-satellite/scripts/variant-assignment";
 
 const UNITS_PER_BATCH = 10;
 const REVIEW_DIR = "08-review";
@@ -85,8 +81,10 @@ const objectiveText = (networkId: string, sites: string[]): string =>
     `# Rendered review: ${networkId}`,
     "",
     "Judge each assigned site against the injected rendered-satellite-review subroutine:",
-    "P1 functional verdicts per captured page and P2 distinctness per shared page kind",
-    "against the peer sites, then write site-review.json through the records module.",
+    "P1 functional verdicts per captured page; the network-variety unit",
+    "judges every shared page kind at default state plus the desktop-chrome and",
+    "phone-menu-open states against the peer sites, then writes site-review.json",
+    "through the records module.",
     "",
     `Sites under review (${sites.length}): ${sites.join(", ")}`,
     "",
@@ -162,12 +160,6 @@ interface ReviewUnit {
   unit_type: "site";
   path: string;
   spec_path: string;
-  pinned_modules: {
-    renderer_version: string;
-    // Pooled sites pin the frozen slot table; package sites carry none —
-    // there is no module table to pin (renderer-package-cutover D10).
-    modules: Record<string, string[]>;
-  };
   review_only?: true;
 }
 
@@ -220,8 +212,10 @@ const readStoredRequest = (
 // extended menu-open shape; review-profile-teeth: 3 adds the measured
 // design_profile block on default captures; satellite-review-pinned-modules:
 // 4 adds the per-site pinned module handoff; network-variety-review: 5 adds
-// the designed-network all-sites fingerprint and peer captures).
-const CAPTURE_CONTRACT_VERSION = "5";
+// the designed-network all-sites fingerprint and peer captures;
+// all-kind-design-review: 6 makes the all-sites fingerprint unconditional,
+// binds site_package_hash, and renames the variety unit network-variety).
+const CAPTURE_CONTRACT_VERSION = "6";
 
 // The request fingerprint hashes the capture inputs: the affected site set
 // plus each site's build record bytes, dist tree, and sitemap bytes. A rerun
@@ -233,63 +227,51 @@ const requirementsFingerprint = async (
   networkId: string,
   siteIds: string[],
   allSites: { siteId: string; siteRoot: string }[],
-  designRevision: ReadonlyMap<string, number> | null,
 ): Promise<string> => {
-  // network-variety-review (plan D1/D3): a designed network fingerprints
-  // every config site — peer captures are request inputs — plus the variety
-  // marker; an undesigned network keeps the open-sites-only payload so a
-  // stored request under it still resumes.
-  const sites =
-    designRevision === null
-      ? await Promise.all(
-          allSites.map(async ({ siteId, siteRoot }) => ({
-            site_id: siteId,
-            build_record_hash: await hashFileBytes(buildRecordPath(siteRoot)),
-            dist_tree_hash: await treeHashOrEmpty(
-              path.join(siteRoot, "07-build", "dist"),
-            ),
-            sitemap_hash: await hashFileBytes(
-              path.join(siteRoot, "03-ia", "sitemap.json"),
-            ),
-          })),
-        )
-      : await Promise.all(
-          allSites.map(async ({ siteId, siteRoot }) => {
-            const recordPath = buildRecordPath(siteRoot);
-            const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
-            const manifestPath = captureManifestPath(siteRoot);
-            return {
-              site_id: siteId,
-              revision: designRevision.get(siteId) ?? null,
-              build_record_hash: existsSync(recordPath)
-                ? await hashFileBytes(recordPath)
-                : null,
-              dist_tree_hash: await treeHashOrEmpty(
-                path.join(siteRoot, "07-build", "dist"),
-              ),
-              sitemap_hash: existsSync(sitemapPath)
-                ? await hashFileBytes(sitemapPath)
-                : null,
-              capture_manifest_hash: existsSync(manifestPath)
-                ? await hashFileBytes(manifestPath)
-                : null,
-            };
-          }),
-        );
+  // all-kind-design-review (plan D4): every config site is a fingerprint
+  // input — peer captures are request inputs on every network with two or
+  // more sites — and a packaged site's live package hash binds the capture
+  // set to the package it rendered (revision is covered by the hash).
+  const sites = await Promise.all(
+    allSites.map(async ({ siteId, siteRoot }) => {
+      const recordPath = buildRecordPath(siteRoot);
+      const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
+      const manifestPath = captureManifestPath(siteRoot);
+      return {
+        site_id: siteId,
+        build_record_hash: existsSync(recordPath)
+          ? await hashFileBytes(recordPath)
+          : null,
+        dist_tree_hash: await treeHashOrEmpty(
+          path.join(siteRoot, "07-build", "dist"),
+        ),
+        sitemap_hash: existsSync(sitemapPath)
+          ? await hashFileBytes(sitemapPath)
+          : null,
+        capture_manifest_hash: existsSync(manifestPath)
+          ? await hashFileBytes(manifestPath)
+          : null,
+        site_package_hash: hasSitePackage(siteRoot)
+          ? await sitePackageHash(siteRoot)
+          : null,
+      };
+    }),
+  );
   return sha256(
     stableJsonForHash({
       network_id: networkId,
       site_ids: siteIds,
       capture_contract: CAPTURE_CONTRACT_VERSION,
       sites,
-      ...(designRevision === null ? {} : { homepage_variety: true }),
     }),
   );
 };
 
 // A peer capture stays valid while its manifest parses and still records the
 // live build record and dist tree; anything else is recaptured from disk
-// (plan D18).
+// (plan D18). all-kind-design-review adds the package-drift leg: a packaged
+// peer's manifest site_package_hash must equal the live package hash, so a
+// declared-package edit with no rebuild recaptures the peer.
 const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
   const manifestPath = captureManifestPath(siteRoot);
   if (!existsSync(manifestPath)) return false;
@@ -301,17 +283,24 @@ const peerCaptureCurrent = async (siteRoot: string): Promise<boolean> => {
   }
   if (!isRecord(manifest)) return false;
   const recordPath = buildRecordPath(siteRoot);
-  return (
+  const capturedInputsCurrent =
     typeof manifest.dist_tree_hash === "string" &&
     typeof manifest.build_record_hash === "string" &&
     manifest.dist_tree_hash ===
       (await treeHashOrEmpty(path.join(siteRoot, "07-build", "dist"))) &&
     existsSync(recordPath) &&
-    manifest.build_record_hash === (await hashFileBytes(recordPath))
-  );
+    manifest.build_record_hash === (await hashFileBytes(recordPath));
+  if (!capturedInputsCurrent) return false;
+  if (hasSitePackage(siteRoot)) {
+    return (
+      typeof manifest.site_package_hash === "string" &&
+      manifest.site_package_hash === (await sitePackageHash(siteRoot))
+    );
+  }
+  return true;
 };
 
-const VARIETY_UNIT_ID = "homepage-variety";
+const VARIETY_UNIT_ID = "network-variety";
 
 // The request-manifest unit (plan D3): outdir-relative artifact path and the
 // same repo-rooted spec_path unitFor emits for sites — unit-outcomes
@@ -344,10 +333,15 @@ const VARIETY_SPEC_JSON_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["site_id", "capture_manifest_path"],
+        required: ["site_id", "capture_manifest_path", "page_kinds"],
         properties: {
           site_id: { type: "string", minLength: 1 },
           capture_manifest_path: { type: "string", minLength: 1 },
+          page_kinds: {
+            type: "array",
+            minItems: 1,
+            items: { type: "string", minLength: 1 },
+          },
         },
       },
     },
@@ -386,48 +380,31 @@ export async function prepareRenderedReview(
     siteRoot: path.join(networkRoot, siteId),
   }));
 
-  // network-variety-review (plan D1/D3): every config site, in config order.
+  // all-kind-design-review (plan D4): every config site, in config order.
   // Sites outside the affected set are peers — comparison inputs the prep
-  // captures but never emits units for — present only when some site carries
-  // a homepage design.
+  // captures but never emits units for. Pair coverage exists on pooled
+  // networks too, so the variety unit is unconditional at two or more sites.
   const allSites = config.sites.map((site) => ({
     siteId: site.site_id,
     siteRoot: path.join(networkRoot, site.site_id),
   }));
   const plannedIds = new Set(siteIds);
   const peers = allSites.filter((site) => !plannedIds.has(site.siteId));
-  const designRevision = new Map(
-    allSites
-      .filter(({ siteRoot }) => hasSitePackage(siteRoot))
-      .map(({ siteId, siteRoot }): [string, number] => [
-        siteId,
-        parseSitePackage(
-          readFileSync(
-            path.join(siteRoot, SITE_PACKAGE_DIR, "manifest.json"),
-            "utf8",
-          ),
-        ).revision,
-      ]),
-  );
-  const anyDesigned = designRevision.size > 0;
-
-  // D2: every site's pinned renderer resolves up front (the same call
-  // apply-review-repair makes) so each unit carries that version's frozen
-  // module table; resolved on both fresh and resume paths because emitUnits
-  // re-derives the field.
-  const pinnedBySite = new Map(
+  // The variety spec's judged page kinds per site: sitemap kinds in order,
+  // minus not_found — the renderer's 404 page is never a judged kind.
+  const kindsBySite = new Map(
     await Promise.all(
-      planned.map(
-        async ({ siteId, siteRoot }): Promise<
-          [string, { version: string; table: VariantModuleTable }]
-        > => {
-          const version = await resolveRendererVersion({ siteRoot, siteId });
-          // A package site resolves no pooled table; its unit emits modules {}.
-          const table = hasSitePackage(siteRoot)
-            ? { header_nav: [], hero: [], hierarchy: [], columns: [], footer: [] }
-            : loadVariantModuleTable(version);
-          return [siteId, { version, table }];
-        },
+      allSites.map(
+        async ({ siteId, siteRoot }): Promise<[string, string[]]> => [
+          siteId,
+          [
+            ...new Set(
+              (await readSitemap(siteRoot, siteId)).map(
+                (page) => page.page_kind,
+              ),
+            ),
+          ].filter((kind) => kind !== "not_found"),
+        ],
       ),
     ),
   );
@@ -441,30 +418,13 @@ export async function prepareRenderedReview(
   // *.json under handoffs/ is a dispatchable handoff to directory consumers.
   const requestPath = path.join(reviewDir, "request.json");
 
-  const unitFor = (siteId: string, siteRoot: string): ReviewUnit => {
-    const pinned = pinnedBySite.get(siteId) as {
-      version: string;
-      table: VariantModuleTable;
-    };
-    return {
-      unit_id: siteId,
-      unit_type: "site",
-      path: `${siteId}/08-review/site-review.json`,
-      spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
-      pinned_modules: {
-        renderer_version: pinned.version,
-        modules: hasSitePackage(siteRoot)
-          ? {}
-          : {
-              header_nav: [...pinned.table.header_nav],
-              hero: [...pinned.table.hero],
-              columns: [...pinned.table.columns],
-              footer: [...pinned.table.footer],
-            },
-      },
-      ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
-    };
-  };
+  const unitFor = (siteId: string, siteRoot: string): ReviewUnit => ({
+    unit_id: siteId,
+    unit_type: "site",
+    path: `${siteId}/08-review/site-review.json`,
+    spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
+    ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
+  });
 
   // resume ⇔ a stored request whose fingerprint still matches the inputs on
   // disk and whose request_id still fingerprints the stored manifest.
@@ -472,7 +432,6 @@ export async function prepareRenderedReview(
     networkId,
     siteIds,
     allSites,
-    anyDesigned ? designRevision : null,
   );
   const storedRequest = readStoredRequest(requestPath);
   const storedManifest = loadManifestFile(manifestPath);
@@ -496,11 +455,12 @@ export async function prepareRenderedReview(
       for (const { siteRoot } of planned) {
         await captureSite(siteRoot, browser);
       }
-      // Peer captures (plan D1/D18): a designed network captures every other
-      // config site once; a manifest still bound to the live build record and
-      // dist tree is reused, a stale or missing one is recaptured, and a peer
-      // that cannot be captured propagates captureSite's own halt naming it.
-      if (anyDesigned) {
+      // Peer captures (plan D1/D18): every other config site is captured
+      // once; a manifest still bound to the live build record, dist tree and
+      // package hash is reused, a stale or missing one is recaptured, and a
+      // peer that cannot be captured propagates captureSite's own halt
+      // naming it.
+      if (allSites.length >= 2) {
         for (const { siteRoot } of peers) {
           if (await peerCaptureCurrent(siteRoot)) continue;
           await captureSite(siteRoot, browser);
@@ -511,10 +471,11 @@ export async function prepareRenderedReview(
     }
     units = planned.map(({ siteId, siteRoot }) => unitFor(siteId, siteRoot));
     await mkdir(reviewDir, { recursive: true });
-    if (anyDesigned) {
+    if (allSites.length >= 2) {
       // The variety spec binds the unit to the capture set just written:
       // every config site in order, manifest paths relative to the network
-      // root (plan D14).
+      // root, and the sitemap page kinds the worker must pair-judge (plan
+      // D4/D14).
       const specPath = path.join(reviewDir, VARIETY_SPEC_FILENAME);
       await writeJsonAtomic(
         specPath,
@@ -524,6 +485,7 @@ export async function prepareRenderedReview(
           sites: allSites.map(({ siteId }) => ({
             site_id: siteId,
             capture_manifest_path: `${siteId}/${REVIEW_DIR}/capture/manifest.json`,
+            page_kinds: kindsBySite.get(siteId) as string[],
           })),
         },
         VARIETY_SPEC_JSON_SCHEMA,
@@ -588,7 +550,7 @@ export async function prepareRenderedReview(
         }),
         requirements_fingerprint: resume
           ? fingerprint
-          : await requirementsFingerprint(networkId, siteIds, allSites, anyDesigned ? designRevision : null),
+          : await requirementsFingerprint(networkId, siteIds, allSites),
       },
       null,
       2,

@@ -255,7 +255,6 @@ async function writeRendererReviews(overrides: { omitCoverageRegion?: string } =
   for (const siteId of RENDERER_SITES) roots[siteId] = join(networkArtifactRoot(networkId), siteId);
   const manifestHash = (siteId: string) => sha256File(join(roots[siteId], '08-review', 'capture', 'manifest.json'));
   for (const siteId of RENDERER_SITES) {
-    const peer = RENDERER_SITES.find((id) => id !== siteId)!;
     await writeSiteReview(roots[siteId], {
       _schema_version: '1.0.0',
       site_id: siteId,
@@ -264,13 +263,6 @@ async function writeRendererReviews(overrides: { omitCoverageRegion?: string } =
       capture_manifest_hash: manifestHash(siteId),
       review_session_id: 'renderer-' + siteId,
       p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
-      p2: REVIEW_REGIONS.map((region) => ({
-        page_kind: 'home' as const,
-        region,
-        result: 'pass' as const,
-        compared_with: [{ site_id: peer, capture_manifest_hash: manifestHash(peer) }],
-        evidence: [{ capture_path: '08-review/capture/home-360.png', selector: null, note: 'peer capture' }]
-      })),
       result: 'pass',
       findings: []
     });

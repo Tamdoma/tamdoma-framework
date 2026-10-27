@@ -11,13 +11,14 @@ import {
   PAGE_KINDS,
   type PageKind,
 } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
-import {
-  VARIANT_SLOTS,
-  type VariantSlot,
-} from "../../dev-render-satellite/scripts/variant-assignment";
 import { writeJsonAtomic } from "./atomic-write";
 import type { CaptureState } from "./satellite-site-capture";
 import { buildRecordPath } from "./build-record";
+import {
+  hasSitePackage,
+  sitePackageHash,
+  sitePackageHashSync,
+} from "./site-design";
 import siteReviewSchema from "./site-review.schema.json";
 import varietyFindingsSchema from "./variety-findings.schema.json";
 import { treeHash, treeHashSync } from "./tree-hash";
@@ -40,19 +41,6 @@ export interface P1Result {
 
 export type ReviewRegion = "chrome" | "main";
 
-export interface P2Comparison {
-  site_id: string;
-  capture_manifest_hash: string;
-}
-
-export interface P2Result {
-  page_kind: PageKind;
-  region: ReviewRegion;
-  result: "pass" | "fail";
-  compared_with: P2Comparison[];
-  evidence: Evidence[];
-}
-
 export interface PairCoverage {
   sites: [string, string]; // site ids in config order
   page_kind: PageKind;
@@ -60,31 +48,7 @@ export interface PairCoverage {
   covered_by: string; // the site whose fresh review holds the covering P2 result
 }
 
-// review-profile-teeth: a judged look-alike fail names the peer capture the
-// page was compared with; every profile must name a failed p2 entry that
-// compared against that peer at the same kind/region.
-export interface FindingProfile {
-  peer: string;
-  page_kind: PageKind;
-  region: ReviewRegion;
-  capture_path: string;
-  peer_capture_path: string;
-}
-
 export type ReviewFinding =
-  | {
-      kind: "assignment";
-      slots: Partial<Record<VariantSlot, string>>;
-      failure: string;
-      profile?: FindingProfile;
-    }
-  | {
-      kind: "module_defect";
-      slot: VariantSlot;
-      module: string;
-      url_path: string;
-      failure: string;
-    }
   | { kind: "page_content"; url_path: string; failure: string }
   | {
       kind: "photo";
@@ -92,7 +56,8 @@ export type ReviewFinding =
       entry_index: number;
       failure: string;
     }
-  | { kind: "chrome"; field: string; failure: string };
+  | { kind: "chrome"; field: string; failure: string }
+  | { kind: "design"; url_path: string; heading: string; failure: string };
 
 export interface SiteReview {
   _schema_version: typeof REVIEW_RECORD_SCHEMA_VERSION;
@@ -102,7 +67,6 @@ export interface SiteReview {
   capture_manifest_hash: string;
   review_session_id: string;
   p1: P1Result[];
-  p2: P2Result[];
   result: "pass" | "fail";
   findings: ReviewFinding[];
 }
@@ -126,8 +90,8 @@ export type RenderedRepairEntry =
   | {
       unit_id: string;
       path: string;
-      kind: "assignment" | "chrome";
-      items: Extract<ReviewFinding, { kind: "assignment" | "chrome" }>[];
+      kind: "chrome";
+      items: Extract<ReviewFinding, { kind: "chrome" }>[];
       spec_path: string;
       producer?: "operator";
       judgment?: string;
@@ -344,207 +308,11 @@ const parseP1 = (value: unknown): P1Result[] => {
   });
 };
 
-const parseP2 = (value: unknown): P2Result[] => {
-  if (!Array.isArray(value))
-    throw new ReviewRecordHalt("SITE_REVIEW_INVALID", "p2", "expected array");
-  return value.map((entry, index): P2Result => {
-    const field = `p2[${index}]`;
-    if (!isRecord(entry))
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        field,
-        "expected object",
-      );
-    const pageKind = entry.page_kind;
-    if (
-      typeof pageKind !== "string" ||
-      !(PAGE_KINDS as readonly string[]).includes(pageKind)
-    ) {
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        `${field}.page_kind`,
-        `unknown kind ${JSON.stringify(pageKind)}`,
-      );
-    }
-    const region = entry.region;
-    if (region !== "chrome" && region !== "main") {
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        `${field}.region`,
-        `expected chrome|main, got ${JSON.stringify(region)}`,
-      );
-    }
-    const result = requireResult(entry, "result", `${field}.result`);
-    const comparedWith = entry.compared_with;
-    if (!Array.isArray(comparedWith)) {
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        `${field}.compared_with`,
-        "expected array",
-      );
-    }
-    const comparisons = comparedWith.map((comparison, cIndex): P2Comparison => {
-      const cField = `${field}.compared_with[${cIndex}]`;
-      if (!isRecord(comparison))
-        throw new ReviewRecordHalt(
-          "SITE_REVIEW_INVALID",
-          cField,
-          "expected object",
-        );
-      return {
-        site_id: requireString(comparison, "site_id", `${cField}.site_id`),
-        capture_manifest_hash: requireSha256(
-          comparison,
-          "capture_manifest_hash",
-          `${cField}.capture_manifest_hash`,
-        ),
-      };
-    });
-    const evidence = parseEvidence(entry.evidence, `${field}.evidence`);
-    requireEvidenceOnFail(result, evidence, `${field}.evidence`);
-    return {
-      page_kind: pageKind as PageKind,
-      region,
-      result,
-      compared_with: comparisons,
-      evidence,
-    };
-  });
-};
-
-export const parseFindingProfile = (
-  value: unknown,
-  field: string,
-): FindingProfile => {
-  if (!isRecord(value)) {
-    throw new ReviewRecordHalt(
-      "SITE_REVIEW_INVALID",
-      field,
-      `expected object, got ${JSON.stringify(value)}`,
-    );
-  }
-  const pageKind = value.page_kind;
-  if (
-    typeof pageKind !== "string" ||
-    !(PAGE_KINDS as readonly string[]).includes(pageKind)
-  ) {
-    throw new ReviewRecordHalt(
-      "SITE_REVIEW_INVALID",
-      `${field}.page_kind`,
-      pageKind === undefined
-        ? "missing"
-        : `unknown kind ${JSON.stringify(pageKind)}`,
-    );
-  }
-  const region = value.region;
-  if (region !== "chrome" && region !== "main") {
-    throw new ReviewRecordHalt(
-      "SITE_REVIEW_INVALID",
-      `${field}.region`,
-      region === undefined
-        ? "missing"
-        : `expected chrome|main, got ${JSON.stringify(region)}`,
-    );
-  }
-  return {
-    peer: requireString(value, "peer", `${field}.peer`),
-    page_kind: pageKind as PageKind,
-    region,
-    capture_path: requireString(value, "capture_path", `${field}.capture_path`),
-    peer_capture_path: requireString(
-      value,
-      "peer_capture_path",
-      `${field}.peer_capture_path`,
-    ),
-  };
-};
-
-// A profile finding is the record of a judged fail: the p2 entry it names
-// must exist, have failed, and have compared against that peer.
-const requireProfileP2Entry = (
-  findings: ReviewFinding[],
-  p2: P2Result[],
-): void => {
-  findings.forEach((finding, index) => {
-    if (finding.kind !== "assignment" || finding.profile === undefined) return;
-    const profile = finding.profile;
-    const match = p2.some(
-      (entry) =>
-        entry.page_kind === profile.page_kind &&
-        entry.region === profile.region &&
-        entry.result === "fail" &&
-        entry.compared_with.some((peer) => peer.site_id === profile.peer),
-    );
-    if (!match) {
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        `findings[${index}].profile`,
-        `no failed p2 entry at ${profile.page_kind}/${profile.region} compared with ${profile.peer}`,
-      );
-    }
-  });
-};
-
 const parseFinding = (entry: unknown, index: number): ReviewFinding => {
   const field = `findings[${index}]`;
   if (!isRecord(entry))
     throw new ReviewRecordHalt("SITE_REVIEW_INVALID", field, "expected object");
   const kind = entry.kind;
-  if (kind === "assignment") {
-    const slots = entry.slots;
-    if (!isRecord(slots))
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        `${field}.slots`,
-        "missing",
-      );
-    const parsed: Partial<Record<VariantSlot, string>> = {};
-    for (const [slot, module] of Object.entries(slots)) {
-      if (!(VARIANT_SLOTS as readonly string[]).includes(slot)) {
-        throw new ReviewRecordHalt(
-          "SITE_REVIEW_INVALID",
-          `${field}.slots.${slot}`,
-          `unknown slot ${slot}`,
-        );
-      }
-      if (typeof module !== "string" || module === "") {
-        throw new ReviewRecordHalt(
-          "SITE_REVIEW_INVALID",
-          `${field}.slots.${slot}`,
-          `expected non-empty module id, got ${JSON.stringify(module)}`,
-        );
-      }
-      parsed[slot as VariantSlot] = module;
-    }
-    return {
-      kind: "assignment",
-      slots: parsed,
-      failure: requireString(entry, "failure", `${field}.failure`),
-      ...(entry.profile === undefined
-        ? {}
-        : { profile: parseFindingProfile(entry.profile, `${field}.profile`) }),
-    };
-  }
-  if (kind === "module_defect") {
-    const slot = entry.slot;
-    if (
-      typeof slot !== "string" ||
-      !(VARIANT_SLOTS as readonly string[]).includes(slot)
-    ) {
-      throw new ReviewRecordHalt(
-        "SITE_REVIEW_INVALID",
-        `${field}.slot`,
-        `unknown slot ${JSON.stringify(slot)}`,
-      );
-    }
-    return {
-      kind: "module_defect",
-      slot: slot as VariantSlot,
-      module: requireString(entry, "module", `${field}.module`),
-      url_path: requireString(entry, "url_path", `${field}.url_path`),
-      failure: requireString(entry, "failure", `${field}.failure`),
-    };
-  }
   if (kind === "page_content") {
     return {
       kind: "page_content",
@@ -578,6 +346,14 @@ const parseFinding = (entry: unknown, index: number): ReviewFinding => {
     return {
       kind: "chrome",
       field: requireString(entry, "field", `${field}.field`),
+      failure: requireString(entry, "failure", `${field}.failure`),
+    };
+  }
+  if (kind === "design") {
+    return {
+      kind: "design",
+      url_path: requireString(entry, "url_path", `${field}.url_path`),
+      heading: requireString(entry, "heading", `${field}.heading`),
       failure: requireString(entry, "failure", `${field}.failure`),
     };
   }
@@ -631,11 +407,9 @@ export function parseSiteReviewValue(value: unknown): SiteReview {
       "findings",
       "expected array",
     );
-  const p2 = parseP2(value.p2);
   const parsedFindings = findings.map((entry, index) =>
     parseFinding(entry, index),
   );
-  requireProfileP2Entry(parsedFindings, p2);
   return {
     _schema_version: REVIEW_RECORD_SCHEMA_VERSION,
     site_id: requireString(value, "site_id", "site_id"),
@@ -656,7 +430,6 @@ export function parseSiteReviewValue(value: unknown): SiteReview {
       "review_session_id",
     ),
     p1: parseP1(value.p1),
-    p2,
     result: requireResult(value, "result", "result"),
     findings: parsedFindings,
   };
@@ -840,58 +613,21 @@ export const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
     ? treeHash(dirPath, [])
     : createHash("sha256").update("").digest("hex");
 
-interface ComparedPeer {
-  site_id: string;
-  capture_manifest_hash: string;
-}
-
-// Lenient read of the peer terms a stored review was judged against. A review
-// that is unreadable or malformed here returns null so freshness goes stale
-// instead of skipping the peer hash check.
-const comparedPeerHashes = (text: string): ComparedPeer[] | null => {
+// Lenient read of the package hash the capture was bound to. An unreadable or
+// malformed capture manifest returns undefined, which can never equal the
+// live package hash, so drift reads stale without a special case.
+const captureManifestPackageHash = (text: string): string | undefined => {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    return null;
+    return undefined;
   }
-  if (!isRecord(value) || !Array.isArray(value.p2)) return null;
-  const peers: ComparedPeer[] = [];
-  for (const entry of value.p2) {
-    if (!isRecord(entry) || !Array.isArray(entry.compared_with)) return null;
-    for (const peer of entry.compared_with) {
-      if (
-        !isRecord(peer) ||
-        typeof peer.site_id !== "string" ||
-        typeof peer.capture_manifest_hash !== "string"
-      ) {
-        return null;
-      }
-      peers.push({
-        site_id: peer.site_id,
-        capture_manifest_hash: peer.capture_manifest_hash,
-      });
-    }
+  if (!isRecord(value) || typeof value.site_package_hash !== "string") {
+    return undefined;
   }
-  return peers;
+  return value.site_package_hash;
 };
-
-// Peers are siblings of siteRoot under the network root. A peer manifest
-// missing on disk hashes as empty, which can never equal a real sha256, so
-// absence drifts to stale without a special case.
-const peerManifestPath = (siteRoot: string, peerSiteId: string): string =>
-  captureManifestPath(path.join(path.dirname(siteRoot), peerSiteId));
-
-const peerManifestsFresh = (
-  siteRoot: string,
-  peers: ComparedPeer[],
-  liveHash: (peerManifest: string) => string,
-): boolean =>
-  peers.every(
-    (peer) =>
-      liveHash(peerManifestPath(siteRoot, peer.site_id)) ===
-      peer.capture_manifest_hash,
-  );
 
 export async function reviewFreshness(
   siteRoot: string,
@@ -900,12 +636,12 @@ export async function reviewFreshness(
   if (result === null) return "missing";
   const reviewFile = siteReviewPath(siteRoot);
   if (!existsSync(reviewFile)) return "missing";
-  const [buildRecordHash, distTreeHash, captureManifestHash, reviewText] =
+  const [buildRecordHash, distTreeHash, captureManifestHash, manifestText] =
     await Promise.all([
       hashFileBytes(buildRecordPath(siteRoot)),
       treeHashOrEmpty(path.join(siteRoot, "07-build", "dist")),
       hashFileBytes(captureManifestPath(siteRoot)),
-      readFile(reviewFile, "utf8"),
+      readFile(captureManifestPath(siteRoot), "utf8").catch(() => ""),
     ]);
   const own = freshnessFromHashes(result, {
     buildRecordHash,
@@ -913,16 +649,13 @@ export async function reviewFreshness(
     captureManifestHash,
   });
   if (own !== "fresh") return own;
-  const peers = comparedPeerHashes(reviewText);
-  if (peers === null) return "stale";
-  const checks = await Promise.all(
-    peers.map(
-      async (peer) =>
-        (await hashFileBytes(peerManifestPath(siteRoot, peer.site_id))) ===
-        peer.capture_manifest_hash,
-    ),
-  );
-  return checks.every(Boolean) ? "fresh" : "stale";
+  if (
+    hasSitePackage(siteRoot) &&
+    captureManifestPackageHash(manifestText) !== (await sitePackageHash(siteRoot))
+  ) {
+    return "stale";
+  }
+  return "fresh";
 }
 
 const freshnessFromHashes = (
@@ -957,17 +690,22 @@ export function reviewFreshnessSync(
   if (result === null) return "missing";
   const reviewFile = siteReviewPath(siteRoot);
   if (!existsSync(reviewFile)) return "missing";
+  const manifestPath = captureManifestPath(siteRoot);
   const own = freshnessFromHashes(result, {
     buildRecordHash: hashFileBytesSync(buildRecordPath(siteRoot)),
     distTreeHash: treeHashOrEmptySync(path.join(siteRoot, "07-build", "dist")),
-    captureManifestHash: hashFileBytesSync(captureManifestPath(siteRoot)),
+    captureManifestHash: hashFileBytesSync(manifestPath),
   });
   if (own !== "fresh") return own;
-  const peers = comparedPeerHashes(readFileSync(reviewFile, "utf8"));
-  if (peers === null) return "stale";
-  return peerManifestsFresh(siteRoot, peers, hashFileBytesSync)
-    ? "fresh"
-    : "stale";
+  if (
+    hasSitePackage(siteRoot) &&
+    captureManifestPackageHash(
+      existsSync(manifestPath) ? readFileSync(manifestPath, "utf8") : "",
+    ) !== sitePackageHashSync(siteRoot)
+  ) {
+    return "stale";
+  }
+  return "fresh";
 }
 
 // ---------------------------------------------------------------------------
@@ -985,11 +723,17 @@ export const VARIETY_SPEC_FILENAME = "variety-spec.json";
 export const varietyFindingsPath = (networkRoot: string): string =>
   path.join(networkRoot, "08-review", VARIETY_FINDINGS_FILENAME);
 
-export interface VarietyPair {
+// The judged unit is a kind/state pair: a default-state entry judges one
+// shared page kind and names it; the two chrome states judge the shell and
+// carry no kind (all-kind-design-review, plan D2).
+export type VarietyPair = {
   sites: [string, string];
   same_design: boolean;
   reasons: Record<string, string>;
-}
+} & (
+  | { state: "default"; page_kind: PageKind }
+  | { state: "desktop-chrome" | "phone-menu-open" }
+);
 
 export interface VarietyFindings {
   _schema_version: "1.0.0";
@@ -1002,7 +746,7 @@ export interface VarietyFindings {
 export interface DesignReviewRequest {
   reasons: string[];
   pairs: [string, string][];
-  source: "homepage-variety";
+  source: "network-variety";
 }
 
 const VARIETY_REASON_ASPECTS = [
@@ -1092,6 +836,36 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
       if (typeof entry.same_design !== "boolean") {
         varietyInvalid(`${field}.same_design`, "expected boolean");
       }
+      const state = entry.state;
+      if (
+        state !== "default" &&
+        state !== "desktop-chrome" &&
+        state !== "phone-menu-open"
+      ) {
+        varietyInvalid(
+          `${field}.state`,
+          `expected default|desktop-chrome|phone-menu-open, got ${JSON.stringify(state)}`,
+        );
+      }
+      const pageKind = entry.page_kind;
+      if (state === "default") {
+        if (
+          typeof pageKind !== "string" ||
+          !(PAGE_KINDS as readonly string[]).includes(pageKind)
+        ) {
+          varietyInvalid(
+            `${field}.page_kind`,
+            pageKind === undefined
+              ? "missing"
+              : `unknown kind ${JSON.stringify(pageKind)}`,
+          );
+        }
+      } else if (pageKind !== undefined) {
+        varietyInvalid(
+          `${field}.page_kind`,
+          "page_kind is a default-state field only",
+        );
+      }
       const reasonsValue = entry.reasons;
       if (!isRecord(reasonsValue)) {
         varietyInvalid(`${field}.reasons`, "expected object");
@@ -1117,7 +891,14 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
           varietyInvalid(`${field}.reasons.${aspect}`, "missing");
         }
       }
-      return { sites: [first, second], same_design: entry.same_design, reasons };
+      const shared = {
+        sites: [first, second] as [string, string],
+        same_design: entry.same_design,
+        reasons,
+      };
+      return state === "default"
+        ? { ...shared, state, page_kind: pageKind as PageKind }
+        : { ...shared, state };
     },
   );
   return {
@@ -1129,15 +910,47 @@ export function parseVarietyFindings(raw: unknown): VarietyFindings {
   };
 }
 
-export function varietyCoverageComplete(findings: VarietyFindings, sites: readonly string[]): boolean {
-  const listedSites: Set<string> = new Set(findings.sites);
-  const pairs: Set<string> = new Set(
-    findings.pairs.map((pair) => JSON.stringify([...pair.sites].sort())),
+// Coverage is the exact kind/state matrix: for each unordered site pair the
+// shared sitemap page kinds (not_found is renderer-owned, never judged) at
+// state default plus one desktop-chrome and one phone-menu-open entry. Extra
+// pairs, duplicates and gaps all fail.
+export function varietyCoverageComplete(
+  findings: VarietyFindings,
+  siteIds: readonly string[],
+  kindsBySite: ReadonlyMap<string, ReadonlySet<string>>,
+): boolean {
+  const listed = new Set(findings.sites);
+  if (
+    listed.size !== findings.sites.length ||
+    findings.sites.length !== siteIds.length ||
+    !siteIds.every((site) => listed.has(site))
+  ) {
+    return false;
+  }
+  const key = (sites: [string, string], state: string, kind: string): string =>
+    JSON.stringify([[...sites].sort(), state, kind]);
+  const judged = new Set(
+    findings.pairs.map((pair) =>
+      key(pair.sites, pair.state, pair.state === "default" ? pair.page_kind : ""),
+    ),
   );
-  return findings.sites.length === sites.length
-    && sites.every((site) => listedSites.has(site))
-    && pairs.size === findings.pairs.length
-    && pairs.size === sites.length * (sites.length - 1) / 2;
+  if (judged.size !== findings.pairs.length) return false;
+  const expected: string[] = [];
+  for (let i = 0; i < siteIds.length; i++) {
+    for (let j = i + 1; j < siteIds.length; j++) {
+      const sites: [string, string] = [siteIds[i], siteIds[j]];
+      const shared = [...(kindsBySite.get(sites[0]) ?? [])].filter((kind) =>
+        kind !== "not_found" && (kindsBySite.get(sites[1])?.has(kind) ?? false),
+      );
+      for (const kind of shared) expected.push(key(sites, "default", kind));
+      expected.push(key(sites, "desktop-chrome", ""));
+      expected.push(key(sites, "phone-menu-open", ""));
+    }
+  }
+  return (
+    expected.length === judged.size &&
+    expected.every((entry) => judged.has(entry))
+  );
 }
 
 const sortedRecord = (value: Record<string, string>): Record<string, string> =>

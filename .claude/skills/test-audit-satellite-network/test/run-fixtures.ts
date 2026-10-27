@@ -42,16 +42,14 @@ import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/o
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { hashFileBytes, parseReviewEnvelopeValue, parseSiteReview, treeHashOrEmpty, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
-import { type CaptureState, captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
+import { parseReviewEnvelopeValue, parseSiteReview, writeSiteReview, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { type CaptureState, captureSite } from '../../_shared/libraries/satellite-site-capture';
 import { sitePackageHash } from '../../_shared/libraries/site-design';
-import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
 import { treeHash } from '../../_shared/libraries/tree-hash';
-import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { resolveBrowserBinary } from '../../_shared/libraries/page-measure.mjs';
-import { evaluateAttempt, requestIdFor, unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
+import { evaluateAttempt, unfinishedUnits } from '../../_shared/scripts/unit-outcomes';
 import { fitRegroup, prepareRenderedReview } from '../scripts/prepare-rendered-review';
-import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
 import { markdownBodyToHtml } from '../../dev-render-satellite/scripts/render-page';
 import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
 import { calibrateCandidates } from '../scripts/calibrate-similarity';
@@ -60,8 +58,7 @@ import { contextFromHandoff, parseLogFacts, renderLogFactsContract } from '../..
 import { obligationSatisfied } from '../../../hooks/infrastructure/deliverable-verification';
 import { removeFrontmatter } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { ParsedHandoff } from '../../../hooks/types';
-import { sha256 as sha256Hex, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
-import { loadVariantModuleTable } from '../../dev-render-satellite/scripts/variant-assignment';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -1689,8 +1686,6 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
 // artifact root up. captureSite(null) writes deterministic stub captures.
 
 export const REVIEW_GAP_NETWORK = 'fixture-review-gaps-2026-05';
-const REVIEW_GAP_REGIONS = ['chrome', 'main'] as const;
-
 const reviewSha256File = (filePath: string): string => sha256(existsSync(filePath) ? readFileSync(filePath, 'utf8') : '');
 
 const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<string> => {
@@ -1817,15 +1812,6 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
   }
   for (const siteId of siteIds) await captureSite(roots[siteId], null);
   for (const siteId of siteIds) {
-    const peerId = siteIds.find((id) => id !== siteId)!;
-    const peerManifestHash = reviewSha256File(join(roots[peerId], '08-review', 'capture', 'manifest.json'));
-    const p2 = REVIEW_GAP_REGIONS.flatMap((region) => (['home', 'article'] as const).map((kind) => ({
-      page_kind: kind,
-      region,
-      result: 'pass' as const,
-      compared_with: [{ site_id: peerId, capture_manifest_hash: peerManifestHash }],
-      evidence: [{ capture_path: '08-review/capture/home-1440.png', selector: null, note: 'capture evidence' }]
-    })));
     await writeSiteReview(roots[siteId], {
       _schema_version: '1.0.0',
       site_id: siteId,
@@ -1847,10 +1833,17 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
           evidence: []
         }))
       ),
-      p2,
       result: (findingsBySite[siteId]?.length ?? 0) > 0 ? 'fail' : 'pass',
-      findings: (findingsBySite[siteId] ?? []) as never[]
+      findings: (findingsBySite[siteId] ?? []).filter((finding) => finding.kind !== 'bogus_kind') as never[]
     });
+    // Bogus-kind findings cannot pass writeSiteReview's schema check; write
+    // them raw so verify's findings-drop branch still gets exercised.
+    if ((findingsBySite[siteId] ?? []).some((finding) => finding.kind === 'bogus_kind')) {
+      writeJson(join(roots[siteId], '08-review', 'site-review.json'), {
+        ...(readJsonFile<Record<string, unknown>>(join(roots[siteId], '08-review', 'site-review.json'))),
+        findings: findingsBySite[siteId]
+      });
+    }
   }
 }
 
@@ -1928,8 +1921,8 @@ function cleanupReviewNets(): void {
 }
 
 interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
-interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; profile?: string | null; designed?: boolean }
-interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean }
+interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string; rendererVersion?: string; designed?: boolean }
+interface ReviewNetSpec { updateCycles?: object[]; prepare?: boolean; writeVariety?: boolean }
 
 const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
   page.html ?? '<html><head><title>' + siteId + ' ' + page.url_path + '</title></head><body><header><nav><a href="/">Home</a></nav></header><main><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>';
@@ -2030,8 +2023,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       site_id: site.siteId,
       renderer_version: site.rendererVersion ?? '1.0.0',
       source: 'fixture',
-      slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
-      ...(site.profile !== undefined ? { profile: site.profile } : {})
+      slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' }
     });
     // network-variety-review: `designed` sites carry a full saved design
     // package (manifest + declared render sources) before the build record
@@ -2133,29 +2125,18 @@ log_path: join('seo', 'satellite-network', networkId, '08-review', 'logs', 'prep
 return prepPath;
 }
 
-interface ReviewSpec { result: 'pass' | 'fail'; findings: ReviewFinding[]; comparePeers?: string[] }
+interface ReviewSpec { result: 'pass' | 'fail'; findings: ReviewFinding[] }
 
-async function writeFreshSiteReview(networkId: string, siteId: string, peers: string[], spec: ReviewSpec): Promise<void> {
+async function writeFreshSiteReview(networkId: string, siteId: string, spec: ReviewSpec): Promise<void> {
   const networkRoot = networkArtifactRoot(networkId);
   const siteRoot = join(networkRoot, siteId);
   const manifest = readJsonFile<CaptureManifest>(join(siteRoot, '08-review', 'capture', 'manifest.json'));
-  const peerManifestHash = (peerId: string): string => reviewSha256File(join(networkRoot, peerId, '08-review', 'capture', 'manifest.json'));
   const p1 = manifest.pages.flatMap((page) => page.captures.map((capture) => ({
     url_path: page.url_path,
     width: capture.width as 360 | 390 | 1024 | 1440,
     state: capture.state,
     result: 'pass' as const,
     evidence: [{ capture_path: '08-review/capture/' + capture.png, selector: null, note: 'capture evidence' }]
-  })));
-  const pages = await readSitemap(siteRoot, siteId);
-  const kinds = [...new Set(pages.map((page) => page.page_kind))] as PageKind[];
-  const comparePeers = spec.comparePeers ?? peers;
-  const p2: P2Result[] = kinds.flatMap((kind) => REVIEW_GAP_REGIONS.map((region) => ({
-    page_kind: kind,
-    region,
-    result: spec.result,
-    compared_with: comparePeers.map((peerId) => ({ site_id: peerId, capture_manifest_hash: peerManifestHash(peerId) })),
-    evidence: [{ capture_path: '08-review/capture/home-1440.png', selector: null, note: 'capture evidence' }]
   })));
   const review: SiteReview = {
     _schema_version: '1.0.0',
@@ -2165,11 +2146,79 @@ async function writeFreshSiteReview(networkId: string, siteId: string, peers: st
     capture_manifest_hash: reviewSha256File(join(siteRoot, '08-review', 'capture', 'manifest.json')),
     review_session_id: 'review-' + siteId,
     p1,
-    p2,
     result: spec.result,
     findings: spec.findings
   };
   await writeSiteReview(siteRoot, review);
+}
+
+// The four non-empty reasons every judged pair carries (D15): same-look
+// pairs get the caller's wording, distinct pairs a default set.
+const varietyReasons = (same: boolean): Record<string, string> => ({
+  composition: same ? 'identical section stack' : 'different section stack',
+  type: same ? 'same type pairing' : 'distinct type pairing',
+  colour: same ? 'same palette' : 'distinct palette',
+  imagery: same ? 'same hero photo treatment' : 'distinct imagery'
+});
+
+interface VarietyPairFixture { sites: [string, string]; same_design: boolean; reasons: Record<string, string> }
+
+// Hand-written findings in the kind/state schema the unit and verify share
+// (all-kind-design-review): every unordered pair of compared sites gets one
+// default entry per shared sitemap kind plus one desktop-chrome and one
+// phone-menu-open entry — the coverage lattice verify demands. A caller's
+// same_design row flags the pair's first default entry; every other judged
+// state stays distinct so one flagged pair still reads as one same-look
+// verdict. The pair keeps the caller's site order so request asserts see it.
+const varietyFindingsFor = (networkRoot: string, siteIds: string[], samePairs: VarietyPairFixture[]): Record<string, unknown> => {
+  const kindsOf = (siteId: string): string[] => {
+    const sitemap = readJsonFile<{ pages: Array<{ page_kind?: string }> }>(join(networkRoot, siteId, '03-ia', 'sitemap.json'));
+    return [...new Set(sitemap.pages.map((page) => page.page_kind))].filter((kind): kind is string => typeof kind === 'string' && kind !== 'not_found');
+  };
+  const sameByKey = new Map(samePairs.map((pair) => [[...pair.sites].sort().join('+'), pair] as const));
+  const pairs: Array<Record<string, unknown>> = [];
+  for (let a = 0; a < siteIds.length; a += 1) {
+    for (let b = a + 1; b < siteIds.length; b += 1) {
+      const canonical: [string, string] = [siteIds[a], siteIds[b]];
+      const shared = kindsOf(siteIds[a]).filter((kind) => kindsOf(siteIds[b]).includes(kind));
+      const flagged = sameByKey.get(canonical.join('+'));
+      const judged: [string, string] = flagged !== undefined ? flagged.sites : canonical;
+      let firstDefault = true;
+      for (const kind of shared) {
+        const isSame = flagged !== undefined && flagged.same_design && firstDefault;
+        pairs.push({
+          sites: judged,
+          state: 'default',
+          page_kind: kind,
+          same_design: isSame,
+          reasons: isSame ? flagged!.reasons : varietyReasons(false)
+        });
+        firstDefault = false;
+      }
+      pairs.push({ sites: judged, state: 'desktop-chrome', same_design: false, reasons: varietyReasons(false) });
+      pairs.push({ sites: judged, state: 'phone-menu-open', same_design: false, reasons: varietyReasons(false) });
+    }
+  }
+  const hashes: Record<string, string> = {};
+  for (const siteId of siteIds) {
+    hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
+  }
+  return {
+    _schema_version: '1.0.0',
+    review_session_id: 'variety-fixture',
+    sites: siteIds,
+    capture_manifest_hashes: hashes,
+    pairs
+  };
+};
+
+// Staging writes a full all-distinct coverage set: verify's variety block
+// runs on every two-plus-site gate, so any case reaching it needs the file.
+// Cases judging same-look routing overwrite it after staging.
+async function writeNetworkVarietyFindings(networkId: string, siteIds: string[]): Promise<void> {
+  const networkRoot = networkArtifactRoot(networkId);
+  const { writeVarietyFindings } = await import('../../_shared/libraries/satellite-review-records');
+  await writeVarietyFindings(networkRoot, varietyFindingsFor(networkRoot, siteIds, []) as never);
 }
 
 // Stage control, artifacts, audit payloads, stub captures and fresh site
@@ -2191,23 +2240,12 @@ async function stageReviewNetwork(networkId: string, controlRoot: string, sites:
   }
   const allIds = sites.map((site) => site.siteId);
   for (const site of sites) {
-    await writeFreshSiteReview(networkId, site.siteId, allIds.filter((id) => id !== site.siteId), reviews[site.siteId] ?? { result: 'pass', findings: [] });
+    await writeFreshSiteReview(networkId, site.siteId, reviews[site.siteId] ?? { result: 'pass', findings: [] });
+  }
+  if (allIds.length >= 2 && options.writeVariety !== false) {
+    await writeNetworkVarietyFindings(networkId, allIds);
   }
   return networkRoot;
-}
-
-// A failing site envelope written straight to 08-review/repairs.json for the
-// apply-review-repair cases; review_results and p2_coverage stay schema-valid.
-function writeRepairEnvelope(networkId: string, gateHandoffId: string, repairs: Array<Record<string, unknown>>): void {
-  writeJson(join(networkArtifactRoot(networkId), '08-review', 'repairs.json'), {
-    blueprint: 'satellite-network-v2',
-    output_dir: '/seo/satellite-network/' + networkId,
-    units_per_batch: 10,
-    gate_handoff_id: gateHandoffId,
-    repairs,
-    review_results: [],
-    p2_coverage: []
-  });
 }
 
 async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void | Promise<void>): Promise<CaseResult> {
@@ -2225,26 +2263,6 @@ async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSp
         const envelopeAbsent = !existsSync(join(networkRoot, '08-review', 'repairs.json'));
         if (!details.every((detail) => message.includes(detail))) throw error;
         if (!envelopeAbsent) fail('envelopeAbsent');
-      }
-    } finally {
-      cleanupReviewNets();
-    }
-  });
-}
-
-async function expectRepairHalt(name: string, netId: string, repairs: Array<Record<string, unknown>>, detail: string): Promise<CaseResult> {
-  return captureCase(name, async () => {
-    const { networkId, controlRoot } = reviewNet(netId);
-    try {
-      await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
-      writeRepairEnvelope(networkId, 'gate-' + netId, repairs);
-      try {
-        await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
-        fail('applyReviewRepair did not halt');
-      } catch (error) {
-        if (error instanceof FixtureFail) throw error;
-        const message = (error as Error).message;
-        if (!message.includes(detail)) throw error;
       }
     } finally {
       cleanupReviewNets();
@@ -3888,7 +3906,6 @@ async function run(): Promise<CaseResult[]> {
           capture_manifest_hash: sha256('z'),
           review_session_id: 's1',
           p1: [{ url_path: '/', width: 360, result: 'fail', evidence: [] }],
-          p2: [],
           result: 'fail',
           findings: []
         });
@@ -3939,10 +3956,6 @@ async function run(): Promise<CaseResult[]> {
       return proc.exitCode !== 0 ? 'pass' : fail('proc.exitCode !== 0');
   }));
 
-  results.push(await expectVerifyGapHalt('module_defect halts naming the module', 'RENDERED_MODULE_DEFECT', {
-    'site-1': [{ kind: 'module_defect', slot: 'header_nav', module: 'broken-nav', url_path: '/', failure: 'nav overlaps at 360' }]
-  }));
-
   results.push(await expectVerifyGapHalt('page_content finding leaves no envelope', 'PAGE_CONTENT_REPAIR_REQUIRED', {
     'site-1': [{ kind: 'page_content', url_path: '/', failure: 'thin hero copy' }]
   }, true));
@@ -3973,7 +3986,7 @@ async function run(): Promise<CaseResult[]> {
           }
         ]);
         const outcome = await prepareRenderedReview(networkId);
-        if (outcome.units !== 2 || outcome.handoffs.length !== 1) fail('outcome.units !== 2 || outcome.handoffs.length !== 1');
+        if (outcome.units !== 3 || outcome.handoffs.length !== 1) fail('outcome.units !== 3 || outcome.handoffs.length !== 1');
 
         const m1 = captureManifest(networkRoot, 'site-1');
         if (m1._schema_version !== '1.0.0' || m1.site_id !== 'site-1') fail("m1._schema_version !== '1.0.0' || m1.site_id !== 'site-1'");
@@ -4000,13 +4013,13 @@ async function run(): Promise<CaseResult[]> {
         const manifest = reviewManifest(networkRoot);
         if (manifest.blueprint !== 'satellite-network-v2' || manifest.units_per_batch !== 10) fail("manifest.blueprint !== 'satellite-network-v2' || manifest.units_per_batch !== 10");
         if (manifest.output_dir !== '/seo/satellite-network/' + networkId) fail("manifest.output_dir !== '/seo/satellite-network/' + networkId");
-        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2'");
-        if (manifest.units.some((unit) => 'review_only' in unit || unit.unit_type !== 'site')) fail("manifest.units.some((unit) => 'review_only' in unit || unit.unit_type !== 'site')");
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,network-variety') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,network-variety'");
+        if (manifest.units.slice(0, 2).some((unit) => 'review_only' in unit || unit.unit_type !== 'site') || manifest.units[2].unit_type !== 'network-variety') fail('site units lost unit_type or gained review_only');
         if (manifest.units[0].path !== 'site-1/08-review/site-review.json') fail("manifest.units[0].path !== 'site-1/08-review/site-review.json'");
         if (manifest.units[0].spec_path !== 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json') fail("manifest.units[0].spec_path !== 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json'");
 
         const assignments = reviewAssignments(networkRoot);
-        if (assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2'])) fail("assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2'])");
+        if (assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2', 'network-variety'])) fail('assignments batch units: ' + JSON.stringify(assignments.batches[0]?.unit_ids));
         if (!existsSync(join(networkRoot, '08-review', 'review-objective.md'))) fail("!existsSync(join(networkRoot, '08-review', 'review-objective.md'))");
 
         const handoffFiles = reviewHandoffs(networkRoot);
@@ -4014,7 +4027,7 @@ async function run(): Promise<CaseResult[]> {
         const handoff = readJsonFile<Record<string, unknown>>(join(networkRoot, '08-review', 'handoffs', handoffFiles[0]));
         if (handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1') fail("handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1'");
         const items = ((handoff.work as Record<string, unknown>).items ?? []) as Array<Record<string, unknown>>;
-        if (items.length !== 2) fail('items.length !== 2');
+        if (items.length !== 3) fail('items.length !== 3');
         if (!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')) fail("!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')");
         return 'pass' as const;
       } finally {
@@ -4039,7 +4052,7 @@ async function run(): Promise<CaseResult[]> {
           }
         ]);
         const outcome = await prepareRenderedReview(networkId);
-        if (outcome.units !== 2) fail('outcome.units !== 2');
+        if (outcome.units !== 3) fail('outcome.units !== 3');
         const m1 = captureManifest(networkRoot, 'site-1');
         if (m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home') fail("m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home'");
         return 'pass' as const;
@@ -4056,10 +4069,10 @@ async function run(): Promise<CaseResult[]> {
           pages: [{ url_path: '/', page_kind: 'home' }]
         })));
         const first = await prepareRenderedReview(networkId);
-        if (first.handoffs.length !== 3 || first.units !== 23) fail('first.handoffs.length !== 3 || first.units !== 23');
+        if (first.handoffs.length !== 3 || first.units !== 24) fail('first.handoffs.length !== 3 || first.units !== 24');
         const assignments = reviewAssignments(networkRoot);
         const counts = assignments.batches.map((batch) => batch.unit_ids.length);
-        if (JSON.stringify(counts) !== JSON.stringify([10, 10, 3])) fail('JSON.stringify(counts) !== JSON.stringify([10, 10, 3])');
+        if (JSON.stringify(counts) !== JSON.stringify([10, 10, 4])) fail('JSON.stringify(counts) !== JSON.stringify([10, 10, 4])');
         if (assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23') fail("assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23'");
         const expectedIds = ['rendered-review-r1-b1.json', 'rendered-review-r1-b2.json', 'rendered-review-r1-b3.json'];
         if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)) fail('JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)');
@@ -4070,15 +4083,15 @@ async function run(): Promise<CaseResult[]> {
         const hashBefore = captureManifest(networkRoot, 'site-2').dist_tree_hash;
         appendFileSync(join(networkRoot, 'site-2', '07-build', 'dist', 'index.html'), '<!--rebuilt-->');
         const second = await prepareRenderedReview(networkId);
-        if (second.handoffs.length !== 3 || second.units !== 23) fail('second.handoffs.length !== 3 || second.units !== 23');
+        if (second.handoffs.length !== 3 || second.units !== 24) fail('second.handoffs.length !== 3 || second.units !== 24');
         if (second.handoffs.some((file) => !file.includes('rendered-review-r2-'))) fail("second.handoffs.some((file) => !file.includes('rendered-review-r2-'))");
         const units2 = reviewManifest(networkRoot).units;
-        if (units2.length !== 23) fail('units2.length !== 23');
+        if (units2.length !== 24) fail('units2.length !== 24');
         if (units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true) fail("units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true");
         if (units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)) fail("units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)");
         const items = second.handoffs
           .flatMap((file) => readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(file).work.items);
-        if (items.length !== 23) fail('items.length !== 23');
+        if (items.length !== 24) fail('items.length !== 24');
         if (!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)) fail("!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)");
         if (captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore) fail("captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore");
         return 'pass' as const;
@@ -4095,7 +4108,7 @@ async function run(): Promise<CaseResult[]> {
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
         ]);
         const first = await prepareRenderedReview(networkId);
-        if (first.units !== 2 || first.handoffs.length !== 1) fail('first.units !== 2 || first.handoffs.length !== 1');
+        if (first.units !== 3 || first.handoffs.length !== 1) fail('first.units/handoffs: ' + first.units + '/' + first.handoffs.length);
         const requestPath = join(networkRoot, '08-review', 'request.json');
         if (!existsSync(requestPath)) fail('!existsSync(requestPath)');
         const request1 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
@@ -4105,8 +4118,8 @@ async function run(): Promise<CaseResult[]> {
 
         // Emulated round-1 workers: site-1 passes its review (complete),
         // site-2 writes a review but never reports (unfinished-with-file).
-        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
-        await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
         const handoff1 = join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json');
         const log1 = join(networkRoot, '08-review', 'resume-log-1.md');
         writeText(log1, [
@@ -4125,6 +4138,10 @@ async function run(): Promise<CaseResult[]> {
           '    result: not_run',
           '    outputs: []',
           '    findings: []',
+          '  - unit_id: network-variety',
+          '    result: not_run',
+          '    outputs: []',
+          '    findings: []',
           '---',
           '',
           '# log body',
@@ -4136,15 +4153,12 @@ async function run(): Promise<CaseResult[]> {
           statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs
         ]));
         const second = await prepareRenderedReview(networkId);
-        if (second.units !== 1 || second.handoffs.length !== 1) fail('second.units !== 1 || second.handoffs.length !== 1');
+        if (second.units !== 2 || second.handoffs.length !== 1) fail('second.units/handoffs: ' + second.units + '/' + second.handoffs.length);
         const r2 = reviewHandoffs(networkRoot);
         if (JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])) fail("JSON.stringify(r2) !== JSON.stringify(['rendered-review-r1-b1.json', 'rendered-review-r2-b1.json'])");
         const items = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
           join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json')).work.items;
-        if (items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true) fail("items.length !== 1 || items[0].unit_id !== 'site-2' || items[0].review_only !== true");
-        // Criterion 4B: the resumed dispatch keeps the stored unit's pinned
-        // module handoff verbatim (fixture sites pin '1.0.0').
-        if ((items[0].pinned_modules as { renderer_version?: string } | undefined)?.renderer_version !== '1.0.0') fail('resumed item lost pinned_modules');
+        if (items.length !== 2 || items[0].unit_id !== 'site-2' || items[0].review_only !== true || items[1].unit_id !== 'network-variety') fail('r2 items are not site-2 + network-variety');
         // Resume must not recapture: the stub would rewrite manifest.json.
         for (const siteId of ['site-1', 'site-2']) {
           if (statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)) fail("statSync(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json')).mtimeMs !== manifestMtimes.get(siteId)");
@@ -4157,7 +4171,9 @@ async function run(): Promise<CaseResult[]> {
         const request2 = readJsonFile<{ request_id: string; requirements_fingerprint: string }>(requestPath);
         if (request2.request_id !== request1.request_id || request2.requirements_fingerprint !== request1.requirements_fingerprint) fail('request2.request_id !== request1.request_id || request2.requirements_fingerprint !== request1.requirements_fingerprint');
 
-        // Completing site-2 drains the request: the third prep emits nothing.
+        // Completing site-2 plus the variety unit drains the request: the
+        // third prep emits nothing.
+        await writeNetworkVarietyFindings(networkId, ['site-1', 'site-2']);
         const log2 = join(networkRoot, '08-review', 'resume-log-2.md');
         writeText(log2, [
           '---',
@@ -4168,6 +4184,10 @@ async function run(): Promise<CaseResult[]> {
           '  - unit_id: site-2',
           '    result: done',
           '    outputs: ["/seo/satellite-network/' + networkId + '/site-2/08-review/site-review.json"]',
+          '    findings: []',
+          '  - unit_id: network-variety',
+          '    result: done',
+          '    outputs: ["/seo/satellite-network/' + networkId + '/08-review/variety-findings.json"]',
           '    findings: []',
           '---',
           '',
@@ -4190,133 +4210,6 @@ async function run(): Promise<CaseResult[]> {
       }
   })));
 
-  // satellite-review-pinned-modules criterion 1: each reviewed site's unit
-  // carries its own pinned renderer's frozen table for the four proposal
-  // slots, on the manifest unit and verbatim on the dispatched work item.
-  results.push(await captureCase('rendered-review prep hands each site its pinned module table', () => withCaptureStub(async () => {
-      try {
-        const { networkId, networkRoot, controlRoot } = reviewNet('pinned-prep-2026-q2');
-        await writeReviewNetwork(networkId, controlRoot, [
-          { siteId: 'site-1', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] },
-          { siteId: 'site-2', rendererVersion: '1.0.0', pages: [{ url_path: '/', page_kind: 'home' }] }
-        ]);
-        const outcome = await prepareRenderedReview(networkId);
-        if (outcome.units !== 2 || outcome.handoffs.length !== 1) fail('outcome.units !== 2 || outcome.handoffs.length !== 1');
-        const pinnedFor = (version: string) => {
-          const table = loadVariantModuleTable(version);
-          return {
-            renderer_version: version,
-            modules: {
-              header_nav: table.header_nav,
-              hero: table.hero,
-              columns: table.columns,
-              footer: table.footer
-            }
-          };
-        };
-        const manifest = reviewManifest(networkRoot);
-        const unitPinned = (unitId: string) => manifest.units.find((unit) => unit.unit_id === unitId)?.pinned_modules;
-        for (const [unitId, version] of [['site-1', '1.8.7'], ['site-2', '1.0.0']] as const) {
-          const expected = pinnedFor(version);
-          if (JSON.stringify(unitPinned(unitId)) !== JSON.stringify(expected)) {
-            fail(unitId + ' pinned_modules mismatch: ' + JSON.stringify(unitPinned(unitId)));
-          }
-        }
-        if (Object.keys((unitPinned('site-1') as { modules: object }).modules).sort().join(',') !== 'columns,footer,header_nav,hero') {
-          fail('pinned_modules.modules must carry exactly the four proposal slots');
-        }
-        const handoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(
-          join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json'));
-        for (const item of handoff.work.items) {
-          const unitId = item.unit_id as string;
-          if (JSON.stringify(item.pinned_modules) !== JSON.stringify(unitPinned(unitId))) {
-            fail('handoff item ' + unitId + ' dropped pinned_modules');
-          }
-        }
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  })));
-
-  // Criterion 4A: a request stored under the pre-pin contract (fingerprint
-  // '3', units without pinned_modules) never resumes as finished — its
-  // completed outcomes are not reused and every unit re-dispatches. The old
-  // fingerprint is recomputed over the same hashed inputs with the old
-  // contract literal, exactly what prep's fingerprint hashed before '4'.
-  results.push(await captureCase('rendered-review prep re-dispatches a completed request written before pinned_modules', () => withCaptureStub(async () => {
-      try {
-        const { networkId, networkRoot, controlRoot } = reviewNet('pinned-old-2026-q2');
-        const siteSpecs = [
-          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
-          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
-        ];
-        await writeReviewNetwork(networkId, controlRoot, siteSpecs);
-        const reviewDir = join(networkRoot, '08-review');
-        for (const site of siteSpecs) await captureSite(join(networkRoot, site.siteId), null);
-        for (const site of siteSpecs) {
-          await writeFreshSiteReview(networkId, site.siteId, siteSpecs.map((s) => s.siteId).filter((id) => id !== site.siteId), { result: 'pass', findings: [] });
-        }
-        const manifestRel = 'seo/satellite-network/' + networkId;
-        const oldUnits = siteSpecs.map((site) => ({
-          unit_id: site.siteId,
-          unit_type: 'site',
-          path: site.siteId + '/08-review/site-review.json',
-          spec_path: manifestRel + '/' + site.siteId + '/08-review/capture/manifest.json'
-        }));
-        writeText(join(reviewDir, 'review-manifest.yaml'), dumpYaml({
-          blueprint: 'satellite-network-v2',
-          output_dir: '/' + manifestRel,
-          units_per_batch: 10,
-          units: oldUnits
-        }, { lineWidth: 160, noRefs: true }));
-        const oldFingerprint = sha256Hex(stableJsonForHash({
-          network_id: networkId,
-          site_ids: siteSpecs.map((site) => site.siteId),
-          capture_contract: '3',
-          sites: await Promise.all(siteSpecs.map(async (site) => {
-            const siteRoot = join(networkRoot, site.siteId);
-            return {
-              site_id: site.siteId,
-              build_record_hash: await hashFileBytes(buildRecordPath(siteRoot)),
-              dist_tree_hash: await treeHashOrEmpty(join(siteRoot, '07-build', 'dist')),
-              sitemap_hash: await hashFileBytes(join(siteRoot, '03-ia', 'sitemap.json'))
-            };
-          }))
-        }));
-        writeJson(join(reviewDir, 'request.json'), {
-          request_id: requestIdFor({ blueprint: 'satellite-network-v2', output_dir: '/' + manifestRel, units: oldUnits }),
-          requirements_fingerprint: oldFingerprint
-        });
-        writeJson(join(reviewDir, 'handoffs', 'rendered-review-r1-b1.json'), {
-          $schema: 'handoff-v1',
-          id: 'rendered-review-r1-b1',
-          skill: 'test-rendered-satellite-batch',
-          inputs: { manifest_path: manifestRel + '/08-review/review-manifest.yaml' },
-          work: { items: oldUnits }
-        });
-        const log1 = join(reviewDir, 'pinned-old-log.md');
-        writeText(log1, [
-          '---', 'skill: test-rendered-satellite-batch', 'result: DONE', 'coverage: complete', 'units:',
-          ...siteSpecs.flatMap((site) => [
-            '  - unit_id: ' + site.siteId,
-            '    result: done',
-            '    outputs: ["/' + manifestRel + '/' + site.siteId + '/08-review/site-review.json"]',
-            '    findings: []'
-          ]),
-          '---', '', '# log body'
-        ].join('\n'));
-        evaluateAttempt(join(reviewDir, 'handoffs', 'rendered-review-r1-b1.json'), log1);
-        const outcome = await prepareRenderedReview(networkId);
-        if (outcome.units !== 2 || outcome.handoffs.length !== 1) {
-          fail('completed pre-pin request was reused: units=' + outcome.units + ' handoffs=' + outcome.handoffs.length);
-        }
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  })));
-
   // Criterion 3/F1: the script's fixed-key units (~1KB serialized each) cannot
   // overflow a 10-page batch from real inputs, so the regroup loop is driven
   // at the function boundary with the manifest/assignment shape the script
@@ -4328,7 +4221,9 @@ async function run(): Promise<CaseResult[]> {
         // Prep-only staging: stageReviewNetwork also writes site reviews,
         // which would mark every unit emitted-skip and void the fit drive.
         const { networkId, networkRoot, controlRoot } = reviewNet('fitregroup-2026-q2');
-        await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 10 }, (_, i) => ({
+        // 9 sites + the unconditional network-variety unit = 10 units = one
+        // handoff under the batch cap.
+        await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 9 }, (_, i) => ({
           siteId: 'site-' + (i + 1),
           pages: [{ url_path: '/', page_kind: 'home' }]
         })));
@@ -4464,7 +4359,7 @@ async function run(): Promise<CaseResult[]> {
         ]);
         const handoffPath = reviewPrepHandoff(networkId, controlRoot);
         const outcome = await prepareRenderedReview(networkId, handoffPath);
-        if (outcome.units !== 2 || outcome.handoffs.length !== 1) fail('outcome.units !== 2 || outcome.handoffs.length !== 1');
+        if (outcome.units !== 3 || outcome.handoffs.length !== 1) fail('outcome.units !== 3 || outcome.handoffs.length !== 1');
         const logField = (readJsonFile<ParsedHandoff>(handoffPath).outputs as { log_path: string }).log_path;
         const logAbs = resolveRepoPathField(logField);
         if (!existsSync(logAbs)) fail('prep log missing at ' + logField);
@@ -4474,6 +4369,7 @@ async function run(): Promise<CaseResult[]> {
         const expected = [
           '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
           '/seo/satellite-network/' + networkId + '/site-2/08-review/capture/manifest.json',
+          '/seo/satellite-network/' + networkId + '/08-review/variety-spec.json',
           '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
           '/seo/satellite-network/' + networkId + '/08-review/request.json',
           '/seo/satellite-network/' + networkId + '/08-review/_batch-assignments.yaml',
@@ -4502,18 +4398,8 @@ async function run(): Promise<CaseResult[]> {
         ]);
         await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
         const logPath = join(networkRoot, '08-review', 'logs', 'prep.log.md');
-        const doneLogFor = (unitIds: string[]): string => [
-          '---', 'skill: test-rendered-satellite-batch', 'result: DONE', 'coverage: complete', 'units:',
-          ...unitIds.flatMap((unitId) => [
-            '  - unit_id: ' + unitId,
-            '    result: done',
-            '    outputs: ["/seo/satellite-network/' + networkId + '/' + unitId + '/08-review/site-review.json"]',
-            '    findings: []'
-          ]),
-          '---', '', '# log body'
-        ].join('\n');
-        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
-        await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
         const log1 = join(networkRoot, '08-review', 'resume-log-1.md');
         writeText(log1, [
           '---', 'skill: test-rendered-satellite-batch', 'result: PARTIAL', 'coverage:',
@@ -4526,14 +4412,19 @@ async function run(): Promise<CaseResult[]> {
           '    result: not_run',
           '    outputs: []',
           '    findings: []',
+          '  - unit_id: network-variety',
+          '    result: not_run',
+          '    outputs: []',
+          '    findings: []',
           '---', '', '# log body'
         ].join('\n'));
         evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r1-b1.json'), log1);
 
-        // Partial resume: site-2 re-dispatches under r2; the log names every
-        // existing artifact including the narrowed _dispatch-manifest.yaml.
+        // Partial resume: site-2 and network-variety re-dispatch under r2;
+        // the log names every existing artifact including the narrowed
+        // _dispatch-manifest.yaml.
         const second = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
-        if (second.units !== 1 || second.handoffs.length !== 1) fail('second.units !== 1 || second.handoffs.length !== 1');
+        if (second.units !== 2 || second.handoffs.length !== 1) fail('second.units/handoffs: ' + second.units + '/' + second.handoffs.length);
         const facts2 = parseLogFacts(readFileSync(logPath, 'utf8'), contextFromHandoff(readJsonFile<ParsedHandoff>(join(controlRoot, '08-review-prep.json')), 'test-audit-satellite-network'));
         if (facts2.outcome !== 'DONE' || facts2.coverage.kind !== 'complete') fail('resume log not DONE/complete');
         for (const needed of [
@@ -4546,8 +4437,20 @@ async function run(): Promise<CaseResult[]> {
 
         // Drained resume: every unit complete, emitUnits empty, log still DONE
         // with the surviving request artifacts and no handoff entry.
+        await writeNetworkVarietyFindings(networkId, ['site-1', 'site-2']);
         const log2 = join(networkRoot, '08-review', 'resume-log-2.md');
-        writeText(log2, doneLogFor(['site-2']));
+        writeText(log2, [
+          '---', 'skill: test-rendered-satellite-batch', 'result: DONE', 'coverage: complete', 'units:',
+          '  - unit_id: site-2',
+          '    result: done',
+          '    outputs: ["/seo/satellite-network/' + networkId + '/site-2/08-review/site-review.json"]',
+          '    findings: []',
+          '  - unit_id: network-variety',
+          '    result: done',
+          '    outputs: ["/seo/satellite-network/' + networkId + '/08-review/variety-findings.json"]',
+          '    findings: []',
+          '---', '', '# log body'
+        ].join('\n'));
         evaluateAttempt(join(networkRoot, '08-review', 'handoffs', 'rendered-review-r2-b1.json'), log2);
         const third = await prepareRenderedReview(networkId, reviewPrepHandoff(networkId, controlRoot));
         if (third.units !== 0 || third.handoffs.length !== 0) fail('third.units !== 0 || third.handoffs.length !== 0');
@@ -4556,6 +4459,8 @@ async function run(): Promise<CaseResult[]> {
         const expected3 = [
           '/seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json',
           '/seo/satellite-network/' + networkId + '/site-2/08-review/capture/manifest.json',
+          '/seo/satellite-network/' + networkId + '/08-review/variety-spec.json',
+          '/seo/satellite-network/' + networkId + '/08-review/variety-findings.json',
           '/seo/satellite-network/' + networkId + '/08-review/review-manifest.yaml',
           '/seo/satellite-network/' + networkId + '/08-review/request.json',
           '/seo/satellite-network/' + networkId + '/08-review/_batch-assignments.yaml',
@@ -4686,7 +4591,7 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await captureCase('rendered-review worker maps units and repairs and batch lane refuses 11-plus batches', async () => {
+  results.push(await captureCase('rendered-review worker maps site and variety units and batch lane refuses 11-plus batches', async () => {
       try {
         const { networkId, networkRoot, controlRoot } = reviewNet('inject-2026-q2');
         await writeReviewNetwork(networkId, controlRoot, [
@@ -4695,23 +4600,13 @@ async function run(): Promise<CaseResult[]> {
         ]);
         await withCaptureStub(() => prepareRenderedReview(networkId));
         const handoffFile = join(networkRoot, '08-review', 'handoffs', reviewHandoffs(networkRoot)[0]);
-        const handoff = JSON.parse(readFileSync(handoffFile, 'utf8')) as { work: { items: Array<Record<string, unknown>> } };
-        handoff.work.items.push({
-          unit_id: 'site-1-repair',
-          unit_type: 'site',
-          path: handoff.work.items[0].path,
-          output_path: handoff.work.items[0].output_path,
-          spec_path: handoff.work.items[0].spec_path,
-          repair: { kind: 'assignment', items: [] }
-        });
-        writeFileSync(handoffFile, JSON.stringify(handoff, null, 2));
         const injected = execFileSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/_shared/scripts/inject-context.ts'), 'test-rendered-satellite-batch', handoffFile
         ], { encoding: 'utf8' });
-        if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')) fail("!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')");
+        if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: phases/rendered-satellite-variety')) fail("!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: phases/rendered-satellite-variety')");
 
         const skillMd = readFileSync('.claude/skills/test-rendered-satellite-batch/SKILL.md', 'utf8');
-        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'assignment: repairs/rendered-satellite-repair', 'create: [spec_path]', 'review: [path, spec_path]', 'repair: [path, spec_path]']) {
+        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'network-variety: phases/rendered-satellite-variety', 'create: [spec_path]', 'review: [path, spec_path]']) {
           if (!skillMd.includes(pin)) fail('!skillMd.includes(pin)');
         }
 
@@ -4737,74 +4632,25 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  // ---------- rendered-review gate and repair (brief-3, recovered) ----------
-
-  results.push(await expectRepairHalt('apply-review-repair halts without a repair entry', 'repair-missing-2026-q2', [], 'REPAIR_ENTRY_MISSING'));
-  results.push(await expectRepairHalt('apply-review-repair rejects a non-assignment repair kind', 'repair-kind-2026-q2', [
-    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'page_content', items: [], spec_path: 'x' }
-  ], 'REVIEW_REPAIR_INVALID'));
-  results.push(await expectRepairHalt('apply-review-repair rejects an unknown slot', 'repair-slot-2026-q2', [
-    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { bogus_slot: 'hero-plain' }, failure: 'x' }], spec_path: 'x' }
-  ], 'REVIEW_REPAIR_INVALID'));
-  results.push(await expectRepairHalt('apply-review-repair halts conflicting slot proposals naming the slot', 'repair-conflict-2026-q2', [
-    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [
-      { kind: 'assignment', slots: { hero: 'hero-plain' }, failure: 'a' },
-      { kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'b' }
-    ], spec_path: 'x' }
-  ], 'ASSIGNMENT_CONFLICT'));
-  results.push(await expectRepairHalt('apply-review-repair halts an unknown module naming site and slot', 'repair-module-2026-q2', [
-    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { hero: 'hero-nonexistent' }, failure: 'x' }], spec_path: 'x' }
-  ], 'VARIANT_ASSIGNMENT_INVALID'));
-
-  results.push(await captureCase('apply-review-repair writes the merged assignment before the render halt', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('repair-order-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
-        writeRepairEnvelope(networkId, 'gate-repair-order', [{
-          unit_id: 'site-1',
-          path: 'site-1/08-review/site-review.json',
-          kind: 'assignment',
-          items: [{ kind: 'assignment', slots: { hero: 'hero-split', footer: 'grid' }, failure: 'p2 distinctness' }],
-          spec_path: 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json'
-        }]);
-        // Fixture sites carry no 04-content/pages or 07-project, so the render
-        // halts; the assignment write must land before it.
-        // Fixture sites carry no 04-content/pages or 07-project, so the render
-        // halts; the assignment write must land before it.
-        try {
-          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
-        } catch {
-          // any render halt is fine; the write must already exist
-        }
-        const written = readJsonFile<{ source: string; slots: Record<string, string>; renderer_version: string }>(join(networkRoot, 'site-1', '07-build', 'variant-assignment.json'));
-        if (!(written.source === 'review'
-          && written.slots.hero === 'hero-split'
-          && written.slots.footer === 'grid'
-          && written.slots.header_nav === 'brand-left')) {
-          fail("written.source === 'review' && written.slots.hero === 'hero-split' && written.slots.footer === 'grid' && written.slots.header_nav === 'brand-left'");
-        }
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
+  // ---------- rendered-review gate (brief-3, recovered) ----------
 
   results.push(await captureCase('rendered-review gate accepts failing reviews into one repair entry per site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('gate-accept-2026-q2');
       try {
-        const finding = (site: string, module: string): ReviewFinding => ({ kind: 'assignment', slots: { hero: module }, failure: site + ' shares chrome with a peer' });
+        const finding = (site: string, field: string): ReviewFinding => ({ kind: 'chrome', field, failure: site + ' shares chrome with a peer' });
         await stageReviewNetwork(networkId, controlRoot, [
           { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/articles/guide', page_kind: 'article', depth: 2 }] },
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/articles/guide', page_kind: 'article', depth: 2 }] }
         ], {
-          'site-1': { result: 'fail', findings: [finding('site-1', 'hero-split')] },
-          'site-2': { result: 'fail', findings: [finding('site-2', 'hero-plain')] }
+          'site-1': { result: 'fail', findings: [finding('site-1', 'nav.font_family')] },
+          'site-2': { result: 'fail', findings: [finding('site-2', 'footer.alignment')] }
         });
         const gatePath = reviewGateHandoff(networkId, controlRoot);
         const envelope = await verifyRenderedReview(networkId, gatePath);
         if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
-        if (envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)) fail("envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)");
-        const byUnit = Object.fromEntries(envelope.repairs.map((entry) => [entry.unit_id, entry.items[0].slots?.hero]));
-        if (byUnit['site-1'] !== 'hero-split' || byUnit['site-2'] !== 'hero-plain') fail("byUnit['site-1'] !== 'hero-split' || byUnit['site-2'] !== 'hero-plain'");
+        if (envelope.repairs.some((entry) => entry.kind !== 'chrome' || entry.items.length !== 1)) fail("envelope.repairs.some((entry) => entry.kind !== 'chrome' || entry.items.length !== 1)");
+        const byUnit = Object.fromEntries(envelope.repairs.map((entry) => [entry.unit_id, entry.items[0].field]));
+        if (byUnit['site-1/chrome'] !== 'nav.font_family' || byUnit['site-2/chrome'] !== 'footer.alignment') fail('chrome entries not keyed per site: ' + JSON.stringify(byUnit));
         if (envelope.review_results.length !== 2 || envelope.review_results.some((result) => result.result !== 'fail')) fail("envelope.review_results.length !== 2 || envelope.review_results.some((result) => result.result !== 'fail')");
         if (envelope.p2_coverage.length !== 4) fail('envelope.p2_coverage.length !== 4');
         if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail("!existsSync(join(networkRoot, '08-review', 'repairs.json'))");
@@ -4822,45 +4668,6 @@ async function run(): Promise<CaseResult[]> {
         if (/HALT:|status:\s*failed/i.test(gateLogContent)) fail("/HALT:|status:\\s*failed/i.test(gateLogContent)");
         const written = readJsonFile<RenderedReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
         return written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2 ? 'pass' : fail("written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2");
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
-
-  results.push(await expectVerifyHalt('gate halts ASSIGNMENT_CONFLICT naming the site and slot', 'gate-conflict-2026-q2',
-    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
-    { 'site-1': { result: 'fail', findings: [
-      { kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'a' },
-      { kind: 'assignment', slots: { hero: 'hero-plain' }, failure: 'b' }
-    ] } },
-    ['ASSIGNMENT_CONFLICT', 'site-1', 'hero']));
-
-  // satellite-review-pinned-modules criterion 2: a proposal outside the
-  // site's pinned table halts before merge with the typed code naming site,
-  // slot, module, pinned version and the renderer_upgrade route; a proposal
-  // inside the table merges exactly as before (#360: hero-band exists on
-  // 1.10.2 but not on the 1.8.7 the site is pinned to).
-  results.push(await expectVerifyHalt('gate halts a pinned-module violation naming site slot module version and route', 'gate-pinned-2026-q2',
-    [
-      { siteId: 'site-1', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] },
-      { siteId: 'site-2', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] }
-    ],
-    { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-band' }, failure: 'home identical to site-2' }] } },
-    ['REVIEW_MODULE_NOT_PINNED', 'site-1', 'hero', 'hero-band', '1.8.7', 'renderer_upgrade']));
-
-  results.push(await captureCase('gate merges an assignment proposal inside the pinned table', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('gate-pinned-pass-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot,
-          [
-            { siteId: 'site-1', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] },
-            { siteId: 'site-2', rendererVersion: '1.8.7', pages: [{ url_path: '/', page_kind: 'home' }] }
-          ],
-          { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'home identical to site-2' }] } },
-          {});
-        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        if (!(envelope.repairs.length === 1 && envelope.repairs[0].kind === 'assignment')) fail('envelope.repairs.length === 1 && envelope.repairs[0].kind === assignment');
-        return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
@@ -4916,32 +4723,23 @@ async function run(): Promise<CaseResult[]> {
   }] };
   results.push(await expectVerifyHalt('peer with a current failed review halts PEER_REVIEW_STALE naming failed', 'cycle-peer-fail-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
-    { 'site-2': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'peer defect' }] } },
+    { 'site-2': { result: 'fail', findings: [{ kind: 'chrome', field: 'nav.font_family', failure: 'peer defect' }] } },
     ['PEER_REVIEW_STALE', 'site-2', 'peer review failed'], failPeerCycle));
 
   results.push(await expectVerifyHalt('peer with a stale failed review halts PEER_REVIEW_STALE naming stale', 'cycle-peer-stale-fail-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
     {
-      'site-1': { result: 'pass', findings: [], comparePeers: [] },
-      'site-2': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'peer defect' }] }
+      'site-2': { result: 'fail', findings: [{ kind: 'chrome', field: 'nav.font_family', failure: 'peer defect' }] }
     },
     ['PEER_REVIEW_STALE', 'site-2', 'peer review stale'], failPeerCycle,
-    // site-1 records no peers, so drifting site-2's capture manifest leaves
-    // site-1 fresh while the failed peer's own hash comparison goes stale.
+    // Drifting site-2's own capture manifest marks its review stale while
+    // site-1's hash binding stays fresh.
     (root) => appendFileSync(join(root, 'site-2', '08-review', 'capture', 'manifest.json'), ' ')));
 
   results.push(await expectVerifyHalt('gate halts SITE_REVIEW_MISSING when the review file is absent', 'gate-missing-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
     {}, ['SITE_REVIEW_MISSING', 'site-1'], {},
     (root) => rmSync(join(root, 'site-1', '08-review', 'site-review.json'))));
-
-  results.push(await expectVerifyHalt('gate halts P2_COVERAGE_MISSING naming both sites kind and region', 'gate-coverage-2026-q2',
-    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
-    {
-      'site-1': { result: 'pass', findings: [], comparePeers: [] },
-      'site-2': { result: 'pass', findings: [], comparePeers: [] }
-    },
-    ['P2_COVERAGE_MISSING', 'site-1', 'site-2', 'home', 'chrome']));
 
   results.push(await expectVerifyHalt('gate halts REVIEW_FINDINGS_MISSING on a bare failed review', 'gate-findings-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
@@ -4999,8 +4797,8 @@ async function run(): Promise<CaseResult[]> {
               captures: page.captures.filter((capture) => !(page.url_path === '/' && capture.state === 'header' && capture.width === width)),
             })),
           });
-          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
-          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-1', { result: 'pass', findings: [] });
+          await writeFreshSiteReview(REVIEW_NET_PREFIX + netId, 'site-2', { result: 'pass', findings: [] });
         });
       if (result.status !== 'pass') fail(JSON.stringify(result));
     }
@@ -5075,7 +4873,7 @@ async function run(): Promise<CaseResult[]> {
       try {
         await stageReviewNetwork(networkId, controlRoot,
           [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
-          { 'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'p2 chrome identical to site-2' }] } },
+          { 'site-1': { result: 'fail', findings: [{ kind: 'chrome', field: 'header.rows', failure: 'brand_clipped on the phone header' }] } },
           {});
         writeJson(join(networkRoot, 'site-1', '08-review', 'capture', 'home-360-header.json'), {
           url_path: '/', width: 360, height: 800, state: 'header',
@@ -5090,7 +4888,7 @@ async function run(): Promise<CaseResult[]> {
         entry.evidence = [{ capture_path: '08-review/capture/home-360-header.json', selector: null, note: 'brand_clipped' }];
         writeJson(reviewPath, review);
         const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        return envelope.repairs.length === 1 && envelope.repairs[0].kind === 'assignment' ? 'pass' : fail('envelope.repairs.length === 1 assignment');
+        return envelope.repairs.length === 1 && envelope.repairs[0].kind === 'chrome' ? 'pass' : fail('envelope.repairs.length === 1 chrome');
       } finally {
         cleanupReviewNets();
       }
@@ -5098,20 +4896,28 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
 
-  results.push(await captureCase('seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty', async () => {
+  results.push(await captureCase('seeded chrome fail flows gate1 envelope through batch-lane repair as an undispatched operator disposition to gate2 accepted-empty', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('dispatch-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [
           { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
           { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
         ], {
-          'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'p2 chrome identical to site-2' }] }
+          'site-1': { result: 'fail', findings: [{ kind: 'chrome', field: 'nav.font_family', failure: 'nav font identical to site-2' }] }
         }, { prepare: true });
         const gatePath = reviewGateHandoff(networkId, controlRoot);
         const envelope = await verifyRenderedReview(networkId, gatePath);
-        if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1' || envelope.repairs[0].kind !== 'assignment') {
-          fail("envelope.repairs.length === 1 && envelope.repairs[0].unit_id === 'site-1' && envelope.repairs[0].kind === 'assignment'");
+        if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1/chrome' || envelope.repairs[0].kind !== 'chrome') {
+          fail("envelope.repairs.length === 1 && envelope.repairs[0].unit_id === 'site-1/chrome' && envelope.repairs[0].kind === 'chrome'");
         }
+        // all-kind-design-review check.review A-F2: chrome repairs are
+        // undispatched operator dispositions — the review batch repairs
+        // entries whose units it may edit, and 04-content/chrome.json is
+        // written outside this batch (the design lane owns it). The entry
+        // surfaces through OPERATOR_DISPOSITION, never a worker handoff.
+        const chromeEntry = envelope.repairs[0] as { producer?: string; judgment?: string; path?: string };
+        if (chromeEntry.producer !== 'operator' || chromeEntry.judgment !== 'chrome-repair') fail('chrome entry is not an operator disposition: ' + JSON.stringify(chromeEntry));
+        if (chromeEntry.path !== 'site-1/04-content/chrome.json') fail('chrome entry path names the chrome.json: ' + JSON.stringify(chromeEntry));
 
         const repair = spawnSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair',
@@ -5124,25 +4930,18 @@ async function run(): Promise<CaseResult[]> {
           gatePath
         ], { encoding: 'utf8', timeout: 60000 });
         if (repair.status !== 0) { fail('repair.status !== 0'); }
-        const repairHandoffs = readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json'));
-        if (repairHandoffs.length !== 1) fail('repairHandoffs.length !== 1');
-        const repairHandoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'repair-handoffs', repairHandoffs[0]));
-        const item = repairHandoff.work.items[0];
-        if (item.unit_id !== 'site-1' || (item.repair as { kind: string }).kind !== 'assignment') fail("item.unit_id !== 'site-1' || (item.repair as { kind: string }).kind !== 'assignment'");
-        if (!String(item.path).endsWith('/site-1/08-review/site-review.json')) fail("!String(item.path).endsWith('/site-1/08-review/site-review.json')");
+        if (!String(repair.stdout).includes('OPERATOR_DISPOSITION:site-1/chrome:chrome-repair')) fail('no OPERATOR_DISPOSITION for the chrome entry: ' + repair.stdout);
+        if (!existsSync(join(networkRoot, '08-review', 'repair-handoffs')) || readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json')).length !== 0) fail('an undispatched entry must emit no worker handoff');
 
-        // Emulated worker: apply the assignment repair (render halts on the
-        // fixture inputs), recapture, then re-review site-1 passing.
-        try {
-          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
-        } catch {
-          // render halt on fixture inputs; assignment write already landed
-        }
+        // Emulated operator repair: recapture the repaired site, re-review both
+        // sites passing, and rewrite the variety findings — site-1's capture
+        // manifest changed, so the recorded hash is stale.
         await captureSite(join(networkRoot, 'site-1'), null);
-        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
-        // site-1 recapture changed its capture manifest, so site-2's stored
-        // review drifts on the peer hash; the repair round re-judges it.
-        await writeFreshSiteReview(networkId, 'site-2', ['site-1'], { result: 'pass', findings: [] });
+        await writeFreshSiteReview(networkId, 'site-1', { result: 'pass', findings: [] });
+        // site-1 recapture rewrote its manifest, so the variety findings
+        // hash goes stale; the repair round re-judges the pair.
+        await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
+        await writeNetworkVarietyFindings(networkId, ['site-1', 'site-2']);
 
         const second = await verifyRenderedReview(networkId, gatePath);
         if (second.repairs.length !== 0) { fail('second.repairs.length !== 0'); }
@@ -5189,7 +4988,7 @@ async function run(): Promise<CaseResult[]> {
     output_dir: '/seo/satellite-network/fixture-review-advance',
     units_per_batch: 10,
     gate_handoff_id: 'gate-1',
-    repairs: [{ unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'x' }] }],
+    repairs: [{ unit_id: 'site-1/chrome', path: 'site-1/04-content/chrome.json', kind: 'chrome', items: [{ kind: 'chrome', field: 'nav.font_family', failure: 'x' }], spec_path: 'site-1/08-review/site-review.json' }],
     review_results: [{ site_id: 'site-1', result: 'fail', evidence_path: 'site-1/08-review/site-review.json', build_record_hash: sha256('a'), dist_tree_hash: sha256('b'), capture_manifest_hash: sha256('c') }],
     p2_coverage: [{ sites: ['site-1', 'site-2'], page_kind: 'home', region: 'chrome', covered_by: 'site-1' }]
   }, false, 'did not accept'));
@@ -5212,7 +5011,7 @@ async function run(): Promise<CaseResult[]> {
     output_dir: '/seo/satellite-network/fixture-review-advance',
     units_per_batch: 10,
     gate_handoff_id: 'gate-1',
-    repairs: [{ path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [] }],
+    repairs: [{ path: 'site-1/04-content/chrome.json', kind: 'chrome', items: [] }],
     review_results: [],
     p2_coverage: []
   }, false, 'repairs.json'));
@@ -5410,8 +5209,11 @@ async function run(): Promise<CaseResult[]> {
 
         await withCaptureStub(() => prepareRenderedReview(networkId));
         const manifest = reviewManifest(networkRoot);
-        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1'");
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,network-variety') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,network-variety'");
         if (reviewHandoffs(networkRoot).length !== 1) fail('reviewHandoffs(networkRoot).length !== 1');
+        // site-1's recapture rewrote its manifest: the staged findings carry
+        // the pre-prep hash, so they are rewritten before the gate runs.
+        await writeNetworkVarietyFindings(networkId, ['site-1', 'site-2', 'site-3']);
         // Peers untouched: capture tree hashes and manifest bytes identical.
         const peerAfter = await Promise.all(peerRoots.map((root) => treeHash(root, [])));
         if (JSON.stringify(peerBefore) !== JSON.stringify(peerAfter)) fail('JSON.stringify(peerBefore) !== JSON.stringify(peerAfter)');
@@ -5424,9 +5226,6 @@ async function run(): Promise<CaseResult[]> {
         if (envelope.p2_coverage.length !== 6) fail('envelope.p2_coverage.length !== 6'); // 3 pairs x chrome/main
         const coverageKeys = envelope.p2_coverage.map((row) => row.sites.join('+') + ':' + row.region).sort();
         if (JSON.stringify(coverageKeys) !== JSON.stringify(['site-1+site-2:chrome', 'site-1+site-2:main', 'site-1+site-3:chrome', 'site-1+site-3:main', 'site-2+site-3:chrome', 'site-2+site-3:main'])) fail("JSON.stringify(coverageKeys) !== JSON.stringify(['site-1+site-2:chrome', 'site-1+site-2:main', 'site-1+site-3:chrome', 'site-1+site-3:main', 'site-2+site-3:chrome', 'site-2+site-3:main'])");
-        const site1Review = readJsonFile<SiteReview>(join(networkRoot, 'site-1', '08-review', 'site-review.json'));
-        const named = new Set(site1Review.p2.flatMap((row) => row.compared_with.map((peer) => peer.site_id)));
-        if (!named.has('site-2') || !named.has('site-3')) fail("!named.has('site-2') || !named.has('site-3')");
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
@@ -5435,9 +5234,9 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await expectVerifyHalt('peer capture drift under an open cycle halts PEER_REVIEW_STALE', 'cycle-stale-2026-q2',
     [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }],
-    // Appending to site-3's capture manifest drifts site-1's compared_with
-    // hash too, so the affected site's review goes stale before the peer's.
-    {}, ['SITE_REVIEW_STALE', 'site-1'],
+    // A review hashes its own capture manifest: appending to site-3's
+    // manifest marks only the peer's review stale.
+    {}, ['PEER_REVIEW_STALE', 'site-3'],
     {
     updateCycles: [{
       cycle_id: 'cycle-1',
@@ -5446,20 +5245,6 @@ async function run(): Promise<CaseResult[]> {
       gate_intent: null
     }] },
     (root) => appendFileSync(join(root, 'site-3', '08-review', 'capture', 'manifest.json'), ' ')));
-
-  results.push(await expectVerifyHalt('compared_with omitting a peer halts P2_COVERAGE_MISSING under a cycle', 'cycle-coverage-2026-q2',
-    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }],
-    {
-      'site-1': { result: 'pass', findings: [], comparePeers: ['site-2'] },
-      'site-3': { result: 'pass', findings: [], comparePeers: ['site-2'] }
-    },
-    ['P2_COVERAGE_MISSING', 'site-1', 'site-3', 'home'],
-    { updateCycles: [{
-      cycle_id: 'cycle-1',
-      opened_at: '2026-05-10T00:00:00.000Z',
-      sites: [{ site_id: 'site-1', suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' }],
-      gate_intent: null
-    }] }));
 
   results.push(await captureCase('rendered-review prep emits full handoff paths at a spaced repo root', async () => {
     // A second scratch repo whose path contains a space, bound for this case
@@ -5496,7 +5281,7 @@ async function run(): Promise<CaseResult[]> {
         { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
       ]);
       const outcome = await withCaptureStub(() => prepareRenderedReview(fnId));
-      if (outcome.units !== 2) fail('outcome.units !== 2');
+      if (outcome.units !== 3) fail('outcome.units !== 3');
       if (outcome.handoffs.length === 0) fail('no handoffs emitted');
       const fnHandoffRoot = join(fnNetwork, '08-review', 'handoffs');
       for (const handoff of outcome.handoffs) {
@@ -5520,7 +5305,7 @@ async function run(): Promise<CaseResult[]> {
       });
       if (proc.status !== 0) fail('prepare-rendered-review.ts exited ' + proc.status + ': ' + proc.stderr.toString());
       const lines = proc.stdout.toString().split('\n').map((line) => line.trim()).filter(Boolean);
-      if (!/^units=2 handoffs=\d+$/.test(lines[0] ?? '')) fail('first stdout line is not the units= count: ' + JSON.stringify(lines[0]));
+      if (!/^units=3 handoffs=\d+$/.test(lines[0] ?? '')) fail('first stdout line is not the units= count: ' + JSON.stringify(lines[0]));
       const mainHandoffs = lines.slice(1);
       if (mainHandoffs.length === 0) fail('main printed no handoff paths');
       const mainHandoffRoot = join(mainNetwork, '08-review', 'handoffs');
@@ -5542,294 +5327,6 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  // ---- review-profile-teeth: measured profile check, judged look-alike
-  // rule, profile repair route, one-repair-round bound.
-
-  // A measured design_profile block matching what captureSite's stub emits
-  // for a profiled site; the apply-side test corrupts one field.
-  const overwriteDesignProfile = (networkRoot: string, siteId: string, measuredName: string, block: Record<string, unknown> | null): void => {
-    const measuredPath = join(networkRoot, siteId, '08-review', 'capture', measuredName);
-    const measured = readJsonFile<Record<string, unknown>>(measuredPath);
-    if (block === null) delete measured.design_profile; else measured.design_profile = block;
-    writeText(measuredPath, JSON.stringify(measured, null, 2));
-  };
-
-  const PROFILED_SITE = { siteId: 'site-1', rendererVersion: '1.10.2', profile: 'prof-serif-led', pages: [{ url_path: '/', page_kind: 'home' }] };
-  const PEER_SITE = { siteId: 'site-2', rendererVersion: '1.10.2', profile: 'prof-editorial', pages: [{ url_path: '/', page_kind: 'home' }] };
-  const updateCycle = {
-    cycle_id: '2026-q2',
-    opened_at: '2026-05-10T00:00:00.000Z',
-    sites: [{
-      site_id: 'site-1',
-      suggestions_sha256: sha256('profile-s'),
-      baseline_revision: sha256('profile-r'),
-      baseline_dist_tree_hash: sha256('profile-d'),
-      ideas: [],
-      state: 'open'
-    }],
-    gate_intent: null
-  };
-
-  const profileFailSpec = (peerId: string): ReviewSpec => ({
-    result: 'fail',
-    comparePeers: [peerId],
-    findings: [{
-      kind: 'assignment',
-      slots: {},
-      failure: 'home looks identical to ' + peerId,
-      profile: {
-        peer: peerId,
-        page_kind: 'home',
-        region: 'main',
-        capture_path: '08-review/capture/home-1440.png',
-        peer_capture_path: peerId + '/08-review/capture/home-1440.png'
-      }
-    } as ReviewFinding]
-  });
-
-  results.push(await expectVerifyHalt(
-    'rendered-review verify halts RENDERED_PROFILE_DEFECT naming site url_path and field',
-    'gate-profile-defect-2026-q2',
-    [PROFILED_SITE, PEER_SITE],
-    {},
-    ['RENDERED_PROFILE_DEFECT', 'site-1', 'url_path=/', 'heading_family'],
-    { updateCycles: [updateCycle] },
-    async (networkRoot) => {
-      overwriteDesignProfile(networkRoot, 'site-1', 'home-1440.json', {
-        heading_family: "'Inter', system-ui, sans-serif",
-        body_family: "'IBM Plex Sans', system-ui, sans-serif",
-        spacing: '1.6rem',
-        radius: '0.2rem'
-      });
-    }
-  ));
-
-  results.push(await expectVerifyHalt(
-    'rendered-review verify halts REVIEW_CAPTURE_RECAPTURE when design_profile is absent',
-    'gate-profile-recapture-2026-q2',
-    [PROFILED_SITE, PEER_SITE],
-    {},
-    ['REVIEW_CAPTURE_RECAPTURE', 'site-1', 'home-1440.json'],
-    { updateCycles: [updateCycle] },
-    async (networkRoot) => {
-      overwriteDesignProfile(networkRoot, 'site-1', 'home-1440.json', null);
-    }
-  ));
-
-  // design-render-path criterion 7 (review-B F1): a designed homepage's
-  // expectation is the saved design's emitted stack — the manifest family
-  // plus its own fallback, not fontStack's profile-pool fallback. The
-  // measured block a real capture of that homepage produces carries the
-  // design stack; spacing and radius still come from the drawn profile.
-  const designedFonts = [
-    { family: 'Fraunces', role: 'heading', fallback: 'Georgia, serif', source: 'fontsource', version: '1', licence: 'OFL-1.1', licence_path: 'fonts/fraunces/LICENSE', files: [] },
-    { family: 'Lora', role: 'body', fallback: 'serif', source: 'fontsource', version: '1', licence: 'OFL-1.1', licence_path: 'fonts/lora/LICENSE', files: [] }
-  ];
-  const designProfileBlock = {
-    heading_family: "'Fraunces', Georgia, serif",
-    body_family: "'Lora', serif",
-    spacing: '1.25rem', // prof-serif-led spacingRem.md
-    radius: '0.5rem' // prof-serif-led radiusRem
-  };
-  const writeHomepageDesignManifest = (networkRoot: string, siteId: string): void => {
-    // renderer-package-cutover: the designed-site contract is the site-design
-    // package (manifest_version 2); declared font licences must exist on disk
-    // for sitePackageHash, and parseSitePackage requires the full field set.
-    const designDir = join(networkRoot, siteId, '05-design-system', 'site-design');
-    writeJson(join(designDir, 'manifest.json'), {
-      manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0,
-      theme_mode: 'light', direction: 'fixture', palette: {}, fonts: designedFonts,
-      acceptance: null,
-      templates: { home: 'templates/home.html' },
-      chrome: 'chrome.html', stylesheet: 'site.css', logo: 'logo.svg', mark: 'mark.svg'
-    });
-    writeText(join(designDir, 'templates', 'home.html'), '<main><h1>' + siteId + '</h1></main>\n');
-    writeText(join(designDir, 'chrome.html'), '<html><body class="bg-surface-base text-role-body">{{{body}}}</body></html>\n');
-    writeText(join(designDir, 'site.css'), '/* ' + siteId + ' */\n');
-    writeText(join(designDir, 'logo.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
-    writeText(join(designDir, 'mark.svg'), '<svg viewBox="0 0 1 1"></svg>\n');
-    for (const font of designedFonts) {
-      writeText(join(designDir, font.licence_path), font.licence + ' ' + font.family + '\n');
-    }
-  };
-
-  // Designed-network verify cases that never exercise the variety outcome
-  // still need the findings file the gate requires once a design exists (D15).
-  const writeAllDistinctVarietyFindings = (networkRoot: string, siteIds: string[]): void => {
-    const hashes: Record<string, string> = {};
-    for (const siteId of siteIds) {
-      hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
-    }
-    const pairs: Array<Record<string, unknown>> = [];
-    for (let a = 0; a < siteIds.length; a += 1) {
-      for (let b = a + 1; b < siteIds.length; b += 1) {
-        pairs.push({
-          sites: [siteIds[a], siteIds[b]],
-          same_design: false,
-          reasons: {
-            composition: 'different section stack',
-            type: 'distinct type pairing',
-            colour: 'distinct palette',
-            imagery: 'distinct imagery'
-          }
-        });
-      }
-    }
-    writeJson(join(networkRoot, '08-review', 'variety-findings.json'), {
-      _schema_version: '1.0.0',
-      review_session_id: 'variety-fixture',
-      sites: siteIds,
-      capture_manifest_hashes: hashes,
-      pairs
-    });
-  };
-  // Package sites carry no variant profile: the manifest's design stack is
-  // the expectation on EVERY page's default capture, not just the homepage.
-  const overwriteHomeDesignProfile = (networkRoot: string, siteId: string, block: Record<string, unknown> | null): void => {
-    const captureDir = join(networkRoot, siteId, '08-review', 'capture');
-    const captureManifest = readJsonFile<{ pages: Array<{ url_path: string; captures: Array<{ state: string; measured_json: string }> }> }>(join(captureDir, 'manifest.json'));
-    for (const page of captureManifest.pages) {
-      for (const capture of page.captures) {
-        if (capture.state !== 'default') continue;
-        overwriteDesignProfile(networkRoot, siteId, capture.measured_json, block);
-      }
-    }
-  };
-
-  results.push(await captureCase('rendered-review verify passes a designed homepage whose measured block is the design stack', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('gate-design-profile-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], {}, { updateCycles: [updateCycle] });
-        writeHomepageDesignManifest(networkRoot, 'site-1');
-        overwriteHomeDesignProfile(networkRoot, 'site-1', designProfileBlock);
-        writeAllDistinctVarietyFindings(networkRoot, ['site-1', 'site-2']);
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
-
-  results.push(await expectVerifyHalt(
-    'rendered-review verify halts RENDERED_PROFILE_DEFECT when a designed homepage stack differs',
-    'gate-design-defect-2026-q2',
-    [PROFILED_SITE, PEER_SITE],
-    {},
-    ['RENDERED_PROFILE_DEFECT', 'site-1', 'url_path=/', 'heading_family'],
-    { updateCycles: [updateCycle] },
-    async (networkRoot) => {
-      writeHomepageDesignManifest(networkRoot, 'site-1');
-      overwriteHomeDesignProfile(networkRoot, 'site-1', { ...designProfileBlock, heading_family: "'Inter', system-ui, sans-serif" });
-    }
-  ));
-
-  results.push(await captureCase('rendered-review verify emits a profile repair carrying the judged tuple', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-repair-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        const envelope = readJsonFile<ReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
-        const repairs = envelope.repairs ?? [];
-        if (repairs.length !== 1) fail('repairs.length !== 1');
-        const items = (repairs[0].items ?? []) as Array<Record<string, unknown>>;
-        if (items.length !== 1) fail('items.length !== 1');
-        const profile = items[0].profile as Record<string, unknown> | undefined;
-        if (profile === undefined
-          || profile.peer !== 'site-2'
-          || profile.page_kind !== 'home'
-          || profile.region !== 'main'
-          || typeof profile.capture_path !== 'string'
-          || typeof profile.peer_capture_path !== 'string') {
-          fail('profile tuple missing on the assignment repair');
-        }
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
-
-  results.push(await captureCase('apply-review-repair redraws an unheld profile and keeps slot merges', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('repair-profile-draw-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        // Fixture sites carry no 04-content/pages so apply halts at the
-        // render step; the assignment write must already exist (repair-order
-        // precedent).
-        try {
-          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
-        } catch { /* render halt is fine; the write must already exist */ }
-        const written = readJsonFile<{ source: string; slots: Record<string, string>; profile: string | null; renderer_version: string; _schema_version: string }>(join(networkRoot, 'site-1', '07-build', 'variant-assignment.json'));
-        if (written._schema_version !== '1.1.0') fail('written._schema_version !== 1.1.0');
-        if (written.profile === null || written.profile === 'prof-serif-led') fail('profile was not redrawn');
-        if (written.profile === 'prof-editorial') fail('redraw reused a peer-held profile');
-        const pool = (await import('../../dev-render-satellite/scripts/profiles')).loadProfilePool('1.10.2');
-        if (!pool.some((entry) => entry.id === written.profile)) fail('redrawn profile not in the 1.10.2 pool');
-        if (written.source !== 'review') fail('written.source !== review');
-        if (Object.keys(written.slots).length !== 5) fail('slot merge dropped fixture slots');
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
-
-  results.push(await expectRepairHalt(
-    'apply-review-repair halts REVIEW_PROFILE_UNAVAILABLE on a pool-less renderer',
-    'repair-profile-unavailable-2026-q2',
-    [{ unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: {}, failure: 'look-alike', profile: { peer: 'site-2', page_kind: 'home', region: 'main', capture_path: 'a.png', peer_capture_path: 'b.png' } }] }],
-    'REVIEW_PROFILE_UNAVAILABLE'
-  ));
-
-  results.push(await captureCase('a second judged profile fail in one cycle halts REVIEW_PROFILE_BOUND and keeps the review', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-bound-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        try {
-          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
-        } catch { /* render halt is fine; the write must already exist */ }
-        await withCaptureStub(() => captureSite(join(networkRoot, 'site-1'), null));
-        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], profileFailSpec('site-2'));
-        const firstHandoffs = reviewHandoffs(networkRoot);
-        const boundPath = join(networkRoot, 'site-1', '08-review', 'judged-repairs.json');
-        try {
-          await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-          fail('second verify did not halt');
-        } catch (error) {
-          if (error instanceof FixtureFail) throw error;
-          const message = (error as Error).message;
-          if (!['REVIEW_PROFILE_BOUND', 'site-1', 'site-2', 'home', 'main'].every((detail) => message.includes(detail))) throw error;
-        }
-        const stillFailed = await parseSiteReview(join(networkRoot, 'site-1'));
-        if (stillFailed.result !== 'fail') fail('the failed review was not kept');
-        if (existsSync(join(networkRoot, '08-review', 'repairs.json')) && reviewHandoffs(networkRoot).length !== firstHandoffs.length) fail('a second repairs emit leaked');
-        const bound = readJsonFile<{ rounds: Array<{ cycle_key: string | null }> }>(boundPath);
-        if (bound.rounds.length !== 1) fail('bound.rounds.length !== 1');
-        if (bound.rounds[0].cycle_key !== '2026-q2') fail('bound.rounds[0].cycle_key !== 2026-q2');
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
-
-  results.push(await captureCase('a new update cycle re-opens one judged repair round', async () => {
-      const { networkId, networkRoot, controlRoot } = reviewNet('gate-profile-bound-cycle-2026-q2');
-      try {
-        await stageReviewNetwork(networkId, controlRoot, [PROFILED_SITE, PEER_SITE], { 'site-1': profileFailSpec('site-2') }, { updateCycles: [updateCycle] });
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        const ledgerPath = join(controlRoot, 'ledger.json');
-        const ledger = readJsonFile<{ update_cycles: object[] }>(ledgerPath);
-        writeJson(ledgerPath, { ...ledger, update_cycles: [{ ...updateCycle, cycle_id: '2026-q3' }] });
-        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-        const bound = readJsonFile<{ rounds: Array<{ cycle_key: string | null }> }>(join(networkRoot, 'site-1', '08-review', 'judged-repairs.json'));
-        if (bound.rounds.length !== 2) fail('bound.rounds.length !== 2');
-        if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('second-cycle envelope missing');
-        return 'pass' as const;
-      } finally {
-        cleanupReviewNets();
-      }
-  }));
-
   results.push(await captureCase('no-cycle network prep reviews every site', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('nocycle-2026-q2');
       try {
@@ -5841,8 +5338,8 @@ async function run(): Promise<CaseResult[]> {
         ]);
         await withCaptureStub(() => prepareRenderedReview(networkId));
         const manifest = reviewManifest(networkRoot);
-        if (manifest.units.length !== 3) { fail('manifest.units.length !== 3'); }
-        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3'");
+        if (manifest.units.length !== 4) { fail('manifest.units.length !== 4'); }
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3,network-variety') fail("manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3,network-variety'");
         if (manifest.units.some((unit) => 'review_only' in unit)) fail("manifest.units.some((unit) => 'review_only' in unit)");
         return 'pass' as const;
       } finally {
@@ -5851,8 +5348,8 @@ async function run(): Promise<CaseResult[]> {
   }));
 
   // -----------------------------------------------------------------------
-  // network-variety-review: the homepage-variety network unit (criterion 1),
-  // the shared finding schema (2), verify's repair-request / blocked writes
+  // network-variety-review: the network-variety unit (criterion 1), the
+  // shared finding schema (2), verify's repair-request / blocked writes
   // (3), the acceptance record (4) and the report scope statement (5).
   // -----------------------------------------------------------------------
 
@@ -5881,32 +5378,12 @@ async function run(): Promise<CaseResult[]> {
     return pairs;
   };
 
-  interface VarietyPairFixture { sites: [string, string]; same_design: boolean; reasons: Record<string, string> }
+  // Caller-supplied same-look verdicts expanded to the full judged lattice
+  // by varietyFindingsFor (defined beside writeNetworkVarietyFindings).
+  const varietyFindingsFixture = (networkRoot: string, siteIds: string[], pairs: VarietyPairFixture[]): Record<string, unknown> =>
+    varietyFindingsFor(networkRoot, siteIds, pairs);
 
-  // Hand-written findings in the schema the unit and verify share (D15):
-  // every unordered pair of compared sites carries same_design plus one
-  // reason per composition, type, colour and imagery.
-  const varietyReasons = (same: boolean): Record<string, string> => ({
-    composition: same ? 'identical section stack' : 'different section stack',
-    type: same ? 'same type pairing' : 'distinct type pairing',
-    colour: same ? 'same palette' : 'distinct palette',
-    imagery: same ? 'same hero photo treatment' : 'distinct imagery'
-  });
-  const varietyFindingsFixture = (networkRoot: string, siteIds: string[], pairs: VarietyPairFixture[]): Record<string, unknown> => {
-    const hashes: Record<string, string> = {};
-    for (const siteId of siteIds) {
-      hashes[siteId] = reviewSha256File(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
-    }
-    return {
-      _schema_version: '1.0.0',
-      review_session_id: 'variety-fixture',
-      sites: siteIds,
-      capture_manifest_hashes: hashes,
-      pairs: pairs.map((pair) => ({ sites: pair.sites, same_design: pair.same_design, reasons: pair.reasons }))
-    };
-  };
-
-  results.push(await captureCase('variety-prep emits the homepage-variety unit and captures every network homepage when a site is designed', async () => {
+  results.push(await captureCase('variety-prep emits the network-variety unit and captures every network homepage when a site is designed', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-prep-2026-q2');
     try {
       await writeReviewNetwork(networkId, controlRoot, [
@@ -5917,9 +5394,9 @@ async function run(): Promise<CaseResult[]> {
       const outcome = await withCaptureStub(() => prepareRenderedReview(networkId));
       const manifest = reviewManifest(networkRoot);
       const unitIds = manifest.units.map((unit) => unit.unit_id);
-      if (unitIds.join(',') !== 'site-1,site-2,homepage-variety') fail('unit_ids ' + unitIds.join(','));
+      if (unitIds.join(',') !== 'site-1,site-2,network-variety') fail('unit_ids ' + unitIds.join(','));
       const variety = manifest.units[2];
-      if (variety.unit_type !== 'homepage-variety') fail('variety.unit_type');
+      if (variety.unit_type !== 'network-variety') fail('variety.unit_type');
       if (variety.path !== '08-review/variety-findings.json') fail('variety.path');
       // The request manifest carries the repo-rooted spec_path the emitted
       // handoff carries: unit-outcomes fingerprints inputs under the repo
@@ -5979,7 +5456,7 @@ async function run(): Promise<CaseResult[]> {
       if (!readFileSync(peer3Path).equals(peer3Before)) fail('peer recaptured on resume');
       if (second.units !== 3) fail('second.units !== 3, got ' + second.units);
       const manifest = reviewManifest(networkRoot);
-      if (manifest.units.length !== 3 || manifest.units[2].unit_id !== 'homepage-variety') fail('resumed manifest lost the variety unit');
+      if (manifest.units.length !== 3 || manifest.units[2].unit_id !== 'network-variety') fail('resumed manifest lost the variety unit');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -6000,19 +5477,19 @@ async function run(): Promise<CaseResult[]> {
       const logPath: string = join(networkRoot, '08-review', 'variety-worker.md');
       writeText(logPath, '---\n' + dumpYaml({
         skill: 'test-rendered-satellite-batch', result: 'DONE', coverage: 'complete',
-        units: ['site-1', 'site-2', 'homepage-variety'].map((siteId: string) => ({
+        units: ['site-1', 'site-2', 'network-variety'].map((siteId: string) => ({
           unit_id: siteId, result: 'done', findings: [],
-          outputs: [siteId === 'homepage-variety' ? findingsPath : join(networkRoot, siteId, '08-review', 'site-review.json')]
+          outputs: [siteId === 'network-variety' ? findingsPath : join(networkRoot, siteId, '08-review', 'site-review.json')]
         }))
       }) + '---\n');
       const outcomes: ReturnType<typeof evaluateAttempt> = evaluateAttempt(prep.handoffs[0], logPath);
       if (outcomes.some((outcome) => outcome.disposition !== 'complete')) fail('valid worker artifacts did not complete every unit');
       const reviewDir: string = join(networkRoot, '08-review');
-      if (unfinishedUnits(reviewDir, reviewManifest(networkRoot)).has('homepage-variety')) fail('completed variety unit remains unfinished');
+      if (unfinishedUnits(reviewDir, reviewManifest(networkRoot)).has('network-variety')) fail('completed variety unit remains unfinished');
       appendFileSync(join(networkRoot, 'site-2', '08-review', 'capture', 'manifest.json'), ' ');
-      if (!unfinishedUnits(reviewDir, reviewManifest(networkRoot)).has('homepage-variety')) fail('changed peer capture retained variety completion');
+      if (!unfinishedUnits(reviewDir, reviewManifest(networkRoot)).has('network-variety')) fail('changed peer capture retained variety completion');
       const retry: ReturnType<typeof evaluateAttempt> = evaluateAttempt(prep.handoffs[0], logPath);
-      if (retry.find((outcome) => outcome.unit_id === 'homepage-variety')!.disposition !== 'unresolved') fail('stale variety findings completed on retry');
+      if (retry.find((outcome) => outcome.unit_id === 'network-variety')!.disposition !== 'unresolved') fail('stale variety findings completed on retry');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -6059,7 +5536,7 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  results.push(await captureCase('variety-prep emits no homepage-variety unit when no site is designed', async () => {
+  results.push(await captureCase('variety-prep emits the network-variety unit even when no site is designed', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-off-2026-q2');
     try {
       await writeReviewNetwork(networkId, controlRoot, [
@@ -6069,42 +5546,48 @@ async function run(): Promise<CaseResult[]> {
       ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
       await withCaptureStub(() => prepareRenderedReview(networkId));
       const manifest = reviewManifest(networkRoot);
-      if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2') fail('unexpected units');
-      if (existsSync(join(networkRoot, 'site-3', '08-review', 'capture', 'manifest.json'))) fail('peer captured without a design');
+      // Pair coverage exists on pooled networks too: the variety unit is
+      // unconditional at two or more config sites.
+      if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,network-variety') fail('unexpected units');
+      if (!existsSync(join(networkRoot, 'site-3', '08-review', 'capture', 'manifest.json'))) fail('peer not captured for the lattice');
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
     }
   }));
 
-  results.push(await captureCase('verify writes one design repair request naming the allowance-holding site with the reviewer reasons', async () => {
+  results.push(await captureCase('verify blocks the repaired site on a repeated verdict without repairing the unused peer', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-request-2026-q2');
     try {
       await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true),
         varietyReviewSite('site-2', true)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      // site-2's allowance is spent; the pair must send site-1 back.
+      // site-2's allowance is already spent on this pair: a second
+      // look-alike verdict blocks site-2 to the operator and the unused
+      // peer never gets a second repair for the same failing pair
+      // (brief criterion 3; check.review B-F1, reproduced by
+      // second-design-verdict.test.ts).
       const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'site-design', 'manifest.json');
       const manifest2 = readJsonFile<Record<string, unknown>>(manifest2Path);
       writeJson(manifest2Path, { ...manifest2, repairs_used: 1 });
+      await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
       ]));
       const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-      const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
-      if (!existsSync(requestPath)) fail('request not written for site-1');
-      const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(requestPath);
-      if (request.reasons.length !== 4) fail('request.reasons.length !== 4');
-      if (!request.reasons.some((reason) => reason.includes('composition'))) fail('reasons missing composition');
-      if (JSON.stringify(request.pairs) !== JSON.stringify([['site-2', 'site-1']])) fail('request.pairs');
+      const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
+      if (!existsSync(blockedPath)) fail('blocked report not written for the repaired site');
+      const rows = readJsonFile<Array<{ site: string; reasons: string[] }>>(blockedPath);
+      if (rows.length !== 1 || rows[0].site !== 'site-2') fail('blocked rows name only site-2: ' + JSON.stringify(rows));
+      if (!rows[0].reasons.some((reason) => reason.includes('composition'))) fail('blocked row missing the reviewer reasons');
+      if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for the unused peer site-1');
       if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for exhausted site-2');
-      if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail('blocked report written while one site held allowance');
-      // The named pair holds the gate: an operator-produced design entry
-      // keeps repairs non-empty without dispatching a rendered-review repair.
+      // The blocked row holds the gate: one operator-produced design
+      // entry for site-2, no worker dispatch.
       if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1');
-      const designEntry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string };
-      if (designEntry.unit_id !== 'site-1' || designEntry.kind !== 'design' || designEntry.producer !== 'operator') fail('design repair entry ' + JSON.stringify(designEntry));
+      const designEntry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string; judgment?: string };
+      if (designEntry.unit_id !== 'site-2' || designEntry.kind !== 'design' || designEntry.producer !== 'operator' || designEntry.judgment !== 'design-blocked') fail('design blocked entry ' + JSON.stringify(designEntry));
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
@@ -6122,6 +5605,7 @@ async function run(): Promise<CaseResult[]> {
         const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
         const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
         writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+        await writeFreshSiteReview(networkId, siteId, { result: 'pass', findings: [] });
       }
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
@@ -6233,7 +5717,7 @@ async function run(): Promise<CaseResult[]> {
     [varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)],
     {},
     ['VARIETY_FINDINGS_MISSING'],
-    { updateCycles: [varietyCycle('site-1', 'site-2')] }
+    { updateCycles: [varietyCycle('site-1', 'site-2')], writeVariety: false }
   ));
 
   results.push(await expectVerifyHalt(
@@ -6254,9 +5738,7 @@ async function run(): Promise<CaseResult[]> {
       await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
       ], {
-        // Package sites ship no module table: the failed review uses an
-        // assignment finding without slots so no module check can trip.
-        'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: {}, failure: 'judged assignment failure' }] }
+        'site-1': { result: 'fail', findings: [{ kind: 'chrome', field: 'nav.font_family', failure: 'judged chrome failure' }] }
       }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
       writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
         { sites: ['site-1', 'site-2'], same_design: false, reasons: varietyReasons(false) }
@@ -6279,7 +5761,9 @@ async function run(): Promise<CaseResult[]> {
     ['VARIETY_COVERAGE_MISSING'],
     { updateCycles: [varietyCycle('site-1', 'site-2')] },
     async (networkRoot) => {
-      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], []));
+      // Dropping site-2's entries leaves the file under-covered: verify
+      // halts VARIETY_COVERAGE_MISSING naming the gap.
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1'], []));
     }
   ));
 

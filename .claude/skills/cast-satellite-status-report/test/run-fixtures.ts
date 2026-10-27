@@ -328,7 +328,6 @@ function writeReviewEvidence(siteId: string, opts: { result: 'pass' | 'fail'; st
     p1: opts.result === 'fail'
       ? [{ url_path: '/', width: 360, result: 'fail', evidence: [{ capture_path: 'home-360.png', selector: null, note: 'horizontal overflow at 360' }] }]
       : [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
-    p2: [],
     result: opts.result,
     findings: []
   });

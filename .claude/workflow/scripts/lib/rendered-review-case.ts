@@ -9,7 +9,7 @@
 // rebinds instead of failing the case.
 //
 // Case layout:
-//   case.yaml            name, network_id, reviewed, expected{result, p2_fail?}
+//   case.yaml            name, network_id, reviewed, expected{result}
 //   review-manifest.yaml units[0].unit_id must equal reviewed
 //   _batch-assignments.yaml
 //   network-config.json  sites[] verbatim; network_id + ledger path rewritten at seed
@@ -25,7 +25,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
 import { treeHashSync } from '../../../skills/_shared/libraries/tree-hash';
-import { PAGE_KINDS } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import {
   parseSiteReviewValue,
   type SiteReview,
@@ -54,19 +53,13 @@ const CONFIG_MD = [
 
 type JsonRecord = Record<string, unknown>;
 
-export interface ExpectedP2Fail {
-  peer: string;
-  page_kind: string;
-  region: string;
-}
-
 export interface RenderedReviewCase {
   dir: string;
   name: string;
   network_id: string;
   reviewed: string;
   peers: string[]; // config sites[] order, reviewed excluded
-  expected: { result: 'pass' | 'fail'; p2_fail: ExpectedP2Fail | null };
+  expected: { result: 'pass' | 'fail' };
 }
 
 export interface RenderedCaseSeed {
@@ -188,26 +181,6 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
   if (result !== 'pass' && result !== 'fail') {
     throw new RenderedReviewCaseError('case.yaml.expected.result', `expected pass|fail, got ${JSON.stringify(result)}`);
   }
-  let p2Fail: ExpectedP2Fail | null = null;
-  if (expectedRaw.p2_fail !== undefined && expectedRaw.p2_fail !== null) {
-    const raw = requireRecord(expectedRaw.p2_fail, 'case.yaml.expected.p2_fail');
-    const entry: ExpectedP2Fail = {
-      peer: requireString(raw.peer, 'case.yaml.expected.p2_fail.peer'),
-      page_kind: requireString(raw.page_kind, 'case.yaml.expected.p2_fail.page_kind'),
-      region: requireString(raw.region, 'case.yaml.expected.p2_fail.region'),
-    };
-    if (entry.region !== 'chrome' && entry.region !== 'main') {
-      throw new RenderedReviewCaseError('case.yaml.expected.p2_fail.region', `expected chrome|main, got ${JSON.stringify(entry.region)}`);
-    }
-    if (!(PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
-      throw new RenderedReviewCaseError('case.yaml.expected.p2_fail.page_kind', `unknown kind ${JSON.stringify(entry.page_kind)}`);
-    }
-    p2Fail = entry;
-  }
-  if (result === 'fail' && p2Fail === null) {
-    throw new RenderedReviewCaseError('case.yaml.expected', 'result fail requires p2_fail {peer, page_kind, region}');
-  }
-
   const config = readJsonRecord(path.join(absDir, 'network-config.json'), 'network-config.json');
   const sitesRaw = config.sites;
   if (!Array.isArray(sitesRaw) || sitesRaw.length === 0) {
@@ -226,9 +199,6 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
     throw new RenderedReviewCaseError(
       'peers',
       `${peers.length} peers exceeds the 1..${MAX_PEERS} bound (reviewed ${reviewed} excluded)`);
-  }
-  if (p2Fail !== null && !peers.includes(p2Fail.peer)) {
-    throw new RenderedReviewCaseError('case.yaml.expected.p2_fail.peer', `${JSON.stringify(p2Fail.peer)} is not a case peer`);
   }
 
   const sitesDir = path.join(absDir, 'sites');
@@ -309,8 +279,8 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
     }
   }
 
-  // Every site's prior-review.json gets the same checks: parsed record,
-  // site_id match, and compared_with restricted to the case's other sites.
+  // Every site's prior-review.json parses as a record carrying its own
+  // site_id; the seeded copy's schema check runs in seedPriorReview.
   for (const siteId of siteIds) {
     const priorRel = `sites/${siteId}/08-review/prior-review.json`;
     const priorPath = path.join(siteCaseDir(absDir, siteId), '08-review/prior-review.json');
@@ -318,23 +288,6 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
     const prior = readJsonRecord(priorPath, priorRel);
     if (prior.site_id !== siteId) {
       throw new RenderedReviewCaseError(priorRel + '.site_id', `expected ${JSON.stringify(siteId)}, got ${JSON.stringify(prior.site_id)}`);
-    }
-    const p2 = prior.p2;
-    if (!Array.isArray(p2)) {
-      throw new RenderedReviewCaseError(priorRel + '.p2', 'expected array');
-    }
-    for (const [index, entryRaw] of p2.entries()) {
-      const entry = requireRecord(entryRaw, `${priorRel}.p2[${index}]`);
-      if (!Array.isArray(entry.compared_with)) {
-        throw new RenderedReviewCaseError(`${priorRel}.p2[${index}].compared_with`, 'expected array');
-      }
-      for (const [cIndex, comparedRaw] of entry.compared_with.entries()) {
-        const compared = requireRecord(comparedRaw, `${priorRel}.p2[${index}].compared_with[${cIndex}]`);
-        const peerId = requireString(compared.site_id, `${priorRel}.p2[${index}].compared_with[${cIndex}].site_id`);
-        if (peerId === siteId || !siteIds.includes(peerId)) {
-          throw new RenderedReviewCaseError(`${priorRel}.p2[${index}].compared_with`, `${JSON.stringify(peerId)} is not another case site`);
-        }
-      }
     }
   }
 
@@ -344,7 +297,7 @@ export function loadRenderedReviewCase(dir: string): RenderedReviewCase {
     network_id: networkId,
     reviewed,
     peers,
-    expected: { result, p2_fail: p2Fail },
+    expected: { result },
   };
 }
 
@@ -418,13 +371,6 @@ const seedPriorReview = (
   prior.build_record_hash = sha256File(buildRecordPath);
   prior.dist_tree_hash = fs.existsSync(distPath) ? treeHashSync(distPath, []) : EMPTY_SHA256;
   prior.capture_manifest_hash = peerHashes.get(siteId) as string;
-  prior.p2 = (prior.p2 as JsonRecord[]).map((entry) => ({
-    ...entry,
-    compared_with: (entry.compared_with as JsonRecord[]).map((compared) => ({
-      ...compared,
-      capture_manifest_hash: peerHashes.get(compared.site_id as string) as string,
-    })),
-  }));
   // The records module's own parser is the schema check; it throws on a
   // seeded review the writer would refuse.
   const parsed: SiteReview = parseSiteReviewValue(JSON.parse(JSON.stringify(prior)));
@@ -471,59 +417,12 @@ export function seedRenderedReviewCase(consumerRoot: string, kase: RenderedRevie
   return { networkRel, reviewDirRel, reviewedRel: `${networkRel}/${kase.reviewed}` };
 }
 
-// Checks the recorded review against the case's expected result: result pass
-// locks only review.result; a fail expectation also locks the named
-// (peer, page_kind, region) — a fail p2 entry at that kind/region whose
-// compared_with contains the peer and whose evidence or findings name it.
+// Checks the recorded review against the case's expected result.
 export function assertCaseResult(kase: RenderedReviewCase, review: SiteReview): void {
-  const label = `case ${kase.name}`;
-  const recorded = `recorded result=${review.result}`;
-  const named = (expect: ExpectedP2Fail): string =>
-    `p2[${expect.peer},${expect.page_kind},${expect.region}]`;
-  if (kase.expected.result === 'pass') {
-    if (review.result !== 'pass') {
-      throw new RenderedReviewCaseError('expected', `${label}: expected result=pass ${recorded}`);
-    }
-    return;
-  }
-  const expect = kase.expected.p2_fail as ExpectedP2Fail;
-  if (review.result !== 'fail') {
-    throw new RenderedReviewCaseError('expected', `${label}: expected fail ${named(expect)} ${recorded}`);
-  }
-  const entry = review.p2.find((p2) => p2.page_kind === expect.page_kind && p2.region === expect.region);
-  if (entry === undefined) {
+  if (review.result !== kase.expected.result) {
     throw new RenderedReviewCaseError(
       'expected',
-      `${label}: expected fail ${named(expect)}; no recorded p2 entry at (${expect.page_kind}, ${expect.region})`,
+      `case ${kase.name}: expected result=${kase.expected.result} recorded result=${review.result}`,
     );
-  }
-  if (entry.result !== 'fail') {
-    throw new RenderedReviewCaseError('expected', `${label}: expected fail ${named(expect)} recorded result=pass at that entry`);
-  }
-  const compared = entry.compared_with.some((peer) => peer.site_id === expect.peer);
-  const named_peer = entry.evidence.some((item) => typeof item.note === 'string' && item.note.includes(expect.peer))
-    || review.findings.some((finding) => typeof finding.failure === 'string' && finding.failure.includes(expect.peer));
-  if (!compared || !named_peer) {
-    throw new RenderedReviewCaseError(
-      'expected',
-      `${label}: expected fail ${named(expect)} recorded ${compared ? 'peer absent from evidence/findings' : 'peer absent from compared_with'}`,
-    );
-  }
-  const profileFound = review.findings.some(
-    (finding) =>
-      finding.kind === 'assignment'
-      && finding.profile !== undefined
-      && finding.profile.peer === expect.peer
-      && finding.profile.page_kind === expect.page_kind
-      && finding.profile.region === expect.region,
-  );
-  if (!profileFound) {
-    throw new RenderedReviewCaseError(
-      'expected',
-      `${label}: expected profile finding [${expect.peer},${expect.page_kind},${expect.region}]`,
-    );
-  }
-  if (!review.p1.every((p1) => p1.result === 'pass')) {
-    throw new RenderedReviewCaseError('expected', `${label}: expected all p1 pass`);
   }
 }

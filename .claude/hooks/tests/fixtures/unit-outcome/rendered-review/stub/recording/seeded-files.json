@@ -38,7 +38,7 @@
     },
     {
       "path": "seo/satellite-network/u7-review-net/08-review/unit-outcomes.json",
-      "sha256": "083de794c301291faad82bd3115a39dfaea9d1d6164c0781102008833bd28d32",
+      "sha256": "ea99c316835e28330cb01fa8fc57b5c7fab45a725e0fcbb55f460a2f75d6f720",
       "bytes": 2779
     },
     {
@@ -193,8 +193,8 @@
     },
     {
       "path": "seo/satellite-network/u7-review-net/u7-judge/08-review/site-review.json",
-      "sha256": "ff4ed436773e798e9a83dadbda4017f0061bfc8f0b9f9570c8a5c8ab7d50eb2a",
-      "bytes": 3222
+      "sha256": "2d857d873a469a9c02381cf78e433248ccc4cce41d7fe386e8b665b848dcde90",
+      "bytes": 2010
     },
     {
       "path": "seo/satellite-network/u7-review-net/u7-peer/08-review/capture/404-1440.json",

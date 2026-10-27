@@ -3,11 +3,12 @@ name: phases/rendered-satellite-variety
 parent_skill: test-audit-design-impeccable
 version: "1.0.0"
 description: |
-  Homepage variety judgment for one satellite network when it arrives as a
-  batch unit. Views every listed site's rendered / capture and decides, for
-  every unordered pair, whether the two homepages read as the same design,
-  then writes variety-findings.json through the satellite-review-records
-  module.
+  Kind/state variety judgment for one satellite network when it arrives as a
+  batch unit. Views every listed site's rendered captures and decides, for
+  every unordered site pair, whether the two sites read as the same design on
+  each shared page kind at state default plus the desktop-chrome and
+  phone-menu-open shell states, then writes variety-findings.json through the
+  satellite-review-records module.
 inputs:
   required:
     - key: spec_path
@@ -23,14 +24,14 @@ outputs:
 
 ## Purpose
 
-Compare the rendered homepages of every site in one satellite network. The unit's `spec_path` is the variety spec the prep route wrote; the unit writes one `variety-findings.json` for the whole network. The unit only names pairs: it emits no repair requests and no per-site verdicts — verify turns same-design pairs into requests. The review never edits an assignment, a page, or a dist.
+Compare the rendered pages of every site in one satellite network. The unit's `spec_path` is the variety spec the prep route wrote; the unit writes one `variety-findings.json` for the whole network. The unit only names kind/state pairs: it emits no repair requests and no per-site verdicts — verify turns same-design pairs into design-review requests or blocked rows. A pair that looks like the same site fails on the renders alone; no recorded ids decide likeness. The review never edits an assignment, a page, or a dist.
 
 ## Inputs Resolved From the Unit
 
 | Input | Resolution |
 |---|---|
 | `network_root` | `spec_path` with the `08-review/variety-spec.json` tail removed. |
-| `sites` | The spec's `sites` list: one entry per compared site, `{ site_id, capture_manifest_path }` — the manifest path is network-relative, `site/08-review/capture/manifest.json`. |
+| `sites` | The spec's `sites` list: one entry per compared site, `{ site_id, capture_manifest_path, page_kinds }` — the manifest path is network-relative, `<site>/08-review/capture/manifest.json`, and `page_kinds` lists the site's sitemap kinds minus `not_found`. |
 
 ## Process
 
@@ -42,20 +43,33 @@ Read the unit's `variety-spec.json`. For every `sites[]` entry, read the capture
 bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { basename, dirname } from "node:path"; const out = {}; for (const m of process.argv.slice(1)) out[basename(dirname(dirname(dirname(m))))] = createHash("sha256").update(readFileSync(m)).digest("hex"); console.log(JSON.stringify(out))' <each site's manifest path>
 ```
 
-### Step 2: View the rendered homepages
+### Step 2: View the rendered pages
 
-Each manifest's `pages[]` entry for `/` names one `default` capture per width (`width` one of 360, 390, 1024, 1440), each naming a PNG under the manifest's directory. For every site, view the rendered `/` at every listed width: `home-1440.png` carries the desktop composition and `home-360.png` carries the phone shape. Menu-open and other state captures are not variety evidence.
+Each manifest's `pages[]` entries carry a `page_kind` and one `captures[]` entry per width (`width` one of 360, 390, 1024, 1440) and state, each naming a PNG under the manifest's directory. For every site, view the rendered captures this pair needs:
 
-### Step 3: Judge every unordered pair
+- `default` state, one per shared page kind: the kind's captured page at 1440 carries the desktop composition and at 360 the phone shape (read the 390 PNG when the shape is unclear).
+- `desktop-chrome` state: the home `header` captures at 1024 and 1440 — the desktop shell presentation.
+- `phone-menu-open` state: the home `menu-open` capture at 390 — the phone shell with the menu open.
+- Brand artwork: view the logo in the page/header captures and read each site’s rendered favicon at `<site_root>/07-build/dist/favicon.png`. Derive `site_root` by removing `08-review/capture/manifest.json` from that site’s manifest path. The favicon is separate image evidence because page screenshots do not show the browser tab. Its bytes are covered by the manifest’s `dist_tree_hash`.
 
-For every unordered pair of `sites`, decide whether the two rendered homepages read as the same design and record `same_design` plus a non-empty reason for each aspect:
+The `not_found` page and the `scrolled` and `anchor` state captures are not variety evidence.
+
+### Step 3: Judge every unordered pair per kind/state
+
+For every unordered pair of `sites`, emit one pair entry per judged kind/state:
+
+- One `state: 'default'` entry per page kind the two sites' spec `page_kinds` share, naming it in `page_kind`: decide whether the two rendered pages of that kind read as the same design.
+- One `state: 'desktop-chrome'` entry (no `page_kind`): compare the desktop shells, visible logos and rendered favicons. Set `same_design` to true when the shells, logos or favicons read alike, even when the page layouts differ. Name the matching or differing artwork in the `imagery` reason.
+- One `state: 'phone-menu-open'` entry (no `page_kind`): decide whether the two open phone menus read as the same design.
+
+Record `same_design` plus a non-empty reason for each aspect:
 
 - `composition`: the section stack and layout structure of the page.
 - `type`: the type pairing and text treatment.
 - `colour`: the palette and how colour is distributed.
 - `imagery`: the photo or graphic treatment.
 
-A reason names what the captures show on both `same_design: true` and `same_design: false`. When `sites` holds one member, `pairs` is `[]`.
+A reason names what the captures show on both `same_design: true` and `same_design: false`. Same-look is decided on the renders: when the compared pages read as the same design, `same_design` is true regardless of what either site's records claim. When `sites` holds one member, `pairs` is `[]`.
 
 ### Step 4: Write the findings
 
@@ -69,7 +83,6 @@ The recorded file is written by `writeVarietyFindings` (the parser `parseVariety
 
 ```json
 {
-  "$schema": "../_shared/libraries/variety-findings.schema.json",
   "_schema_version": "1.0.0",
   "review_session_id": "<handoff.id>/<unit_id>",
   "sites": ["<site>", "..."],
@@ -77,7 +90,15 @@ The recorded file is written by `writeVarietyFindings` (the parser `parseVariety
   "pairs": [
     {
       "sites": ["<a>", "<b>"],
+      "state": "default",
+      "page_kind": "home",
       "same_design": true,
+      "reasons": { "composition": "...", "type": "...", "colour": "...", "imagery": "..." }
+    },
+    {
+      "sites": ["<a>", "<b>"],
+      "state": "desktop-chrome",
+      "same_design": false,
       "reasons": { "composition": "...", "type": "...", "colour": "...", "imagery": "..." }
     }
   ]
@@ -86,7 +107,8 @@ The recorded file is written by `writeVarietyFindings` (the parser `parseVariety
 
 Rules the record must satisfy:
 
-- `pairs` covers every unordered pair of `sites`.
+- `pairs` covers, for every unordered pair of `sites`, every shared page kind at `state: 'default'` plus exactly one `desktop-chrome` and one `phone-menu-open` entry. Missing pairs, extra pairs, and duplicates all fail the gate's coverage check.
+- `page_kind` is required when `state` is `default` and absent otherwise.
 - Every pair carries `same_design` plus a non-empty reason for each of `composition`, `type`, `colour`, `imagery`.
 - `capture_manifest_hashes` values are the lowercase sha256 hex of each listed site's capture manifest, keyed only by listed sites.
 - When `sites` has one member, `pairs` is `[]`.

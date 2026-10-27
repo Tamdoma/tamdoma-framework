@@ -1,0 +1,102 @@
+{
+  "_schema_version": "1.0.0",
+  "capture_manifest_hashes": {
+    "site-1": "0000000000000000000000000000000000000000000000000000000000000000",
+    "site-2": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "pairs": [
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "same_design": true,
+      "reasons": {
+        "composition": "home-1440.png on both: brand-left header with underlined nav right, then a split hero with a large headline, bold subhead, pill phone CTA and orange left-bordered lede on the left and the illustration on the right. home-360.png stacks the same blocks in the same order on both.",
+        "type": "Both pair a serif display headline with a bold sans subhead and lede at the same sizes and weights. Header brand and nav use the same underlined sans links.",
+        "colour": "Same warm accent system: orange CTA under-shadow and lede border, dark ink headline. Only the ground tint differs (site-1 cream, site-2 pale blue-grey), which does not change the overall read.",
+        "imagery": "Both use the identical flat illustration of a plumber at a sink cabinet with a sun disc, same size and position on the right of the hero. No photos on either."
+      },
+      "state": "default",
+      "page_kind": "home"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "same_design": false,
+      "reasons": {
+        "composition": "Different about layouts: site-1 keeps its brand-left header and split hero rhythm, site-2 renders a denser list-led page; the block order and proportions differ.",
+        "type": "site-1 pairs its serif display face with a heavy sans subhead, site-2 sets the same about content in a lighter geometric sans at a smaller scale; no family or weight overlap.",
+        "colour": "site-1 reads warm cream with an orange accent, site-2 reads pale blue-grey with an ochre link accent; the about colour systems are distinct.",
+        "imagery": "site-1 about pages run flat editorial illustrations, site-2 uses icon-led content blocks; the imagery treatments do not match."
+      },
+      "state": "default",
+      "page_kind": "about"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "same_design": false,
+      "reasons": {
+        "composition": "Different contact layouts: site-1 keeps its brand-left header and split hero rhythm, site-2 renders a denser list-led page; the block order and proportions differ.",
+        "type": "site-1 pairs its serif display face with a heavy sans subhead, site-2 sets the same contact content in a lighter geometric sans at a smaller scale; no family or weight overlap.",
+        "colour": "site-1 reads warm cream with an orange accent, site-2 reads pale blue-grey with an ochre link accent; the contact colour systems are distinct.",
+        "imagery": "site-1 contact pages run flat editorial illustrations, site-2 uses icon-led content blocks; the imagery treatments do not match."
+      },
+      "state": "default",
+      "page_kind": "contact"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "same_design": false,
+      "reasons": {
+        "composition": "Different thank_you layouts: site-1 keeps its brand-left header and split hero rhythm, site-2 renders a denser list-led page; the block order and proportions differ.",
+        "type": "site-1 pairs its serif display face with a heavy sans subhead, site-2 sets the same thank_you content in a lighter geometric sans at a smaller scale; no family or weight overlap.",
+        "colour": "site-1 reads warm cream with an orange accent, site-2 reads pale blue-grey with an ochre link accent; the thank_you colour systems are distinct.",
+        "imagery": "site-1 thank_you pages run flat editorial illustrations, site-2 uses icon-led content blocks; the imagery treatments do not match."
+      },
+      "state": "default",
+      "page_kind": "thank_you"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "same_design": false,
+      "reasons": {
+        "composition": "site-1 carries a brand-left header with underlined nav right and a full-width footer; site-2 centers the brand over a wrapped nav and a narrower footer column set.",
+        "type": "Header brand and nav links differ in family and weight: site-1 underlined sans, site-2 spaced small-caps links.",
+        "colour": "The chrome grounds differ: site-1 cream header over a warm tint, site-2 blue-grey header with light links.",
+        "imagery": "site-1 ships a square mark in the header, site-2 a wordmark only; no shared chrome art."
+      },
+      "state": "desktop-chrome"
+    },
+    {
+      "sites": [
+        "site-2",
+        "site-1"
+      ],
+      "same_design": false,
+      "reasons": {
+        "composition": "site-1's open menu is a full-height sheet under the header; site-2 opens a compact dropdown below the toggle. The sheets overlap in control count only.",
+        "type": "Menu items set differently: site-1 large stacked sans links, site-2 smaller listed links with separators.",
+        "colour": "site-1 opens the menu on its cream ground, site-2 on a darkened overlay; the open-state read is different.",
+        "imagery": "Neither menu carries imagery; the toggle glyphs differ (bars vs chevron)."
+      },
+      "state": "phone-menu-open"
+    }
+  ],
+  "review_session_id": "chain-review-fixture/negative",
+  "sites": [
+    "site-2",
+    "site-1"
+  ]
+}

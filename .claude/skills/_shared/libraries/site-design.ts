@@ -773,11 +773,13 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
   const push = async (name: string, body: Uint8Array): Promise<void> => {
     hash.update(Buffer.concat([Buffer.from(name + ':' + String(body.length) + ':', 'utf8'), body]));
   };
-  // The manifest is hashed with acceptance nulled: acceptance is the
-  // downstream write verify makes, not package input — hashing it would mark
-  // every accepted site stale on `design` forever (same reason
-  // homepageDesignHash excludes review fields).
-  await push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null }), 'utf8'));
+  // The manifest is hashed with acceptance and repairs_used nulled: both are
+  // downstream bookkeeping verify/design-prep write, not package input —
+  // hashing acceptance would mark every accepted site stale on `design`
+  // forever (same reason homepageDesignHash excludes review fields), and
+  // hashing repairs_used would stale captures on a counter-only change even
+  // though every real repair already changes declared file bytes.
+  await push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null, repairs_used: 0 }), 'utf8'));
   const pushFile = async (name: string, path: string): Promise<void> => {
     await push(name, await readFile(path));
   };
@@ -787,6 +789,27 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
       throw violation('SITE_PACKAGE_FILE_MISSING', rel);
     }
     await pushFile(rel, path);
+  }
+  return hash.digest('hex');
+}
+
+// Synchronous twin of sitePackageHash: same name:len:bytes update order and
+// the same acceptance/repairs_used-nulled manifest push, so the digests are identical.
+export function sitePackageHashSync(siteRoot: string): string {
+  const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
+  const manifestPath = join(packageDir, 'manifest.json');
+  const manifest = manifestObject(readFileSync(manifestPath, 'utf8'));
+  const hash = createHash('sha256');
+  const push = (name: string, body: Uint8Array): void => {
+    hash.update(Buffer.concat([Buffer.from(name + ':' + String(body.length) + ':', 'utf8'), body]));
+  };
+  push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null, repairs_used: 0 }), 'utf8'));
+  for (const rel of manifestDeclaredPaths(manifest)) {
+    const path = join(packageDir, rel);
+    if (!existsSync(path)) {
+      throw violation('SITE_PACKAGE_FILE_MISSING', rel);
+    }
+    push(rel, readFileSync(path));
   }
   return hash.digest('hex');
 }

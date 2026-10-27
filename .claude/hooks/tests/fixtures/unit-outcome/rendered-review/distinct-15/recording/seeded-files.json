@@ -38,7 +38,7 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/08-review/unit-outcomes.json",
-      "sha256": "6db544b4aa5955f0866c9d0d4b3c8d76c1c89e7f1a7aae5f3203a04da25fddc8",
+      "sha256": "8f06d76349420ffccbeb14ba65938b2b2ac96426ff7ccecb2d5d57c870edc422",
       "bytes": 2819
     },
     {
@@ -608,8 +608,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-1/08-review/site-review.json",
-      "sha256": "d2c2fc1f096a8a72f0f02e8f883f0dc3f0ef9e1a5db3c03aa5954d255e325d1d",
-      "bytes": 36106
+      "sha256": "9616651cfc210da8d6d9dc8a8245486688e344a92b9e72fa7212778904b4f457",
+      "bytes": 3768
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-10/01-persona/persona.json",
@@ -1173,8 +1173,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-10/08-review/site-review.json",
-      "sha256": "92aee84cc0363566b133273cea9214ff945575f295afbc270af0ae082c4f92df",
-      "bytes": 36099
+      "sha256": "f4f3e9a4280b7bbfc846ee94d98ca4c4a1519964a9beb96ca04609daf8932e35",
+      "bytes": 3775
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-11/01-persona/persona.json",
@@ -1738,8 +1738,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-11/08-review/site-review.json",
-      "sha256": "a596020221d1c5cbebb9df512e7902c73a2f2e68f3b617629395ca5e9b57d45e",
-      "bytes": 36082
+      "sha256": "b08330e750603fa8bea063855408065e5d1c79a9fee6e06116481f6c025e7301",
+      "bytes": 3758
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-12/01-persona/persona.json",
@@ -2303,8 +2303,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-12/08-review/site-review.json",
-      "sha256": "d723cf1d5972d0b1421d5154f050b925488e8e59858b6067de1b950c2ca12323",
-      "bytes": 36042
+      "sha256": "c2dc18ee48ecd466832776282293957cc6398ca8ecf5f2f92bbe5ab4cd90a4b1",
+      "bytes": 3718
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-13/01-persona/persona.json",
@@ -2868,8 +2868,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-13/08-review/site-review.json",
-      "sha256": "3cecb9851f30c703761eb5c62e9aaf23be20099b05c9f136b93522b4d64351ac",
-      "bytes": 36133
+      "sha256": "5bd3f702ce047451c811cbe1f94d2782632d07175cda7447800153637cb82895",
+      "bytes": 3809
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-14/01-persona/persona.json",
@@ -3433,8 +3433,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-14/08-review/site-review.json",
-      "sha256": "a156627f9143339d420ebba40bb9fd8e56f1f61442f6d4843e1008a61f587a12",
-      "bytes": 36099
+      "sha256": "fadcd1c08b3b1cce0570bab4a9f2c83023d66e4d2731618124f7667aa4dda8b0",
+      "bytes": 3775
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-15/01-persona/persona.json",
@@ -3998,8 +3998,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-15/08-review/site-review.json",
-      "sha256": "19405f81c7b825f5d5e06d27e0df207878e782226fbc80eb36cc5b9867815267",
-      "bytes": 36139
+      "sha256": "ce36c472efd5acdb86959f372ca17677ee99e04601f87747f7cd73761480c320",
+      "bytes": 3815
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-2/01-persona/persona.json",
@@ -4563,8 +4563,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-2/08-review/site-review.json",
-      "sha256": "651e2b28c8a91268c242e6f3c0272b90638a772517bb184d625ae63102c1e50c",
-      "bytes": 36061
+      "sha256": "5921af7fc6937b6f8066cf089e861325a09c84a5a48a71d3a8636f0643c4d7f3",
+      "bytes": 3723
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-3/01-persona/persona.json",
@@ -5128,8 +5128,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-3/08-review/site-review.json",
-      "sha256": "e2f16eb1ec42a8edc14a919082fd1ce34399a5ebb6fd43723bf3cf881224c0e9",
-      "bytes": 36084
+      "sha256": "daf47c7da5dd200c48d1091e41dd77a4da4862cbed17317be836d8582f51c5b9",
+      "bytes": 3746
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-4/01-persona/persona.json",
@@ -5693,8 +5693,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-4/08-review/site-review.json",
-      "sha256": "da1c5d1f1f727200c90cc35a78794afb88414b045778b6e04ed14fde56990263",
-      "bytes": 36074
+      "sha256": "0ecc9674314c1d71a946dea3e94116fc655bd8ce51b6c1233b4e913d777dba4c",
+      "bytes": 3736
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-5/01-persona/persona.json",
@@ -6258,8 +6258,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-5/08-review/site-review.json",
-      "sha256": "44d4d461eb3c6d06f7d5f4c0214a112693236571852d5fde7f221877c6f90cb4",
-      "bytes": 36054
+      "sha256": "453195c8c77af5cc3cf0cdeda501ae6494aa3ad4981200f896f6bd3901a468b0",
+      "bytes": 3716
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-6/01-persona/persona.json",
@@ -6823,8 +6823,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-6/08-review/site-review.json",
-      "sha256": "887f8ba5bb29612813430aa76b8ac02ab5ee89db401987b266a74ffc2a4535fd",
-      "bytes": 36064
+      "sha256": "7f69e2bf646f220499591bb201e31e7681a64f8631c1c69d2c587dc33c9c88a7",
+      "bytes": 3726
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-7/01-persona/persona.json",
@@ -7388,8 +7388,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-7/08-review/site-review.json",
-      "sha256": "4edbfb959cb2f602bebc084b8b59d68d235be59045ab2e1eb117bb2b23840af6",
-      "bytes": 36084
+      "sha256": "8b2631c81696b2c44049fdc11c80e2389840cfa0854caf4c56a227379d7c9765",
+      "bytes": 3746
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-8/01-persona/persona.json",
@@ -7953,8 +7953,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-8/08-review/site-review.json",
-      "sha256": "d517268cd179b04502e4047517c2936d00b8bf44ad64712fcfa111b314cd9864",
-      "bytes": 36101
+      "sha256": "f50add5d6a122877bf5879c3553c6de45fe68b060f7642e47d9516e6475511d2",
+      "bytes": 3763
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-9/01-persona/persona.json",
@@ -8518,8 +8518,8 @@
     },
     {
       "path": "seo/satellite-network/u6-review-net-2026-07/site-9/08-review/site-review.json",
-      "sha256": "1dc065dabb20d9df15ea3efebca8c055b76aa8af018c3929f97682e781c3bed6",
-      "bytes": 36110
+      "sha256": "a533133918c25cf1754f733c7424d144aca84580b477c9d30952d5a61f3d0919",
+      "bytes": 3772
     }
   ]
 }

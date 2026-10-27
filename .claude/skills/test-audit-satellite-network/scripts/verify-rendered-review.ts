@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
-// Rendered-review gate (satellite-review plan D11-D14). Reruns the network
-// comparison over current dists, parses every site review, checks each review
-// against current build/dist/capture hashes, checks P2 pair coverage, merges
-// findings into the C3 envelope and writes <network_root>/08-review/repairs.json
+// Rendered-review gate (satellite-review plan D11-D14, all-kind-design-review
+// plan D5). Reruns the network comparison over current dists, parses every
+// P1-only site review, checks each review against current build/dist/capture
+// hashes (package drift included), gates the kind/state variety lattice,
+// synthesizes the envelope's p2_coverage from judged pairs, merges findings
+// into the C3 envelope and writes <network_root>/08-review/repairs.json
 // atomically, then renders the pre-gate STATUS.html through runPerNetwork and
 // writes the gate handoff's outputs.log_path as a log-facts contract log. No
 // envelope is written on any HALT.
@@ -10,7 +12,7 @@
 // Usage: bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff_path>
 
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   networkArtifactRoot,
@@ -20,7 +22,6 @@ import {
 } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 import {
   affectedSites,
-  type UpdateCycle,
 } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import {
   readNetworkLedger,
@@ -32,27 +33,17 @@ import {
 } from "../../_shared/libraries/atomic-write";
 import {
   DESIGN_REPAIR_ALLOWANCE,
-  homepageDesignFamilies,
 } from "../../_shared/libraries/homepage-design";
 import {
   hasSitePackage,
-  packageDesignFamilies,
   parseSitePackage,
   SITE_PACKAGE_DIR,
   sitePackageHash,
+  sitePackageHashSync,
 } from "../../_shared/libraries/site-design";
-import { loadProfilePool, profileById } from "../../dev-render-satellite/scripts/profiles";
-import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
-import {
-  loadVariantModuleTable,
-  type VariantModuleTable,
-  type VariantSlot,
-} from "../../dev-render-satellite/scripts/variant-assignment";
-import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
 import {
   type DesignReviewRequest,
-  type FindingProfile,
   type PairCoverage,
   parseSiteReview,
   parseVarietyFindings,
@@ -119,8 +110,6 @@ const ENVELOPE_SCHEMA = {
     p2_coverage: { type: "array" },
   },
 };
-
-const REVIEW_REGIONS = ["chrome", "main"] as const;
 
 interface GateInput {
   networkId: string;
@@ -208,12 +197,6 @@ const rerunComparison = async (input: GateInput): Promise<void> => {
   }
 };
 
-// Hash currency for coverage (D12): the review's capture binding equals the
-// current capture manifest bytes. A failed review still covers when current.
-const captureCurrent = (siteRoot: string, review: SiteReview): boolean =>
-  hashFile(path.join(siteRoot, "08-review", "capture", "manifest.json")) ===
-  review.capture_manifest_hash;
-
 // Site-nav D9: an affected site's review must hold at least one menu-open P1
 // entry; peers are comparison inputs and never face this check. A menu-open
 // fail entry still satisfies the requirement; its evidence is enforced by the
@@ -280,150 +263,6 @@ export function measuredStateFailures(
   flag(measured.toggle_visible, "toggle_visible");
   return failures;
 }
-
-// review-profile-teeth D2: the measured design_profile block on a
-// default-state capture must match the expectation the site's
-// variant-assignment implies. A missing block is a recapture condition, each
-// differing field a rendered defect; comparisons ignore wrapping quotes, and
-// font fields compare only the primary family, case-insensitively.
-interface ExpectedProfile {
-  heading_family: string;
-  body_family: string;
-  spacing?: string;
-  radius?: string;
-}
-
-export function measuredProfileFailures(
-  measured: Record<string, unknown>,
-  expected: ExpectedProfile,
-): string[] {
-  const block = measured.design_profile;
-  if (!isRecord(block)) return ["design_profile missing"];
-  const unquote = (value: unknown): string =>
-    String(value).replace(/["']/g, "");
-  const primaryFamily = (value: unknown): string =>
-    unquote(value).split(",")[0].trim().toLowerCase();
-  const comparable = {
-    heading_family: primaryFamily,
-    body_family: primaryFamily,
-    spacing: unquote,
-    radius: unquote,
-  } as const;
-  // Fields absent from the expectation are never compared: a package site's
-  // profile names only the two font families (renderer-package-cutover D10).
-  return (Object.keys(expected) as Array<keyof typeof comparable>)
-    .filter(
-      (field) =>
-        comparable[field](block[field]) !== comparable[field](expected[field]),
-    )
-    .map((field) => `design_profile field ${field} differs`);
-}
-
-// design-render-path D14: a designed homepage takes its profile
-// expectation from the saved design's font roles (a role the design declares
-// no font for keeps the profile stack; the site stylesheet still emits
-// --profile-* spacing and radius). Every other page and every site without a
-// design keeps the variant-assignment profile expectation.
-export function expectedDesignProfile(
-  siteRoot: string,
-  urlPath: string,
-  profile: {
-    fonts: { heading: { family: string }; body: { family: string } };
-    spacingRem: { md: number | string };
-    radiusRem: number | string;
-  },
-): ExpectedProfile {
-  const expected = {
-    heading_family: fontStack(profile.fonts.heading.family),
-    body_family: fontStack(profile.fonts.body.family),
-    spacing: profile.spacingRem.md + "rem",
-    radius: profile.radiusRem + "rem",
-  };
-  // review-B F1: the expectation is the stack the design stylesheet emits
-  // into --design-font-<role> (manifest fallback), not fontStack's profile
-  // fallback; homepage-design.ts owns the rule so capture stubs emit the
-  // same expectation.
-  return {
-    ...expected,
-    ...homepageDesignFamilies(siteRoot, urlPath, expected),
-  };
-}
-
-// D2 wiring: for a site whose variant-assignment binds a profile (absent
-// record, absent renderer_version, null/non-string profile, or an empty
-// version pool all skip — a no-profile renderer carries no expectation),
-// every default-state capture's measured_json must carry a matching
-// design_profile block, for affected and peer sites alike.
-const requireProfileMeasured = (siteRoot: string, siteId: string): void => {
-  const captureDir = path.join(siteRoot, "08-review", "capture");
-  const manifestPath = path.join(captureDir, "manifest.json");
-  // renderer-package-cutover: a package site's expectation is the manifest's
-  // role families — no variant assignment, no profile pool, no spacing or
-  // radius fields to compare.
-  const packageFamilies = packageDesignFamilies(siteRoot);
-  let expectedFor: (urlPath: string) => ExpectedProfile;
-  if (packageFamilies !== null) {
-    expectedFor = () => packageFamilies;
-  } else {
-    const assignmentPath = path.join(siteRoot, "07-build", "variant-assignment.json");
-    if (!existsSync(assignmentPath)) return;
-    let record: unknown;
-    try {
-      record = JSON.parse(readFileSync(assignmentPath, "utf8"));
-    } catch {
-      return;
-    }
-    if (!isRecord(record)) return;
-    const { renderer_version: version, profile: profileId } = record;
-    if (typeof version !== "string" || typeof profileId !== "string") return;
-    if (loadProfilePool(version).length === 0) return;
-    const profile = profileById(version, profileId);
-    expectedFor = (urlPath: string) =>
-      expectedDesignProfile(siteRoot, urlPath, profile);
-  }
-  if (!existsSync(manifestPath)) return;
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-    pages?: Array<{
-      url_path?: string;
-      captures?: Array<{ state?: string; measured_json?: string }>;
-    }>;
-  };
-  for (const page of manifest.pages ?? []) {
-    const expected = expectedFor(String(page.url_path));
-    for (const capture of page.captures ?? []) {
-      if (capture.state !== "default") continue;
-      const measuredPath = path.join(captureDir, String(capture.measured_json));
-      if (
-        typeof capture.measured_json !== "string" ||
-        !existsSync(measuredPath)
-      ) {
-        throw new GateHalt(
-          "REVIEW_CAPTURE_RECAPTURE",
-          `site=${siteId}: missing measured ${String(capture.measured_json)}`,
-        );
-      }
-      const measured = JSON.parse(
-        readFileSync(measuredPath, "utf8"),
-      ) as Record<string, unknown>;
-      const failures = measuredProfileFailures(measured, expected);
-      if (failures.length === 0) continue;
-      if (failures.some((failure) => failure.includes("missing"))) {
-        throw new GateHalt(
-          "REVIEW_CAPTURE_RECAPTURE",
-          `site=${siteId}: ${String(capture.measured_json)}: design_profile missing`,
-        );
-      }
-      const field =
-        (Object.keys(expected) as Array<keyof typeof expected>).find(
-          (name) => failures.some((failure) => failure.includes(name)),
-        ) ?? "design_profile";
-      throw new GateHalt(
-        "RENDERED_PROFILE_DEFECT",
-        `site=${siteId} url_path=${String(page.url_path)} field=${field}`,
-      );
-    }
-  }
-};
 
 // The capture states the cross-check judges: every menu-open and every
 // phone header capture on an affected site must either measure clean or be
@@ -525,79 +364,23 @@ const requireMeasuredJudged = (
   }
 };
 
-// review-profile-teeth D4: one judged profile repair per update cycle.
-// judged-repairs.json records each emitted round; a corrupt or absent record
-// reads as zero rounds.
-interface JudgedRepairRound {
-  cycle_key: string | null;
-  gate_handoff_id: string;
-  peer: string;
-  page_kind: string;
-  region: string;
-  recorded_at: string;
-}
-
-const JUDGED_REPAIRS_SCHEMA = {
-  type: "object",
-  required: ["schema", "rounds"],
-  properties: {
-    schema: { const: "1.0.0" },
-    rounds: { type: "array" },
-  },
-};
-
-const judgedRepairsPath = (siteRoot: string): string =>
-  path.join(siteRoot, "08-review", "judged-repairs.json");
-
-const readJudgedRepairRounds = (siteRoot: string): JudgedRepairRound[] => {
-  const filePath = judgedRepairsPath(siteRoot);
-  if (!existsSync(filePath)) return [];
-  try {
-    const parsed = JSON.parse(readFileSync(filePath, "utf8")) as {
-      rounds?: JudgedRepairRound[];
-    };
-    return parsed?.rounds ?? [];
-  } catch {
-    return [];
-  }
-};
-
-// A failed review's first profile-carrying assignment finding is the judged
-// repair this verify emits for the site.
-const profileFinding = (review: SiteReview): FindingProfile | undefined => {
-  if (review.result !== "fail") return undefined;
-  return review.findings.find(
-    (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
-      finding.kind === "assignment" && finding.profile !== undefined,
-  )?.profile;
-};
-
-// Merge (D13): all assignment findings for a site give one repair entry with
-// every finding in items; all chrome findings give one chrome.json entry; a
-// module defect halts, a page_content or photo finding blocks with no file,
-// conflicting slot proposals halt ASSIGNMENT_CONFLICT. Photo findings never
-// produce repair entries.
+// Merge (D13, all-kind-design-review D5): page_content and photo findings
+// halt the gate on the page; chrome findings accumulate into one undispatched
+// chrome.json repair entry (producer operator — check.review A-F2, no review
+// worker may write the design lane's file); design findings never produce a
+// dispatch entry — they feed mergeVarietyFindings' design-request merge
+// instead. A failed review with no chrome or design findings carries nothing
+// the gate can route.
 export function mergeReviewFindings(
   networkId: string,
   siteIds: string[],
   reviews: ReadonlyMap<string, { review: SiteReview }>,
-  pinned: ReadonlyMap<string, { version: string; table: VariantModuleTable }>,
 ): RenderedReviewEnvelope["repairs"] {
   const repairs: RenderedReviewEnvelope["repairs"] = [];
   for (const siteId of siteIds) {
     const entry = reviews.get(siteId);
     if (entry === undefined) continue;
     if (entry.review.result !== "fail") continue;
-    const defect = entry.review.findings.find(
-      (finding): finding is Extract<ReviewFinding, { kind: "module_defect" }> =>
-        finding.kind === "module_defect",
-    );
-    if (defect !== undefined) {
-      throw new GateHalt(
-        "RENDERED_MODULE_DEFECT",
-        `site=${siteId} slot=${defect.slot} module=${defect.module} url_path=${defect.url_path}: ${defect.failure}`,
-      );
-    }
     const pageContent = entry.review.findings.find(
       (finding) => finding.kind === "page_content",
     );
@@ -616,68 +399,32 @@ export function mergeReviewFindings(
         `site=${siteId} photos=${photo.photos_path} entry=${photo.entry_index}: ${photo.failure}`,
       );
     }
-    const assignments = entry.review.findings.filter(
-      (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
-        finding.kind === "assignment",
-    );
     const chrome = entry.review.findings.filter(
       (finding): finding is Extract<ReviewFinding, { kind: "chrome" }> =>
         finding.kind === "chrome",
     );
-    if (assignments.length === 0 && chrome.length === 0) {
+    const design = entry.review.findings.filter(
+      (finding) => finding.kind === "design",
+    );
+    if (chrome.length === 0 && design.length === 0) {
       throw new GateHalt(
         "REVIEW_FINDINGS_MISSING",
         `site=${siteId}: failed review carries no findings`,
       );
     }
-    // D2 gate half: a proposed slot module outside the site's pinned
-    // renderer table is not a repair; it routes to renderer_upgrade.
-    if (assignments.length > 0) {
-      const pin = pinned.get(siteId)!;
-      for (const finding of assignments) {
-        for (const [slot, module] of Object.entries(finding.slots)) {
-          if (!pin.table[slot as VariantSlot].includes(module)) {
-            throw new GateHalt(
-              "REVIEW_MODULE_NOT_PINNED",
-              `site=${siteId} slot=${slot} module=${module}: not in renderer ${pin.version} modules.json; module unavailable under the site's pinned renderer requires renderer_upgrade`,
-            );
-          }
-        }
-      }
-    }
-    const bySlot = new Map<string, Set<string>>();
-    for (const finding of assignments) {
-      for (const [slot, module] of Object.entries(finding.slots)) {
-        const seen = bySlot.get(slot) ?? new Set<string>();
-        seen.add(module);
-        bySlot.set(slot, seen);
-      }
-    }
-    for (const [slot, modules] of bySlot) {
-      if (modules.size > 1) {
-        throw new GateHalt(
-          "ASSIGNMENT_CONFLICT",
-          `site=${siteId} slot=${slot} modules=${[...modules].join(",")}`,
-        );
-      }
-    }
-    if (assignments.length > 0) {
-      repairs.push({
-        unit_id: siteId,
-        path: `${siteId}/08-review/site-review.json`,
-        kind: "assignment",
-        items: assignments,
-        spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/capture/manifest.json`,
-      });
-    }
     if (chrome.length > 0) {
-      // Distinct unit id: a mixed assignment+chrome envelope must stay
-      // dispatchable, and batch-lane rejects one unit_id in two batches.
+      // Distinct unit id: a failed site can carry both a chrome entry and a
+      // design request, and batch-lane rejects one unit_id in two batches.
+      // (check.review A-F2) chrome entries are undispatched operator
+      // dispositions: the review batch repairs only entries whose units it
+      // may edit, and 04-content/chrome.json is written by the design lane.
       repairs.push({
         unit_id: siteId + "/chrome",
         path: `${siteId}/04-content/chrome.json`,
         kind: "chrome",
         items: chrome,
+        producer: "operator",
+        judgment: "chrome-repair",
         spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/site-review.json`,
       });
     }
@@ -686,10 +433,13 @@ export function mergeReviewFindings(
 }
 
 // ---------------------------------------------------------------------------
-// network-variety-review (plan D8/D10): same_design pairs route to one
-// design-review request per picked site; a pair whose members both spent the
-// repair allowance blocks them in 00-network/homepage-design-blocked.json
-// instead. Merge rows dedup on site so a re-block keeps one row per site.
+// all-kind-design-review (plan D5): same_design pairs route to one
+// design-review request per picked site; a repeated verdict blocks the
+// repaired members in 00-network/homepage-design-blocked.json
+// instead. designFindings carries each failed review's kind:'design' failures
+// into the same route: a designed site under the allowance gets a request,
+// every other site a blocked row. Merge rows dedup on site so a re-block
+// keeps one row per site.
 // ---------------------------------------------------------------------------
 
 export interface BlockedVarietyRow {
@@ -705,7 +455,7 @@ const DESIGN_REVIEW_REQUEST_SCHEMA = {
   properties: {
     reasons: { type: "array" },
     pairs: { type: "array" },
-    source: { const: "homepage-variety" },
+    source: { const: "network-variety" },
   },
 };
 
@@ -723,11 +473,16 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
   },
 };
 
-// A site named in a same_design pair appears in at most one request (first
-// pick wins); a later pair naming that site folds into the existing request.
+// A site holds the design allowance only while it carries a package and is
+// under the repair cap — a pooled site is absent from `sites` and can never
+// hold a request, so its same-look verdicts block instead of repairing. A
+// same_design pair with no repaired member goes to the first member holding
+// the allowance; a later pair naming a site that already holds a request folds
+// into it. Design findings write reasons only, never profile or slot names.
 export function mergeVarietyFindings(
   findings: VarietyFindings,
   sites: ReadonlyMap<string, { repairs_used?: number; revision?: number }>,
+  designFindings: ReadonlyMap<string, string[]>,
 ): {
   requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][] }>;
   blocked: Array<{ site: string; revision: number; reasons: string[] }>;
@@ -740,17 +495,42 @@ export function mergeVarietyFindings(
     string,
     { site: string; revision: number; reasons: string[] }
   >();
-  const siteOrder = new Map(findings.sites.map((siteId, index) => [siteId, index]));
-  // A site that already used its allowance (the pending request spends the
-  // slot) cannot take another repair; a site absent from the map holds the
-  // full allowance.
   const holdsAllowance = (siteId: string): boolean =>
+    sites.has(siteId) &&
     (sites.get(siteId)?.repairs_used ?? 0) < DESIGN_REPAIR_ALLOWANCE;
+  const blockSite = (siteId: string, reasons: string[]): void => {
+    const row = blocked.get(siteId);
+    if (row === undefined) {
+      blocked.set(siteId, {
+        site: siteId,
+        revision: sites.get(siteId)?.revision ?? 0,
+        reasons: [...reasons],
+      });
+    } else {
+      row.reasons.push(...reasons);
+    }
+  };
+  for (const [siteId, reasons] of designFindings) {
+    if (requests.has(siteId)) {
+      requests.get(siteId)!.reasons.push(...reasons);
+    } else if (holdsAllowance(siteId)) {
+      requests.set(siteId, { reasons: [...reasons], pairs: [] });
+    } else {
+      blockSite(siteId, reasons);
+    }
+  }
   for (const pair of findings.pairs) {
     if (!pair.same_design) continue;
     const reasons = Object.entries(pair.reasons).map(
       ([aspect, text]) => `${aspect}: ${text}`,
     );
+    const repaired = pair.sites.filter(
+      (siteId) => sites.has(siteId) && !holdsAllowance(siteId),
+    );
+    if (repaired.length > 0) {
+      for (const siteId of repaired) blockSite(siteId, reasons);
+      continue;
+    }
     const holder = pair.sites.find((siteId) => requests.has(siteId));
     if (holder !== undefined) {
       const request = requests.get(holder)!;
@@ -758,13 +538,7 @@ export function mergeVarietyFindings(
       request.reasons.push(...reasons);
       continue;
     }
-    const picked = [...pair.sites]
-      .sort(
-        (a, b) =>
-          (siteOrder.get(a) ?? findings.sites.length) -
-          (siteOrder.get(b) ?? findings.sites.length),
-      )
-      .find(holdsAllowance);
+    const picked = pair.sites.find(holdsAllowance);
     if (picked !== undefined) {
       requests.set(picked, {
         reasons: [...reasons],
@@ -773,16 +547,7 @@ export function mergeVarietyFindings(
       continue;
     }
     for (const siteId of pair.sites) {
-      const row = blocked.get(siteId);
-      if (row === undefined) {
-        blocked.set(siteId, {
-          site: siteId,
-          revision: sites.get(siteId)?.revision ?? 0,
-          reasons: [...reasons],
-        });
-      } else {
-        row.reasons.push(...reasons);
-      }
+      blockSite(siteId, reasons);
     }
   }
   return { requests, blocked: [...blocked.values()] };
@@ -838,7 +603,6 @@ export async function verifyRenderedReview(
   // Parse every site review and check freshness (D11 step 2). Affected sites
   // get SITE_REVIEW_* names; peers halt PEER_REVIEW_STALE (D12).
   const reviews = new Map<string, { siteRoot: string; review: SiteReview }>();
-  const pinned = new Map<string, { version: string; table: VariantModuleTable }>();
   for (const siteId of siteIds) {
     const siteRoot = siteArtifactRoot(networkId, siteId);
     if (!existsSync(siteReviewPath(siteRoot))) {
@@ -899,52 +663,12 @@ export async function verifyRenderedReview(
       requireMenuOpenEvidence(siteId, review);
       requireMeasuredJudged(siteRoot, siteId, review);
     }
-    // review-profile-teeth D2: every profiled site's default-state captures
-    // must carry the expected design_profile, affected and peers alike.
-    requireProfileMeasured(siteRoot, siteId);
     reviews.set(siteId, { siteRoot, review });
-    if (review.result === "fail") {
-      const version = await resolveRendererVersion({ siteRoot, siteId });
-      // Package sites ship no module table: an empty table keeps the pinned
-      // map total so an assignment finding halts REVIEW_MODULE_NOT_PINNED.
-      const table = hasSitePackage(siteRoot)
-        ? { header_nav: [], hero: [], hierarchy: [], columns: [], footer: [] }
-        : loadVariantModuleTable(version);
-      pinned.set(siteId, { version, table });
-    }
   }
 
-  // review-profile-teeth D4: a site that already emitted a judged profile
-  // repair this update cycle gets no second round.
-  const cycleList = (ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
-  const cycleKey =
-    cycleList.length === 0 ? null : cycleList[cycleList.length - 1].cycle_id;
-  const profileRepairs: Array<{
-    siteId: string;
-    siteRoot: string;
-    profile: FindingProfile;
-  }> = [];
-  for (const siteId of siteIds) {
-    const entry = reviews.get(siteId)!;
-    const profile = profileFinding(entry.review);
-    if (profile === undefined) continue;
-    profileRepairs.push({ siteId, siteRoot: entry.siteRoot, profile });
-    if (
-      readJudgedRepairRounds(entry.siteRoot).some(
-        (round) => round.cycle_key === cycleKey,
-      )
-    ) {
-      throw new GateHalt(
-        "REVIEW_PROFILE_BOUND",
-        `site=${siteId}: second judged profile repair in cycle ${String(cycleKey)} (peer=${profile.peer} kind=${profile.page_kind} region=${profile.region})`,
-      );
-    }
-  }
-
-  // Pair coverage (D12): every pair of sites sharing a sitemap page kind, per
-  // region, is covered by a review holding a P2 result for that kind and region
-  // whose compared_with names the other site at its current capture hash while
-  // the covering site's own capture is current.
+  // The page-kind lattice the variety unit judged against: each site's
+  // sitemap kinds (not_found excluded inside varietyCoverageComplete) plus
+  // the current capture-manifest bytes staleness binds findings to.
   const sitemapKinds = new Map<string, Set<string>>();
   for (const siteId of siteIds) {
     const pages = await readSitemap(
@@ -953,83 +677,58 @@ export async function verifyRenderedReview(
     );
     sitemapKinds.set(siteId, new Set(pages.map((page) => page.page_kind)));
   }
+  const captureManifestPathFor = (siteId: string): string =>
+    path.join(
+      siteArtifactRoot(networkId, siteId),
+      "08-review",
+      "capture",
+      "manifest.json",
+    );
   const currentCaptureHash = new Map<string, string>();
   for (const siteId of siteIds) {
-    currentCaptureHash.set(
-      siteId,
-      hashFile(
-        path.join(
-          siteArtifactRoot(networkId, siteId),
-          "08-review",
-          "capture",
-          "manifest.json",
-        ),
-      ),
-    );
+    currentCaptureHash.set(siteId, hashFile(captureManifestPathFor(siteId)));
   }
-  const p2Coverage: PairCoverage[] = [];
-  for (let left = 0; left < siteIds.length; left += 1) {
-    for (let right = left + 1; right < siteIds.length; right += 1) {
-      const a = siteIds[left];
-      const b = siteIds[right];
-      const shared = [...(sitemapKinds.get(a) ?? new Set<string>())].filter(
-        (kind) => sitemapKinds.get(b)?.has(kind),
+
+  // kind:'design' findings route into the design-request merge — the failure
+  // text is the request reason; they never produce dispatch entries.
+  const designFindings = new Map<string, string[]>();
+  for (const siteId of siteIds) {
+    const entry = reviews.get(siteId)!;
+    if (entry.review.result !== "fail") continue;
+    const reasons = entry.review.findings
+      .filter(
+        (finding): finding is Extract<ReviewFinding, { kind: "design" }> =>
+          finding.kind === "design",
+      )
+      .map(
+        (finding) =>
+          `${finding.url_path} ${finding.heading}: ${finding.failure}`,
       );
-      for (const pageKind of shared) {
-        for (const region of REVIEW_REGIONS) {
-          const covering = [a, b].find((candidate) => {
-            const entry = reviews.get(candidate);
-            if (entry === undefined) return false;
-            if (!captureCurrent(entry.siteRoot, entry.review)) return false;
-            return entry.review.p2.some(
-              (p2) =>
-                p2.page_kind === pageKind &&
-                p2.region === region &&
-                p2.compared_with.some(
-                  (peer) =>
-                    peer.site_id === (candidate === a ? b : a) &&
-                    peer.capture_manifest_hash ===
-                      currentCaptureHash.get(candidate === a ? b : a),
-                ),
-            );
-          });
-          if (covering === undefined) {
-            throw new GateHalt(
-              "P2_COVERAGE_MISSING",
-              `sites=${a},${b} page_kind=${pageKind} region=${region}`,
-            );
-          }
-          p2Coverage.push({
-            sites: [a, b],
-            page_kind: pageKind as PairCoverage["page_kind"],
-            region,
-            covered_by: covering,
-          });
-        }
-      }
-    }
+    if (reasons.length > 0) designFindings.set(siteId, reasons);
   }
 
-  const repairs = mergeReviewFindings(networkId, siteIds, reviews, pinned);
+  const repairs = mergeReviewFindings(networkId, siteIds, reviews);
 
-  // network-variety-review (D7/D8/D10): once any site carries a saved
-  // homepage design the gate consumes the review's variety findings before
-  // the envelope. Order inside the block is fixed (N3): coverage, staleness,
-  // merge, then the request/blocked writes — every halt below leaves no
-  // envelope. Every request or blocked row also lands one operator-produced
-  // 'design' repair entry so the outcome holds the gate without dispatching
-  // a rendered-review worker.
+  // all-kind-design-review (plan D5): with two or more sites the gate
+  // consumes the variety findings before the envelope — the emitted unit is
+  // unconditional at that size. Order inside the block is fixed (N3):
+  // coverage, staleness, merge, then the request/blocked writes — every halt
+  // below leaves no envelope. Every request or blocked row also lands one
+  // operator-produced 'design' repair entry so the outcome holds the gate
+  // without dispatching a rendered-review worker, and p2_coverage is
+  // synthesized from the judged pairs.
   const designRepairs: RenderedReviewEnvelope["repairs"] = [];
   const designedSiteIds = siteIds.filter((siteId) =>
     hasSitePackage(siteArtifactRoot(networkId, siteId)),
   );
-  const sameDesignNamed = new Set<string>();
-  if (designedSiteIds.length > 0) {
+  const sameDesignNamed = new Set<string>(designFindings.keys());
+  const p2Coverage: PairCoverage[] = [];
+  if (siteIds.length >= 2) {
     const findingsPath = varietyFindingsPath(networkRoot);
     if (!existsSync(findingsPath)) {
       throw new GateHalt(
         "VARIETY_FINDINGS_MISSING",
-        `${findingsPath}: required when a site is designed`,
+        `${findingsPath}: required when the network holds two or more sites`,
       );
     }
     let findings: VarietyFindings;
@@ -1051,10 +750,10 @@ export async function verifyRenderedReview(
         );
       }
     }
-    if (!varietyCoverageComplete(findings, siteIds)) {
+    if (!varietyCoverageComplete(findings, siteIds, sitemapKinds)) {
       throw new GateHalt(
         "VARIETY_COVERAGE_MISSING",
-        `${findingsPath}: expected every unordered pair of network sites exactly once`,
+        `${findingsPath}: expected every shared kind at state default plus both chrome states per unordered site pair`,
       );
     }
     for (const siteId of findings.sites) {
@@ -1064,6 +763,24 @@ export async function verifyRenderedReview(
           `site=${siteId}: capture hash in ${findingsPath} differs from the current capture manifest`,
         );
       }
+      // Package drift: a designed site's capture bound to an older package
+      // hash invalidates every pair naming it, matching reviewFreshness's
+      // own drift leg.
+      const siteRoot = siteArtifactRoot(networkId, siteId);
+      if (hasSitePackage(siteRoot)) {
+        const manifest = JSON.parse(
+          readFileSync(captureManifestPathFor(siteId), "utf8"),
+        ) as { site_package_hash?: unknown };
+        if (
+          typeof manifest.site_package_hash !== "string" ||
+          manifest.site_package_hash !== sitePackageHashSync(siteRoot)
+        ) {
+          throw new GateHalt(
+            "VARIETY_FINDINGS_STALE",
+            `site=${siteId}: capture manifest site_package_hash differs from the live package`,
+          );
+        }
+      }
     }
     for (const pair of findings.pairs) {
       if (pair.same_design) {
@@ -1071,23 +788,28 @@ export async function verifyRenderedReview(
       }
     }
     const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
-    for (const siteId of findings.sites) {
-      const siteRoot = siteArtifactRoot(networkId, siteId);
-      if (!hasSitePackage(siteRoot)) continue;
+    for (const siteId of designedSiteIds) {
       const manifest = parseSitePackage(
-        readFileSync(path.join(siteRoot, SITE_PACKAGE_DIR, "manifest.json"), "utf8"),
+        readFileSync(
+          path.join(
+            siteArtifactRoot(networkId, siteId),
+            SITE_PACKAGE_DIR,
+            "manifest.json",
+          ),
+          "utf8",
+        ),
       );
       mergeSites.set(siteId, {
         repairs_used: manifest.repairs_used,
         revision: manifest.revision,
       });
     }
-    const merged = mergeVarietyFindings(findings, mergeSites);
+    const merged = mergeVarietyFindings(findings, mergeSites, designFindings);
     for (const [siteId, request] of merged.requests) {
       const body: DesignReviewRequest = {
         reasons: request.reasons,
         pairs: request.pairs,
-        source: "homepage-variety",
+        source: "network-variety",
       };
       await writeJsonAtomic(
         path.join(
@@ -1138,6 +860,41 @@ export async function verifyRenderedReview(
         BLOCKED_VARIETY_ROWS_SCHEMA,
       );
     }
+
+    // p2_coverage synthesized from the judged lattice (resolve-gate's D15
+    // reader needs one main and one chrome row per shared kind per pair):
+    // region main comes from the kind's state-default pair row, region
+    // chrome from the pair's judged desktop-chrome row.
+    for (let left = 0; left < siteIds.length; left += 1) {
+      for (let right = left + 1; right < siteIds.length; right += 1) {
+        const pairSites: [string, string] = [siteIds[left], siteIds[right]];
+        const rows = findings.pairs.filter(
+          (pair) =>
+            pair.sites.includes(pairSites[0]) &&
+            pair.sites.includes(pairSites[1]),
+        );
+        const chromeCoveredBy = rows.find(
+          (pair) => pair.state === "desktop-chrome",
+        )?.sites[0];
+        for (const row of rows) {
+          if (row.state !== "default") continue;
+          p2Coverage.push({
+            sites: pairSites,
+            page_kind: row.page_kind,
+            region: "main",
+            covered_by: row.sites[0],
+          });
+          if (chromeCoveredBy !== undefined) {
+            p2Coverage.push({
+              sites: pairSites,
+              page_kind: row.page_kind,
+              region: "chrome",
+              covered_by: chromeCoveredBy,
+            });
+          }
+        }
+      }
+    }
   }
 
   const reviewResults: ReviewResult[] = siteIds.map((siteId) => {
@@ -1169,9 +926,10 @@ export async function verifyRenderedReview(
   );
   await writeJsonAtomic(envelopePath, envelope, ENVELOPE_SCHEMA);
 
-  // network-variety-review (D9): a passing verify accepts each designed site
-  // no same_design pair named — the envelope is written, so acceptance can
-  // cite it as the review record. Paired sites keep acceptance: null.
+  // Acceptance (plan D5): a passing verify accepts each designed site no
+  // same_design pair or design finding named — the envelope is written, so
+  // acceptance can cite it as the review record. Named sites keep
+  // acceptance: null.
   for (const siteId of designedSiteIds) {
     const review: SiteReview = reviews.get(siteId)!.review;
     if (sameDesignNamed.has(siteId) || review.result !== "pass") continue;
@@ -1199,25 +957,6 @@ export async function verifyRenderedReview(
         },
       },
       { type: "object" },
-    );
-  }
-
-  // D4: the bound record lands only after the envelope — a pre-envelope halt
-  // records nothing, and the record proves a repair was emitted.
-  for (const { siteRoot, profile } of profileRepairs) {
-    const rounds = readJudgedRepairRounds(siteRoot);
-    rounds.push({
-      cycle_key: cycleKey,
-      gate_handoff_id: gateId,
-      peer: profile.peer,
-      page_kind: profile.page_kind,
-      region: profile.region,
-      recorded_at: new Date().toISOString(),
-    });
-    await writeJsonAtomic(
-      judgedRepairsPath(siteRoot),
-      { schema: "1.0.0", rounds },
-      JUDGED_REPAIRS_SCHEMA,
     );
   }
 

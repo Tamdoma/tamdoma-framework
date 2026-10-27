@@ -225,7 +225,6 @@ async function buildSite(networkId: string, siteId: string, artifactRoot: string
     capture_manifest_hash: manifestHash,
     review_session_id: 'fixture-review-1',
     p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
-    p2: [],
     result: 'pass',
     findings: []
   });
@@ -522,8 +521,7 @@ export async function createFixture(options: FixtureOptions = {}): Promise<Disca
         capture_manifest_hash: manifestHash,
         review_session_id: 'fixture-review-2',
         p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
-        p2: [],
-        result: 'pass',
+            result: 'pass',
         findings: []
       });
       const ledger = fixture.readLedger();

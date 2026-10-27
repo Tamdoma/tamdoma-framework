@@ -30,6 +30,7 @@ function scenarioDir(name: string): string {
 
 interface UnitSpec {
   unit_id: string;
+  unit_type?: string;
   path?: string;
   spec_path?: string;
   context_paths?: string[];
@@ -49,7 +50,7 @@ function writeManifest(dir: string, units: UnitSpec[], extra = ''): string {
     'units:',
     ...units.flatMap((unit) => [
       '  - unit_id: ' + unit.unit_id,
-      '    unit_type: page',
+      '    unit_type: ' + (unit.unit_type ?? 'page'),
       ...(unit.path === undefined ? [] : ['    path: ' + unit.path]),
       ...(unit.spec_path === undefined ? [] : ['    spec_path: ' + unit.spec_path]),
       ...(unit.context_paths === undefined ? [] : ['    context_paths: [' + unit.context_paths.join(', ') + ']']),
@@ -134,7 +135,7 @@ function byId(outcomes: UnitOutcome[], unitId: string): UnitOutcome {
 
 const sha = (s: string): string => require('node:crypto').createHash('sha256').update(s).digest('hex');
 
-function writeSiteReview(file: string, result: 'pass' | 'fail', peerHash: string): void {
+function writeSiteReview(file: string, result: 'pass' | 'fail'): void {
   writeFile(file, JSON.stringify({
     _schema_version: '1.0.0',
     site_id: 'site-a',
@@ -142,24 +143,29 @@ function writeSiteReview(file: string, result: 'pass' | 'fail', peerHash: string
     dist_tree_hash: sha('dist'),
     capture_manifest_hash: sha('capture'),
     review_session_id: 'sess-1',
-    p1: [],
-    p2: [{
-      page_kind: 'home',
-      region: 'chrome',
-      result,
-      compared_with: [{ site_id: 'site-b', capture_manifest_hash: peerHash }],
-      evidence: result === 'fail' ? [{ capture_path: 'c.png', selector: null, note: 'drift' }] : [],
-    }],
+    p1: [{ url_path: '/', width: 360, state: 'default', result, evidence: result === 'fail' ? [{ capture_path: 'c.png', selector: null, note: 'drift' }] : [] }],
     result,
     findings: [],
+  }, null, 2) + '\n');
+}
+
+// all-kind-design-review (plan D8): the network-variety findings artifact
+// binds every judged site's live capture manifest hash; a peer manifest
+// change voids the recorded variety unit instead of any per-site review.
+function writeVarietyFindings(file: string, hashes: Record<string, string>): void {
+  writeFile(file, JSON.stringify({
+    _schema_version: '1.0.0',
+    review_session_id: 'sess-1',
+    sites: Object.keys(hashes),
+    capture_manifest_hashes: hashes,
+    pairs: [],
   }, null, 2) + '\n');
 }
 
 test.each(['dev-extract-batch', 'write-satellite-batch', 'test-rendered-satellite-batch'])('%s combines explicit mixed review results and retries only unfinished units', (skill: string) => {
   const dir: string = scenarioDir('mixed-review');
   const output: string = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
-  writeFile(path.join(dir, 'out', 'site-b', '08-review', 'capture', 'manifest.json'), 'peer');
-  writeSiteReview(output, 'pass', sha('peer'));
+  writeSiteReview(output, 'pass');
   const units: UnitSpec[] = ['site-a', 'site-b', 'site-c'].map((unit_id: string): UnitSpec => ({
     unit_id, path: unit_id + '/08-review/site-review.json', review_only: true,
   }));
@@ -550,8 +556,7 @@ describe('kind adapters: rendered-review requires a schema-valid performed revie
   test('pass and negative judgments complete with their findings', () => {
     const dir = scenarioDir('rr');
     const reviewFile = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
-    writeFile(path.join(dir, 'out', 'site-b', '08-review', 'capture', 'manifest.json'), 'peer');
-    writeSiteReview(reviewFile, 'pass', sha('peer'));
+    writeSiteReview(reviewFile, 'pass');
     const manifest = writeManifest(dir, [{ unit_id: 'site-a', path: 'site-a/08-review/site-review.json' }]);
     const handoff = writeHandoff(dir, {
       id: 't-r1-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
@@ -564,7 +569,7 @@ describe('kind adapters: rendered-review requires a schema-valid performed revie
     expect(outcome.kind).toBe('rendered-review');
     expect(outcome.disposition).toBe('complete');
 
-    writeSiteReview(reviewFile, 'fail', sha('peer'));
+    writeSiteReview(reviewFile, 'fail');
     const handoff2 = writeHandoff(dir, {
       id: 't-r2-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
       unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
@@ -579,31 +584,40 @@ describe('kind adapters: rendered-review requires a schema-valid performed revie
   });
 });
 
-describe('criterion 6: evaluator freshness checks live compared-peer captures', () => {
-  test.each(['changed', 'missing'])('a %s peer capture voids the review and prevents stale certification', (change: string) => {
+// all-kind-design-review (plan D8): the peer-freshness contract moved from
+// per-site compared_with rows to the network-variety artifact — its
+// capture_manifest_hashes bind every judged site's live manifest, so a peer
+// manifest change voids the recorded variety unit (F6 retarget).
+describe('criterion 6: evaluator freshness checks live peer captures through the variety findings', () => {
+  test.each(['changed', 'missing'])('a %s peer capture voids the variety unit and prevents stale certification', (change: string) => {
     const dir: string = scenarioDir('peer-' + change);
-    const reviewFile: string = path.join(dir, 'out', 'site-a', '08-review', 'site-review.json');
-    const peerFile: string = path.join(dir, 'out', 'site-b', '08-review', 'capture', 'manifest.json');
+    const findingsFile: string = path.join(dir, 'out', 'net-1', '08-review', 'variety-findings.json');
+    const ownFile: string = path.join(dir, 'out', 'net-1', 'site-a', '08-review', 'capture', 'manifest.json');
+    const peerFile: string = path.join(dir, 'out', 'net-1', 'site-b', '08-review', 'capture', 'manifest.json');
+    writeFile(ownFile, 'own');
     writeFile(peerFile, 'peer');
-    writeSiteReview(reviewFile, 'pass', sha('peer'));
-    const units: UnitSpec[] = [{ unit_id: 'site-a', path: 'site-a/08-review/site-review.json' }];
+    writeVarietyFindings(findingsFile, {
+      'site-a': sha(fs.readFileSync(ownFile, 'utf8')),
+      'site-b': sha(fs.readFileSync(peerFile, 'utf8')),
+    });
+    const units: UnitSpec[] = [{ unit_id: 'network-variety', unit_type: 'network-variety', path: 'net-1/08-review/variety-findings.json' }];
     const manifest: string = writeManifest(dir, units);
     const handoff: string = writeHandoff(dir, {
       id: 'peer-r1-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
-      unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
+      unitIds: ['network-variety'], itemPaths: { 'network-variety': findingsFile },
     });
     const log: string = writeLog(dir, 'test-rendered-satellite-batch', [
-      { unit_id: 'site-a', result: 'done', outputs: [reviewFile] },
+      { unit_id: 'network-variety', result: 'done', outputs: [findingsFile] },
     ], 'peer.md');
     expect(evaluateAttempt(handoff, log)[0].disposition).toBe('complete');
-    expect(unitStatus(dir, { unit_id: 'site-a' })).toBe('complete');
+    expect(unitStatus(dir, { unit_id: 'network-variety' })).toBe('complete');
     if (change === 'changed') fs.appendFileSync(peerFile, ' ');
     else fs.unlinkSync(peerFile);
-    expect(unitStatus(dir, { unit_id: 'site-a' })).toBe('pending');
-    expect([...unfinishedUnits(dir, { blueprint: 'test-blueprint', output_dir: dir + '/out', units })]).toEqual(['site-a']);
+    expect(unitStatus(dir, { unit_id: 'network-variety' })).toBe('pending');
+    expect([...unfinishedUnits(dir, { blueprint: 'test-blueprint', output_dir: dir + '/out', units })]).toEqual(['network-variety']);
     const retry: string = writeHandoff(dir, {
       id: 'peer-r2-b1', skill: 'test-rendered-satellite-batch', manifestPath: manifest,
-      unitIds: ['site-a'], itemPaths: { 'site-a': reviewFile },
+      unitIds: ['network-variety'], itemPaths: { 'network-variety': findingsFile },
     });
     expect(evaluateAttempt(retry, log)[0].disposition).toBe('unresolved');
   });

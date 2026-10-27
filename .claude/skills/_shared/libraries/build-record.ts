@@ -90,9 +90,17 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     weave_manifest: await hashFileBytes(path.join(siteRoot, "04-content", "weave-manifest.json")),
     tokens: await hashFileBytes(path.join(siteRoot, "05-design-system", "tokens.yaml")),
     images: await treeHashOrEmpty(path.join(siteRoot, "06-images")),
-    variant_assignment: await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
-    chrome: await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
-    chrome_plan: await hashFileBytes(path.join(siteRoot, "03-ia", "chrome-plan.json")),
+    // Pooled-era inputs: a site-design package makes them constant (plan D3),
+    // so their slots pin to EMPTY_SHA256 instead of hashing stale pooled files.
+    variant_assignment: hasSitePackage(siteRoot)
+      ? EMPTY_SHA256
+      : await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
+    chrome: hasSitePackage(siteRoot)
+      ? EMPTY_SHA256
+      : await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
+    chrome_plan: hasSitePackage(siteRoot)
+      ? EMPTY_SHA256
+      : await hashFileBytes(path.join(siteRoot, "03-ia", "chrome-plan.json")),
     // One `design` key covers both design formats (plan D8): the package
     // hash when a site-design package exists, else the homepage-design hash.
     design: hasSitePackage(siteRoot)

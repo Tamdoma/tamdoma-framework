@@ -192,7 +192,6 @@ function gatherSiteReview(site: Ledger['sites'][number], siteRoot: string, envel
     try {
       const review = parseSiteReviewValue(JSON.parse(readFileSync(siteReviewPath(siteRoot), 'utf8')));
       failures.push(...review.p1.filter((entry) => entry.result === 'fail').map((entry) => `p1 ${entry.url_path} @${entry.width}: ${entry.evidence.map((evidence) => evidence.note).join('; ') || 'no evidence'}`));
-      failures.push(...review.p2.filter((entry) => entry.result === 'fail').map((entry) => `p2 ${entry.page_kind} ${entry.region}: ${entry.evidence.map((evidence) => evidence.note).join('; ') || 'no evidence'}`));
     } catch (error) {
       if (error instanceof ReviewRecordHalt || error instanceof SyntaxError) {
         partials.push({

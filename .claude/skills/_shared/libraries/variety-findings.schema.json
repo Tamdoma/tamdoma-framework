@@ -27,7 +27,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["sites", "same_design", "reasons"],
+        "required": ["sites", "state", "same_design", "reasons"],
         "properties": {
           "sites": {
             "type": "array",
@@ -35,6 +35,8 @@
             "maxItems": 2,
             "items": { "type": "string", "minLength": 1 }
           },
+          "state": { "enum": ["default", "desktop-chrome", "phone-menu-open"] },
+          "page_kind": { "type": "string", "minLength": 1 },
           "same_design": { "type": "boolean" },
           "reasons": {
             "type": "object",
@@ -47,7 +49,22 @@
               "imagery": { "type": "string", "minLength": 1 }
             }
           }
-        }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "state": { "const": "default" },
+              "page_kind": { "type": "string", "minLength": 1 }
+            },
+            "required": ["page_kind"]
+          },
+          {
+            "properties": {
+              "state": { "enum": ["desktop-chrome", "phone-menu-open"] },
+              "page_kind": false
+            }
+          }
+        ]
       }
     }
   }

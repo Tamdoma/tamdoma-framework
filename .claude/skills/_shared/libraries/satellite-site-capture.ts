@@ -1,21 +1,17 @@
 // Per-site rendered capture for the satellite review (satellite-review plan D2/D3/D4).
-// One helper shared by prepare-rendered-review (initial capture, caller holds the
-// single browser launch per run) and apply-review-repair (recapture after a
-// re-render). The caller decides the browser: a live IsolatedBrowser from
+// One helper shared by prepare-rendered-review (initial capture and recapture
+// after a re-render; the caller holds the single browser launch per run). The caller decides the browser: a live IsolatedBrowser from
 // page-measure, or null under SATELLITE_REVIEW_CAPTURE_STUB for deterministic
 // test captures. Writes <siteRoot>/08-review/capture/manifest.json plus
 // <slug>-<width>.png/.json per captured page.
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { loadProfilePool } from "../../dev-render-satellite/scripts/profiles";
-import { fontStack } from "../../dev-render-satellite/templates/styles";
 import { writeJsonAtomic } from "./atomic-write";
 import { buildRecordPath } from "./build-record";
-import { homepageDesignFamilies } from "./homepage-design";
-import { packageDesignFamilies } from "./site-design";
+import { hasSitePackage, sitePackageHash } from "./site-design";
 import {
   captureAnchor,
   captureMenuOpen,
@@ -220,58 +216,9 @@ const longestSitemapPage = async (
 const firstHeadingId = async (file: string): Promise<string | null> =>
   /<h2[^>]*\sid="([^"]+)"/.exec(await readFile(file, "utf8"))?.[1] ?? null;
 
-// The stub's design_profile is the expectation, not a measurement: the
-// block the site's own variant-assignment record points at, computed the
-// same way the renderer wrote it. No record, no recorded profile, or a
-// profile unknown to its version's pool means no expectation exists, so the
-// field is null (a stale record never crashes the stub).
-// homepage-chain-recording: the stub's homepage family fields go through
-// the same homepageDesignFamilies rule verify reads, so a designed "/"
-// measures the design stack instead of the profile stack.
-const stubDesignProfile = (
-  siteRoot: string,
-  urlPath: string,
-): Record<string, unknown> | null => {
-  // renderer-package-cutover: a package site's expectation is the manifest's
-  // role families only — no profile pool exists to name spacing or radius.
-  const packageFamilies = packageDesignFamilies(siteRoot);
-  if (packageFamilies !== null) return packageFamilies;
-  const filePath = path.join(siteRoot, "07-build", "variant-assignment.json");
-  if (!existsSync(filePath)) return null;
-  let record: unknown;
-  try {
-    record = JSON.parse(readFileSync(filePath, "utf8"));
-  } catch {
-    return null;
-  }
-  if (record === null || typeof record !== "object" || Array.isArray(record)) {
-    return null;
-  }
-  const { renderer_version: version, profile: profileId } = record as {
-    renderer_version?: unknown;
-    profile?: unknown;
-  };
-  if (typeof version !== "string" || typeof profileId !== "string") return null;
-  const profile = loadProfilePool(version).find(
-    (entry) => entry.id === profileId,
-  );
-  if (profile === undefined) return null;
-  const base = {
-    heading_family: fontStack(profile.fonts.heading.family),
-    body_family: fontStack(profile.fonts.body.family),
-  };
-  return {
-    ...base,
-    ...homepageDesignFamilies(siteRoot, urlPath, base),
-    spacing: profile.spacingRem.md + "rem",
-    radius: profile.radiusRem + "rem",
-  };
-};
-
 const stubMeasuredJson = (
   urlPath: string,
   width: number,
-  siteRoot: string,
 ): Record<string, unknown> => ({
   url_path: urlPath,
   width,
@@ -287,7 +234,6 @@ const stubMeasuredJson = (
   motion_observed: [],
   root_absolute_refs: [],
   structure_signature: { section_order: [], sections: [] },
-  design_profile: stubDesignProfile(siteRoot, urlPath),
   stub: true,
 });
 
@@ -464,7 +410,7 @@ const captureSitePages = async (
         const measuredJson = `${stem}.json`;
         const measured =
           job.state === "default"
-            ? stubMeasuredJson(urlPath, job.width, siteRoot)
+            ? stubMeasuredJson(urlPath, job.width)
             : stubStateJson(job);
         await writeFile(path.join(captureDir, png), STUB_PNG);
         await writeFile(
@@ -604,6 +550,9 @@ export const captureSite = async (
     site_id: siteId,
     build_record_hash: await sha256File(buildRecordPath(siteRoot)),
     dist_tree_hash: await treeHash(path.join(siteRoot, "07-build", "dist"), []),
+    ...(hasSitePackage(siteRoot)
+      ? { site_package_hash: await sitePackageHash(siteRoot) }
+      : {}),
     pages: manifestPages,
   };
   const manifestPath = path.join(
@@ -626,6 +575,7 @@ export const captureSite = async (
       site_id: { type: "string", minLength: 1 },
       build_record_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
       dist_tree_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
+      site_package_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
       pages: { type: "array", minItems: 1 },
     },
   });

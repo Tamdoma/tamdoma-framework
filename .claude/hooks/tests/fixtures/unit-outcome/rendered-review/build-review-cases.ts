@@ -96,8 +96,8 @@ const slotsFor = (caseKind, i) => {
 
 const domainFor = (i) => 'site-' + i + '-' + (i - 1) + '.spine.test';
 
-// Page sets share page_kinds across all 15 sites (the spine's p2 coverage
-// needs every pair to share each kind) but differ in slug/url_path: pairwise
+// Page sets share page_kinds across all 15 sites but differ in
+// slug/url_path: pairwise
 // url-slug jaccard must stay under the 0.8 threshold, so section stems carry
 // the site's city token.
 const stemFor = (i) => CITIES[i - 1].toLowerCase().replaceAll(' ', '-') + '-s' + i;
@@ -114,7 +114,6 @@ const pagesFor = (i) => {
     { slug: 'contact/thank-you', url: '/contact/thank-you', title: 'Thank You', kind: 'thank_you', parent: '/contact', depth: 2, noindex: true },
   ];
 };
-const PAGE_KINDS_SHARED = ['home', 'service', 'service_city', 'geo_cluster', 'about', 'contact', 'thank_you'];
 const mdFile = (slug) => slug.replaceAll('/', '-') + '.md';
 
 // Body/chrome prose must keep every rendered 5-word span site-unique
@@ -487,19 +486,8 @@ function priorReview(caseKind, siteId, siteRoot) {
       evidence: [],
     })),
   );
-  const peers = SITE_IDS.filter((id) => id !== siteId);
-  const peerHash = (peerId) => shaFile(join(siteArtifactRoot(NETWORK_ID, peerId), '08-review', 'capture', 'manifest.json'));
   // Every seeded prior is a pass: a judged fail must come from the
   // recorded review's own judgment, not a prior that already fails it.
-  const p2 = PAGE_KINDS_SHARED.flatMap((kind) =>
-    ['chrome', 'main'].map((region) => ({
-      page_kind: kind,
-      region,
-      result: 'pass',
-      compared_with: peers.map((id) => ({ site_id: id, capture_manifest_hash: peerHash(id) })),
-      evidence: [],
-    })),
-  );
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -508,7 +496,6 @@ function priorReview(caseKind, siteId, siteRoot) {
     capture_manifest_hash: shaFile(join(captureDir, 'manifest.json')),
     review_session_id: 'u6-review-' + siteId,
     p1,
-    p2,
     result: 'pass',
     findings: [],
   };
