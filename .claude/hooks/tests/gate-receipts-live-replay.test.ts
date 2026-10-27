@@ -74,3 +74,25 @@ test('recorded provenance replays without its original Git object and still reje
   expect(drift.status).toBe(1);
   expect(JSON.parse(drift.stdout.toString())).toEqual({ pass: false, failure: 'epilogue-changed' });
 });
+
+// Same '#### Repairs epilogue' extraction rule as check-gate-run-receipts.ts
+// and run-gate-receipts-live.ts (the live script calls main() at module
+// scope, so the function is not importable).
+function epilogueShaOf(skillMdText: string): string {
+  const start = skillMdText.indexOf('#### Repairs epilogue');
+  if (start < 0) throw new Error('epilogue section start not found');
+  const rest = skillMdText.slice(start);
+  const next = rest.indexOf('\n### ');
+  const section = next < 0 ? rest : rest.slice(0, next + 1);
+  return require('crypto').createHash('sha256').update(section).digest('hex');
+}
+
+test('receipt epilogue_sha256 matches the epilogue recorded at source_revision', () => {
+  const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')) as { source_revision: string; epilogue_sha256: string };
+  const show = spawnSync('git', ['show', receipt.source_revision + ':.claude/skills/test-verify/SKILL.md'], {
+    cwd: repoRoot, encoding: 'utf8',
+  });
+  expect(show.status, 'source_revision SKILL.md must be readable: ' + show.stderr).toBe(0);
+  const recorded = epilogueShaOf(show.stdout);
+  expect(receipt.epilogue_sha256, 'the recorded hash must be the epilogue the run actually consumed').toBe(recorded);
+});
