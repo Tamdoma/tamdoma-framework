@@ -449,10 +449,60 @@ test('manifest unit wins over a poisoned item; heuristic and overlay are gone', 
   expect(unitStatus(manifestDir, { unit_id: SITE })).toBe('pending');
 });
 
+test('OS-absolute output_dir resolves through resolveOutputDir, not verbatim', () => {
+  // The remaining base-selection branch: a real manifest may declare an
+  // OS-absolute output_dir outside the repo root. resolveOutputDir keys it
+  // repo-absolute, so the artifact lives under the repo and the record must
+  // read complete there — a resolver that keeps the OS-absolute string as
+  // the base looks in the real OS directory and misses it.
+  const tmpBase = fs.mkdtempSync(path.join('/var/tmp', 'upa-osabs-'));
+  const outAbs = tmpBase + '/out';
+  writeText(tmpBase.slice(1) + '/out/pages/u1.md', '# u1 page\n');
+  const specAbs = path.join(scratch.root, 'osabs-spec.md');
+  fs.writeFileSync(specAbs, 'spec body\n');
+  const dir = 'lanes/osabs';
+  writeText(dir + '/manifest.yaml', [
+    'blueprint: test-blueprint',
+    'output_dir: ' + outAbs,
+    'units:',
+    '  - unit_id: u1',
+    '    unit_type: service-page',
+    '    path: pages/u1.md',
+    '    spec_path: ' + specAbs,
+    '    status: pending',
+    '',
+  ].join('\n'));
+
+  const handoffRel = dir + '/handoff.json';
+  writeJson(handoffRel, {
+    '$schema': 'handoff-v1',
+    id: 'osabs-r1-b1',
+    mode: 'blueprint',
+    skill: 'write-batch',
+    blueprint: 'test-blueprint',
+    phase: 'testing',
+    inputs: { manifest_path: dir + '/manifest.yaml' },
+    outputs: { log_path: dir + '/log-u1.md' },
+    work: { items: [{ unit_id: 'u1', path: '/' + tmpBase.slice(1) + '/out/pages/u1.md' }] },
+  });
+  const logRel = dir + '/log-u1.md';
+  writeWorkerLog(logRel, 'write-batch', 'u1', ['/' + tmpBase.slice(1) + '/out/pages/u1.md']);
+
+  const manifestDir = path.join(scratch.root, dir);
+  const manifest = readYaml(dir + '/manifest.yaml');
+  const outcomes = evaluateAttempt(handoffRel, logRel);
+  expect(outcomes[0]?.disposition, JSON.stringify(outcomes[0])).toBe('complete');
+
+  const requestId = requestIdFor(manifest as Parameters<typeof requestIdFor>[0]);
+  expect(readOutcomes(manifestDir).requests[requestId]?.units.u1?.current).toBe(true);
+  expect(unitStatus(manifestDir, { unit_id: 'u1' })).toBe('complete');
+});
+
 test('unitPathOf carries no absoluteness heuristic and no item overlay', () => {
   const source = fs.readFileSync(UNIT_OUTCOMES_SRC, 'utf8');
   const unitPathBody = source.slice(source.indexOf('const unitPathOf'), source.indexOf('const inputPathsOf'));
   expect(unitPathBody.includes('resolvePath(')).toBe(false);
+  expect(unitPathBody.includes('isAbsolute(')).toBe(false);
   expect(unitPathBody.includes('item')).toBe(false);
   expect(source.includes('...manifestUnit, ...item')).toBe(false);
 });
