@@ -798,7 +798,7 @@ function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
     });
     return;
   }
-  let chrome;
+  let chrome: ChromeJson;
   try {
     chrome = parseChromeJson(
       value,
