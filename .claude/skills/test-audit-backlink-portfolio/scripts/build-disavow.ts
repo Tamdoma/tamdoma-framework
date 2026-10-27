@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from "markdown-it";
 import {
   RebuildRefusal,
   readJsonFile,
@@ -30,7 +31,7 @@ import type {
 // hard-coded here.
 //
 // CLI:
-//   bun scripts/build-disavow.ts --manifest <manifest_path> [--rules-path <path>]
+//   bun scripts/build-disavow.ts --manifest <manifest_path> [--rules-path <path>] [--spam-signals-path <path>]
 //
 // The prior disavow list is read only from the fixed per-site place
 // seo/<slug>/disavow/ (sibling of backlink-pulls/), derived from the manifest
@@ -100,21 +101,42 @@ interface SignalFamily {
   tokens: Set<string>;
 }
 
-const loadSpamSignals = (): SignalFamily[] => {
-  if (!existsSync(SPAM_SIGNALS_DIR)) throw new RebuildRefusal("KIT_RESOLUTION_MISS", SPAM_SIGNALS_DIR);
-  const files = readdirSync(SPAM_SIGNALS_DIR)
+const detectionList = (md: MarkdownItInstance, text: string): string | null => {
+  const parsed = md.parse(text, {});
+  const heading = parsed.findIndex(
+    (token, index) =>
+      token.type === "heading_open" &&
+      token.tag === "h2" &&
+      parsed[index + 1]?.type === "inline" &&
+      parsed[index + 1].content.trim() === "Detection list",
+  );
+  if (heading === -1) return null;
+  const fence = parsed
+    .slice(heading + 1)
+    .find(
+      (token) =>
+        (token.type === "heading_open" && (token.tag === "h1" || token.tag === "h2")) ||
+        (token.type === "fence" && token.info.trim() === "text"),
+    );
+  return fence !== undefined && fence.type === "fence" ? fence.content : null;
+};
+
+const loadSpamSignals = (dir: string = SPAM_SIGNALS_DIR): SignalFamily[] => {
+  if (!existsSync(dir)) throw new RebuildRefusal("KIT_RESOLUTION_MISS", dir);
+  const files = readdirSync(dir)
     .filter((name) => name.endsWith(".md") && name !== "INDEX.md" && name !== "README.md")
     .sort();
   if (files.length === 0) throw new RebuildRefusal("KIT_RESOLUTION_MISS", "spam-signals entries");
+  const md = new MarkdownIt();
   return files.map((file) => {
-    const text = readFileSync(join(SPAM_SIGNALS_DIR, file), "utf8");
+    const text = readFileSync(join(dir, file), "utf8");
     const key = /citation_key:\s*(\S+)/.exec(text)?.[1];
     if (key === undefined) throw new RebuildRefusal("KIT_RESOLUTION_MISS", file);
-    const list = /## Detection list\s*\n\s*```text\n([\s\S]*?)```/m.exec(text)?.[1] ?? "";
-    const phrases = list
+    const phrases = (detectionList(md, text) ?? "")
       .split(",")
       .map((phrase) => phrase.trim().toLowerCase())
       .filter((p) => p !== "");
+    if (phrases.length === 0) throw new RebuildRefusal("KIT_RESOLUTION_MISS", file);
     const tokens = new Set<string>();
     for (const phrase of phrases) for (const token of phrase.split(/\s+/)) tokens.add(token);
     return { key, phrases, tokens };
@@ -466,7 +488,7 @@ const buildObservations = (
 // ---------------------------------------------------------------------------
 
 const main = (): void => {
-  const flags = parseFlags(process.argv.slice(2), ["--manifest", "--rules-path"]);
+  const flags = parseFlags(process.argv.slice(2), ["--manifest", "--rules-path", "--spam-signals-path"]);
   const manifestArg = flags.get("--manifest");
   if (manifestArg === undefined) fail("missing-manifest-arg", "--manifest <path> required");
   const manifestPath: string = manifestArg;
@@ -547,7 +569,7 @@ const main = (): void => {
 
   const ctx: TierContext = {
     tokens,
-    signals: loadSpamSignals(),
+    signals: loadSpamSignals(flags.get("--spam-signals-path") ?? SPAM_SIGNALS_DIR),
     params: loadTierParameters(),
     taxonomy: resolveClusterTaxonomy(tokens),
     anchorParams: rules.anchorParams,
