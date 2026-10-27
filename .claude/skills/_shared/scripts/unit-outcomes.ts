@@ -5,7 +5,7 @@
 // computed live, so a stale "complete" stops counting without losing evidence.
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path';
+import { dirname, join, resolve as resolvePath } from 'node:path';
 import { getSystemErrorName } from 'node:util';
 import { dlopen, FFIType, read, type Library, type Pointer } from 'bun:ffi';
 import { load as loadYaml } from 'js-yaml';
@@ -244,15 +244,7 @@ const unitPathOf = (manifestUnit: Record<string, unknown> | undefined, manifest:
   // read here.
   const declared = manifestUnit?.path;
   if (typeof declared !== 'string' || declared === '') return null;
-  const outputDir = manifest.output_dir;
-  // An OS- or repo-absolute output_dir is already a base; every other
-  // spelling resolves through resolveOutputDir. When the join lands under
-  // the repo root the repo-absolute spelling is kept so artifact keys match
-  // the recorded handoff-path convention.
-  if (typeof outputDir === 'string' && outputDir !== '/' && isAbsolute(outputDir)) {
-    return join(outputDir, declared);
-  }
-  const resolved = join(resolveOutputDir(manifestDir, outputDir), declared);
+  const resolved = join(resolveOutputDir(manifestDir, manifest.output_dir), declared);
   const root = repoRoot().replace(/\/+$/, '');
   return resolved.startsWith(root + '/') ? resolved.slice(root.length) : resolved;
 };
