@@ -62,20 +62,6 @@ async function setupProject(): Promise<string> {
   return projectDir;
 }
 
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + 180000;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-}
-
 test("fill-local fills through a real local server", async () => {
   const projectDir = await setupProject();
   const deployedBefore = createHash("sha1").update(readFileSync(path.join(projectDir, "wrangler.jsonc"))).digest("hex");
@@ -123,7 +109,6 @@ test("fill-local fills through a real local server", async () => {
   const port = await freePort();
   const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
   try {
-    await pollOrigin(server.origin);
     const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
     const token = bypass.data.token;
     const auth = { Authorization: "Bearer " + token };
@@ -190,7 +175,6 @@ test("fill-local rerun publishes edited seed content to the live page", async ()
   const port = await freePort();
   const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
   try {
-    await pollOrigin(server.origin);
     const res = await fetch(server.origin + "/");
     expect(res.status).toBe(200);
     const html = await res.text();

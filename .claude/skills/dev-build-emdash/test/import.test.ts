@@ -30,20 +30,6 @@ interface Target {
   stop: () => Promise<void>;
 }
 
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + 180000;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-}
-
 function run(script: string, args: string[], extraEnv: Record<string, string> = {}): { exitCode: number | null; out: string } {
   const proc = Bun.spawnSync([process.execPath, script, ...args], {
     stdout: "pipe",
@@ -60,7 +46,6 @@ async function startTarget(projectRoot: string = projectDir): Promise<Target> {
     port,
     localId: "emdash-dst-" + Date.now().toString(36) + "-" + String(targetCounter++),
   });
-  await pollOrigin(server.origin);
   const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1&content=0")).json()) as {
     data: { token: string };
   };
@@ -239,7 +224,6 @@ test("authored entry covers the mapping path; =none analyze fails PRINCIPAL_UNMA
   const sourcePort = await freePort();
   const source = await startLocalEmDash({ projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
   try {
-    await pollOrigin(source.origin);
     const bypass = (await (await fetch(source.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as {
       data: { token: string };
     };
@@ -344,7 +328,6 @@ test("TARGET_NOT_EMPTY when the target holds content without redirects", async (
   const source = await startLocalEmDash({ projectPath: projectDir, port: sourcePort, localId: "emdash-src" });
   let shape: Record<string, unknown> = {};
   try {
-    await pollOrigin(source.origin);
     const srcBypass = (await (await fetch(source.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as {
       data: { token: string };
     };

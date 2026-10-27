@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./helpers/index";
-import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 import { sendClientInvite, verifyClientAcceptance } from "../scripts/verify-client-acceptance";
 const { CLAIM_START_PATH, claimSetup } = await import("../scripts/setup-claim.playwright");
 const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
@@ -30,20 +30,6 @@ function run(script: string, args: string[]): { exitCode: number | null; out: st
   return { exitCode: proc.exitCode, out: proc.stdout.toString() + String.fromCharCode(10) + proc.stderr.toString() };
 }
 
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + 180000;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-}
-
 async function pollPageContains(pageUrl: string, marker: string, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let lastStatus = 0;
@@ -59,30 +45,6 @@ async function pollPageContains(pageUrl: string, marker: string, timeoutMs: numb
     if (Date.now() > deadline) throw new Error("served page never showed marker, last status " + String(lastStatus));
     await new Promise((r) => setTimeout(r, 1000));
   }
-}
-
-async function startLocalhostEmDash(projectPath: string, port: number, localId: string): Promise<{ origin: string; stop: () => Promise<void> }> {
-  const siteOrigin = "http://localhost:" + String(port);
-  const emdashDir = path.join(projectPath, ".emdash");
-  const configPath = path.join(emdashDir, "wrangler.local.jsonc");
-  await mkdir(emdashDir, { recursive: true });
-  const cfg = renderLocalWranglerConfig({ localId: localId, port: port });
-  cfg.vars.EMDASH_SITE_URL = siteOrigin;
-  await Bun.write(configPath, JSON.stringify(cfg, null, 2) + String.fromCharCode(10));
-  Bun.spawn(["bunx", "astro", "dev", "--host", "127.0.0.1", "--port", String(port)], {
-    cwd: projectPath,
-    env: { ...process.env, EMDASH_LOCAL_WRANGLER_CONFIG: configPath, SITE: siteOrigin, EMDASH_SITE_URL: siteOrigin },
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  return {
-    origin: siteOrigin,
-    stop: async () => {
-      const stopped = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: projectPath });
-      if (!stopped.success) throw new Error("astro dev stop exited " + String(stopped.exitCode));
-      await rm(configPath, { force: true });
-    },
-  };
 }
 
 async function pageFetchJson(page: any, method: string, url: string, body?: unknown): Promise<{ status: number; json: unknown; text: string }> {
@@ -210,7 +172,7 @@ async function attemptRawRestore(siteUrl: string, envPath: string, rawCount: num
     const authId: string = added.authenticatorId;
     const restore: Record<string, unknown> = { ...saved, rpId: hostname, signCount: rawCount };
     if (typeof saved["rpId"] === "string") restore["rpId"] = saved["rpId"] as string;
-    await cdp.send("WebAuthn.addCredential", { authenticatorId: authId, credential: restore });
+    await cdp.send("WebAuthn.addCredential", { authenticatorId: authId, credential: restore as never });
     const optsRes = await pageFetchJson(page, "POST", base + "/_emdash/api/auth/passkey/options", {});
     if (optsRes.status !== 200) return optsRes.status;
     const optsData: unknown = optsRes.json;
@@ -258,12 +220,11 @@ test("claim starts on the setup page (live empty-DB workers fail goto on /)", ()
 test("client acceptance on scratch local EmDash", async () => {
   const wallStart = Date.now();
   const port = await freePort();
-  const server = await startLocalhostEmDash(projectDir, port, "emdash-src");
+  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src", host: "localhost" });
   expect(server.origin).toStartWith("http://localhost:");
   let browser: any = null;
   const oldToken = process.env["EMDASH_TOKEN"];
   try {
-    await pollOrigin(server.origin);
     const bypassRes = await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1&content=0");
     expect(bypassRes.status).toBe(200);
     const bypassJson = (await bypassRes.json()) as { data: { token: string } };
@@ -417,10 +378,9 @@ test("openAdminSession two-session signCount proof", async () => {
   const wallStart = Date.now();
   const port = await freePort();
   const localId = "emdash-accept-admin-" + String(Date.now() % 1000000);
-  const server = await startLocalhostEmDash(projectDir, port, localId);
+  const server = await startLocalEmDash({ projectPath: projectDir, port, localId, host: "localhost" });
   let tmpRoot = "";
   try {
-    await pollOrigin(server.origin);
     tmpRoot = await mkdtemp(path.join(os.tmpdir(), "accept-admin-"));
     const evidenceDir = path.join(tmpRoot, "evidence");
     const clientEnvPath = path.join(tmpRoot, "client.env");
