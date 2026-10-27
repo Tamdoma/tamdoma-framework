@@ -1,0 +1,276 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mergeVarietyFindings } from '../scripts/verify-rendered-review';
+import {
+  parseSiteReviewValue,
+  parseVarietyFindings,
+  reviewFreshness,
+  varietyCoverageComplete,
+  type VarietyFindings,
+  type VarietyPair,
+} from '../../_shared/libraries/satellite-review-records';
+
+// all-kind-design-review: the network look-alike gate judges every shared
+// page kind plus the chrome states, routes verdicts to the site-design
+// producer's repair lane, and never produces a profile or slot proposal.
+// Red at planning: the pair shape, coverage signature, design finding kind,
+// package-hash staleness and pooled-site guard do not exist yet.
+
+const H = (ch: string): string => ch.repeat(64);
+const REASONS = {
+  composition: 'same split hero',
+  type: 'same families and roles',
+  colour: 'same warm accent system',
+  imagery: 'identical spot illustration',
+};
+
+const baseFinding = (pairs: VarietyPair[]): VarietyFindings => ({
+  _schema_version: '1.0.0',
+  review_session_id: 'rendered-review-r1-b1/network-variety',
+  sites: ['site-1', 'site-2'],
+  capture_manifest_hashes: { 'site-1': H('a'), 'site-2': H('b') },
+  pairs,
+});
+
+describe('site-review record: P1-only shape', () => {
+  const review = {
+    _schema_version: '1.0.0',
+    site_id: 'site-1',
+    build_record_hash: H('1'),
+    dist_tree_hash: H('2'),
+    capture_manifest_hash: H('3'),
+    review_session_id: 'r1',
+    p1: [
+      { url_path: '/', width: 360, state: 'default', result: 'pass', evidence: [] },
+      { url_path: '/', width: 390, state: 'menu-open', result: 'pass', evidence: [{ capture_path: 'home-390-menu-open.png', selector: null, note: 'menu open' }] },
+      { url_path: '/', width: 1024, state: 'header', result: 'pass', evidence: [] },
+    ],
+    result: 'pass',
+    findings: [],
+  };
+
+  test('a review with no p2 array parses (P2 left site reviews)', () => {
+    const parsed = parseSiteReviewValue(review);
+    expect(parsed.result).toBe('pass');
+    expect(parsed.p1.length).toBe(3);
+  });
+
+  test('kind design parses with url_path/heading/failure (template-part heading route)', () => {
+    const parsed = parseSiteReviewValue({
+      ...review,
+      result: 'fail',
+      findings: [{ kind: 'design', url_path: '/pricing', heading: 'card-grid', failure: 'heading prints the template part name' }],
+    });
+    expect(parsed.findings[0]?.kind).toBe('design');
+  });
+
+  test('kind assignment no longer parses (profile and slot proposals left review)', () => {
+    expect(() =>
+      parseSiteReviewValue({
+        ...review,
+        result: 'fail',
+        findings: [{ kind: 'assignment', slots: { hero: 'm1' }, failure: 'look-alike' }],
+      }),
+    ).toThrow(/kind/);
+  });
+});
+
+describe('variety findings: kind/state pair shape', () => {
+  test('a pair carries state and, for state default, page_kind', () => {
+    const findings = parseVarietyFindings(baseFinding([
+      { sites: ['site-1', 'site-2'], page_kind: 'home', state: 'default', same_design: false, reasons: REASONS },
+      { sites: ['site-1', 'site-2'], state: 'desktop-chrome', same_design: false, reasons: REASONS },
+      { sites: ['site-1', 'site-2'], state: 'phone-menu-open', same_design: false, reasons: REASONS },
+    ]));
+    expect(findings.pairs[0]?.state).toBe('default');
+    expect(findings.pairs[0]?.page_kind).toBe('home');
+    expect(findings.pairs[1]?.state).toBe('desktop-chrome');
+  });
+
+  test('coverage requires every shared kind plus both chrome states per pair', () => {
+    const kinds = new Map<string, ReadonlySet<string>>([
+      ['site-1', new Set(['home', 'about', 'contact', 'thank_you'])],
+      ['site-2', new Set(['home', 'about', 'contact', 'thank_you', 'topn_list'])],
+    ]);
+    const complete = baseFinding([
+      ...(['home', 'about', 'contact', 'thank_you'] as const).map((kind) => ({
+        sites: ['site-1', 'site-2'] as [string, string], page_kind: kind, state: 'default' as const, same_design: false, reasons: REASONS,
+      })),
+      { sites: ['site-1', 'site-2'], state: 'desktop-chrome', same_design: false, reasons: REASONS },
+      { sites: ['site-1', 'site-2'], state: 'phone-menu-open', same_design: false, reasons: REASONS },
+    ]);
+    expect(varietyCoverageComplete(parseVarietyFindings(complete), ['site-1', 'site-2'], kinds)).toBe(true);
+    // A judged findings file missing one shared kind or one state is
+    // incomplete — the network cannot pass on it (criterion 1).
+    const missingKind = parseVarietyFindings({ ...complete, pairs: complete.pairs.slice(1) });
+    expect(varietyCoverageComplete(missingKind, ['site-1', 'site-2'], kinds)).toBe(false);
+    const missingState = parseVarietyFindings({ ...complete, pairs: complete.pairs.filter((p) => p.state !== 'phone-menu-open') });
+    expect(varietyCoverageComplete(missingState, ['site-1', 'site-2'], kinds)).toBe(false);
+    // not_found is renderer-owned, never a judged kind.
+    const with404 = new Map(kinds);
+    with404.set('site-1', new Set([...(kinds.get('site-1') ?? []), 'not_found']));
+    expect(varietyCoverageComplete(parseVarietyFindings(complete), ['site-1', 'site-2'], with404)).toBe(true);
+  });
+});
+
+describe('design repair routing', () => {
+  const designed = new Map([
+    ['site-1', { repairs_used: 0, revision: 1 }],
+    ['site-2', { repairs_used: 0, revision: 1 }],
+  ]);
+
+  test('a same-design pair routes to a design request naming the pair', () => {
+    const out = mergeVarietyFindings(
+      parseVarietyFindings(baseFinding([
+        { sites: ['site-2', 'site-1'], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      ])),
+      designed,
+      new Map(),
+    );
+    const request = out.requests.get('site-2');
+    expect(request?.pairs).toContainEqual(['site-2', 'site-1']);
+    expect(request?.reasons.some((r) => r.includes('split hero'))).toBe(true);
+    expect(out.blocked).toEqual([]);
+  });
+
+  test('a pooled site can never hold the allowance: same-look pairs block rows, never requests', () => {
+    // site-pooled is absent from the designed-site map (no package).
+    const pooled = parseVarietyFindings({
+      ...baseFinding([
+        { sites: ['site-pooled', 'site-2'], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      ]),
+      sites: ['site-pooled', 'site-2'],
+      capture_manifest_hashes: { 'site-pooled': H('a'), 'site-2': H('b') },
+    });
+    const out = mergeVarietyFindings(
+      pooled,
+      new Map([['site-2', { repairs_used: 0, revision: 1 }]]),
+      new Map(),
+    );
+    expect(out.requests.has('site-pooled')).toBe(false);
+    expect(out.requests.size).toBe(1); // the designed member still routes
+    expect(out.blocked.some((r) => r.site === 'site-pooled')).toBe(false); // one designed member picked the request
+    const allBlocked = mergeVarietyFindings(
+      parseVarietyFindings({
+        ...baseFinding([{ sites: ['site-pooled', 'site-pooled-b'], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS }]),
+        sites: ['site-pooled', 'site-pooled-b'],
+        capture_manifest_hashes: { 'site-pooled': H('a'), 'site-pooled-b': H('b') },
+      }),
+      new Map(),
+      new Map(),
+    );
+    expect(allBlocked.requests.size).toBe(0);
+    expect(allBlocked.blocked.map((r) => r.site).sort()).toEqual(['site-pooled', 'site-pooled-b']);
+  });
+
+  test('a spent allowance blocks the second look-alike verdict in the design cycle', () => {
+    const out = mergeVarietyFindings(
+      parseVarietyFindings(baseFinding([
+        { sites: ['site-1', 'site-2'], page_kind: 'home', state: 'default', same_design: true, reasons: REASONS },
+      ])),
+      new Map([
+        ['site-1', { repairs_used: 1, revision: 2 }],
+        ['site-2', { repairs_used: 1, revision: 2 }],
+      ]),
+      new Map(),
+    );
+    expect(out.requests.size).toBe(0);
+    expect(out.blocked.length).toBe(2);
+  });
+
+  test('a kind:design finding routes into the design request instead of a content halt', () => {
+    const out = mergeVarietyFindings(
+      parseVarietyFindings(baseFinding([])),
+      designed,
+      new Map([['site-1', ['template part "card-grid" printed as a heading on /pricing']]]),
+    );
+    const request = out.requests.get('site-1');
+    expect(request?.reasons).toEqual(['template part "card-grid" printed as a heading on /pricing']);
+    expect(out.blocked).toEqual([]);
+  });
+});
+
+describe('package drift staleness', () => {
+  test('a capture manifest whose site_package_hash differs from the live package reads stale', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'package-drift-'));
+    try {
+      const siteRoot = join(root, 'site-1');
+      const pkg = join(siteRoot, '05-design-system', 'site-design');
+      mkdirSync(pkg, { recursive: true });
+      writeFileSync(join(pkg, 'manifest.json'), JSON.stringify({ manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0, palette: {}, templates: {}, fonts: [], acceptance: null }));
+      mkdirSync(join(siteRoot, '07-build', 'dist'), { recursive: true });
+      writeFileSync(join(siteRoot, '07-build', 'build-record.json'), '{}');
+      const captureDir = join(siteRoot, '08-review', 'capture');
+      mkdirSync(captureDir, { recursive: true });
+      writeFileSync(join(captureDir, 'manifest.json'), JSON.stringify({
+        _schema_version: '1.0.0', site_id: 'site-1',
+        build_record_hash: H('0'), dist_tree_hash: H('0'),
+        site_package_hash: H('f'), // drifted: not the live package hash
+        pages: [{ url_path: '/', page_kind: 'home', captures: [] }],
+      }));
+      writeFileSync(join(siteRoot, '08-review', 'site-review.json'), JSON.stringify({
+        _schema_version: '1.0.0', site_id: 'site-1',
+        build_record_hash: H('0'), dist_tree_hash: H('0'), capture_manifest_hash: H('0'),
+        review_session_id: 'r1', p1: [], result: 'pass', findings: [],
+      }));
+      const { hashFileBytes, treeHashOrEmpty } = await import('../../_shared/libraries/satellite-review-records');
+      const { sitePackageHash } = await import('../../_shared/libraries/site-design');
+      const review = {
+        site_id: 'site-1', result: 'pass' as const, evidence_path: 'x',
+        build_record_hash: await hashFileBytes(join(siteRoot, '07-build', 'build-record.json')),
+        dist_tree_hash: '', capture_manifest_hash: '',
+      };
+      review.dist_tree_hash = await treeHashOrEmpty(join(siteRoot, '07-build', 'dist'));
+      // Drifted package hash: the review's capture can never be trusted.
+      review.capture_manifest_hash = await hashFileBytes(join(captureDir, 'manifest.json'));
+      expect(await reviewFreshness(siteRoot, review)).toBe('stale');
+      // A manifest bound to the live package hash stays fresh: criterion 4's
+      // drift rule is the package hash, not the manifest bytes alone.
+      const live = JSON.parse(readFileSync(join(captureDir, 'manifest.json'), 'utf8')) as { site_package_hash?: string };
+      live.site_package_hash = await sitePackageHash(siteRoot);
+      writeFileSync(join(captureDir, 'manifest.json'), JSON.stringify(live));
+      review.capture_manifest_hash = await hashFileBytes(join(captureDir, 'manifest.json'));
+      expect(await reviewFreshness(siteRoot, review)).toBe('fresh');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('review surface guards (criterion 5)', () => {
+  const sources = [
+    '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts',
+    '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts',
+  ];
+  const repo = join(import.meta.dir, '..', '..', '..', '..');
+
+  test('prepare and verify never read pooled renderer tables', () => {
+    for (const rel of sources) {
+      const text = readFileSync(join(repo, rel), 'utf8');
+      for (const needle of ['scripts/profiles', 'variant-assignment', 'header-measurements', 'modules.json', 'pinned_modules']) {
+        expect(text.includes(needle), `${rel} must not reference ${needle}`).toBe(false);
+      }
+    }
+  });
+
+  test('deleted halt names and profile machinery are gone from verify', () => {
+    const text = readFileSync(join(repo, sources[1]), 'utf8');
+    for (const gone of ['REVIEW_PROFILE_BOUND', 'RENDERED_PROFILE_DEFECT', 'ASSIGNMENT_CONFLICT', 'REVIEW_MODULE_NOT_PINNED', 'RENDERED_MODULE_DEFECT', 'judged-repairs', 'measuredProfileFailures', 'profileFinding']) {
+      expect(text.includes(gone), `${gone} must leave verify`).toBe(false);
+    }
+    expect(text.includes('network-variety'), 'design request source is network-variety').toBe(true);
+  });
+
+  test('build-record stops hashing pooled assignment files for package sites', () => {
+    const text = readFileSync(join(repo, '.claude/skills/_shared/libraries/build-record.ts'), 'utf8');
+    // variant_assignment/chrome/chrome_plan are pooled-era inputs: on a
+    // package site their hash slots must be EMPTY_SHA256, gated on
+    // hasSitePackage — not whatever bytes happen to be on disk.
+    for (const key of ['variant_assignment', 'chrome', 'chrome_plan']) {
+      const gated = new RegExp(`${key}:\\s*[^\n]*hasSitePackage`);
+      expect(gated.test(text), `${key} hash must be gated on hasSitePackage`).toBe(true);
+    }
+  });
+});

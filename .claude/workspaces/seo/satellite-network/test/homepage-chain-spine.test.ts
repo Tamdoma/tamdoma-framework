@@ -30,7 +30,7 @@ describe('homepage chain spine steps', () => {
     { name: 'chain-per-site-site-design', kind: 'model', mode: 'fixture' },
     { name: 'chain-per-site-design-check', kind: 'script', mode: 'real' },
     { name: 'chain-per-site-site-render', kind: 'script', mode: 'real' },
-    { name: 'chain-network-variety-review', kind: 'model', mode: 'recorded' },
+    { name: 'chain-network-variety-review', kind: 'model', mode: 'fixture' },
   ];
 
   test('buildSteps registers the chain steps in order with the spine kinds and drops the homepage-only pair', () => {
@@ -75,6 +75,10 @@ describe('homepage chain spine steps', () => {
   test('the homepage-design stage recordings are deleted', () => {
     expect(existsSync(join(CHAIN_HOME, 'recordings', 's2-network-design-plan'))).toBe(false);
     expect(existsSync(join(CHAIN_HOME, 'recordings', 'r4-site-2-repair'))).toBe(false);
+    // all-kind-design-review: the s5 review stages moved to committed
+    // hand-written fixtures under review/ — no paid review run is replayed.
+    expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-negative'))).toBe(false);
+    expect(existsSync(join(CHAIN_HOME, 'recordings', 's5-review-accept'))).toBe(false);
   });
 });
 
