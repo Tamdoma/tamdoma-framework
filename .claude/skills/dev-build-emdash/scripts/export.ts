@@ -31,8 +31,6 @@ import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
 import { existingRouteIsSsr, STATIC_FAMILIES } from "./lib/route-families";
 import { readRemovedPaths, readStepRecords, recordStep, type StepRecord } from "./lib/step-record";
 
-const POLL_TIMEOUT_MS = 180000;
-const POLL_INTERVAL_MS = 2000;
 const PACKAGE_REL = path.join(".emdash", "site-package.emdash");
 
 class CodedError extends Error {
@@ -97,20 +95,6 @@ function freePort(): Promise<number> {
       probe.close(() => resolve(port));
     });
   });
-}
-
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new CodedError("EXPORT_FAILED", "local server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -232,7 +216,6 @@ async function main(): Promise<void> {
   const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
   const origin = server.origin;
   try {
-    await pollOrigin(origin);
     const bypassRes = await fetch(origin + "/_emdash/api/setup/dev-bypass?token=1");
     const bypassText = await bypassRes.text();
     if (!bypassRes.ok) throw new CodedError("EXPORT_FAILED", "dev-bypass status " + String(bypassRes.status) + ": " + bypassText.slice(0, 500));
