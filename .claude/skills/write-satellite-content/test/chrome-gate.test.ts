@@ -11,6 +11,7 @@ import { sectionRoots, type SiteType } from '../../_shared/libraries/chrome-copy
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
 const GATE_SCRIPT = path.join(SKILL_DIR, 'scripts/check-chrome-set.ts');
+const DESIGN_PREP_SCRIPT = path.join(WORKTREE, '.claude/skills/design-satellite-homepage/scripts/design-prep.ts');
 const GATES_FILE = path.join(SKILL_DIR, 'verification-gates.json');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
@@ -168,6 +169,32 @@ function writeUpgrade(repo: RepoFixture, siteIds: string[]): void {
     site_ids: siteIds,
     mode: 'staged'
   });
+}
+
+// Runs the real design-prep against the repo fixture's artifact root: its
+// --root mode reads <root>/network.json and treats every site as affected.
+// The operator request admits the named sites to a design unit this run.
+function runDesignPrep(repo: RepoFixture, siteIds: string[], operatorNamed: string[]): { code: number; output: string } {
+  writeJson(path.join(repo.artifact, 'network.json'), {
+    network_id: NETWORK_ID,
+    sites: siteIds.map((site_id) => ({ site_id }))
+  });
+  writeJson(path.join(repo.artifact, '00-network/homepage-directions.json'), siteIds.map((site_id) => ({ site_id, direction: 'd', kinds: {} })));
+  writeJson(path.join(repo.artifact, '00-network/homepage-design-request.json'), { operator_named_sites: operatorNamed });
+  for (const siteId of siteIds) {
+    writeJson(path.join(repo.artifact, siteId, '04-content/home-display.json'), {});
+  }
+  const proc = Bun.spawnSync([process.execPath, DESIGN_PREP_SCRIPT, NETWORK_ID, '--root', repo.artifact], {
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode ?? -1, output: proc.stdout.toString() + proc.stderr.toString() };
 }
 
 function runGate(repo: RepoFixture, gateArgs: string[] = [repo.configPath, repo.artifact, NETWORK_ID]): { code: number; output: string } {
@@ -341,6 +368,60 @@ describe('chrome-copy-complete gate', () => {
       NETWORK_ID
     ]);
     expect(r.code, r.output).toBe(0);
+  });
+
+  test('a below-floor site design-prep admits is upgraded and its migrated chrome passes the gate', () => {
+    // Criterion 1 end to end: real design-prep lists the site at
+    // RENDERER_VERSION, migrates its roots-shape chrome.json to the section
+    // roots, and this gate (the content chrome gate) accepts it with no
+    // content phase rerun.
+    const repo = makeRepo(['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const roots = writeSitemap(repo, 'site-1');
+    writeBuildRecord(repo, 'site-1', '1.11.3');
+    writeChrome(repo, 'site-1', roots, { nav_routes: undefined, nav_labels: { '/furnace-repair': 'Heating Work', '/about': 'The Shop' } });
+    const prep = runDesignPrep(repo, ['site-1'], ['site-1']);
+    expect(prep.code, prep.output).toBe(0);
+    const upgrade = JSON.parse(fs.readFileSync(path.join(repo.artifact, '00-network/renderer-upgrade.json'), 'utf8'));
+    expect(upgrade.to_version).toBe('1.12.0');
+    expect(upgrade.site_ids).toEqual(['site-1']);
+    const chrome = JSON.parse(fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/chrome.json'), 'utf8'));
+    expect(chrome.nav_routes).toEqual(roots);
+    expect(chrome.nav_labels).toEqual({ '/furnace-repair': 'Heating Work', '/about': 'The Shop' });
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(0);
+  });
+
+  test('each nav contract refusal line names the resolved renderer and its source', () => {
+    // Criterion 6: the operator must see which renderer the gate resolved and
+    // where it came from. Three sources, three repos for one failing site each.
+    const upgradeRepo = makeRepo(['site-1']);
+    writeLedger(upgradeRepo, ['site-1'], null);
+    writeChrome(upgradeRepo, 'site-1', writeSitemap(upgradeRepo, 'site-1'), { nav_routes: undefined });
+    writeBuildRecord(upgradeRepo, 'site-1', '1.11.3');
+    writeUpgrade(upgradeRepo, ['site-1']);
+    const upgradeRun = runGate(upgradeRepo);
+    expect(upgradeRun.code).toBe(1);
+    expect(upgradeRun.output).toContain('renderer=1.12.0');
+    expect(upgradeRun.output).toContain('source=upgrade_intent');
+
+    const recordRepo = makeRepo(['site-1']);
+    writeLedger(recordRepo, ['site-1'], null);
+    writeChrome(recordRepo, 'site-1', writeSitemap(recordRepo, 'site-1'));
+    writeBuildRecord(recordRepo, 'site-1', '1.11.3');
+    const recordRun = runGate(recordRepo);
+    expect(recordRun.code).toBe(1);
+    expect(recordRun.output).toContain('field=nav_routes');
+    expect(recordRun.output).toContain('renderer=1.11.3');
+    expect(recordRun.output).toContain('source=build_record');
+
+    const currentRepo = makeRepo(['site-1']);
+    writeLedger(currentRepo, ['site-1'], null);
+    writeChrome(currentRepo, 'site-1', writeSitemap(currentRepo, 'site-1'), { nav_routes: undefined });
+    const currentRun = runGate(currentRepo);
+    expect(currentRun.code).toBe(1);
+    expect(currentRun.output).toContain('renderer=1.12.0');
+    expect(currentRun.output).toContain('source=current');
   });
 
   test('verification-gates.json binds one blocking script gate to the prep route', () => {
