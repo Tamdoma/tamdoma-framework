@@ -99,8 +99,9 @@ Runs before the skill reports completion.
    - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
    - Variant parity (when the component library carries `_variant-code/`): run `bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --variant <chosen_variant_path> --dist <dist-root> --code <_variant-code/manifest.json> --record <_motion-record.json> --out <report-dir>` on the real build; a non-zero exit BLOCKS completion
    - Check 24 Inline URL Synthesis Detector blocks `.replace()` href derivation, template-literal sibling-slug href construction, and local href/url/route variables derived from sibling slugs. Fixture coverage lives in `scripts/verify-route-source-fixtures.js` and the seven cases under `test/route-source-fixtures/`.
-   - Check 26 proves `astro.config.mjs` imports and invokes the sibling sitemap finalizer exactly once and that `sitemap-finalizer.cjs` is byte-equal to the framework kit contract.
+   - Check 26 proves `astro.config.mjs` binds and invokes the sibling sitemap finalizer exactly once and that `sitemap-finalizer.cjs` is byte-equal to the framework kit contract.
    - Check 27 proves `astro.config.mjs` resolves `site:` through `resolveSiteUrl` and that `site-url.cjs` is byte-equal to the framework kit contract; an unresolved site URL halts the build with `SITE_URL_MISSING`.
+   - Check 28 proves every kit `.cjs` helper the config binds comes from one `createRequire(import.meta.url)` block; the ESM import form is a named stale finding.
 
 2. **Data Granularity:**
    - No dist JSON > 200KB

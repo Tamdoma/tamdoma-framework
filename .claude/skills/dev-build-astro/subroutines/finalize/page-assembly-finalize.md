@@ -330,10 +330,10 @@ assembly order; the writer sorts by `route` at build end.
 1. Copy `../../kit/pattern-page-map-writer.cjs` byte-identical to
    `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`.
 2. Ensure `astro.config.mjs` carries the `page-map` integration: the
-   `import writePageMap from './page-map-writer.cjs';` import and the
-   `astro:build:done` hook calling
+   `const writePageMap = require('./page-map-writer.cjs');` binding inside the
+   `createRequire` block and the `astro:build:done` hook calling
    `writePageMap(fileURLToPath(new URL('.', import.meta.url)))`, matching
-   `../../kit/pattern-astro-config-template.mjs`. Add the import and hook when
+   `../../kit/pattern-astro-config-template.mjs`. Add the binding and hook when
    absent.
 
 At `astro:build:done` the writer reads `.page-bindings.json` and writes

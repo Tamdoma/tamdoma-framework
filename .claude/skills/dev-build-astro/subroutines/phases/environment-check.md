@@ -94,7 +94,7 @@ Run this migration before Step 4 can skip an existing config:
 > Existing-project branch: this step moved inside the `phases/version-migration` transaction and no longer runs in place here. Enter version-migration before this step. The numbered rules below are the recognition logic the transaction applies on the temp copy.
 
 1. If `astro.config.mjs` does not exist, continue to Step 4; Phase 2 owns new-project materialization.
-2. If the config imports `./sitemap-finalizer.cjs`, calls `finalizeSitemapOutput(fileURLToPath(dir))` from `astro:build:done`, and the sibling helper is byte-equal to `kit/pattern-sitemap-finalizer.cjs`, the migration is complete.
+2. If the config binds `./sitemap-finalizer.cjs` through `createRequire`, calls `finalizeSitemapOutput(fileURLToPath(dir))` from `astro:build:done`, and the sibling helper is byte-equal to `kit/pattern-sitemap-finalizer.cjs`, the migration is complete.
 3. If the config carries the recognized legacy `single-sitemap-output` integration with its `readdirSync` / `renameSync` / `rmSync` collapse hook, replace only that integration and its Node imports with the import and hook from `kit/pattern-astro-config-template.mjs`, then copy `kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `<output_path>/sitemap-finalizer.cjs`.
 4. For every other existing config/helper shape, **HALT** with `SITEMAP_FINALIZER_MIGRATION_REQUIRED` and name the config/helper mismatch. Never regenerate or overwrite an unrecognized project-authored config.
 
@@ -106,7 +106,7 @@ Run this migration beside Step 3B before Step 4 can skip an existing config:
 
 1. If `astro.config.mjs` does not exist, continue to Step 4; Phase 2 owns new-project materialization.
 2. If the config's `site:` calls `resolveSiteUrl(` and the sibling `site-url.cjs` is byte-equal to `kit/pattern-site-url.cjs`, the migration is complete.
-3. If the config's `site:` carries the placeholder literal `'https://[your-domain].com'`, replace the `site:` expression with the `resolveSiteUrl(process.env, loadEnv(...))` call from `kit/pattern-astro-config-template.mjs` (including its import), then copy `kit/pattern-site-url.cjs` byte-unchanged to `<output_path>/site-url.cjs`.
+3. If the config's `site:` carries the placeholder literal `'https://[your-domain].com'`, replace the `site:` expression with the `resolveSiteUrl(process.env, loadEnv(...))` call from `kit/pattern-astro-config-template.mjs` (including its `createRequire` binding), then copy `kit/pattern-site-url.cjs` byte-unchanged to `<output_path>/site-url.cjs`.
 4. For every other `site:` expression, **HALT** with `SITE_URL_MIGRATION_REQUIRED` and name the config/helper mismatch. Never regenerate or overwrite an unrecognized project-authored config.
 
 ### Step 4: Decision Logic
