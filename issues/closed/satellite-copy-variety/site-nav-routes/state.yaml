@@ -1,0 +1,86 @@
+slug: site-nav-routes
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by:
+  - renderer-package-cutover
+sources:
+  - "Tamdoma/tamdoma-framework#397"
+  - "Tamdoma/tamdoma-framework#398"
+  - "Tamdoma/tamdoma-framework#400"
+  - "Tamdoma/tamdoma-framework#407"
+  - "Tamdoma/tamdoma-framework#408"
+  - "Tamdoma/tamdoma-framework#409"
+  - "Tamdoma/tamdoma-framework#412"
+busy_since:
+  B: 2026-10-27T02:49:38.412Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MQ
+  B: wA:p1MR
+prompted:
+  B: 01a17b21-6b41-7671-ab60-691f5767156a
+prompted_at:
+  B: 2026-10-27T02:49:38.412Z
+delivery_error: {}
+merge_stamp: 2026-10-27T02:28:15.887Z
+broadcast:
+  kind: issue
+  name: satellite-copy-variety
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-copy-variety
+  pushed: 3703327f979575c22eeb11865fd4dadd7e88ec2e
+  sources:
+    - "Tamdoma/tamdoma-framework#397"
+    - "Tamdoma/tamdoma-framework#398"
+    - "Tamdoma/tamdoma-framework#400"
+    - "Tamdoma/tamdoma-framework#407"
+    - "Tamdoma/tamdoma-framework#408"
+    - "Tamdoma/tamdoma-framework#409"
+    - "Tamdoma/tamdoma-framework#412"
+frozen:
+  .claude/hooks/tests/client-voice-spine.test.ts: 708a0859467556f0201464f6c210bb45ddae2064
+  .claude/skills/_shared/libraries/build-record.test.ts: 38b67cbe0440b083fc4a10942f887217f99c07fc
+  .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts: e2988e9360966acbd05eadeeceba8fbe6a5732c2
+  .claude/skills/dev-render-satellite/test/fixture-ctx.ts: e7f96d364a3a91b16cbf4bcee1e4b79a8fc177ed
+  .claude/skills/dev-render-satellite/test/record-expectations.ts: 7597a08b977e418afa9d7eec081d4cae05fb9c32
+  .claude/skills/dev-render-satellite/test/render-frozen-nav.test.ts: 525592d91ec47c8b6d76ee4225cd6ce81a903d62
+  .claude/skills/dev-render-satellite/test/site-package-render.test.ts: a08c8497ec27077159f5cf51eeabe4ddcae2028d
+  .claude/skills/write-satellite-content/test/chrome-gate.test.ts: cd5485ae97d8341ddb138d0d7bd05c56fe279f4c
+  .claude/skills/write-satellite-content/test/content-batch-negative.test.ts: a61099eab002df62334b877e351bbe51752cb084
+  .claude/skills/write-satellite-content/test/expected-work.test.ts: 98ffdac627aa776e2b8696dcf9125c22d9dfb60d
+  .claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts: 5e2bc6ff1aca255d80a0c3f50edfb5937b9eb442
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 9980ca8da7953489e038b9f3d03a20cb7b3897de
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/bodies/home.body.md: 162f61cb21fdf673e96d97346384deab0e53f112
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/chrome.json: 5b2490a01c06f690d745ef33bd635bf8e18482c2
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/pages/home.md: 9b071e16ed6a620f7b7ad484c2a931d6e7f5865d
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/weave-manifest.json: 09f4f04cd57ce75d5ac52aa4dc6d36868a56bea8
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-2/04-content/chrome.json: d8d0429d71a98d2823d75f5898bd23de0d77d3bb
+  .claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts: 93977a49b155cace0d4830e62a5f42cf5a677982
+frozen_cited:
+  - .claude/hooks/tests/client-voice-spine.test.ts plan — injects nav_routes into placed recorded chrome.json (label-key order) so the real chrome gate accepts replayed recordings
+  - .claude/skills/_shared/libraries/build-record.test.ts plan C5 — nav_routes-order-only chrome.json change reports stale
+  - .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts plan — canned chrome emits nav_routes matching its label keys
+  - .claude/skills/dev-render-satellite/test/fixture-ctx.ts plan — canChrome emits nav_routes matching label keys for unbuilt fixture sites
+  - .claude/skills/dev-render-satellite/test/record-expectations.ts plan — chrome.json stays on package sites; the renderer now reads it
+  - ".claude/skills/dev-render-satellite/test/render-frozen-nav.test.ts plan C4 — new: 1.11.3 emits sectionRoots+About labeled by nav_labels"
+  - .claude/skills/dev-render-satellite/test/site-package-render.test.ts plan — chrome.json stays on package sites; the renderer now reads it
+  - ".claude/skills/write-satellite-content/test/chrome-gate.test.ts plan C2/C4 — writeChrome emits nav_routes; new selection, refusal, pinned and upgrade-resolution cases"
+  - ".claude/skills/write-satellite-content/test/content-batch-negative.test.ts plan — canned chrome emits nav_routes: []"
+  - .claude/skills/write-satellite-content/test/expected-work.test.ts plan — canned chrome emits nav_routes matching roots
+  - .claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts plan — canned chrome emits nav_routes matching label keys
+  - .claude/skills/write-satellite-content/test/verify-network.test.ts plan C2/C3 — writeChrome derives nav_routes; new nav_routes refusal variants and the omitted-root home-link pair
+  - .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/bodies/home.body.md plan — awards link for the omitted-root reachability leg
+  - .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/chrome.json plan C1 — committed nav_routes selection fixture
+  - .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/pages/home.md plan — awards link for the omitted-root reachability leg
+  - .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1/04-content/weave-manifest.json plan — home body_sha256 restamped for the awards link
+  - .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-2/04-content/chrome.json plan C1 — committed nav_routes selection fixture
+  - ".claude/workspaces/seo/satellite-network/test/site-nav-routes.test.ts plan C1 — new: every dist page emits the chrome.json nav_routes selection"

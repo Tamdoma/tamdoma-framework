@@ -1,0 +1,8 @@
+framework_verify_core_1 start 08:57:59 load 2.14
+framework_verify_core_1 exit 1 wall 222 s
+framework_verify_rest-d_1 start 09:01:41 load 26.96
+framework_verify_rest-d_1 exit 0 wall 163 s
+framework_verify_core_2 start 09:04:24 load 3.12
+framework_verify_core_2 exit 1 wall 244 s
+framework_verify_rest-d_2 start 09:08:28 load 65.51
+framework_verify_rest-d_2 exit 0 wall 227 s

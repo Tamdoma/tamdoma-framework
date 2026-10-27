@@ -1,0 +1,38 @@
+slug: contact-form-copy
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#396"
+  - "Tamdoma/tamdoma-framework#399"
+  - "Tamdoma/tamdoma-framework#403"
+  - "Tamdoma/tamdoma-framework#405"
+  - "Tamdoma/tamdoma-framework#406"
+  - "Tamdoma/tamdoma-framework#410"
+  - "Tamdoma/tamdoma-framework#411"
+  - "Tamdoma/tamdoma-framework#413"
+  - "Tamdoma/tamdoma-framework#414"
+  - "Tamdoma/tamdoma-framework#415"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tS0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1KX
+  B: wA:p1KY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-26T16:57:32.888Z
+frozen:
+  .claude/skills/write-satellite-content/test/contact-no-reply.test.ts: c7df0d078f3695be36e0fb5b09f1879140c54870
+  .claude/skills/write-satellite-content/test/content-weaver-contract.test.ts: ddf82233dc6eec495c4cf58ba97aebc44d8dc8a4
+frozen_cited: []

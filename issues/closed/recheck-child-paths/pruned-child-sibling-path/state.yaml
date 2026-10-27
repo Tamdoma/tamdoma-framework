@@ -1,0 +1,41 @@
+slug: pruned-child-sibling-path
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#394"
+busy_since:
+  B: 2026-10-26T21:30:25.228Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tTA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MH
+  B: wA:p1MJ
+prompted:
+  B: 01a179ec-5154-7f50-82c2-e1d7bf4d76b3
+prompted_at:
+  B: 2026-10-26T21:30:25.228Z
+delivery_error: {}
+merge_stamp: 2026-10-26T20:36:40.032Z
+broadcast:
+  kind: issue
+  name: recheck-child-paths
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/recheck-child-paths
+  pushed: c20825470417aa0be57c04afbe8a338175f2d8df
+  sources:
+    - "Tamdoma/tamdoma-framework#394"
+frozen:
+  .claude/hooks/infrastructure/hook-state-tracking.ts: da94f3525df1fdd7d9f63c90b466635830f8f2c4
+  .claude/hooks/infrastructure/hook-state.ts: f856eb891b3db8ede4a2c8bda8f421d676ca30e8
+  .claude/hooks/scripts/recheck-completion.ts: b8fa7ab7ed4a5b53ac407ba836b0f18fd9d884ba
+  .claude/hooks/tests/pruned-child-replay.test.ts: 42bdf1ddf752a695ce3c09e85be648ae1fddda91
+frozen_cited: []

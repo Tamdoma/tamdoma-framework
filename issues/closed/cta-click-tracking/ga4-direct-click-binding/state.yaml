@@ -1,0 +1,49 @@
+slug: ga4-direct-click-binding
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by:
+  - click-selector-expansion
+sources:
+  - "Tamdoma/tamdoma-framework#149"
+busy_since:
+  B: 2026-10-25T09:35:45.935Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tSW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1KH
+  B: wA:p1KJ
+prompted:
+  B: 01a17264-3f35-7703-9da9-4c6e3582741e
+prompted_at:
+  B: 2026-10-25T09:35:45.935Z
+delivery_error: {}
+merge_stamp: 2026-10-25T09:31:24.609Z
+broadcast:
+  kind: issue
+  name: cta-click-tracking
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/cta-click-tracking
+  pushed: 746bb3f87810cf180dd29e998a14a3d86238075e
+  sources:
+    - "Tamdoma/tamdoma-framework#149"
+frozen:
+  .claude/skills/arch-create-analytics-config/scripts/fixtures/gtm-import/declined-ga4-direct-click-selector-fail/analytics-apply-branch.json: 6bf3a19677639ce561b550ddc8f6f0ff08ae8fb6
+  .claude/skills/arch-create-analytics-config/scripts/fixtures/gtm-import/declined-ga4-direct-click-selector-fail/analytics-config.yaml: cc10acf1fd7cecf5334ab4a9674805a67c91f20b
+  .claude/skills/arch-create-analytics-config/scripts/fixtures/gtm-import/declined-ga4-direct-pass/analytics-config.yaml: df07fd2377ff7550ef9e62203c5d26f68607ecfa
+  .claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js: 4bb14adbfa39506d55137df97d1e97a69e800687
+  .claude/skills/dev-build-astro/test/ga4-click-binding/e2e/binding.spec.ts: 7c709e1daf9389c1c5d0080407e9ab9e48eede05
+  .claude/skills/dev-build-astro/test/ga4-click-binding/events.json: f31d1d2137e2cb93c242895bfde3d817cb820992
+  .claude/skills/dev-build-astro/test/ga4-click-binding/package.json: 43e8c5e82f911f3b9a3db69ecfc50d32058ccd36
+  .claude/skills/dev-build-astro/test/ga4-click-binding/playwright.config.ts: 58a9358a10d9a24bbb06f846621810a22c2d2099
+  .claude/skills/dev-build-astro/test/ga4-click-binding/run.js: 4b6eabff71d35acb9514e04b9eda5086feeb4e97
+  .claude/skills/dev-build-astro/test/ga4-click-binding/site/index.html: 82ba1d1f25859d170188304ad7253f1970a907b5
+  package.json: 42d66d7f99170ef885ff3af5271f8dff9255f34e
+frozen_cited: []

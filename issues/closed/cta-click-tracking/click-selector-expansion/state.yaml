@@ -1,0 +1,28 @@
+slug: click-selector-expansion
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#149"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tSV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1KF
+  B: wA:p1KG
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-25T09:13:39.549Z
+frozen:
+  .claude/skills/arch-create-analytics-config/test/click-selector.test.ts: f587dd6c9a75b0f00688425b355d661cb3feb390
+frozen_cited: []

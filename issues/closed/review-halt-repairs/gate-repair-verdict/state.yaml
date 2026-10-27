@@ -1,0 +1,28 @@
+slug: gate-repair-verdict
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#392"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tSS
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1KB
+  B: wA:p1KC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-25T09:00:37.320Z
+frozen:
+  .claude/hooks/tests/gate-repair-verdict.test.ts: 2059e6e225f646ff82925a60aa8ac1f6a3423f84
+frozen_cited: []

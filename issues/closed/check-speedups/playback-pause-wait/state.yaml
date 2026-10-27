@@ -1,0 +1,35 @@
+slug: playback-pause-wait
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources: []
+busy_since:
+  B: 2026-10-25T21:08:44.162Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tSY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1KN
+  B: wA:p1KP
+prompted:
+  B: 01a174cf-b429-70e0-be13-88c3cd454778
+prompted_at:
+  B: 2026-10-25T21:08:44.162Z
+delivery_error: {}
+merge_stamp: 2026-10-25T21:02:42.704Z
+broadcast:
+  kind: issue
+  name: check-speedups
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/check-speedups
+  pushed: 8d9d17959ff175d738886fcc161265f53d9d2cd7
+  sources: []
+frozen: {}
+frozen_cited: []

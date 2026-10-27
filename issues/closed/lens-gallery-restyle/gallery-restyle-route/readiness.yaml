@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: mirror upload of a full set that overwrites an existing index.html at the same key, the step connectors/restyle runs
+    command: bun run integration lens upload --dir <set> --agent-acknowledged-write true --connector-handoff <file>, run twice (set1 then set2)
+    identity: LENS_PROJECT_API_KEY_PROD from the framework .env, name only, the key every connectors/publish and connectors/restyle upload uses
+    target: production Lens API and mockups workers, project Lens Upload Verification (012e1556-e25e-45c8-8630-233b30214988)
+    version: Lens 84f6433 production (2026-10-07); current production observed live by korvat's round-1 publish 2026-10-26 (Tamdoma/tamdoma-framework#401); Lens main a61f6bb still overwrites object keys (lens/workers/api/src/handlers/mockups.ts)
+    date: '2026-10-07'
+    result: Upload 1 exit 0 wrote a.html and index.html. Upload 2 exit 0 rewrote index.html, deleted a.html, remote set [index.html]. Served index.html 200 matched the local file apart from the injected widget tag.
+    cleanup: DELETE ?path=index.html 200; read-back list 200 with 0 files and served index.html 404
+    limits: Recorded by issues/closed/bash-capabilities/bash-guard-removal before this chart, not rerun now (operator lock against testing). It does not prove serving-cache propagation timing on current production or the korvat project itself. Restyle adds no operation or property beyond what every loop-round publish already relies on (overwriting index.html).
+    record: issues/chart/lens-gallery-restyle/forks/gallery-brand.md

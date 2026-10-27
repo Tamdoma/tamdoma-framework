@@ -1,0 +1,50 @@
+slug: editorial-direction
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#397"
+  - "Tamdoma/tamdoma-framework#398"
+  - "Tamdoma/tamdoma-framework#400"
+  - "Tamdoma/tamdoma-framework#407"
+  - "Tamdoma/tamdoma-framework#408"
+  - "Tamdoma/tamdoma-framework#409"
+  - "Tamdoma/tamdoma-framework#412"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tT2
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1M1
+  B: wA:p1M2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-26T19:48:51.673Z
+frozen:
+  .claude/hooks/tests/fixtures/client-voice-spine/satellite-write/seed/artifact/site-1/04-content/editorial-direction.json: 6d2de3082f11e18196d9d0d1c8ba69ee4518843b
+  .claude/skills/arch-define-entity/test/editorial-identity-e2e.test.ts: de3664bd379ce9cb81ea63d9a1b6538ad7c1325b
+  .claude/skills/arch-define-entity/test/select-identity.test.ts: fb384a4504136f269ad89aadb185533da3a441fa
+  .claude/skills/arch-differentiate-satellite-anatomy/test/page-records-e2e.test.ts: 6e2d5c3530690b965260e44d7b7624de7e2ed047
+  .claude/skills/arch-plan-satellite-network/test/appended-page-records-e2e.test.ts: 3071c696520ac84fa860b993b752dbbcfbd93618
+  .claude/skills/arch-plan-satellite-network/test/one-client-link-e2e-runner.ts: f9c85e6bc9cc5a69c45fc1a52e8078852a15bb05
+  .claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts: 1af534d3392cc9af311f2760b2dc1a7c5c9339cc
+  .claude/skills/write-satellite-content/test/assemble-page.test.ts: eb9b96a4f853baedb027513977fe82a1ceec61d5
+  .claude/skills/write-satellite-content/test/content-batch-negative.test.ts: 92f228848b417481ba14eb3b0cea71bc738c3baa
+  .claude/skills/write-satellite-content/test/direction-fixture.ts: 1685af20a3b820ea88c1d30583d4c0790447bd69
+  .claude/skills/write-satellite-content/test/direction-gate.test.ts: 55d19991135d1bb549cb33e0debc1cd73ccc1120
+  .claude/skills/write-satellite-content/test/direction-instructions.test.ts: cebd4cd99bc1c7a05f269605a485aa808ac6020b
+  .claude/skills/write-satellite-content/test/finalize-network.test.ts: 7867e3d30965f81ea5bab6b194623f0c692cc082
+  .claude/skills/write-satellite-content/test/live-plan-run.ts: b276cb7d7b13f6d372b0206d0c4805a1ce2ccba8
+  .claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts: b983272b9fb332e3a006557f728f5136b429a80a
+  .claude/skills/write-satellite-content/test/prepare-briefs.test.ts: c27459344ad409f8c1e1cb0b0f489644c970b991
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: d851fef6609238c2f127efddc185fbe766f6a74c
+frozen_cited: []

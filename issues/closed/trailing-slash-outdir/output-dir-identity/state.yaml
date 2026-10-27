@@ -1,0 +1,39 @@
+slug: output-dir-identity
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#390"
+busy_since:
+  B: 2026-10-25T09:22:07.498Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tSQ
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1K7
+  B: wA:p1K8
+prompted:
+  B: 01a17248-7252-7832-8a4e-d39212f80a6d
+prompted_at:
+  B: 2026-10-25T09:22:07.498Z
+delivery_error: {}
+merge_stamp: 2026-10-25T09:02:46.812Z
+broadcast:
+  kind: issue
+  name: trailing-slash-outdir
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/trailing-slash-outdir
+  pushed: 5bdd9c4f4b32b2fd018542557c5f0eb01719ad5a
+  sources:
+    - "Tamdoma/tamdoma-framework#390"
+frozen:
+  .claude/hooks/tests/output-dir-identity.test.ts: f220a62c304992f73fa57451f7127ff5121db84e
+  .claude/hooks/tests/unit-outcomes.test.ts: 27847d949277da362bfedd1f98308a3a5d7d849d
+frozen_cited: []

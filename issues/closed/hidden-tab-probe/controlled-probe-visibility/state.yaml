@@ -1,0 +1,43 @@
+slug: controlled-probe-visibility
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#391"
+busy_since:
+  B: 2026-10-25T09:26:24.905Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tSR
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1K9
+  B: wA:p1KA
+prompted:
+  B: 01a1724c-9d5c-7200-86d6-f6a411fa66c0
+prompted_at:
+  B: 2026-10-25T09:26:24.905Z
+delivery_error: {}
+merge_stamp: 2026-10-25T09:06:50.678Z
+broadcast:
+  kind: issue
+  name: hidden-tab-probe
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/hidden-tab-probe
+  pushed: 3c7afa8d00969680c83b4cae31122829336be731
+  sources:
+    - "Tamdoma/tamdoma-framework#391"
+frozen:
+  .claude/skills/test-audit-design-impeccable/kit/scripts/lib/motion-probe-visibility.test.ts: 0f01d0ddb0b72a7fe498fb579e988134a9a46924
+  .claude/skills/test-audit-design-impeccable/test/motion-probe/motion-probe.spec.ts: 2152765e13f9e35c23deb30a03bf42ba47ca53c9
+  .claude/skills/test-audit-design-impeccable/test/motion-probe/run.js: 7e0c89d7ae9686f446927cbbb42c920d724a005f
+  .claude/skills/test-audit-design-impeccable/test/variant-review-fixtures/probe/fade.html: d5b5ef8093937b33b2b4a425b8c012503b8fb024
+  .claude/skills/test-audit-design-impeccable/test/variant-review-fixtures/probe/probe-map-fade.json: d0503ed00bfb5a05a6cea8cb7d0da9047caa4aaf
+  package.json: 45c03fffa999a83aafff227398c1396490861106
+frozen_cited: []

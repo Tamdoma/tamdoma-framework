@@ -1,0 +1,41 @@
+slug: call-phase-checkpoint
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#393"
+busy_since:
+  B: 2026-10-25T09:04:03.095Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tST
+env_names: []
+env_generation: 1
+pane:
+  A: wA:p1KD
+  B: wA:p1KE
+prompted:
+  B: 01a17245-d303-7ad2-9896-f3f5b01a831a
+prompted_at:
+  B: 2026-10-25T09:04:03.095Z
+delivery_error: {}
+merge_stamp: 2026-10-25T08:59:45.283Z
+broadcast:
+  kind: issue
+  name: extension-manual-close
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/extension-manual-close
+  pushed: d476a2acf58cfcda723b475dfdabd463a7ce32cc
+  sources:
+    - "Tamdoma/tamdoma-framework#393"
+frozen:
+  .claude/hooks/tests/blueprint-call-refs.test.ts: 0b9b26fafb4ffcdbe5878702db8746c3908f6218
+  .claude/hooks/tests/extension-verify-gates.test.ts: 7a5f0fbe375c17496bb4ecac88fd18f52a195914
+  .claude/hooks/tests/manual-phase-close.test.ts: 2906b7e47390f8ea8ffbb271425f46b1bdc9c54f
+  .claude/hooks/tests/user-phase-gate.test.ts: 72293fcd84daf9c458593e9577cd38463eef60f0
+frozen_cited: []

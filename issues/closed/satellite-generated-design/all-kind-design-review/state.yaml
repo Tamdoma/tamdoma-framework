@@ -1,0 +1,61 @@
+slug: all-kind-design-review
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by:
+  - renderer-package-cutover
+  - site-design-producer
+sources:
+  - "Tamdoma/tamdoma-framework#396"
+  - "Tamdoma/tamdoma-framework#399"
+  - "Tamdoma/tamdoma-framework#403"
+  - "Tamdoma/tamdoma-framework#405"
+  - "Tamdoma/tamdoma-framework#406"
+  - "Tamdoma/tamdoma-framework#410"
+  - "Tamdoma/tamdoma-framework#411"
+  - "Tamdoma/tamdoma-framework#413"
+  - "Tamdoma/tamdoma-framework#414"
+  - "Tamdoma/tamdoma-framework#415"
+busy_since:
+  B: 2026-10-27T05:56:54.136Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tTC
+worktree: /home/ivan/.akrogon/worktrees/framework/all-kind-design-review
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MN
+  B: wA:p1MP
+prompted:
+  B: 01a17b6a-623e-7e91-a397-7ec65be6216c
+prompted_at:
+  B: 2026-10-27T05:56:54.136Z
+delivery_error: {}
+merge_stamp: 2026-10-27T05:35:14.096Z
+broadcast:
+  kind: issue
+  name: satellite-generated-design
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-generated-design
+  pushed: db99d6d0cc56f9ebc868698612210edf6acdc58e
+  sources:
+    - "Tamdoma/tamdoma-framework#396"
+    - "Tamdoma/tamdoma-framework#399"
+    - "Tamdoma/tamdoma-framework#403"
+    - "Tamdoma/tamdoma-framework#405"
+    - "Tamdoma/tamdoma-framework#406"
+    - "Tamdoma/tamdoma-framework#410"
+    - "Tamdoma/tamdoma-framework#411"
+    - "Tamdoma/tamdoma-framework#413"
+    - "Tamdoma/tamdoma-framework#414"
+    - "Tamdoma/tamdoma-framework#415"
+frozen:
+  .claude/skills/test-audit-satellite-network/test/all-kind-review.test.ts: 640dec844434864ae25768817e88edd957b07bbe
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-review.test.ts: 87a663ed6ed6c1f82357e88a4dc96bc7996f8aea
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: 534dd9e4d12b4f764914aac7927db42bbc24d683
+frozen_cited: []

@@ -1,0 +1,28 @@
+slug: cheap-parallel
+phase: merged
+created: 2026-10-25
+repo: framework
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tSX
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1KK
+  B: wA:p1KM
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-25T19:51:33.614Z
+frozen:
+  .claude/hooks/tests/run-with-root-state-guard.test.ts: cb634ce5efa28db4637d35bc20b9490923ca1e67
+  .claude/hooks/tests/verify-aliases.test.ts: 92f3150507a9ae5edd6c3da2e0b433f6ce9215f3
+frozen_cited: []

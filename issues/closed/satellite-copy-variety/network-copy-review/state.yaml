@@ -1,0 +1,35 @@
+slug: network-copy-review
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#397"
+  - "Tamdoma/tamdoma-framework#398"
+  - "Tamdoma/tamdoma-framework#400"
+  - "Tamdoma/tamdoma-framework#407"
+  - "Tamdoma/tamdoma-framework#408"
+  - "Tamdoma/tamdoma-framework#409"
+  - "Tamdoma/tamdoma-framework#412"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: wA:tT4
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1M5
+  B: wA:p1M6
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-26T20:34:21.207Z
+frozen:
+  .claude/skills/write-satellite-content/test/cross-site-copy-rule.test.ts: 3061a61e3aef239ac4fc4d504c16ba0ed9c5fb29
+  .claude/skills/write-satellite-content/test/verify-network.test.ts: 7d1895e41ca4c01c87c3d92d6296d4e62327fb9d
+frozen_cited: []

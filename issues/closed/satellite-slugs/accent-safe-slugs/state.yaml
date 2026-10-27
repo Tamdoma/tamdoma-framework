@@ -1,0 +1,39 @@
+slug: accent-safe-slugs
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#402"
+busy_since:
+  B: 2026-10-26T21:35:20.376Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tT8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MD
+  B: wA:p1ME
+prompted:
+  B: 01a179ca-079b-78a1-a287-e946d6772f82
+prompted_at:
+  B: 2026-10-26T21:35:20.376Z
+delivery_error: {}
+merge_stamp: 2026-10-26T21:15:34.624Z
+broadcast:
+  kind: issue
+  name: satellite-slugs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/satellite-slugs
+  pushed: 831ce1a570a56ac844e07291bb58f47f82dc0720
+  sources:
+    - "Tamdoma/tamdoma-framework#402"
+frozen:
+  .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts: dd51167226498836a9dbf4c1871d3b43c5a91a19
+  .claude/workspaces/seo/satellite-network/test/pool-paths.test.ts: 762e404286c8722bff3fafac0eb649eb6af6fc57
+frozen_cited: []

@@ -1,0 +1,42 @@
+slug: site-design-contract
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#396"
+  - "Tamdoma/tamdoma-framework#399"
+  - "Tamdoma/tamdoma-framework#403"
+  - "Tamdoma/tamdoma-framework#405"
+  - "Tamdoma/tamdoma-framework#406"
+  - "Tamdoma/tamdoma-framework#410"
+  - "Tamdoma/tamdoma-framework#411"
+  - "Tamdoma/tamdoma-framework#413"
+  - "Tamdoma/tamdoma-framework#414"
+  - "Tamdoma/tamdoma-framework#415"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tSZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1KV
+  B: wA:p1KW
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-26T18:33:17.481Z
+frozen:
+  .claude/skills/_shared/libraries/site-design.test.ts: 85cefb95a553dc685aa1a418a7c78fad64956d15
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: 67f13580da533963d95c1c62a8cf79cbf33c2e6a
+  .claude/workspaces/seo/satellite-network/test/phases-run-fixture-network.test.ts: 9be01d948150b2b6cab91f80b7cccf75ccc856a7
+  .claude/workspaces/seo/satellite-network/test/satellite-tokens-modes.test.ts: 57bb5ec4afd97023e054ccb6dc65cedd81bfd86e
+  .claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts: 65f8832b617bf1f1c8b81a0564ff25565d3a6bdd
+  .claude/workspaces/seo/satellite-network/test/unit-outcomes-declared.test.ts: 410466e192b86e3ee1d40c7cdc5495ae6ad4f5e0
+frozen_cited: []

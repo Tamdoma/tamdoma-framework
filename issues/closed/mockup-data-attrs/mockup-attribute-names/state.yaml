@@ -1,0 +1,38 @@
+slug: mockup-attribute-names
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#395"
+busy_since:
+  B: 2026-10-26T21:19:01.485Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tT9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MF
+  B: wA:p1MG
+prompted:
+  B: 01a179dd-2e97-79f3-98d7-02284b824537
+prompted_at:
+  B: 2026-10-26T21:19:01.485Z
+delivery_error: {}
+merge_stamp: 2026-10-26T20:22:36.126Z
+broadcast:
+  kind: issue
+  name: mockup-data-attrs
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/mockup-data-attrs
+  pushed: 14d74f51062925048f6419ff684ec146f943ab19
+  sources:
+    - "Tamdoma/tamdoma-framework#395"
+frozen:
+  .claude/skills/dev-lens-connector/test/mockup-attribute-refs.test.ts: fa60e5f7f5015b3eac1b03de6ac60b53352d28ac
+frozen_cited: []

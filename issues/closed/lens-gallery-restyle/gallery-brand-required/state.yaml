@@ -1,0 +1,41 @@
+slug: gallery-brand-required
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#401"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tT7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MB
+  B: wA:p1MC
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-26T20:29:14.709Z
+frozen:
+  .claude/skills/_shared/scripts/check-font-delivery.ts: 93b55ce0dc01e7361a309378ae77154c01155b2e
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-embed/_font-delivery.json: 808f997ede655a19d228f6256cd239ea87bad364
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-embed/index.html: 3746fe701985060448f040d0dc0cec0b09539c2b
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-local-covered/_font-assets/fonts/brand-sans.woff2: d3ce5ad16b1597260de93a10f85f15a0a97c0a88
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-local-covered/_font-delivery.json: a6a27104ae197c9d4f0cb535bc00f43e641b00a2
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-local-covered/index.html: a0cd5ac02ace1d1b6924ff8ad2596a8842fcf60b
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-system-stack/index.html: 7ef9dfcd1a5c8de7b842863c68d75a100305a299
+  .claude/skills/_shared/scripts/fixtures/font-delivery/gallery-index-uncovered/index.html: b1016c4a86fccccfe0236c5d2aec2840bd6a0baa
+  .claude/skills/dev-lens-connector/fixtures/gallery/presentation.json: 8a147dd679d9fdc22dabeff324a210aa97c53e88
+  .claude/skills/dev-lens-connector/fixtures/gallery/variants/assets/fonts/fixture-sans.woff2: d3ce5ad16b1597260de93a10f85f15a0a97c0a88
+  .claude/skills/dev-lens-connector/fixtures/handoffs/client-review.json: c8c4d45f22eef43fade66c8a733e582282646d34
+  .claude/skills/dev-lens-connector/fixtures/handoffs/invalid-missing-presentation.json: bee3fafec7c940ee975d0e8489d4e7a473040f82
+  .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts: 3e1ed24a31e6e9aec32e2a3acfa6b550a4958856
+  .claude/skills/dev-lens-connector/test/selection-publish.test.ts: cf999009f144975bd6801aa36b0be22eec556e36
+frozen_cited: []

@@ -1,0 +1,126 @@
+== build-pools exit=0 ==
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/name-topics.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/family_owned.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/clinical.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/editorial.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/local_expert.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/luxury.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/eco.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/pragmatic.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/disruptor.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/master_practitioner.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/patient_teacher.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/field_veteran.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topn_list/methodical_diagnostician.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/family_owned.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/clinical.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/editorial.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/local_expert.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/luxury.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/eco.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/pragmatic.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/disruptor.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/master_practitioner.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/patient_teacher.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/field_veteran.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/comparison/methodical_diagnostician.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/family_owned.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/clinical.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/editorial.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/local_expert.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/luxury.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/eco.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/pragmatic.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/disruptor.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/master_practitioner.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/patient_teacher.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/field_veteran.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/topic_hub/methodical_diagnostician.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/family_owned.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/clinical.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/editorial.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/local_expert.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/luxury.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/eco.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/pragmatic.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/disruptor.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/master_practitioner.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/patient_teacher.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/field_veteran.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/article/methodical_diagnostician.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/slug-pools/about/default.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/qa-questions.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/qa-topics.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/neighborhoods/tucson-az.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/neighborhoods/phoenix-az.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/qa-geo-scopes/tucson-az.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/qa-geo-scopes/phoenix-az.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/page-records.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/citations.json
+
+== build-pools --check exit=0 ==
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/pools/page-records.json
+wrote /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/seo/satellite-network/rol-e2e-2026-q1/00-network/citations.json
+OK 8 files pass
+
+== assemble best-tucson-hvac exit=0 ==
+ASSEMBLY_OK best-tucson-hvac 889b41790ca810c91507f8f3ff1f2a67fbecdc020d1a42172b8157cb68cb915f
+
+== assemble phoenix-ac-coil-care exit=0 ==
+ASSEMBLY_OK phoenix-ac-coil-care f8356922ed1785de17757a237c8f1c39bcea1469500480a05a5f7085d86f0e26
+
+== verify-network exit=0 ==
+WRITTEN /var/tmp/akr-1000/6855/6bac4d74/run-IMqeAr/rol-e2e-JqZNdI/.spec/workspaces/seo/satellite-network/rol-e2e-2026-q1/verify/gate-rol-e2e/repairs.json 0
+
+== render best-tucson-hvac ==
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Best HVAC providers in Tucson | Field Summit Dispatch</title><meta name="description" content="Tucson HVAC providers ranked by Google rating."><link rel="stylesheet" href="/assets/site.17ff054a3958f4c0.css"><link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/inter-latin-400-normal.woff2"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="canonical" href="https://tucsoncoolingscout.example/best-tucson-hvac"><meta property="og:title" content="Best HVAC providers in Tucson"><meta property="og:description" content="Tucson HVAC providers ranked by Google rating."><meta property="og:url" content="https://tucsoncoolingscout.example/best-tucson-hvac"><meta property="og:image" content="https://tucsoncoolingscout.example/favicon.png"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LocalBusiness","@id":"https://sunriseair.example/#business","name":"Sunrise Air","url":"https://sunriseair.example/"},{"@type":"LocalBusiness","@id":"https://valleycomfort.example/#business","name":"Valley Comfort","url":"https://valleycomfort.example/"},{"@type":"LocalBusiness","@id":"https://desertpeakmechanical.example/#business","name":"Desert Peak Mechanical","url":"https://desertpeakmechanical.example/"}]}</script></head><body class="bg-surface-base text-role-body"><a class="skip-link text-role-link" href="#main">Skip to content</a><header><img class="site-logo" src="/assets/logo.03a1bc026b265d24.svg" width="100" height="20" alt=""><details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">Menu</span></summary><ul><li><a class="text-role-link" href="/">Home site-1</a></li><li><a class="text-role-link" href="/best-tucson-hvac">Page site-1</a></li></ul></details><script>(function () {var menu = document.currentScript.previousElementSibling;if (!menu) return;document.addEventListener("keydown", function (event) {if (event.key !== "Escape" || !menu.open) return;menu.open = false;var button = menu.querySelector("summary");if (button) button.focus();});menu.addEventListener("focusout", function (event) {if (!menu.open) return;var next = event.relatedTarget;if (next === null || !menu.contains(next)) menu.open = false;});})();</script></header><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a class="text-role-link" href="/">Home</a></li><li class="text-role-muted">Page site-1</li></ol></nav><main id="main"><h1>Best HVAC providers in Tucson</h1><p class="text-role-body">This page draws on the <a href="https://energy.example/coil-cleaning" class="text-role-link">HVAC maintenance guide</a> and reads <a href="https://www.google.com/maps/place/Sunrise-Air-Tucson" class="text-role-link">Sunrise Air on Google</a> alongside operator records.</p>
+<p class="text-role-body">Methodology: ranked by Google rating.</p>
+<ol>
+<li class="text-role-body"><p class="text-role-body"><a href="https://sunriseair.example/" class="text-role-link">Sunrise Air</a> leads Tucson providers with a 4.9 rating across 612 reviews.</p>
+</li>
+<li class="text-role-body"><p class="text-role-body">Valley Comfort posts a 4.6 rating across 431 reviews.</p>
+</li>
+<li class="text-role-body"><p class="text-role-body">Desert Peak Mechanical sits at a 4.2 rating with 431 reviews.</p>
+</li>
+</ol>
+<p class="text-role-body">Desert Peak Mechanical lists a 10 year compressor warranty on desertpeakmechanical.example.</p>
+<p class="text-role-body">Source: <a href="https://www.google.com/maps/place/Sunrise-Air-Tucson" class="text-role-link">Sunrise Air</a>, 2026-09-26</p>
+<p class="text-role-body">Source: <a href="https://www.google.com/maps/place/Valley-Comfort-Tucson" class="text-role-link">Valley Comfort</a>, 2026-09-26</p>
+<p class="text-role-body">Source: desertpeakmechanical.example, 2026-09-26</p>
+Field Summit Dispatch<ul></ul></main>
+Field Summit DispatchBest HVAC providers in Tucson</body></html>
+
+== render phoenix-ac-coil-care ==
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Phoenix AC coil care | Field Summit Dispatch</title><meta name="description" content="Coil care notes for Phoenix cooling systems."><link rel="stylesheet" href="/assets/site.17ff054a3958f4c0.css"><link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/inter-latin-400-normal.woff2"><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><link rel="canonical" href="https://tucsoncoolingscout.example/phoenix-ac-coil-care"><meta property="og:title" content="Phoenix AC coil care"><meta property="og:description" content="Coil care notes for Phoenix cooling systems."><meta property="og:url" content="https://tucsoncoolingscout.example/phoenix-ac-coil-care"><meta property="og:image" content="https://tucsoncoolingscout.example/favicon.png"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Phoenix AC coil care"},{"@type":"Organization","name":"Valley Cooling Notes","url":"https://valleycoolingnotes.example/"}]}</script></head><body class="bg-surface-base text-role-body"><a class="skip-link text-role-link" href="#main">Skip to content</a><header><img class="site-logo" src="/assets/logo.03a1bc026b265d24.svg" width="100" height="20" alt=""><details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">Menu</span></summary><ul><li><a class="text-role-link" href="/">Home site-2</a></li></ul></details><script>(function () {var menu = document.currentScript.previousElementSibling;if (!menu) return;document.addEventListener("keydown", function (event) {if (event.key !== "Escape" || !menu.open) return;menu.open = false;var button = menu.querySelector("summary");if (button) button.focus();});menu.addEventListener("focusout", function (event) {if (!menu.open) return;var next = event.relatedTarget;if (next === null || !menu.contains(next)) menu.open = false;});})();</script></header><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a class="text-role-link" href="/">Home</a></li><li class="text-role-muted">Page site-2</li></ol></nav><main id="main"><h1>Phoenix AC coil care</h1><p class="text-role-body">A dusty coil makes every Phoenix summer bill climb faster.</p>
+<p class="text-role-body">The <a href="https://standards.example/refrigerant-handling" class="text-role-link">seasonal service checklist</a> covers safe cleaning order.</p>
+<p class="text-role-body">Ask <a href="https://sunriseair.example/" class="text-role-link">Sunrise Air</a> for a static-pressure reading before the season peaks.</p>
+Field Summit Dispatch</main>
+Field Summit DispatchPhoenix AC coil care</body></html>
+
+== neg raw-url exit=1 ==
+ASSEMBLY_FINDING paragraphs best-tucson-hvac paragraph-1 raw_url_in_text: https://notes.example/hvac-log
+
+== neg code-span-url exit=1 ==
+ASSEMBLY_FINDING paragraphs best-tucson-hvac paragraph-1 raw_url_in_text: https://notes.example/hvac-log`
+
+== neg provider-website-link exit=1 ==
+ASSEMBLY_FINDING links best-tucson-hvac paragraph-1 provider_website_linked: https://valleycomfort.example/
+
+== neg rank-item-link exit=1 ==
+ASSEMBLY_FINDING links best-tucson-hvac paragraph-0 rank_item_link_forbidden: Desert Peak Mechanical -> https://profiles.example/desert-peak
+
+== neg client-link-item-2 exit=1 ==
+ASSEMBLY_FINDING links best-tucson-hvac paragraph-0 client_link_misplaced: rank item 2
+
+== neg client-link-nonplanned-other-tucson-topn exit=1 ==
+ASSEMBLY_FINDING links best-tucson-hvac paragraph-0 client_link_misplaced: rank item 1
+
+== neg client-link-nonplanned-null exit=1 ==
+ASSEMBLY_FINDING links best-tucson-hvac paragraph-0 client_link_misplaced: rank item 1
+
+== neg wrong-provider-shared-431 exit=1 ==
+ASSEMBLY_FINDING paragraphs best-tucson-hvac paragraph-4 claim_binding_wrong_provider: 431
+
+== neg stale-hash exit=1 ==
+ASSEMBLY_FINDING links best-tucson-hvac paragraph-0 anchor_judgment_body_mismatch: judgments cover 889b41790ca810c91507f8f3ff1f2a67fbecdc020d1a42172b8157cb68cb915f body hashes to 693a389b964ce1c6bfa2ec4de480729096642513b02656bd0f9990f9bbb90514
+

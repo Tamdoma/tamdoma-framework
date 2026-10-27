@@ -1,0 +1,48 @@
+slug: renderer-package-cutover
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by:
+  - site-design-contract
+sources:
+  - "Tamdoma/tamdoma-framework#396"
+  - "Tamdoma/tamdoma-framework#399"
+  - "Tamdoma/tamdoma-framework#403"
+  - "Tamdoma/tamdoma-framework#405"
+  - "Tamdoma/tamdoma-framework#406"
+  - "Tamdoma/tamdoma-framework#410"
+  - "Tamdoma/tamdoma-framework#411"
+  - "Tamdoma/tamdoma-framework#413"
+  - "Tamdoma/tamdoma-framework#414"
+  - "Tamdoma/tamdoma-framework#415"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: wA:tT5
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1M7
+  B: wA:p1M8
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-27T01:02:17.181Z
+frozen:
+  .claude/skills/_shared/scripts/check-site-design.test.ts: 2970cc6953882c39f5989f62e72a99bdc2ca34ef
+  .claude/skills/dev-render-satellite/test/package-freeze.test.ts: 513ce08110e10e270dbc6bfd7ed6ca78aa122142
+  .claude/skills/dev-render-satellite/test/package-menu.test.ts: 18e4f065d3de35db7abe07cf51cf25c6c7e7bec4
+  .claude/skills/dev-render-satellite/test/site-package-render.test.ts: 781c827c7a7f0229e9756c84c6e6940715469669
+  .claude/skills/test-audit-satellite-network/test/package-audit.test.ts: 46eabf2b077fa17490ff81e90facc7cf72b8ec62
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: b9b6022a4abcc30d2af17959353ed71624fa0a31
+  .claude/workspaces/seo/satellite-network/test/phases-run-fixture-network.test.ts: b2563a72dc8755da05f35691f2af8ce005e9a846
+  .claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts: e70e030fbd786f1ceb0c524a172b74a96b1faa04
+frozen_cited:
+  - .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts criterion 10 (brief.md) — expected step table gains chain-per-site-site-render; red at base since the step is unregistered
+  - .claude/workspaces/seo/satellite-network/test/phases-run-fixture-network.test.ts criterion 10 (brief.md) — design lane gains chain-per-site-site-render; red at base since the step is unregistered
+  - .claude/workspaces/seo/satellite-network/test/site-design-chain.test.ts criteria 2 + 10 (brief.md) — new case asserts the render stage produces audited package dists; red at base since the stage does not exist

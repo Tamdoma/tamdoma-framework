@@ -1,0 +1,39 @@
+slug: gallery-restyle-route
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by:
+  - gallery-brand-required
+sources:
+  - "Tamdoma/tamdoma-framework#401"
+busy_since:
+  B: 2026-10-26T21:49:32.995Z
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tTB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1MK
+  B: wA:p1MM
+prompted:
+  B: 01a17a0e-0bbe-7fa2-ad94-138465a754cd
+prompted_at:
+  B: 2026-10-26T21:49:32.996Z
+delivery_error: {}
+merge_stamp: 2026-10-26T21:45:14.708Z
+broadcast:
+  kind: issue
+  name: lens-gallery-restyle
+  destination: /home/ivan/Work/infra/tamdoma/framework/issues/closed/lens-gallery-restyle
+  pushed: f7ff97cb6240716e63bf967c9acd2317ec7ad535
+  sources:
+    - "Tamdoma/tamdoma-framework#401"
+frozen:
+  .claude/skills/dev-lens-connector/test/restyle.test.ts: bd568b9dc711f9df73e646bbdff207df35ea94c6
+frozen_cited: []

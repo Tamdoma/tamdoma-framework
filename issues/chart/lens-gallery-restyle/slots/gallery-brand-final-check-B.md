@@ -1,0 +1,7 @@
+# Gallery brand: final check B
+
+**R1 · Marked source-preservation correction still leaves a retry gap.** Point 3 commits the new `publish.json` before replacing `_lens-publish/round-NNN/`. If promotion fails or execution stops between those operations, the committed hashes describe the replacement while the canonical source still contains the old index. The next invocation's required canonical-source hash check then refuses the otherwise recoverable round.
+
+**Evidence:** better-than-training, `slots/gallery-brand-final-check-brief-B.md`, Final shape point 3, read 2026-10-26, explicitly orders manifest commit before directory promotion. `.claude/skills/dev-lens-connector/scripts/libraries/review-state.ts`, `writeRoundArtifact`/`writeJsonAtomic`, inspected 2026-10-26, atomically replaces one JSON file, not the staged directory and manifest together.
+
+**Change:** give the retained replacement a known per-round path and specify interrupted-promotion recovery. Before the ordinary source refusal, if canonical bytes fail the committed manifest but the retained replacement matches every committed path/hash, finish its promotion and continue. Keep the replacement available until promotion succeeds. If neither set matches, refuse and name the paths. This makes the marked correction cover failure after the manifest write as well as failure before it, without claiming a transaction across both writes.

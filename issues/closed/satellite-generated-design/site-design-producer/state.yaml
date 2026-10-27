@@ -1,0 +1,56 @@
+slug: site-design-producer
+phase: merged
+created: 2026-10-26
+repo: framework
+blocked-by:
+  - site-design-contract
+sources:
+  - "Tamdoma/tamdoma-framework#396"
+  - "Tamdoma/tamdoma-framework#399"
+  - "Tamdoma/tamdoma-framework#403"
+  - "Tamdoma/tamdoma-framework#405"
+  - "Tamdoma/tamdoma-framework#406"
+  - "Tamdoma/tamdoma-framework#410"
+  - "Tamdoma/tamdoma-framework#411"
+  - "Tamdoma/tamdoma-framework#413"
+  - "Tamdoma/tamdoma-framework#414"
+  - "Tamdoma/tamdoma-framework#415"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tT6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p1M9
+  B: wA:p1MA
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-26T20:57:21.905Z
+frozen:
+  .claude/skills/design-satellite-homepage/test/design-instructions.test.ts: 720dc40057c500b911ef5684c1949d5c295e2bb3
+  .claude/skills/design-satellite-homepage/test/design-prep.test.ts: 03deb254482ffd92fbe95e69ff656ad97a4a6433
+  .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts: 03a6dae2dfd7ceefea2d276e7c05c3b73917e1a6
+  .claude/skills/design-satellite-homepage/test/repair-regressions.test.ts: 34f324c51d8425e143a84838fb30f738f7718e51
+  .claude/skills/design-satellite-homepage/test/replay-no-design.test.ts: 8fb1663f198e2242bcee2564e4ed3b30a840d6a2
+  .claude/skills/design-satellite-homepage/test/vendored-skill.test.ts: 6b2c5a573959ddc77940d92b738a6ec68f3ae0a5
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: ce95be5874b1c1e89d6f1723d7ddaba0970b8cfe
+  .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts: a898ddf88ff7cfe959d35821444d4ef42ee0619a
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/HAND-WRITTEN.md: e618988079198d025c7cce2a7ac16489fdec21ff
+  .claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/design-plan/homepage-directions.json: 97c3e87b45a0e91a8a57b19e6b725b88e09fc4bf
+  .claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts: 1f031603f2985033468b3f9af83375697a2fb17c
+frozen_cited:
+  - .claude/skills/design-satellite-homepage/test/design-instructions.test.ts rewritten for the SITE_PACKAGE_RULES agreement over site-design.ts (criterion 3)
+  - ".claude/skills/design-satellite-homepage/test/design-prep.test.ts rewritten for the manifest v2 package model and cycle emission (criteria 4, 5)"
+  - .claude/skills/design-satellite-homepage/test/homepage-directions.test.ts rewritten for the widened kinds-per-site directions shape and 3-arg check (criterion 2)
+  - .claude/skills/design-satellite-homepage/test/repair-regressions.test.ts rewritten for site-design package fixtures and cycle-bound repairs (criterion 4)
+  - .claude/skills/design-satellite-homepage/test/replay-no-design.test.ts gains the homepage-only probe case (criterion 5)
+  - .claude/skills/dev-render-satellite/test/photo-gate.test.ts F4 fixture moves to 05-design-system/site-design with manifest v2 fields (criterion 5)
+  - .claude/skills/test-audit-satellite-network/test/verify-rendered-review.test.ts gains the allowance=1 hold/spend split (criterion 4)
+  - ".claude/workspaces/seo/satellite-network/test/homepage-chain-spine.test.ts expects the fixture mode, widened fixture and deleted s2/r4 recordings (criterion 6)"
