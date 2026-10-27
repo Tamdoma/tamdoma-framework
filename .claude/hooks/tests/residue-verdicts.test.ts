@@ -449,6 +449,63 @@ describe('criteria 4 and 5: hard-break replacement', () => {
     });
     expect(refusals().join(';')).toContain(breakProblemId);
   });
+
+  test('a completion_outcome blocked candidate with no failure evidence replaces no break', () => {
+    const origin = seedDispatch(unitHandoff('h-wi-b1-old', ['u1']), Date.now());
+    const { problemId: breakProblemId, recordedAt } = seedHardBreak(origin.window_key, 'old attempt broke');
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches![origin.window_key].skill = 'meta-batch-slot-1';
+      state.skill_dispatches![origin.window_key].completed_at = recordedAt - 1;
+    });
+    // Blocked completion on a newer window for the same worker skill. The
+    // launcher names match (both ran through meta-batch-slot-1) so today's
+    // launcher comparison replaces the break; handoff skill decides instead.
+    const blocked = seedDispatch(unitHandoff('h-wi-b1-new', ['u1']), recordedAt + 20);
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches![blocked.window_key].skill = 'meta-batch-slot-1';
+      state.skill_dispatches![blocked.window_key].completed_at = recordedAt + 25;
+      state.skill_dispatches![blocked.window_key].completion_outcome = 'blocked';
+    });
+    expect(refusals().join(';')).toContain(breakProblemId);
+  });
+
+  test('a completion_outcome blocked candidate on the same window replaces no break', () => {
+    const window = '.spec/orchestrator/handoffs/h-wi-b2.json';
+    const { problemId: breakProblemId, recordedAt } = seedHardBreak(window, 'attempt broke');
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = { [window]: {
+        session_id: SESSION, skill: SKILL, handoff_path: window, log_path: '.spec/testing/logs/h-wi-b2.md',
+        window_key: window, opened_at: recordedAt + 20, completed_at: recordedAt + 25,
+        completion_outcome: 'blocked'
+      } };
+    });
+    expect(refusals().join(';')).toContain(breakProblemId);
+  });
+
+  test('a blocked candidate whose residue is all accepted still replaces the break', () => {
+    const origin = seedDispatch(unitHandoff('h-wi-b3-old', ['u1']), Date.now());
+    const { problemId: breakProblemId, recordedAt } = seedHardBreak(origin.window_key, 'old attempt broke');
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches![origin.window_key].completed_at = recordedAt - 1;
+    });
+    const candidate = seedDispatch(unitHandoff('h-wi-b3-new', ['u1']), recordedAt + 20);
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches![candidate.window_key].completed_at = recordedAt + 25;
+      state.skill_dispatches![candidate.window_key].completion_outcome = 'blocked';
+      state.skill_dispatches![candidate.window_key].failure_evidence = 'residue coverage';
+    });
+    const problems = buildTriageProblems({
+      leftovers: [{ location: '.spec/testing/logs/' + SKILL + '/h-wi-b3-new.md', obligation: 'u1', effect: 'e', evidence: 'ev', uncertainty: 'u', evidence_revision: 'rev-wi-b3' }],
+      gateFindings: [], unrunChecks: [], hardBreaks: []
+    }, { phase: PHASE });
+    mutateHookStateStrict((state) => {
+      problems[0].dispatch = candidate.window_key;
+      state.triage_problems = state.triage_problems || {};
+      state.triage_problems[problems[0].problem_id] = problems[0];
+    });
+    recordAnswer(problems[0].problem_id, 'good enough', 'ok', 'ivan', { phase: PHASE, enteredAt: ENTERED_AT });
+    expect(refusals().join(';')).not.toContain(breakProblemId);
+  });
 });
 
 describe('criterion 6: null-stamped acceptance never excuses in a blueprint entry', () => {

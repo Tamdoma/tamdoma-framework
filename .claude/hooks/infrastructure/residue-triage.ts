@@ -542,11 +542,13 @@ export function runCoversFinding(
 
 // One attempt shape for the evidence verdict: the live dispatch record or
 // its preserved attempt_records copy.
-interface AttemptView {
+export interface AttemptView {
   key: string;
   log_path: string | null;
   opened_at?: number;
+  completed_at?: number;
   failure_evidence?: string;
+  completion_outcome?: 'passed' | 'blocked';
 }
 
 // Problems the attempt's own evidence produced: attributed to its dispatch
@@ -574,6 +576,9 @@ export function attemptEvidenceClear(
   attempt: AttemptView,
   fresh?: DispositionFreshness
 ): boolean {
+  // A blocked completion that produced no failure evidence is never clean;
+  // a blocked run carrying residue falls through to the acceptance check.
+  if (attempt.completion_outcome === 'blocked' && attempt.failure_evidence === undefined) return false;
   if (attempt.failure_evidence === undefined) return true;
   const attributed = attributedProblems(state, attempt);
   const carriesBreak: boolean = attributed.some((problem) => {
@@ -590,18 +595,15 @@ export function attemptEvidenceClear(
   });
 }
 
-// Skill of the dispatch a fact's `dispatch` names, from the live record, its
-// handoff file, or its preserved attempts; null when it cannot be derived.
-function factDispatchSkill(state: HookStateData, dispatchKey: string): string | null {
-  const live = state.skill_dispatches?.[dispatchKey];
-  if (live !== undefined) return live.skill;
-  for (const attempt of Object.values(state.attempt_records ?? {})) {
-    if (attempt.dispatch_id === dispatchKey && typeof attempt.skill === 'string' && attempt.skill !== '') {
-      return attempt.skill;
-    }
-  }
-  const handoff = parseHandoffFile(dispatchKey)?.handoff ?? null;
-  return typeof handoff?.skill === 'string' && handoff.skill !== '' ? handoff.skill : null;
+// The one completion eligibility every replace/supersede scan reads: a
+// finished attempt whose own evidence passed or was accepted. The blocked
+// exclusion lives inside attemptEvidenceClear.
+export function candidateClear(
+  state: HookStateData,
+  attempt: AttemptView,
+  fresh?: DispositionFreshness
+): boolean {
+  return attempt.completed_at !== undefined && attemptEvidenceClear(state, attempt, fresh);
 }
 
 // Unit ids a handoff covers for break-scope comparison. Mirrors
@@ -643,19 +645,20 @@ export function hardBreakReplaced(
   fresh?: DispositionFreshness
 ): boolean {
   if (fact.dispatch === null) return true;
-  const factSkill = factDispatchSkill(state, fact.dispatch);
-  // The break's work scope: the units its origin handoff covered. Missing
-  // or unparsable handoff means the scope cannot be derived — another
-  // window never proves coverage and the break stays live.
+  // Worker identity and work scope come from the fact's own handoff file,
+  // never the stored launcher name: a pooled meta-batch-slot-N dispatch
+  // names the slot while handoff.skill names the worker. A missing,
+  // unparsable or skill-less handoff keeps a cross-window break live.
   const factHandoff = parseHandoffFile(fact.dispatch)?.handoff ?? null;
+  const factSkill = factHandoff === null || factHandoff.skill === '' ? null : factHandoff.skill;
   const factUnits = factHandoff === null ? null : breakHandoffUnitIds(factHandoff);
   const candidates: AttemptView[] = [];
   const collect = (key: string, record: {
     opened_at?: number;
     completed_at?: number;
     failure_evidence?: string;
+    completion_outcome?: 'passed' | 'blocked';
     log_path?: string | null;
-    skill?: string;
     handoff_path?: string;
   }): void => {
     if (record.completed_at === undefined || record.completed_at <= fact.recorded_at) return;
@@ -665,12 +668,11 @@ export function hardBreakReplaced(
       // missing/unparsable handoff or a missing skill attribution keeps the
       // break live.
       if ((record.opened_at ?? 0) <= fact.recorded_at) return;
-      if (factSkill === null || record.skill !== factSkill) return;
-      if (factUnits === null) return;
+      if (factSkill === null || factUnits === null) return;
       const handoff = typeof record.handoff_path === 'string' && record.handoff_path !== ''
         ? parseHandoffFile(record.handoff_path)?.handoff ?? null
         : null;
-      if (handoff === null || handoff.phase !== fact.phase || handoff.blueprint !== factHandoff!.blueprint) return;
+      if (handoff === null || handoff.skill !== factSkill || handoff.phase !== fact.phase || handoff.blueprint !== factHandoff!.blueprint) return;
       if (factUnits.length > 0) {
         const covered = new Set(breakHandoffUnitIds(handoff));
         if (!factUnits.every((unit) => covered.has(unit))) return;
@@ -680,7 +682,7 @@ export function hardBreakReplaced(
       // replacement must open after the break.
       return;
     }
-    candidates.push({ key, log_path: record.log_path ?? null, opened_at: record.opened_at, failure_evidence: record.failure_evidence });
+    candidates.push({ key, log_path: record.log_path ?? null, opened_at: record.opened_at, completed_at: record.completed_at, failure_evidence: record.failure_evidence, completion_outcome: record.completion_outcome });
   };
   const live = state.skill_dispatches?.[fact.dispatch];
   if (live !== undefined) {

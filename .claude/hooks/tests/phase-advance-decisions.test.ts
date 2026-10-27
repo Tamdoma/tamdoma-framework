@@ -37,7 +37,7 @@ const { readBlueprint } = require('../infrastructure/blueprint-resolution');
 const { readExtensionRegistry } = require('../infrastructure/extension-registry');
 const { resetWorkspaceCache } = require('../infrastructure/paths');
 const { extractFrontmatter } = require('../infrastructure/frontmatter-utils');
-const { applyAnswerToState, checkerProblemId } = require('../infrastructure/residue-triage');
+const { applyAnswerToState, checkerProblemId, recordHardBreak } = require('../infrastructure/residue-triage');
 const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window');
 const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
 const { decide } = require('../../workflow/scripts/advance-phase');
@@ -2543,4 +2543,219 @@ test('a failed gate record keeps the opened-after-closed supersede rule', () => 
   const close = runDecide({ from: 'review', gateHandoff: specRef(g2.abs) });
   expect(close.status).toBe('advanced');
   expect(close.to).toBe('done');
+});
+
+// ============================================================================
+// Worker identity for hard-break replacement and record supersede
+// (worker-identity-replace): the worker is the handoff's skill, never the
+// stored launcher name — a break or failed record dispatched through
+// meta-batch-slot-N is cleared by a clean same-worker run under any other
+// slot. A completion stamped completion_outcome 'blocked' with no
+// failure_evidence is never clean: it replaces no break and supersedes no
+// failed record.
+// ============================================================================
+
+function hardBreakProblemId(factKey: string): string {
+  const problems = Object.values(hookState().triage_problems ?? {});
+  return problems.find((problem: any) => problem.kind === 'hard-break' && problem.evidence_revision === factKey).problem_id;
+}
+
+test('a hard break on a pooled-slot dispatch is replaced by a clean same-worker run under another slot', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-wi-break.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const broke = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-6', opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  });
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'batch slot crashed', phase: 'units', dispatch: broke.key });
+  const breakProblemId = hardBreakProblemId(factKey);
+  // Millisecond granularity: stamp the break clearly after the record that
+  // carried it so the origin attempt is never read as its own replacement.
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; });
+
+  const before = runDecide({ from: 'units', manifest: manifestRef });
+  expect(before.status).toBe('refused');
+  expect(before.message).toContain(breakProblemId);
+
+  const recordedAt = hookState().hard_breaks[factKey].recorded_at;
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-7', opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+test('a same-slot clean run by another worker does not replace the break', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-wi-peer.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const broke = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-6', opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  });
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'batch slot crashed', phase: 'units', dispatch: broke.key });
+  const breakProblemId = hardBreakProblemId(factKey);
+  // Millisecond granularity: stamp the break clearly after the record that
+  // carried it so the origin attempt is never read as its own replacement.
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; });
+  const recordedAt = hookState().hard_breaks[factKey].recorded_at;
+
+  // Same launcher slot, different worker: launcher equality would clear the
+  // break; handoff skill is a different worker's run entirely.
+  seedRecord('test-pa-peer', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-6', opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
+test('a same-worker run covering only part of the break units does not replace the break', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-wi-partial.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const broke = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1', 'u2'],
+    record: { skill: 'meta-batch-slot-6', opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  });
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'batch slot crashed', phase: 'units', dispatch: broke.key });
+  const breakProblemId = hardBreakProblemId(factKey);
+  // Millisecond granularity: stamp the break clearly after the record that
+  // carried it so the origin attempt is never read as its own replacement.
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; });
+  const recordedAt = hookState().hard_breaks[factKey].recorded_at;
+
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-7', opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
+test('a same-worker run in another phase does not replace the break', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-wi-phase.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const broke = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-6', opened_at: enteredAt + 1, completed_at: enteredAt + 2 }
+  });
+  const factKey = recordHardBreak('execution', { category: 'execution-failure', detail: 'batch slot crashed', phase: 'units', dispatch: broke.key });
+  const breakProblemId = hardBreakProblemId(factKey);
+  // Millisecond granularity: stamp the break clearly after the record that
+  // carried it so the origin attempt is never read as its own replacement.
+  setHookField((s) => { s.hard_breaks[factKey].recorded_at = enteredAt + 50; });
+  const recordedAt = hookState().hard_breaks[factKey].recorded_at;
+
+  // Same worker, same slot, different phase: the clean record cannot carry
+  // manifest coverage for units, so the break must stay live.
+  seedRecord('test-pa-worker', 'review', 'test-adv-par', {
+    record: { skill: 'meta-batch-slot-6', opened_at: recordedAt + 10, completed_at: recordedAt + 20 }
+  });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(breakProblemId);
+});
+
+test('a failed pooled-slot record is superseded by a clean same-worker completion under another slot', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain', {
+    record: { skill: 'meta-batch-slot-6', failure_evidence: 'run failed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain', {
+    record: { skill: 'meta-batch-slot-7', opened_at: enteredAt + 30, completed_at: enteredAt + 31 }
+  });
+  const close = runDecide({ from: 'p1' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('p2');
+});
+
+test('a completion_outcome blocked run with no failure evidence supersedes no failed record', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain', {
+    record: { skill: 'meta-batch-slot-6', failure_evidence: 'run failed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  // Same launcher slot, so only the blocked stamp keeps this run from
+  // superseding the failed record.
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain', {
+    record: { skill: 'meta-batch-slot-6', opened_at: enteredAt + 30, completed_at: enteredAt + 31, completion_outcome: 'blocked' }
+  });
+  const close = runDecide({ from: 'p1' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain('superseded');
+});
+
+test('a completion_outcome blocked units rerun supersedes nothing even with its units complete', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const m = writeManifest('m-wi-blocked.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { skill: 'meta-batch-slot-6', failure_evidence: 'LOG_FACTS_UNRESOLVED', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  // The rerun wrote the unit outcome but its completion was blocked with no
+  // failure evidence: it is not clean and supersedes nothing.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    record: { skill: 'meta-batch-slot-7', opened_at: enteredAt + 30, completed_at: enteredAt + 31, completion_outcome: 'blocked' }
+  });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain('superseded');
+});
+
+test('a preserved attempt names its worker by handoff skill, not the preserved launcher name', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  const failed = seedRecord('test-pa-worker', 'p1', 'test-adv-plain', {
+    record: { failure_evidence: 'run failed', opened_at: enteredAt + 1, completed_at: enteredAt + 20 }
+  });
+  // The preserved attempt says it ran as test-pa-worker, but its handoff
+  // names test-pa-peer: the handoff is the worker, so nothing supersedes.
+  const peer = seedRecord('test-pa-peer', 'p1', 'test-adv-plain', {});
+  setHookField((s) => {
+    delete s.skill_dispatches[peer.key];
+    s.attempt_records = {
+      [peer.key + ':' + (enteredAt + 30)]: {
+        dispatch_id: peer.key, handoff_path: peer.key, units: [],
+        opened_at: enteredAt + 30, completed_at: enteredAt + 31,
+        skill: 'test-pa-worker',
+        termination: null, preserved_at: enteredAt + 32
+      }
+    };
+  });
+  const close = runDecide({ from: 'p1' });
+  expect(close.status).toBe('refused');
+  expect(close.message).toContain(failed.key);
 });

@@ -55,7 +55,7 @@ import type {
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
-import { attemptEvidenceClear, checkerProblemId, effortProblemId, hardBreakReplaced, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import { attemptEvidenceClear, candidateClear, checkerProblemId, effortProblemId, hardBreakReplaced, residueDisposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
@@ -216,31 +216,31 @@ function isRepairRecord(handoff: ParsedHandoff): boolean {
 // acceptedCoverageUnits subtracts accepted units before checking what is missing.
 function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
   return record.failure_evidence !== undefined
-    && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
+    && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence, completion_outcome: record.completion_outcome }, fresh);
 }
 
 // A failed record is superseded by a later clean completion of the same
-// skill in the same blueprint phase, opened after the failed record closed.
-// A different skill's success never supersedes. The scan covers the live
-// dispatch records plus preserved attempt history.
-function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData): boolean {
+// worker — matched by the handoffs' skill, never the stored launcher name,
+// so a meta-batch-slot-N record is superseded by a rerun through any slot —
+// opened after the failed record closed. A different worker's success never
+// supersedes. The scan covers the live dispatch records plus preserved
+// attempt history.
+function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
   const closedAt = entry.record.completed_at;
   if (closedAt === undefined) return false;
   const liveHit = records.some((other) =>
-    other.record.skill === entry.record.skill
+    other.handoff.skill === entry.handoff.skill
     && other.handoff.blueprint === entry.handoff.blueprint
     && other.handoff.phase === entry.handoff.phase
     && other.record.opened_at > closedAt
-    && other.record.completed_at !== undefined
-    && other.record.failure_evidence === undefined);
+    && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
   if (liveHit) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
-    if (attempt.completed_at === undefined || attempt.opened_at <= closedAt) return false;
-    if (attempt.failure_evidence !== undefined) return false;
+    if (attempt.opened_at <= closedAt) return false;
+    if (!candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh)) return false;
     const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
     if (handoff === null) return false;
-    const skill = typeof attempt.skill === 'string' && attempt.skill !== '' ? attempt.skill : handoff.skill;
-    return skill === entry.record.skill
+    return handoff.skill === entry.handoff.skill
       && handoff.blueprint === entry.handoff.blueprint
       && handoff.phase === entry.handoff.phase;
   });
@@ -251,18 +251,17 @@ function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[], state: Hoo
 // opened. The current-revision unit proof guards what the closed-after rule
 // protected on the other paths; a rerun through a different dispatch name
 // (meta-batch-slot-N vs a direct skill) still matches on worker identity.
-function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData): boolean {
+function recordSupersededByRerun(entry: PhaseRecord, records: PhaseRecord[], state: HookStateData, fresh?: { phaseEnteredAt: number }): boolean {
   const liveHit = records.some((other) =>
     other.handoff.skill === entry.handoff.skill
     && other.handoff.blueprint === entry.handoff.blueprint
     && other.handoff.phase === entry.handoff.phase
     && other.record.opened_at > entry.record.opened_at
-    && other.record.completed_at !== undefined
-    && other.record.failure_evidence === undefined);
+    && candidateClear(state, { key: other.key, log_path: other.record.log_path, opened_at: other.record.opened_at, completed_at: other.record.completed_at, failure_evidence: other.record.failure_evidence, completion_outcome: other.record.completion_outcome }, fresh));
   if (liveHit) return true;
   return Object.values(state.attempt_records ?? {}).some((attempt) => {
-    if (attempt.completed_at === undefined || attempt.opened_at <= entry.record.opened_at) return false;
-    if (attempt.failure_evidence !== undefined) return false;
+    if (attempt.opened_at <= entry.record.opened_at) return false;
+    if (!candidateClear(state, { key: attempt.dispatch_id, log_path: attempt.log_path ?? null, opened_at: attempt.opened_at, completed_at: attempt.completed_at, failure_evidence: attempt.failure_evidence, completion_outcome: attempt.completion_outcome }, fresh)) return false;
     const handoff = parseHandoffFile(attempt.handoff_path)?.handoff ?? null;
     if (handoff === null) return false;
     return handoff.skill === entry.handoff.skill
@@ -375,13 +374,13 @@ function dispatchBreakBlocking(state: HookStateData, key: string, fresh: { phase
 // reads alike.
 function dispatchClear(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
   return !dispatchBreakBlocking(state, key, fresh)
-    && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
+    && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence, completion_outcome: record.completion_outcome }, fresh);
 }
 
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
   const units: string[] = handoffUnitIds(entry.handoff);
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
-  if (entry.record.failure_evidence !== undefined && !recordSupersededByRerun(entry, records, state)) return false;
+  if (entry.record.failure_evidence !== undefined && !recordSupersededByRerun(entry, records, state, fresh)) return false;
   if (!dispatchBreakBlocking(state, entry.key, fresh)) return true;
   const replacements: Set<string> = new Set(records
     .filter((other) => other.handoff.skill === entry.handoff.skill
@@ -489,7 +488,7 @@ export function checkManifestRule(
         }
         continue;
       }
-      if (!recordSuperseded(entry, records, state)) {
+      if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })) {
         return `failed record ${entry.key} for phase ${from} has no superseding completion${recordReplayHint(entry.record)}`;
       }
       continue;
@@ -535,7 +534,7 @@ function checkGateRule(
     return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordReplayHint(latest.record)}`;
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-    if (!recordSuperseded(entry, records, state)
+    if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
       && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
       return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted${recordReplayHint(entry.record)}`;
     }
@@ -726,7 +725,7 @@ export function triageRefusals(
   // A later same-skill clean completion makes a failed window's leftovers
   // history; its hard breaks still need unit proof.
   const replaced = new Set([...superseded, ...records
-    .filter((entry) => entry.record.failure_evidence !== undefined && recordSuperseded(entry, records, state))
+    .filter((entry) => entry.record.failure_evidence !== undefined && recordSuperseded(entry, records, state, fresh))
     .map((entry) => entry.key)]);
   const liveFindings = new Set(
     Object.values(state.pending_verification_gates ?? {})
@@ -858,7 +857,7 @@ export function decide(
       return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => `${recordKeyMention(entry.key, deniedConflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)}`).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-      if (!recordSuperseded(entry, records, state)
+      if (!recordSuperseded(entry, records, state, { phaseEnteredAt: enteredAt })
         && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
         return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted${recordReplayHint(entry.record)}`);
       }
