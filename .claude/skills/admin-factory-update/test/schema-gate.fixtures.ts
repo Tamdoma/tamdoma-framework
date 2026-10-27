@@ -245,6 +245,28 @@ const expectClean = (label: string, dir: string, opts?: { args?: readonly string
   rmSync(origin, { recursive: true, force: true });
 }
 
+// A local origin/HEAD branch must neither shadow the remote default nor
+// supply an implicit base after the remote is removed.
+{
+  const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
+  try {
+    git(clone, ["checkout", "-b", "origin/HEAD"]);
+    writeSchema(clone, SCHEMA, V1_EDITED);
+    git(clone, ["add", "-A"]);
+    git(clone, ["commit", "-m", "schema edit on shadow branch"]);
+    expectFlagged("schema-gate-shadowed-origin-head", clone, SCHEMA, { args: [] });
+    git(clone, ["remote", "remove", "origin"]);
+    const run: GateResult = runGate(clone, { args: [] });
+    const parsed: GateFailure = JSON.parse(run.stderr) as GateFailure;
+    if (run.exitCode !== 1 || parsed.error !== "UsageError") {
+      throw new Error("schema-gate-shadowed-origin-head: expected UsageError without the remote, got exit " + String(run.exitCode) + " " + run.stderr.slice(0, 300));
+    }
+  } finally {
+    rmSync(path.dirname(clone), { recursive: true, force: true });
+    rmSync(origin, { recursive: true, force: true });
+  }
+}
+
 // A valid AKROGON_BASE wins over a resolvable origin/HEAD.
 {
   const { clone, origin }: { clone: string; origin: string } = repoWithOrigin();
