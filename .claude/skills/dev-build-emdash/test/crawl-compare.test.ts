@@ -107,20 +107,6 @@ process.stdout.write(body);
   }
 }, 180000);
 
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + 180000;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-}
-
 interface ManifestEntry {
   route: string;
   status: number;
@@ -243,7 +229,6 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   const port = await freePort();
   const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
   try {
-    await pollOrigin(server.origin);
     await rm(path.join(projectDir, "dist-emdash"), { recursive: true, force: true });
     const remote = run(CRAWL_COMPARE, ["--project", projectDir, "--base-url", server.origin]);
     expect(remote.exitCode).toBe(0);

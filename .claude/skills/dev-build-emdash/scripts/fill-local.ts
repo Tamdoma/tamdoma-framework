@@ -42,8 +42,6 @@ import { recordStep } from "./lib/step-record";
 
 const SITE_ENTRY_ID = "site:main";
 const OFFER_GROUP = "Offers";
-const POLL_TIMEOUT_MS = 180000;
-const POLL_INTERVAL_MS = 2000;
 
 class CodedError extends Error {
   readonly code: string;
@@ -135,20 +133,6 @@ function freePort(): Promise<number> {
       probe.close(() => resolve(port));
     });
   });
-}
-
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new CodedError("FILL_LOCAL_FAILED", "local server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-  }
 }
 
 function sha1File(abs: string): string {
@@ -345,7 +329,6 @@ async function main(): Promise<void> {
   const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
   const origin = server.origin;
   try {
-    await pollOrigin(origin);
     const bypass = await fetchJson(origin + "/_emdash/api/setup/dev-bypass?token=1", {}, "FILL_LOCAL_FAILED", "dev-bypass");
     const bypassData = dataOf(bypass, "FILL_LOCAL_FAILED", "dev-bypass");
     const token = bypassData["token"];

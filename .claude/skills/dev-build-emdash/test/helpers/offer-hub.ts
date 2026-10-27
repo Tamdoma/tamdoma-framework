@@ -26,8 +26,6 @@ const TEST_DIR = path.resolve(import.meta.dir, "..");
 const SCRIPTS_DIR = path.join(TEST_DIR, "..", "scripts");
 const LANDING = path.join(TEST_DIR, "landing");
 const ADD_OFFER_FIXTURE = path.join(TEST_DIR, "fixtures", "add-offer");
-const POLL_TIMEOUT_MS = 180000;
-const POLL_INTERVAL_MS = 2000;
 
 export const FIRST_OFFER = "spring-sale";
 export const SECOND_OFFER = "autumn-promo";
@@ -55,20 +53,6 @@ function run(script: string, args: string[]): void {
   const proc = Bun.spawnSync([process.execPath, script, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
   if (proc.exitCode !== 0) {
     throw new Error(path.basename(script) + " exited " + String(proc.exitCode) + ": " + proc.stdout.toString() + "\n" + proc.stderr.toString());
-  }
-}
-
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("offer hub never answered at " + origin);
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
 }
 
@@ -135,7 +119,7 @@ async function writeJoinEvidence(root: string, projectDir: string): Promise<Join
   return { evidenceDir, deployEvidenceDir };
 }
 
-interface PreparedHub {
+export interface PreparedHub {
   projectDir: string;
   root: string;
   evidenceDir: string;
@@ -143,7 +127,7 @@ interface PreparedHub {
   compositionMaps: string;
 }
 
-async function prepareHub(): Promise<PreparedHub> {
+export async function prepareHub(): Promise<PreparedHub> {
   const projectDir = await copyFixture("fixture", os.tmpdir());
   const root = path.dirname(projectDir);
   try {
@@ -160,9 +144,15 @@ async function prepareHub(): Promise<PreparedHub> {
   }
 }
 
-async function launchHub(prepared: PreparedHub, localId: string): Promise<{ server: LocalEmDash; stop: () => Promise<void> }> {
+export async function launchHub(prepared: PreparedHub, localId: string): Promise<{ server: LocalEmDash; stop: () => Promise<void> }> {
   const port = await freePort();
-  const server = await startLocalEmDash({ projectPath: prepared.projectDir, port, localId });
+  let server: LocalEmDash;
+  try {
+    server = await startLocalEmDash({ projectPath: prepared.projectDir, port, localId });
+  } catch (error: unknown) {
+    await rm(prepared.root, { recursive: true, force: true });
+    throw error;
+  }
   const stop = async (): Promise<void> => {
     try {
       await server.stop();
@@ -170,12 +160,6 @@ async function launchHub(prepared: PreparedHub, localId: string): Promise<{ serv
       await rm(prepared.root, { recursive: true, force: true });
     }
   };
-  try {
-    await pollOrigin(server.origin);
-  } catch (error: unknown) {
-    await stop();
-    throw error;
-  }
   return { server, stop };
 }
 

@@ -147,20 +147,6 @@ const NAV_SPEC = {
   footer: { columns: [] },
 };
 
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + 180000;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-}
-
 test("concurrent browser runs have separate temporary runtime state", async () => {
   const firstScratch: string = await mkdtemp(path.join(os.tmpdir(), "route-first-"));
   const secondScratch: string = await mkdtemp(path.join(os.tmpdir(), "route-second-"));
@@ -313,7 +299,6 @@ test("documented convert and import routes forward gate inputs and land evidence
     localId: "emdash-dst-" + Date.now().toString(36),
   });
   try {
-    await pollOrigin(target.origin);
     const bypass = (await (await fetch(target.origin + "/_emdash/api/setup/dev-bypass?token=1&content=0")).json()) as {
       data: { token: string };
     };

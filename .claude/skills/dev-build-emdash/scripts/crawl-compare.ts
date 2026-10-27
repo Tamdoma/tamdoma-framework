@@ -42,8 +42,6 @@ import { capturePage, comparePages, type CompareIssue } from "./lib/compare";
 import { recordStep } from "./lib/step-record";
 import { defaultSpawn, makePinnedFetch } from "./verify-go-live";
 
-const POLL_TIMEOUT_MS = 180000;
-const POLL_INTERVAL_MS = 2000;
 const UNKNOWN_ROUTE = "/__emdash-unknown-404-probe";
 
 class CodedError extends Error {
@@ -113,20 +111,6 @@ function freePort(): Promise<number> {
       probe.close(() => resolve(port));
     });
   });
-}
-
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new CodedError("CRAWL_COMPARE_FAILED", "local server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-  }
 }
 
 function installingResolve(pin: string): () => void {
@@ -252,7 +236,6 @@ async function main(): Promise<void> {
       const server = await startLocalEmDash({ projectPath, port, localId: "emdash-src" });
       stopLocal = server.stop;
       origin = server.origin;
-      await pollOrigin(origin);
     }
 
     const approved = serveApproved(staticDir, publicDir);

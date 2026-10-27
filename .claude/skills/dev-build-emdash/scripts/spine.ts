@@ -47,7 +47,7 @@ import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { copyFixture, freePort } from "../test/helpers/index";
 import { repoRoot } from "../../_shared/libraries/repo-paths";
-import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
+import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
 import type {
   AccessCredentials,
@@ -76,8 +76,6 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const SCRIPT_DIR = HERE;
 const FIXTURE_NAME = "fixture";
-const POLL_TIMEOUT_MS = 180000;
-const POLL_INTERVAL_MS = 2000;
 
 class CodedError extends Error {
   readonly code: string;
@@ -255,22 +253,6 @@ async function breakFillSeed(projectDir: string, slug: string): Promise<void> {
   await writeFile(fillSeedPath, JSON.stringify(seed, null, 2) + "\n");
 }
 
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) {
-      throw new CodedError("SPINE_FAILED", "local EmDash never answered at " + origin);
-    }
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-  }
-}
-
 function expectConversion(input: StageOutput | null): ConversionOutput {
   if (input === null || input.kind !== "conversion") {
     throw new CodedError("SPINE_FAILED", "gated-launch needs stage 1 conversion output");
@@ -392,31 +374,6 @@ function replaySource<T>(call: string, recording: Recording<T>): ReplaySource {
   return { call, recording: recording.file, date: recording.meta.date, deployedEmdash: recording.meta.deployed_emdash, capture: recording.meta.capture };
 }
 
-/** Same as startLocalEmDash but on a localhost origin: WebAuthn refuses an IP address as RP ID. */
-async function startLocalhostEmDash(input: { projectPath: string; port: number; localId: string }): Promise<{ origin: string; stop: () => Promise<void> }> {
-  const origin = "http://localhost:" + String(input.port);
-  const emdashDir = path.join(input.projectPath, ".emdash");
-  const configPath = path.join(emdashDir, "wrangler.local.jsonc");
-  await mkdir(emdashDir, { recursive: true });
-  const config = renderLocalWranglerConfig({ localId: input.localId, port: input.port });
-  config.vars.EMDASH_SITE_URL = origin;
-  await writeFile(configPath, JSON.stringify(config, null, 2) + "\n");
-  Bun.spawn(["bunx", "astro", "dev", "--background", "--host", "127.0.0.1", "--port", String(input.port)], {
-    cwd: input.projectPath,
-    env: { ...process.env, EMDASH_LOCAL_WRANGLER_CONFIG: configPath, SITE: origin, EMDASH_SITE_URL: origin },
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  return {
-    origin,
-    stop: async (): Promise<void> => {
-      const stopped = Bun.spawnSync(["bunx", "astro", "dev", "stop"], { cwd: input.projectPath });
-      if (!stopped.success) throw new CodedError("SPINE_FAILED", "astro dev stop exited " + String(stopped.exitCode));
-      await unlink(configPath);
-    },
-  };
-}
-
 interface LaunchReplay {
   deps: LaunchDeps;
   sources: ReplaySource[];
@@ -512,7 +469,8 @@ async function runGatedLaunch(input: StageOutput | null, ctx: SpineContext): Pro
   const recordedAdminEmail: string = (loadRecording<L5GateFile>("l5-gate.json").body.record.plan as Extract<GatePlan, { kind: "worker" }>).adminEmail;
   const port = await freePort();
   const localId = "emdash-dst-" + Date.now().toString(36);
-  const server = await startLocalhostEmDash({ projectPath: ctx.projectDir, port, localId });
+  // Localhost origin: WebAuthn refuses an IP address as RP ID.
+  const server = await startLocalEmDash({ projectPath: ctx.projectDir, port, localId, host: "localhost" });
   // runLaunch hands repo-relative paths to the deploy handoffs, so it sees the scratch project through a link under the repo's gitignored .temp.
   const linkPath = path.join(repoRoot(), ".temp", "spine-" + localId);
   const stop = async (): Promise<void> => {
@@ -520,7 +478,6 @@ async function runGatedLaunch(input: StageOutput | null, ctx: SpineContext): Pro
     await unlink(linkPath);
   };
   try {
-    await pollOrigin(server.origin);
     await mkdir(path.dirname(linkPath), { recursive: true });
     await symlink(ctx.projectDir, linkPath, "dir");
     const registryPath = path.join(linkPath, "inputs", "deploy-registry.json");

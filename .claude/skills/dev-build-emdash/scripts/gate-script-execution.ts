@@ -22,8 +22,6 @@ const VERIFY_SCRIPT = fileURLToPath(
   new URL("../../dev-build-astro/scripts/verify-script-execution.js", import.meta.url),
 );
 const DEFAULT_LOCAL_ID = "emdash-src";
-const STARTUP_DEADLINE_MS = 120000;
-const POLL_INTERVAL_MS = 1500;
 
 interface GateArgs {
   projectPath: string;
@@ -84,22 +82,6 @@ function freePort(): Promise<number> {
   });
 }
 
-async function waitForOrigin(origin: string): Promise<void> {
-  const deadline = Date.now() + STARTUP_DEADLINE_MS;
-  for (;;) {
-    try {
-      await fetch(origin);
-      return;
-    } catch {
-      // Not answering yet.
-    }
-    if (Date.now() > deadline) {
-      throw new Error(`local server at ${origin} did not answer within ${STARTUP_DEADLINE_MS / 1000}s`);
-    }
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-  }
-}
-
 function verifyArgs(args: GateArgs, baseUrl: string | undefined): string[] {
   const out = [VERIFY_SCRIPT, args.projectPath];
   if (args.analyticsConfigPath !== "") out.push("--analytics-config-path", args.analyticsConfigPath);
@@ -138,18 +120,9 @@ async function main(argv: string[]): Promise<number> {
   let exit = 1;
   let stopOk = true;
   try {
-    let started = false;
-    try {
-      await waitForOrigin(server.origin);
-      started = true;
-    } catch (error) {
-      console.error(`GATE_STARTUP_TIMEOUT: ${(error as Error).message}`);
-    }
-    if (started) {
-      console.log(`[gate-script-execution] live origin ${server.origin}`);
-      const live = spawnSync(process.execPath, verifyArgs(args, server.origin), { stdio: "inherit" });
-      exit = live.status ?? 1;
-    }
+    console.log(`[gate-script-execution] live origin ${server.origin}`);
+    const live = spawnSync(process.execPath, verifyArgs(args, server.origin), { stdio: "inherit" });
+    exit = live.status ?? 1;
   } finally {
     try {
       await server.stop();

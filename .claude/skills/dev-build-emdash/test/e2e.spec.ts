@@ -18,7 +18,12 @@ const bunGlobal = globalThis as { Bun?: Record<string, unknown> };
 const underBun = bunGlobal.Bun !== undefined;
 bunGlobal.Bun ??= {
   write: (file: string, data: string) => writeFile(file, data),
-  spawn: (cmd: string[], opts: Record<string, unknown>) => spawn(cmd[0]!, cmd.slice(1), opts as never),
+  spawn: (cmd: string[], opts: Record<string, unknown>) => {
+    const child = spawn(cmd[0]!, cmd.slice(1), opts as never);
+    return Object.assign(child, {
+      exited: new Promise<number>((resolve) => child.once("exit", (code) => resolve(code ?? 1))),
+    });
+  },
   spawnSync: (cmd: string[], opts: Record<string, unknown>) => {
     const res = spawnSync(cmd[0]!, cmd.slice(1), opts as never);
     return { success: res.status === 0, exitCode: res.status };
