@@ -173,6 +173,28 @@ async function main() {
     const redDir = redFx.fixtureDir;
     const envFilesFound = envFiles(redDir);
     if (envFilesFound.length > 0) { console.error('ENV_FILE_PRESENT: ' + envFilesFound.join(',')); failed = true; }
+
+    // The build fixture carries the real kit config: kit-config.mjs is the
+    // byte copy of kit/pattern-astro-config-template.mjs shipped with the
+    // fixture so this runner works from a copied scratch root too. When the
+    // live template resolves beside this checkout it must still be identical;
+    // page-map-writer.cjs and .page-bindings.json ship in the fixture so the
+    // template's integrations all resolve and run.
+    const templateConfig = fs.readFileSync(path.join(sourceDir, 'kit-config.mjs'), 'utf8');
+    const liveTemplate = path.join(skillDir, 'kit', 'pattern-astro-config-template.mjs');
+    if (fs.existsSync(liveTemplate)
+      && fs.readFileSync(liveTemplate, 'utf8') !== templateConfig) {
+      console.error('KIT_CONFIG_DRIFT: kit-config.mjs differs from kit/pattern-astro-config-template.mjs');
+      failed = true;
+    }
+    fs.writeFileSync(path.join(redDir, 'astro.config.mjs'), templateConfig);
+
+    console.log('mpa-navigation: kit-template astro build...');
+    const templateBuild = await run('bunx', ['astro', 'build'], { cwd: redDir, env: { ...process.env, SITE: 'http://localhost' } });
+    const templateOut = templateBuild.stdout + templateBuild.stderr;
+    if (templateBuild.code !== 0) { console.error('TEMPLATE_BUILD_FAILED: ' + templateOut.slice(-2000)); failed = true; }
+    if (!failed) console.log('mpa-navigation: kit template config builds the fixture');
+
     console.log('mpa-navigation: unset-SITE astro build...');
     const redBuild = await run('bunx', ['astro', 'build'], { cwd: redDir, env: { ...process.env, SITE: undefined, CF_PAGES_URL: undefined } });
     const redOut = redBuild.stdout + redBuild.stderr;
@@ -192,6 +214,30 @@ async function main() {
       if (sentinelOut.includes('require is not defined')) { console.error('SENTINEL_MASKED: ' + sentinelOut.slice(-2000)); failed = true; }
     }
     if (!failed) console.log('mpa-navigation: sentinel throw surfaces with its own message');
+
+    // Old-loading recording: the same template config in the pre-fix ESM
+    // import form must still fail masked — require is not defined with the
+    // real SITE_URL_MISSING swallowed. Restore the real helper first so the
+    // masked error comes from an unmodified kit helper.
+    fs.copyFileSync(path.join(sourceDir, 'build-origin.cjs'), path.join(redDir, 'build-origin.cjs'));
+    const REQUIRE_BLOCK = "import { createRequire } from 'node:module';\n\nconst require = createRequire(import.meta.url);\nconst buildOrigin = require('./build-origin.cjs');\nconst finalizeSitemapOutput = require('./sitemap-finalizer.cjs');\nconst writePageMap = require('./page-map-writer.cjs');\nconst resolveSiteUrl = require('./site-url.cjs');";
+    const ESM_FORM = "import buildOrigin from './build-origin.cjs';\nimport finalizeSitemapOutput from './sitemap-finalizer.cjs';\nimport writePageMap from './page-map-writer.cjs';\nimport resolveSiteUrl from './site-url.cjs';";
+    const configText = fs.readFileSync(path.join(redDir, 'astro.config.mjs'), 'utf8');
+    if (!configText.includes(REQUIRE_BLOCK)) {
+      console.error('TEMPLATE_BINDINGS_DRIFTED: kit template createRequire block no longer matches this runner');
+      failed = true;
+    } else {
+      fs.writeFileSync(path.join(redDir, 'astro.config.mjs'), configText.replace(REQUIRE_BLOCK, ESM_FORM));
+      console.log('mpa-navigation: old-form (ESM helper imports) unset-SITE astro build...');
+      const oldBuild = await run('bunx', ['astro', 'build'], { cwd: redDir, env: { ...process.env, SITE: undefined, CF_PAGES_URL: undefined } });
+      const oldOut = oldBuild.stdout + oldBuild.stderr;
+      if (oldBuild.code === 0) { console.error('OLD_FORM_BUILD_UNEXPECTED_PASS'); failed = true; }
+      else {
+        if (!oldOut.includes('require is not defined')) { console.error('OLD_FORM_MASKED_MISSING: ' + oldOut.slice(-2000)); failed = true; }
+        if (oldOut.includes('SITE_URL_MISSING')) { console.error('OLD_FORM_REAL_ERROR_LEAKED: ' + oldOut.slice(-2000)); failed = true; }
+      }
+      if (!failed) console.log('mpa-navigation: old ESM loading fails masked (require is not defined, SITE_URL_MISSING swallowed)');
+    }
   } finally {
     redFx.dispose();
   }
