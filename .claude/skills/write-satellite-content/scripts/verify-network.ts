@@ -53,6 +53,7 @@ import type { Persona } from '../../arch-define-entity/scripts/generate-persona'
 import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { applyDilutorSwaps } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import { findChromeCollisions } from './dedupe-chrome';
+import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-satellite/scripts/render-sites';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import {
@@ -251,6 +252,7 @@ interface SiteCtx {
   chromeRoots: { route: string; kind: string; display_title: string }[];
   pagesBySlug: Map<string, { city?: string; geo_scope?: string }>;
   topicFacts: Map<string, TopicFactsPage>;
+  usesNavRoutes: boolean;
 }
 
 function haltErr(detail: string): Error {
@@ -343,7 +345,13 @@ function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null
 
 // ---------- per-site context ----------
 
-function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: SatelliteNetworkConfig): SiteCtx {
+async function loadSite(
+  artifactRoot: string,
+  siteId: string,
+  inputs: Inputs,
+  config: SatelliteNetworkConfig,
+  upgrade?: { to_version: string; site_ids: string[] },
+): Promise<SiteCtx> {
   const siteRoot = join(artifactRoot, siteId);
   const contentDir = join(siteRoot, '04-content');
   // Sitemap supplies the chrome gate's section roots and their display
@@ -384,6 +392,9 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   const pagesBySlug: SiteCtx['pagesBySlug'] = new Map(
     sitemap.pages.map((page) => [page.slug, { city: page.city, geo_scope: page.geo_scope }])
   );
+  // Sites resolving to renderer >= 1.12.0 verify chrome.json against the
+  // nav_routes selection; below it the section-roots contract applies.
+  const usesNavRoutes = siteUsesNavRoutes(await resolveRendererVersion({ siteRoot, siteId, upgrade }));
   return {
     siteId,
     contentDir,
@@ -402,6 +413,7 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     chromeRoots,
     pagesBySlug,
     topicFacts: inputs.topicFacts,
+    usesNavRoutes,
   };
 }
 
@@ -786,13 +798,40 @@ function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
     });
     return;
   }
+  let chrome: ChromeJson;
   try {
-    parseChromeJson(value, site.siteId, site.chromeRoots.map((root) => root.route));
+    chrome = parseChromeJson(
+      value,
+      site.siteId,
+      site.usesNavRoutes
+        ? { kind: 'routes' as const, sitemap: site.sitemap.pages }
+        : { kind: 'roots' as const, routes: site.chromeRoots.map((root) => root.route) },
+    );
   } catch (error) {
     chromeBucket(buckets, site).items.push({
       code: 'chrome_copy_invalid',
       detail: error instanceof ChromeCopyHalt ? error.message.replace(/^CHROME_COPY_INVALID: /, '') : String(error),
     });
+    return;
+  }
+  // Selection contract only: a section root left out of nav_routes must
+  // still be reachable through a link on the home page, else the site ships
+  // a page no visitor can find.
+  if (site.usesNavRoutes && chrome.nav_routes !== undefined) {
+    const homeSlug = site.sitemap.pages.find((page) => page.page_kind === 'home')?.slug;
+    const homeDoc = homeSlug === undefined ? null : siteBody(site, homeSlug);
+    const homeTargets = new Set(
+      (homeDoc === null ? [] : bodyLinks(homeDoc.body)).map((link) => targetPath(link.target_url)),
+    );
+    const selected = new Set(chrome.nav_routes);
+    for (const root of site.chromeRoots) {
+      if (!selected.has(root.route) && !homeTargets.has(root.route)) {
+        chromeBucket(buckets, site).items.push({
+          code: 'chrome_copy_invalid',
+          detail: site.siteId + ' ' + root.route + ` nav_routes:${root.route}: section root omitted from nav_routes but not linked from the home page`,
+        });
+      }
+    }
   }
 }
 
@@ -1696,9 +1735,13 @@ export async function main(args: string[]): Promise<number> {
   let inputs: Inputs | null = null;
   try {
     inputs = await loadInputs(networkId, artifactRoot);
+    const upgradePath = join(artifactRoot, '00-network', 'renderer-upgrade.json');
+    const upgrade = existsSync(upgradePath)
+      ? (JSON.parse(readFileSync(upgradePath, 'utf8')) as { to_version: string; site_ids: string[] })
+      : undefined;
     const affected = affectedSites(inputs.ledger, inputs.config);
     for (const siteId of affected) {
-      const site = loadSite(artifactRoot, siteId, inputs, inputs.config);
+      const site = await loadSite(artifactRoot, siteId, inputs, inputs.config, upgrade);
       sites.push(site);
       let cycle = openCycleSite(inputs.ledger, siteId);
       if (cycle !== null) {

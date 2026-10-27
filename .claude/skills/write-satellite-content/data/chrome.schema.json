@@ -20,6 +20,14 @@
       "type": "string",
       "minLength": 1
     },
+    "nav_routes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "uniqueItems": true
+    },
     "nav_labels": {
       "type": "object",
       "additionalProperties": {

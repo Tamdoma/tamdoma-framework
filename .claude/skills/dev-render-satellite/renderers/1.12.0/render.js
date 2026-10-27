@@ -16010,8 +16010,131 @@ function sectionRoots(pages, siteType) {
   const about = pages.filter(isAboutPage).map((page) => ({ route: page.url_path, kind: page.page_kind }));
   return [...sections, ...about];
 }
-var SECTION_KINDS, isSectionPage = (page, siteType) => SECTION_KINDS[siteType].includes(page.page_kind) && page.parent_url_path === "/" && !page.noindex, isAboutPage = (page) => page.page_kind === "about" && page.parent_url_path === "/" && !page.noindex;
+function parseChromeJson(value, siteId, rootRoutes) {
+  if (!isRecord2(value)) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "root", "expected object");
+  }
+  if (value._schema_version !== "1.0.0") {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "_schema_version", `expected 1.0.0, got ${JSON.stringify(value._schema_version)}`);
+  }
+  const site_id = requireNonBlankString(value, "site_id", siteId, CHROME_ROOT);
+  const navLabels = value.nav_labels;
+  if (!isRecord2(navLabels)) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_labels", navLabels === undefined ? "missing" : `expected object, got ${Array.isArray(navLabels) ? "array" : typeof navLabels}`);
+  }
+  const navRule = rootRoutes === undefined ? undefined : Array.isArray(rootRoutes) ? { kind: "roots", routes: rootRoutes } : rootRoutes;
+  let parsedNavRoutes;
+  if (navRule !== undefined && navRule.kind === "roots") {
+    if (value.nav_routes !== undefined) {
+      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_routes", "nav_routes requires renderer >= 1.12.0; this site resolves below it");
+    }
+    const roots = new Set(navRule.routes);
+    for (const route of navRule.routes) {
+      if (!(route in navLabels)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "missing label for section root");
+      }
+    }
+    for (const route of Object.keys(navLabels)) {
+      if (!roots.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "label for non-root route");
+      }
+    }
+  }
+  if (navRule !== undefined && navRule.kind === "routes") {
+    const navRoutes = value.nav_routes;
+    if (!Array.isArray(navRoutes)) {
+      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_routes", navRoutes === undefined ? "missing" : `expected array, got ${typeof navRoutes}`);
+    }
+    const seen = new Set;
+    const sitemapPaths = new Set(navRule.sitemap.map((p) => p.url_path));
+    const noindexPaths = new Set(navRule.sitemap.filter((p) => p.noindex === true).map((p) => p.url_path));
+    const selected = [];
+    for (const route of navRoutes) {
+      if (typeof route !== "string" || route.trim() === "") {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_routes", "empty route entry");
+      }
+      if (seen.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_routes:${route}`, "route listed twice in nav_routes");
+      }
+      seen.add(route);
+      if (!sitemapPaths.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_routes:${route}`, "route is not in the sitemap");
+      }
+      if (noindexPaths.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_routes:${route}`, "route is noindex in the sitemap");
+      }
+      selected.push(route);
+    }
+    const selectedSet = new Set(selected);
+    for (const route of selected) {
+      if (!(route in navLabels)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "missing label for selected nav route");
+      }
+    }
+    for (const route of Object.keys(navLabels)) {
+      if (!selectedSet.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "label for route not in nav_routes");
+      }
+    }
+    parsedNavRoutes = selected;
+  }
+  const nav_labels = Object.fromEntries(Object.entries(navLabels).map(([route, label]) => [
+    route,
+    requireLabel(requireNonBlankString(navLabels, route, siteId, route), `nav_labels:${route}`, siteId, route)
+  ]));
+  const menu_label = requireLabel(requireNonBlankString(value, "menu_label", siteId, CHROME_ROOT), "menu_label", siteId, CHROME_ROOT);
+  const notFound = value.not_found;
+  if (!isRecord2(notFound)) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "not_found", notFound === undefined ? "missing" : `expected object, got ${Array.isArray(notFound) ? "array" : typeof notFound}`);
+  }
+  const not_found = {
+    heading: requireNonBlankString(notFound, "heading", siteId, CHROME_ROOT),
+    body: requireNonBlankString(notFound, "body", siteId, CHROME_ROOT),
+    return_link: requireNonBlankString(notFound, "return_link", siteId, CHROME_ROOT)
+  };
+  const footer_line = requireNonBlankString(value, "footer_line", siteId, CHROME_ROOT);
+  const chrome = { _schema_version: "1.0.0", site_id, nav_labels, menu_label, not_found, footer_line };
+  if (parsedNavRoutes !== undefined)
+    chrome.nav_routes = parsedNavRoutes;
+  const strapline = value.strapline;
+  if (strapline !== undefined) {
+    if (typeof strapline !== "string" || strapline.trim().length === 0) {
+      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "strapline", typeof strapline === "string" ? "blank" : `expected string, got ${typeof strapline}`);
+    }
+    chrome.strapline = strapline;
+  }
+  return chrome;
+}
+var ChromeCopyHalt, MAX_LABEL_LENGTH = 22, SECTION_KINDS, isSectionPage = (page, siteType) => SECTION_KINDS[siteType].includes(page.page_kind) && page.parent_url_path === "/" && !page.noindex, isAboutPage = (page) => page.page_kind === "about" && page.parent_url_path === "/" && !page.noindex, isRecord2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value), CHROME_ROOT = "-", requireNonBlankString = (value, field, siteId, route) => {
+  const entry = value[field];
+  if (typeof entry !== "string") {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
+  }
+  if (entry.trim().length === 0) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, "blank");
+  }
+  return entry;
+}, requireLabel = (value, field, siteId, route) => {
+  if (value.trim().length > MAX_LABEL_LENGTH) {
+    throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, field, `label over ${MAX_LABEL_LENGTH} chars: ${value.trim().length}`);
+  }
+  return value;
+};
 var init_chrome_copy = __esm(() => {
+  ChromeCopyHalt = class ChromeCopyHalt extends Error {
+    code;
+    siteId;
+    route;
+    field;
+    constructor(code, siteId, route, field, message) {
+      super(`${code}: ${siteId} ${route} ${field}: ${message}`);
+      this.name = "ChromeCopyHalt";
+      this.code = code;
+      this.siteId = siteId;
+      this.route = route;
+      this.field = field;
+    }
+  };
   SECTION_KINDS = {
     partner_business: ["service"],
     review_or_comparison: ["topn_list"],
@@ -21653,7 +21776,7 @@ function escAttr(value) {
 function halt(code, message) {
   throw new TokenHalt(code, message);
 }
-function isRecord2(value) {
+function isRecord3(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function hexString(value, label) {
@@ -21663,7 +21786,7 @@ function hexString(value, label) {
   return value.toLowerCase();
 }
 function hexMap(value, label, keys) {
-  if (!isRecord2(value))
+  if (!isRecord3(value))
     halt("TOKEN_SEMANTIC_MISSING", "token group " + label + " is missing");
   const out = {};
   for (const key of keys) {
@@ -21678,28 +21801,28 @@ function parseTokensYaml(content) {
   } catch (error) {
     halt("TOKEN_YAML_MALFORMED", "tokens.yaml parse failed: " + error.message);
   }
-  if (!isRecord2(doc))
+  if (!isRecord3(doc))
     halt("TOKEN_YAML_MALFORMED", "tokens.yaml is not a mapping");
   const meta = doc.meta;
-  const modeRaw = isRecord2(meta) ? meta.theme_mode : undefined;
+  const modeRaw = isRecord3(meta) ? meta.theme_mode : undefined;
   const themeMode = modeRaw === "dark" || modeRaw === "both" ? modeRaw : "light";
   const semantic = doc.semantic;
-  const colors = isRecord2(semantic) ? semantic.colors : undefined;
-  if (!isRecord2(colors))
+  const colors = isRecord3(semantic) ? semantic.colors : undefined;
+  if (!isRecord3(colors))
     halt("TOKEN_YAML_MALFORMED", "tokens.yaml missing semantic.colors");
   const schemes = {};
   const needed = themeMode === "both" ? ["light", "dark"] : [themeMode];
   for (const scheme of needed) {
     const row = colors[scheme];
-    if (!isRecord2(row))
+    if (!isRecord3(row))
       halt("TOKEN_SCHEME_MISSING", "semantic.colors." + scheme + " is missing");
     const foreground = row.surface_foreground;
-    if (!isRecord2(foreground))
+    if (!isRecord3(foreground))
       halt("TOKEN_SCHEME_MISSING", "semantic.colors." + scheme + ".surface_foreground is missing");
     const surfaceForeground = {};
     for (const surface of TOKEN_SURFACE_KEYS) {
       const roles = foreground[surface];
-      if (!isRecord2(roles))
+      if (!isRecord3(roles))
         halt("TOKEN_SCHEME_MISSING", scheme + ".surface_foreground." + surface + " is missing");
       surfaceForeground[surface] = {};
       for (const role of TOKEN_FOREGROUND_ROLES) {
@@ -22160,7 +22283,14 @@ function renderPackagePage(ctx, source, assets) {
     html
   };
 }
-function packageNav(sitemapPages, siteType) {
+function packageNav(loaded) {
+  if (loaded.chrome?.nav_routes !== undefined) {
+    return loaded.chrome.nav_routes.map((route) => ({
+      urlPath: route,
+      title: loaded.chrome?.nav_labels[route] ?? route,
+      depth: 0
+    }));
+  }
   const entries = [];
   const seen = new Set;
   const push = (urlPath, title) => {
@@ -22169,11 +22299,11 @@ function packageNav(sitemapPages, siteType) {
     seen.add(urlPath);
     entries.push({ urlPath, title, depth: 0 });
   };
-  for (const page of sitemapPages.filter((entry) => entry.depth === 0)) {
+  for (const page of loaded.sitemapPages.filter((entry) => entry.depth === 0)) {
     push(page.url_path, page.display_title);
   }
-  for (const root of sectionRoots(sitemapPages, siteType)) {
-    const title = sitemapPages.find((page) => page.url_path === root.route)?.display_title;
+  for (const root of sectionRoots(loaded.sitemapPages, loaded.siteType)) {
+    const title = loaded.sitemapPages.find((page) => page.url_path === root.route)?.display_title;
     push(root.route, title ?? root.route);
   }
   return entries;
@@ -22264,7 +22394,7 @@ async function renderSitePackage(input) {
   const titleByPath = new Map(loaded.sitemapPages.map((page) => [page.url_path, page.display_title]));
   const itemsHtmlByPath = new Map(sources.map((source) => [source.urlPath, packageItemsHtml(loaded, source.urlPath)]));
   const clientLinkHtml = packageClientLinkHtml(loaded);
-  const menuHtml = packageMenuHtml(packageNav(loaded.sitemapPages, loaded.siteType));
+  const menuHtml = packageMenuHtml(packageNav(loaded));
   const chromeSource = readFileSync3(path.join(packageDir, pkg.chrome), "utf8");
   const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
   const imagesDir = path.join(input.siteRoot, "06-images");
@@ -23665,7 +23795,7 @@ import { fileURLToPath as fileURLToPath2 } from "url";
 function halt3(code, message) {
   throw new VariantAssignmentHalt(code, message);
 }
-function isRecord3(value) {
+function isRecord4(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function ownModulesPath() {
@@ -23695,7 +23825,7 @@ function loadVariantModuleFile(modulesPath) {
     halt3("RENDERER_MODULES_MALFORMED", "modules.json missing renderer_version");
   }
   const table = file.variant_modules;
-  if (!isRecord3(table))
+  if (!isRecord4(table))
     halt3("RENDERER_MODULES_MALFORMED", "modules.json missing variant_modules object");
   const resolved = {};
   for (const slot of VARIANT_SLOTS) {
@@ -23759,7 +23889,7 @@ function ownRendererVersion() {
 function halt4(siteId, code, message) {
   throw new SiteRenderHalt(code, siteId, message);
 }
-function isRecord4(value) {
+function isRecord5(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function readJsonFile(filePath, siteId, code) {
@@ -23783,7 +23913,7 @@ function parseFrontmatter(raw, file, siteId) {
       halt4(siteId, "CONTENT_FRONTMATTER", `frontmatter parse failed in ${file}: ${error.message}`);
     throw error;
   }
-  if (!isRecord4(fm))
+  if (!isRecord5(fm))
     halt4(siteId, "CONTENT_FRONTMATTER", `frontmatter block in ${file} must be a mapping`);
   for (const key of [
     "slug",
@@ -23816,13 +23946,13 @@ function loadSiteInputs(siteRoot, siteId, siteUrl, seed) {
   if (typeof siteType !== "string" || !(siteType in SECTION_KINDS))
     halt4(siteId, "INPUT_MISSING", "sitemap.json has no valid site_type");
   const schemaPages = schema.pages;
-  if (!isRecord4(schemaPages))
+  if (!isRecord5(schemaPages))
     halt4(siteId, "INPUT_MISSING", "schema.json has no pages map");
   let clientLink = null;
-  if (isRecord4(linkPlan) && linkPlan.site_placement === "footer" && Array.isArray(linkPlan.pages)) {
+  if (isRecord5(linkPlan) && linkPlan.site_placement === "footer" && Array.isArray(linkPlan.pages)) {
     for (const entry of linkPlan.pages) {
-      const cl = isRecord4(entry) ? entry.client_link : null;
-      if (isRecord4(cl) && cl.position === "footer" && typeof cl.url === "string" && typeof cl.anchor_text === "string") {
+      const cl = isRecord5(entry) ? entry.client_link : null;
+      if (isRecord5(cl) && cl.position === "footer" && typeof cl.url === "string" && typeof cl.anchor_text === "string") {
         clientLink = { url: cl.url, text: cl.anchor_text };
         break;
       }
@@ -23830,11 +23960,22 @@ function loadSiteInputs(siteRoot, siteId, siteUrl, seed) {
   }
   const sitemapSeed = typeof sitemapRaw.seed === "string" && sitemapRaw.seed.length > 0 ? sitemapRaw.seed : null;
   const sitemapPages = pages.map((page) => {
-    if (!isRecord4(page) || typeof page.url_path !== "string" || typeof page.depth !== "number") {
+    if (!isRecord5(page) || typeof page.url_path !== "string" || typeof page.depth !== "number") {
       halt4(siteId, "INPUT_MISSING", "sitemap page entry lacks url_path/depth");
     }
     return page;
   });
+  const chromePath = path4.join(siteRoot, "04-content", "chrome.json");
+  let chrome;
+  if (existsSync6(chromePath)) {
+    try {
+      chrome = parseChromeJson(readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"), siteId, { kind: "routes", sitemap: sitemapPages });
+    } catch (error) {
+      if (error instanceof ChromeCopyHalt)
+        throw new SiteRenderHalt(error.code, siteId, error.message);
+      throw error;
+    }
+  }
   const contactEntry = sitemapPages.find((page) => page.page_kind === "contact");
   if (contactEntry === undefined)
     halt4(siteId, "CONTACT_PAGE_MISSING", "sitemap.json has no contact page");
@@ -23853,7 +23994,8 @@ function loadSiteInputs(siteRoot, siteId, siteUrl, seed) {
     schemaPages,
     linkPlanClientLink: clientLink,
     siteType,
-    contactUrlPath: contactEntry.url_path
+    contactUrlPath: contactEntry.url_path,
+    chrome
   };
 }
 function distRoutePath(urlPath) {

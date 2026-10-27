@@ -2,9 +2,27 @@
 
 This file is the single source of the chrome writing rule. The prep step and the chrome repair subroutine point here; never restate the rule elsewhere.
 
-Chrome copy is the site's navigation and structural text: nav labels, the menu label, the 404 page copy, the footer line, and an optional strapline. Write it from the persona's `editorial_identity` fields and the sitemap's section-root `display_title` values.
+Chrome copy is the site's navigation and structural text: the ordered nav selection, nav labels, the menu label, the 404 page copy, the footer line, and an optional strapline. Write it from the persona's `editorial_identity` fields and the sitemap's `display_title` values.
+
+## Which contract applies
+
+- Site rendering at renderer **1.12.0 or newer** (every site that has not already been built on an older renderer, and any site named in `00-network/renderer-upgrade.json`): the **selection contract** — write `nav_routes` plus `nav_labels`.
+- Site already built and pinned **below 1.12.0** (`07-build/build-record.json` renderer_version below 1.12.0, and not in the upgrade intent): the **roots contract** — `nav_labels` keyed by section roots only, **no `nav_routes` key**; a frozen pooled renderer cannot consume it.
+
+## Selection contract (renderer >= 1.12.0)
+
+- `nav_routes` is the ordered list of routes that appear in the header menu, in menu order. Compose it deliberately: the routes a reader needs first, in an order that reads naturally — this replaces the old every-section-root-plus-About default.
+- Every `nav_routes` entry must be a `url_path` that exists in the site's `03-ia/sitemap.json`, must not be `noindex`, and may not appear twice. Home (`/`), contact, and any section page are all selectable.
+- One `nav_labels` entry per `nav_routes` route, keyed by route — no more, no fewer.
+- A section root left out of `nav_routes` must be reachable from the home page body through a link to that route; verify refuses an omitted root the home page never links.
+- `nav_routes` may be empty only when the design genuinely wants no header menu.
+
+## Roots contract (renderer < 1.12.0)
 
 - One `nav_labels` entry per section root, keyed by route. Section roots come from `sectionRoots` in `.claude/skills/_shared/libraries/chrome-copy.ts`: sitemap pages whose `kind` is in the site-type set and whose `parent_url_path` is `/`, in sitemap order, with the `about` page last. `home`, `contact`, `noindex`, and child pages are never roots; never give them a label.
+
+## Label rules (both contracts)
+
 - Every label is 1-3 words and at most 22 characters, and keeps the destination's meaning: the label of a route must still describe what that page is.
 - `strapline` is absent unless the editorial identity supports one; when the key is present it is never blank.
 - No string of 4 or more words may repeat across any site pair; short conventional labels under 4 words are exempt.
@@ -17,6 +35,7 @@ File shape (`04-content/chrome.json`):
 {
   "_schema_version": "1.0.0",
   "site_id": "<site id>",
+  "nav_routes": ["<route>", "<route>"],
   "nav_labels": { "<route>": "<label>" },
   "menu_label": "<label>",
   "not_found": { "heading": "...", "body": "...", "return_link": "..." },
@@ -25,4 +44,6 @@ File shape (`04-content/chrome.json`):
 }
 ```
 
-The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. Verify emits `chrome_copy_invalid` for a nav root with no label, a label for a non-root, a label over 22 characters, or a blank required field (a present-but-blank `strapline` counts); it emits `chrome_copy_repeat` when a string of 4 or more words repeats a peer site's string.
+Sites under the roots contract omit the `nav_routes` key entirely.
+
+The contract doc is `write-satellite-content/data/chrome.schema.json`; enforcement is `parseChromeJson` in the chrome-copy library. The `chrome-copy-complete` gate and verify emit `chrome_copy_invalid`/`CHROME_SET_INVALID` for a `nav_routes` route missing from the sitemap, a `noindex` or duplicated route, a missing label for a selected route, a label for a route outside `nav_routes`, a missing `nav_routes` on a >=1.12.0 site or a present one below it, a label over 22 characters, or a blank required field; verify additionally flags a section root omitted from `nav_routes` that the home page never links. They emit `chrome_copy_repeat` when a string of 4 or more words repeats a peer site's string.

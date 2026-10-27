@@ -86,6 +86,12 @@ export const PACKAGE_MIN_RENDERER = "1.12.0";
 const versionTuple = (version: string): number[] =>
 	version.split(".").map((part) => Number.parseInt(part, 10));
 
+/** Sites rendering at >= 1.12.0 consume the nav_routes selection in
+ * 04-content/chrome.json; below it chrome.json keeps the section-roots
+ * contract (site-nav-routes leaf). */
+export const siteUsesNavRoutes = (version: string): boolean =>
+	!versionLt(version, PACKAGE_MIN_RENDERER);
+
 /** a < b by numeric dotted-segment comparison, missing segments zero. */
 export const versionLt = (a: string, b: string): boolean => {
 	const left = versionTuple(a);

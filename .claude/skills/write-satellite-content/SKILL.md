@@ -111,7 +111,7 @@ routes:
 
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
 
-The `prep` route has two blocking gates in `verification-gates.json`: `chrome-copy-complete` runs `scripts/check-chrome-set.ts`, which parses every affected site's `chrome.json` with `parseChromeJson` and prints one `CHROME_SET_INVALID` line per failure. `editorial-direction-complete` runs `scripts/check-editorial-direction.ts`, which checks direction-file schema, page-kind coverage and cross-site intent sequences, printing `DIRECTION_MISSING` or `DIRECTION_INVALID` lines naming the affected site and field.
+The `prep` route has two blocking gates in `verification-gates.json`: `chrome-copy-complete` runs `scripts/check-chrome-set.ts`, which resolves each affected site's renderer and parses its `chrome.json` with `parseChromeJson` — sites at >=1.12.0 must carry the ordered `nav_routes` selection, pinned sites keep section-root labels — and prints one `CHROME_SET_INVALID` line per failure. `editorial-direction-complete` runs `scripts/check-editorial-direction.ts`, which checks direction-file schema, page-kind coverage and cross-site intent sequences, printing `DIRECTION_MISSING` or `DIRECTION_INVALID` lines naming the affected site and field.
 
 ## Startup
 

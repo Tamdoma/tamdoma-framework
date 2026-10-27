@@ -119,6 +119,7 @@ function chromeJsonFor(siteId: string, navLabels: Record<string, string>): Recor
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
+    nav_routes: Object.keys(navLabels),
     nav_labels: navLabels,
     menu_label: 'Menu ' + siteId,
     not_found: { heading: 'Not found ' + siteId, body: 'Missing page copy for ' + siteId + '.', return_link: 'Return ' + siteId },

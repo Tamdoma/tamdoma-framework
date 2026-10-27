@@ -251,6 +251,16 @@ function contentDir(root: string): string {
   return path.join(root, 'seo', 'satellite-network', NETWORK_ID, SITE_ID, '04-content');
 }
 
+// Recorded chrome.json predates nav_routes: inject the selection as the
+// nav_labels key order (a valid selection for this sitemap) so the real
+// chrome gate accepts the replayed file without editing the recordings.
+function injectNavRoutes(dir: string): void {
+  const file: string = path.join(dir, 'chrome.json');
+  const doc: Record<string, unknown> = JSON.parse(fs.readFileSync(file, 'utf8'));
+  doc.nav_routes = Object.keys(doc.nav_labels as Record<string, string>);
+  fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+}
+
 function preparedBriefs(root: string): Map<string, string> {
   const dir: string = path.join(contentDir(root), 'briefs');
   return new Map(fs.readdirSync(dir).sort().map((name): [string, string] => [name, fs.readFileSync(path.join(dir, name), 'utf8')]));
@@ -1653,6 +1663,7 @@ describe('stage 4: write', () => {
         writeText(path.join(dir, to), fs.readFileSync(recorded(...from), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
       };
       place(['chrome.json'], 'chrome.json');
+      injectNavRoutes(dir);
       const briefs: Map<string, string> = prepared().briefs;
       for (const briefName of briefs.keys()) {
         const slug: string = briefName.slice(0, -'.json'.length);
@@ -1809,6 +1820,7 @@ function expectSatelliteVerifies(): void {
       ).split(CONSUMER_TOKEN).join(root));
     };
     place('chrome.json');
+    injectNavRoutes(dir);
     const refused: string[] = [];
     for (const briefName of preparedBriefs(root).keys()) {
       const slug: string = briefName.slice(0, -'.json'.length);

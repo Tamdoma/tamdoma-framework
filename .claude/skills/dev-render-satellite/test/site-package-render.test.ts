@@ -87,10 +87,11 @@ const seedPackageRun = (tag: string): ChainRunCtx => {
 			join(SITE_PACKAGES, siteId),
 			join(chainRoot(ctx), siteId, SITE_PACKAGE_DIR),
 		);
-		// Criterion 7: the package renderer never reads these — delete them so a
-		// read surfaces as a failure instead of a silent pooled fallback.
+		// Criterion 7: the package renderer never reads the pooled chrome plan —
+		// delete it so a read surfaces as a failure instead of a silent pooled
+		// fallback. chrome.json stays: it carries the nav selection the
+		// package renderer now reads.
 		rmSync(join(chainRoot(ctx), siteId, '03-ia', 'chrome-plan.json'), { force: true });
-		rmSync(join(chainRoot(ctx), siteId, '04-content', 'chrome.json'), { force: true });
 	}
 	activateRunRoot(ctx);
 	return ctx;

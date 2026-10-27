@@ -90,6 +90,7 @@ interface Sitemap {
 interface ChromeFile {
   _schema_version: '1.0.0';
   site_id: string;
+  nav_routes: string[];
   nav_labels: Record<string, string>;
   menu_label: string;
   not_found: { heading: string; body: string; return_link: string };
@@ -155,6 +156,7 @@ export function buildChrome(sitemap: Sitemap): ChromeFile {
   const chrome: ChromeFile = {
     _schema_version: '1.0.0',
     site_id: sitemap.site_id,
+    nav_routes: Object.keys(nav_labels),
     nav_labels,
     menu_label: 'Menu',
     not_found: {
@@ -164,7 +166,7 @@ export function buildChrome(sitemap: Sitemap): ChromeFile {
     },
     footer_line: home.display_title + ', written in ' + sitemap.geography.city + ', ' + sitemap.geography.region,
   };
-  parseChromeJson(chrome, sitemap.site_id, Object.keys(nav_labels));
+  parseChromeJson(chrome, sitemap.site_id, { kind: 'routes', sitemap: sitemap.pages });
   return chrome;
 }
 

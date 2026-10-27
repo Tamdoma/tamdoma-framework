@@ -435,6 +435,7 @@ async function main(): Promise<void> {
     writeJson(join(ARTIFACT_ROOT, site.site_id, '04-content', 'chrome.json'), {
       _schema_version: '1.0.0',
       site_id: site.site_id,
+      nav_routes: roots.map((root) => root.route),
       nav_labels: Object.fromEntries(roots.map((root) => [root.route, labelFor(root.route)])),
       menu_label: 'Menu',
       not_found: {

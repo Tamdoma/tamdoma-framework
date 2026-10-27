@@ -69,7 +69,7 @@ routes:
 
 Render each affected satellite site into a semantic-carrier static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays compatible with the existing audit and deploy pipeline: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what it reads.
 
-Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` and the only script besides JSON-LD: Escape closes the menu and refocuses its toggle, and focus leaving closes it. Opening and toggle-closing work with JS disabled. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`.
+Renderer 1.12.0 uses the saved site-design package for every page's chrome and page-kind template. Package markup and CSS own header behaviour and menu layout. The renderer supplies the native `<details class="site-menu">` through `{{{nav}}}` — built from the ordered `nav_routes` selection in `04-content/chrome.json` (falling back to depth-0 pages plus section roots when the file is absent) — and the only script besides JSON-LD: Escape closes the menu and refocuses its toggle, and focus leaving closes it. Opening and toggle-closing work with JS disabled. Only already-built sites pinned below 1.12.0 use frozen pooled chrome and `03-ia/chrome-plan.json`; their `chrome.json` must not carry `nav_routes`.
 
 ## Subroutines
 

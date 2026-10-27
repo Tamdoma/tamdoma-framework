@@ -51,6 +51,6 @@ The script resolves network roots from `network_id`, runs the pool smell gate fi
 
 ## Chrome copy
 
-After the script exits clean, write one `<site>/04-content/chrome.json` per affected site. Source each file from the site's `01-persona/persona.json` `editorial_identity` and the section-root `display_title` values in `03-ia/sitemap.json`, following `subroutines/shared/chrome-copy-instruction.md`. Verify halts `VERIFY_CHROME_MISSING` when a site's file is absent.
+After the script exits clean, write one `<site>/04-content/chrome.json` per affected site. Source each file from the site's `01-persona/persona.json` `editorial_identity` and the sitemap's `display_title` values, following `subroutines/shared/chrome-copy-instruction.md`: sites rendering at >=1.12.0 carry an ordered `nav_routes` selection (pick the header menu deliberately, then label each selected route); sites pinned below 1.12.0 keep section-root `nav_labels` only. Verify halts `VERIFY_CHROME_MISSING` when a site's file is absent.
 
 Before finishing, run `bun .claude/skills/write-satellite-content/scripts/check-chrome-set.ts <network_config_path> <network_root> <network_id>`, the same command the `chrome-copy-complete` completion gate runs. Each `CHROME_SET_INVALID` line names a site, file, field and code. Fix that site's chrome.json and rerun until the command exits 0.

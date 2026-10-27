@@ -158,6 +158,7 @@ function writeSiteArtifacts(repo: RepoFixture): void {
   writeJson(path.join(contentDir(repo), 'chrome.json'), {
     _schema_version: '1.0.0',
     site_id: SITE,
+    nav_routes: roots,
     nav_labels: Object.fromEntries(roots.map((route, index) => [route, 'Section ' + index])),
     menu_label: 'Menu',
     not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start ' + SITE },

@@ -156,8 +156,9 @@ function seedPackageSites(ctx: RunRoot): void {
 			join(CHAIN_SITE_PACKAGES, siteId),
 			join(root, siteId, SITE_PACKAGE_DIR),
 		);
+		// chrome-plan.json stays deleted (criterion 7); chrome.json stays — it
+		// carries the nav selection the package renderer now reads.
 		rmSync(join(root, siteId, "03-ia", "chrome-plan.json"), { force: true });
-		rmSync(join(root, siteId, "04-content", "chrome.json"), { force: true });
 	}
 	activateRunRoot(ctx);
 }

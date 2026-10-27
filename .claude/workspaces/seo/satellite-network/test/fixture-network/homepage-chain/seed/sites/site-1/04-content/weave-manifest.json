@@ -209,7 +209,7 @@
         "source": "session",
         "session_id": "write-satellite-batch-b1",
         "tool_use_id": "home",
-        "body_sha256": "2e0083ba67b126fc6da5f9300d6d42c1159a994cf5a75f4f65dc23a6f204d554"
+        "body_sha256": "e3dbfed10fa0282881d7bb6436e8d025472b45e2f1e3fe0d9a553154aa68c4e0"
       },
       "links": [
         {
