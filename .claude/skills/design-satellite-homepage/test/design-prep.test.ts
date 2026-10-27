@@ -105,7 +105,7 @@ function fixtureNetwork(
 	if (Array.isArray(opts.directions)) {
 		writeFileSync(join(root, "00-network", "homepage-directions.json"), JSON.stringify(opts.directions));
 	} else if (opts.directions !== false) {
-		writeDirections(root, Object.keys(sites));
+		writeDirections(root, sites);
 	}
 	if (opts.plant !== undefined) {
 		mkdirSync(join(root, "00-network", "homepage-design-handoffs"), { recursive: true });
@@ -193,14 +193,22 @@ function fixtureNetwork(
 	return root;
 }
 
-function writeDirections(root: string, siteIds: string[]): void {
+// The directions gate requires one idea per sitemap page kind, so the
+// fixture derives kinds from the same pages each site's sitemap gets.
+function ideaMap(pages: typeof SITEMAP_PAGES, index: number): Record<string, string> {
+	return Object.fromEntries(
+		[...new Set(pages.map((p) => p.page_kind))].map((kind) => [kind, `${kind}-idea-${index}`])
+	);
+}
+
+function writeDirections(root: string, sites: Record<string, FixtureSite>): void {
 	writeFileSync(
 		join(root, "00-network", "homepage-directions.json"),
 		JSON.stringify(
-			siteIds.map((site_id, i) => ({
+			Object.entries(sites).map(([site_id, site], i) => ({
 				site_id,
 				direction: `direction-${i}`,
-				kinds: { home: `idea-${i}`, about: `about-idea-${i}` },
+				kinds: ideaMap(site.sitemapPages ?? SITEMAP_PAGES, i),
 			}))
 		)
 	);
@@ -443,7 +451,11 @@ describe("design-prep renderer upgrade intent", () => {
 describe("design-prep directions revalidation", () => {
 	test("a non-string direction produces collected violations and a repair handoff", () => {
 		const root: string = fixtureNetwork({ "site-1": {} }, {
-			directions: [{ site_id: "site-1", direction: 42, kinds: { home: "schematic editorial" } }],
+			directions: [{
+				site_id: "site-1",
+				direction: 42,
+				kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 0),
+			}],
 		});
 		try {
 			expect(run("test-network", root).status).toBe(0);
@@ -500,15 +512,22 @@ describe("design-prep directions revalidation", () => {
 		// file's ideas, never an empty default, covering every sitemap kind.
 		const root = fixtureNetwork({ "site-1": {}, "site-2": {} });
 		expect(run("test-network", root).status).toBe(0);
-		for (const [siteId, index] of [
-			["site-1", 0],
-			["site-2", 1],
-		] as const) {
-			expect(handoffs(root)).toContain(siteId + ".json");
-			const emitted = spec(root, siteId);
-			expect(emitted.direction).toBe(`direction-${index}`);
-			expect(emitted.kinds).toEqual({ home: `idea-${index}`, about: `about-idea-${index}` });
-			expect(Object.keys(emitted.kinds as object).length).toBe(2);
+		const file = JSON.parse(
+			readFileSync(join(root, "00-network", "homepage-directions.json"), "utf8")
+		) as { site_id: string; direction: string; kinds: Record<string, string> }[];
+		for (const entry of file) {
+			expect(handoffs(root)).toContain(entry.site_id + ".json");
+			const emitted = spec(root, entry.site_id);
+			expect(emitted.direction).toBe(entry.direction);
+			expect(emitted.kinds).toEqual(entry.kinds);
+			const sitemapKinds = [
+				...new Set(
+					(JSON.parse(readFileSync(join(root, entry.site_id, "03-ia", "sitemap.json"), "utf8")) as { pages: { page_kind: string }[] }).pages.map(
+						(p) => p.page_kind
+					)
+				),
+			].sort();
+			expect(Object.keys(emitted.kinds as object).sort()).toEqual(sitemapKinds);
 		}
 	});
 
@@ -516,8 +535,8 @@ describe("design-prep directions revalidation", () => {
 		// C3/D1: two violations from different check stages pin the collected
 		// list — a fail-fast refactor drops the second one.
 		const directions = [
-			{ site_id: "site-1", direction: "shared direction", kinds: { home: "idea-0", about: "about-idea-0" } },
-			{ site_id: "site-2", direction: "shared direction", kinds: { home: "idea-1" } },
+			{ site_id: "site-1", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES, 0) },
+			{ site_id: "site-2", direction: "shared direction", kinds: ideaMap(SITEMAP_PAGES.filter((p) => p.page_kind !== "about"), 1) },
 		];
 		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions });
 		expect(run("test-network", root).status).toBe(0);
@@ -716,7 +735,7 @@ describe("design-prep attempt identities", () => {
 
 		// Site admission: legacy DONE logs at revision 1 never meet the new
 		// cycle+revision ids, and a rerun is byte-identical while outstanding.
-		writeDirections(root, ["site-1", "site-2"]);
+		writeDirections(root, { "site-1": {}, "site-2": {} });
 		expect(run(NETWORK, root, specEnv).status).toBe(0);
 		const site1 = handoff(root, "site-1.json");
 		const site2 = handoff(root, "site-2.json");
