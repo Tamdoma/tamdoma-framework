@@ -5,7 +5,8 @@
  * bindings keep the deployed names (DB, SESSION, MEDIA, IMAGES, EMAIL) but
  * point at local-only resources derived from localId, and whose
  * EMDASH_SITE_URL is the local origin — so sitemap, robots, admin redirect
- * and _image links name 127.0.0.1 while wrangler.jsonc stays deployed.
+ * and _image links name the chosen host (127.0.0.1 by default) while
+ * wrangler.jsonc stays deployed.
  * startLocalEmDash is the effectful half: it writes that config under
  * <projectPath>/.emdash/ (gitignored) and runs astro dev against it.
  */
@@ -37,8 +38,9 @@ export interface LocalWranglerConfig {
 export function renderLocalWranglerConfig(input: {
   localId: string;
   port: number;
+  host?: string;
 }): LocalWranglerConfig {
-  const { localId, port } = input;
+  const { localId, port, host = "127.0.0.1" } = input;
   return {
     name: localId,
     main: "../src/worker.ts",
@@ -49,7 +51,7 @@ export function renderLocalWranglerConfig(input: {
     r2_buckets: [{ binding: "MEDIA", bucket_name: `${localId}-media` }],
     images: { binding: "IMAGES" },
     send_email: [{ name: "EMAIL" }],
-    vars: { EMDASH_SITE_URL: `http://127.0.0.1:${port}` },
+    vars: { EMDASH_SITE_URL: `http://${host}:${port}` },
   };
 }
 
@@ -59,36 +61,51 @@ export interface LocalEmDash {
 }
 
 /**
- * Writes .emdash/wrangler.local.jsonc, then spawns "astro dev" bound to
- * 127.0.0.1:<port> with EMDASH_LOCAL_WRANGLER_CONFIG pointing at that file
- * (the astro config reads it through the cloudflare adapter's configPath)
- * and SITE set to the local origin. stop() runs "astro dev stop" to kill
- * the daemonized dev server and removes the config file.
+ * Writes .emdash/wrangler.local.jsonc, then spawns "astro dev --background"
+ * bound to 127.0.0.1:<port> with EMDASH_LOCAL_WRANGLER_CONFIG pointing at
+ * that file (the astro config reads it through the cloudflare adapter's
+ * configPath) and SITE and EMDASH_SITE_URL set to the local origin. The
+ * background launcher exits 0 only once the daemonized dev server has
+ * written its ready lock, so resolving means the server is listening. A
+ * non-zero exit removes the config file and throws naming the command,
+ * project path, origin, exit code and .astro/dev.log. stop() runs
+ * "astro dev stop" to kill the daemonized dev server and removes the
+ * config file.
  */
 export async function startLocalEmDash(input: {
   projectPath: string;
   port: number;
   localId: string;
+  host?: string;
 }): Promise<LocalEmDash> {
-  const { projectPath, port, localId } = input;
-  const origin = `http://127.0.0.1:${port}`;
+  const { projectPath, port, localId, host = "127.0.0.1" } = input;
+  const origin = `http://${host}:${port}`;
   const emdashDir = join(projectPath, ".emdash");
   const configPath = join(emdashDir, "wrangler.local.jsonc");
   await mkdir(emdashDir, { recursive: true });
   await Bun.write(
     configPath,
-    JSON.stringify(renderLocalWranglerConfig({ localId, port }), null, 2) + "\n",
+    JSON.stringify(renderLocalWranglerConfig({ localId, port, host }), null, 2) + "\n",
   );
-  Bun.spawn(["bunx", "astro", "dev", "--background", "--host", "127.0.0.1", "--port", String(port)], {
+  const command = ["bunx", "astro", "dev", "--background", "--host", "127.0.0.1", "--port", String(port)];
+  const proc = Bun.spawn(command, {
     cwd: projectPath,
     env: {
       ...process.env,
       EMDASH_LOCAL_WRANGLER_CONFIG: configPath,
       SITE: origin,
+      EMDASH_SITE_URL: origin,
     },
     stdout: "inherit",
     stderr: "inherit",
   });
+  const exitCode = await proc.exited;
+  if (exitCode !== 0) {
+    await rm(configPath, { force: true });
+    throw new Error(
+      `${command.join(" ")} exited ${exitCode} in ${projectPath} before ${origin} listened; see ${join(projectPath, ".astro", "dev.log")}`,
+    );
+  }
   return {
     origin,
     stop: async () => {
