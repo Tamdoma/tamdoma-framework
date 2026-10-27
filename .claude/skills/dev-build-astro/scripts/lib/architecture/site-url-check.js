@@ -11,7 +11,9 @@ function finding(file, detail) {
 function checkSiteUrl(projectPath) {
   const configPath = path.join(projectPath, 'astro.config.mjs');
   const helperPath = path.join(projectPath, 'site-url.cjs');
+  const envPath = path.join(projectPath, '.env.production');
   const files = [];
+  const envFindings = [];
 
   if (!fs.existsSync(helperPath)) {
     files.push(finding('site-url.cjs', 'Missing consumer-local site URL helper'));
@@ -46,12 +48,25 @@ function checkSiteUrl(projectPath) {
     }
   }
 
+  if (fs.existsSync(envPath)) {
+    for (const rawLine of fs.readFileSync(envPath, 'utf8').split('\n')) {
+      const line = rawLine.trim();
+      if (line === '' || line.startsWith('#')) continue;
+      if (/^SITE\s*=/.test(line) || /^export\s+SITE\s*=/.test(line)) continue;
+      const key = line.includes('=') ? line.slice(0, line.indexOf('=')).trim() : line;
+      envFindings.push(finding('.env.production', `${key} — .env.production may hold only SITE (committed URL-only file)`));
+    }
+  }
+  files.push(...envFindings);
+
   return {
     ok: files.length === 0,
     files,
     message: files.length === 0
       ? 'Site URL config/helper pair matches the kit contract'
-      : 'SITE_URL_PAIR_STALE: astro.config.mjs and site-url.cjs must match the framework pair',
+      : files.length === envFindings.length
+        ? 'SITE_ENV_FOREIGN_KEY: .env.production may hold only the SITE key'
+        : 'SITE_URL_PAIR_STALE: astro.config.mjs and site-url.cjs must match the framework pair',
   };
 }
 
