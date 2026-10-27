@@ -7,8 +7,9 @@
  * renderer upgrade pin under <network_root>/00-network/.
  *
  * Staged and idempotent (N1): when 00-network/homepage-directions.json is
- * absent the run emits only the network-plan handoff plus a manifest carrying
- * the plan unit; when directions exist the run emits this run's site units.
+ * absent or invalid the run emits only the network-plan handoff plus a
+ * manifest carrying the plan unit; when directions exist the run emits this
+ * run's site units.
  * A re-run over the same state emits the same files; request files are
  * consumed by writing consumed_at once their handoff is emitted, and an
  * existing handoff is retained only for the same revision.
@@ -59,6 +60,11 @@ import {
 	mergeBlockedVarietyRows,
 	type BlockedVarietyRow,
 } from '../../test-audit-satellite-network/scripts/verify-rendered-review';
+import {
+	validateHomepageDirections,
+	type DirectionsConfigLike,
+	type ValidatedDirection,
+} from './check-homepage-directions';
 
 const BLUEPRINT = 'satellite-network-v2';
 const PHASE = 'network-homepage-design';
@@ -254,7 +260,7 @@ function planGeneration(): number {
 	return generation;
 }
 
-function planHandoff(generation: number): Handoff {
+function planHandoff(generation: number, violations?: string[]): Handoff {
 	const id = 'homepage-design-' + networkId + '-plan-' + generation;
 	return {
 		$schema: 'handoff-v1',
@@ -271,6 +277,7 @@ function planHandoff(generation: number): Handoff {
 			directions_path: directionsRel,
 			network_config_path: netConfigInputPath,
 			network_root: netRel,
+			...(violations !== undefined ? { directions_violations: violations } : {}),
 		},
 		verified_inputs: ['manifest_path', 'directions_path', 'network_config_path', 'network_root'],
 		outputs: {
@@ -396,10 +403,11 @@ const prep = {
 };
 const blockedRows: { site: string; revision: number; reasons: string[]; at: string }[] = [];
 
-if (!existsSync(directionsPath)) {
-	// Staged run (N1): directions absent → the network-plan unit only.
+// Staged run (N1): directions absent or invalid → the network-plan unit
+// only; a file that fails the validator carries its violation list.
+async function emitPlanOnly(violations?: string[]): Promise<never> {
 	const generation = planGeneration();
-	writeSpec('network-plan', {
+	const planSpec: Record<string, unknown> = {
 		unit: 'network-plan',
 		industry,
 		site_ids: siteIds,
@@ -407,8 +415,10 @@ if (!existsSync(directionsPath)) {
 		output: '00-network/homepage-directions.json',
 		network_root: netRel,
 		generation,
-	});
-	writeJson(join(handoffsDir, 'network-plan.json'), planHandoff(generation));
+	};
+	if (violations !== undefined) planSpec.violations = violations;
+	writeSpec('network-plan', planSpec);
+	writeJson(join(handoffsDir, 'network-plan.json'), planHandoff(generation, violations));
 	writeFileSync(
 		join(networkRel, 'homepage-design-manifest.yaml'),
 		renderManifest([{
@@ -425,14 +435,29 @@ if (!existsSync(directionsPath)) {
 	process.exit(0);
 }
 
-interface DirectionEntry {
-	site_id: string;
-	direction?: string;
-	kinds?: Record<string, string>;
-}
+if (!existsSync(directionsPath)) await emitPlanOnly();
 
-const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as DirectionEntry[];
-const directionBySiteId = new Map(directions.map((entry) => [entry.site_id, entry]));
+const directions = JSON.parse(readFileSync(directionsPath, 'utf8')) as unknown;
+// The validator checks every config site, so its sitemap prefetch reads the
+// config set like the gate, not this run's affected subset.
+const directionsConfig = config as DirectionsConfigLike;
+const sitemapKindsBySite = new Map<string, Set<string>>();
+for (const site of directionsConfig.sites ?? []) {
+	const sitemap = JSON.parse(readFileSync(join(artifactRoot, site.site_id, '03-ia', 'sitemap.json'), 'utf8')) as {
+		pages?: { page_kind?: string }[];
+	};
+	sitemapKindsBySite.set(
+		site.site_id,
+		new Set((sitemap.pages ?? []).map((page) => page.page_kind).filter((kind): kind is string => typeof kind === 'string'))
+	);
+}
+const validation = validateHomepageDirections(directions, directionsConfig, sitemapKindsBySite);
+const validated = validation.valid
+	? validation.directions
+	: await emitPlanOnly(validation.violations);
+const directionBySiteId: Map<string, ValidatedDirection> = new Map(
+	validated.map((entry) => [entry.site_id, entry])
+);
 const designRequest = readJsonIf<{ operator_named_sites?: string[] } & RequestFile>(join(networkRel, 'homepage-design-request.json'));
 const operatorNamed = new Set(designRequest?.operator_named_sites ?? []);
 const designUnits: SiteUnit[] = [];
@@ -576,8 +601,8 @@ for (const siteId of siteIds) {
 		unit: 'site',
 		site_id: siteId,
 		industry,
-		direction: direction?.direction ?? null,
-		kinds: direction?.kinds ?? {},
+		direction: direction!.direction,
+		kinds: direction!.kinds,
 		sitemap_path: '03-ia/sitemap.json',
 		chrome_path: '04-content/chrome.json',
 		bodies_dir: '04-content/pages',
