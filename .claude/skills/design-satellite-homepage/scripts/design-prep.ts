@@ -41,8 +41,17 @@ import {
 	readSatelliteConfig,
 	type NetworkLedger,
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { PACKAGE_MIN_RENDERER } from '../../dev-render-satellite/scripts/render-sites';
+import {
+	PACKAGE_MIN_RENDERER,
+	RENDERER_VERSION,
+	resolveRendererVersion,
+	siteUsesNavRoutes,
+	versionLt,
+} from '../../dev-render-satellite/scripts/render-sites';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { writeJsonAtomic } from '../../_shared/libraries/atomic-write';
+import { parseBuildRecord } from '../../_shared/libraries/build-record';
+import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
 import { DESIGN_REPAIR_ALLOWANCE } from '../../_shared/libraries/homepage-design';
 import { SITE_PACKAGE_DIR } from '../../_shared/libraries/site-design';
 import {
@@ -411,7 +420,6 @@ if (!existsSync(directionsPath)) {
 	);
 	prep.network_plan_handoff = 'network-plan.json';
 	pruneHandoffs(new Set(['network-plan.json']));
-	writeJson(join(networkRel, 'renderer-upgrade.json'), { to_version: PACKAGE_MIN_RENDERER, site_ids: [] });
 	await writeBlockedRows(blockedRows);
 	writeJson(join(networkRel, 'homepage-design-prep.json'), prep);
 	process.exit(0);
@@ -603,17 +611,63 @@ writeFileSync(
 		spec_path: '00-network/homepage-design-specs/' + unit.siteId + '.yaml',
 	})), now)
 );
-// The pin covers every designed site — an unchanged site with a
-// below-floor renderer halts the build without the upgrade, so site_ids is
-// sites carrying a package plus this run's emitted units (their packages
-// land when the dispatched worker writes the design).
-const designedSiteIds = siteIds.filter((siteId) =>
-	readPackage(join(artifactRoot, siteId)) !== null
-	|| designUnits.some((unit) => unit.siteId === siteId)
-);
+// The pin is narrow: site_ids covers only designed sites (a package on
+// disk or an emitted unit, whose package lands with the dispatched worker)
+// whose build record pins the renderer below PACKAGE_MIN_RENDERER. A
+// never-built site resolves RENDERER_VERSION without it; an absent record
+// pins nothing.
+const designedSiteIds = new Set(designUnits.map((unit) => unit.siteId));
+const upgradeSiteIds: string[] = [];
+for (const siteId of siteIds) {
+	const siteRoot = join(artifactRoot, siteId);
+	if (readPackage(siteRoot) === null && !designedSiteIds.has(siteId)) continue;
+	if (!existsSync(join(siteRoot, '07-build', 'build-record.json'))) continue;
+	const record = await parseBuildRecord(siteRoot);
+	if (versionLt(record.renderer_version, PACKAGE_MIN_RENDERER)) upgradeSiteIds.push(siteId);
+}
 writeJson(join(networkRel, 'renderer-upgrade.json'), {
-	to_version: PACKAGE_MIN_RENDERER,
-	site_ids: designedSiteIds,
+	to_version: RENDERER_VERSION,
+	site_ids: upgradeSiteIds,
 });
+// Chrome migration (D2/D3): every site admitted this run whose resolved
+// renderer consumes the routes rule gets nav_routes = its section roots in
+// sitemap order, labels unchanged. Only roots-parseable chrome migrates,
+// which makes the routes re-parse a locked-design guard that cannot refuse
+// the emitted doc — a refusal means the design's invariant broke and halts.
+for (const unit of designUnits) {
+	const siteRoot = join(artifactRoot, unit.siteId);
+	const version = await resolveRendererVersion({
+		siteRoot,
+		siteId: unit.siteId,
+		upgrade: { to_version: RENDERER_VERSION, site_ids: upgradeSiteIds },
+	});
+	if (!siteUsesNavRoutes(version)) continue;
+	const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+	const chromePath = join(siteRoot, '04-content', 'chrome.json');
+	if (!existsSync(chromePath)) continue;
+	let doc: unknown;
+	try {
+		doc = JSON.parse(readFileSync(chromePath, 'utf8'));
+	} catch (error) {
+		if (!(error instanceof SyntaxError)) throw error;
+		continue;
+	}
+	const roots = sectionRoots(sitemap.pages, sitemap.site_type).map((root) => root.route);
+	try {
+		parseChromeJson(doc, unit.siteId, { kind: 'roots', routes: roots });
+	} catch (error) {
+		if (!(error instanceof ChromeCopyHalt)) throw error;
+		continue;
+	}
+	const migrated = { ...(doc as Record<string, unknown>), nav_routes: roots };
+	try {
+		parseChromeJson(migrated, unit.siteId, { kind: 'routes', sitemap: sitemap.pages });
+	} catch (error) {
+		if (!(error instanceof ChromeCopyHalt)) throw error;
+		process.stderr.write('CHROME_MIGRATION_REFUSED: site=' + unit.siteId + ' field=' + error.field + '\n');
+		process.exit(1);
+	}
+	writeJson(chromePath, migrated);
+}
 await writeBlockedRows(blockedRows);
 writeJson(join(networkRel, 'homepage-design-prep.json'), prep);

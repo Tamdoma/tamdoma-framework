@@ -4,11 +4,62 @@ import { copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { load as loadYaml } from "js-yaml";
+import { parseChromeJson, sectionRoots } from "../../_shared/libraries/chrome-copy";
+import { resolveRendererVersion } from "../../dev-render-satellite/scripts/render-sites";
+import { loadSiteInputs } from "../../dev-render-satellite/scripts/site-dist";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
 const REPO_ROOT = resolve(import.meta.dir, "..", "..", "..", "..");
 const PRETOOL_SCRIPT = join(REPO_ROOT, ".claude", "hooks", "pretool", "pretool-skill.ts");
+
+// A partner_business sitemap whose section roots are /furnace-repair then
+// /about (contact + thank-you satisfy loadSiteInputs; never roots).
+const SITEMAP_PAGES = [
+	{ url_path: "/", slug: "home", page_kind: "home", parent_url_path: null, display_title: "Home", depth: 0 },
+	{ url_path: "/furnace-repair", slug: "furnace-repair", page_kind: "service", parent_url_path: "/", display_title: "Furnace Repair", depth: 1 },
+	{ url_path: "/about", slug: "about", page_kind: "about", parent_url_path: "/", display_title: "About", depth: 1 },
+	{ url_path: "/contact", slug: "contact", page_kind: "contact", parent_url_path: "/", display_title: "Contact", depth: 1 },
+	{ url_path: "/contact/thank-you", slug: "thank-you", page_kind: "thank_you", parent_url_path: "/contact", display_title: "Thank You", depth: 2, noindex: true },
+];
+const SITEMAP_ROOTS = ["/furnace-repair", "/about"];
+
+// Roots-shape chrome (pre-selection contract): nav_labels keyed by section
+// roots, no nav_routes key. labels overrides the per-root labels; nav_routes
+// emits a selection-shape file instead.
+function chromeDoc(
+	siteId: string,
+	overrides: { nav_labels?: Record<string, string>; nav_routes?: string[] } = {},
+): Record<string, unknown> {
+	const doc: Record<string, unknown> = {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		nav_labels: overrides.nav_labels ?? Object.fromEntries(SITEMAP_ROOTS.map((route, index) => [route, "Section " + index])),
+		menu_label: "Menu",
+		not_found: { heading: "Nothing here", body: "The page moved.", return_link: "Back home" },
+		footer_line: "Written locally.",
+	};
+	if (overrides.nav_routes !== undefined) doc.nav_routes = overrides.nav_routes;
+	return doc;
+}
+
+// Minimal schema-valid build record: parseBuildRecord requires every field.
+function buildRecordDoc(siteId: string, rendererVersion: string): Record<string, unknown> {
+	const empty = "0".repeat(64);
+	return {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		renderer_version: rendererVersion,
+		site_url: "https://" + siteId + ".example",
+		dist_tree_hash: empty,
+		built_at: "2026-01-01T00:00:00Z",
+		input_hashes: Object.fromEntries(
+			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content",
+				"weave_manifest", "tokens", "images", "variant_assignment", "chrome",
+				"chrome_plan", "design"].map((key) => [key, empty])),
+	};
+}
 
 interface FixtureSite {
 	/** write a manifest_version 2 package under 05-design-system/site-design/ */
@@ -23,8 +74,12 @@ interface FixtureSite {
 	homeDisplay?: boolean;
 	/** write 04-content/link-plan.json with this site_placement */
 	clientLinkPlacement?: "footer" | "rank" | "home";
-	/** write 07-build/build-record.json (the site was built once) */
+	/** write 07-build/build-record.json pinned at builtVersion (default 1.11.3) */
 	built?: boolean;
+	builtVersion?: string;
+	/** chrome.json overrides; false writes no file; default roots-shape */
+	chrome?: { nav_labels?: Record<string, string>; nav_routes?: string[] } | false;
+	sitemapPages?: typeof SITEMAP_PAGES;
 }
 
 function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorNamed?: string[]; directions?: boolean } = {}): string {
@@ -52,8 +107,23 @@ function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorName
 		writeFileSync(join(siteDir, "04-content", "pages", "home.md"), "body");
 		mkdirSync(join(siteDir, "06-images"), { recursive: true });
 		writeFileSync(join(siteDir, "06-images", "photos.json"), "{}");
+		mkdirSync(join(siteDir, "01-persona"), { recursive: true });
+		writeFileSync(join(siteDir, "01-persona", "persona.json"), "{}");
+		mkdirSync(join(siteDir, "02-schema"), { recursive: true });
+		writeFileSync(join(siteDir, "02-schema", "schema.json"), JSON.stringify({ pages: {} }));
 		mkdirSync(join(siteDir, "03-ia"), { recursive: true });
-		writeFileSync(join(siteDir, "03-ia", "sitemap.json"), JSON.stringify({ pages: [{ page_kind: "home" }] }));
+		writeFileSync(join(siteDir, "03-ia", "sitemap.json"), JSON.stringify({
+			_schema_version: "0.1.0",
+			site_id: siteId,
+			site_type: "partner_business",
+			niche: "hvac",
+			geography: { city: "Fixture City", region: "Fixture Region", country: "US" },
+			seed: "fixture-seed",
+			pages: site.sitemapPages ?? SITEMAP_PAGES,
+		}));
+		if (site.chrome !== false) {
+			writeFileSync(join(siteDir, "04-content", "chrome.json"), JSON.stringify(chromeDoc(siteId, site.chrome ?? {}), null, 2) + "\n");
+		}
 		if (site.homeDisplay !== false) {
 			mkdirSync(join(siteDir, "04-content"), { recursive: true });
 			writeFileSync(join(siteDir, "04-content", "home-display.json"), "{}");
@@ -70,7 +140,7 @@ function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorName
 		}
 		if (site.built) {
 			mkdirSync(join(siteDir, "07-build"), { recursive: true });
-			writeFileSync(join(siteDir, "07-build", "build-record.json"), "{}");
+			writeFileSync(join(siteDir, "07-build", "build-record.json"), JSON.stringify(buildRecordDoc(siteId, site.builtVersion ?? "1.11.3"), null, 2));
 		}
 		if (site.hasPackage) {
 			const designDir = join(siteDir, "05-design-system", "site-design");
@@ -144,6 +214,10 @@ function spec(root: string, siteId: string): Record<string, unknown> {
 	return loadYaml(
 		readFileSync(join(root, "00-network", "homepage-design-specs", siteId + ".yaml"), "utf8")
 	) as Record<string, unknown>;
+}
+
+function sha256File(path: string): string {
+	return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
 describe("design-prep classification", () => {
@@ -234,15 +308,117 @@ describe("design-prep classification", () => {
 		expect(handoffs(root)).toContain("site-1.json");
 		expect(spec(root, "site-1").client_link_placement).toBe("rank");
 	});
+});
 
-	test("the renderer upgrade pin lists every designed site", () => {
-		// D10: site_ids is every designed site, not this run's emitted units —
-		// an unchanged designed site on an older renderer still needs the pin.
-		const root = fixtureNetwork({ "site-1": { hasPackage: true }, "site-2": {} });
+describe("design-prep renderer upgrade intent", () => {
+	test("an admitted below-floor site is listed at RENDERER_VERSION and its chrome migrated", () => {
+		// Criterion 1: built roots-shape site admitted for redesign gets listed
+		// at the current renderer and its chrome.json carries nav_routes equal
+		// to its section roots in sitemap order with its existing labels.
+		const labels = { "/furnace-repair": "Furnace Repair", "/about": "Our Team" };
+		const root = fixtureNetwork(
+			{
+				"site-1": { built: true, builtVersion: "1.11.3", chrome: { nav_labels: labels } },
+				"site-2": { chrome: { nav_labels: { "/furnace-repair": "Hvac", "/about": "About Us" } } },
+			},
+			{ operatorNamed: ["site-1"] },
+		);
+		const before = readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8");
+		const result = run("test-network", root);
+		expect(result.status, result.out).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.to_version).toBe("1.12.0");
+		expect(pin.site_ids).toEqual(["site-1"]);
+		// site-1: migrated, labels unchanged, sitemap order.
+		const migrated = JSON.parse(readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8"));
+		expect(migrated.nav_routes).toEqual(SITEMAP_ROOTS);
+		expect(migrated.nav_labels).toEqual(labels);
+		expect(before).not.toContain("nav_routes");
+		// Both consumers of chrome.json accept it: the gate's parse under the
+		// routes rule and check-site-design's own chrome path (site-dist's
+		// loadSiteInputs, which parseChromeJson's under {kind:'routes'}).
+		expect(() => parseChromeJson(migrated, "site-1", { kind: "routes", sitemap: SITEMAP_PAGES })).not.toThrow();
+		expect(loadSiteInputs(join(root, "site-1"), "site-1", "https://site-1.example", null).chrome?.nav_routes).toEqual(SITEMAP_ROOTS);
+		// Criterion 2: the never-built admitted site is migrated the same way
+		// and is not listed.
+		const migrated2 = JSON.parse(readFileSync(join(root, "site-2", "04-content", "chrome.json"), "utf8"));
+		expect(migrated2.nav_routes).toEqual(SITEMAP_ROOTS);
+		expect(migrated2.nav_labels).toEqual({ "/furnace-repair": "Hvac", "/about": "About Us" });
+		expect(pin.site_ids).not.toContain("site-2");
+		// The emitted spec still names the chrome input path; no spec shape change.
+		expect(spec(root, "site-1").chrome_path).toBe("04-content/chrome.json");
+	});
+
+	test("a run whose only admissions are never-built emits an empty site_ids", () => {
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} });
 		expect(run("test-network", root).status).toBe(0);
 		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
-		expect(pin.site_ids).toContain("site-1");
-		expect(pin.site_ids).toContain("site-2");
+		expect(pin.to_version).toBe("1.12.0");
+		expect(pin.site_ids).toEqual([]);
+	});
+
+	test("an unadmitted package site at or above the floor is unlisted, chrome and resolution unchanged", async () => {
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, builtVersion: "1.12.0" } });
+		const chromeBefore = readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8");
+		expect(run("test-network", root).status).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual([]);
+		expect(readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8")).toBe(chromeBefore);
+		expect(await resolveRendererVersion({ siteRoot: join(root, "site-1"), siteId: "site-1" })).toBe("1.12.0");
+	});
+
+	test("an unadmitted below-floor package site stays pinned below the floor until admitted", () => {
+		// B-built: a package site not admitted this run is still listed (it
+		// carries a package and builds through the intent), but an unadmitted
+		// site with no package is never listed.
+		const root = fixtureNetwork({ "site-1": { hasPackage: true, built: true, builtVersion: "1.11.3" }, "site-2": { built: true, builtVersion: "1.11.3" } });
+		expect(run("test-network", root).status).toBe(0);
+		const pin = JSON.parse(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8"));
+		expect(pin.site_ids).toEqual(["site-1"]);
+	});
+
+	test("a plan-only run leaves an existing renderer-upgrade.json byte-identical and absent stays absent", () => {
+		const root = fixtureNetwork({ "site-1": {} }, { directions: false });
+		const seeded = JSON.stringify({ to_version: "1.12.0", site_ids: ["site-9"], note: "hand-seeded" }, null, 2) + "\n";
+		writeFileSync(join(root, "00-network", "renderer-upgrade.json"), seeded);
+		expect(run("test-network", root).status).toBe(0);
+		expect(sha256File(join(root, "00-network", "renderer-upgrade.json"))).toBe(sha256File(join(root, "00-network", "renderer-upgrade.json")));
+		expect(readFileSync(join(root, "00-network", "renderer-upgrade.json"), "utf8")).toBe(seeded);
+		const root2 = fixtureNetwork({ "site-1": {} }, { directions: false });
+		expect(run("test-network", root2).status).toBe(0);
+		expect(existsSync(join(root2, "00-network", "renderer-upgrade.json"))).toBe(false);
+	});
+
+	test("every roots-shape chrome migrates to a routes-parseable selection", () => {
+		// Criterion 5 invariant: under strict roots-parse eligibility the
+		// routes rule cannot refuse the emitted doc — nav_routes is exactly the
+		// section roots (unique, in-sitemap, non-noindex by construction) and
+		// nav_labels already covers exactly that set. Each row is a chrome that
+		// parses under the roots rule; each must parse under routes after the
+		// mechanical migration the product performs.
+		const roots = sectionRoots(SITEMAP_PAGES, "partner_business").map((root) => root.route);
+		expect(roots).toEqual(SITEMAP_ROOTS);
+		const cases: Record<string, unknown>[] = [
+			chromeDoc("site-1"),
+			// nav_labels in the opposite key order — roots parse is order-blind,
+			// the migration must emit sitemap order regardless.
+			chromeDoc("site-1", { nav_labels: { "/about": "About", "/furnace-repair": "Repair" } }),
+			chromeDoc("site-1", { nav_labels: { "/furnace-repair": "x".repeat(22), "/about": "a" } }),
+		];
+		for (const doc of cases) {
+			expect(() => parseChromeJson(doc, "site-1", { kind: "roots", routes: roots })).not.toThrow();
+			const migrated = { ...doc, nav_routes: roots };
+			expect(() => parseChromeJson(migrated, "site-1", { kind: "routes", sitemap: SITEMAP_PAGES })).not.toThrow();
+		}
+		// And a roots-shape file migrated end-to-end: label key order reversed
+		// still yields nav_routes in sitemap order.
+		const root = fixtureNetwork(
+			{ "site-1": { built: true, builtVersion: "1.11.3", chrome: { nav_labels: { "/about": "About", "/furnace-repair": "Repair" } } } },
+			{ operatorNamed: ["site-1"] },
+		);
+		expect(run("test-network", root).status).toBe(0);
+		const migrated = JSON.parse(readFileSync(join(root, "site-1", "04-content", "chrome.json"), "utf8"));
+		expect(migrated.nav_routes).toEqual(SITEMAP_ROOTS);
 	});
 });
 

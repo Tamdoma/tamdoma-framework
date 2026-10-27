@@ -55,7 +55,15 @@ function withNetwork(check: (root: string) => void): void {
 		writeJson(root, '00-network/homepage-directions.json', [{ site_id: 'site-1', direction: 'airflow and precision', kinds: { home: 'duct-map editorial' } }]);
 		writeJson(root, 'site-1/04-content/home-display.json', { headline: { text: 'Comfort', claims: [] }, lines: [] });
 		writeJson(root, 'site-1/06-images/photos.json', { _schema_version: '1.0.0', entries: [], _content_hashes: {} });
-		writeJson(root, 'site-1/03-ia/sitemap.json', { pages: [{ page_kind: 'home', url_path: '/', slug: 'home' }] });
+		writeJson(root, 'site-1/03-ia/sitemap.json', {
+			_schema_version: '0.1.0',
+			site_id: 'site-1',
+			site_type: 'partner_business',
+			niche: 'hvac',
+			geography: { city: 'Fixture City', region: 'Fixture Region', country: 'US' },
+			seed: 'fixture-seed',
+			pages: [{ page_kind: 'home', url_path: '/', slug: 'home', parent_url_path: null, display_title: 'Home', depth: 0 }],
+		});
 		mkdirSync(join(root, 'site-1/04-content/pages'), { recursive: true });
 		writeFileSync(join(root, 'site-1/04-content/pages/home.md'), 'Verified home body', { flag: 'w' });
 		check(root);
