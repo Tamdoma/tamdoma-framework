@@ -245,12 +245,11 @@ const unitPathOf = (manifestUnit: Record<string, unknown> | undefined, manifest:
   const declared = manifestUnit?.path;
   if (typeof declared !== 'string' || declared === '') return null;
   const outputDir = manifest.output_dir;
-  // An existing OS-absolute output_dir (fixture convention, same arm
-  // resolveDeclaredPath carries) keeps its verbatim spelling; every other
-  // spelling resolves through resolveOutputDir and, when the result lands
-  // under the repo root, keeps the repo-absolute spelling recorded
-  // handoff paths carried.
-  if (typeof outputDir === 'string' && outputDir !== '/' && isAbsolute(outputDir) && existsSync(outputDir)) {
+  // An OS- or repo-absolute output_dir is already a base; every other
+  // spelling resolves through resolveOutputDir. When the join lands under
+  // the repo root the repo-absolute spelling is kept so artifact keys match
+  // the recorded handoff-path convention.
+  if (typeof outputDir === 'string' && outputDir !== '/' && isAbsolute(outputDir)) {
     return join(outputDir, declared);
   }
   const resolved = join(resolveOutputDir(manifestDir, outputDir), declared);
