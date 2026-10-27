@@ -1,13 +1,15 @@
 // Rendered-pairs proof for the #63 fixture extension (satellite-review plan
 // D19, criterion 4): two rendered site pairs without assignment labels, one
 // visibly duplicated (same chrome and layout, different prose) and one visibly
-// differentiated. The phase audits each site into a 3.1.0 payload, runs the
-// real network comparison, captures each site, writes schema-valid site
-// reviews with capture evidence on every P2 result, and keeps a pair report
-// listing each pair's advisory score and exact-check value.
-// Expected outcome: the duplicated pair reads advisory 1 and exact 1 while the
-// differentiated pair reads below 1 on both; the live review session (a later
-// brief) judges the fail/pass outcome on top of this evidence.
+// differentiated. The phase audits each site into a payload, runs the real
+// network comparison, captures each site, writes schema-valid P1-only site
+// reviews, then runs the real verify with committed variety findings that
+// mark the duplicated pair same_design. Expected outcomes: the duplicated
+// pair reads advisory 1 and exact 1 while the differentiated pair reads below
+// 1 on both, and verify routes the pooled same-design pair into
+// 00-network/homepage-design-blocked.json rows — operator-produced 'design'
+// envelope entries, never dispatchable repair units (all-kind-design-review
+// pooled-routing proof).
 //
 // Usage: bun .claude/workspaces/seo/satellite-network/test/fixture-network/phases/rendered-pairs-test.ts
 
@@ -42,6 +44,15 @@ const writeText = (path: string, value: string): void => {
 const FROZEN = "2026-05-10T12:00:00.000Z";
 const REGIONS: ReviewRegion[] = ["chrome", "main"];
 const PAIR_KINDS: PageKind[] = ["home", "article"];
+const PAIR_NET = "rendered-pairs-2026-05";
+
+// The verify leg resolves the network through networkArtifactRoot, so the
+// whole phase stages artifacts and control files under PAIR_NET's real roots
+// instead of the fixture NETWORK_ID ctx.artifactRoot points at.
+const pairNetRoot = (ctx: Ctx): string =>
+  join(ctx.runRoot, "seo", "satellite-network", PAIR_NET);
+const pairCtlRoot = (ctx: Ctx): string =>
+  join(ctx.runRoot, ".spec", "workspaces", "seo", "satellite-network", PAIR_NET);
 
 // Two layout skeletons. Chrome is header/nav/footer; main is the rest. Prose
 // differs per site while structure stays fixed, so the pair split is pure
@@ -128,7 +139,7 @@ const ALT_PAGES = [
 ];
 
 const writePairSite = (ctx: Ctx, spec: PairSite): string => {
-  const siteRoot = join(ctx.artifactRoot, spec.siteId);
+  const siteRoot = join(pairNetRoot(ctx), spec.siteId);
   const dist = join(siteRoot, "07-build", "dist");
   const html = (pageTitle: string) =>
     (spec.skeleton === "A" ? SKELETON_A : SKELETON_B)(pageTitle, spec.prose);
@@ -252,7 +263,7 @@ const writePairFavicon = async (
   const svg = draw.drawFaviconSvg({ shape, accent, letter, recipe });
   const png = await draw.drawFaviconPng({ shape, accent, letter, recipe });
   const pngSha = createHash("sha256").update(png).digest("hex");
-  const siteRoot = join(ctx.artifactRoot, siteId);
+  const siteRoot = join(pairNetRoot(ctx), siteId);
   writeJson(join(siteRoot, "07-build", "favicon-assignment.json"), {
     schema_version: "1.0.0",
     site_id: siteId,
@@ -273,9 +284,9 @@ const writePairFavicon = async (
 // Strict-schema ledger for the four pair sites; updateNetworkLedger validates
 // it when the comparison appends its phase event.
 const writePairLedger = (ctx: Ctx, siteIds: string[]): void => {
-  writeJson(join(ctx.controlRoot, "ledger.json"), {
+  writeJson(join(pairCtlRoot(ctx), "ledger.json"), {
     _schema_version: "0.4.0",
-    network_id: "rendered-pairs-2026-05",
+    network_id: PAIR_NET,
     config_hash: "hash",
     current_state: "building",
     created_at: FROZEN,
@@ -284,7 +295,7 @@ const writePairLedger = (ctx: Ctx, siteIds: string[]): void => {
       site_id: siteId,
       site_type: "partner_business",
       current_state: "built",
-      artifact_root: "seo/satellite-network/rendered-pairs/" + siteId,
+      artifact_root: "seo/satellite-network/" + PAIR_NET + "/" + siteId,
       domain: null,
       drip_state: "pending",
       drip_last_run_ts: null,
@@ -303,7 +314,7 @@ const writePairConfig = (ctx: Ctx, siteIds: string[]): void => {
   const config = readJson<Record<string, unknown>>(
     join(ctx.controlRoot, "satellite-network-config.json"),
   );
-  config.network_id = "rendered-pairs-2026-05";
+  config.network_id = PAIR_NET;
   config.network_comparison_min_sites = 4;
   config.sites = siteIds.map((siteId) => ({
     site_id: siteId,
@@ -315,7 +326,7 @@ const writePairConfig = (ctx: Ctx, siteIds: string[]): void => {
     target_keywords: ["fixture pair"],
     domain: { mode: "new", preferred_name: siteId + "-pair.example" },
   }));
-  writeJson(join(ctx.controlRoot, "satellite-network-config.json"), config);
+  writeJson(join(pairCtlRoot(ctx), "satellite-network-config.json"), config);
 };
 
 interface CaptureManifestPage {
@@ -334,15 +345,10 @@ const treeHashFor = async (dirPath: string): Promise<string> => {
   return mod.treeHash(dirPath, []);
 };
 
-// A schema-valid site review bound to current build, dist and capture. Every
-// P2 result carries capture evidence; the duplicated pair's entries fail and
-// the differentiated pair's pass.
-const writePairReview = async (
-  ctx: Ctx,
-  site: PairSite,
-  peers: PairSite[],
-  result: "pass" | "fail",
-): Promise<void> => {
+// A schema-valid P1-only site review bound to current build, dist and
+// capture: one passing entry per captured tuple with capture evidence. The
+// same-look verdict lives in the variety findings, not the site review.
+const writePairReview = async (ctx: Ctx, site: PairSite): Promise<void> => {
   const records = await import(
     join(
       REPO,
@@ -353,21 +359,9 @@ const writePairReview = async (
       "satellite-review-records.ts",
     )
   );
-  const siteRoot = join(ctx.artifactRoot, site.siteId);
+  const siteRoot = join(pairNetRoot(ctx), site.siteId);
   const manifestPath = join(siteRoot, "08-review", "capture", "manifest.json");
   const manifest = readJson<{ pages: CaptureManifestPage[] }>(manifestPath);
-  const peerComparisons = peers.map((peer) => ({
-    site_id: peer.siteId,
-    capture_manifest_hash: sha256FileBytes(
-      join(
-        ctx.artifactRoot,
-        peer.siteId,
-        "08-review",
-        "capture",
-        "manifest.json",
-      ),
-    ),
-  }));
   const p1: SiteReview["p1"] = manifest.pages.flatMap((page) =>
     page.captures.map((capture) => ({
       url_path: page.url_path,
@@ -383,21 +377,6 @@ const writePairReview = async (
       ],
     })),
   );
-  const p2: SiteReview["p2"] = PAIR_KINDS.flatMap((kind) =>
-    REGIONS.map((region) => ({
-      page_kind: kind,
-      region,
-      result,
-      compared_with: peerComparisons,
-      evidence: [
-        {
-          capture_path: "08-review/capture/home-1440.png",
-          selector: null,
-          note: "capture evidence for " + region,
-        },
-      ],
-    })),
-  );
   await records.writeSiteReview(siteRoot, {
     _schema_version: "1.0.0",
     site_id: site.siteId,
@@ -408,14 +387,13 @@ const writePairReview = async (
     capture_manifest_hash: sha256FileBytes(manifestPath),
     review_session_id: "rendered-pairs-" + site.siteId,
     p1,
-    p2,
-    result,
+    result: "pass",
     findings: [],
   });
 };
 
 export async function runPhase(): Promise<void> {
-  const ctx = freshCtx("rendered-pairs-2026-05");
+  const ctx = freshCtx(PAIR_NET);
   const siteIds = PAIR_SITES.map((site) => site.siteId);
   writePairConfig(ctx, siteIds);
   writePairLedger(ctx, siteIds);
@@ -439,6 +417,26 @@ export async function runPhase(): Promise<void> {
         "_shared",
         "libraries",
         "satellite-site-capture.ts",
+      )
+    );
+    const records = await import(
+      join(
+        REPO,
+        ".claude",
+        "skills",
+        "_shared",
+        "libraries",
+        "satellite-review-records.ts",
+      )
+    );
+    const verify = await import(
+      join(
+        REPO,
+        ".claude",
+        "skills",
+        "test-audit-satellite-network",
+        "scripts",
+        "verify-rendered-review.ts",
       )
     );
     const roots = PAIR_SITES.map((site) => writePairSite(ctx, site));
@@ -470,20 +468,20 @@ export async function runPhase(): Promise<void> {
       $schema: "handoff-v1",
       inputs: {
         mode: "network-comparison",
-        network_id: "rendered-pairs-2026-05",
-        network_root: ctx.artifactRoot,
+        network_id: PAIR_NET,
+        network_root: pairNetRoot(ctx),
         network_config_path: join(
-          ctx.controlRoot,
+          pairCtlRoot(ctx),
           "satellite-network-config.json",
         ),
-        ledger_path: join(ctx.controlRoot, "ledger.json"),
+        ledger_path: join(pairCtlRoot(ctx), "ledger.json"),
         payload_paths: payloadPaths,
         frozen_time_iso: FROZEN,
       },
       outputs: {
-        network_dir: join(ctx.artifactRoot, "09-network"),
+        network_dir: join(pairNetRoot(ctx), "09-network"),
         log_path: join(
-          ctx.artifactRoot,
+          pairNetRoot(ctx),
           "09-network",
           "network-audit.log.json",
         ),
@@ -506,24 +504,23 @@ export async function runPhase(): Promise<void> {
       name: string;
       left: PairSite;
       right: PairSite;
-      result: "pass" | "fail";
+      sameDesign: boolean;
     }> = [
       {
         name: "duplicated",
         left: PAIR_SITES[0],
         right: PAIR_SITES[1],
-        result: "fail",
+        sameDesign: true,
       },
       {
         name: "differentiated",
         left: PAIR_SITES[2],
         right: PAIR_SITES[3],
-        result: "pass",
+        sameDesign: false,
       },
     ];
-    for (const pair of pairs) {
-      await writePairReview(ctx, pair.left, [pair.right], pair.result);
-      await writePairReview(ctx, pair.right, [pair.left], pair.result);
+    for (const site of PAIR_SITES) {
+      await writePairReview(ctx, site);
     }
 
     const exactFor = (left: string, right: string): number | undefined =>
@@ -535,12 +532,12 @@ export async function runPhase(): Promise<void> {
       )?.value;
 
     const report = {
-      network_id: "rendered-pairs-2026-05",
+      network_id: PAIR_NET,
       overall_status: comparison.overall_status,
       pairs: pairs.map((pair) => ({
         pair: pair.name,
         sites: [pair.left.siteId, pair.right.siteId],
-        review_result: pair.result,
+        same_design: pair.sameDesign,
         exact_dom_structural_similarity: exactFor(
           pair.left.siteId,
           pair.right.siteId,
@@ -569,7 +566,7 @@ export async function runPhase(): Promise<void> {
       })),
     };
     writeJson(
-      join(ctx.artifactRoot, "08-review", "rendered-pairs-report.json"),
+      join(pairNetRoot(ctx), "08-review", "rendered-pairs-report.json"),
       report,
     );
 
@@ -616,7 +613,7 @@ export async function runPhase(): Promise<void> {
         readFileSync(join(root, "07-build", "dist", "index.html"), "utf8"),
       );
     writeJson(
-      join(ctx.artifactRoot, "08-review", "labelled-pairs.sample.json"),
+      join(pairNetRoot(ctx), "08-review", "labelled-pairs.sample.json"),
       {
         pairs: [
           {
@@ -632,16 +629,137 @@ export async function runPhase(): Promise<void> {
         ],
       },
     );
+
+    // Pooled-routing proof (all-kind-design-review): every site pair shares
+    // home and article, so the committed lattice is six pairs x 2 kind rows +
+    // 2 chrome rows; the duplicated pair's rows carry same_design and every
+    // other row clears it. With no site carrying a package, verify can hold
+    // the allowance on neither member: the pair routes to blocked rows in
+    // 00-network/homepage-design-blocked.json and operator-produced 'design'
+    // envelope entries instead of a dispatchable design-review-request.
+    const sharedKinds = ["home", "article"];
+    const manifestHashOf = (siteId: string): string =>
+      sha256FileBytes(
+        join(pairNetRoot(ctx), siteId, "08-review", "capture", "manifest.json"),
+      );
+    const reasons = (same: boolean): Record<string, string> =>
+      same
+        ? {
+            composition: "Identical chrome and layout on both: same header, nav, article body and footer blocks in the same order.",
+            type: "Same rendered type scale and families across the pair.",
+            colour: "Same ground and accent read on both sites.",
+            imagery: "Both pages carry the same flat mark; no photography on either.",
+          }
+        : {
+            composition: "Different layout: the header, main body and footer blocks diverge between the sites.",
+            type: "Different rendered type families and scale.",
+            colour: "Different ground and accent read.",
+            imagery: "Different mark treatment between the sites.",
+          };
+    const varietyPairs = siteIds.flatMap((left, i) =>
+      siteIds.slice(i + 1).flatMap((right) => {
+        const same = ["site-5", "site-6"].includes(left) && ["site-5", "site-6"].includes(right);
+        return [
+          ...sharedKinds.map((kind) => ({
+            sites: [left, right] as [string, string],
+            same_design: same,
+            reasons: reasons(same),
+            state: "default" as const,
+            page_kind: kind as PageKind,
+          })),
+          {
+            sites: [left, right] as [string, string],
+            same_design: same,
+            reasons: reasons(same),
+            state: "desktop-chrome" as const,
+          },
+          {
+            sites: [left, right] as [string, string],
+            same_design: same,
+            reasons: reasons(same),
+            state: "phone-menu-open" as const,
+          },
+        ];
+      }),
+    );
+    await records.writeVarietyFindings(pairNetRoot(ctx), {
+      _schema_version: "1.0.0",
+      review_session_id: "rendered-pairs/variety",
+      sites: siteIds,
+      capture_manifest_hashes: Object.fromEntries(
+        siteIds.map((siteId) => [siteId, manifestHashOf(siteId)]),
+      ),
+      pairs: varietyPairs,
+    });
+    const gateHandoffPath = join(
+      pairNetRoot(ctx),
+      "08-review",
+      "handoffs",
+      "rendered-pairs-verify.json",
+    );
+    writeJson(gateHandoffPath, {
+      $schema: "handoff-v1",
+      id: "rendered-pairs-verify",
+      phase: "network-review-verify",
+      outputs: {
+        log_path:
+          "seo/satellite-network/" + PAIR_NET + "/08-review/logs/rendered-pairs-verify.log.json",
+      },
+    });
+    const envelope = await verify.verifyRenderedReview(
+      PAIR_NET,
+      gateHandoffPath,
+    );
+
+    const blocked = readJson<
+      Array<{ site: string; revision: number; reasons: string[]; at: string }>
+    >(join(pairNetRoot(ctx), "00-network", "homepage-design-blocked.json"));
+    const blockedSites = blocked.map((row) => row.site).sort();
+    if (blockedSites.join(",") !== "site-5,site-6") {
+      fail(
+        "PAIR_BLOCKED",
+        "homepage-design-blocked.json rows " + JSON.stringify(blockedSites) + " expected site-5,site-6",
+      );
+    }
+    for (const row of blocked) {
+      if (row.reasons.length === 0)
+        fail("PAIR_BLOCKED", row.site + " blocked row carries no reasons");
+    }
+    const dispatchable = envelope.repairs.filter(
+      (repair) => repair.producer !== "operator",
+    );
+    if (dispatchable.length > 0) {
+      fail(
+        "PAIR_DISPATCH",
+        "verify emitted dispatchable repair units for the pooled pair: " +
+          dispatchable.map((repair) => repair.unit_id).join(","),
+      );
+    }
+    for (const siteId of siteIds) {
+      if (
+        existsSync(
+          join(
+            pairNetRoot(ctx),
+            siteId,
+            "05-design-system",
+            "design-review-request.json",
+          ),
+        )
+      ) {
+        fail("PAIR_REQUEST", siteId + " got a design-review-request on a pooled network");
+      }
+    }
   });
 
   const kept = [
-    "rendered-pairs-report.json",
-    "labelled-pairs.sample.json",
-  ].filter((name) => existsSync(join(ctx.artifactRoot, "08-review", name)));
-  if (kept.length !== 2)
+    "08-review/rendered-pairs-report.json",
+    "08-review/labelled-pairs.sample.json",
+    "00-network/homepage-design-blocked.json",
+  ].filter((name) => existsSync(join(pairNetRoot(ctx), name)));
+  if (kept.length !== 3)
     fail(
       "PAIR_ARTIFACTS",
-      "expected report and labelled sample under 08-review: " + kept.join(","),
+      "expected report, labelled sample and blocked rows: " + kept.join(","),
     );
   console.log("RENDERED_PAIRS PASS artifacts=" + kept.join(","));
 }

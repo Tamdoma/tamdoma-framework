@@ -1,10 +1,9 @@
-// Planted-pair tamper negative (homepage-chain plan D11). The s5 verify leg
-// runs on a fresh seeded chain network with the planted same_design flag
-// cleared from the recorded findings — pairs stay (verify requires every
-// unordered site pair exactly once) but no pair is marked same_design, so
-// verify must emit no design-review-request.json; if it still does, the
-// planted pair was not what held the gate. Skips while the paid run's
-// recordings/ tree is absent, same contract as the chain steps.
+// Planted-pair tamper negative (homepage-chain plan D11). The review verify
+// leg runs on a fresh seeded chain network with the planted same_design flag
+// cleared from the committed fixture findings — pairs stay (verify requires
+// every unordered site pair exactly once) but no pair is marked same_design,
+// so verify must emit no design-review-request.json; if it still does, the
+// planted pair was not what held the gate.
 //
 // Rendered dists come from the design lane's real chain-per-site-site-render
 // stage (renderer-package-cutover D13), run below before the verify leg.
@@ -28,22 +27,22 @@ const REQUEST_PATH = (ctx: Ctx): string =>
 const dropPlantedPairs = (findings: VarietyFindings): void => {
   const planted = findings.pairs.filter((pair) => pair.same_design);
   if (planted.length === 0) {
-    fail('NEGATIVE_SETUP', 's5-review-negative findings carry no same_design pair to clear');
+    fail('NEGATIVE_SETUP', 'review/negative findings carry no same_design pair to clear');
   }
   for (const pair of planted) pair.same_design = false;
 };
 
 export async function runPhase(): Promise<void> {
-  const recordings = join(FIXTURE_ROOT, 'homepage-chain', 'recordings', 's5-review-negative');
-  if (!existsSync(recordings)) {
-    console.log('CHAIN_NEGATIVE skipped: ' + recordings + ' absent (paid run not landed)');
+  const fixture = join(FIXTURE_ROOT, 'homepage-chain', 'review', 'negative');
+  if (!existsSync(fixture)) {
+    console.log('CHAIN_NEGATIVE skipped: ' + fixture + ' absent');
     return;
   }
   const ctx = freshCtx('chain-negative');
   const designSteps = runPhases('design').filter((step) => step.name !== 'chain-network-variety-review');
   await runSteps(ctx, designSteps);
   await insideRun(ctx, async () => {
-    await replayChainReviewLeg(ctx, 's5-review-negative', 's5-tampered', dropPlantedPairs);
+    await replayChainReviewLeg(ctx, 'negative', 'tampered', dropPlantedPairs);
   });
   if (existsSync(REQUEST_PATH(ctx))) {
     fail('CHAIN_TAMPER_HOLD', 'verify emitted ' + REQUEST_PATH(ctx) + ' with the planted pair deleted');

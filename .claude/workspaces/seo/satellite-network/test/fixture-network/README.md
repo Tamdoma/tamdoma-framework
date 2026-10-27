@@ -34,7 +34,7 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | chain-per-site-site-design | model | fixture |
 | chain-per-site-design-check | script | real |
 | chain-per-site-site-render | script | real |
-| chain-network-variety-review | model | recorded |
+| chain-network-variety-review | model | fixture |
 | network-preapproval-status | script | real |
 | network-human-gate | script | real |
 | per-site-domain-purchase | external | recorded |
@@ -60,17 +60,19 @@ verdict.
 | `sites/site-*/04-content/` | recorded `per-site-content-weave` model output |
 | `sites/site-*/07-build/`, `sites/site-*/07-project/` | recorded `recorded-build` external output (built dists + project scaffolds) |
 | `sites/site-*/08-domain/` | recorded `per-site-domain-purchase` external output |
-| `homepage-chain/` | two-site paid recording plus committed site-design packages feeding the design/variety chain |
+| `homepage-chain/` | two-site seed plus committed design-plan, site-design packages and review findings feeding the design/variety chain |
 
 ## Homepage chain
 
 `homepage-chain/` is the two-site case (`homepage-chain-2026-q4`) for the
-homepage design chain: five `chain-*` spine steps run over a second seeded
-network inside the same run root. The recorded steps replay one paid
+homepage design chain: six `chain-*` spine steps run over a second seeded
+network inside the same run root. The recorded step replays one paid
 recording, `chain-network-design-plan` and `chain-per-site-site-design` copy
 the committed `design-plan/` directions and `site-packages/` in place of the
-model's outputs, and `chain-per-site-design-check` runs the
-real `check-site-design.ts` over each copied package.
+model's outputs, `chain-per-site-design-check` runs the
+real `check-site-design.ts` over each copied package, and
+`chain-network-variety-review` replays the committed `review/` findings and
+site reviews through the real verify.
 
 - `homepage-chain/seed/` — pre-design state for site-1 and site-2 (control +
   `00-network/` + per-site trees) trimmed from one throwaway fixture-runner
@@ -81,14 +83,20 @@ real `check-site-design.ts` over each copied package.
   `00-network/` and the real directions check gates it against the seeded
   sitemaps.
 - `homepage-chain/site-packages/` — committed hand-written site-design
-  packages for site-1 and site-2; `chain-per-site-site-design` copies them
-  into each site's `05-design-system/site-design`.
+  packages for site-1 and site-2 plus `site-2-repair`;
+  `chain-per-site-site-design` copies them into each site's
+  `05-design-system/site-design`, and the variety review's accept leg copies
+  `site-2-repair` over site-2's package.
+- `homepage-chain/review/` — committed hand-written review legs
+  (`negative/` names the planted same-look pair, `accept/` clears it): a
+  `variety-findings.json` per leg plus a P1-only `site-review.json` per site;
+  `chain-network-variety-review` rebinds their hashes and replays the real
+  verify on each.
 - `homepage-chain/recordings/` — written once by the paid capture run;
-  `s1-display-copy/`, `s5-review-negative/`, `s5-review-accept/`. Do not
-  hand-edit.
+  `s1-display-copy/`. Do not hand-edit.
 
 Chain steps (`buildSteps()` order, after `network-rendered-review`; the
-recorded steps skip until `recordings/` exists):
+recorded step skips until `recordings/` exists):
 
 | step | kind | run |
 | --- | --- | --- |
@@ -97,7 +105,7 @@ recorded steps skip until `recordings/` exists):
 | chain-per-site-site-design | model | fixture |
 | chain-per-site-design-check | script | real |
 | chain-per-site-site-render | script | real |
-| chain-network-variety-review | model | recorded |
+| chain-network-variety-review | model | fixture |
 
 The capture command, grant bound and spend bound are listed under Command
 inventory.

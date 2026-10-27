@@ -496,27 +496,14 @@ export const execRenderedReview = async (ctx: RunCtx): Promise<string> => {
   }
   for (const s of SITES) {
     const root = siteRoot(ctx, s);
-    const peers = SITES.filter((peer) => peer.site_id !== s.site_id);
     const manifest = readJson<any>(manifests[s.site_id]);
     const p1 = manifest.pages.flatMap((page: any) => page.captures.map((entry: any) => ({
       url_path: page.url_path,
       width: entry.width,
+      state: entry.state,
       result: 'pass',
       evidence: [{ capture_path: '08-review/capture/' + entry.png, selector: null, note: 'fixture capture' }]
     })));
-    const p2 = peers.flatMap((peer) => sitemapKinds[s.site_id]
-      .filter((kind) => sitemapKinds[peer.site_id].includes(kind))
-      .flatMap((kind) => REGIONS.map((region) => ({
-        page_kind: kind,
-        region,
-        result: 'pass',
-        compared_with: [{ site_id: peer.site_id, capture_manifest_hash: manifestHash(peer.site_id) }],
-        evidence: [{
-          capture_path: '08-review/capture/' + manifest.pages[0].captures[0].png,
-          selector: null,
-          note: 'shared kind ' + kind
-        }]
-      }))));
     await records.writeSiteReview(root, {
       _schema_version: '1.0.0',
       site_id: s.site_id,
@@ -525,7 +512,6 @@ export const execRenderedReview = async (ctx: RunCtx): Promise<string> => {
       capture_manifest_hash: manifestHash(s.site_id),
       review_session_id: 'fixture-' + s.site_id,
       p1,
-      p2,
       result: 'pass',
       findings: []
     });
@@ -691,16 +677,19 @@ const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
 
 // ---------- homepage chain (plan D9) ----------
 
-// The homepage chain replays one paid two-site recording on a second seeded
-// network under the same run root. Every chain step seeds the network from the
-// committed homepage-chain/seed tree, then skips with a note while the paid
-// run's recordings/ tree is absent so the suite stays green before it lands.
+// The homepage chain replays committed fixtures plus one paid s1 recording
+// on a second seeded network under the same run root. Every chain step seeds
+// the network from the committed homepage-chain/seed tree; the s1 step skips
+// with a note while its paid recordings/ tree is absent, and the review legs
+// replay the committed homepage-chain/review/ fixtures through the real
+// verify.
 export const CHAIN_NETWORK_ID = 'homepage-chain-2026-q4';
 export const CHAIN_SEED = join(FIXTURE_ROOT, 'homepage-chain', 'seed');
 const CHAIN_HOME = join(FIXTURE_ROOT, 'homepage-chain');
 const CHAIN_RECORDINGS = join(CHAIN_HOME, 'recordings');
 const CHAIN_SITE_PACKAGES = join(CHAIN_HOME, 'site-packages');
 const CHAIN_DESIGN_PLAN = join(CHAIN_HOME, 'design-plan');
+const CHAIN_REVIEW_FIXTURES = join(CHAIN_HOME, 'review');
 export const chainRoot = (ctx: RunCtx): string => join(ctx.runRoot, 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainControl = (ctx: RunCtx): string => join(ctx.runRoot, '.spec', 'workspaces', 'seo', 'satellite-network', CHAIN_NETWORK_ID);
 const chainStage = (name: string): string => join(CHAIN_RECORDINGS, name);
@@ -729,9 +718,6 @@ const chainRecordedSiteFile = (stage: string, siteId: string, rel: string): stri
   if (existsSync(flat)) return flat;
   return direct;
 };
-
-const findChainFile = (dir: string, basename: string): string | null =>
-  walk(dir).filter((rel) => rel.split('/').pop() === basename)[0] ?? null;
 
 export const execChainDisplayCopy = async (ctx: RunCtx): Promise<string> => {
   seedChain(ctx);
@@ -892,18 +878,18 @@ const chainGateHandoff = (ctx: RunCtx, name: string): string => {
 };
 
 // One verify leg of the variety-review replay: prepare renders fresh stub
-// captures and emits the real variety-spec, then the recorded reviews and
-// findings are re-bound to the fresh hashes and the real gate runs. transform
-// edits the findings before write — the phases negative uses it to drop the
-// planted pair.
+// captures and emits the real variety-spec, then the committed P1-only fixture
+// reviews and findings are re-bound to the fresh hashes and the real gate
+// runs. transform edits the findings before write — the phases negative uses
+// it to drop the planted pair.
 export const replayChainReviewLeg = async (
   ctx: RunCtx,
-  stageName: string,
+  legFixture: string,
   legName: string,
   transform?: (findings: import('../../../../skills/_shared/libraries/satellite-review-records').VarietyFindings) => void
 ): Promise<void> => {
-  const stage = chainStage(stageName);
-  if (!existsSync(stage)) throw new Error('CHAIN_RECORDING_MISSING: ' + stage);
+  const legDir = join(CHAIN_REVIEW_FIXTURES, legFixture);
+  if (!existsSync(legDir)) throw new Error('CHAIN_FIXTURE_MISSING: ' + legDir);
   const siteIds = chainConfigSites(ctx);
   const prep = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'prepare-rendered-review.ts'));
   const records = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
@@ -924,8 +910,8 @@ export const replayChainReviewLeg = async (
     manifestHashBySite.set(siteId, sha256(readFileSync(manifestPath)));
   }
   for (const siteId of siteIds) {
-    const src = chainRecordedSiteFile(stage, siteId, 'site-review.json');
-    if (!existsSync(src)) throw new Error('CHAIN_RECORDING_MISSING: ' + src);
+    const src = join(legDir, siteId, 'site-review.json');
+    if (!existsSync(src)) throw new Error('CHAIN_FIXTURE_MISSING: ' + src);
     const review = records.parseSiteReviewValue(readJson<unknown>(src));
     review.build_record_hash = sha256(readFileSync(join(chainRoot(ctx), siteId, '07-build', 'build-record.json')));
     review.dist_tree_hash = await treeMod.treeHash(join(chainRoot(ctx), siteId, '07-build', 'dist'), []);
@@ -939,17 +925,11 @@ export const replayChainReviewLeg = async (
       const [urlPath, width, state] = tuple.split('|');
       review.p1.push({ url_path: urlPath, width: Number.parseInt(width, 10) as 360 | 390 | 1024 | 1440, state: state as import('../../../../skills/_shared/libraries/satellite-site-capture').CaptureState, result: 'pass', evidence: [] });
     }
-    for (const p2 of review.p2) {
-      for (const peer of p2.compared_with) {
-        const hash = manifestHashBySite.get(peer.site_id);
-        if (hash !== undefined) peer.capture_manifest_hash = hash;
-      }
-    }
     await records.writeSiteReview(join(chainRoot(ctx), siteId), review);
   }
-  const findingsPath = findChainFile(stage, 'variety-findings.json');
-  if (findingsPath === null) throw new Error('CHAIN_RECORDING_MISSING: variety-findings.json under ' + stage);
-  const findings = records.parseVarietyFindings(readJson<unknown>(join(stage, findingsPath)));
+  const findingsPath = join(legDir, 'variety-findings.json');
+  if (!existsSync(findingsPath)) throw new Error('CHAIN_FIXTURE_MISSING: ' + findingsPath);
+  const findings = records.parseVarietyFindings(readJson<unknown>(findingsPath));
   for (const siteId of Object.keys(findings.capture_manifest_hashes)) {
     const hash = manifestHashBySite.get(siteId);
     if (hash !== undefined) findings.capture_manifest_hashes[siteId] = hash;
@@ -978,8 +958,6 @@ export const execChainSiteRender = async (ctx: RunCtx): Promise<string> => {
 
 export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   seedChain(ctx);
-  const skip = chainRecordingsAbsent();
-  if (skip !== null) return skip;
   const designRel = join('05-design-system', 'site-design');
   const siteIds = chainConfigSites(ctx);
   for (const siteId of siteIds) {
@@ -990,19 +968,19 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
       return 'skipped: ' + siteId + ' has no build record (chain-render step did not run)';
     }
   }
-  // Negative leg: the recorded findings name the planted pair; verify must
-  // emit site-2's design-review-request naming site-1 and site-2.
-  await replayChainReviewLeg(ctx, 's5-review-negative', 's5-negative');
+  // Negative leg: the committed findings name the planted pair; verify
+  // must emit site-2's design-review-request naming site-1 and site-2.
+  await replayChainReviewLeg(ctx, 'negative', 'negative');
   const requestPath = join(chainRoot(ctx), 'site-2', '05-design-system', 'design-review-request.json');
   if (!existsSync(requestPath)) {
     throw new Error('CHAIN_REVIEW_REQUEST_MISSING: verify emitted no ' + requestPath);
   }
   const request = readJson<{ source?: string; pairs?: [string, string][] }>(requestPath);
-  if (request.source !== 'homepage-variety' || !(request.pairs ?? []).some((pair) => [...pair].sort().join(',') === 'site-1,site-2')) {
+  if (request.source !== 'network-variety' || !(request.pairs ?? []).some((pair) => [...pair].sort().join(',') === 'site-1,site-2')) {
     throw new Error('CHAIN_REVIEW_REQUEST_INVALID: ' + JSON.stringify(request));
   }
   rmSync(requestPath);
-  // Review finding B-F1: the recorded stages precede the review, so no
+  // Review finding B-F1: the fixture legs precede the review, so no
   // manifest may enter the accept leg pre-accepted, and the negative gate
   // must have kept acceptance null on the named pair.
   for (const siteId of siteIds) {
@@ -1013,13 +991,13 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   }
   // Accept leg: the committed repaired site-2 package lands (D13: the r4
   // recording's homepage-design output is obsolete under the package
-  // contract), both sites rebuild and recapture, and the recorded accept
+  // contract), both sites rebuild and recapture, and the committed accept
   // reviews let verify write acceptance into both manifests.
   const repairPackage = join(CHAIN_SITE_PACKAGES, 'site-2-repair');
-  if (!existsSync(join(repairPackage, 'manifest.json'))) throw new Error('CHAIN_RECORDING_MISSING: ' + repairPackage);
+  if (!existsSync(join(repairPackage, 'manifest.json'))) throw new Error('CHAIN_FIXTURE_MISSING: ' + repairPackage);
   copyTree(repairPackage, join(chainRoot(ctx), 'site-2', designRel));
   await chainRunBuild(ctx);
-  await replayChainReviewLeg(ctx, 's5-review-accept', 's5-accept');
+  await replayChainReviewLeg(ctx, 'accept', 'accept');
   const siteDesign = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'site-design.ts'));
   const reviewRecords2 = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
   for (const siteId of siteIds) {
@@ -1173,9 +1151,9 @@ const steps: StepSpec[] = [
     writes: [...chainSiteDirs('07-build/'), ...chainSiteDirs('05-design-system/tokens.yaml'), CHAIN_NET + '/09-network/']
   },
   {
-    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept', FIXTURE + '/homepage-chain/site-packages/site-2-repair'] }, exec: execChainVarietyReview,
+    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'fixture', paths: [FIXTURE + '/homepage-chain/review/negative', FIXTURE + '/homepage-chain/review/accept', FIXTURE + '/homepage-chain/site-packages/site-2-repair'] }, exec: execChainVarietyReview,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [FIXTURE + '/homepage-chain/recordings/s5-review-negative/', FIXTURE + '/homepage-chain/site-packages/site-2-repair/', FIXTURE + '/homepage-chain/recordings/s5-review-accept/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
+    reads: [FIXTURE + '/homepage-chain/review/negative/', FIXTURE + '/homepage-chain/review/accept/', FIXTURE + '/homepage-chain/site-packages/site-2-repair/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
     writes: [...chainSiteDirs('08-review/'), CHAIN_NET + '/08-review/', CHAIN_NET + '/09-network/']
   },
   {
@@ -1212,7 +1190,7 @@ export function buildSteps(): FixtureStep[] {
 }
 
 // Phase-lane selector over the step table: every step whose group names the
-// lane, in buildSteps order. 'design' holds the five homepage-chain steps.
+// lane, in buildSteps order. 'design' holds the six homepage-chain steps.
 export function runPhases(group: string): FixtureStep[] {
   return buildSteps().filter((step) => step.group === group);
 }

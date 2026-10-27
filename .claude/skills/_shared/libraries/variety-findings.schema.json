@@ -52,7 +52,10 @@
         },
         "oneOf": [
           {
-            "properties": { "state": { "const": "default" } },
+            "properties": {
+              "state": { "const": "default" },
+              "page_kind": { "type": "string", "minLength": 1 }
+            },
             "required": ["page_kind"]
           },
           {
