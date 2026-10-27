@@ -889,6 +889,9 @@ function briefJson(
       formality: inputs.persona.voice_seed.formality,
       clause_depth_target: inputs.persona.voice_seed.clause_depth_target,
     },
+    ...(fields.page_kind === 'contact'
+      ? { contact_form_fact: 'The page renders a contact form whose messages are not delivered.' }
+      : {}),
     ...(fields.page_kind === 'contact' && sitemapPage?.contact_pair !== undefined
       ? { contact_pair: sitemapPage.contact_pair }
       : {}),
