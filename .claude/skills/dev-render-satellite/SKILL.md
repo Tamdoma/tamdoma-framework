@@ -138,7 +138,7 @@ Renderer 1.12.0 requires `05-design-system/site-design/manifest.json` and its de
 
 The shared [site-design contract](../_shared/libraries/site-design.ts) defines package validation and binding sets. Check a saved package with `bun .claude/skills/_shared/scripts/check-site-design.ts <site_root>` from the repo root. The renderer keeps head metadata, schema, canonical links, binding expansion and safety checks. It sizes the logo from its viewBox and derives the favicon from the package mark.
 
-New sites use 1.12.1. A package pinned below it halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 halts `SITE_PACKAGE_MISSING`. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
+New sites use 1.12.1. A package pinned below 1.12.0 halts `SITE_PACKAGE_VERSION_UNSUPPORTED`; a package-less site at 1.12.0 or newer halts `SITE_PACKAGE_MISSING`. Already-built sites below 1.12.0 rebuild through their frozen bundle, including any legacy `homepage-design/` input. Their pooled data stays frozen rather than being regenerated from source.
 
 ## Validation Checklist
 
