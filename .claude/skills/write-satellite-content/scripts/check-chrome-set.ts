@@ -1,14 +1,18 @@
 // chrome-copy-complete gate: loads every affected site's chrome.json through
-// parseChromeJson with the sitemap's section roots. Expected sites come from
-// affectedSites(ledger, config), never from the files on disk.
+// parseChromeJson. Sites resolving to renderer >= 1.12.0 (upgrade intent,
+// build record, or current default) must carry an ordered nav_routes
+// selection; pinned sites keep the section-roots contract and nav_routes is
+// refused. Expected sites come from affectedSites(ledger, config), never
+// from the files on disk.
 // Usage: check-chrome-set.ts <network_config_path> <network_root> <network_id>
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
+import { ChromeCopyHalt, parseChromeJson, sectionRoots, type ChromeNavRule } from '../../_shared/libraries/chrome-copy';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { resolveRendererVersion, siteUsesNavRoutes } from '../../dev-render-satellite/scripts/render-sites';
 import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
   assertValidSatelliteConfig,
@@ -26,15 +30,30 @@ function formatFailure(failure: ChromeSetFailure): string {
   return 'CHROME_SET_INVALID: site=' + failure.site + ' file=' + failure.file + ' field=' + failure.field + ' code=' + failure.code;
 }
 
-function checkSite(networkRoot: string, siteId: string): ChromeSetFailure | null {
+async function checkSite(
+  networkRoot: string,
+  siteId: string,
+  upgrade?: { to_version: string; site_ids: string[] },
+): Promise<ChromeSetFailure | null> {
+  const siteRoot = join(networkRoot, siteId);
   const chromeRel = siteId + '/04-content/chrome.json';
-  let roots: string[];
+  let navRule: ChromeNavRule;
   try {
-    const sitemap = loadSitemap(join(networkRoot, siteId, '03-ia', 'sitemap.json'));
-    roots = sectionRoots(sitemap.pages, sitemap.site_type).map((root) => root.route);
+    const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+    const version = await resolveRendererVersion({ siteRoot, siteId, upgrade });
+    navRule = siteUsesNavRoutes(version)
+      ? { kind: 'routes', sitemap: sitemap.pages }
+      : { kind: 'roots', routes: sectionRoots(sitemap.pages, sitemap.site_type).map((root) => root.route) };
   } catch (error) {
-    if (!(error instanceof ArtifactLoadStop)) throw error;
-    return { site: siteId, file: relative(networkRoot, error.file), field: error.field === '' ? 'file' : error.field, code: error.code };
+    if (error instanceof ArtifactLoadStop) {
+      return { site: siteId, file: relative(networkRoot, error.file), field: error.field === '' ? 'file' : error.field, code: error.code };
+    }
+    // Version resolution failures (malformed build record, upgrade pinning a
+    // new site below the package floor) surface as gate rows too.
+    if (error instanceof Error && 'code' in error && typeof (error as { code: unknown }).code === 'string') {
+      return { site: siteId, file: siteId + '/07-build/build-record.json', field: 'file', code: (error as { code: string }).code };
+    }
+    throw error;
   }
   const chromeFile = join(networkRoot, chromeRel);
   if (!existsSync(chromeFile)) return { site: siteId, file: chromeRel, field: 'file', code: 'CHROME_COPY_MISSING' };
@@ -46,7 +65,7 @@ function checkSite(networkRoot: string, siteId: string): ChromeSetFailure | null
     return { site: siteId, file: chromeRel, field: 'root', code: 'CHROME_COPY_INVALID' };
   }
   try {
-    parseChromeJson(value, siteId, roots);
+    parseChromeJson(value, siteId, navRule);
   } catch (error) {
     if (!(error instanceof ChromeCopyHalt)) throw error;
     return { site: siteId, file: chromeRel, field: error.field, code: error.code };
@@ -71,10 +90,14 @@ export async function main(args: string[]): Promise<number> {
     process.stdout.write('CHROME_SET_INVALID: ' + error.message.slice('HALT: '.length) + '\n');
     return 1;
   }
+  const upgradePath = join(networkRoot, '00-network', 'renderer-upgrade.json');
+  const upgrade = existsSync(upgradePath)
+    ? (JSON.parse(readFileSync(upgradePath, 'utf8')) as { to_version: string; site_ids: string[] })
+    : undefined;
   const ledger = await readNetworkLedger(networkId);
-  const failures: ChromeSetFailure[] = affectedSites(ledger, config)
-    .map((siteId) => checkSite(networkRoot, siteId))
-    .filter((failure): failure is ChromeSetFailure => failure !== null);
+  const failures: ChromeSetFailure[] = (
+    await Promise.all(affectedSites(ledger, config).map((siteId) => checkSite(networkRoot, siteId, upgrade)))
+  ).filter((failure): failure is ChromeSetFailure => failure !== null);
   for (const failure of failures) process.stdout.write(formatFailure(failure) + '\n');
   return failures.length > 0 ? 1 : 0;
 }

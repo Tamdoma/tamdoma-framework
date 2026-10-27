@@ -13,12 +13,24 @@ export interface ChromeNotFound {
 export interface ChromeJson {
   _schema_version: "1.0.0";
   site_id: string;
+  nav_routes?: string[];
   nav_labels: Record<string, string>;
   menu_label: string;
   not_found: ChromeNotFound;
   footer_line: string;
   strapline?: string;
 }
+
+// Nav contract enforced by parseChromeJson's third argument:
+// - 'roots': contract for sites pinned below renderer 1.12.0 — nav_labels
+//   covers exactly the section roots (+ About); nav_routes is refused because
+//   a frozen pooled renderer could never consume it.
+// - 'routes': selection contract for renderer >= 1.12.0 — chrome.json must
+//   carry an ordered nav_routes list of sitemap, non-noindex, unique routes,
+//   and nav_labels covers exactly those routes.
+export type ChromeNavRule =
+  | { kind: "roots"; routes: string[] }
+  | { kind: "routes"; sitemap: { url_path: string; noindex?: boolean }[] };
 
 export class ChromeCopyHalt extends Error {
   readonly code: string;
@@ -105,7 +117,7 @@ const requireLabel = (value: string, field: string, siteId: string, route: strin
   return value;
 };
 
-export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: string[]): ChromeJson {
+export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: string[] | ChromeNavRule): ChromeJson {
   if (!isRecord(value)) {
     throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "root", "expected object");
   }
@@ -120,9 +132,20 @@ export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: str
     throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_labels",
       navLabels === undefined ? "missing" : `expected object, got ${Array.isArray(navLabels) ? "array" : typeof navLabels}`);
   }
-  if (rootRoutes !== undefined) {
-    const roots = new Set(rootRoutes);
-    for (const route of rootRoutes) {
+  const navRule: ChromeNavRule | undefined =
+    rootRoutes === undefined
+      ? undefined
+      : Array.isArray(rootRoutes)
+        ? { kind: "roots", routes: rootRoutes }
+        : rootRoutes;
+  let parsedNavRoutes: string[] | undefined;
+  if (navRule !== undefined && navRule.kind === "roots") {
+    if (value.nav_routes !== undefined) {
+      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_routes",
+        "nav_routes requires renderer >= 1.12.0; this site resolves below it");
+    }
+    const roots = new Set(navRule.routes);
+    for (const route of navRule.routes) {
       if (!(route in navLabels)) {
         throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "missing label for section root");
       }
@@ -132,6 +155,45 @@ export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: str
         throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "label for non-root route");
       }
     }
+  }
+  if (navRule !== undefined && navRule.kind === "routes") {
+    const navRoutes = value.nav_routes;
+    if (!Array.isArray(navRoutes)) {
+      throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_routes",
+        navRoutes === undefined ? "missing" : `expected array, got ${typeof navRoutes}`);
+    }
+    const seen = new Set<string>();
+    const sitemapPaths = new Set(navRule.sitemap.map((p) => p.url_path));
+    const noindexPaths = new Set(navRule.sitemap.filter((p) => p.noindex === true).map((p) => p.url_path));
+    const selected: string[] = [];
+    for (const route of navRoutes) {
+      if (typeof route !== "string" || route.trim() === "") {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, CHROME_ROOT, "nav_routes", "empty route entry");
+      }
+      if (seen.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_routes:${route}`, "route listed twice in nav_routes");
+      }
+      seen.add(route);
+      if (!sitemapPaths.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_routes:${route}`, "route is not in the sitemap");
+      }
+      if (noindexPaths.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_routes:${route}`, "route is noindex in the sitemap");
+      }
+      selected.push(route);
+    }
+    const selectedSet = new Set(selected);
+    for (const route of selected) {
+      if (!(route in navLabels)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "missing label for selected nav route");
+      }
+    }
+    for (const route of Object.keys(navLabels)) {
+      if (!selectedSet.has(route)) {
+        throw new ChromeCopyHalt("CHROME_COPY_INVALID", siteId, route, `nav_labels:${route}`, "label for route not in nav_routes");
+      }
+    }
+    parsedNavRoutes = selected;
   }
   const nav_labels: Record<string, string> = Object.fromEntries(
     Object.entries(navLabels).map(([route, label]) => [
@@ -156,6 +218,7 @@ export function parseChromeJson(value: unknown, siteId: string, rootRoutes?: str
   const footer_line = requireNonBlankString(value, "footer_line", siteId, CHROME_ROOT);
 
   const chrome: ChromeJson = { _schema_version: "1.0.0", site_id, nav_labels, menu_label, not_found, footer_line };
+  if (parsedNavRoutes !== undefined) chrome.nav_routes = parsedNavRoutes;
   const strapline = value.strapline;
   if (strapline !== undefined) {
     if (typeof strapline !== "string" || strapline.trim().length === 0) {

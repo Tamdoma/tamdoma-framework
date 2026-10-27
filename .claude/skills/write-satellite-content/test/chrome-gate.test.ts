@@ -140,12 +140,22 @@ function writeChrome(repo: RepoFixture, siteId: string, roots: string[], overrid
   });
 }
 
+// Minimal schema-valid build record: parseBuildRecord requires every field,
+// so the pin legs write a full record, not just renderer_version.
 function writeBuildRecord(repo: RepoFixture, siteId: string, rendererVersion: string): void {
+  const empty = '0'.repeat(64);
   writeJson(path.join(repo.artifact, siteId, '07-build/build-record.json'), {
     _schema_version: '1.0.0',
+    site_id: siteId,
+    renderer_version: rendererVersion,
+    site_url: 'https://' + siteId + '.example',
+    dist_tree_hash: empty,
     built_at: '2026-01-01T00:00:00Z',
-    input_hashes: {},
-    renderer_version: rendererVersion
+    input_hashes: Object.fromEntries([
+      'persona', 'sitemap', 'page_schema', 'link_plan', 'dilutors', 'content',
+      'weave_manifest', 'tokens', 'images', 'variant_assignment', 'chrome',
+      'chrome_plan', 'design'
+    ].map((key) => [key, empty]))
   });
 }
 
@@ -201,7 +211,7 @@ describe('chrome-copy-complete gate', () => {
     const repo = makeRepo(['site-1']);
     writeLedger(repo, ['site-1'], null);
     const roots = writeSitemap(repo, 'site-1', [
-      { url_path: '/thanks', slug: 'thanks', page_kind: 'thank_you', parent_url_path: '/', noindex: true }
+      { url_path: '/thanks', slug: 'thanks', page_kind: 'thank_you', parent_url_path: '/', display_title: 'Thanks', depth: 1, noindex: true }
     ]);
     writeChrome(repo, 'site-1', [...roots, '/thanks']);
     const r = runGate(repo);
