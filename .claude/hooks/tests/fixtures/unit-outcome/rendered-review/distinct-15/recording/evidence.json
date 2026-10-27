@@ -84,5 +84,10 @@
   "effort": "medium",
   "date": "2026-10-24",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/distinct-15/case",
-  "source_revision": "ba90ae926cd7e9be84a064a1d5fd95316b76f3d7"
+  "source_revision": "485b8686d4d8c3852b2ec6aefae0823048a2b51a",
+  "re_derived": {
+    "at": "2026-10-27",
+    "revision": "f36038a5dc15c0372e50fb5b83b972cc23344f3c",
+    "reason": "all-kind-design-review deleted the P2 review stage; this recording's files/ and seeded-files.json snapshots were re-derived in place to the P1-only record shape so the evaluator replays the current schema. source_revision stays the capture-time consumer revision."
+  }
 }

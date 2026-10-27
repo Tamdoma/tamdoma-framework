@@ -112,6 +112,11 @@ interface RecordedEvidence {
   date: string;
   capture_command: string;
   source_revision: string | null;
+  // Recordings re-derived in place after a contract change (the recorded
+  // files were regenerated without a new model run) carry this marker: the
+  // revision of the re-derived artifact. source_revision stays the
+  // capture-time consumer revision and is provenance, not binding.
+  re_derived?: { at?: string; revision?: string; reason?: string };
 }
 
 const sha256Hex = (bytes: Buffer): string =>
@@ -389,18 +394,24 @@ describe('rendered-review case machinery', () => {
   });
 
   // A recording made before a rubric change replays a stale judgment input.
-  // Each rendered-review recording's source_revision must contain the
-  // worktree's current rubric bytes; re-recording under the same bound is
-  // how the pin is satisfied after an intentional rubric edit.
+  // For a live-recorded session the binding revision is source_revision —
+  // the consumer revision whose rubric bytes the model actually saw. For a
+  // recording re-derived in place (re_derived marker), the binding revision
+  // is re_derived.revision: the revision the re-derived artifact is bound
+  // to, since the recorded session is historical provenance, not the
+  // artifact's contract. Either way the bound revision must contain the
+  // worktree's current rubric bytes; re-recording (or re-deriving under the
+  // new bound) is how the pin is satisfied after an intentional rubric edit.
   test('recording revisions pin the current rubric', () => {
     const rubricRel = '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md';
     const rubricBytes = fs.readFileSync(path.join(REPO, rubricRel));
     for (const dir of renderedReviewCaseDirs(path.join(FIXTURE_ROOT, 'rendered-review'))) {
-      const meta = loadJson(path.join(dir.recordingDir, 'evidence.json')) as { source_revision: string };
-      const shown = Bun.spawnSync(['git', '-C', REPO, 'show', meta.source_revision + ':' + rubricRel], { stdout: 'pipe' });
+      const meta = loadJson(path.join(dir.recordingDir, 'evidence.json')) as { source_revision: string; re_derived?: { revision?: string } };
+      const bound = meta.re_derived?.revision ?? meta.source_revision;
+      const shown = Bun.spawnSync(['git', '-C', REPO, 'show', bound + ':' + rubricRel], { stdout: 'pipe' });
       expect(
         shown.exitCode === 0 && Buffer.from(shown.stdout).equals(rubricBytes),
-        dir.name + ' recording at ' + meta.source_revision.slice(0, 12) + ' does not contain the current rubric; re-record it',
+        dir.name + ' recording bound at ' + bound.slice(0, 12) + ' does not contain the current rubric; re-record it',
       ).toBe(true);
     }
   });
