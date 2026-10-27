@@ -103,6 +103,8 @@ const specsDir = join(networkRel, 'homepage-design-specs');
 const directionsPath = join(networkRel, 'homepage-directions.json');
 const manifestRel = netRel + '/00-network/homepage-design-manifest.yaml';
 const directionsRel = netRel + '/00-network/homepage-directions.json';
+const siteSpecRel = (siteId: string): string => netRel + '/00-network/homepage-design-specs/' + siteId + '.yaml';
+const networkPlanSpecRel: string = netRel + '/00-network/homepage-design-specs/network-plan.yaml';
 const logDirRel = '.spec/workspaces/seo/satellite-network/' + networkId + '/design-logs';
 
 async function loadNetwork(): Promise<RootConfig> {
@@ -289,7 +291,7 @@ function planHandoff(generation: number, violations?: string[]): Handoff {
 				unit_id: 'network-plan',
 				unit_type: 'network-plan',
 				path: directionsRel,
-				spec_path: netRel + '/00-network/homepage-design-specs/network-plan.yaml',
+				spec_path: networkPlanSpecRel,
 			}],
 		},
 	};
@@ -314,7 +316,7 @@ function siteHandoff(unit: SiteUnit): Handoff {
 		// The receiving manifest for route default (units/site-design) requires
 		// inputs.spec_path; the unit copy under work.items is the spec the
 		// worker reads.
-		spec_path: netRel + '/00-network/homepage-design-specs/' + unit.siteId + '.yaml',
+		spec_path: siteSpecRel(unit.siteId),
 	};
 	if (unit.repair !== null) {
 		inputs.repair = { kind: 'design', items: unit.repair.reasons };
@@ -339,7 +341,7 @@ function siteHandoff(unit: SiteUnit): Handoff {
 				unit_id: unit.siteId,
 				unit_type: 'site',
 				path: netRel + '/' + unit.siteId + '/05-design-system/site-design/manifest.json',
-				spec_path: netRel + '/00-network/homepage-design-specs/' + unit.siteId + '.yaml',
+				spec_path: siteSpecRel(unit.siteId),
 			}],
 		},
 	};
@@ -425,7 +427,7 @@ async function emitPlanOnly(violations?: string[]): Promise<never> {
 			unit_id: 'network-plan',
 			unit_type: 'network-plan',
 			path: '00-network/homepage-directions.json',
-			spec_path: '00-network/homepage-design-specs/network-plan.yaml',
+			spec_path: networkPlanSpecRel,
 		}], now)
 	);
 	prep.network_plan_handoff = 'network-plan.json';
@@ -633,7 +635,7 @@ writeFileSync(
 		unit_id: unit.siteId,
 		unit_type: 'site',
 		path: unit.siteId + '/05-design-system/site-design/manifest.json',
-		spec_path: '00-network/homepage-design-specs/' + unit.siteId + '.yaml',
+		spec_path: siteSpecRel(unit.siteId),
 	})), now)
 );
 // The pin is narrow: site_ids covers only designed sites (a package on
