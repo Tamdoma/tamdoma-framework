@@ -1,5 +1,7 @@
 # Lessons
 
+- A shared detector can disagree across consumers when their input preparation differs. Trace each caller's normalization before claiming equivalent checks. Judgment Nit, 2026-10-26. History: [shared detector input preparation](history/2026-10-26-shared-detector-input-preparation.md).
+
 - When media conversion changes an extension, review consumers that join source basenames to published basenames, and trace a real producer before expanding legacy alias behavior. 2026-10-23. History: [brand raster basename aliases](history/2026-10-23-brand-raster-basename-aliases.md).
 
 - 2026-11-01: bind a defect-plant to a state a checker or reviewer can verify from its declared inputs — mechanism: custom-page-unit planted a mid-sentence deletion ("skilled, therapeutic exercise") the reviewer could not verify because it appeared in no spec or record, so the first two review recordings reported nothing and burned two paid captures; plants modelled on deletions must target structure another artifact asserts (e.g. a spec's `location_details.services` bullet list), or the plant is invisible by construction.
