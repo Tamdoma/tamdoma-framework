@@ -1,11 +1,11 @@
 /**
  * offer-hub-end.ts -- harness helpers for the end-offer tests.
  *
- * startEndHub starts the real hub from offer-hub.ts and overlays the ended
+ * startEndHub prepares the real hub from offer-hub.ts and overlays the ended
  * offer's fixture: spring-sale gets a second real variant (beta) and its
  * disclaimer and privacy pages (the hub fixture has neither). The overlay is
- * written into the running project, then every route is polled until it
- * answers, so the tests start from a hub that really serves them. A first
+ * written into the prepared project before launch, then every route is
+ * fetched once so the tests start from a hub that really serves them. A first
  * browser pass over every route follows: a cold Vite dev server loads
  * different assets on its first browser visit, which would read as a change
  * between two captureSite runs.
@@ -24,11 +24,9 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { captureSite } from "../../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
-import { startOfferHub, FIRST_OFFER, type OfferHub } from "./offer-hub";
+import { launchHub, prepareHub, FIRST_OFFER, WORKSPACE, type OfferHub, type PreparedHub } from "./offer-hub";
 
 const KIT_TEST_SITE = path.resolve(import.meta.dir, "..", "..", "..", "dev-build-astro", "test", "emdash-kit", "site");
-const POLL_TIMEOUT_MS = 120000;
-const POLL_INTERVAL_MS = 1000;
 const ADMIN_API = "/_emdash/api";
 
 export const ENDED_OFFER = FIRST_OFFER;
@@ -60,39 +58,36 @@ export const prerender = true;
 </html>
 `;
 
-async function waitFor200(origin: string, route: string): Promise<void> {
-  const deadline: number = Date.now() + POLL_TIMEOUT_MS;
-  let last = "no answer";
-  for (;;) {
-    try {
-      const res: Response = await fetch(origin + route);
-      await res.arrayBuffer();
-      last = String(res.status);
-      if (res.status === 200) return;
-    } catch (error: unknown) {
-      last = error instanceof Error ? error.message : String(error);
-    }
-    if (Date.now() > deadline) throw new Error("overlay route " + route + " never answered 200, last " + last);
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-  }
-}
-
 export async function startEndHub(): Promise<OfferHub> {
-  const hub: OfferHub = await startOfferHub();
+  const prepared: PreparedHub = await prepareHub();
   try {
-    await writeFile(path.join(hub.projectDir, "src", "offers", ENDED_OFFER, "variants.ts"), VARIANTS_SOURCE);
-    await writeFile(path.join(hub.projectDir, "src", "pages", ENDED_OFFER, "disclaimer.astro"), legalPage("Spring Sale disclaimer"));
-    await writeFile(path.join(hub.projectDir, "src", "pages", "privacy.astro"), legalPage("Privacy policy"));
-    const added: string[] = [DISCLAIMER_ROUTE, PRIVACY_ROUTE, "/" + ENDED_OFFER + "/v/" + ADDED_VARIANT];
-    for (const route of added) await waitFor200(hub.origin, route);
-    const sitemap: string = await (await fetch(hub.origin + "/sitemap.xml")).text();
-    const listed: string[] = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match): string => new URL(match[1] as string).pathname);
-    await captureSite({ baseUrl: hub.origin, routes: [...new Set<string>([...listed, ...added])] });
+    await writeFile(path.join(prepared.projectDir, "src", "offers", ENDED_OFFER, "variants.ts"), VARIANTS_SOURCE);
+    await writeFile(path.join(prepared.projectDir, "src", "pages", ENDED_OFFER, "disclaimer.astro"), legalPage("Spring Sale disclaimer"));
+    await writeFile(path.join(prepared.projectDir, "src", "pages", "privacy.astro"), legalPage("Privacy policy"));
+    const { server, stop } = await launchHub(prepared, "emdash-src");
+    try {
+      const bypass = (await (await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1")).json()) as { data: { token: string } };
+      const hub: OfferHub = { origin: server.origin, token: bypass.data.token, projectDir: prepared.projectDir, evidenceDir: prepared.evidenceDir, deployEvidenceDir: prepared.deployEvidenceDir, workspace: WORKSPACE, compositionMaps: prepared.compositionMaps, stop };
+      const added: string[] = [DISCLAIMER_ROUTE, PRIVACY_ROUTE, "/" + ENDED_OFFER + "/v/" + ADDED_VARIANT];
+      for (const route of added) {
+        const res: Response = await fetch(hub.origin + route);
+        if (res.status !== 200) {
+          throw new Error("overlay route " + route + " answered " + String(res.status) + ": " + (await res.text()).slice(0, 500));
+        }
+        await res.arrayBuffer();
+      }
+      const sitemap: string = await (await fetch(hub.origin + "/sitemap.xml")).text();
+      const listed: string[] = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match): string => new URL(match[1] as string).pathname);
+      await captureSite({ baseUrl: hub.origin, routes: [...new Set<string>([...listed, ...added])] });
+      return hub;
+    } catch (error: unknown) {
+      await stop();
+      throw error;
+    }
   } catch (error: unknown) {
-    await hub.stop();
+    await rm(prepared.root, { recursive: true, force: true });
     throw error;
   }
-  return hub;
 }
 
 /** Raw admin read outside EmDashApi (it has no redirect read): the redirects the hub holds. */

@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture, freePort } from "./index";
-import { startLocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
+import { startLocalEmDash, type LocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
 
 process.env["TEST_EMDASH_FOOTER_LABEL"] = "U1 Content Footer";
 process.env["TEST_EMDASH_SENDER_DOMAIN"] = "mail.u1-content.invalid";
@@ -12,9 +12,6 @@ const HERE: string = import.meta.dir;
 const WRITE_PROFILE: string = path.join(HERE, "..", "..", "scripts", "write-profile.ts");
 const BUILD_SEED: string = path.join(HERE, "..", "..", "scripts", "build-seed.ts");
 const FILL_LOCAL: string = path.join(HERE, "..", "..", "scripts", "fill-local.ts");
-
-const POLL_TIMEOUT_MS: number = 180000;
-const POLL_INTERVAL_MS: number = 2000;
 
 export interface ContentFixture {
   origin: string;
@@ -35,20 +32,6 @@ function run(script: string, args: string[]): RunResult {
     env: { ...process.env },
   });
   return { exitCode: proc.exitCode, out: proc.stdout.toString() + "\n" + proc.stderr.toString() };
-}
-
-async function pollOrigin(origin: string): Promise<void> {
-  const deadline: number = Date.now() + POLL_TIMEOUT_MS;
-  for (;;) {
-    try {
-      await fetch(origin + "/");
-      return;
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > deadline) throw new Error("test server never answered at " + origin);
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -97,9 +80,14 @@ export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<str
     throw new Error("fill-local failed: " + fill.out.slice(-2000));
   }
   const port: number = await freePort();
-  const server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  let server: LocalEmDash;
   try {
-    await pollOrigin(server.origin);
+    server = await startLocalEmDash({ projectPath: projectDir, port, localId: "emdash-src" });
+  } catch (error: unknown) {
+    await rm(scratchRoot, { recursive: true, force: true });
+    throw error;
+  }
+  try {
     const bypassRes: Response = await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1");
     const bypassText: string = await bypassRes.text();
     if (!bypassRes.ok) throw new Error("dev-bypass status " + String(bypassRes.status) + ": " + bypassText.slice(0, 500));
