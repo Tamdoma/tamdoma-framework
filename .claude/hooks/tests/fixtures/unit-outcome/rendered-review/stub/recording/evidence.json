@@ -84,5 +84,5 @@
   "effort": "medium",
   "date": "2026-10-24",
   "capture_command": "bun .claude/workflow/scripts/run-unit-outcome-proof.ts --kind rendered-review --case /home/ivan/.akrogon/worktrees/framework/rubric-scrim-pass/.claude/hooks/tests/fixtures/unit-outcome/rendered-review/stub/case",
-  "source_revision": "ad289419231f058531a3e90c6046242e3b6072e8"
+  "source_revision": "ba90ae926cd7e9be84a064a1d5fd95316b76f3d7"
 }

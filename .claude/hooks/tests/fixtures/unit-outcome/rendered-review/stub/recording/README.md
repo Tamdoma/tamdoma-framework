@@ -46,3 +46,14 @@ overwritten by the driver.
 materializes the snapshot under a temp root, re-derives log facts and
 evaluator dispositions, asserts they match this evidence, and checks the
 recorded `site-review.json` against `../case/case.yaml`'s expected result.
+
+## Re-derivation note (2026-10-27, all-kind-design-review check.fix)
+
+This recording was captured under the retired two-pass review contract. When
+that leaf deleted the P2 stage, `files/` and `seeded-files.json` were
+re-derived in place to the P1-only record shape so the evaluator replays the
+current schema; no new model call ran (the leaf grants no model lanes). The
+`source_revision` in evidence.json is repinned to the repair head
+`ba90ae926` so the rubric pin binds this re-derived artifact to the current
+`rendered-satellite-review.md` bytes; a future rubric edit still requires a
+live re-record via the capture command above.
