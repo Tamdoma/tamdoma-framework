@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/skills/arch-define-entity/persona.schema.json",
+  "title": "Satellite Network Persona",
+  "description": "Deterministic persona contract. persona_id is sha256(niche|geography|site_type|seed|brand_archetype|temperament).slice(0,16), with the blacklist deliberately excluded. business_name is a display name, not a slug. signature_transitions and banned_transitions must have an empty intersection; the generator enforces that invariant. editorial_identity is a full record drawn deterministically from the editorial identity pool and does not enter persona_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "persona_id",
+    "business_name",
+    "brand_archetype",
+    "temperament",
+    "tone_of_voice",
+    "writing_instructions",
+    "voice_seed",
+    "editorial_identity"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.1.0"
+    },
+    "persona_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{16}$"
+    },
+    "business_name": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9 &',.\\-]{2,63}$",
+      "description": "Deterministic display name. Domain slugging belongs to orchestrator or deployer surfaces."
+    },
+    "brand_archetype": {
+      "type": "string",
+      "enum": [
+        "family_owned",
+        "clinical",
+        "editorial",
+        "local_expert",
+        "luxury",
+        "eco",
+        "pragmatic",
+        "disruptor",
+        "master_practitioner",
+        "patient_teacher",
+        "field_veteran",
+        "methodical_diagnostician"
+      ]
+    },
+    "temperament": {
+      "type": "string",
+      "enum": [
+        "warm",
+        "neutral",
+        "sharp"
+      ]
+    },
+    "tone_of_voice": {
+      "type": "string",
+      "minLength": 40
+    },
+    "writing_instructions": {
+      "type": "string",
+      "minLength": 80
+    },
+    "voice_seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sentence_length_band",
+        "formality",
+        "signature_transitions",
+        "banned_transitions",
+        "sensory_preference",
+        "clause_depth_target"
+      ],
+      "properties": {
+        "sentence_length_band": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max",
+            "target_mean",
+            "target_variance"
+          ],
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 6,
+              "maximum": 18
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 14,
+              "maximum": 34
+            },
+            "target_mean": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 26
+            },
+            "target_variance": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 10
+            }
+          }
+        },
+        "formality": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "signature_transitions": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "banned_transitions": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 2
+          }
+        },
+        "sensory_preference": {
+          "type": "string",
+          "enum": [
+            "visual",
+            "auditory",
+            "tactile",
+            "kinesthetic",
+            "mixed"
+          ]
+        },
+        "clause_depth_target": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      }
+    },
+    "editorial_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "site_reason",
+        "topic_focus",
+        "research_method",
+        "voice"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "pattern": "^ed-[0-9]{2}$"
+        },
+        "site_reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "topic_focus": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "research_method": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "voice": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

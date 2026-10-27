@@ -1,0 +1,10 @@
+{
+  "renderer_version": "1.12.1",
+  "files": {
+    "assets/.claude/skills/arch-define-entity/data/persona.schema.json": "9670df5d7c0cf21a99cf1eaeafe36134bb9379b09f39d1778409ae14be63177f",
+    "assets/.claude/skills/arch-discover-page-schema/schema.schema.json": "53c226d1c4d266f79fac487317188d72d8ee431444dd0e6f7416824cb3f7d611",
+    "assets/.claude/skills/dev-render-satellite/schemas/photos.schema.json": "a0368881351580d8ca41d33ebceb27b5f81a5c4fd22eb88a1d64c42a0204f0d8",
+    "assets/.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json": "ba74d5891725ccbd82c79deddacfd8b3fe524489ab5a4517ff9a921a6635c6e5",
+    "render.js": "aa6c1234f0c3c86424c0294a1680a1d9335b9a09f70578700304b1772af56f4f"
+  }
+}
