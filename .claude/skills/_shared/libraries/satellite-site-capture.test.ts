@@ -66,6 +66,7 @@ const readManifest = async (
 ): Promise<{
   bytes: Buffer;
   pages: ManifestPageEntry[];
+  measurement_hash?: string;
   site_package_hash?: string;
 }> => {
   const bytes = await readFile(
@@ -75,10 +76,52 @@ const readManifest = async (
     bytes,
     ...(JSON.parse(bytes.toString("utf8")) as {
       pages: ManifestPageEntry[];
+      measurement_hash?: string;
       site_package_hash?: string;
     }),
   };
 };
+
+// package-chrome-measure: every capture manifest records the measurement
+// identity so a measurement-source change invalidates captures. The hash is
+// one sha256 over the LF-normalized bytes of the three measurement files,
+// computed independently here.
+test("manifest records the measurement_hash over the three measurement sources", async () => {
+  const { fileURLToPath } = await import("node:url");
+  const self = fileURLToPath(import.meta.url);
+  const libDir = join(self, "..");
+  const normalized = async (file: string): Promise<string> =>
+    (await readFile(file, "utf8")).replace(/\r\n?/g, "\n");
+  const expected = sha256(
+    (await normalized(join(libDir, "page-measure.mjs"))) +
+      (await normalized(join(libDir, "satellite-site-capture.ts"))) +
+      (await normalized(
+        join(
+          libDir,
+          "..",
+          "..",
+          "test-audit-satellite-network",
+          "scripts",
+          "prepare-rendered-review.ts",
+        ),
+      )),
+  );
+  const mod = (await import("./satellite-site-capture")) as {
+    measurementIdentity?: () => Promise<string>;
+  };
+  expect(typeof mod.measurementIdentity).toBe("function");
+  expect(await mod.measurementIdentity?.()).toBe(expected);
+
+  const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-"));
+  try {
+    await writeFixtureSite(siteRoot);
+    await captureSite(siteRoot, null);
+    const manifest = await readManifest(siteRoot);
+    expect(manifest.measurement_hash).toBe(expected);
+  } finally {
+    rmSync(siteRoot, { recursive: true, force: true });
+  }
+});
 
 test("stub capture adds state entries: filenames, heights, page placement", async () => {
   const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-"));

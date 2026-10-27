@@ -898,6 +898,71 @@ test("bcOk does not replay a mutating op whose reply was lost post-dispatch", as
 // boundary measurePage exercises in production.
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// package-chrome-measure: renderer 1.12.0 package chrome measured through
+// renderer-owned hooks only. The package menu markup below is byte-identical
+// to what dev-render-satellite/scripts/site-package-render.ts packageMenuHtml
+// (:145-176) emits — details.site-menu > summary, a bare <ul> (no <nav>
+// wrapper), and the self-locating script — dropped into model-authored
+// chrome (header.masthead, a utility link before the brand). Pooled parity
+// stays on FIXTURE_HTML plus the 1.11.x brand/strapline variant.
+// ---------------------------------------------------------------------------
+
+const PKG_MENU =
+  '<details class="site-menu"><summary><span class="menu-icon"></span><span class="menu-label">Menu</span></summary>' +
+  "<ul>" +
+  '<li><a class="text-role-link" href="/services">Services</a></li>' +
+  '<li><a class="text-role-link" href="/about">About</a></li>' +
+  '<li><a class="text-role-link" href="/contact">Contact</a></li>' +
+  "</ul></details><script>(function () {" +
+  "var menu = document.currentScript.previousElementSibling;" +
+  "if (!menu) return;" +
+  'document.addEventListener("keydown", function (event) {' +
+  'if (event.key !== "Escape" || !menu.open) return;' +
+  "menu.open = false;" +
+  'var button = menu.querySelector("summary");' +
+  "if (button) button.focus();" +
+  "});" +
+  'menu.addEventListener("focusout", function (event) {' +
+  "if (!menu.open) return;" +
+  "var next = event.relatedTarget;" +
+  "if (next === null || !menu.contains(next)) menu.open = false;" +
+  "});" +
+  "})();</script>";
+
+const PKG_HEADER = (brand: string): string =>
+  '<header class="masthead">' +
+  '<a class="utility" href="/tel">Call now</a>' +
+  brand +
+  PKG_MENU +
+  "</header>";
+
+const PKG_PAGE = (css: string, body: string, header = PKG_HEADER('<a href="/"><img class="site-logo" src="/logo.svg" width="120" height="24" alt="">Mesa Verde</a>')): string =>
+  [
+    "<!doctype html><html><head><style>",
+    "body { margin: 0; font-family: sans-serif; }",
+    "header.masthead { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem; position: sticky; top: 0; background: #fff; }",
+    ".site-menu > summary { list-style: none; cursor: pointer; min-height: 2.75rem; display: inline-flex; align-items: center; }",
+    ".site-menu > summary::-webkit-details-marker { display: none; }",
+    "@media (min-width: 70rem) {",
+    "  .site-menu > summary { display: none; }",
+    "  .site-menu::details-content { content-visibility: visible !important; }",
+    "  .site-menu > ul { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; }",
+    "}",
+    "h1, h2, h3, [id] { scroll-margin-top: 6rem; }",
+    ".tall { height: 1400px; }",
+    css,
+    "</style></head><body>",
+    header,
+    "<main>",
+    '<div class="tall"></div>',
+    '<h2 id="sec-1">Section 1</h2>',
+    '<div class="tall"></div>',
+    '<h2 id="sec-2">Section 2</h2>',
+    body,
+    "</main></body></html>",
+  ].join("\n");
+
 type FocusEntry = { tag: string; id: string | null; text: string };
 
 const focusEntries = (measured: { focus_order: unknown[] }): FocusEntry[] =>
@@ -1060,4 +1125,333 @@ describe("focus-order walk on served pages", () => {
     expect(entries[0]).toEqual({ tag: "a", id: null, text: "Only" });
     expect(entries[1].tag).toBe("body");
   }, 120000);
+});
+
+// ---------------------------------------------------------------------------
+// package-chrome-measure cases (brief criteria 1-4). One shared launch; all
+// fixtures are served through serveStatic like the pooled cases above. When
+// PM_ARTIFACT_DIR is set each case also keeps its PNG and measured JSON
+// there (the implementation report names that path); otherwise screenshots
+// are skipped.
+// ---------------------------------------------------------------------------
+
+const PM_ARTIFACT_DIR = process.env.PM_ARTIFACT_DIR ?? "";
+if (PM_ARTIFACT_DIR !== "") mkdirSync(PM_ARTIFACT_DIR, { recursive: true });
+const artifactPng = (name: string): string | null =>
+  PM_ARTIFACT_DIR === "" ? null : join(PM_ARTIFACT_DIR, `${name}.png`);
+const artifactJson = async (
+  name: string,
+  value: unknown,
+): Promise<void> => {
+  if (PM_ARTIFACT_DIR === "") return;
+  writeFileSync(
+    join(PM_ARTIFACT_DIR, `${name}.json`),
+    `${JSON.stringify(value, null, 2)}\n`,
+  );
+};
+
+describe("package chrome measurement", () => {
+  let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
+  let server: Awaited<ReturnType<typeof serveStatic>> | null = null;
+  let root = "";
+
+  const setup = async (): Promise<{
+    b: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>>;
+    url: (page: string) => string;
+  }> => {
+    if (browser === null) {
+      root = mkdtempSync(join(tmpdir(), "pm-package-"));
+      browser = await pageMeasure.launchIsolatedBrowser();
+      server = await serveStatic(root, null);
+      writeFileSync(
+        join(root, "logo.svg"),
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24"><rect width="120" height="24"/></svg>',
+      );
+      // Criterion 1: utility link before the brand, the menu emitted exactly
+      // as packageMenuHtml writes it (bare ul + self-locating script).
+      writeFileSync(join(root, "index.html"), PKG_PAGE("", '<div class="tall"></div>'));
+      // Menu mode: the same package page with the desktop row override
+      // removed, so the closed menu's ul stays hidden at desktop widths.
+      writeFileSync(
+        join(root, "menumode.html"),
+        PKG_PAGE("", '<div class="tall"></div>').replace(
+          /@media \(min-width: 70rem\) \{[^@]*\}\n/,
+          "",
+        ),
+      );
+      // Criterion 3: the same menu emitted inside a plain div — no header,
+      // no .site-* class anywhere.
+      writeFileSync(
+        join(root, "noheader.html"),
+        [
+          "<!doctype html><html><head><style>",
+          "body { margin: 0; font-family: sans-serif; }",
+          ".chrome { display: flex; gap: 1rem; padding: 0.5rem 1rem; position: sticky; top: 0; background: #fff; }",
+          ".site-menu > summary { list-style: none; cursor: pointer; min-height: 2.75rem; display: inline-flex; align-items: center; }",
+          ".site-menu > summary::-webkit-details-marker { display: none; }",
+          ".tall { height: 1400px; }",
+          "</style></head><body>",
+          '<div class="chrome"><a href="/">Mesa Verde</a>' + PKG_MENU + "</div>",
+          '<main><div class="tall"></div><h2 id="sec-1">Section</h2></main>',
+          "</body></html>",
+        ].join("\n"),
+      );
+      // A page with no menu at all: the missing-chrome early return.
+      writeFileSync(
+        join(root, "nomenu.html"),
+        [
+          "<!doctype html><html><head><style>body { margin: 0; }</style></head><body>",
+          '<div class="chrome"><a href="/">Mesa Verde</a></div>',
+          "<main><p>no menu</p></main>",
+          "</body></html>",
+        ].join("\n"),
+      );
+      // Pooled parity: 1.11.x brand link with img.site-mark + span.brand-text
+      // and a strapline sibling that must stay out of brand_text.
+      writeFileSync(
+        join(root, "pooled.html"),
+        FIXTURE_HTML.replace(
+          '<a href="/">Brand</a>',
+          '<a href="/"><img class="site-mark" src="/favicon.png" alt=""><span class="brand-text">Mesa Verde</span></a>' +
+            '<p class="brand-strapline">Mesa Verde - Tucson</p>',
+        ),
+      );
+      // Pooled order: .site-topbar wins over .site-header; hidden on small
+      // screens per the pooled stylesheet (.site-topbar + .site-header).
+      writeFileSync(
+        join(root, "topbar.html"),
+        FIXTURE_HTML.replace(
+          '<header class="site-header" data-behaviour="pinned"><div class="container">',
+          '<header class="site-topbar"><div class="container"><a href="/">Topbar brand</a></div></header>' +
+            '<header class="site-header"><div class="container">',
+        ).replace(
+          "body { margin: 0; font-family: sans-serif; }",
+          "body { margin: 0; font-family: sans-serif; } .site-topbar { position: sticky; top: 0; } @media (max-width: 70rem) { .site-topbar + .site-header { display: none; } }",
+        ),
+      );
+      // A .site-topbar with no sticky rule: computed-static, not pinned.
+      writeFileSync(
+        join(root, "statictopbar.html"),
+        FIXTURE_HTML.replace(
+          '<header class="site-header" data-behaviour="pinned"><div class="container">',
+          '<header class="site-topbar"><div class="container">',
+        ).replace(' class="site-header"', ' class="x-site-header"'),
+      );
+      // Defect pages (criterion 2), all package chrome.
+      writeFileSync(
+        join(root, "covered-toggle.html"),
+        PKG_PAGE(
+          "#veil { position: fixed; top: 0; left: 0; right: 0; height: 4rem; background: #fff; z-index: 99; }",
+          '<div class="tall"></div>',
+        ),
+      );
+      writeFileSync(
+        join(root, "clipped-text.html"),
+        PKG_PAGE(
+          "header.masthead .brand { display: block; max-width: 60px; overflow: hidden; white-space: nowrap; }",
+          '<div class="tall"></div>',
+          PKG_HEADER('<span class="brand">A much longer brand name</span>'),
+        ),
+      );
+      writeFileSync(
+        join(root, "clipped-mixed.html"),
+        PKG_PAGE(
+          "header.masthead { max-width: 340px; overflow: hidden; }",
+          '<div class="tall"></div>',
+          PKG_HEADER(
+            '<a href="/"><img class="site-logo" src="/logo.svg" width="120" height="24" alt=""></a>' +
+              '<span class="adjacent">Mesa Verde Plumbing - Tucson</span>',
+          ),
+        ),
+      );
+      writeFileSync(
+        join(root, "unreachable-link.html"),
+        PKG_PAGE(
+          "",
+          '<div class="tall"></div>',
+        ).replace('<a class="text-role-link" href="/contact">Contact</a>', '<a class="text-role-link" tabindex="-1" href="/contact">Contact</a>'),
+      );
+      writeFileSync(
+        join(root, "covered-anchor.html"),
+        PKG_PAGE(
+          "h1, h2, h3, [id] { scroll-margin-top: 0; }",
+          '<div class="tall"></div>',
+        ),
+      );
+      // A summary painted over by the veil: the menu can neither open nor
+      // report a clean tap-close.
+      writeFileSync(
+        join(root, "covered-summary.html"),
+        PKG_PAGE(
+          "#veil { position: fixed; top: 0; left: 0; right: 0; height: 4rem; background: #fff; z-index: 99; } header.masthead { position: static; }",
+          '<div class="tall"></div>',
+        ),
+      );
+    }
+    return {
+      b: browser,
+      url: (page: string) => `${(server as Awaited<ReturnType<typeof serveStatic>>).origin}/${page}`,
+    };
+  };
+
+  afterAll(async () => {
+    if (server !== null) await server.close();
+    if (browser !== null) await pageMeasure.closeBrowser(browser);
+    if (root !== "") rmSync(root, { recursive: true, force: true });
+  });
+
+  test("package chrome measures menu, brand, fit and pinned through renderer-owned hooks", async () => {
+    const { b, url } = await setup();
+
+    const menu = await pageMeasure.captureMenuOpen(
+      b,
+      url("index.html"),
+      390,
+      844,
+      artifactPng("pkg-menu-open"),
+    );
+    await artifactJson("pkg-menu-open", menu);
+    expect(menu.open).toBe(true);
+    expect(menu.controls).toBe(4);
+    expect(menu.last_link_visible).toBe(true);
+    expect(menu.closes).toEqual({ tap: { closed: true, focus_on_toggle: true } });
+    expect(menu.js_off).toEqual({ opens: true, closes: true });
+
+    for (const width of [360, 390]) {
+      const phone = await pageMeasure.measurePhoneHeader(
+        b,
+        url("index.html"),
+        width,
+        800,
+        artifactPng(`pkg-header-${width}`),
+      );
+      await artifactJson(`pkg-header-${width}`, phone);
+      expect(phone.toggle_visible).toBe(true);
+      expect(phone.brand_clipped).toBe(false);
+      expect(phone.brand_text).toContain("Mesa Verde");
+      // The renderer menu script sits inside the header: its text must not
+      // enter brand_text.
+      expect(phone.brand_text).not.toContain("var menu");
+      expect(phone.brand_text).not.toContain("addEventListener");
+      expect(phone.overflow_x_px).toBe(0);
+    }
+
+    const fit = await pageMeasure.measureHeaderFit(b, url("index.html"), 1440, 800, artifactPng("pkg-fit-1440"));
+    await artifactJson("pkg-fit-1440", fit);
+    expect(fit.rows).toBe(1);
+    expect(fit.overflow_px).toBe(0);
+
+    const scrolled = await pageMeasure.captureScrolled(b, url("index.html"), 1440, 800, artifactPng("pkg-scrolled"));
+    await artifactJson("pkg-scrolled", scrolled);
+    expect(scrolled.pinned_visible).toBe(true);
+
+    const anchor = await pageMeasure.captureAnchor(b, url("index.html"), "sec-2", 1440, 800, artifactPng("pkg-anchor"));
+    await artifactJson("pkg-anchor", anchor);
+    expect(anchor.target_visible).toBe(true);
+    expect(anchor.covered_by_pinned).toBe(false);
+  }, 240000);
+
+  test("a covered package toggle reports toggle_visible false with the brand still measured", async () => {
+    const { b, url } = await setup();
+    const covered = await pageMeasure.measurePhoneHeader(b, url("covered-toggle.html"), 390, 800, artifactPng("pkg-covered-toggle"));
+    await artifactJson("pkg-covered-toggle", covered);
+    // The header is identified (brand text present); the false verdict is
+    // the paint-cover check, not unidentified chrome.
+    expect(covered.brand_text).toContain("Mesa Verde");
+    expect(covered.toggle_visible).toBe(false);
+  }, 120000);
+
+  test("clipped package brand text reports brand_clipped with its ancestors", async () => {
+    const { b, url } = await setup();
+    const clippedText = await pageMeasure.measurePhoneHeader(b, url("clipped-text.html"), 390, 800, artifactPng("pkg-clipped-text"));
+    await artifactJson("pkg-clipped-text", clippedText);
+    expect(clippedText.brand_clipped).toBe(true);
+    expect(clippedText.clip_ancestors.length).toBeGreaterThan(0);
+    expect(clippedText.brand_text).toContain("longer brand name");
+
+    const clippedMixed = await pageMeasure.measurePhoneHeader(b, url("clipped-mixed.html"), 390, 800, artifactPng("pkg-clipped-mixed"));
+    await artifactJson("pkg-clipped-mixed", clippedMixed);
+    expect(clippedMixed.brand_clipped).toBe(true);
+    expect(clippedMixed.clip_ancestors.length).toBeGreaterThan(0);
+    expect(clippedMixed.brand_text).toContain("Mesa Verde");
+  }, 120000);
+
+  test("an unreachable last package menu link reports last_link_visible false", async () => {
+    const { b, url } = await setup();
+    const unreachable = await pageMeasure.captureMenuOpen(b, url("unreachable-link.html"), 390, 844, artifactPng("pkg-unreachable"));
+    await artifactJson("pkg-unreachable", unreachable);
+    expect(unreachable.open).toBe(true);
+    expect(unreachable.last_link_visible).toBe(false);
+
+    const coveredAnchor = await pageMeasure.captureAnchor(b, url("covered-anchor.html"), "sec-2", 1440, 800, artifactPng("pkg-covered-anchor"));
+    await artifactJson("pkg-covered-anchor", coveredAnchor);
+    expect(coveredAnchor.target_visible).toBe(true);
+    expect(coveredAnchor.covered_by_pinned).toBe(true);
+  }, 240000);
+
+  test("a covered package menu toggle reports closed false, never a clean close", async () => {
+    const { b, url } = await setup();
+    const coveredSummary = await pageMeasure.captureMenuOpen(b, url("covered-summary.html"), 390, 844, artifactPng("pkg-covered-summary"));
+    await artifactJson("pkg-covered-summary", coveredSummary);
+    // A toggle that cannot open the menu reports closed:false, never a
+    // clean close.
+    expect(coveredSummary.open).toBe(false);
+    expect(coveredSummary.closes.tap.closed).toBe(false);
+  }, 240000);
+
+  test("a menu outside any header fails every header measurement", async () => {
+    const { b, url } = await setup();
+
+    const phone = await pageMeasure.measurePhoneHeader(b, url("noheader.html"), 390, 800, artifactPng("noheader-390"));
+    await artifactJson("noheader-390", phone);
+    expect(phone.toggle_visible).toBe(false);
+    expect(phone.brand_text).toBe("");
+
+    const fit = await pageMeasure.measureHeaderFit(b, url("noheader.html"), 1440, 800, artifactPng("noheader-fit"));
+    await artifactJson("noheader-fit", fit);
+    expect(fit.rows).toBeNull();
+    expect(fit.overflow_px).toBeNull();
+
+    const menu = await pageMeasure.captureMenuOpen(b, url("noheader.html"), 390, 844, artifactPng("noheader-menu"));
+    await artifactJson("noheader-menu", menu);
+    expect(menu.open).toBe(true);
+
+    // No menu at all: the missing-target shape is returned, never thrown.
+    const nomenu = await pageMeasure.captureMenuOpen(b, url("nomenu.html"), 390, 844, null);
+    expect(nomenu).toEqual({
+      open: false,
+      controls: 0,
+      last_link_visible: false,
+      closes: { tap: { closed: false, focus_on_toggle: false } },
+      js_off: { opens: false, closes: false },
+    });
+  }, 240000);
+
+  test("pooled header keeps the anchor brand rule and measures unchanged", async () => {
+    const { b, url } = await setup();
+
+    // .site-header takes the pooled brand rule: the strapline sibling stays
+    // out of brand_text.
+    const pooled = await pageMeasure.measurePhoneHeader(b, url("pooled.html"), 390, 800, artifactPng("pooled-390"));
+    await artifactJson("pooled-390", pooled);
+    expect(pooled.brand_text).toBe("Mesa Verde");
+    expect(pooled.brand_text).not.toContain("Tucson");
+
+    // .site-topbar wins over .site-header: its own brand is measured.
+    const topbar = await pageMeasure.measurePhoneHeader(b, url("topbar.html"), 390, 800, artifactPng("topbar-390"));
+    await artifactJson("topbar-390", topbar);
+    expect(topbar.brand_text).toBe("Topbar brand");
+
+    // A static .site-topbar is not pinned under the computed rule.
+    const scrolled = await pageMeasure.captureScrolled(b, url("statictopbar.html"), 1440, 800, artifactPng("statictopbar-scrolled"));
+    await artifactJson("statictopbar-scrolled", scrolled);
+    expect(scrolled.pinned_visible).toBe(false);
+
+    // Package menu mode on identified chrome: no rendered row, still a
+    // clean {rows:0}, never the null missing-chrome shape.
+    const menuMode = await pageMeasure.measureHeaderFit(b, url("menumode.html"), 1440, 800, artifactPng("menumode-fit"));
+    await artifactJson("menumode-fit", menuMode);
+    expect(menuMode.rows).toBe(0);
+    expect(menuMode.overflow_px).toBe(0);
+  }, 240000);
 });
