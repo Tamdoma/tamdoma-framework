@@ -31,7 +31,10 @@ import {
 	validateSitePackage,
 	type SitePackage,
 } from "../../_shared/libraries/site-design";
-import type { SiteType } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+import {
+	pageRoute,
+	type SiteType,
+} from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
 import type {
 	NavEntry,
@@ -44,6 +47,10 @@ import {
 	tokensToStylesheet,
 } from "../templates/styles";
 import { validateStaticSemanticCarrier } from "../../test-audit-satellite-network/scripts/contrast-core";
+import {
+	evaluateClientLinkPlan,
+	type ClientLinkViolation,
+} from "../../test-audit-satellite-network/scripts/link-payload-core";
 import { parseTokensYaml } from "./tokens-css";
 import {
 	assertNoRawHtml,
@@ -818,6 +825,10 @@ export function checkPackagePagesRender(input: {
 			schemaGraph: [],
 		},
 	];
+	// The in-memory pages double as the audit's dist html: the save check
+	// runs the same client-link payload rule on the pages it just rendered
+	// (client-link-save-rule), keyed by the route dist would emit.
+	const htmlByRoute = new Map<string, string>();
 	for (const source of sources) {
 		let page: RenderedPage;
 		try {
@@ -829,6 +840,7 @@ export function checkPackagePagesRender(input: {
 			}
 			throw error;
 		}
+		htmlByRoute.set(pageRoute({ url_path: page.urlPath }), page.html);
 		for (const finding of validateStaticSemanticCarrier(page.html)) {
 			violations.push(
 				new SitePackageViolation(
@@ -838,5 +850,32 @@ export function checkPackagePagesRender(input: {
 			);
 		}
 	}
+	if (loaded.linkPlan !== null) {
+		for (const violation of evaluateClientLinkPlan({
+			plan: loaded.linkPlan,
+			sitemap: { pages: loaded.sitemapPages },
+			htmlByRoute,
+		}).violations) {
+			violations.push(
+				new SitePackageViolation(
+					"SITE_PACKAGE_CLIENT_LINK",
+					clientLinkViolationDetail(violation),
+				),
+			);
+		}
+	}
 	return violations;
+}
+
+/** One `rule: detail` line's detail side for a client-link violation. */
+function clientLinkViolationDetail(violation: ClientLinkViolation): string {
+	return (
+		violation.slug +
+		" " +
+		(violation.route ?? "<unrouted>") +
+		" " +
+		violation.reason +
+		(violation.rendered === undefined ? "" : " rendered=" + violation.rendered) +
+		(violation.expected === undefined ? "" : " expected=" + JSON.stringify(violation.expected) + " actual=" + JSON.stringify(violation.actual))
+	);
 }
