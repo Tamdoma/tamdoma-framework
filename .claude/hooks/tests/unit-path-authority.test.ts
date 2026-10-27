@@ -450,12 +450,9 @@ test('manifest unit wins over a poisoned item; heuristic and overlay are gone', 
 });
 
 test('OS-absolute output_dir resolves through resolveOutputDir, not verbatim', () => {
-  // The remaining base-selection branch: a real manifest may declare an
-  // OS-absolute output_dir outside the repo root. resolveOutputDir keys it
-  // repo-absolute, so the artifact lives under the repo and the record must
-  // read complete there — a resolver that keeps the OS-absolute string as
-  // the base looks in the real OS directory and misses it.
-  const tmpBase = fs.mkdtempSync(path.join('/var/tmp', 'upa-osabs-'));
+  // Declare an absolute key outside scratch without allocating it. The
+  // repo-relative mirror belongs to scratch cleanup.
+  const tmpBase: string = path.join(path.dirname(scratch.root), 'upa-osabs-' + path.basename(scratch.root));
   const outAbs = tmpBase + '/out';
   writeText(tmpBase.slice(1) + '/out/pages/u1.md', '# u1 page\n');
   const specAbs = path.join(scratch.root, 'osabs-spec.md');
