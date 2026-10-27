@@ -581,6 +581,36 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(withoutSubject)).toBe(true);
   });
 
+  // contact-form-fact criterion 1: the contact page brief states the page
+  // renders a contact form whose messages are not delivered, and no other
+  // page kind's brief carries the field.
+  test('contact brief carries contact_form_fact; sibling briefs do not', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeSite(repo, 'site-1', [
+      { slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { slug: 'about', page_kind: 'about', display_title: 'About' },
+      { slug: 'page-01', page_kind: 'article', display_title: 'Page 1' }
+    ]);
+    writePools(repo);
+    const r = await runPrep(repo);
+    expectOk(r);
+    const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
+    const readBrief = (slug: string): Record<string, unknown> =>
+      JSON.parse(fs.readFileSync(path.join(briefsDir, slug + '.json'), 'utf8')) as Record<string, unknown>;
+    const contact = readBrief('contact');
+    expect(contact.page_kind).toBe('contact');
+    expect(contact.contact_form_fact).toBe('The page renders a contact form whose messages are not delivered.');
+    for (const slug of ['home', 'about', 'page-01']) {
+      const brief = readBrief(slug);
+      expect(brief.page_kind, slug).not.toBe('contact');
+      expect('contact_form_fact' in brief, slug).toBe(false);
+      expect(validateBriefSchema(brief), slug + ': ' + JSON.stringify(validateBriefSchema.errors)).toBe(true);
+    }
+    expect(validateBriefSchema(contact), JSON.stringify(validateBriefSchema.errors)).toBe(true);
+  });
+
   test('hub briefs carry exactly their sitemap children', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
