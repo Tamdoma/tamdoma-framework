@@ -61,11 +61,11 @@ export interface LocalEmDash {
 }
 
 /**
- * Writes .emdash/wrangler.local.jsonc, then spawns "astro dev --background"
+ * Writes .emdash/wrangler.local.jsonc, then spawns "astro dev --background --force"
  * bound to 127.0.0.1:<port> with EMDASH_LOCAL_WRANGLER_CONFIG pointing at
  * that file (the astro config reads it through the cloudflare adapter's
  * configPath) and SITE and EMDASH_SITE_URL set to the local origin. The
- * background launcher exits 0 only once the daemonized dev server has
+ * background launcher replaces any existing project server and exits 0 once it has
  * written its ready lock, so resolving means the server is listening. A
  * non-zero exit removes the config file and throws naming the command,
  * project path, origin, exit code and .astro/dev.log. stop() runs
@@ -87,7 +87,7 @@ export async function startLocalEmDash(input: {
     configPath,
     JSON.stringify(renderLocalWranglerConfig({ localId, port, host }), null, 2) + "\n",
   );
-  const command = ["bunx", "astro", "dev", "--background", "--host", "127.0.0.1", "--port", String(port)];
+  const command = ["bunx", "astro", "dev", "--background", "--force", "--host", "127.0.0.1", "--port", String(port)];
   const proc = Bun.spawn(command, {
     cwd: projectPath,
     env: {
