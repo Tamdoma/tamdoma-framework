@@ -8,7 +8,7 @@
 // candidate build + compare -> report + patch emit. The real project is only
 // touched by --apply after a full pass. Otherwise the project stays byte-unchanged.
 //
-// Usage: node migrate-to-baseline.js <project_path> [--apply] [--report-dir <dir>]
+// Usage: node migrate-to-baseline.js <project_path> [--apply] [--report-dir <dir>] [--site-url <canonical>]
 //
 // Exit 0 on full pass. Non-zero halt with a named code otherwise.
 // Node stdlib only. Playwright is imported lazily, only when dist output
@@ -47,8 +47,18 @@ function fail(code, file, detail) {
   throw err;
 }
 
+function canonicalSiteUrlArg(v) {
+  let url = null;
+  try { url = new URL(v); } catch { url = null; }
+  if (url === null || url.protocol !== 'https:' || url.username !== '' || url.password !== ''
+    || url.pathname !== '/' || url.search !== '' || url.hash !== '') {
+    fail('MIGRATION_USAGE', null, '--site-url must be a bare https origin (got ' + v + ')');
+  }
+  return url.origin;
+}
+
 function parseArgs(argv) {
-  const args = { projectPath: null, apply: false, reportDir: null };
+  const args = { projectPath: null, apply: false, reportDir: null, siteUrl: null };
   const rest = argv.slice(2);
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--apply') args.apply = true;
@@ -56,6 +66,10 @@ function parseArgs(argv) {
       i++;
       if (i >= rest.length) fail('MIGRATION_USAGE', null, '--report-dir needs a value');
       args.reportDir = rest[i];
+    } else if (rest[i] === '--site-url') {
+      i++;
+      if (i >= rest.length) fail('MIGRATION_USAGE', null, '--site-url needs a value');
+      args.siteUrl = canonicalSiteUrlArg(rest[i]);
     } else if (rest[i].startsWith('--')) {
       fail('MIGRATION_USAGE', null, 'unknown flag ' + rest[i]);
     } else if (args.projectPath === null) {
@@ -251,6 +265,15 @@ function classifySiteShape(configText, projectDir) {
   return { state: 'unrecognized', file: 'astro.config.mjs', note: 'site: is neither resolveSiteUrl nor the placeholder literal' };
 }
 
+// .env.production is only canonical when it holds exactly SITE=<origin>\n.
+function classifyEnvProduction(projectDir, siteUrl) {
+  const filePath = path.join(projectDir, '.env.production');
+  if (!fs.existsSync(filePath)) return { state: 'absent' };
+  const body = fs.readFileSync(filePath, 'utf8');
+  if (body === 'SITE=' + siteUrl + '\n') return { state: 'migrated' };
+  return { state: 'unrecognized', file: '.env.production', note: '.env.production holds content other than SITE=' + siteUrl };
+}
+
 function classifyCspShape(configText) {
   const expIdx = configText.search(/\bexperimental\s*:/);
   const stable = /\bsecurity\s*:\s*\{[^}]*\bcsp\b/.test(configText);
@@ -368,7 +391,7 @@ function resolveAstroVersion(pkg, projectDir) {
   return { spec, resolved: resolvePackageVersion('astro', projectDir) };
 }
 
-function preflight(origin, baseline) {
+function preflight(origin, baseline, siteUrl) {
   const shapes = {};
   const nodeParts = process.versions.node.split('.').map(Number);
   if (cmpVer(nodeParts, MIN_NODE) < 0) {
@@ -414,6 +437,16 @@ function preflight(origin, baseline) {
   const csp = classifyCspShape(configText);
   if (csp.state === 'unrecognized') fail('PREFLIGHT_UNRECOGNIZED_SHAPE', csp.file, csp.note);
   shapes.csp = csp;
+
+  // .env.production is classified only when --site-url was supplied; without
+  // the flag the migrator ignores the file entirely.
+  if (siteUrl !== null) {
+    const envProduction = classifyEnvProduction(origin, siteUrl);
+    if (envProduction.state === 'unrecognized') {
+      fail('PREFLIGHT_UNRECOGNIZED_SHAPE', envProduction.file, envProduction.note);
+    }
+    shapes.envProduction = envProduction;
+  }
 
   const layouts = {};
   for (const rel of findAstroFiles(origin)) {
@@ -785,6 +818,15 @@ function stepDeps(pkgPath, baseline) {
   return { applied: bumped > 0 || prevEngines !== baseline.nodeEngine, perPackage };
 }
 
+function stepEnvProduction(projectDir, canonicalSiteUrl) {
+  if (canonicalSiteUrl === null) return { applied: false, note: 'no site URL supplied' };
+  const cls = classifyEnvProduction(projectDir, canonicalSiteUrl);
+  if (cls.state === 'unrecognized') fail('PREFLIGHT_UNRECOGNIZED_SHAPE', cls.file, cls.note);
+  if (cls.state === 'migrated') return { applied: false, note: 'already holds SITE=' + canonicalSiteUrl };
+  fs.writeFileSync(path.join(projectDir, '.env.production'), 'SITE=' + canonicalSiteUrl + '\n');
+  return { applied: true, note: 'wrote .env.production with SITE=' + canonicalSiteUrl };
+}
+
 // ---- build + capture ----
 
 function installerFor(projectDir) {
@@ -1106,7 +1148,7 @@ async function main() {
   // 1. Preflight (read-only on the origin).
   let pf;
   try {
-    pf = preflight(args.projectPath, baseline);
+    pf = preflight(args.projectPath, baseline, args.siteUrl);
   } catch (err) { halt(err, 'preflight'); return; }
   report.preflight = pf;
   console.log('preflight: node ' + pf.node + ', astro ' + (pf.astroResolved || pf.astroSpec)
@@ -1146,6 +1188,7 @@ async function main() {
     steps.zImport = stepZImport(tmp, pf.shapes.contentConfig.file || null);
     steps.csp = stepCsp(path.join(tmp, 'astro.config.mjs'));
     steps.dependencies = stepDeps(path.join(tmp, 'package.json'), baseline);
+    steps.envProduction = stepEnvProduction(tmp, args.siteUrl);
   } catch (err) { halt(err, 'migrate'); return; }
   report.steps = steps;
   for (const [name, s] of Object.entries(steps)) {
@@ -1219,6 +1262,7 @@ module.exports = {
   stepCsp: stepCsp,
   stepDeps: stepDeps,
   stepScripts: stepScripts,
+  stepEnvProduction: stepEnvProduction,
   transformLayout: transformLayout,
   classifyContentConfig: classifyContentConfig,
   classifyCspShape: classifyCspShape,

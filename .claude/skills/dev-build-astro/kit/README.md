@@ -210,7 +210,8 @@ The astro config template uses `loadEnv()` plus platform env vars to resolve `As
 
 | File | Committed? | Purpose |
 |------|-----------|---------|
-| `.env` | **No** | `SITE=<site_url>` written by the build from the handoff |
+| `.env` | **No** | Secret-holding overrides; no longer receives SITE |
+| `.env.production` | Yes | `SITE=<site_url>` written by the build from the handoff |
 | `.env.development` | Yes | `SITE=http://localhost:4321` for local dev |
 | `.env.example` | Yes | Reference template that explains the full URL strategy |
 | `.env.local` | **No** | Local overrides that may contain secrets |
@@ -218,7 +219,7 @@ The astro config template uses `loadEnv()` plus platform env vars to resolve `As
 **Build commands per environment:**
 - `astro dev` - loads `.env.development` for localhost
 - `astro build` on Cloudflare - resolves `CF_PAGES_URL` for preview builds or `SITE` from the dashboard for production
-- `astro build` locally - resolves `SITE` from `.env`; halts `SITE_URL_MISSING` when no source resolves
+- `astro build` locally - resolves `SITE` from `.env.production`; halts `SITE_URL_MISSING` when no source resolves
 
 **Usage:**
 1. Read `kit/pattern-env.development` and `kit/pattern-env.example`
@@ -235,13 +236,13 @@ The config template resolves the site URL in this order:
 |------|-------|--------|---------|
 | 1 | Platform dashboard | `process.env.SITE` | Explicit override, especially for production go-live |
 | 2 | Cloudflare Pages | `process.env.CF_PAGES_URL` | Zero-config staging previews on Cloudflare |
-| 3 | Project file | `SITE` from `.env` or `.env.development` | Build-provided site URL or localhost for `astro dev` |
+| 3 | Project file | `SITE` from `.env.production` or `.env.development` | Build-provided site URL or localhost for `astro dev` |
 | - | `site-url.cjs` | No source resolves | Build halts with `SITE_URL_MISSING` |
 
 **Workflow:**
 1. Local dev - `.env.development` provides `http://localhost:4321`
 2. Staging on Cloudflare - `CF_PAGES_URL` resolves automatically for preview builds
-3. Production go-live - the build writes `.env` with `SITE=<site_url>` from the handoff, or set `SITE=https://yourdomain.com` in the hosting dashboard
+3. Production go-live - the build writes `.env.production` with `SITE=<site_url>` from the handoff, or set `SITE=https://yourdomain.com` in the hosting dashboard
 
 Workers Builds production bring-up sets `SITE=https://<canonical-host>` on the production build trigger before the first production build. `SITE` is public build-time URL configuration, not a secret.
 

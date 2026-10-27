@@ -18,7 +18,7 @@ inputs:
   optional:
   - key: site_url
     type: string
-    description: "Canonical site URL. Written to <output_path>/.env as SITE."
+    description: "Canonical site URL. Written to <output_path>/.env.production as SITE."
   - key: offer_slug
     type: string
     description: "Bound offer slug (join mode)."
@@ -44,7 +44,7 @@ Invoke on the data-extraction-prep route after phases/environment-check reports 
 |-------|------|----------|-------------|
 | `output_path` | path | Yes | Project output directory under the active workspace artifact root |
 | `project_name` | string | Yes | Project identifier (from blueprint) |
-| `site_url` | string | No | Canonical site URL written to .env as SITE |
+| `site_url` | string | No | Canonical site URL written to .env.production as SITE |
 | `offer_slug` | string | No | Bound offer slug (join mode) |
 
 ## Process
@@ -68,7 +68,7 @@ Create project structure manually (no interactive wizards):
 |-- astro.config.mjs    # Configuration
 |-- site-url.cjs        # Site URL resolver (byte-equal to kit pattern)
 |-- page-map-writer.cjs # Page map writer (byte-equal to kit pattern)
-|-- .env                # Build-provided SITE=<site_url> (gitignored)
+|-- .env.production     # Committed build-provided SITE=<site_url>
 |-- .env.development    # Dev environment (SITE=http://localhost:4321)
 |-- .env.example        # Environment template for reference
 |-- tailwind.config.mjs # Tailwind config
@@ -79,7 +79,7 @@ Create project structure manually (no interactive wizards):
 
 **Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
 
-**Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `.env` is gitignored by `pattern-gitignore` and the handoff stays the authority.
+**Create env files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env.production` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `pattern-gitignore` whitelists `.env.production`, so the committed URL travels with the repo.
 
 **Gitignore:** Use `../../kit/pattern-gitignore` as the env section of the project's `.gitignore`.
 

@@ -3,11 +3,12 @@
 # URL resolution order in astro.config.mjs (site-url.cjs):
 # 1. process.env.SITE           - explicit hosting dashboard override
 # 2. process.env.CF_PAGES_URL   - Cloudflare Pages preview URL (Cloudflare only)
-# 3. SITE from loaded env files - .env (build-provided) or .env.development (local dev)
+# 3. SITE from loaded env files - .env.production (committed build-provided) or .env.development (local dev)
 # Unresolved -> the build halts with SITE_URL_MISSING; there is no fallback.
 #
-# The build writes .env with SITE=<site_url> from the handoff. .env is
-# gitignored, so the handoff stays the authority for the production domain.
+# .env.production holds SITE=<site_url> from the handoff, written by the
+# build. It is committed (URL-only, whitelisted in .gitignore), so the
+# production URL travels with the repo and a fresh clone builds.
 #
 # Committed env files must contain URL-only configuration and no secrets.
 # The template calls loadEnv(..., '') so every variable in these files is
@@ -15,8 +16,8 @@
 #
 # Local development
 # .env.development already sets SITE=http://localhost:4321.
-# Production builds read SITE from .env (written by the build) or the
-# hosting dashboard; leave this blank.
+# Production builds read SITE from .env.production (committed, written by
+# the build) or the hosting dashboard; leave this blank.
 SITE=
 
 # Cloudflare staging

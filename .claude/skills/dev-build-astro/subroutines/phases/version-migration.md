@@ -12,6 +12,10 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Project output directory under the active workspace artifact root"
+  optional:
+    - key: site_url
+      type: string
+      description: "Approved canonical site URL. Written to <output_path>/.env.production as SITE."
 outputs:
   - key: migration_report
     type: string
@@ -38,17 +42,20 @@ Not route-dispatched; never entered directly from a route.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `output_path` | path | Yes | Project output directory under the active workspace artifact root |
+| `site_url` | string | No | Approved canonical site URL written to `.env.production` as SITE |
 
 ## Process
 
 The transaction is executed mechanically by `scripts/migrate-to-baseline.js`:
 
 ```bash
-node .claude/skills/dev-build-astro/scripts/migrate-to-baseline.js <output_path> [--apply] [--report-dir <dir>]
+node .claude/skills/dev-build-astro/scripts/migrate-to-baseline.js <output_path> [--site-url <url>] [--apply] [--report-dir <dir>]
 ```
 
 Default is dry-run: artifacts are emitted, the project is untouched. `--apply`
-writes the patch plus lockfile to the real project after a full pass.
+writes the patch plus lockfile to the real project after a full pass. Without
+`site_url` the migrator writes no `.env.production` and the site keeps halting
+`SITE_URL_MISSING` until SITE is supplied.
 
 ### Step 1: Preflight (read-only, BLOCKING)
 

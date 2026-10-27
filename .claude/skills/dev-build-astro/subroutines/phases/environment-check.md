@@ -111,7 +111,7 @@ Run this migration beside Step 3B before Step 4 can skip an existing config:
 
 ### Step 4: Decision Logic
 
-On the existing-project branch, `phases/version-migration` runs before Step 2B/3B/3C. A halted migration surfaces its halt code and the real project is untouched; the table below is unchanged.
+On the existing-project branch, `phases/version-migration` runs before Step 2B/3B/3C; when the handoff carries `site_url` it is passed to version-migration so the migrator writes `.env.production`. A halted migration surfaces its halt code and the real project is untouched; the table below is unchanged.
 
 | State | Action |
 |-------|--------|

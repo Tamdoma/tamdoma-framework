@@ -211,6 +211,9 @@ function runSiteUrlSelfTest() {
     ['missing-import', true, false],
     ['missing-helper', false, false],
     ['esm-import', true, false],
+    ['env-site-only', true, true],
+    ['env-foreign-key', true, false],
+    ['env-bare-line', true, false],
   ];
   let failures = 0;
   for (const [name, copyHelper, expectedOk] of cases) {

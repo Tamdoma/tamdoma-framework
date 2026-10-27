@@ -78,7 +78,7 @@ inputs:
     description: Durable Lens annotation snapshot for a built-site review fix round.
   - key: site_url
     type: string
-    description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE.
+    description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env.production as SITE.
   variants:
   - when:
       blueprint:
