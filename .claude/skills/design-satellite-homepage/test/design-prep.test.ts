@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { load as loadYaml } from "js-yaml";
 
 const SCRIPT = join(import.meta.dir, "..", "scripts", "design-prep.ts");
+const REPO_ROOT = resolve(import.meta.dir, "..", "..", "..", "..");
+const PRETOOL_SCRIPT = join(REPO_ROOT, ".claude", "hooks", "pretool", "pretool-skill.ts");
 
 interface FixtureSite {
 	/** write a manifest_version 2 package under 05-design-system/site-design/ */
@@ -22,7 +25,7 @@ interface FixtureSite {
 	built?: boolean;
 }
 
-function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorNamed?: string[] } = {}): string {
+function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorNamed?: string[]; directions?: boolean } = {}): string {
 	const root = mkdtempSync(join(tmpdir(), "design-prep-"));
 	writeFileSync(
 		join(root, "network.json"),
@@ -38,16 +41,9 @@ function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorName
 			JSON.stringify({ operator_named_sites: opts.operatorNamed })
 		);
 	}
-	writeFileSync(
-		join(root, "00-network", "homepage-directions.json"),
-		JSON.stringify(
-			Object.keys(sites).map((site_id, i) => ({
-				site_id,
-				direction: `direction-${i}`,
-				kinds: { home: `idea-${i}`, about: `about-idea-${i}` },
-			}))
-		)
-	);
+	if (opts.directions !== false) {
+		writeDirections(root, Object.keys(sites));
+	}
 	for (const [siteId, site] of Object.entries(sites)) {
 		const siteDir = join(root, siteId);
 		mkdirSync(join(siteDir, "04-content", "pages"), { recursive: true });
@@ -103,8 +99,24 @@ function fixtureNetwork(sites: Record<string, FixtureSite>, opts: { operatorName
 	return root;
 }
 
-function run(networkId: string, root: string): { status: number; out: string } {
-	const result = spawnSync("bun", [SCRIPT, networkId, "--root", root], { encoding: "utf8" });
+function writeDirections(root: string, siteIds: string[]): void {
+	writeFileSync(
+		join(root, "00-network", "homepage-directions.json"),
+		JSON.stringify(
+			siteIds.map((site_id, i) => ({
+				site_id,
+				direction: `direction-${i}`,
+				kinds: { home: `idea-${i}`, about: `about-idea-${i}` },
+			}))
+		)
+	);
+}
+
+function run(networkId: string, root: string, env: Record<string, string> = {}): { status: number; out: string } {
+	const result = spawnSync("bun", [SCRIPT, networkId, "--root", root], {
+		encoding: "utf8",
+		env: { ...process.env, ...env },
+	});
 	return {
 		status: result.status ?? 1,
 		out: `${result.stdout ?? ""}${result.stderr ?? ""}`,
@@ -241,5 +253,210 @@ describe("design-prep repair bound", () => {
 		expect(emitted.revision).toBe(2);
 		expect(emitted.repairs_used).toBe(1);
 		expect((emitted.repair as { reasons?: string[] } | undefined)?.reasons).toEqual(["too similar to site-2"]);
+	});
+});
+
+// design-attempt-identity (Q2): plan and site handoff ids carry a generation
+// / cycle+revision so a new design generation never reuses a DONE log path,
+// while identical outstanding work keeps its id. The DONE evidence a raised
+// id must clear lives under the spec root (TAMDOMA_TEST_SPEC_ROOT), resolved
+// through the same resolveRepoPathField pretool's log-collision guard uses.
+describe("design-prep attempt identities", () => {
+	const NETWORK = "attempt-network";
+
+	function designLogRel(networkId: string, handoffId: string): string {
+		return join(
+			"workspaces", "seo", "satellite-network", networkId, "design-logs", handoffId + ".md"
+		);
+	}
+
+	function seedDoneLog(specRoot: string, networkId: string, handoffId: string, frontmatter = "result: DONE\n"): void {
+		const file = join(specRoot, designLogRel(networkId, handoffId));
+		mkdirSync(dirname(file), { recursive: true });
+		writeFileSync(file, `---\nskill: design-satellite-homepage\n${frontmatter}---\n\n# log\n`);
+	}
+
+	function handoff(root: string, name: string): { id: string; outputs: { log_path: string } } {
+		return JSON.parse(
+			readFileSync(join(root, "00-network", "homepage-design-handoffs", name), "utf8")
+		);
+	}
+
+	// Seats the same blueprint state chain-design-close.test.ts uses so the
+	// real pretool-skill admission reaches (and passes) every rule before and
+	// after the log-collision check for the emitted blueprint handoff.
+	function seatPretoolFixture(root: string): void {
+		mkdirSync(join(root, ".claude", "workspaces", "seo", "blueprints"), { recursive: true });
+		copyFileSync(
+			join(REPO_ROOT, ".claude", "workspaces", "seo", "blueprints", "satellite-network-v2.md"),
+			join(root, ".claude", "workspaces", "seo", "blueprints", "satellite-network-v2.md")
+		);
+		writeFileSync(
+			join(root, ".claude", "workspaces", "seo", "manifest.yaml"),
+			"name: seo\nscope: named\ndefault_artifact_root: seo/\ndefault_planning_root: .spec/workspaces/seo/\n"
+		);
+		mkdirSync(join(root, ".claude", "skills", "design-satellite-homepage"), { recursive: true });
+		writeFileSync(
+			join(root, ".claude", "skills", "design-satellite-homepage", "SKILL.md"),
+			[
+				"---",
+				"name: design-satellite-homepage",
+				"description: fixture skill",
+				"argument-kind: handoff",
+				"output-type: log",
+				"context: fork",
+				"model: claude-opus-5-5",
+				"effort: medium",
+				"---",
+				"# t",
+				""
+			].join("\n")
+		);
+	}
+
+	function seatWorkspaceState(specRoot: string): void {
+		mkdirSync(specRoot, { recursive: true });
+		writeFileSync(join(specRoot, "config.md"), "---\nmode: direct\n---\n\n# Config\n");
+		const rootState = join(specRoot, "orchestrator", "state.md");
+		mkdirSync(dirname(rootState), { recursive: true });
+		writeFileSync(rootState, "---\nmode: direct\nworkspace: seo\n---\n\n# Root State\n");
+		const wsState = join(specRoot, "workspaces", "seo", "orchestrator", "state.md");
+		mkdirSync(dirname(wsState), { recursive: true });
+		writeFileSync(wsState, [
+			"---",
+			"mode: blueprint",
+			"blueprint: satellite-network-v2",
+			"phase: network-homepage-design",
+			"current_phase_index: 9",
+			"phase_entered_at: " + Date.now(),
+			"blueprint_bindings:",
+			"  network_id: " + NETWORK,
+			"selected_extension_ids: []",
+			"---",
+			"",
+			"# Fixture State",
+			""
+		].join("\n"));
+	}
+
+	// Runs the real admission hook on an emitted handoff file copied under the
+	// fixture spec root (absolute tool_input.args resolve repo-root-relative).
+	function admitPretool(root: string, specRoot: string, emittedHandoffPath: string): { status: number; out: string } {
+		const specHandoffRel = join("handoffs", emittedHandoffPath.replace(/\//g, "-"));
+		const specHandoffAbs = join(specRoot, specHandoffRel);
+		mkdirSync(dirname(specHandoffAbs), { recursive: true });
+		copyFileSync(emittedHandoffPath, specHandoffAbs);
+		const result = spawnSync("bun", [PRETOOL_SCRIPT], {
+			cwd: root,
+			input: JSON.stringify({
+				tool_name: "Skill",
+				tool_input: { skill: "design-satellite-homepage", args: "/.spec/" + specHandoffRel.replace(/\\/g, "/") },
+				session_id: "sess-attempt-identity",
+				tool_use_id: "tu-attempt-" + emittedHandoffPath,
+			}),
+			encoding: "utf8",
+			timeout: 30000,
+			env: {
+				...process.env,
+				CLAUDE_PROJECT_DIR: root,
+				TAMDOMA_TEST_SPEC_ROOT: specRoot,
+				TAMDOMA_TEST_MODE: "true",
+			},
+		});
+		return { status: result.status ?? 1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+	}
+
+	test("a DONE plan-1 log raises the generation and legacy DONE site logs get cycle+revision ids pretool accepts", () => {
+		const root = fixtureNetwork({ "site-1": {}, "site-2": {} }, { directions: false });
+		const specRoot = join(root, ".spec");
+		seatPretoolFixture(root);
+		seatWorkspaceState(specRoot);
+		const specEnv = { TAMDOMA_TEST_SPEC_ROOT: specRoot };
+
+		seedDoneLog(specRoot, NETWORK, "homepage-design-" + NETWORK + "-plan-1");
+		seedDoneLog(specRoot, NETWORK, "homepage-design-" + NETWORK + "-plan-2");
+		seedDoneLog(specRoot, NETWORK, "homepage-design-" + NETWORK + "-site-1-1", "status: success\n");
+		seedDoneLog(specRoot, NETWORK, "homepage-design-" + NETWORK + "-site-2-1", "status: partial\n");
+
+		// Plan admission: every DONE generation path raises the counter, so the
+		// emitted plan handoff lands at plan-3 with generation 3 in the spec.
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		const plan = handoff(root, "network-plan.json");
+		expect(plan.id).toBe("homepage-design-" + NETWORK + "-plan-3");
+		expect(plan.outputs.log_path.endsWith("homepage-design-" + NETWORK + "-plan-3.md")).toBe(true);
+		expect(existsSync(join(specRoot, plan.outputs.log_path.replace(/^\.spec\//, "")))).toBe(false);
+		const planSpec = loadYaml(
+			readFileSync(join(root, "00-network", "homepage-design-specs", "network-plan.yaml"), "utf8")
+		) as Record<string, unknown>;
+		expect(planSpec.generation).toBe(3);
+
+		// Outstanding plan: a no-change rerun reuses the same id and log path.
+		const firstPlan = readFileSync(join(root, "00-network", "homepage-design-handoffs", "network-plan.json"), "utf8");
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		expect(readFileSync(join(root, "00-network", "homepage-design-handoffs", "network-plan.json"), "utf8")).toBe(firstPlan);
+
+		expect(admitPretool(root, specRoot, join(root, "00-network", "homepage-design-handoffs", "network-plan.json")).status).toBe(0);
+
+		// Site admission: legacy DONE logs at revision 1 never meet the new
+		// cycle+revision ids, and a rerun is byte-identical while outstanding.
+		writeDirections(root, ["site-1", "site-2"]);
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		const site1 = handoff(root, "site-1.json");
+		const site2 = handoff(root, "site-2.json");
+		expect(site1.id).toBe("homepage-design-" + NETWORK + "-site-1-c1-r1");
+		expect(site2.id).toBe("homepage-design-" + NETWORK + "-site-2-c1-r1");
+		for (const emitted of [site1, site2]) {
+			expect(existsSync(join(specRoot, emitted.outputs.log_path.replace(/^\.spec\//, "")))).toBe(false);
+		}
+		const site1Bytes = readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8");
+		expect(run(NETWORK, root, specEnv).status).toBe(0);
+		expect(readFileSync(join(root, "00-network", "homepage-design-handoffs", "site-1.json"), "utf8")).toBe(site1Bytes);
+
+		for (const file of ["site-1.json", "site-2.json"]) {
+			const admission = admitPretool(root, specRoot, join(root, "00-network", "homepage-design-handoffs", file));
+			expect(admission.status, `${file}: ${admission.out}`).toBe(0);
+		}
+	});
+
+	test("a site create on a legacy design, a redesign and a repair each emit a new id", () => {
+		const ids = new Set<string>();
+		const root = fixtureNetwork({ "site-1": { hasHomepageDesign: true, revision: 1 } });
+		expect(run("test-network", root).status).toBe(0);
+		ids.add(handoff(root, "site-1.json").id);
+
+		// Operator redesign: new cycle, revision continues — id differs again.
+		mkdirSync(join(root, "site-1", "05-design-system", "site-design"), { recursive: true });
+		writeFileSync(
+			join(root, "site-1", "05-design-system", "site-design", "manifest.json"),
+			JSON.stringify({ manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0 })
+		);
+		writeFileSync(
+			join(root, "00-network", "homepage-design-request.json"),
+			JSON.stringify({ operator_named_sites: ["site-1"] })
+		);
+		expect(run("test-network", root).status).toBe(0);
+		ids.add(handoff(root, "site-1.json").id);
+
+		// Repair inside the redesigned cycle: revision 3 — a third distinct id.
+		writeFileSync(
+			join(root, "site-1", "05-design-system", "site-design", "manifest.json"),
+			JSON.stringify({ manifest_version: 2, cycle: 2, revision: 2, repairs_used: 0 })
+		);
+		writeFileSync(
+			join(root, "site-1", "05-design-system", "design-review-request.json"),
+			JSON.stringify({ reasons: ["same hero as site-9"] })
+		);
+		expect(run("test-network", root).status).toBe(0);
+		ids.add(handoff(root, "site-1.json").id);
+
+		// Every earlier id of that site must differ: the create id must not
+		// collide with the legacy `homepage-design-<net>-<site>-1` spelling and
+		// all three emitted ids are pairwise distinct.
+		expect(ids.has("homepage-design-test-network-site-1-1")).toBe(false);
+		expect(ids).toEqual(new Set([
+			"homepage-design-test-network-site-1-c1-r1",
+			"homepage-design-test-network-site-1-c2-r2",
+			"homepage-design-test-network-site-1-c2-r3",
+		]));
 	});
 });
