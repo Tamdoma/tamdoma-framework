@@ -259,6 +259,7 @@ test("client acceptance on scratch local EmDash", async () => {
   const wallStart = Date.now();
   const port = await freePort();
   const server = await startLocalhostEmDash(projectDir, port, "emdash-src");
+  expect(server.origin).toStartWith("http://localhost:");
   let browser: any = null;
   const oldToken = process.env["EMDASH_TOKEN"];
   try {
