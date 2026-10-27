@@ -281,7 +281,7 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     : variant === 'late-stop' ? CHILD_LATE_TS
     : variant === 'unparseable-ts' ? 'not-a-date'
     : CHILD_OK_TS;
-  const offered = variant !== 'final-reply';
+  const offered = variant !== 'final-reply' && variant !== 'last-tool-use';
   const base: Array<Record<string, unknown>> = [
     { type: 'user', isSidechain: true, agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:00.000Z', message: { role: 'user', content: 'Do the work.' } },
     ...(offered ? [{ type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:01.000Z', attachment: { type: 'deferred_tools_delta', addedNames: ['SubagentHandback'], removedNames: [] } }] : []),
@@ -358,8 +358,9 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     return lines;
   }
   if (variant === 'last-tool-use') {
-    // A final reply that also carries a tool_use block: every other
-    // terminal condition holds, so only the no-tool_use guard refuses it.
+    // A not-offered child's final reply that also carries a tool_use
+    // block: every other terminal condition holds, so only the
+    // no-tool_use guard refuses it.
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
       message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'CHILD-DONE reply' }, { type: 'tool_use', id: 'toolu_pending_bash', name: 'Bash', input: { command: 'echo still working' } }] }
