@@ -57,13 +57,30 @@ describe('site-review record: P1-only shape', () => {
     expect(parsed.p1.length).toBe(3);
   });
 
-  test('kind design parses with url_path/heading/failure (template-part heading route)', () => {
+  test('kind design parses with url_path/failure (package-defect route)', () => {
+    const parsed = parseSiteReviewValue({
+      ...review,
+      result: 'fail',
+      findings: [{ kind: 'design', url_path: '/', failure: 'site.css hides the h1 under .nav-menu' }],
+    });
+    expect(parsed.findings[0]).toEqual({ kind: 'design', url_path: '/', failure: 'site.css hides the h1 under .nav-menu' });
+  });
+
+  test('kind design still parses a legacy finding that carries heading', () => {
     const parsed = parseSiteReviewValue({
       ...review,
       result: 'fail',
       findings: [{ kind: 'design', url_path: '/pricing', heading: 'card-grid', failure: 'heading prints the template part name' }],
     });
-    expect(parsed.findings[0]?.kind).toBe('design');
+    expect(parsed.findings[0]).toEqual({ kind: 'design', url_path: '/pricing', failure: 'heading prints the template part name' });
+  });
+
+  test('kind design missing failure halts findings[0].failure', () => {
+    expect(() => parseSiteReviewValue({
+      ...review,
+      result: 'fail',
+      findings: [{ kind: 'design', url_path: '/' }],
+    })).toThrow(/findings\[0\]\.failure/);
   });
 
   test('kind assignment no longer parses (profile and slot proposals left review)', () => {

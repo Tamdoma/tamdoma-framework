@@ -5658,6 +5658,164 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
+  // package-layout-repair: design findings carry url_path + failure, cite a
+  // package file or selector, and route to the design-request merge at any
+  // site count; the content/photo halts still run before any merge write.
+
+  results.push(await captureCase('verify writes the design request for a failed review carrying a design finding', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('design-finding-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', false)
+      ], {
+        'site-1': { result: 'fail', findings: [{ kind: 'design', url_path: '/', failure: 'site.css hides the h1 under .nav-menu' }] }
+      }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
+      if (!existsSync(requestPath)) fail('design request not written for site-1');
+      const request = readJsonFile<{ reasons: string[]; pairs: string[][]; source: string }>(requestPath);
+      if (JSON.stringify(request.reasons) !== JSON.stringify(['/: site.css hides the h1 under .nav-menu'])) fail('request reasons ' + JSON.stringify(request.reasons));
+      if (JSON.stringify(request.pairs) !== '[]') fail('request pairs ' + JSON.stringify(request.pairs));
+      if (request.source !== 'network-variety') fail('request.source ' + request.source);
+      if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for peer site-2');
+      if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1');
+      const entry = envelope.repairs[0] as { unit_id: string; path: string; kind: string; producer?: string; judgment?: string; spec_path?: string };
+      if (entry.unit_id !== 'site-1' || entry.kind !== 'design' || entry.producer !== 'operator' || entry.judgment !== 'design-repair') fail('design entry ' + JSON.stringify(entry));
+      if (entry.path !== 'site-1/05-design-system/design-review-request.json') fail('entry path ' + entry.path);
+      if (entry.spec_path !== 'site-1/08-review/site-review.json') fail('entry spec_path ' + entry.spec_path);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('verify writes the design request on a one-site network', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('design-one-site-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true)
+      ], {
+        // The committed finding shape carries url_path + failure only; the
+        // staging writer runs the pre-change schema, so a heading field is
+        // planted through writeFreshSiteReview and stripped from the file.
+        'site-1': { result: 'fail', findings: [{ kind: 'design', url_path: '/', heading: 'h1', failure: 'site.css wraps the Menu label' } as ReviewFinding] }
+      });
+      const reviewPath = join(networkRoot, 'site-1', '08-review', 'site-review.json');
+      const review = readJsonFile<Record<string, unknown>>(reviewPath);
+      delete ((review.findings as Array<Record<string, unknown>>)[0]).heading;
+      writeJson(reviewPath, review);
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
+      if (!existsSync(requestPath)) fail('design request not written on a one-site network');
+      const request = readJsonFile<{ reasons: string[]; pairs: string[][]; source: string }>(requestPath);
+      if (JSON.stringify(request.reasons) !== JSON.stringify(['/: site.css wraps the Menu label'])) fail('request reasons ' + JSON.stringify(request.reasons));
+      if (request.source !== 'network-variety') fail('request.source ' + request.source);
+      if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1');
+      const entry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string; judgment?: string };
+      if (entry.unit_id !== 'site-1' || entry.kind !== 'design' || entry.judgment !== 'design-repair') fail('design entry ' + JSON.stringify(entry));
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('verify folds a design finding and a same_design pair into one request', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('design-merge-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
+      ], {
+        // A review that still carries the legacy heading key stays
+        // parseable; the request reason is url_path + failure only.
+        'site-1': { result: 'fail', findings: [{ kind: 'design', url_path: '/', heading: 'h1', failure: 'site.css hides the h1 under .nav-menu' } as ReviewFinding] }
+      }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
+      if (!existsSync(requestPath)) fail('request not written for site-1');
+      const request = readJsonFile<{ reasons: string[]; pairs: Array<[string, string]> }>(requestPath);
+      if (request.reasons.length !== 5) fail('request reasons.length !== 5: ' + JSON.stringify(request.reasons));
+      if (request.reasons[0] !== '/: site.css hides the h1 under .nav-menu') fail('finding reason is not first: ' + JSON.stringify(request.reasons));
+      if (JSON.stringify(request.pairs) !== JSON.stringify([['site-1', 'site-2']])) fail('request pairs ' + JSON.stringify(request.pairs));
+      if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for site-2');
+      if (envelope.repairs.length !== 1 || (envelope.repairs[0] as { unit_id: string }).unit_id !== 'site-1') fail('envelope.repairs ' + JSON.stringify(envelope.repairs));
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('verify blocks a spent site on a design finding plus a same_design pair', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('design-blocked-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
+      ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      for (const siteId of ['site-1', 'site-2']) {
+        const manifestPath = join(networkRoot, siteId, '05-design-system', 'site-design', 'manifest.json');
+        const manifest = readJsonFile<Record<string, unknown>>(manifestPath);
+        writeJson(manifestPath, { ...manifest, repairs_used: 1 });
+      }
+      await writeFreshSiteReview(networkId, 'site-1', { result: 'fail', findings: [{ kind: 'design', url_path: '/', heading: 'h1', failure: 'site.css wraps the Menu label' } as ReviewFinding] });
+      await writeFreshSiteReview(networkId, 'site-2', { result: 'pass', findings: [] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      for (const siteId of ['site-1', 'site-2']) {
+        if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written for spent ' + siteId);
+      }
+      const rows = readJsonFile<Array<{ site: string; reasons: string[] }>>(join(networkRoot, '00-network', 'homepage-design-blocked.json'));
+      if (rows.length !== 2) fail('blocked rows !== 2: ' + JSON.stringify(rows));
+      const row1 = rows.find((row) => row.site === 'site-1');
+      const row2 = rows.find((row) => row.site === 'site-2');
+      if (row1 === undefined || row2 === undefined) fail('blocked rows missing a site: ' + JSON.stringify(rows));
+      if (row1.reasons.length !== 5 || row1.reasons[0] !== '/: site.css wraps the Menu label') fail('site-1 blocked reasons ' + JSON.stringify(row1.reasons));
+      if (row2.reasons.length !== 4) fail('site-2 blocked reasons ' + JSON.stringify(row2.reasons));
+      if (envelope.repairs.length !== 2) fail('envelope.repairs.length !== 2');
+      for (const entry of envelope.repairs as Array<{ unit_id: string; kind: string; producer?: string; judgment?: string; spec_path?: string }>) {
+        if (entry.kind !== 'design' || entry.judgment !== 'design-blocked') fail('blocked entry ' + JSON.stringify(entry));
+      }
+      const site1Entry = (envelope.repairs as Array<{ unit_id: string; spec_path?: string }>).find((entry) => entry.unit_id === 'site-1');
+      if (site1Entry?.spec_path !== 'site-1/08-review/site-review.json') fail('blocked site-1 spec_path ' + site1Entry?.spec_path);
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  results.push(await captureCase('a photo finding halts before any design request is written', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('photo-halt-2026-q2');
+    try {
+      await stageReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true), varietyReviewSite('site-2', true)
+      ], {
+        'site-1': { result: 'fail', findings: [{ kind: 'photo', photos_path: 'site-1/06-images/photos.json', entry_index: 0, failure: 'hero photo visibly broken' }] }
+      }, { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      writeJson(join(networkRoot, '08-review', 'variety-findings.json'), varietyFindingsFixture(networkRoot, ['site-1', 'site-2'], [
+        { sites: ['site-1', 'site-2'], same_design: true, reasons: varietyReasons(true) }
+      ]));
+      let message = '';
+      try {
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        fail('verifyRenderedReview did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        message = (error as Error).message;
+      }
+      if (!message.includes('PHOTO_REPAIR_REQUIRED')) fail('halt code ' + message);
+      for (const siteId of ['site-1', 'site-2']) {
+        if (existsSync(join(networkRoot, siteId, '05-design-system', 'design-review-request.json'))) fail('request written before the photo halt: ' + siteId);
+      }
+      if (existsSync(join(networkRoot, '08-review', 'repairs.json'))) fail('envelope written on halt');
+      return 'pass' as const;
+    } finally {
+      cleanupReviewNets();
+    }
+  }));
+
   results.push(await captureCase('a passing verify records acceptance on each designed site and the report states the check scope', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-accept-2026-q2');
     try {
