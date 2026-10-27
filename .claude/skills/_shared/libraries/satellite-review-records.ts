@@ -57,7 +57,7 @@ export type ReviewFinding =
       failure: string;
     }
   | { kind: "chrome"; field: string; failure: string }
-  | { kind: "design"; url_path: string; heading: string; failure: string };
+  | { kind: "design"; url_path: string; failure: string };
 
 export interface SiteReview {
   _schema_version: typeof REVIEW_RECORD_SCHEMA_VERSION;
@@ -353,7 +353,6 @@ const parseFinding = (entry: unknown, index: number): ReviewFinding => {
     return {
       kind: "design",
       url_path: requireString(entry, "url_path", `${field}.url_path`),
-      heading: requireString(entry, "heading", `${field}.heading`),
       failure: requireString(entry, "failure", `${field}.failure`),
     };
   }
