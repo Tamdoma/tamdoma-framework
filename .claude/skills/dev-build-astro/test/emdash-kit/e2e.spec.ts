@@ -21,7 +21,12 @@ const bunGlobal = globalThis as { Bun?: Record<string, unknown> };
 const underBun = bunGlobal.Bun !== undefined;
 bunGlobal.Bun ??= {
   write: (file: string, data: string) => writeFile(file, data),
-  spawn: (cmd: string[], opts: Record<string, unknown>) => spawn(cmd[0]!, cmd.slice(1), opts as never),
+  spawn: (cmd: string[], opts: Record<string, unknown>) => {
+    const child = spawn(cmd[0]!, cmd.slice(1), opts as never);
+    return Object.assign(child, {
+      exited: new Promise<number>((resolve) => child.once("exit", (code) => resolve(code ?? 1))),
+    });
+  },
   spawnSync: (cmd: string[], opts: Record<string, unknown>) => {
     const res = spawnSync(cmd[0]!, cmd.slice(1), opts as never);
     return { success: res.status === 0, exitCode: res.status };
@@ -197,9 +202,8 @@ if (!underBun) {
         port: await freePort(),
         localId: "e2e-kit-1",
       });
-      // Server up = the origin answers at all; "/" 500s until setup is
-      // filled and the recorded entry IDs land in entry-ids.json.
-      await pollUntil(`${server.origin}/`, () => true);
+      // "/" 500s until setup is filled and the recorded entry IDs
+      // land in entry-ids.json; the restart below serves the real site.
       const bypass = await fetch(`${server.origin}/_emdash/api/setup/dev-bypass?token=1`);
       const body = (await bypass.json()) as { data?: { token?: string } };
       if (bypass.status !== 200 || typeof body.data?.token !== "string") {
@@ -626,7 +630,6 @@ if (!underBun) {
       });
       server = second;
       try {
-        await pollUntil(`${second.origin}/`, () => true);
         const bypass = await fetch(`${second.origin}/_emdash/api/setup/dev-bypass?token=1&content=0`);
         const body = (await bypass.json()) as { data?: { token?: string } };
         expect(bypass.status).toBe(200);
