@@ -213,7 +213,7 @@ function classifySitemapShape(configText, projectDir) {
 // createRequire(import.meta.url) block. The ESM import form is rewritten;
 // anything else (bare require, missing or duplicate binding) is unrecognized.
 const HELPER_SPEC_NAMES = ['build-origin', 'sitemap-finalizer', 'page-map-writer', 'site-url'];
-const HELPER_IMPORT_RE = new RegExp('import\\s+[A-Za-z_$][\\w$]*\\s+from\\s*[\'"].\\/(' + HELPER_SPEC_NAMES.join('|') + ')\\.cjs[\'"]', 'g');
+const HELPER_IMPORT_RE = new RegExp('import\\s+[A-Za-z_$][\\w$]*\\s+from\\s*[\'"].\\/(' + HELPER_SPEC_NAMES.join('|') + ')\\.cjs[\'"][ \\t]*;?', 'g');
 const HELPER_REQUIRE_RE = new RegExp('require\\(\\s*[\'"].\\/(' + HELPER_SPEC_NAMES.join('|') + ')\\.cjs[\'"]\\s*\\)', 'g');
 
 function classifyHelperLoadingShape(configText) {
@@ -564,29 +564,19 @@ function stepHelperLoading(configPath) {
   if (cls.state !== 'esm') {
     return { applied: false, note: 'helper loading ' + cls.state };
   }
-  const lines = text.split('\n');
-  const bindingLines = [];
-  const keep = [];
-  let insertAt = -1;
-  for (const line of lines) {
-    const m = line.match(/^import\s+([A-Za-z_$][\w$]*)\s+from\s*['"]\.\/(build-origin|sitemap-finalizer|page-map-writer|site-url)\.cjs['"];\s*$/);
-    if (m) {
-      bindingLines.push(`const ${m[1]} = require('./${m[2]}.cjs');`);
-      if (insertAt < 0) insertAt = keep.length;
-      continue;
-    }
-    keep.push(line);
-  }
-  const boundIdx = keep.findIndex((l) => /^const\s+require\s*=\s*createRequire\(import\.meta\.url\);/.test(l));
-  if (boundIdx >= 0) {
-    keep.splice(boundIdx + 1, 0, ...bindingLines);
+  const withoutImports = text.replace(HELPER_IMPORT_RE, '');
+  const bindingLines = cls.imports.map((binding) => `const ${binding.name} = require('./${binding.spec}');`);
+  const existingBinding = /const\s+require\s*=\s*createRequire\(import\.meta\.url\);?/.exec(withoutImports);
+  if (existingBinding) {
+    const insertAt = existingBinding.index + existingBinding[0].length;
+    fs.writeFileSync(configPath, withoutImports.slice(0, insertAt) + '\n' + bindingLines.join('\n') + '\n' + withoutImports.slice(insertAt));
   } else {
-    const hasCrImport = keep.some((l) => /import\s*\{[^}]*\bcreateRequire\b[^}]*\}\s*from\s*['"]node:module['"]/.test(l));
+    const hasCrImport = /import\s*\{[^}]*\bcreateRequire\b[^}]*\}\s*from\s*['"]node:module['"]/.test(withoutImports);
     const block = hasCrImport ? [] : ["import { createRequire } from 'node:module';", ''];
     block.push('const require = createRequire(import.meta.url);', ...bindingLines);
-    keep.splice(insertAt, 0, ...block);
+    const insertAt = cls.imports[0].index;
+    fs.writeFileSync(configPath, withoutImports.slice(0, insertAt) + block.join('\n') + '\n' + withoutImports.slice(insertAt));
   }
-  fs.writeFileSync(configPath, keep.join('\n'));
   return { applied: true, note: 'ESM helper imports rewritten into one createRequire block' };
 }
 
