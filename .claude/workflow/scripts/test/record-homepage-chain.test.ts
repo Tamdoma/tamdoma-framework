@@ -9,7 +9,7 @@ import { join } from 'node:path';
 // spend gate must halt when the recorded spend is below the sum of the
 // session result files. These import the command's exported seams; they are
 // red until record-homepage-chain.ts exists.
-import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, snapshotRound1, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, injectDisplayLineBound, parseAuditContrastHalt, buildSessionRoot } from '../record-homepage-chain';
+import { parseGrantFlag, runPreflight, spendGate, reviewHandoffs, reviewManifestRel, assertAcceptance, writeRecordingSet, injectDesignSelfCheck, injectDisplayLineBound, parseAuditContrastHalt, buildSessionRoot } from '../record-homepage-chain';
 import { palettePairFindings } from '../check-homepage-contrast';
 import { parseContrastTokens } from '../../../skills/test-audit-satellite-network/scripts/contrast-core';
 import { displayLineOverruns } from '../lib/homepage-lookalike';
@@ -249,54 +249,6 @@ describe('reviewHandoffs', () => {
   });
 });
 
-describe('snapshotRound1', () => {
-  // G11: the run died at the snapshot with ENOENT because round1/ was never
-  // created before the first copyFileSync.
-  const artifactRoot = (dir: string, withFindings: boolean): string => {
-    const root = join(dir, 'artifact');
-    for (const site of ['site-1', 'site-2']) {
-      mkdirSync(join(root, site, '08-review'), { recursive: true });
-      writeFileSync(join(root, site, '08-review', 'site-review.json'), JSON.stringify({ site }));
-    }
-    mkdirSync(join(root, 'site-2', '05-design-system'), { recursive: true });
-    writeFileSync(join(root, 'site-2', '05-design-system', 'design-review-request.json'), '{}');
-    if (withFindings) {
-      mkdirSync(join(root, '08-review'), { recursive: true });
-      writeFileSync(join(root, '08-review', 'variety-findings.json'), '{}');
-    }
-    return root;
-  };
-
-  test('creates the round1 directory and copies findings, reviews and request', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'record-chain-round1-'));
-    try {
-      const root = artifactRoot(dir, true);
-      const target = join(dir, 'round1');
-      const snap = snapshotRound1(root, target);
-      expect(snap.findings).toBe(join(target, 'variety-findings.json'));
-      expect(snap.request).toBe(join(target, 'design-review-request.json'));
-      expect(snap.reviews['site-1']).toBe(join(target, 'site-review-site-1.json'));
-      expect(snap.reviews['site-2']).toBe(join(target, 'site-review-site-2.json'));
-      for (const file of [snap.findings!, snap.request, snap.reviews['site-1'], snap.reviews['site-2']]) {
-        expect(file.startsWith(target)).toBe(true);
-        expect(readFileSync(file, 'utf8').length).toBeGreaterThan(0);
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test('records findings null when the gate emitted none', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'record-chain-round1-'));
-    try {
-      const snap = snapshotRound1(artifactRoot(dir, false), join(dir, 'round1'));
-      expect(snap.findings).toBeNull();
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe('reviewManifestRel', () => {
   test('prefers the dispatch manifest the review wave wrote', () => {
     const dir = mkdtempSync(join(tmpdir(), 'record-chain-manifest-'));
@@ -322,7 +274,7 @@ describe('assertAcceptance', () => {
   const pathsWith = (dir: string, acceptance: Record<string, unknown>): ConsumerPaths => {
     const artifactRoot = join(dir, 'artifact');
     for (const site of ['site-1', 'site-2']) {
-      const dir2 = join(artifactRoot, site, '05-design-system', 'homepage-design');
+      const dir2 = join(artifactRoot, site, '05-design-system', 'site-design');
       mkdirSync(dir2, { recursive: true });
       writeFileSync(join(dir2, 'manifest.json'), JSON.stringify({ acceptance: acceptance[site] ?? null }));
     }
@@ -374,50 +326,17 @@ describe('writeRecordingSet stub-run', () => {
     return { argv: ['claude'], cwd: root, session_id: id, dispatches: [dispatch] };
   };
 
-  test('writes every stage dir, dispatch capture, meta and spend ledger', () => {
+  test('writes the display-copy stage, dispatch capture, meta and spend ledger', () => {
     const dir = mkdtempSync(join(tmpdir(), 'record-chain-set-'));
     try {
       const artifactRoot = join(dir, 'artifact');
-      const controlRoot = join(dir, 'control');
-      const planted = join(dir, 'planted');
       const capDir = join(dir, 'capture');
-      const round1Dir = join(dir, 'round1');
       mkdirSync(capDir, { recursive: true });
-      mkdirSync(planted, { recursive: true });
-      writeFileSync(join(planted, 'palette.json'), '{}');
-      writeFileSync(join(planted, 'PLANTED.md'), '# planted\n');
 
       for (const site of ['site-1', 'site-2']) {
         mkdirSync(join(artifactRoot, site, '04-content'), { recursive: true });
         writeFileSync(join(artifactRoot, site, '04-content', 'home-display.json'), '{"consumer":"' + consumerRoot + '/x"}');
-        mkdirSync(join(artifactRoot, site, '05-design-system', 'homepage-design'), { recursive: true });
-        writeFileSync(join(artifactRoot, site, '05-design-system', 'homepage-design', 'manifest.json'), '{"a":1}');
-        mkdirSync(join(artifactRoot, site, '08-review'), { recursive: true });
-        writeFileSync(join(artifactRoot, site, '08-review', 'site-review.json'), '{"r":1}');
       }
-      mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
-      writeFileSync(join(artifactRoot, '00-network', 'homepage-directions.json'), '{"d":1}');
-      writeFileSync(join(artifactRoot, '00-network', 'renderer-upgrade.json'), '{"to_version":"1.11.0","site_ids":["site-2","site-1"]}');
-      writeFileSync(join(artifactRoot, 'site-2', '05-design-system', 'design-review-request.json'), '{"q":1}');
-      // The planted snapshot is captured at plant time, separate from the
-      // live design dir the W5 repair later rewrites.
-      const snapshotDir = join(dir, 'snapshots');
-      const stageSnapshot = (stage: string, body: string): string => {
-        const d = join(snapshotDir, stage);
-        mkdirSync(d, { recursive: true });
-        writeFileSync(join(d, 'manifest.json'), body);
-        return d;
-      };
-      const snapshots = {
-        site1: stageSnapshot('s3-site-1-design', '{"revision":1,"acceptance":null}'),
-        planted: stageSnapshot('s3-site-2-planted', '{"revision":1,"acceptance":null}'),
-        repair: stageSnapshot('r4-site-2-repair', '{"revision":2,"repairs_used":1,"acceptance":null}'),
-      };
-      mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
-      writeFileSync(join(artifactRoot, '08-review', 'variety-findings.json'), '{"f":1}');
-      mkdirSync(join(controlRoot, 'network-review-verify'), { recursive: true });
-      writeFileSync(join(controlRoot, 'network-review-verify', 'gate1.json'), '{"g":1}');
-      writeFileSync(join(controlRoot, 'network-review-verify', 'gate2.json'), '{"g":2}');
 
       const transcript = join(capDir, 'transcript.jsonl');
       writeFileSync(transcript, '{"type":"assistant"}\n');
@@ -425,10 +344,9 @@ describe('writeRecordingSet stub-run', () => {
         sessions: [session(id, capDir, transcript)],
         expectedTierFor: () => ({ model: 'm', effort: 'e' }),
       });
-      const waves: Record<string, WaveRecord> = { W1: wave('w1'), W2: wave('w2'), W3: wave('w3'), W4: wave('w4'), W5: wave('w5'), W6: wave('w6') };
+      const waves: Record<string, WaveRecord> = { W2: wave('w2') };
       const spendPath = join(dir, 'spend.json');
       writeFileSync(spendPath, JSON.stringify({ cumulative: 1 }));
-      const round1 = snapshotRound1(artifactRoot, round1Dir);
       const recordingsRoot = join(dir, 'recordings');
 
       const consumer = { root: consumerRoot } as ReplayConsumer;
@@ -437,67 +355,37 @@ describe('writeRecordingSet stub-run', () => {
         consumer,
         paths,
         waves,
-        reviewGate1RepairsAbs: join(controlRoot, 'network-review-verify', 'gate1.json'),
-        reviewGate2RepairsAbs: join(controlRoot, 'network-review-verify', 'gate2.json'),
-        round1,
-        designSnapshotsAbs: snapshots,
-        out: { recordingsRoot, plantedRoot: planted, spendPath },
+        out: { recordingsRoot, spendPath },
       });
-      // The planted stage carries the plant-time snapshot, not the repaired dir.
-      const plantedManifest = JSON.parse(readFileSync(join(recordingsRoot, 's3-site-2-planted/homepage-design/manifest.json'), 'utf8')) as { revision: number };
-      expect(plantedManifest.revision).toBe(1);
-      // Stage-boundary state (review F1): the recorded manifests carry no
-      // post-gate acceptance, and r4 reads the repair snapshot's revision 2.
-      const s3aManifest = JSON.parse(readFileSync(join(recordingsRoot, 's3-site-1-design/homepage-design/manifest.json'), 'utf8')) as { acceptance: unknown };
-      const r4Manifest = JSON.parse(readFileSync(join(recordingsRoot, 'r4-site-2-repair/homepage-design/manifest.json'), 'utf8')) as { revision: number; repairs_used: number };
-      expect(s3aManifest.acceptance).toBeNull();
-      expect(r4Manifest.revision).toBe(2);
 
-      // Stage dirs and their pinned files exist; dispatch captures landed.
+      // The narrowed set (plan D8): s1-display-copy plus the spend ledger.
       for (const rel of [
         's1-display-copy/site-1/04-content/home-display.json',
         's1-display-copy/site-2/04-content/home-display.json',
         's1-display-copy/meta.json',
         's1-display-copy/dispatch-1/session.json',
         's1-display-copy/dispatch-1/transcript.jsonl',
-        's2-network-design-plan/homepage-directions.json',
-        's2-network-design-plan/renderer-upgrade.json',
-        's2-network-design-plan/meta.json',
-        's3-site-1-design/homepage-design/manifest.json',
-        's3-site-1-design/meta.json',
-        's3-site-2-planted/homepage-design/manifest.json',
-        's3-site-2-planted/homepage-design/',
-        's3-site-2-planted/palette.json',
-        's3-site-2-planted/PLANTED.md',
-        's3-site-2-planted/spec-note.md',
-        's3-site-2-planted/meta.json',
-        'r4-site-2-repair/homepage-design/manifest.json',
-        'r4-site-2-repair/design-review-request.json',
-        'r4-site-2-repair/meta.json',
-        's5-review-negative/variety-findings.json',
-        's5-review-negative/site-1/site-review.json',
-        's5-review-negative/site-2/site-review.json',
-        's5-review-negative/repairs.json',
-        's5-review-negative/design-review-request.json',
-        's5-review-negative/meta.json',
-        's5-review-accept/variety-findings.json',
-        's5-review-accept/site-1/site-review.json',
-        's5-review-accept/site-2/site-review.json',
-        's5-review-accept/repairs.json',
-        's5-review-accept/meta.json',
         'spend.json',
       ]) {
         expect(existsSync(join(recordingsRoot, rel))).toBe(true);
+      }
+      // The deleted s2/s3/r4/s5 writers emit nothing.
+      for (const rel of [
+        's2-network-design-plan',
+        's3-site-1-design',
+        's3-site-2-planted',
+        'r4-site-2-repair',
+        's5-review-negative',
+        's5-review-accept',
+      ]) {
+        expect(existsSync(join(recordingsRoot, rel))).toBe(false);
       }
       // Consumer paths are rewritten to the placeholder.
       const display = JSON.parse(readFileSync(join(recordingsRoot, 's1-display-copy/site-1/04-content/home-display.json'), 'utf8')) as { consumer: string };
       expect(display.consumer).toBe('{{CONSUMER_ROOT}}/x');
       // The staged dir does not survive the swap.
       expect(existsSync(recordingsRoot + '.next')).toBe(false);
-      // Six waves, one dispatch each: three dispatch dirs per stage with a
-      // wave; site-2 planted carries no dispatches.
-      expect(readdirSync(join(recordingsRoot, 's5-review-accept')).filter((n) => n.startsWith('dispatch-'))).toEqual(['dispatch-1']);
-      expect(readdirSync(join(recordingsRoot, 's3-site-2-planted')).filter((n) => n.startsWith('dispatch-'))).toEqual([]);
+      expect(readdirSync(join(recordingsRoot, 's1-display-copy')).filter((n) => n.startsWith('dispatch-'))).toEqual(['dispatch-1']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -511,26 +399,14 @@ describe('writeRecordingSet stub-run', () => {
       writeFileSync(join(recordingsRoot, 'prior', 'meta.json'), '{}');
       const artifactRoot = join(dir, 'artifact');
       mkdirSync(artifactRoot, { recursive: true });
-      const capDir = join(dir, 'capture');
-      mkdirSync(capDir, { recursive: true });
-      const planted = join(dir, 'planted');
-      mkdirSync(planted, { recursive: true });
       const consumer = { root: consumerRoot } as ReplayConsumer;
       const paths = { artifactRoot, networkOut: '/n' } as ConsumerPaths;
       // site-1 display copy missing → the first copyRewritten throws.
       expect(() => writeRecordingSet({
         consumer,
         paths,
-        designSnapshotsAbs: {
-          site1: join(dir, 'absent-site1'),
-          planted: join(dir, 'absent-planted'),
-          repair: join(dir, 'absent-repair'),
-        },
         waves: {},
-        reviewGate1RepairsAbs: join(dir, 'g1.json'),
-        reviewGate2RepairsAbs: join(dir, 'g2.json'),
-        round1: { findings: null, reviews: {}, request: join(dir, 'req.json') },
-        out: { recordingsRoot, plantedRoot: planted, spendPath: join(dir, 'spend.json') },
+        out: { recordingsRoot, spendPath: join(dir, 'spend.json') },
       })).toThrow();
       expect(existsSync(join(recordingsRoot, 'prior', 'meta.json'))).toBe(true);
     } finally {
@@ -545,14 +421,18 @@ describe('writeRecordingSet stub-run', () => {
 // session's own contrast check passed. palettePairFindings mirrors the
 // bundle's flat 4.5 rule over the token model.
 describe('palettePairFindings', () => {
-  // The committed G20 s3-site-1 palette passed the audited frozen bundle;
+  // The committed site-1 design package palette is the recorded G20 palette
+  // under the package contract (theme_mode wraps semantic.colors);
   // mutating light.base/inverse reproduces G21's halted pair.
-  const recordedPalette = (): Parameters<typeof parseContrastTokens>[0] => (JSON.parse(readFileSync(
-    join(__dirname, '..', '..', '..', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'recordings', 's3-site-1-design', 'homepage-design', 'manifest.json'),
-    'utf8',
-  )) as { palette: Parameters<typeof parseContrastTokens>[0] }).palette;
+  const recordedPalette = (): Parameters<typeof parseContrastTokens>[0] => {
+    const manifest = JSON.parse(readFileSync(
+      join(__dirname, '..', '..', '..', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'homepage-chain', 'site-packages', 'site-1', 'manifest.json'),
+      'utf8',
+    )) as { theme_mode: string; palette: Record<string, unknown> };
+    return { meta: { theme_mode: manifest.theme_mode }, semantic: { colors: manifest.palette } } as Parameters<typeof parseContrastTokens>[0];
+  };
 
-  test('passes the committed G20 palette', () => {
+  test('passes the committed site-1 package palette', () => {
     expect(palettePairFindings(parseContrastTokens(recordedPalette()))).toEqual([]);
   });
 
