@@ -496,6 +496,7 @@ test('OS-absolute output_dir resolves through resolveOutputDir, not verbatim', (
   const requestId = requestIdFor(manifest as Parameters<typeof requestIdFor>[0]);
   expect(readOutcomes(manifestDir).requests[requestId]?.units.u1?.current).toBe(true);
   expect(unitStatus(manifestDir, { unit_id: 'u1' })).toBe('complete');
+  expect(fs.existsSync(tmpBase), tmpBase).toBe(false);
 });
 
 test('unitPathOf carries no absoluteness heuristic and no item overlay', () => {
