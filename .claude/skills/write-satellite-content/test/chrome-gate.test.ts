@@ -7,6 +7,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { sectionRoots, type SiteType } from '../../_shared/libraries/chrome-copy';
+import { RENDERER_VERSION } from '../../dev-render-satellite/scripts/render-sites';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
@@ -395,7 +396,7 @@ describe('chrome-copy-complete gate', () => {
     const prep = runDesignPrep(repo, ['site-1'], ['site-1']);
     expect(prep.code, prep.output).toBe(0);
     const upgrade = JSON.parse(fs.readFileSync(path.join(repo.artifact, '00-network/renderer-upgrade.json'), 'utf8'));
-    expect(upgrade.to_version).toBe('1.12.0');
+    expect(upgrade.to_version).toBe(RENDERER_VERSION);
     expect(upgrade.site_ids).toEqual(['site-1']);
     const chrome = JSON.parse(fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/chrome.json'), 'utf8'));
     expect(chrome.nav_routes).toEqual(roots);
@@ -432,7 +433,7 @@ describe('chrome-copy-complete gate', () => {
     writeChrome(currentRepo, 'site-1', writeSitemap(currentRepo, 'site-1'), { nav_routes: undefined });
     const currentRun = runGate(currentRepo);
     expect(currentRun.code).toBe(1);
-    expect(currentRun.output).toContain('renderer=1.12.0');
+    expect(currentRun.output).toContain(`renderer=${RENDERER_VERSION}`);
     expect(currentRun.output).toContain('source=current');
   });
 
