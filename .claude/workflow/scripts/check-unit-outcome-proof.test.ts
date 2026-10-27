@@ -454,7 +454,6 @@ describe('rendered-review case machinery', () => {
         'reviewed: u7-judge',
         'expected:',
         '  result: fail',
-        '  p2_fail: {peer: u7-peer, page_kind: home, region: main}',
         '',
       ].join('\n'));
       const dirs = caseLib.renderedReviewCaseDirs(kindRoot);
@@ -475,7 +474,7 @@ describe('rendered-review case machinery', () => {
       } catch (error) {
         message = (error as Error).message;
       }
-      expect(message).toContain('expected fail p2[u7-peer,home,main]');
+      expect(message).toContain('expected result=fail');
       expect(message).toContain('recorded result=pass');
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
@@ -565,10 +564,6 @@ describe('rendered-review case machinery', () => {
           'reviewed: u7-judge',
           'expected:',
           '  result: fail',
-          '  p2_fail:',
-          '    peer: u7-peer',
-          '    page_kind: home',
-          '    region: main',
           '',
         ].join('\n'));
       });
@@ -582,12 +577,8 @@ describe('rendered-review case machinery', () => {
         throw new Error('assertCaseResult accepted a recorded pass against expected fail');
       } catch (error) {
         const message = (error as Error).message;
-        expect(message).toContain('fail');
-        expect(message).toContain('u7-peer');
-        expect(message).toContain('home');
-        expect(message).toContain('main');
-        expect(message).toContain('recorded');
-        expect(message).toContain('pass');
+        expect(message).toContain('expected result=fail');
+        expect(message).toContain('recorded result=pass');
       }
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
@@ -601,7 +592,7 @@ describe('rendered-review case machinery', () => {
       'seo/satellite-network/u7-review-net/' + site + '/' + file;
     const manifestSha = (root: string, site: string): string =>
       sha256Hex(fs.readFileSync(path.join(root, rel(site, '08-review/capture/manifest.json'))));
-    const reviewOf = (root: string): { capture_manifest_hash: string; p2: { compared_with: { capture_manifest_hash: string }[] }[] } =>
+    const reviewOf = (root: string): { capture_manifest_hash: string } =>
       JSON.parse(fs.readFileSync(path.join(root, rel('u7-judge', '08-review/site-review.json')), 'utf8'));
     const seedTo = (suffix: string, mutate?: (dir: string) => void): string => {
       const caseDir = caseUnder(path.join(parent, suffix), mutate);
@@ -624,12 +615,9 @@ describe('rendered-review case machinery', () => {
       const reviewAfter = reviewOf(flipReviewed);
       expect(reviewAfter.capture_manifest_hash).toBe(manifestSha(flipReviewed, 'u7-judge'));
       expect(reviewAfter.capture_manifest_hash).not.toBe(reviewOf(base).capture_manifest_hash);
-      // Same for a peer PNG: peer manifest hash and compared_with move.
+      // Same for a peer PNG: the peer's seeded manifest hash moves.
       const flipPeer = seedTo('flip-peer', flipPng('u7-peer', 'home-360.png'));
       expect(manifestSha(flipPeer, 'u7-peer')).not.toBe(manifestSha(base, 'u7-peer'));
-      expect(reviewOf(flipPeer).p2[0].compared_with[0].capture_manifest_hash).toBe(
-        manifestSha(flipPeer, 'u7-peer'),
-      );
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
     }

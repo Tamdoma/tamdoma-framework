@@ -287,15 +287,7 @@ const parseReviewArtifact = (artifactPath: string | null): ParsedReview => {
   } catch {
     return empty;
   }
-  const peerHashes: Record<string, string | null> = {};
-  const networkRoot: string = dirname(dirname(dirname(resolveDeclaredPath(artifactPath))));
-  for (const p2 of review.p2) {
-    for (const compared of p2.compared_with) {
-      const peerBytes: Buffer | null = fileBytes(join(networkRoot, compared.site_id, '08-review', 'capture', 'manifest.json'));
-      peerHashes[compared.site_id] = peerBytes === null ? null : sha256Hex(peerBytes);
-    }
-  }
-  return { review, ownHash: review.capture_manifest_hash, peerHashes };
+  return { review, ownHash: review.capture_manifest_hash, peerHashes: {} };
 };
 
 interface ParsedVariety {
@@ -326,9 +318,8 @@ const parseVarietyArtifact = (artifactPath: string | null): ParsedVariety => {
 };
 
 // input_revision: sha256 over {unit_id, per-path input bytes, and for rendered
-// reviews the unit's capture_manifest_hash plus each live compared-peer hash
-// named by the artifact}. Missing inputs hash as null so a later appearance
-// still changes the fingerprint.
+// kinds the artifact's site-set hashes: the reviewed site's capture_manifest_hash
+// plus, for rendered-variety, each live peer hash named by the findings}.
 const inputRevisionFor = (
   unitId: string,
   inputPaths: string[],
@@ -378,8 +369,7 @@ const domainCheck = (
   }
   if (kind === 'rendered-review') {
     const parsed = parseReviewArtifact(artifactPath);
-    return parsed.review !== null && parsed.review.p2.every((entry) =>
-      entry.compared_with.every((peer) => parsed.peerHashes[peer.site_id] === peer.capture_manifest_hash))
+    return parsed.review !== null
       ? { ok: true, missing: [], review: parsed }
       : { ok: false, missing: artifactPath === null ? [] : [artifactPath], review: parsed };
   }
@@ -651,7 +641,7 @@ export function evaluateAttempt(handoffPath: string, logPath: string | null): Un
 }
 
 // Revisions still describe the bytes on disk: every recorded artifact path
-// rehashes equal, and spec/context inputs (plus rendered-review peer hashes
+// rehashes equal, and spec/context inputs (plus rendered-variety peer hashes
 // re-derived from the artifact) rehash to the recorded input_revision.
 const revisionsMatch = (record: StoredUnitOutcome, manifestUnit: Record<string, unknown> | undefined): boolean => {
   for (const [declared, hash] of Object.entries(record.artifact_revision)) {

@@ -549,7 +549,7 @@ const KINDS: KindSpec[] = [
     phase: 'network-rendered-review',
     logDirRel: '/.spec/testing/logs/test-rendered-satellite-batch',
     blueprint: 'satellite-network-v2',
-    objective: 'Judge the assigned site against the injected rendered-satellite-review subroutine: P1 functional verdicts per captured page and P2 distinctness per shared page kind against the peer sites, then write site-review.json through the records module.\n',
+    objective: 'Judge the assigned site against the injected rendered-satellite-review subroutine: P1 functional verdicts per captured page, then write site-review.json through the records module.\n',
     seed: seedRendered,
   },
 ];

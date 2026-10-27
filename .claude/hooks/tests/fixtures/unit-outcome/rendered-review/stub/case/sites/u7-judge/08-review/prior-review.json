@@ -91,56 +91,6 @@
       "evidence": []
     }
   ],
-  "p2": [
-    {
-      "page_kind": "home",
-      "region": "chrome",
-      "result": "pass",
-      "compared_with": [
-        {
-          "site_id": "u7-peer",
-          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
-        }
-      ],
-      "evidence": []
-    },
-    {
-      "page_kind": "home",
-      "region": "main",
-      "result": "pass",
-      "compared_with": [
-        {
-          "site_id": "u7-peer",
-          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
-        }
-      ],
-      "evidence": []
-    },
-    {
-      "page_kind": "service",
-      "region": "chrome",
-      "result": "pass",
-      "compared_with": [
-        {
-          "site_id": "u7-peer",
-          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
-        }
-      ],
-      "evidence": []
-    },
-    {
-      "page_kind": "service",
-      "region": "main",
-      "result": "pass",
-      "compared_with": [
-        {
-          "site_id": "u7-peer",
-          "capture_manifest_hash": "a62faada997232bb4a42c60d3ffd7c9de9fc2a30f5b2f2ca0c0af018710fd934"
-        }
-      ],
-      "evidence": []
-    }
-  ],
   "result": "pass",
   "findings": []
 }
