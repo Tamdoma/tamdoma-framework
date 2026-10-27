@@ -73,11 +73,10 @@
             }
           },
           {
-            "required": ["url_path", "heading", "failure"],
+            "required": ["url_path", "failure"],
             "properties": {
               "kind": { "const": "design" },
               "url_path": { "type": "string", "minLength": 1 },
-              "heading": { "type": "string", "minLength": 1 },
               "failure": { "type": "string", "minLength": 1 }
             }
           }

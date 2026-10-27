@@ -189,7 +189,7 @@ const rerunComparison = async (input: GateInput): Promise<void> => {
     overall_status: string;
     halt_code?: string;
   };
-  if (comparison.overall_status !== "pass") {
+  if (comparison.overall_status !== "pass" && comparison.overall_status !== "skipped") {
     throw new GateHalt(
       comparison.halt_code ?? "NETWORK_COMPARISON_FAILED",
       `network-comparison ${comparison.overall_status}`,
@@ -368,8 +368,8 @@ const requireMeasuredJudged = (
 // halt the gate on the page; chrome findings accumulate into one undispatched
 // chrome.json repair entry (producer operator — check.review A-F2, no review
 // worker may write the design lane's file); design findings never produce a
-// dispatch entry — they feed mergeVarietyFindings' design-request merge
-// instead. A failed review with no chrome or design findings carries nothing
+// dispatch entry — they feed mergeVarietyFindings' design-request merge,
+// which runs at any site count, instead. A failed review with no chrome or design findings carries nothing
 // the gate can route.
 export function mergeReviewFindings(
   networkId: string,
@@ -479,32 +479,37 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
 // same_design pair with no repaired member goes to the first member holding
 // the allowance; a later pair naming a site that already holds a request folds
 // into it. Design findings write reasons only, never profile or slot names.
+// null findings means no judged pairs ran (the network is under the
+// comparison's site minimum); created rows stamp spec_path on creation —
+// 08-review/variety-findings.json for pair-created rows, the site review for
+// finding-created rows — and appended reasons never change it.
 export function mergeVarietyFindings(
-  findings: VarietyFindings,
+  findings: VarietyFindings | null,
   sites: ReadonlyMap<string, { repairs_used?: number; revision?: number }>,
   designFindings: ReadonlyMap<string, string[]>,
 ): {
-  requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][] }>;
-  blocked: Array<{ site: string; revision: number; reasons: string[] }>;
+  requests: ReadonlyMap<string, { reasons: string[]; pairs: [string, string][]; spec_path: string }>;
+  blocked: Array<{ site: string; revision: number; reasons: string[]; spec_path: string }>;
 } {
   const requests = new Map<
     string,
-    { reasons: string[]; pairs: [string, string][] }
+    { reasons: string[]; pairs: [string, string][]; spec_path: string }
   >();
   const blocked = new Map<
     string,
-    { site: string; revision: number; reasons: string[] }
+    { site: string; revision: number; reasons: string[]; spec_path: string }
   >();
   const holdsAllowance = (siteId: string): boolean =>
     sites.has(siteId) &&
     (sites.get(siteId)?.repairs_used ?? 0) < DESIGN_REPAIR_ALLOWANCE;
-  const blockSite = (siteId: string, reasons: string[]): void => {
+  const blockSite = (siteId: string, reasons: string[], specPath: string): void => {
     const row = blocked.get(siteId);
     if (row === undefined) {
       blocked.set(siteId, {
         site: siteId,
         revision: sites.get(siteId)?.revision ?? 0,
         reasons: [...reasons],
+        spec_path: specPath,
       });
     } else {
       row.reasons.push(...reasons);
@@ -514,40 +519,49 @@ export function mergeVarietyFindings(
     if (requests.has(siteId)) {
       requests.get(siteId)!.reasons.push(...reasons);
     } else if (holdsAllowance(siteId)) {
-      requests.set(siteId, { reasons: [...reasons], pairs: [] });
+      requests.set(siteId, {
+        reasons: [...reasons],
+        pairs: [],
+        spec_path: `${siteId}/08-review/site-review.json`,
+      });
     } else {
-      blockSite(siteId, reasons);
+      blockSite(siteId, reasons, `${siteId}/08-review/site-review.json`);
     }
   }
-  for (const pair of findings.pairs) {
-    if (!pair.same_design) continue;
-    const reasons = Object.entries(pair.reasons).map(
-      ([aspect, text]) => `${aspect}: ${text}`,
-    );
-    const repaired = pair.sites.filter(
-      (siteId) => sites.has(siteId) && !holdsAllowance(siteId),
-    );
-    if (repaired.length > 0) {
-      for (const siteId of repaired) blockSite(siteId, reasons);
-      continue;
-    }
-    const holder = pair.sites.find((siteId) => requests.has(siteId));
-    if (holder !== undefined) {
-      const request = requests.get(holder)!;
-      request.pairs.push([pair.sites[0], pair.sites[1]]);
-      request.reasons.push(...reasons);
-      continue;
-    }
-    const picked = pair.sites.find(holdsAllowance);
-    if (picked !== undefined) {
-      requests.set(picked, {
-        reasons: [...reasons],
-        pairs: [[pair.sites[0], pair.sites[1]]],
-      });
-      continue;
-    }
-    for (const siteId of pair.sites) {
-      blockSite(siteId, reasons);
+  if (findings !== null) {
+    for (const pair of findings.pairs) {
+      if (!pair.same_design) continue;
+      const reasons = Object.entries(pair.reasons).map(
+        ([aspect, text]) => `${aspect}: ${text}`,
+      );
+      const repaired = pair.sites.filter(
+        (siteId) => sites.has(siteId) && !holdsAllowance(siteId),
+      );
+      if (repaired.length > 0) {
+        for (const siteId of repaired) {
+          blockSite(siteId, reasons, "08-review/variety-findings.json");
+        }
+        continue;
+      }
+      const holder = pair.sites.find((siteId) => requests.has(siteId));
+      if (holder !== undefined) {
+        const request = requests.get(holder)!;
+        request.pairs.push([pair.sites[0], pair.sites[1]]);
+        request.reasons.push(...reasons);
+        continue;
+      }
+      const picked = pair.sites.find(holdsAllowance);
+      if (picked !== undefined) {
+        requests.set(picked, {
+          reasons: [...reasons],
+          pairs: [[pair.sites[0], pair.sites[1]]],
+          spec_path: "08-review/variety-findings.json",
+        });
+        continue;
+      }
+      for (const siteId of pair.sites) {
+        blockSite(siteId, reasons, "08-review/variety-findings.json");
+      }
     }
   }
   return { requests, blocked: [...blocked.values()] };
@@ -689,8 +703,9 @@ export async function verifyRenderedReview(
     currentCaptureHash.set(siteId, hashFile(captureManifestPathFor(siteId)));
   }
 
-  // kind:'design' findings route into the design-request merge — the failure
-  // text is the request reason; they never produce dispatch entries.
+  // kind:'design' findings route into the design-request merge — each
+  // request reason is url_path plus the failure text; they never produce
+  // dispatch entries.
   const designFindings = new Map<string, string[]>();
   for (const siteId of siteIds) {
     const entry = reviews.get(siteId)!;
@@ -700,29 +715,27 @@ export async function verifyRenderedReview(
         (finding): finding is Extract<ReviewFinding, { kind: "design" }> =>
           finding.kind === "design",
       )
-      .map(
-        (finding) =>
-          `${finding.url_path} ${finding.heading}: ${finding.failure}`,
-      );
+      .map((finding) => `${finding.url_path}: ${finding.failure}`);
     if (reasons.length > 0) designFindings.set(siteId, reasons);
   }
 
   const repairs = mergeReviewFindings(networkId, siteIds, reviews);
 
-  // all-kind-design-review (plan D5): with two or more sites the gate
-  // consumes the variety findings before the envelope — the emitted unit is
-  // unconditional at that size. Order inside the block is fixed (N3):
-  // coverage, staleness, merge, then the request/blocked writes — every halt
-  // below leaves no envelope. Every request or blocked row also lands one
+  // all-kind-design-review (plan D5): the design-request merge and the
+  // request/blocked writes run at any site count; the variety findings file
+  // is consumed only at two or more sites and p2_coverage is synthesized
+  // from its judged pairs. Order inside the block is fixed (N3): coverage,
+  // staleness, merge, then the request/blocked writes — every halt below
+  // leaves no envelope. Every request or blocked row also lands one
   // operator-produced 'design' repair entry so the outcome holds the gate
-  // without dispatching a rendered-review worker, and p2_coverage is
-  // synthesized from the judged pairs.
+  // without dispatching a rendered-review worker.
   const designRepairs: RenderedReviewEnvelope["repairs"] = [];
   const designedSiteIds = siteIds.filter((siteId) =>
     hasSitePackage(siteArtifactRoot(networkId, siteId)),
   );
   const sameDesignNamed = new Set<string>(designFindings.keys());
   const p2Coverage: PairCoverage[] = [];
+  let findings: VarietyFindings | null = null;
   if (siteIds.length >= 2) {
     const findingsPath = varietyFindingsPath(networkRoot);
     if (!existsSync(findingsPath)) {
@@ -731,7 +744,6 @@ export async function verifyRenderedReview(
         `${findingsPath}: required when the network holds two or more sites`,
       );
     }
-    let findings: VarietyFindings;
     try {
       findings = parseVarietyFindings(
         JSON.parse(readFileSync(findingsPath, "utf8")),
@@ -787,80 +799,89 @@ export async function verifyRenderedReview(
         for (const siteId of pair.sites) sameDesignNamed.add(siteId);
       }
     }
-    const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
-    for (const siteId of designedSiteIds) {
-      const manifest = parseSitePackage(
-        readFileSync(
-          path.join(
-            siteArtifactRoot(networkId, siteId),
-            SITE_PACKAGE_DIR,
-            "manifest.json",
-          ),
-          "utf8",
-        ),
-      );
-      mergeSites.set(siteId, {
-        repairs_used: manifest.repairs_used,
-        revision: manifest.revision,
-      });
-    }
-    const merged = mergeVarietyFindings(findings, mergeSites, designFindings);
-    for (const [siteId, request] of merged.requests) {
-      const body: DesignReviewRequest = {
-        reasons: request.reasons,
-        pairs: request.pairs,
-        source: "network-variety",
-      };
-      await writeJsonAtomic(
+  }
+  const mergeSites = new Map<string, { repairs_used: number; revision: number }>();
+  for (const siteId of designedSiteIds) {
+    const manifest = parseSitePackage(
+      readFileSync(
         path.join(
           siteArtifactRoot(networkId, siteId),
-          "05-design-system",
-          "design-review-request.json",
+          SITE_PACKAGE_DIR,
+          "manifest.json",
         ),
-        body,
-        DESIGN_REVIEW_REQUEST_SCHEMA,
-      );
-      designRepairs.push({
-        unit_id: siteId,
-        path: `${siteId}/05-design-system/design-review-request.json`,
-        kind: "design",
-        items: [{ reasons: request.reasons, pairs: request.pairs }],
-        producer: "operator",
-        judgment: "design-repair",
-        spec_path: "08-review/variety-findings.json",
-      });
-    }
-    for (const row of merged.blocked) {
-      designRepairs.push({
-        unit_id: row.site,
-        path: "00-network/homepage-design-blocked.json",
-        kind: "design",
-        items: [{ reasons: row.reasons }],
-        producer: "operator",
-        judgment: "design-blocked",
-        spec_path: "08-review/variety-findings.json",
-      });
-    }
-    if (merged.blocked.length > 0) {
-      const blockedPath = path.join(
-        networkRoot,
-        "00-network",
-        "homepage-design-blocked.json",
-      );
-      const at = new Date().toISOString();
-      const existing = existsSync(blockedPath)
-        ? await readJsonFile<BlockedVarietyRow[]>(blockedPath)
-        : [];
-      await writeJsonAtomic(
-        blockedPath,
-        mergeBlockedVarietyRows(
-          existing,
-          merged.blocked.map((row) => ({ ...row, at })),
-        ),
-        BLOCKED_VARIETY_ROWS_SCHEMA,
-      );
-    }
+        "utf8",
+      ),
+    );
+    mergeSites.set(siteId, {
+      repairs_used: manifest.repairs_used,
+      revision: manifest.revision,
+    });
+  }
+  const merged = mergeVarietyFindings(findings, mergeSites, designFindings);
+  for (const [siteId, request] of merged.requests) {
+    const body: DesignReviewRequest = {
+      reasons: request.reasons,
+      pairs: request.pairs,
+      source: "network-variety",
+    };
+    await writeJsonAtomic(
+      path.join(
+        siteArtifactRoot(networkId, siteId),
+        "05-design-system",
+        "design-review-request.json",
+      ),
+      body,
+      DESIGN_REVIEW_REQUEST_SCHEMA,
+    );
+    designRepairs.push({
+      unit_id: siteId,
+      path: `${siteId}/05-design-system/design-review-request.json`,
+      kind: "design",
+      items: [{ reasons: request.reasons, pairs: request.pairs }],
+      producer: "operator",
+      judgment: "design-repair",
+      spec_path: request.spec_path,
+    });
+  }
+  for (const row of merged.blocked) {
+    designRepairs.push({
+      unit_id: row.site,
+      path: "00-network/homepage-design-blocked.json",
+      kind: "design",
+      items: [{ reasons: row.reasons }],
+      producer: "operator",
+      judgment: "design-blocked",
+      spec_path: row.spec_path,
+    });
+  }
+  if (merged.blocked.length > 0) {
+    const blockedPath = path.join(
+      networkRoot,
+      "00-network",
+      "homepage-design-blocked.json",
+    );
+    const at = new Date().toISOString();
+    const existing = existsSync(blockedPath)
+      ? await readJsonFile<BlockedVarietyRow[]>(blockedPath)
+      : [];
+    await writeJsonAtomic(
+      blockedPath,
+      mergeBlockedVarietyRows(
+        existing,
+        // spec_path stays out of the file: the blocked rows keep their
+        // {site, revision, reasons, at} shape.
+        merged.blocked.map((row) => ({
+          site: row.site,
+          revision: row.revision,
+          reasons: row.reasons,
+          at,
+        })),
+      ),
+      BLOCKED_VARIETY_ROWS_SCHEMA,
+    );
+  }
 
+  if (siteIds.length >= 2) {
     // p2_coverage synthesized from the judged lattice (resolve-gate's D15
     // reader needs one main and one chrome row per shared kind per pair):
     // region main comes from the kind's state-default pair row, region
@@ -868,7 +889,7 @@ export async function verifyRenderedReview(
     for (let left = 0; left < siteIds.length; left += 1) {
       for (let right = left + 1; right < siteIds.length; right += 1) {
         const pairSites: [string, string] = [siteIds[left], siteIds[right]];
-        const rows = findings.pairs.filter(
+        const rows = findings!.pairs.filter(
           (pair) =>
             pair.sites.includes(pairSites[0]) &&
             pair.sites.includes(pairSites[1]),

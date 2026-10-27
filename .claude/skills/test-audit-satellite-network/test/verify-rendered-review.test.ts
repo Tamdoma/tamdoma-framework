@@ -10,6 +10,7 @@ import type {
 import {
   measuredStateFailures,
   mergeReviewFindings,
+  mergeVarietyFindings,
   requireMenuOpenEvidence,
 } from "../scripts/verify-rendered-review";
 
@@ -117,8 +118,7 @@ test("mergeReviewFindings returns no dispatch entry for design-only findings", (
     {
       kind: "design",
       url_path: "/pricing",
-      heading: "card-grid",
-      failure: "heading prints the template part name",
+      failure: "site.css hides the pricing h1",
     },
   ]);
   expect(mergeReviewFindings("net-1", ["site-1"], reviews)).toEqual([]);
@@ -231,6 +231,39 @@ test("measuredStateFailures returns the rubric's failure per shared case", () =>
   }
 });
 
+// package-layout-repair: the design-request merge runs with no judged
+// pairs at one-site count (D4) and names the site review as spec on
+// finding-driven rows (D5).
+test("mergeVarietyFindings routes design findings with no judged pairs", () => {
+  const out = mergeVarietyFindings(
+    null,
+    new Map([["site-1", { repairs_used: 0, revision: 1 }]]),
+    new Map([["site-1", ["/: site.css hides the h1 under .nav-menu"]]]),
+  );
+  const request = out.requests.get("site-1");
+  expect(request?.reasons).toEqual(["/: site.css hides the h1 under .nav-menu"]);
+  expect(request?.pairs).toEqual([]);
+  expect(request?.spec_path).toBe("site-1/08-review/site-review.json");
+  expect(out.blocked).toEqual([]);
+});
+
+test("mergeVarietyFindings blocks a finding-driven site whose allowance is spent", () => {
+  const out = mergeVarietyFindings(
+    null,
+    new Map([["site-1", { repairs_used: 1, revision: 2 }]]),
+    new Map([["site-1", ["/: site.css wraps the Menu label"]]]),
+  );
+  expect(out.requests.size).toBe(0);
+  expect(out.blocked).toEqual([
+    {
+      site: "site-1",
+      revision: 2,
+      reasons: ["/: site.css wraps the Menu label"],
+      spec_path: "site-1/08-review/site-review.json",
+    },
+  ]);
+});
+
 test("the rubric names every field the cross-check judges", () => {
   const rubric = readFileSync(
     join(__dirname, "..", "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
@@ -251,6 +284,31 @@ test("the rubric names every field the cross-check judges", () => {
   ]) {
     expect(rubric, "rubric must name " + token).toContain(token);
   }
+});
+
+// package-layout-repair (criterion 5): the reviewer instructions state the
+// ownership rule verify routes on — design files a package file or selector,
+// every other defect keeps its lane, an unidentified owner stays
+// page_content — and the design finding fields are url_path + failure.
+test("the rubric states the design ownership rule and design finding fields", () => {
+  const rubric = readFileSync(
+    join(__dirname, "..", "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
+    "utf8",
+  );
+  for (const token of [
+    "package file or selector",
+    "site.css",
+    "chrome.html",
+    "no identified owner",
+    "page_content",
+    "photo",
+    "chrome",
+  ]) {
+    expect(rubric, "rubric must name " + token).toContain(token);
+  }
+  expect(rubric, "rubric must name the design finding's url_path and failure fields").toMatch(
+    /`design`[^\n]*`url_path`[^\n]*`failure`/,
+  );
 });
 
 // ---------------------------------------------------------------------------
