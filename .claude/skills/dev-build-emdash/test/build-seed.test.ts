@@ -219,11 +219,21 @@ test("happy path builds setup and fill seeds", async () => {
   const staticRoutes = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "static-routes.json"), "utf8"));
   expect(staticRoutes.routes.sort()).toEqual(["/categories/widgets", "/products/widget-a"]);
   const media = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "media-plan.json"), "utf8"));
-  expect(media.images.length).toBe(1);
+  expect(media.images.length).toBe(2);
   expect(media.images[0].source).toBe("public/images/gallery-1.jpg");
   expect(media.images[0].alt).toBe("Gallery image alt text");
   expect(typeof media.images[0].sha1).toBe("string");
   expect(media.images[0].sha1.length).toBe(40);
+  expect(typeof media.images[0].bytes).toBe("number");
+  expect(media.images[0].bytes).toBeGreaterThan(0);
+  expect(media.images[0].usages.length).toBeGreaterThan(0);
+  expect(media.images[1].source).toBe("public/images/gallery-2.jpg");
+  expect(media.images[1].alt).toBe("Gallery image alt text");
+  expect(typeof media.images[1].sha1).toBe("string");
+  expect(media.images[1].sha1.length).toBe(40);
+  expect(typeof media.images[1].bytes).toBe("number");
+  expect(media.images[1].bytes).toBeGreaterThan(0);
+  expect(media.images[1].usages.length).toBeGreaterThan(0);
 
   // SEO records ride a side plan (fill-local PUTs them as body.seo into the
   // _emdash_seo table): meta title/description only. Canonical is computed by
