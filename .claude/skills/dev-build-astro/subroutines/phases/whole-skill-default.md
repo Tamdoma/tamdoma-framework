@@ -20,7 +20,7 @@ inputs:
     description: Path to the built Astro project root; bound by the post-build gates and dist_root resolution
   - key: site_url
     type: string
-    description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE.
+    description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env.production as SITE.
   - key: component_library_path
     type: path
     description: Path to design component library HTML (_component-library.html with comp-* IDs). Bound by the composition-coverage and architecture-compliance gates.

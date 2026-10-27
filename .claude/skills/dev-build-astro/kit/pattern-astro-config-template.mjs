@@ -41,7 +41,7 @@ const resolveSiteUrl = require('./site-url.cjs');
 // Site URL resolution (site-url.cjs):
 //   1. process.env.SITE         - explicit dashboard override (production go-live)
 //   2. process.env.CF_PAGES_URL - Cloudflare Pages auto-injects (zero-config staging)
-//   3. SITE from loadEnv        - .env (build-provided) or .env.development (local dev)
+//   3. SITE from loadEnv        - .env.production (committed build-provided) or .env.development (local dev)
 //   Unresolved -> build halts with SITE_URL_MISSING
 export default defineConfig({
   // Site URL (required for sitemap, canonical URLs, and OG images)
