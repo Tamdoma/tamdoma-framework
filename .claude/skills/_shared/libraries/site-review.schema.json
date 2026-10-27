@@ -12,7 +12,6 @@
     "capture_manifest_hash",
     "review_session_id",
     "p1",
-    "p2",
     "result",
     "findings"
   ],
@@ -38,34 +37,53 @@
         }
       }
     },
-    "p2": {
+    "result": { "enum": ["pass", "fail"] },
+    "findings": {
       "type": "array",
       "items": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["page_kind", "region", "result", "compared_with", "evidence"],
+        "required": ["kind"],
         "properties": {
-          "page_kind": { "type": "string", "minLength": 1 },
-          "region": { "enum": ["chrome", "main"] },
-          "result": { "enum": ["pass", "fail"] },
-          "compared_with": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["site_id", "capture_manifest_hash"],
-              "properties": {
-                "site_id": { "type": "string", "minLength": 1 },
-                "capture_manifest_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
-              }
+          "kind": { "enum": ["page_content", "photo", "chrome", "design"] }
+        },
+        "anyOf": [
+          {
+            "required": ["url_path", "failure"],
+            "properties": {
+              "kind": { "const": "page_content" },
+              "url_path": { "type": "string", "minLength": 1 },
+              "failure": { "type": "string", "minLength": 1 }
             }
           },
-          "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
-        }
+          {
+            "required": ["photos_path", "entry_index", "failure"],
+            "properties": {
+              "kind": { "const": "photo" },
+              "photos_path": { "type": "string", "minLength": 1 },
+              "entry_index": { "type": "integer", "minimum": 0 },
+              "failure": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "required": ["field", "failure"],
+            "properties": {
+              "kind": { "const": "chrome" },
+              "field": { "type": "string", "minLength": 1 },
+              "failure": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "required": ["url_path", "heading", "failure"],
+            "properties": {
+              "kind": { "const": "design" },
+              "url_path": { "type": "string", "minLength": 1 },
+              "heading": { "type": "string", "minLength": 1 },
+              "failure": { "type": "string", "minLength": 1 }
+            }
+          }
+        ]
       }
-    },
-    "result": { "enum": ["pass", "fail"] },
-    "findings": { "type": "array" }
+    }
   },
   "$defs": {
     "evidence": {

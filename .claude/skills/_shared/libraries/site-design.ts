@@ -790,3 +790,24 @@ export async function sitePackageHash(siteRoot: string): Promise<string> {
   }
   return hash.digest('hex');
 }
+
+// Synchronous twin of sitePackageHash: same name:len:bytes update order and
+// the same acceptance-nulled manifest push, so the digests are identical.
+export function sitePackageHashSync(siteRoot: string): string {
+  const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
+  const manifestPath = join(packageDir, 'manifest.json');
+  const manifest = manifestObject(readFileSync(manifestPath, 'utf8'));
+  const hash = createHash('sha256');
+  const push = (name: string, body: Uint8Array): void => {
+    hash.update(Buffer.concat([Buffer.from(name + ':' + String(body.length) + ':', 'utf8'), body]));
+  };
+  push('manifest.json', Buffer.from(JSON.stringify({ ...manifest, acceptance: null }), 'utf8'));
+  for (const rel of manifestDeclaredPaths(manifest)) {
+    const path = join(packageDir, rel);
+    if (!existsSync(path)) {
+      throw violation('SITE_PACKAGE_FILE_MISSING', rel);
+    }
+    push(rel, readFileSync(path));
+  }
+  return hash.digest('hex');
+}
