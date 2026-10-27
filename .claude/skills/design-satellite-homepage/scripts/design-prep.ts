@@ -29,7 +29,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as yaml from 'js-yaml';
-import { repoRelativePath } from '../../../hooks/infrastructure/paths';
+import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
+import { repoRelativePath, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import {
 	networkArtifactRoot,
 	networkConfigPath,
@@ -210,8 +211,42 @@ function isConsumed(record: RequestFile | null, siteId: string, revision: number
 	return target !== undefined && revision >= target;
 }
 
-function planHandoff(): Handoff {
-	const id = 'homepage-design-' + networkId + '-plan-1';
+// A finished run's log under its own DONE rule, the same frontmatter fields
+// pretool-skill's log-collision guard reads: a path holding one must never be
+// declared again, so the plan generation counts past it.
+const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
+const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
+
+function logIsDone(logPathRel: string): boolean {
+	const resolved = resolveRepoPathField(logPathRel);
+	if (!existsSync(resolved)) return false;
+	const frontmatter = extractFrontmatter(readFileSync(resolved, 'utf8'));
+	return frontmatter !== null && !isFrontmatterError(frontmatter)
+		&& (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
+			|| DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
+}
+
+function planLogPathRel(generation: number): string {
+	return logDirRel + '/homepage-design-' + networkId + '-plan-' + generation + '.md';
+}
+
+// The generation lives in the network-plan spec this run already writes, so
+// an outstanding plan keeps its id across preps while a completed one (DONE
+// log at its own path) is counted past — including a spec lost to a later
+// DONE generation.
+function planGeneration(): number {
+	const specPath = join(specsDir, 'network-plan.yaml');
+	const existing: unknown = existsSync(specPath) ? yaml.load(readFileSync(specPath, 'utf8')) : null;
+	const recorded: unknown = typeof existing === 'object' && existing !== null
+		? (existing as Record<string, unknown>).generation
+		: null;
+	let generation = typeof recorded === 'number' ? recorded : 1;
+	while (logIsDone(planLogPathRel(generation))) generation += 1;
+	return generation;
+}
+
+function planHandoff(generation: number): Handoff {
+	const id = 'homepage-design-' + networkId + '-plan-' + generation;
 	return {
 		$schema: 'handoff-v1',
 		id,
@@ -253,7 +288,9 @@ interface SiteUnit {
 }
 
 function siteHandoff(unit: SiteUnit): Handoff {
-	const id = 'homepage-design-' + networkId + '-' + unit.siteId + '-' + unit.revision;
+	// Cycle + revision in the id: a legacy-to-package create (cycle 1,
+	// revision 1) can never reuse an earlier generation's `<site>-<rev>` log.
+	const id = 'homepage-design-' + networkId + '-' + unit.siteId + '-c' + unit.cycle + '-r' + unit.revision;
 	const inputs: Record<string, unknown> = {
 		network_id: networkId,
 		manifest_path: manifestRel,
@@ -352,6 +389,7 @@ const blockedRows: { site: string; revision: number; reasons: string[]; at: stri
 
 if (!existsSync(directionsPath)) {
 	// Staged run (N1): directions absent → the network-plan unit only.
+	const generation = planGeneration();
 	writeSpec('network-plan', {
 		unit: 'network-plan',
 		industry,
@@ -359,8 +397,9 @@ if (!existsSync(directionsPath)) {
 		directions_path: directionsRel,
 		output: '00-network/homepage-directions.json',
 		network_root: netRel,
+		generation,
 	});
-	writeJson(join(handoffsDir, 'network-plan.json'), planHandoff());
+	writeJson(join(handoffsDir, 'network-plan.json'), planHandoff(generation));
 	writeFileSync(
 		join(networkRel, 'homepage-design-manifest.yaml'),
 		renderManifest([{
