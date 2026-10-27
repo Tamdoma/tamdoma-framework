@@ -183,9 +183,10 @@ function hasTopLevelComma(text) {
 // ---- preflight: shape recognition (read-only) ----
 
 function classifySitemapShape(configText, projectDir) {
-  const hasFinalizerImport = /from\s*['"]\.\/sitemap-finalizer\.cjs['"]/.test(configText);
+  const hasFinalizerBinding = /from\s*['"]\.\/sitemap-finalizer\.cjs['"]/.test(configText)
+    || /require\(\s*['"]\.\/sitemap-finalizer\.cjs['"]\s*\)/.test(configText);
   const hasFinalizerCall = /finalizeSitemapOutput\(fileURLToPath\(dir\)\)/.test(configText);
-  if (hasFinalizerImport && hasFinalizerCall) {
+  if (hasFinalizerBinding && hasFinalizerCall) {
     const helperPath = path.join(projectDir, 'sitemap-finalizer.cjs');
     const kitHelper = path.join(KIT_DIR, 'pattern-sitemap-finalizer.cjs');
     if (!fs.existsSync(helperPath)) {
@@ -197,8 +198,8 @@ function classifySitemapShape(configText, projectDir) {
     }
     return { state: 'migrated' };
   }
-  if (hasFinalizerImport !== hasFinalizerCall) {
-    return { state: 'mismatch', file: 'astro.config.mjs', note: 'partial finalizer shape (import/call mismatch)' };
+  if (hasFinalizerBinding !== hasFinalizerCall) {
+    return { state: 'mismatch', file: 'astro.config.mjs', note: 'partial finalizer shape (binding/call mismatch)' };
   }
   const legacy = configText.includes('single-sitemap-output')
     && configText.includes('readdirSync')
@@ -206,6 +207,31 @@ function classifySitemapShape(configText, projectDir) {
     && configText.includes('rmSync');
   if (legacy) return { state: 'legacy' };
   return { state: 'unrecognized', file: 'astro.config.mjs', note: 'sitemap block is neither finalizer nor single-sitemap-output shape' };
+}
+
+// The four kit .cjs helper specifiers a migrated config binds through one
+// createRequire(import.meta.url) block. The ESM import form is rewritten;
+// anything else (bare require, missing or duplicate binding) is unrecognized.
+const HELPER_SPEC_NAMES = ['build-origin', 'sitemap-finalizer', 'page-map-writer', 'site-url'];
+const HELPER_IMPORT_RE = new RegExp('import\\s+[A-Za-z_$][\\w$]*\\s+from\\s*[\'"].\\/(' + HELPER_SPEC_NAMES.join('|') + ')\\.cjs[\'"]', 'g');
+const HELPER_REQUIRE_RE = new RegExp('require\\(\\s*[\'"].\\/(' + HELPER_SPEC_NAMES.join('|') + ')\\.cjs[\'"]\\s*\\)', 'g');
+
+function classifyHelperLoadingShape(configText) {
+  const esmImports = [...configText.matchAll(HELPER_IMPORT_RE)].map((m) => ({ name: m[0].match(/import\s+([A-Za-z_$][\w$]*)/)[1], spec: m[1] + '.cjs', index: m.index }));
+  const requireCalls = [...configText.matchAll(HELPER_REQUIRE_RE)];
+  const bindingCount = (configText.match(/const\s+require\s*=\s*createRequire\(import\.meta\.url\)/g) || []).length;
+  const boundRequires = bindingCount >= 1 ? requireCalls : [];
+  const bareRequires = bindingCount >= 1 ? [] : requireCalls;
+  if (esmImports.length === 0 && requireCalls.length === 0) return { state: 'absent' };
+  if (bareRequires.length > 0 || bindingCount > 1) {
+    return { state: 'unrecognized', file: 'astro.config.mjs', note: 'helper loading is neither one createRequire block nor ESM imports' };
+  }
+  if (esmImports.length > 0) return { state: 'esm', imports: esmImports };
+  if (boundRequires.length > 0 && bindingCount === 1
+    && /import\s*\{[^}]*\bcreateRequire\b[^}]*\}\s*from\s*['"]node:module['"]/.test(configText)) {
+    return { state: 'migrated' };
+  }
+  return { state: 'unrecognized', file: 'astro.config.mjs', note: 'helper loading is neither one createRequire block nor ESM imports' };
 }
 
 function classifySiteShape(configText, projectDir) {
@@ -375,6 +401,11 @@ function preflight(origin, baseline) {
     fail('PREFLIGHT_UNRECOGNIZED_SHAPE', sitemap.file, sitemap.note);
   }
   shapes.sitemap = sitemap;
+  const helperLoading = classifyHelperLoadingShape(configText);
+  if (helperLoading.state === 'unrecognized') {
+    fail('PREFLIGHT_UNRECOGNIZED_SHAPE', helperLoading.file, helperLoading.note);
+  }
+  shapes.helperLoading = helperLoading;
   const site = classifySiteShape(configText, origin);
   if (site.state === 'unrecognized' || site.state === 'mismatch') {
     fail('PREFLIGHT_UNRECOGNIZED_SHAPE', site.file, site.note);
@@ -521,6 +552,42 @@ function stepSiteUrl(configPath, projectDir) {
   fs.writeFileSync(configPath, text);
   fs.copyFileSync(path.join(KIT_DIR, 'pattern-site-url.cjs'), path.join(projectDir, 'site-url.cjs'));
   return { applied: true, note: 'placeholder site replaced with resolveSiteUrl' };
+}
+
+// Rewrites ESM `import name from './<helper>.cjs'` lines — whether present in
+// the origin or emitted by the finalizer/site steps above — into one
+// createRequire block. Runs after the steps that emit imports so the rewrite
+// happens once on the final text.
+function stepHelperLoading(configPath) {
+  const text = fs.readFileSync(configPath, 'utf8');
+  const cls = classifyHelperLoadingShape(text);
+  if (cls.state !== 'esm') {
+    return { applied: false, note: 'helper loading ' + cls.state };
+  }
+  const lines = text.split('\n');
+  const bindingLines = [];
+  const keep = [];
+  let insertAt = -1;
+  for (const line of lines) {
+    const m = line.match(/^import\s+([A-Za-z_$][\w$]*)\s+from\s*['"]\.\/(build-origin|sitemap-finalizer|page-map-writer|site-url)\.cjs['"];\s*$/);
+    if (m) {
+      bindingLines.push(`const ${m[1]} = require('./${m[2]}.cjs');`);
+      if (insertAt < 0) insertAt = keep.length;
+      continue;
+    }
+    keep.push(line);
+  }
+  const boundIdx = keep.findIndex((l) => /^const\s+require\s*=\s*createRequire\(import\.meta\.url\);/.test(l));
+  if (boundIdx >= 0) {
+    keep.splice(boundIdx + 1, 0, ...bindingLines);
+  } else {
+    const hasCrImport = keep.some((l) => /import\s*\{[^}]*\bcreateRequire\b[^}]*\}\s*from\s*['"]node:module['"]/.test(l));
+    const block = hasCrImport ? [] : ["import { createRequire } from 'node:module';", ''];
+    block.push('const require = createRequire(import.meta.url);', ...bindingLines);
+    keep.splice(insertAt, 0, ...block);
+  }
+  fs.writeFileSync(configPath, keep.join('\n'));
+  return { applied: true, note: 'ESM helper imports rewritten into one createRequire block' };
 }
 
 function stepCsp(configPath) {
@@ -1084,6 +1151,7 @@ async function main() {
     steps.scripts = stepScripts(path.join(tmp, 'package.json'));
     steps.sitemapFinalizer = stepSitemapFinalizer(path.join(tmp, 'astro.config.mjs'), tmp);
     steps.siteUrl = stepSiteUrl(path.join(tmp, 'astro.config.mjs'), tmp);
+    steps.helperLoading = stepHelperLoading(path.join(tmp, 'astro.config.mjs'));
     steps.router = stepRouter(tmp, Object.keys(pf.shapes.layouts.files));
     steps.zImport = stepZImport(tmp, pf.shapes.contentConfig.file || null);
     steps.csp = stepCsp(path.join(tmp, 'astro.config.mjs'));
