@@ -67,6 +67,7 @@ export async function setupContentFixture(opts?: { seedPatch?: (seed: Record<str
     "--project", projectDir,
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
   ]);
   if (profile.exitCode !== 0) {
