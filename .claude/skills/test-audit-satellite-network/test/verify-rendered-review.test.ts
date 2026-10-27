@@ -92,12 +92,17 @@ test("mergeReviewFindings merges chrome findings into one undispatched repair en
     ["site-1"],
     reviewsWith(chrome),
   );
+  // check.review A-F2: the chrome entry is an undispatched operator
+  // disposition — the review batch repairs only entries whose units it may
+  // edit, and 04-content/chrome.json belongs to the design lane.
   expect(repairs).toEqual([
     {
       unit_id: "site-1/chrome",
       path: "site-1/04-content/chrome.json",
       kind: "chrome",
       items: chrome,
+      producer: "operator",
+      judgment: "chrome-repair",
       spec_path:
         "seo/satellite-network/net-1/site-1/08-review/site-review.json",
     },
