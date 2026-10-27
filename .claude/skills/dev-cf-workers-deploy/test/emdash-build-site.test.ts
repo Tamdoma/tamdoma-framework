@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { createRequire } from "node:module";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { computeWrittenPaths } from "../../dev-build-emdash/scripts/export";
 import { buildEmdashProject } from "../scripts/deploy-core";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
@@ -48,6 +52,78 @@ const envFilesIn = async (dir: string): Promise<string[]> => {
   }
   return found;
 };
+
+const CANONICAL = "https://canonical-fixture.example";
+
+// criterion 6: a converted EmDash site keeps its committed .env.production,
+// so a fresh clone of its tracked files builds with the canonical URL while
+// SITE and CF_PAGES_URL are unset.
+test("emdash site fresh clone builds from committed .env.production with SITE and CF_PAGES_URL unset", async () => {
+  // Conversion writes a fixed path set (export.ts computeWrittenPaths); env
+  // files are not in it, so a committed .env.production survives conversion.
+  expect(computeWrittenPaths(KIT_SITE)).not.toContain(".env.production");
+
+  const fx = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
+  let tmpRoot: string | null = null;
+  try {
+    await materializeTemplateBindings(fx.fixtureDir);
+    // A converted site carries the kit env section under a broad ignore rule;
+    // .env.production is tracked only when the whitelist line admits it.
+    await writeFile(
+      path.join(fx.fixtureDir, ".gitignore"),
+      "node_modules/\n.emdash/\ndist/\n.astro/\n.wrangler/\nemdash-env.d.ts\n.env*\n"
+      + readFileSync(path.resolve(import.meta.dir, "..", "..", "dev-build-astro", "kit", "pattern-gitignore"), "utf8"),
+    );
+    await writeFile(path.join(fx.fixtureDir, ".env.production"), `SITE=${CANONICAL}\n`);
+
+    tmpRoot = mkdtempSync(path.join(tmpdir(), "emdash-clone-"));
+    const repo = path.join(tmpRoot, "repo");
+    const clone = path.join(tmpRoot, "clone");
+    cpSync(fx.fixtureDir, repo, { recursive: true });
+    for (const args of [
+      ["init", "-q"],
+      ["add", "-A"],
+      ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "seed"],
+      ["clone", "-q", repo, clone],
+    ]) {
+      const res = spawnSync("git", args, { cwd: args[0] === "clone" ? tmpRoot : repo, encoding: "utf8" });
+      expect(res.status, `git ${args[0]}: ${res.stderr.trim()}`).toBe(0);
+    }
+    expect(existsSync(path.join(clone, ".env.production"))).toBe(true);
+    expect(await envFilesIn(clone)).toEqual([path.join(clone, ".env.production")]);
+
+    const install = spawnSync("bun", ["install", "--backend=copyfile", "--frozen-lockfile"], { cwd: clone, encoding: "utf8" });
+    expect(install.status, install.stderr.slice(-800)).toBe(0);
+
+    const build = spawnSync("bun", ["run", "build"], {
+      cwd: clone,
+      encoding: "utf8",
+      // NODE_ENV is pinned: a leaked NODE_ENV=test would retarget loadEnv at
+      // .env.test* instead of the committed production file. Keys are deleted,
+      // never set undefined (spawn env drops keys after one).
+      env: (() => {
+        const env = { ...process.env, NODE_ENV: "production" };
+        delete env.SITE;
+        delete env.CF_PAGES_URL;
+        return env;
+      })(),
+    });
+    const out = build.stdout + build.stderr;
+    expect(build.status, out.slice(-1500)).toBe(0);
+    expect(out).not.toContain("SITE_URL_MISSING");
+
+    // The published build-origin pointer proves the canonical URL reached
+    // Astro.site (the same record the built root's .build-origin.json holds).
+    const publishedPath = path.join(clone, ".build-published.json");
+    const recorded = existsSync(publishedPath)
+      ? JSON.parse(readFileSync(publishedPath, "utf8")) as { site?: string }
+      : null;
+    expect(recorded?.site).toBe(CANONICAL);
+  } finally {
+    fx.dispose();
+    if (tmpRoot !== null) rmSync(tmpRoot, { recursive: true, force: true });
+  }
+}, 600_000);
 
 test("kit site builds through buildEmdashProject's real spawn and fails without the SITE injection", async () => {
   const green = createFixtureRoot(KIT_SITE, { installs: ["."] }) as { fixtureDir: string; dispose(): void };
