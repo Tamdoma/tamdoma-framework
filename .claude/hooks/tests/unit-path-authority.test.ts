@@ -440,7 +440,7 @@ test('manifest unit wins over a poisoned item; heuristic and overlay are gone', 
   const record = readOutcomes(manifestDir).requests[requestId]?.units[SITE];
   expect(record?.current).toBe(true);
   for (const key of Object.keys(record?.artifact_revision ?? {})) {
-    expect(key.includes('decoy')).toBe(false);
+    expect(key.includes('no/such/')).toBe(false);
   }
   // The recorded input hash binds the manifest's spec, not the item's decoy:
   // tampering the real spec voids currency.
