@@ -400,8 +400,8 @@ const EXPR_ANCHOR_STATE = `JSON.stringify((() => {
 
 // Rows and horizontal overflow of the rendered desktop nav row: distinct
 // offsetTop values over rendered items (menu mode renders none -> rows 0).
-// The row set lives under the chrome root (package-chrome-measure D1): on
-// shipped chrome, header nav ul first then the site menu's own ul; on
+// The pooled row set spans both chrome bars (package-chrome-measure D1):
+// .site-header/.site-topbar nav ul first then the site's menu ul; on
 // renderer-owned chrome, the site menu's ul only. No root means
 // unidentified chrome -> null fields. Overflow compares link content rects
 // against the header container rect: the flex row keeps overflow:visible,
@@ -413,9 +413,10 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
   if (headerRoot === null) return { rows: null, overflow_px: null };
   const rendered = (li) => li.checkVisibility({ checkVisibilityCSS: true });
   const renderedUl = (scope) => [...scope.querySelectorAll('ul')].find((u) => [...u.querySelectorAll('li')].some(rendered));
+  const pooled = headerRoot.matches('.site-topbar, .site-header');
   let ul = null;
-  if (headerRoot.matches('.site-topbar, .site-header')) {
-    ul = [...headerRoot.querySelectorAll('nav ul')].find((u) => [...u.querySelectorAll('li')].some(rendered)) ?? null;
+  if (pooled) {
+    ul = [...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul')].find((u) => [...u.querySelectorAll('li')].some(rendered)) ?? null;
   }
   if (ul === null) {
     const menu = headerRoot.querySelector('details.site-menu');
@@ -424,7 +425,7 @@ const EXPR_HEADER_FIT = `JSON.stringify((() => {
   if (ul === null || ul === undefined) return { rows: 0, overflow_px: 0 };
   const items = [...ul.querySelectorAll('li')].filter(rendered);
   const tops = new Set(items.map((li) => li.offsetTop));
-  const bound = ul.closest('.container') || headerRoot;
+  const bound = ul.closest('.container') || (pooled ? ul : headerRoot);
   const br = bound.getBoundingClientRect();
   let overflow = 0;
   for (const li of items) {
