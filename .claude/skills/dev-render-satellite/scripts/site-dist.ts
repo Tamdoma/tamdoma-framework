@@ -403,8 +403,8 @@ export function copyHashedAsset(
 }
 
 
-/** #371: WebP srcset widths emitted for hero-background photos (source stays last). */
-const HERO_SRCSET_WIDTHS = [640, 1024] as const;
+/** WebP srcset widths emitted for every placed photo (source stays last). */
+const SRCSET_WIDTHS = [640, 1024] as const;
 
 const photosValidators = new Map<
 	string,
@@ -588,10 +588,10 @@ export function loadPhotos(
 }
 
 /**
- * Copy validated photos into the assets dir with hashed names; hero
- * backgrounds also emit their WebP srcset derivatives. Shared by the pooled
- * dist write and the package render (plan D5: hero placements become
- * leading figures through the same hrefs).
+ * Copy validated photos into the assets dir with hashed names; every placed
+ * photo also emits its WebP srcset derivatives at the widths below its
+ * source. Shared by the pooled dist write and the package render (plan D5:
+ * hero placements become leading figures through the same hrefs).
  */
 export async function copyPhotosToAssets(
 	photos: Array<Omit<PlacedPhoto, "href"> & { filePath: string; ext: string }>,
@@ -607,19 +607,20 @@ export async function copyPhotosToAssets(
 				siteId,
 				ext,
 			);
-			if (photo.placement !== "hero-background") return { ...photo, href };
 			Bun.Image.backend = "bun";
-			// Hero backgrounds emit WebP derivatives at the fixed widths below
+			// Every placed photo emits WebP derivatives at the fixed widths below
 			// the source; the copied source stays the largest candidate. A
 			// file the dimension parser accepts but the decoder rejects keeps
 			// only the copied source, matching the small-photo path.
 			const srcset: { width: number; href: string }[] = [];
-			for (const w of HERO_SRCSET_WIDTHS.filter((w) => w < photo.width)) {
+			for (const w of SRCSET_WIDTHS.filter((w) => w < photo.width)) {
 				let bytes: Uint8Array;
 				try {
+					// Passing the proportional height makes the candidate exactly w
+					// px wide; resize(w, 0) undersizes the width by rounding.
 					bytes = new Uint8Array(
 						await new Bun.Image(readFileSync(filePath))
-							.resize(w, 0, { fit: "inside", withoutEnlargement: true })
+							.resize(w, Math.max(1, Math.ceil((w / photo.width) * photo.height)), { fit: "inside", withoutEnlargement: true })
 							.webp({ quality: 80 })
 							.buffer(),
 					);
@@ -635,8 +636,14 @@ export async function copyPhotosToAssets(
 				writeFileSync(path.join(assetsDir, name), bytes);
 				srcset.push({ width: w, href: `/assets/${name}` });
 			}
+			// A photo narrower than every candidate width (or whose decode
+			// failed) keeps only the source and no srcset.
 			srcset.push({ width: photo.width, href });
-			return { ...photo, href, srcset };
+			return {
+				...photo,
+				href,
+				srcset: srcset.length > 1 ? srcset : undefined,
+			};
 		}),
 	);
 }
