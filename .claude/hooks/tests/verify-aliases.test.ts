@@ -145,6 +145,9 @@ function isTestFileName(fileName: string): boolean {
 interface BunTestInvocation {
   paths: string[];
   ignorePatterns: string[];
+  // Each file gets a fresh global: --isolate, or --parallel (implies isolate)
+  // unless --no-isolate turns it off.
+  isolated: boolean;
 }
 
 // bun matches --path-ignore-patterns against cwd-relative paths without a
@@ -158,7 +161,13 @@ function bunTestInvocations(body: string): BunTestInvocation[] {
     // A wrapper (hooks:selftest's checkout guard) may precede the bun test call.
     const start = tokens.findIndex((token, index) => token === 'bun' && tokens[index + 1] === 'test');
     if (start === -1) continue;
-    const invocation: BunTestInvocation = { paths: [], ignorePatterns: [] };
+    const args = tokens.slice(start + 2);
+    const invocation: BunTestInvocation = {
+      paths: [],
+      ignorePatterns: [],
+      isolated: !args.includes('--no-isolate')
+        && args.some((arg) => arg === '--isolate' || arg === '--parallel' || arg.startsWith('--parallel=')),
+    };
     for (let index = start + 2; index < tokens.length; index += 1) {
       const token = tokens[index];
       if (token === '--path-ignore-patterns') {
@@ -408,6 +417,23 @@ test('alias conflict detector names the twice-reached script and both referrers'
   expect(conflicts).toEqual([
     'dup-alias reached 2 times via cheap, lane-a',
   ]);
+});
+
+test('isolation is judged per bun test invocation, wrapped or chained', () => {
+  const isolated = (body: string): boolean[] => bunTestInvocations(body).map((invocation) => invocation.isolated);
+  expect(isolated('bun test ./t')).toEqual([false]);
+  expect(isolated('bun test --timeout=30000 --isolate ./t')).toEqual([true]);
+  expect(isolated('bun guard.ts -- -- bun test --isolate ./t')).toEqual([true]);
+  expect(isolated('bun test --isolate ./a && bun prep.ts && bun test ./b')).toEqual([true, false]);
+  expect(isolated('bun test --parallel=4 ./t')).toEqual([true]);
+  expect(isolated('bun test --parallel=2 --no-isolate ./t')).toEqual([false]);
+});
+
+test('every package script bun test invocation runs each file in a fresh global', () => {
+  const unisolated = Object.entries(current.scripts)
+    .filter(([, body]) => bunTestInvocations(body).some((invocation) => !invocation.isolated))
+    .map(([name]) => name);
+  expect(unisolated, 'scripts with a bun test call lacking --isolate').toEqual([]);
 });
 
 test('expansion honours --path-ignore-patterns on directory and explicit file args', () => {
