@@ -4896,7 +4896,7 @@ async function run(): Promise<CaseResult[]> {
 
   // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
 
-  results.push(await captureCase('seeded chrome fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty', async () => {
+  results.push(await captureCase('seeded chrome fail flows gate1 envelope through batch-lane repair as an undispatched operator disposition to gate2 accepted-empty', async () => {
       const { networkId, networkRoot, controlRoot } = reviewNet('dispatch-2026-q2');
       try {
         await stageReviewNetwork(networkId, controlRoot, [
@@ -4910,6 +4910,14 @@ async function run(): Promise<CaseResult[]> {
         if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1/chrome' || envelope.repairs[0].kind !== 'chrome') {
           fail("envelope.repairs.length === 1 && envelope.repairs[0].unit_id === 'site-1/chrome' && envelope.repairs[0].kind === 'chrome'");
         }
+        // all-kind-design-review check.review A-F2: chrome repairs are
+        // undispatched operator dispositions — the review batch repairs
+        // entries whose units it may edit, and 04-content/chrome.json is
+        // written outside this batch (the design lane owns it). The entry
+        // surfaces through OPERATOR_DISPOSITION, never a worker handoff.
+        const chromeEntry = envelope.repairs[0] as { producer?: string; judgment?: string; path?: string };
+        if (chromeEntry.producer !== 'operator' || chromeEntry.judgment !== 'chrome-repair') fail('chrome entry is not an operator disposition: ' + JSON.stringify(chromeEntry));
+        if (!String(chromeEntry.path).endsWith('/site-1/04-content/chrome.json')) fail('chrome entry path names the chrome.json: ' + JSON.stringify(chromeEntry));
 
         const repair = spawnSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair',
@@ -4922,14 +4930,10 @@ async function run(): Promise<CaseResult[]> {
           gatePath
         ], { encoding: 'utf8', timeout: 60000 });
         if (repair.status !== 0) { fail('repair.status !== 0'); }
-        const repairHandoffs = readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json'));
-        if (repairHandoffs.length !== 1) fail('repairHandoffs.length !== 1');
-        const repairHandoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'repair-handoffs', repairHandoffs[0]));
-        const item = repairHandoff.work.items[0];
-        if (item.unit_id !== 'site-1/chrome' || (item.repair as { kind: string }).kind !== 'chrome') fail("item.unit_id !== 'site-1/chrome' || (item.repair as { kind: string }).kind !== 'chrome'");
-        if (!String(item.path).endsWith('/site-1/04-content/chrome.json')) fail("!String(item.path).endsWith('/site-1/04-content/chrome.json')");
+        if (!String(repair.stdout).includes('OPERATOR_DISPOSITION:site-1/chrome:chrome-repair')) fail('no OPERATOR_DISPOSITION for the chrome entry: ' + repair.stdout);
+        if (!existsSync(join(networkRoot, '08-review', 'repair-handoffs')) || readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json')).length !== 0) fail('an undispatched entry must emit no worker handoff');
 
-        // Emulated repair round: recapture the repaired site, re-review both
+        // Emulated operator repair: recapture the repaired site, re-review both
         // sites passing, and rewrite the variety findings — site-1's capture
         // manifest changed, so the recorded hash is stale.
         await captureSite(join(networkRoot, 'site-1'), null);
@@ -5552,14 +5556,18 @@ async function run(): Promise<CaseResult[]> {
     }
   }));
 
-  results.push(await captureCase('verify writes one design repair request naming the allowance-holding site with the reviewer reasons', async () => {
+  results.push(await captureCase('verify blocks the repaired site on a repeated verdict without repairing the unused peer', async () => {
     const { networkId, networkRoot, controlRoot } = reviewNet('variety-request-2026-q2');
     try {
       await stageReviewNetwork(networkId, controlRoot, [
         varietyReviewSite('site-1', true),
         varietyReviewSite('site-2', true)
       ], {}, { updateCycles: [varietyCycle('site-1', 'site-2')] });
-      // site-2's allowance is spent; the pair must send site-1 back.
+      // site-2's allowance is already spent on this pair: a second
+      // look-alike verdict blocks site-2 to the operator and the unused
+      // peer never gets a second repair for the same failing pair
+      // (brief criterion 3; check.review B-F1, reproduced by
+      // second-design-verdict.test.ts).
       const manifest2Path = join(networkRoot, 'site-2', '05-design-system', 'site-design', 'manifest.json');
       const manifest2 = readJsonFile<Record<string, unknown>>(manifest2Path);
       writeJson(manifest2Path, { ...manifest2, repairs_used: 1 });
@@ -5568,19 +5576,18 @@ async function run(): Promise<CaseResult[]> {
         { sites: ['site-2', 'site-1'], same_design: true, reasons: varietyReasons(true) }
       ]));
       const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-      const requestPath = join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json');
-      if (!existsSync(requestPath)) fail('request not written for site-1');
-      const request = readJsonFile<{ reasons: string[]; pairs?: Array<[string, string]> }>(requestPath);
-      if (request.reasons.length !== 4) fail('request.reasons.length !== 4');
-      if (!request.reasons.some((reason) => reason.includes('composition'))) fail('reasons missing composition');
-      if (JSON.stringify(request.pairs) !== JSON.stringify([['site-2', 'site-1']])) fail('request.pairs');
+      const blockedPath = join(networkRoot, '00-network', 'homepage-design-blocked.json');
+      if (!existsSync(blockedPath)) fail('blocked report not written for the repaired site');
+      const rows = readJsonFile<Array<{ site: string; reasons: string[] }>>(blockedPath);
+      if (rows.length !== 1 || rows[0].site !== 'site-2') fail('blocked rows name only site-2: ' + JSON.stringify(rows));
+      if (!rows[0].reasons.some((reason) => reason.includes('composition'))) fail('blocked row missing the reviewer reasons');
+      if (existsSync(join(networkRoot, 'site-1', '05-design-system', 'design-review-request.json'))) fail('request written for the unused peer site-1');
       if (existsSync(join(networkRoot, 'site-2', '05-design-system', 'design-review-request.json'))) fail('request written for exhausted site-2');
-      if (existsSync(join(networkRoot, '00-network', 'homepage-design-blocked.json'))) fail('blocked report written while one site held allowance');
-      // The named pair holds the gate: an operator-produced design entry
-      // keeps repairs non-empty without dispatching a rendered-review repair.
+      // The blocked row holds the gate: one operator-produced design
+      // entry for site-2, no worker dispatch.
       if (envelope.repairs.length !== 1) fail('envelope.repairs.length !== 1');
-      const designEntry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string };
-      if (designEntry.unit_id !== 'site-1' || designEntry.kind !== 'design' || designEntry.producer !== 'operator') fail('design repair entry ' + JSON.stringify(designEntry));
+      const designEntry = envelope.repairs[0] as { unit_id: string; kind: string; producer?: string; judgment?: string };
+      if (designEntry.unit_id !== 'site-2' || designEntry.kind !== 'design' || designEntry.producer !== 'operator' || designEntry.judgment !== 'design-blocked') fail('design blocked entry ' + JSON.stringify(designEntry));
       return 'pass' as const;
     } finally {
       cleanupReviewNets();
