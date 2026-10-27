@@ -4,6 +4,7 @@ const babelParser = require('@babel/parser');
 const traverseModule = require('@babel/traverse');
 
 const traverse = traverseModule.default || traverseModule;
+const { analyzeHelperLoading } = require('./helper-loading-check.js');
 
 const EXPECTED_FINALIZER_CONTRACT_VERSION = '1.0.0';
 const templatePath = path.join(__dirname, '..', '..', '..', 'kit', 'pattern-sitemap-finalizer.cjs');
@@ -104,20 +105,10 @@ function handlerCallCounts(configObjectPath) {
 
 function analyzeConfig(config) {
   const ast = babelParser.parse(config, { sourceType: 'module' });
-  let importCount = 0;
   let globalCallCount = 0;
   let exportCount = 0;
   let exportedHandlerCallCounts = [];
   traverse(ast, {
-    ImportDeclaration(importPath) {
-      const node = importPath.node;
-      if (node.source.value === './sitemap-finalizer.cjs'
-        && node.specifiers.length === 1
-        && node.specifiers[0].type === 'ImportDefaultSpecifier'
-        && node.specifiers[0].local.name === 'finalizeSitemapOutput') {
-        importCount += 1;
-      }
-    },
     CallExpression(callPath) {
       if (isFinalizerCall(callPath.node)) globalCallCount += 1;
     },
@@ -128,7 +119,6 @@ function analyzeConfig(config) {
     },
   });
   return {
-    hasExactImport: importCount === 1,
     hasExactBuildDoneCall: exportCount === 1
       && exportedHandlerCallCounts.length === 1
       && exportedHandlerCallCounts[0] === 1
@@ -161,8 +151,10 @@ function checkSitemapFinalizer(projectPath) {
     const config = fs.readFileSync(configPath, 'utf8');
     try {
       const analysis = analyzeConfig(config);
-      if (!analysis.hasExactImport) {
-        files.push(finding('astro.config.mjs', 'Missing sibling sitemap finalizer default import'));
+      const boundToRequire = analyzeHelperLoading(config).requireBound
+        .some((b) => b.source === './sitemap-finalizer.cjs' && b.name === 'finalizeSitemapOutput');
+      if (!boundToRequire) {
+        files.push(finding('astro.config.mjs', 'Missing sibling sitemap finalizer binding through createRequire (ESM import is stale)'));
       }
       if (!analysis.hasExactBuildDoneCall) {
         files.push(finding('astro.config.mjs', 'astro:build:done must call the sitemap finalizer exactly once'));

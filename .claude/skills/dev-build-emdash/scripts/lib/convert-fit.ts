@@ -12,6 +12,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import ts from "typescript";
@@ -711,6 +712,13 @@ function kitSurfaceNames(items: AstroSurfaceItem[]): Set<string> {
   }));
 }
 
+// Kit .cjs helpers a config may bind through createRequire. Loaded from the
+// shared analyzer so this list tracks dev-build-astro's architecture library
+// instead of duplicating it.
+const { HELPER_SPECS } = createRequire(import.meta.url)(
+  "../../../dev-build-astro/scripts/lib/architecture/helper-loading-check.js",
+) as { HELPER_SPECS: string[] };
+
 function importedNames(source: string): Map<string, string> {
   const names = new Map<string, string>();
   const pattern = /import\s+([A-Za-z_$][\w$]*)\s+from\s*['"]([^'"]+)['"]/g;
@@ -720,6 +728,15 @@ function importedNames(source: string): Map<string, string> {
     const name = match[1];
     const from = match[2];
     if (name !== undefined && from !== undefined) names.set(name, from);
+  }
+  for (const spec of HELPER_SPECS) {
+    const requirePattern = new RegExp("const\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*require\\(\\s*['\"]\\./" + spec.replace(".", "\\.") + "['\"]\\s*\\)", "g");
+    for (;;) {
+      const match = requirePattern.exec(source);
+      if (match === null) break;
+      const name = match[1];
+      if (name !== undefined) names.set(name, "./" + spec);
+    }
   }
   return names;
 }

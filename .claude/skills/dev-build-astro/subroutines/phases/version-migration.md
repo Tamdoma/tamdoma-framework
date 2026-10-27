@@ -61,6 +61,7 @@ writes the patch plus lockfile to the real project after a full pass.
    - layout router markers (ViewTransitions/ClientRouter import plus emission, `transition:*` directives, `astro:page-load` bridge)
    - content config `z` import (`astro:content` legacy vs `astro/zod` split)
    - `experimental.csp` (sole-key block) vs stable `security.csp`
+   - `astro.config.mjs` helper loading (kit `.cjs` helpers bound through one `createRequire(import.meta.url)` block vs the ESM import form)
 4. Any unrecognized shape halts before any edit, naming the file.
 5. No usable `scripts.build` halts naming `package.json`: baseline capture is impossible without a build entry.
 
@@ -78,6 +79,7 @@ writes the patch plus lockfile to the real project after a full pass.
 3. Router removal: ViewTransitions/ClientRouter import plus emission, `transition:*` attributes, and the `astro:page-load` bridge become DOMContentLoaded init, pageshow-persisted re-run, and pagehide teardown per `libraries/view-transitions-guide.md`.
 4. `z` import split to `astro/zod`.
 5. `experimental.csp` moved to the stable key (per unit 1's verified `security.csp` shape).
+   - Helper-loading rewrite: ESM `import` lines for the kit `.cjs` helpers (including any the finalizer and site-URL steps just emitted) become one `createRequire` block. A helper-loading shape that is neither form halts `PREFLIGHT_UNRECOGNIZED_SHAPE`.
 6. Dependency bump to `ASTRO_BASELINE` plus `engines.node`. Resolved versions (from the project's lockfile) at or above baseline are kept, never downgraded — a range spec resolved above baseline keeps its spec. The check toolchain (`@astrojs/check`, `typescript`) is added to devDependencies when absent, since Gate 3 runs `astro check`. `engines.node` is raised to the baseline floor only when the declared floor is lower. Needed structural steps still apply.
 
 ### Step 4: Candidate build plus compare

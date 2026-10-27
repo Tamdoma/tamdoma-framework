@@ -2,8 +2,10 @@ import sitemap from '@astrojs/sitemap';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
-import finalizeSitemapOutput from './sitemap-finalizer.cjs';
-import resolveSiteUrl from './site-url.cjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const finalizeSitemapOutput = require('./sitemap-finalizer.cjs');
+const resolveSiteUrl = require('./site-url.cjs');
 
 export default defineConfig({
   site: resolveSiteUrl(process.env, loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '')),

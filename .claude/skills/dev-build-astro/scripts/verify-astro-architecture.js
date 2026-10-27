@@ -83,6 +83,7 @@ const { checkInlineUrlSynthesis } = require('./lib/architecture/url-synthesis-ch
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
 const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
 const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
+const { checkHelperLoading } = require('./lib/architecture/helper-loading-check.js');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir.js');
 
 function runMarkdownFieldSelfTest() {
@@ -157,6 +158,7 @@ function runSitemapFinalizerSelfTest() {
     ['comment-only-call', true, false],
     ['decoy-exported-config', true, false],
     ['stale-helper', false, false],
+    ['esm-import', true, false],
   ];
   let failures = 0;
   for (const [name, copyHelper, expectedOk] of cases) {
@@ -174,6 +176,32 @@ function runSitemapFinalizerSelfTest() {
   return 0;
 }
 
+function runHelperLoadingSelfTest() {
+  const fixtureRoot = process.env.HELPER_LOADING_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'helper-loading-fixtures');
+  const cases = [
+    ['current', true],
+    ['emdash', true],
+    ['esm-import', false],
+    ['bare-require', false],
+    ['no-create-require', false],
+    ['missing-create-require-import', false],
+    ['unused-helper', true],
+  ];
+  let failures = 0;
+  for (const [name, expectedOk] of cases) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `helper-loading-check-${name}-`));
+    fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
+    const result = checkHelperLoading(projectPath);
+    if (result.ok !== expectedOk) {
+      console.error(`[FAIL] helper loading fixture ${name}: ${result.message}`);
+      failures += 1;
+    }
+  }
+  if (failures > 0) return 1;
+  console.log('[PASS] helper loading fixtures verified');
+  return 0;
+}
+
 function runSiteUrlSelfTest() {
   const fixtureRoot = process.env.SITE_URL_FIXTURE_ROOT || path.join(__dirname, '..', 'test', 'site-url-fixtures');
   const helperTemplate = path.join(__dirname, '..', 'kit', 'pattern-site-url.cjs');
@@ -182,6 +210,7 @@ function runSiteUrlSelfTest() {
     ['placeholder', true, false],
     ['missing-import', true, false],
     ['missing-helper', false, false],
+    ['esm-import', true, false],
   ];
   let failures = 0;
   for (const [name, copyHelper, expectedOk] of cases) {
@@ -494,6 +523,7 @@ function runArchitectureSelfTest(args) {
     ['--self-test-layout-head-slot', runLayoutHeadSlotSelfTest],
     ['--self-test-sitemap-finalizer', runSitemapFinalizerSelfTest],
     ['--self-test-site-url', runSiteUrlSelfTest],
+    ['--self-test-helper-loading', runHelperLoadingSelfTest],
     ['--self-test-font-delivery', () => {
       const idx = args.indexOf('--offer-slug');
       return runFontDeliverySelfTest(idx >= 0 ? args[idx + 1] : null);
@@ -513,6 +543,21 @@ function reportSitemapFinalizerCheck(projectPath) {
     }
   } else {
     console.log(`[PASS] ${check.message}`);
+  }
+  console.log('');
+  return { check, failures: check.ok ? 0 : 1 };
+}
+
+function reportHelperLoadingCheck(projectPath) {
+  console.log('--- Check 28: Kit Helper Loading Through createRequire ---');
+  const check = checkHelperLoading(projectPath);
+  if (!check.ok) {
+    console.log('[FAIL] ' + check.message);
+    for (const violation of check.files) {
+      console.log('   - ' + violation.file + ':' + violation.line + ' - ' + violation.detail);
+    }
+  } else {
+    console.log('[PASS] ' + check.message);
   }
   console.log('');
   return { check, failures: check.ok ? 0 : 1 };
@@ -1001,6 +1046,11 @@ function main() {
   const siteUrlCheck = siteUrlReport.check;
   failures += siteUrlReport.failures;
 
+  // Check 28: Kit .cjs helper loading through createRequire (BLOCKING)
+  const helperLoadingReport = reportHelperLoadingCheck(projectPath);
+  const helperLoadingCheck = helperLoadingReport.check;
+  failures += helperLoadingReport.failures;
+
   // Summary
   console.log('================================================================');
   if (failures > 0) {
@@ -1048,4 +1098,4 @@ if (require.main === module) {
   process.exit(main());
 }
 
-module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer, checkSiteUrl };
+module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer, checkSiteUrl, checkHelperLoading };

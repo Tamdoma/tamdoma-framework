@@ -27,6 +27,7 @@ const POSITIVES = [
     name: 'origin-astro5',
     scriptsApplied: true,
     cspApplied: true,
+    helperLoadingApplied: false,
     changed: ['astro.config.mjs', 'package.json', 'src/content.config.ts', 'src/layouts/BaseLayout.astro'],
   },
   {
@@ -36,14 +37,33 @@ const POSITIVES = [
     // scripts step applies because the fixture lacks the `check` script.
     scriptsApplied: true,
     cspApplied: false,
+    helperLoadingApplied: false,
     changed: ['package.json', 'src/content.config.ts', 'src/layouts/BaseLayout.astro'],
   },
+  {
+    // Helper bindings arrive as ESM imports (the pre-fix kit shape): the
+    // helperLoading step rewrites them into one createRequire block.
+    name: 'origin-astro5-esm',
+    scriptsApplied: true,
+    cspApplied: false,
+    helperLoadingApplied: true,
+    changed: ['astro.config.mjs', 'package.json', 'src/content.config.ts', 'src/layouts/BaseLayout.astro'],
+  },
+];
+
+// A project already on the current baseline: every step reports applied=false
+// and the emitted patch is empty — the idempotent second-run case.
+const NOOP = [
+  { name: 'origin-migrated' },
 ];
 
 const NEGATIVES = [
   { name: 'origin-missing-scripts', code: 'PREFLIGHT_NO_BUILD_SCRIPT', file: 'package.json' },
   { name: 'origin-half-upgraded', code: 'MIGRATION_ORIGIN_UNBUILDABLE', file: null },
   { name: 'origin-unrecognized-config', code: 'PREFLIGHT_UNRECOGNIZED_SHAPE', file: 'astro.config.mjs' },
+  // Helper bindings through a bare `require` (no createRequire binding) match
+  // neither accepted helper-loading form: preflight refuses.
+  { name: 'origin-bare-require', code: 'PREFLIGHT_UNRECOGNIZED_SHAPE', file: 'astro.config.mjs' },
 ];
 
 function run(cmd, args, opts = {}) {
@@ -131,11 +151,92 @@ function checkPositive(fixture, report, failures) {
   if (steps.csp.applied !== fixture.cspApplied) {
     failures.push('step csp applied=' + steps.csp.applied + ', want ' + fixture.cspApplied);
   }
+  if (!steps.helperLoading || steps.helperLoading.applied !== fixture.helperLoadingApplied) {
+    failures.push('step helperLoading applied=' + JSON.stringify(steps.helperLoading) + ', want ' + fixture.helperLoadingApplied);
+  }
   const changed = report.changedFiles.map((c) => c.file).sort();
   if (!eq(changed, [...fixture.changed].sort())) {
     failures.push('changedFiles: ' + JSON.stringify(changed));
   }
   if (report.lockfile !== 'bun.lock') failures.push('lockfile: ' + JSON.stringify(report.lockfile));
+}
+
+function checkNoop(fixture, report, failures) {
+  if (report.result !== 'applied') {
+    failures.push('result is ' + report.result + ', want applied (halt: ' + JSON.stringify(report.halt) + ')');
+    return;
+  }
+  if (!report.comparison || report.comparison.pass !== true) {
+    failures.push('comparison.pass is not true: ' + JSON.stringify(report.comparison && report.comparison.diffs));
+  }
+  const applied = Object.entries(report.steps || {})
+    .filter(([, step]) => step && step.applied)
+    .map(([name]) => name);
+  if (applied.length !== 0) failures.push('applied steps on a migrated project: ' + JSON.stringify(applied));
+  const changed = (report.changedFiles || []).map((c) => c.file);
+  if (changed.length !== 0) failures.push('changedFiles on a migrated project: ' + JSON.stringify(changed));
+}
+
+// Applies the emitted migration to a clone, asserts the rewritten config
+// satisfies the architecture pair checks, and reruns the apply to prove
+// idempotency.
+async function runApply(fixture) {
+  const failures = [];
+  const projectPath = path.join(here, fixture.name);
+  const clone = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-apply-' + fixture.name + '-'));
+  fs.cpSync(projectPath, clone, { recursive: true });
+  const { checkSitemapFinalizer, checkSiteUrl } = require(
+    path.join(skillDir, 'scripts', 'verify-astro-architecture.js'));
+  for (const round of [1, 2]) {
+    const roundDir = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-apply-report-'));
+    const res = await run('node', [engine, clone, '--apply', '--report-dir', roundDir], { cwd: clone });
+    if (res.code !== 0) {
+      failures.push('apply round ' + round + ' exit ' + res.code + ': ' + res.stderr.slice(-1500));
+      break;
+    }
+    const report = JSON.parse(fs.readFileSync(path.join(roundDir, 'migration_report.json'), 'utf8'));
+    if (round === 1) checkPositive(fixture, report, failures);
+    else checkNoop(fixture, report, failures);
+  }
+  if (failures.length === 0) {
+    const finalizer = checkSitemapFinalizer(clone);
+    if (!finalizer.ok) failures.push('applied config fails checkSitemapFinalizer: ' + finalizer.message);
+    const site = checkSiteUrl(clone);
+    if (!site.ok) failures.push('applied config fails checkSiteUrl: ' + site.message);
+    const cfg = fs.readFileSync(path.join(clone, 'astro.config.mjs'), 'utf8');
+    for (const helper of ['build-origin.cjs', 'sitemap-finalizer.cjs', 'page-map-writer.cjs', 'site-url.cjs']) {
+      if (new RegExp("from\s+['\"]\./" + helper.replace('.', '\.') + "['\"]").test(cfg)) {
+        failures.push('applied config still ESM-imports ' + helper);
+      }
+    }
+    const requireCount = (cfg.match(/createRequire\(import\.meta\.url\)/g) || []).length;
+    if (requireCount !== 1) failures.push('createRequire(import.meta.url) count: ' + requireCount);
+  }
+  fs.rmSync(clone, { recursive: true, force: true });
+  return failures;
+}
+
+async function runNoop(fixture) {
+  const failures = [];
+  const projectPath = path.join(here, fixture.name);
+  const before = snapshot(projectPath);
+  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-' + fixture.name + '-'));
+  console.log('version-migration: ' + fixture.name + ' (expect no-op)...');
+  const res = await run('node', [engine, projectPath, '--report-dir', reportDir], { cwd: projectPath });
+  process.stdout.write(res.stdout);
+  process.stderr.write(res.stderr);
+  if (res.code !== 0) failures.push('engine exit ' + res.code + ', want 0');
+  const reportPath = path.join(reportDir, 'migration_report.json');
+  if (!fs.existsSync(reportPath)) {
+    failures.push('missing migration_report.json');
+  } else {
+    checkNoop(fixture, JSON.parse(fs.readFileSync(reportPath, 'utf8')), failures);
+  }
+  for (const d of diffSnapshots(before, snapshot(projectPath))) {
+    failures.push('fixture tree not byte-identical (dry-run): ' + d);
+  }
+  console.log('version-migration: ' + fixture.name + ' report: ' + reportPath);
+  return failures;
 }
 
 async function runPositive(fixture) {
@@ -257,6 +358,26 @@ async function main() {
       for (const f of failures) console.error('  - ' + f);
     } else {
       console.log('version-migration: PASS ' + fixture.name);
+    }
+  }
+  for (const fixture of NOOP) {
+    const failures = await runNoop(fixture);
+    if (failures.length > 0) {
+      failed = true;
+      console.error('version-migration: FAIL ' + fixture.name);
+      for (const f of failures) console.error('  - ' + f);
+    } else {
+      console.log('version-migration: PASS ' + fixture.name);
+    }
+  }
+  for (const fixture of POSITIVES.filter((f) => f.helperLoadingApplied)) {
+    const failures = await runApply(fixture);
+    if (failures.length > 0) {
+      failed = true;
+      console.error('version-migration: FAIL apply ' + fixture.name);
+      for (const f of failures) console.error('  - ' + f);
+    } else {
+      console.log('version-migration: PASS apply ' + fixture.name);
     }
   }
   for (const fixture of NEGATIVES) {
