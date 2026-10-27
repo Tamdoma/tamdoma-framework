@@ -8,9 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
 	assignNetworkPairs,
 	ensureNetworkAssignments,
-	loadVariantModuleFile,
 	loadVariantModuleTable,
-	ownModulesPath,
 	parseVariantAssignment,
 	resolveVariantAssignment,
 	seededAssignment,
@@ -21,18 +19,31 @@ import {
 	variantAssignmentPath,
 	type VariantModuleTable,
 } from "../scripts/variant-assignment";
-import { RENDERED_MODULES } from "../scripts/render-page";
 import { RENDERER_VERSION, resolveTargetVersions } from "../scripts/render-sites";
 import { loadProfilePool } from "../scripts/profiles";
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Version of the renderer running these tests; fixture files must target it to resolve. */
-const CURRENT_VERSION = loadVariantModuleFile(ownModulesPath()).rendererVersion;
+// "Current" for the pooled lane: the newest renderers/ dir that still carries
+// modules.json. The source tree ships no pooled table post-cutover (1.12.0 is
+// the package line), so pooled callers only ever run inside frozen bundles —
+// the newest frozen pooled renderer is the version every fixture file targets.
+const CURRENT_VERSION = readdirSync(join(SKILL_DIR, "renderers"))
+	.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(SKILL_DIR, "renderers", name, "modules.json")))
+	.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
 
-// The running renderer's pool: files at CURRENT_VERSION carry a known profile
-// id so fixture/review records read as recorded profiled sites.
-const POOL = loadProfilePool();
+// The pooled renderer's profile pool: files at CURRENT_VERSION carry a known
+// profile id so fixture/review records read as recorded profiled sites.
+const POOL = loadProfilePool(CURRENT_VERSION);
 const POOL_PROFILE = (POOL[0] as { id: string }).id;
 
 const TABLE: VariantModuleTable = {
@@ -63,12 +74,22 @@ const validSlots = {
 };
 
 describe("variant assignment", () => {
-	test("modules.json loads all five slots and VARIANT_MODULES is that table", () => {
+	test("modules.json loads all five slots and VARIANT_MODULES is the package-line empty table", () => {
 		const table = loadVariantModuleTable(CURRENT_VERSION);
 		for (const slot of VARIANT_SLOTS) {
 			expect(table[slot].length).toBeGreaterThan(0);
 		}
-		expect(VARIANT_MODULES).toEqual(table);
+		// VARIANT_MODULES reads the running renderer's own modules.json; the
+		// package-line source ships none, so the exported table degrades to
+		// empty. Pooled callers (resolveVariantAssignment, the frozen bundles)
+		// always load the resolved version's frozen copy instead.
+		expect(VARIANT_MODULES).toEqual({
+			header_nav: [],
+			hero: [],
+			hierarchy: [],
+			columns: [],
+			footer: [],
+		});
 	});
 
 	test("variantAssignmentPath resolves under 07-build", () => {
@@ -88,7 +109,7 @@ describe("variant assignment", () => {
 
 	test("seeded file written by resolve parses back", async () => {
 		const root = siteRoot("site-9");
-		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s" });
+		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s", rendererVersion: CURRENT_VERSION });
 		expect(out.wroteAssignment).toBe(true);
 		const file = JSON.parse(readFileSync(variantAssignmentPath(root), "utf8")) as { source: string; slots: Record<string, string> };
 		expect(file.source).toBe("seed");
@@ -107,7 +128,7 @@ describe("variant assignment", () => {
 			profile: POOL_PROFILE,
 			slots: validSlots,
 		});
-		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s" });
+		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s", rendererVersion: CURRENT_VERSION });
 		expect(out.wroteAssignment).toBe(false);
 		expect(out.assignment.hero).toBe("hero-plain");
 		expect(out.profile?.id).toBe(POOL_PROFILE);
@@ -124,7 +145,7 @@ describe("variant assignment", () => {
 		});
 		const parsed = await parseVariantAssignment(root);
 		expect(parsed.source).toBe("review");
-		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s" });
+		const out = await resolveVariantAssignment({ siteId: "site-9", siteRoot: root, seed: "s", rendererVersion: CURRENT_VERSION });
 		expect(out.assignment).toEqual(validSlots);
 	});
 
@@ -184,15 +205,6 @@ describe("variant assignment", () => {
 			slots: validSlots,
 		});
 		await expect(parseVariantAssignment(root)).rejects.toBeInstanceOf(VariantAssignmentHalt);
-	});
-
-	test("every drawable module has a render case in render-page", () => {
-		const table = loadVariantModuleTable(CURRENT_VERSION);
-		for (const slot of VARIANT_SLOTS) {
-			for (const id of table[slot]) {
-				expect(RENDERED_MODULES[slot] as readonly string[], slot + ":" + id).toContain(id);
-			}
-		}
 	});
 
 	test("a file for a version with no frozen table halts RENDERER_VERSION_UNAVAILABLE", async () => {
@@ -287,10 +299,10 @@ describe("assignNetworkPairs", () => {
 });
 
 describe("new-version table spreads 15 sites", () => {
-	// The table the proofs iterate is the skill-root modules.json file (the new
-	// version's), never loadVariantModuleTable — while renderer_version still
-	// names a shipped version, that API resolves the old frozen copy.
-	const table = loadVariantModuleFile(join(SKILL_DIR, "modules.json")).moduleTable;
+	// The table the proofs iterate is the newest frozen pooled renderer's
+	// modules.json: the source tree ships no skill-root modules.json
+	// post-cutover, so the packaged-line table lives under renderers/.
+	const table = loadVariantModuleTable(CURRENT_VERSION);
 	const siteIds = Array.from({ length: 15 }, (_, i) => `site-${i + 1}`);
 
 	test("hero x columns and header_nav x footer pools each hold at least 16 pairs", () => {
@@ -1373,10 +1385,13 @@ describe("resolveTargetVersions", () => {
 
 	test("upgrade-listed sites resolve to_version", async () => {
 		const built = record("site-1", "1.9.0");
-		const fresh = siteRoot("site-2");
+		// site-2 carries a build record: a new site can never pin a pooled
+		// renderer below the 1.12.0 package floor, so a listable upgrade target
+		// must be already-built.
+		const built2 = record("site-2", "1.9.0");
 		const versions = await resolveTargetVersions({
 			targets: ["site-1", "site-2"],
-			siteRootFor: (siteId) => (siteId === "site-1" ? built : fresh),
+			siteRootFor: (siteId) => (siteId === "site-1" ? built : built2),
 			upgrade: { to_version: "1.11.0", site_ids: ["site-1", "site-2"] },
 		});
 		expect(versions.get("site-1")).toBe("1.11.0");
@@ -1391,7 +1406,7 @@ describe("resolveTargetVersions", () => {
 // a renderer bump never hardcodes.
 describe("resolveVariantAssignment pinned version", () => {
 	const OLDER = readdirSync(join(SKILL_DIR, "renderers"))
-		.filter((v) => v !== CURRENT_VERSION)
+		.filter((v) => /^\d+\.\d+\.\d+$/.test(v) && v !== CURRENT_VERSION && existsSync(join(SKILL_DIR, "renderers", v, "modules.json")))
 		.sort()[0]!;
 
 	test("a file at the resolved pinned version validates instead of halting", async () => {

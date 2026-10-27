@@ -41,6 +41,7 @@ for (const rel of [
   '.claude/skills/admin-factory-update',
   '.claude/skills/dev-build-astro',
   '.claude/skills/dev-render-satellite',
+  '.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts',
   '.claude/skills/meta-batch-slot-1',
   '.claude/schemas',
 ]) {

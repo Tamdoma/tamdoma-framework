@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -303,10 +303,12 @@ test("rendered-satellite-review.md enumerates no module ids and directs proposal
     join(skillDir, "..", "test-audit-design-impeccable", "subroutines", "phases", "rendered-satellite-review.md"),
     "utf8",
   );
+  // Pooled bundles carry modules.json; 1.12.0's package bundle does not and
+  // carries no module table to enumerate.
   const allIds = new Set(
-    readdirSync(join(skillDir, "renderers")).flatMap((version) =>
-      Object.values(loadVariantModuleTable(version)).flat(),
-    ),
+    readdirSync(join(skillDir, "renderers"))
+      .filter((version) => existsSync(join(skillDir, "renderers", version, "modules.json")))
+      .flatMap((version) => Object.values(loadVariantModuleTable(version)).flat()),
   );
   for (const id of allIds) {
     expect(new RegExp(`\\b${id}\\b`).test(doc), `doc must not enumerate module id ${id}`).toBe(false);

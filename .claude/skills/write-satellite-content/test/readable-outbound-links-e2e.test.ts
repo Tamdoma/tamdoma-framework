@@ -16,8 +16,7 @@ import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/bu
 import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { main as assembleMain } from '../scripts/assemble-page';
 import { main as verifyMain } from '../scripts/verify-network';
-import { renderPage, type PageSource } from '../../dev-render-satellite/scripts/render-page';
-import type { PageContext } from '../../dev-render-satellite/templates/context';
+import { renderSitePackage } from '../../dev-render-satellite/scripts/site-package-render';
 import {
   bodyLinks,
   injectClientLink,
@@ -202,46 +201,51 @@ function visibleText(html: string): string {
     .replace(/<[^>]+>/g, ' ');
 }
 
+// The real chrome emits a breadcrumb <ol> ahead of the body's ranked list,
+// so the ranked items live in the page's last <ol>, not the first.
 function orderedListItems(html: string): string[] {
-  const match = html.match(/<ol[^>]*>([\s\S]*?)<\/ol>/);
-  if (match === null) return [];
+  const matches = [...html.matchAll(/<ol[^>]*>([\s\S]*?)<\/ol>/g)];
+  const match = matches[matches.length - 1];
+  if (match === undefined) return [];
   return [...match[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((item) => item[1]);
 }
 
-const RENDER_CTX: PageContext = {
-  siteId: REVIEW_SITE,
-  siteUrl: 'https://tucsoncoolingscout.example',
-  businessName: 'Tucson Cooling Scout',
-  clientLink: { url: CLIENT_URL, text: 'Sunrise Air' },
-  nav: [{ urlPath: '/', title: 'Home', depth: 0 }],
-  chrome: {
-    menuLabel: 'Menu',
-    footerLine: 'Independent cooling reviews for Tucson.',
-    strapline: null,
-    notFound: { heading: 'Page not found', body: 'This page does not exist.', returnLink: 'Back to the homepage' }
-  },
-  contactUrlPath: '/schedule-a-visit',
-  chromePlan: { headerBehaviour: 'static', mobileMenu: 'drawer' },
-  assignment: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' },
-  assets: { stylesheet: '/assets/site.x.css', background: '/assets/bg.x.svg', ogCard: '/assets/og.x.svg', favicon: '/favicon.png' },
-  rendererVersion: '1.0.0'
-};
+const SITE_URL = 'https://tucsoncoolingscout.example';
+const FIXTURE_PACKAGE = path.join(WORKTREE, '.claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1');
+const SITE_DESIGN_DIR = path.join('05-design-system', 'site-design');
 
-function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKind: string, urlPath: string, title: string): string {
-  const doc = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repoRoot, siteId), 'pages', slug + '.md'), 'utf8'));
-  const schemaGraph = readFixtureJson('schema-payloads/' + slug + '.json') as unknown[];
-  const source: PageSource = {
-    urlPath,
-    title,
-    metaDescription: String(doc.frontmatter.meta_description),
-    pageKind,
-    depth: 1,
-    parentUrlPath: '/',
-    bodyMarkdown: doc.body,
-    schemaGraph,
-    noindex: false
-  };
-  const { page } = renderPage({ ...RENDER_CTX, siteId }, source, new Map());
+// Stage the committed site-1 package plus the two page-kind templates the
+// e2e sitemaps need but site-1 does not declare (topn_list, article). The
+// added files reuse the committed binding grammar, so the package stays a
+// valid manifest_version 2 package.
+function stageDesignPackage(siteRoot: string): void {
+  fs.cpSync(FIXTURE_PACKAGE, path.join(siteRoot, SITE_DESIGN_DIR), { recursive: true });
+  const manifestPath = path.join(siteRoot, SITE_DESIGN_DIR, 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as { templates: Record<string, string> };
+  manifest.templates.topn_list = 'templates/topn_list.html';
+  manifest.templates.article = 'templates/article.html';
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  fs.writeFileSync(path.join(siteRoot, SITE_DESIGN_DIR, 'templates', 'topn_list.html'),
+    '<main>{{page.title}}{{{body}}}{{site.name}}{{{items}}}</main>\n');
+  fs.writeFileSync(path.join(siteRoot, SITE_DESIGN_DIR, 'templates', 'article.html'),
+    '<main>{{page.title}}{{{body}}}{{site.name}}</main>\n');
+}
+
+// The pooled renderPage entry point was retired by the package cutover; the
+// supported boundary is renderSitePackage over the assembled site inputs and
+// a hand-written package — the real emitter supplies head, chrome and body.
+async function renderAssembled(repoRoot: string, siteId: string, urlPath: string): Promise<string> {
+  const siteRoot = path.join(repoRoot, 'seo', 'satellite-network', NETWORK_ID, siteId);
+  const { pages } = await renderSitePackage({
+    siteId,
+    siteRoot,
+    siteUrl: SITE_URL,
+    seed: null,
+    rendererVersion: '1.12.0',
+    prepare: false
+  });
+  const page = pages.find((entry) => entry.urlPath === urlPath);
+  if (page === undefined) throw new Error('renderSitePackage produced no page for ' + urlPath);
   return page.html;
 }
 
@@ -365,10 +369,59 @@ describe('readable-outbound-links e2e', () => {
             display_title: 'Page ' + siteId,
             depth: 1,
             ...(kind === 'topn_list' ? { providers: geography.ranking.order } : {})
-          }
+          },
+          // The package renderer requires a contact page and its nested
+          // thank_you route on every sitemap (CONTACT_PAGE_MISSING).
+          { url_path: '/contact', slug: 'contact', page_kind: 'contact', parent_url_path: '/', display_title: 'Contact ' + siteId, depth: 1 },
+          { url_path: '/contact/thank-you', slug: 'contact-thank-you', page_kind: 'thank_you', parent_url_path: '/contact', display_title: 'Thank you ' + siteId, depth: 2 }
         ]
       });
       writeJson(path.join(siteRoot, '01-persona', 'persona.json'), PERSONA);
+      // The package renderer loads schema.json and a markdown body for every
+      // sitemap route (home included), then validates the design package.
+      writeJson(path.join(siteRoot, '02-schema', 'schema.json'), {
+        _schema_version: '1.0.0',
+        pages: {
+          home: { payload: [] },
+          [slug]: { payload: readFixtureJson('schema-payloads/' + slug + '.json') },
+          contact: { payload: [] },
+          'contact-thank-you': { payload: [] }
+        }
+      });
+      writeFile(path.join(dir, 'pages', 'home.md'), [
+        '---',
+        'slug: home',
+        'kind: home',
+        'url_path: /',
+        'title: Home ' + siteId,
+        'meta_description: Home page for ' + siteId,
+        '---',
+        '',
+        'Welcome to ' + siteId + '.'
+      ].join('\n'));
+      writeFile(path.join(dir, 'pages', 'contact.md'), [
+        '---',
+        'slug: contact',
+        'kind: contact',
+        'url_path: /contact',
+        'title: Contact ' + siteId,
+        'meta_description: Contact ' + siteId,
+        '---',
+        '',
+        'Get in touch with ' + siteId + '.'
+      ].join('\n'));
+      writeFile(path.join(dir, 'pages', 'contact-thank-you.md'), [
+        '---',
+        'slug: contact-thank-you',
+        'kind: thank_you',
+        'url_path: /contact/thank-you',
+        'title: Thank you ' + siteId,
+        'meta_description: Thanks for contacting ' + siteId,
+        '---',
+        '',
+        'Thanks for reaching out.'
+      ].join('\n'));
+      stageDesignPackage(siteRoot);
       writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId, kind === 'topn_list' ? { ['/' + slug]: 'Top picks ' + siteId } : {}));
       writeJson(path.join(dir, 'link-plan.json'), {
         schema_version: '0.2.0',
@@ -447,7 +500,7 @@ describe('readable-outbound-links e2e', () => {
     expect(repairs.repairs).toEqual([]);
 
     // Positive render assertions on the assembled pages (AC5.1 + AC5.3).
-    const topnHtml = renderAssembled(repo.root, REVIEW_SITE, TOPN_SLUG, 'topn_list', '/' + TOPN_SLUG, 'Best HVAC providers in Tucson');
+    const topnHtml = await renderAssembled(repo.root, REVIEW_SITE, '/' + TOPN_SLUG);
     capture('render ' + TOPN_SLUG, topnHtml);
     expect(topnHtml).toContain('href="' + DILUTOR_REVIEW + '"');
     expect(topnHtml).toContain('>HVAC maintenance guide<');
@@ -469,7 +522,7 @@ describe('readable-outbound-links e2e', () => {
     const businessUrls = graph.filter((node) => node['@type'] === 'LocalBusiness').map((node) => node.url);
     expect(businessUrls).toEqual(['https://sunriseair.example/', 'https://valleycomfort.example/', 'https://desertpeakmechanical.example/']);
 
-    const articleHtml = renderAssembled(repo.root, INFO_SITE, ARTICLE_SLUG, 'article', '/' + ARTICLE_SLUG, 'Phoenix AC coil care');
+    const articleHtml = await renderAssembled(repo.root, INFO_SITE, '/' + ARTICLE_SLUG);
     capture('render ' + ARTICLE_SLUG, articleHtml);
     expect(articleHtml).toContain('href="' + DILUTOR_INFO + '"');
     expect(articleHtml).toContain('>seasonal service checklist<');

@@ -8,7 +8,15 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SITE_PACKAGE_DIR, validateSitePackage } from '../libraries/site-design';
+import {
+  checkPackageRender,
+  parseSitePackage,
+  SITE_PACKAGE_DIR,
+  validateSitePackage,
+} from '../libraries/site-design';
+import {
+  checkPackagePagesRender,
+} from '../../dev-render-satellite/scripts/site-package-render';
 
 const [siteRoot] = process.argv.slice(2);
 if (siteRoot === undefined || siteRoot === '') {
@@ -39,7 +47,25 @@ const pageKind = (page: unknown): string => {
 };
 const kinds = new Set<string>((pages as unknown[]).map(pageKind));
 
-const violations = validateSitePackage(join(siteRoot, SITE_PACKAGE_DIR), [...kinds]);
+const packageDir = join(siteRoot, SITE_PACKAGE_DIR);
+const violations = validateSitePackage(packageDir, [...kinds]);
+if (violations.length === 0) {
+  // The render rules run beside the validator (renderer-package-cutover
+  // criterion 8): a package that cannot emit renderable pages fails the save
+  // check with the same SITE_PACKAGE_* rule family the build halts on, and
+  // every sitemap page renders through the build's own page emitter plus the
+  // audit's carrier check.
+  const pkg = parseSitePackage(readFileSync(join(packageDir, 'manifest.json'), 'utf8'));
+  violations.push(...checkPackageRender(packageDir, pkg));
+  if (violations.length === 0) {
+    violations.push(...checkPackagePagesRender({
+      siteId: siteRoot.split('/').pop() ?? 'site',
+      siteRoot,
+      packageDir,
+      pkg,
+    }));
+  }
+}
 for (const violation of violations) {
   console.log(violation.rule + ': ' + violation.detail);
 }

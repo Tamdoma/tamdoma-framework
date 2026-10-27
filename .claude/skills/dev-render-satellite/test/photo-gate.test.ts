@@ -8,11 +8,21 @@
  * The fixture network runs real producers once; the gate executes against the
  * artifact root directly with update_cycles restricting the affected set to
  * site-1 + site-2 so site-3 acts as the read-only peer.
+ *
+ * Post-cutover (renderer-package-cutover): the pooled lane only exists for
+ * already-built sites pinned below 1.12.0, so every seeded site carries a
+ * schema-valid build record at FROZEN_PIN (the newest frozen pooled bundle)
+ * — the same pin render-fixture-run.ts applies. Recordless sites resolve
+ * 1.12.0 and the gate's prepare step refuses SITE_PACKAGE_MISSING. Legs that
+ * need releasable (unbuilt-equivalent) seed sites list them in
+ * renderer_upgrade; the F4 package-site leg drops the pin so site-1 resolves
+ * the package line.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+	cpSync,
 	existsSync,
 	mkdtempSync,
 	readFileSync,
@@ -70,8 +80,82 @@ import { loadProfilePool } from "../scripts/profiles";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const GATE_CLI = join(REPO, ".claude", "skills", "dev-render-satellite", "scripts", "photo-gate.ts");
+const PACKAGE_SRC = join(REPO, ".claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1");
+
+/**
+ * The version every seeded site's build record pins: the newest frozen pooled
+ * bundle (a pooled dir carries modules.json; the 1.12.0 package bundle does
+ * not). Seeded sites carry no site-design package, so unrecorded sites
+ * resolve to the package line and the gate would halt SITE_PACKAGE_MISSING —
+ * the pin reproduces the still-live built-pooled-site gate path.
+ */
+const RENDERERS_DIR = join(REPO, ".claude", "skills", "dev-render-satellite", "renderers");
+const FROZEN_PIN = readdirSync(RENDERERS_DIR)
+	.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(RENDERERS_DIR, name, "modules.json")))
+	.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
+
+/**
+ * Write a schema-valid build record (parseBuildRecord requires every
+ * input_hashes key) pinning the site to the frozen pooled renderer — the
+ * built-site state resolveRendererVersion and ensureNetworkAssignments read.
+ */
+function pinSite(id: string): void {
+	const root = siteRootOf(ctx, id);
+	if (!existsSync(join(root, "03-ia", "sitemap.json"))) return;
+	writeJson(join(root, "07-build", "build-record.json"), {
+		_schema_version: "1.0.0",
+		site_id: id,
+		renderer_version: FROZEN_PIN,
+		site_url: `https://${id}.fixture.test`,
+		dist_tree_hash: sha256(id + "|pinned-dist"),
+		input_hashes: Object.fromEntries(
+			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
+		),
+		built_at: FROZEN,
+	});
+}
+
+/** Pin every artifact dir holding a sitemap. */
+function pinSeededSites(): void {
+	for (const name of readdirSync(ctx.artifactRoot)) {
+		pinSite(name);
+	}
+}
 
 let ctx: RunRoot;
+
+/**
+ * Give a fixture site a schema-valid site-design package so the gate takes
+ * the package lane (renderer-package-cutover: prepare halts
+ * SITE_PACKAGE_MISSING for package-resolving sites without one). Copies the
+ * committed homepage-chain site-1 package, then registers a {{{items}}} body
+ * template for any sitemap kind the base package does not declare so
+ * page-kind bindings resolve.
+ */
+function writeProbePackage(id: string): void {
+	const root = siteRoot(id);
+	const pkgDir = join(root, "05-design-system", "site-design");
+	cpSync(PACKAGE_SRC, pkgDir, { recursive: true });
+	const manifestPath = join(pkgDir, "manifest.json");
+	const manifest = readJson<{ templates: Record<string, string> }>(manifestPath);
+	const sitemap = readJson<{ pages: { page_kind: string }[] }>(join(root, "03-ia", "sitemap.json"));
+	for (const kind of new Set(sitemap.pages.map((page) => page.page_kind))) {
+		if (kind in manifest.templates) continue;
+		const rel = "templates/" + kind + ".html";
+		writeFileSync(join(pkgDir, rel), "<div>{{{items}}}</div>");
+		manifest.templates[kind] = rel;
+	}
+	writeJson(manifestPath, manifest);
+}
 
 test('F4: a completed photo gate releases the pending homepage repair', async (): Promise<void> => {
 	const prepScript: string = join(REPO, '.claude/skills/design-satellite-homepage/scripts/design-prep.ts');
@@ -82,7 +166,10 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 		site_id: site.site_id, direction: 'industry direction ' + index, kinds: { home: 'kind idea ' + index },
 	})));
 	writeJson(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { headline: { text: 'Comfort', claims: [] }, lines: [] });
-	writeJson(join(siteRootOf(ctx, 'site-1'), '05-design-system/site-design/manifest.json'), { manifest_version: 2, cycle: 1, revision: 1, repairs_used: 0 });
+	writeProbePackage('site-1');
+	// The seeded site pins to the pooled lane; drop its build record so it
+	// resolves the package line the site-design package requires.
+	rmSync(join(siteRootOf(ctx, 'site-1'), '07-build/build-record.json'), { force: true });
 	const requestPath: string = join(siteRootOf(ctx, 'site-1'), '05-design-system/site-design/binding-repair.json');
 	writeJson(requestPath, { site: 'site-1', binding: '{{photo.hero}}', evidence: 'no placed photo hero', missing: 'photo' });
 	const first: ReturnType<typeof spawnSync> = spawnSync('bun', [prepScript, NETWORK_ID, '--root', ctx.artifactRoot], { encoding: 'utf8' });
@@ -98,6 +185,8 @@ test('F4: a completed photo gate releases the pending homepage repair', async ()
 	} finally {
 		rmSync(join(siteRootOf(ctx, 'site-1'), '05-design-system/site-design'), { recursive: true, force: true });
 		rmSync(join(siteRootOf(ctx, 'site-1'), '04-content/home-display.json'), { force: true });
+		// Restore the pooled pin consumed by this test.
+		pinSite('site-1');
 	}
 });
 
@@ -106,6 +195,10 @@ beforeAll(async () => {
 	ctx = makeRunRoot(runRoot);
 	linkOrSandboxClaude(ctx, REPO, null);
 	await buildFixtureSites(ctx, REPO, []);
+	// Built pooled-site state: every seeded site pins to the newest frozen
+	// pooled bundle so the gate's prepare and pre-pass legs resolve below the
+	// 1.12.0 package floor.
+	pinSeededSites();
 }, 120_000);
 
 afterAll(() => {
@@ -209,6 +302,9 @@ function resetGateArtifacts(siteIds: string[]): void {
 	for (const id of siteIds) {
 		rmSync(imagesDir(id), { recursive: true, force: true });
 		rmSync(join(siteRoot(id), "07-build"), { recursive: true, force: true });
+		// The wipe drops the build record with it; re-pin so the site keeps
+		// resolving to the frozen pooled renderer instead of the package line.
+		pinSite(id);
 	}
 	rmSync(join(ctx.artifactRoot, "photo-request.md"), { force: true });
 	const ledger = readJson<Record<string, unknown>>(ledgerPath());
@@ -324,7 +420,7 @@ describe("photo gate renderer check", () => {
 			site_url: "https://site-1.fixture.test",
 			dist_tree_hash: sha256("dist"),
 			input_hashes: Object.fromEntries(
-				["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment"].map((key) => [key, sha256(key)]),
+				["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(key)]),
 			),
 			built_at: FROZEN,
 		};
@@ -372,7 +468,7 @@ function expectPrepared(id: string): void {
 	const assignment = readJson<{ renderer_version: string }>(
 		join(siteRoot(id), "07-build", "variant-assignment.json"),
 	);
-	expect(assignment.renderer_version).toBe(RENDERER_VERSION);
+	expect(assignment.renderer_version).toBe(FROZEN_PIN);
 	// header-mark: a fresh prepare produces the site's first favicon record
 	// through the existing allocator, writes the PNG beside the preview
 	// pages, and they reference it relatively.
@@ -577,13 +673,13 @@ const chromePair = (file: Record<string, unknown>): string => {
 	const slots = file.slots as Record<string, string>;
 	return slots.header_nav + "|" + slots.footer;
 };
-const assignmentFile = (id: string, source: string, slots: Record<string, string>, version = RENDERER_VERSION): void => {
+const assignmentFile = (id: string, source: string, slots: Record<string, string>, version = FROZEN_PIN): void => {
 	// Files at the current (pooled) renderer use the 1.1.0 record with a
 	// mode-eligible profile; older-renderer files keep the 1.0.0 shape.
 	let profile: string | undefined;
-	if (version === RENDERER_VERSION) {
+	if (version === FROZEN_PIN) {
 		const mode = siteThemeMode(siteRoot(id));
-		const eligible = loadProfilePool().filter((p) => profileSupportsMode(p, mode));
+		const eligible = loadProfilePool(FROZEN_PIN).filter((p) => profileSupportsMode(p, mode));
 		if (eligible.length === 0) throw new Error(`fixture: no pool profile supports ${id}'s theme mode`);
 		// Distinct profile per site digit keeps profile-pair duplicates out of
 		// fixtures that exercise the pair dimensions.
@@ -591,7 +687,7 @@ const assignmentFile = (id: string, source: string, slots: Record<string, string
 		profile = (eligible[digit % eligible.length] as { id: string }).id;
 	}
 	writeJson(variantAssignmentPath(siteRoot(id)), {
-		_schema_version: version === RENDERER_VERSION ? "1.1.0" : "1.0.0",
+		_schema_version: version === FROZEN_PIN ? "1.1.0" : "1.0.0",
 		site_id: id,
 		renderer_version: version,
 		source,
@@ -607,13 +703,13 @@ const buildRecordFor = (id: string, version: string): void =>
 		site_url: `https://${id}.fixture.test`,
 		dist_tree_hash: sha256(id + "-dist"),
 		input_hashes: Object.fromEntries(
-			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment"].map((key) => [key, sha256(id + "|" + key)]),
+			["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, sha256(id + "|" + key)]),
 		),
 		built_at: FROZEN,
 	});
 
 /** Deterministic slots from the shipped module table, never hand-copied ids. */
-const slotPick = (version = RENDERER_VERSION): Record<string, string> => {
+const slotPick = (version = FROZEN_PIN): Record<string, string> => {
 	const table = loadVariantModuleTable(version);
 	return {
 		header_nav: table.header_nav[0] as string,
@@ -686,7 +782,7 @@ describe("network pre-pass through the photo gate", () => {
 			for (const id of ALL5) {
 				expect(existsSync(variantAssignmentPath(siteRoot(id))), id).toBe(true);
 				const file = assignmentOf(id);
-				expect(file.renderer_version).toBe(RENDERER_VERSION);
+				expect(file.renderer_version).toBe(FROZEN_PIN);
 				expect(file.source).toBe("seed");
 				pairs.add(mainPair(file));
 				chromePairs.add(chromePair(file));
@@ -730,10 +826,13 @@ describe("network pre-pass through the photo gate", () => {
 		restrictAffected(["site-1", "site-2"]);
 		const slots = slotPick();
 		// Unprotected-only tie: site-1 (seed) vs site-2 (seed) — lowest id keeps.
+		// Pinned sites are built, so releasable seeds ride renderer_upgrade: the
+		// listed built seed target releases like an unbuilt seed.
 		assignmentFile("site-1", "seed", slots);
 		assignmentFile("site-2", "seed", slots);
 		const keeperBefore = readFileSync(variantAssignmentPath(siteRoot("site-1")), "utf8");
-		const gate = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		const releaseUpgrade = { to_version: FROZEN_PIN, site_ids: ["site-1", "site-2"] };
+		const gate = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip", renderer_upgrade: releaseUpgrade });
 		expect(gate.status).toBe("completed");
 		expect(readFileSync(variantAssignmentPath(siteRoot("site-1")), "utf8")).toBe(keeperBefore);
 		const released = assignmentOf("site-2");
@@ -743,7 +842,7 @@ describe("network pre-pass through the photo gate", () => {
 		// releases, the review file stays byte-identical.
 		assignmentFile("site-4", "review", slots);
 		const protectedBefore = readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8");
-		const second = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
+		const second = await runPhotoGate({ network_id: NETWORK_ID, reply: "skip", renderer_upgrade: releaseUpgrade });
 		expect(second.status).toBe("completed");
 		expect(readFileSync(variantAssignmentPath(siteRoot("site-4")), "utf8")).toBe(protectedBefore);
 		const taken = new Set([mainPair(assignmentOf("site-4"))]);
@@ -774,19 +873,21 @@ describe("network pre-pass through the photo gate", () => {
 		// The failed-upgrade state: file already names the upgrade target while
 		// the build record still names the old renderer.
 		buildRecordFor("site-2", OLD_VERSION);
-		assignmentFile("site-2", "seed", slotPick(), RENDERER_VERSION);
+		// The upgrade stays inside the pooled lane: a built site migrates to the
+		// newest frozen renderer (the package floor is package-only).
+		assignmentFile("site-2", "seed", slotPick(), FROZEN_PIN);
 		const gate = await runPhotoGate({
 			network_id: NETWORK_ID,
 			reply: "done",
-			renderer_upgrade: { to_version: RENDERER_VERSION, site_ids: ["site-2"] },
+			renderer_upgrade: { to_version: FROZEN_PIN, site_ids: ["site-2"] },
 		});
 		expect(gate.status).toBe("completed");
-		expect(assignmentOf("site-2").renderer_version).toBe(RENDERER_VERSION);
+		expect(assignmentOf("site-2").renderer_version).toBe(FROZEN_PIN);
 		// The same state without --upgrade is today's halt.
 		resetGateArtifacts(ALL5);
 		restrictAffected(["site-2"]);
 		buildRecordFor("site-2", OLD_VERSION);
-		assignmentFile("site-2", "seed", slotPick(), RENDERER_VERSION);
+		assignmentFile("site-2", "seed", slotPick(), FROZEN_PIN);
 		const halt = await haltOf(runPhotoGate({ network_id: NETWORK_ID, reply: "done" }));
 		expect(halt.code).toBe("VARIANT_ASSIGNMENT_INVALID");
 	}, 300_000);
@@ -800,16 +901,16 @@ describe("network pre-pass through the photo gate", () => {
 		// destination tables; the destination pool grew new modules, so
 		// steering files on non-target peers occupy the current-only pairs
 		// ahead of the first pair both tables share and aim the draw there.
-		const table = loadVariantModuleTable(RENDERER_VERSION);
+		const table = loadVariantModuleTable(FROZEN_PIN);
 		const oldTable = loadVariantModuleTable(OLD_VERSION);
 		const mainPairs = table.hero.flatMap((hero: string) => table.columns.map((columns: string) => hero + "|" + columns));
 		const chromePairs = table.header_nav.flatMap((nav: string) => table.footer.map((footer: string) => nav + "|" + footer));
 		const mainDraw = assignNetworkPairs(
-			["site-4"], NETWORK_ID + "|" + RENDERER_VERSION,
+			["site-4"], NETWORK_ID + "|" + FROZEN_PIN,
 			table.hero, table.columns, new Set(), "hero x columns",
 		).get("site-4") as { first: string; second: string };
 		const chromeDraw = assignNetworkPairs(
-			["site-4"], NETWORK_ID + "|" + RENDERER_VERSION + "|chrome",
+			["site-4"], NETWORK_ID + "|" + FROZEN_PIN + "|chrome",
 			table.header_nav, table.footer, new Set(), "header_nav x footer",
 		).get("site-4") as { first: string; second: string };
 		const onBoth = (pairs: string[], oldFirst: readonly string[], oldSecond: readonly string[]) => (pair: string): boolean => {
@@ -893,11 +994,11 @@ describe("network pre-pass through the photo gate", () => {
 			const gate = await runPhotoGate({
 				network_id: NETWORK_ID,
 				reply: "skip",
-				renderer_upgrade: { to_version: RENDERER_VERSION, site_ids: ["site-3"] },
+				renderer_upgrade: { to_version: FROZEN_PIN, site_ids: ["site-3"] },
 			});
 			expect(gate.status).toBe("completed");
 			const migrated = assignmentOf("site-3");
-			expect(migrated.renderer_version).toBe(RENDERER_VERSION);
+			expect(migrated.renderer_version).toBe(FROZEN_PIN);
 			expect(mainPair(migrated)).toBe(plantedMain);
 			expect(chromePair(migrated)).toBe(plantedChrome);
 			const drawn = assignmentOf("site-4");
@@ -997,8 +1098,11 @@ describe("photo gate keep reply", () => {
 		},
 	];
 
+	// Pinned seed sites are built; releasable seeds ride renderer_upgrade so
+	// keep's PHOTO_BODY_CHANGED re-check reaches site-2.
+	const RELEASE_SEED = { to_version: FROZEN_PIN, site_ids: ["site-2"] };
 	const keepGate = () =>
-		runPhotoGate({ network_id: NETWORK_ID, reply: "keep" });
+		runPhotoGate({ network_id: NETWORK_ID, reply: "keep", renderer_upgrade: RELEASE_SEED });
 
 	const photosFile = (id: string): string | null => {
 		const path = join(imagesDir(id), "photos.json");
@@ -1019,6 +1123,7 @@ describe("photo gate keep reply", () => {
 			network_id: NETWORK_ID,
 			reply: "done",
 			placements: inlinePlacementsFor(slug),
+			renderer_upgrade: RELEASE_SEED,
 		});
 		expect(done.status).toBe("completed");
 		expect(photosDoc("site-2")._content_hashes[slug]).toBe(bodyHash("site-2", slug));

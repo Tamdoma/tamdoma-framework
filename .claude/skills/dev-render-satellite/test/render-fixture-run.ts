@@ -75,6 +75,75 @@ const REPO = resolve(HERE, "..", "..", "..", "..");
 const NETWORK_ID = "fixture-network-2026-q1";
 const FROZEN = "2026-05-10T12:00:00.000Z";
 const ALL_4_IDS = ["site-1", "site-2", "site-3", "site-4"];
+/**
+ * The version every fixture build-record pins: the newest frozen pooled
+ * renderer. Seeded sites carry no site-design package, so the 1.12.0 package
+ * floor can never resolve them; the record is what resolveRendererVersion
+ * reads first, making the pin reproduce forever (renderer-package-cutover).
+ */
+const FROZEN_PIN = "1.11.3";
+
+/**
+ * Highest versioned dir under <skillRoot>/renderers/ that still carries
+ * modules.json — the pooled-bundle marker. Post-cutover "current" for the
+ * pooled lane means max frozen pooled; 1.12.0's package bundle has no
+ * modules.json and can never be a pooled target.
+ */
+function frozenCurrentVersion(skillRoot: string): string {
+	const renderersRoot = join(skillRoot, "renderers");
+	const versions = readdirSync(renderersRoot).filter((name) =>
+		/^\d+\.\d+\.\d+$/.test(name) && existsSync(join(renderersRoot, name, "modules.json")),
+	);
+	versions.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	});
+	const top = versions[versions.length - 1];
+	if (top === undefined) throw new Error("no renderers/ dirs under " + skillRoot);
+	return top;
+}
+
+/**
+ * Pin every seeded site to the frozen pooled renderer: a schema-valid
+ * build-record.json (parseBuildRecord requires every input_hashes key) so
+ * resolveRendererVersion returns the pin instead of RENDERER_VERSION.
+ */
+function pinSeededSites(ctx: RunRoot, version: string): void {
+	for (const name of readdirSync(ctx.artifactRoot)) {
+		const siteRoot = siteRootOf(ctx, name);
+		if (!existsSync(join(siteRoot, "03-ia", "sitemap.json"))) continue;
+		writeJson(join(siteRoot, "07-build", "build-record.json"), {
+			_schema_version: "1.0.0",
+			site_id: name,
+			renderer_version: version,
+			site_url: "https://" + name + ".fixture.test",
+			dist_tree_hash: sha256(name + "|pinned-dist"),
+			input_hashes: Object.fromEntries(
+				[
+					"persona",
+					"sitemap",
+					"page_schema",
+					"link_plan",
+					"dilutors",
+					"content",
+					"weave_manifest",
+					"tokens",
+					"images",
+					"variant_assignment",
+					"chrome",
+					"chrome_plan",
+					"design",
+				].map((key) => [key, sha256(name + "|" + key)]),
+			),
+			built_at: FROZEN,
+		});
+	}
+}
 
 interface Args {
 	root: string;
@@ -774,15 +843,9 @@ async function runTwoVersionUpgrade(
 	const evidence = join(ctx.runRoot, ".fixture-evidence");
 	const siteRoot = siteRootOf(ctx, siteId);
 	const OLD = "0.9.0";
-	const CURRENT = readJson<{ renderer_version: string }>(
-		join(
-			ctx.runRoot,
-			".claude",
-			"skills",
-			"dev-render-satellite",
-			"modules.json",
-		),
-	).renderer_version;
+	const CURRENT = frozenCurrentVersion(
+		join(ctx.runRoot, ".claude", "skills", "dev-render-satellite"),
+	);
 	injectRendererVersion(ctx.runRoot, CURRENT, OLD);
 	const outcome = (error: unknown): Record<string, unknown> => ({
 		ok: false,
@@ -1384,9 +1447,7 @@ async function runStaleRecover(
 	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
 	const gateMod = await import(join(skillRoot, "scripts", "photo-gate.ts"));
 	const { listPhotoTargets } = await import(join(skillRoot, "scripts", "photo-targets.ts"));
-	const CURRENT = readJson<{ renderer_version: string }>(
-		join(skillRoot, "modules.json"),
-	).renderer_version;
+	const CURRENT = frozenCurrentVersion(skillRoot);
 	const OLD = "1.7.0";
 	const siteRoot = siteRootOf(ctx, siteId);
 	restrictAffected(ctx, [siteId]);
@@ -1429,18 +1490,20 @@ async function runStaleRecover(
 		photosPath,
 	);
 	const recordedEntry = JSON.stringify(placedDoc.entries[0]);
-	// Now the state the bug describes: the site was gated but never built, its
-	// assignment still names the older renderer (as a prepare on the old
-	// bundle left it), and the placed page was edited afterwards.
+	// Now the state the bug describes: the pinned site's assignment still
+	// names the older renderer (as a prepare on the old bundle left it) and
+	// the placed page was edited afterwards. Under the package floor a
+	// recordless site can never resolve a pooled renderer (B-F3), so the
+	// reachable stale state keeps the built pin.
 	const seeded = va.seededAssignment(siteId, va.readSiteSeed(siteRoot, siteId), OLD);
 	writeAssignmentFile(ctx, siteId, "seed", seeded.slots, OLD);
 	const pageFile = join(siteRoot, "04-content", "pages", target.slug + ".md");
 	writeFileSync(pageFile, readFileSync(pageFile, "utf8") + "\nA sentence added after the photo reply.\n");
 	const bodyAfter = sha256(pageBody(siteRoot, target.slug));
-	// Preconditions immediately before the recovery call: unbuilt, old
+	// Preconditions immediately before the recovery call: built pin, old
 	// assignment, non-empty placements and a stale content hash.
 	const preconditions = {
-		unbuilt: !existsSync(join(siteRoot, "07-build", "build-record.json")),
+		built: existsSync(join(siteRoot, "07-build", "build-record.json")),
 		fileVersion: assignmentDoc(ctx, siteId).renderer_version,
 		entries: placedDoc.entries.length,
 		staleHash:
@@ -1450,7 +1513,12 @@ async function runStaleRecover(
 	const before = shaFile(photosPath);
 	let gate2: Record<string, unknown>;
 	try {
-		await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "done", placements });
+		await gateMod.runPhotoGate({
+			network_id: NETWORK_ID,
+			reply: "done",
+			placements,
+			renderer_upgrade: { to_version: CURRENT, site_ids: [siteId] },
+		});
 		gate2 = { ok: true };
 	} catch (error) {
 		return { stage: "gate-recover", preconditions, ...outcome(error) };
@@ -1472,10 +1540,11 @@ async function runStaleRecover(
 	const rendered = await callRenderSafe(render, NETWORK_ID, [siteId], {
 		audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
 		frozen_time_iso: FROZEN,
+		renderer_upgrade: { to_version: CURRENT, site_ids: [siteId] },
 	});
 	return {
 		ok:
-			preconditions.unbuilt &&
+			preconditions.built &&
 			preconditions.fileVersion === OLD &&
 			preconditions.entries > 0 &&
 			preconditions.staleHash &&
@@ -1531,8 +1600,7 @@ async function runModuleDrop(
 	const skillRoot = join(ctx.runRoot, ".claude", "skills", "dev-render-satellite");
 	const gateMod = await import(join(skillRoot, "scripts", "photo-gate.ts"));
 	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
-	const modulesPath = join(skillRoot, "modules.json");
-	const CURRENT = readJson<{ renderer_version: string }>(modulesPath).renderer_version;
+	const CURRENT = frozenCurrentVersion(skillRoot);
 	const frozenPath = join(skillRoot, "renderers", CURRENT, "modules.json");
 	const frozen = readJson<{ renderer_version: string; variant_modules: Record<string, string[]> }>(frozenPath);
 	const droppedHero = frozen.variant_modules.hero[0] as string;
@@ -1555,46 +1623,9 @@ async function runModuleDrop(
 		]),
 	);
 	const siteRoot = siteRootOf(ctx, "site-1");
-	if (mode === "unbuilt-seed") {
-		restrictAffected(ctx, ["site-1"]);
-		writeAssignmentFile(ctx, "site-1", "seed", slots, "1.7.0");
-		try {
-			await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
-		} catch (error) {
-			return { stage: "gate", ...outcome(error) };
-		}
-		const file = assignmentDoc(ctx, "site-1");
-		const currentTable = va.loadVariantModuleTable(CURRENT);
-		const respread =
-			file.renderer_version === CURRENT &&
-			file.source === "seed" &&
-			file.slots.hero !== droppedHero &&
-			Object.entries(file.slots).every(([slot, id]) =>
-				(currentTable[slot as keyof typeof currentTable] as string[]).includes(id),
-			);
-		return { ok: respread, file };
-	}
-	if (mode === "unbuilt-review") {
-		restrictAffected(ctx, ["site-1"]);
-		writeAssignmentFile(ctx, "site-1", "review", slots, "1.7.0");
-		const before = shaFile(join(siteRoot, "07-build", "variant-assignment.json"));
-		let halt: Record<string, unknown>;
-		try {
-			await gateMod.runPhotoGate({ network_id: NETWORK_ID, reply: "skip" });
-			halt = { ok: true };
-		} catch (error) {
-			halt = outcome(error);
-		}
-		return {
-			ok:
-				halt.ok === false &&
-				halt.code === "VARIANT_ASSIGNMENT_INVALID" &&
-				String(halt.message ?? "").includes(droppedHero) &&
-				shaFile(join(siteRoot, "07-build", "variant-assignment.json")) === before,
-			halt,
-			droppedHero,
-		};
-	}
+	// The unbuilt legs are deleted (B-F3): a recordless site can never
+	// resolve a pooled renderer post-cutover, so "unbuilt on pooled" is a
+	// dead contract and only the built leg remains realizable.
 	if (mode === "built") {
 		restrictAffected(ctx, ["site-1"]);
 		writeBuildRecord(ctx, "site-1", "1.7.0");
@@ -1636,9 +1667,7 @@ async function runSpreadUpgrade(
 ): Promise<Record<string, unknown>> {
 	const skillRoot = join(REPO, ".claude", "skills", "dev-render-satellite");
 	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
-	const CURRENT = readJson<{ renderer_version: string }>(
-		join(skillRoot, "modules.json"),
-	).renderer_version;
+	const CURRENT = frozenCurrentVersion(skillRoot);
 	const OLD = "1.7.0";
 	const tokenGen = await import(
 		join(
@@ -1814,9 +1843,7 @@ async function runUpgradeRecovery(
 	);
 	const va = await import(join(skillRoot, "scripts", "variant-assignment.ts"));
 	const profilesMod = await import(join(skillRoot, "scripts", "profiles.ts"));
-	const CURRENT = readJson<{ renderer_version: string }>(
-		join(skillRoot, "modules.json"),
-	).renderer_version;
+	const CURRENT = frozenCurrentVersion(skillRoot);
 	const MID = "1.99.0";
 	const RECORD = "0.5.0";
 	injectRendererVersion(ctx.runRoot, CURRENT, MID);
@@ -1982,9 +2009,7 @@ async function runUpgradeRecoveryHalts(
 		"skills",
 		"dev-render-satellite",
 	);
-	const CURRENT = readJson<{ renderer_version: string }>(
-		join(skillRoot, "modules.json"),
-	).renderer_version;
+	const CURRENT = frozenCurrentVersion(skillRoot);
 	const MID = "1.99.0";
 	const RECORD = "0.5.0";
 	injectRendererVersion(ctx.runRoot, CURRENT, MID);
@@ -2181,6 +2206,7 @@ async function main(): Promise<void> {
 	// positional root; --seed clones it instead of rebuilding.
 	if (opts.prepareSeed) {
 		await buildFixtureSites(ctx, REPO, ALL_4_IDS);
+		pinSeededSites(ctx, FROZEN_PIN);
 		return;
 	}
 	if (opts.seed !== null) {
@@ -2188,6 +2214,7 @@ async function main(): Promise<void> {
 		activateRunRoot(ctx);
 	} else {
 		await buildFixtureSites(ctx, REPO, opts.sites ?? ALL_4_IDS);
+		pinSeededSites(ctx, FROZEN_PIN);
 	}
 	const buildIds = opts.sites ?? ALL_4_IDS;
 	// Without --sites the renderer target list is unset so affectedSites decides.
@@ -2208,17 +2235,11 @@ async function main(): Promise<void> {
 			pairs.split(",").map((pair) => pair.split("=") as [string, string]),
 		);
 		// The fixture file must target the renderer version the run executes:
-		// read the modules.json the render module will see (sandbox-aware).
+		// the newest frozen pooled renderer (sandbox-aware).
 		const versionRoot = opts.twoVersionUpgrade === null ? REPO : ctx.runRoot;
-		const currentVersion = readJson<{ renderer_version: string }>(
-			join(
-				versionRoot,
-				".claude",
-				"skills",
-				"dev-render-satellite",
-				"modules.json",
-			),
-		).renderer_version;
+		const currentVersion = frozenCurrentVersion(
+			join(versionRoot, ".claude", "skills", "dev-render-satellite"),
+		);
 		writeJson(
 			join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),
 			{
@@ -2416,8 +2437,17 @@ async function main(): Promise<void> {
 		result.first = await runUpgradeRecoveryHalts(ctx, render);
 	} else {
 		archiveUnrenderedHeldSites(ctx, baselineIds, opts.sites ?? baselineIds);
+		// dev_source leaves the pin record in place (the seeded build-record
+		// is what resolveRendererVersion reads); an upgrade intent naming the
+		// frozen pin keeps the resolve explicit for built sites.
+		const devSourceUpgrade =
+			opts.devSource && opts.sites !== null
+				? { to_version: FROZEN_PIN, site_ids: opts.sites }
+				: undefined;
 		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
-		result.first = await callRender({});
+		result.first = await callRender(
+			devSourceUpgrade === undefined ? {} : { renderer_upgrade: devSourceUpgrade },
+		);
 		result.favicons = faviconsOf(ctx);
 	}
 	if (opts.rerender && (result.first as { ok: boolean }).ok) {

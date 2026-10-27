@@ -21,7 +21,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_SUMMARY_PATH } from "../../dev-cf-pages-deploy/scripts/libraries/paths";
-import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
@@ -149,15 +148,25 @@ const ledgerOf = (root: string) =>
 const siteDir = (root: string, siteId: string) =>
 	join(root, "seo", "satellite-network", NETWORK_ID, siteId);
 
-/** Running renderer version from the skill's modules.json (bump-proof literals). */
-const CURRENT_RENDERER = (
-	JSON.parse(
-		readFileSync(
-			join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
-			"utf8",
-		),
-	) as { renderer_version: string }
-).renderer_version;
+/**
+ * The renderer version every seeded site resolves: the newest frozen pooled
+ * bundle. The source tree ships no modules.json post-cutover (1.12.0 is the
+ * package line), so "current" for the pooled suite is the max renderers/ dir.
+ */
+const RENDERERS_DIR = join(REPO, ".claude", "skills", "dev-render-satellite", "renderers");
+const CURRENT_RENDERER = readdirSync(RENDERERS_DIR)
+	// Pooled bundles carry modules.json; the 1.12.0 package bundle does not.
+	.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(RENDERERS_DIR, name, "modules.json")))
+	.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
 
 describe("dev-render-satellite e2e", () => {
 	test("renders all sites, audits pass unmodified, ledger carries receipts", () => {
@@ -500,11 +509,15 @@ describe("dev-render-satellite e2e", () => {
 		expect(result.first.ok).toBe(true);
 		const dist = join(siteDir(root, "site-1"), "07-build", "dist");
 		expect(existsSync(join(dist, "index.html"))).toBe(true);
-		expect(
-			existsSync(
+		// The seeded pin record is read-only input (resolveRendererVersion
+		// returns its renderer_version); dev_source never rewrites it.
+		const record = JSON.parse(
+			readFileSync(
 				join(siteDir(root, "site-1"), "07-build", "build-record.json"),
+				"utf8",
 			),
-		).toBe(false);
+		) as Record<string, unknown>;
+		expect(record.renderer_version).toBe(CURRENT_RENDERER);
 		expect(existsSync(join(siteDir(root, "site-1"), "08-audit"))).toBe(false);
 		const ledger = ledgerOf(root);
 		expect(
@@ -597,11 +610,11 @@ describe("dev-render-satellite e2e", () => {
 		expect(lane.ok).toBe(true);
 	}, 300_000);
 
-	test("missing target module: unbuilt seed respreads, review and built+upgrade halt (criterion 3)", () => {
-		for (const mode of ["unbuilt-seed", "unbuilt-review", "built"]) {
-			const { result } = runChild("module-drop-" + mode, ["--module-drop", mode]);
-			expect(JSON.stringify(result.first), mode).toContain('"ok":true');
-		}
+	test("missing target module: built site halts on the dropped module (criterion 3)", () => {
+		// B-F3 (new-site pooled refusal) makes a recordless site on a pooled
+		// renderer a dead contract, so only the built leg remains realizable.
+		const { result } = runChild("module-drop-built", ["--module-drop", "built"]);
+		expect(JSON.stringify(result.first), "built").toContain('"ok":true');
 	}, 300_000);
 
 	test("upgraded site's migrated pair is never drawn for a new site (criterion 5)", () => {
@@ -765,7 +778,7 @@ describe("dev-render-satellite e2e", () => {
 				slots: Record<string, string>;
 			};
 			expect(file.source).toBe("seed");
-			expect(file.renderer_version).toBe(RENDERER_VERSION);
+			expect(file.renderer_version).toBe(CURRENT_RENDERER);
 			pairs.add(`${file.slots.hero}|${file.slots.columns}`);
 			const html = readFileSync(
 				join(siteDir(root, siteId), "07-build", "dist", "index.html"),

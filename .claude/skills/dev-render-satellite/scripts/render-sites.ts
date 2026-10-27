@@ -50,6 +50,7 @@ import {
 	writeBuildRecord,
 } from "../../_shared/libraries/build-record";
 import { hasHomepageDesign } from "../../_shared/libraries/homepage-design";
+import { hasSitePackage } from "../../_shared/libraries/site-design";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import {
 	type AuditHandoff,
@@ -58,6 +59,7 @@ import {
 } from "../../test-audit-satellite-network/scripts/audit-core";
 import {
 	commitFavicon,
+	commitPackageFavicon,
 	type FaviconPlanEntry,
 	faviconRecordPath,
 	planFavicons,
@@ -76,7 +78,10 @@ import {
 	VariantAssignmentHalt,
 } from "./variant-assignment";
 
-export const RENDERER_VERSION = "1.11.3";
+export const RENDERER_VERSION = "1.12.0";
+
+/** First renderer that requires a site-design package instead of the pooled inputs (plan D1). */
+export const PACKAGE_MIN_RENDERER = "1.12.0";
 
 const versionTuple = (version: string): number[] =>
 	version.split(".").map((part) => Number.parseInt(part, 10));
@@ -176,9 +181,17 @@ export async function resolveRendererVersion(input: {
 	siteId: string;
 	upgrade?: { to_version: string; site_ids: string[] };
 }): Promise<string> {
-	if (input.upgrade?.site_ids.includes(input.siteId) === true)
-		return input.upgrade.to_version;
 	const recordPath = path.join(input.siteRoot, "07-build", "build-record.json");
+	if (input.upgrade?.site_ids.includes(input.siteId) === true) {
+		if (versionLt(input.upgrade.to_version, PACKAGE_MIN_RENDERER) && !existsSync(recordPath)) {
+			throw new RenderNetworkHalt(
+				"SITE_PACKAGE_VERSION_UNSUPPORTED",
+				input.siteId,
+				`new site ${input.siteId} cannot use pooled renderer ${input.upgrade.to_version}; renderer ${PACKAGE_MIN_RENDERER} or newer is required`,
+			);
+		}
+		return input.upgrade.to_version;
+	}
 	if (existsSync(recordPath)) {
 		const record = await parseBuildRecord(input.siteRoot);
 		return record.renderer_version;
@@ -239,7 +252,8 @@ export function versionDirFor(
 		);
 	}
 	const modulesPath = path.join(dir, "modules.json");
-	if (!existsSync(modulesPath)) {
+	// Package renderers ship no module table; only the pooled line needs one.
+	if (!existsSync(modulesPath) && versionLt(version, PACKAGE_MIN_RENDERER)) {
 		throw new RenderNetworkHalt(
 			"RENDERER_VERSION_UNAVAILABLE",
 			siteId,
@@ -339,16 +353,23 @@ async function renderSiteRecorded(input: {
 	}
 > {
 	const seed = readSiteSeed(input.siteRoot, input.siteId);
+	const packageSite = hasSitePackage(input.siteRoot);
 	// The record or plan entry decides the favicon: a recorded site rebuilds
-	// its recorded mark on any pinned renderer.
-	const verified = await verifyFaviconRecord({
-		siteId: input.siteId,
-		siteRoot: input.siteRoot,
-		favicon: input.favicon,
-	});
+	// its recorded mark on any pinned renderer. Package sites skip the catalog
+	// verification; their record is rewritten from mark.svg at commit.
+	const verified = packageSite
+		? null
+		: await verifyFaviconRecord({
+				siteId: input.siteId,
+				siteRoot: input.siteRoot,
+				favicon: input.favicon,
+			});
 	let rendered: RenderedSite;
 	let faviconCommitted = false;
-	if (input.devSource) {
+	// Source pipeline for dev_source on the running renderer (and every
+	// package render); the frozen bundle is the only pooled path for anything
+	// pinned below the running version (implementation note 2026-10-26).
+	if (input.devSource && !versionLt(input.rendererVersion, PACKAGE_MIN_RENDERER)) {
 		const out = await renderSiteDist({
 			siteId: input.siteId,
 			siteRoot: input.siteRoot,
@@ -356,14 +377,19 @@ async function renderSiteRecorded(input: {
 			seed,
 			rendererVersion: input.rendererVersion,
 		});
-		faviconCommitted =
-			(await commitFavicon({
-				siteId: input.siteId,
-				siteRoot: input.siteRoot,
-				distDir: out.distDir,
-				favicon: input.favicon,
-				verified,
-			})) !== null;
+		faviconCommitted = packageSite
+			? (await commitPackageFavicon({
+					siteId: input.siteId,
+					siteRoot: input.siteRoot,
+					distDir: out.distDir,
+				})) !== null
+			: (await commitFavicon({
+					siteId: input.siteId,
+					siteRoot: input.siteRoot,
+					distDir: out.distDir,
+					favicon: input.favicon,
+					verified,
+				})) !== null;
 		rendered = {
 			rendererVersion: out.rendererVersion,
 			distDir: out.distDir,
@@ -380,15 +406,23 @@ async function renderSiteRecorded(input: {
 		input.siteUrl,
 		seed,
 	);
-	faviconCommitted =
-		(await commitFavicon({
-			siteId: input.siteId,
-			siteRoot: input.siteRoot,
-			distDir: partial.distDir,
-			favicon: input.favicon,
-			verified,
-		})) !== null;
+	faviconCommitted = packageSite
+		? (await commitPackageFavicon({
+				siteId: input.siteId,
+				siteRoot: input.siteRoot,
+				distDir: partial.distDir,
+			})) !== null
+		: (await commitFavicon({
+				siteId: input.siteId,
+				siteRoot: input.siteRoot,
+				distDir: partial.distDir,
+				favicon: input.favicon,
+				verified,
+			})) !== null;
 	rendered = { ...partial, outputHash: await treeHash(partial.distDir, []) };
+	if (input.devSource) {
+		return { ...rendered, inputHashes: null, faviconCommitted };
+	}
 	const inputHashes = await currentBuildInputHashes(input.siteRoot);
 	const record: BuildRecord = {
 		_schema_version: "1.0.0",
@@ -579,6 +613,41 @@ export async function renderSites(
 			}
 		}
 	}
+	// Site-package pre-pass (plan D2): the refusal boundary is identical in
+	// dev_source and audited mode, so it runs in both before any site write —
+	// a package resolved below the package floor, or a package-less site
+	// resolved to it, refuses here instead of reaching the pipeline.
+	try {
+		for (const siteId of targets) {
+			const siteRoot = siteArtifactRoot(networkId, siteId);
+			const rendererVersion = versionBySiteId.get(siteId) as string;
+			if (hasSitePackage(siteRoot)) {
+				if (versionLt(rendererVersion, PACKAGE_MIN_RENDERER)) {
+					throw new RenderNetworkHalt(
+						"SITE_PACKAGE_VERSION_UNSUPPORTED",
+						siteId,
+						`site ${siteId} carries a site-design package but resolved renderer ${rendererVersion} is below ${PACKAGE_MIN_RENDERER}`,
+					);
+				}
+			} else if (!versionLt(rendererVersion, PACKAGE_MIN_RENDERER)) {
+				throw new RenderNetworkHalt(
+					"SITE_PACKAGE_MISSING",
+					siteId,
+					`site ${siteId} resolved renderer ${rendererVersion} but has no site-design package (05-design-system/site-design)`,
+				);
+			}
+		}
+	} catch (error) {
+		if (!devSource) {
+			await recordPrepassFailure(
+				networkId,
+				error,
+				targets,
+				options.frozen_time_iso,
+			);
+		}
+		throw error;
+	}
 	if (upgrade !== undefined && !devSource) {
 		const fromVersions: string[] = [];
 		for (const siteId of upgrade.site_ids) {
@@ -608,7 +677,6 @@ export async function renderSites(
 			siteRootFor: (siteId: string): string =>
 				siteArtifactRoot(networkId, siteId),
 			targets: targets
-				.filter((siteId) => versionBySiteId.has(siteId))
 				.map((siteId) => ({
 					siteId,
 					siteRoot: siteArtifactRoot(networkId, siteId),

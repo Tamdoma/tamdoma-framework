@@ -397,17 +397,22 @@ describe("favicon e2e", () => {
 		"exhausted upgrade leaves all artifacts unchanged (ledger gains the failed entry)",
 		() => {
 			const upgradePath: string = join(RUNS, "exhausted-upgrade.json");
-			// The upgraded site must stay a current-renderer target: the favicon
-			// plan only covers sites resolving to the live renderer version, so
-			// the upgrade names modules.json's current version, not a pin.
-			const current = (
-				JSON.parse(
-					readFileSync(
-						join(REPO, ".claude", "skills", "dev-render-satellite", "modules.json"),
-						"utf8",
-					),
-				) as { renderer_version: string }
-			).renderer_version;
+			// The upgraded site must stay on the pooled current line: the
+			// favicon plan only covers sites resolving to the live pooled
+			// renderer, so the upgrade names the newest frozen pooled bundle.
+			const renderersDir = join(REPO, ".claude", "skills", "dev-render-satellite", "renderers");
+			const current = readdirSync(renderersDir)
+				.filter((name) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(renderersDir, name, "modules.json")))
+				.sort((a, b) => {
+					const pa = a.split(".").map(Number);
+					const pb = b.split(".").map(Number);
+					for (let index = 0; index < 3; index += 1) {
+						const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+						if (diff !== 0) return diff;
+					}
+					return 0;
+				})
+				.pop() as string;
 			writeFileSync(
 				upgradePath,
 				JSON.stringify({ to_version: current, site_ids: ["site-1"] }),

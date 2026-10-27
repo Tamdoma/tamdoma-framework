@@ -52,10 +52,10 @@ import {
 } from "../../_shared/libraries/satellite-review-records";
 import { captureSite } from "../../_shared/libraries/satellite-site-capture";
 import {
-  HOMEPAGE_DESIGN_DIR,
-  hasHomepageDesign,
-  parseHomepageDesignManifest,
-} from "../../_shared/libraries/homepage-design";
+  SITE_PACKAGE_DIR,
+  hasSitePackage,
+  parseSitePackage,
+} from "../../_shared/libraries/site-design";
 import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import {
   requestIdFor,
@@ -164,12 +164,9 @@ interface ReviewUnit {
   spec_path: string;
   pinned_modules: {
     renderer_version: string;
-    modules: {
-      header_nav: string[];
-      hero: string[];
-      columns: string[];
-      footer: string[];
-    };
+    // Pooled sites pin the frozen slot table; package sites carry none —
+    // there is no module table to pin (renderer-package-cutover D10).
+    modules: Record<string, string[]>;
   };
   review_only?: true;
 }
@@ -401,12 +398,12 @@ export async function prepareRenderedReview(
   const peers = allSites.filter((site) => !plannedIds.has(site.siteId));
   const designRevision = new Map(
     allSites
-      .filter(({ siteRoot }) => hasHomepageDesign(siteRoot))
+      .filter(({ siteRoot }) => hasSitePackage(siteRoot))
       .map(({ siteId, siteRoot }): [string, number] => [
         siteId,
-        parseHomepageDesignManifest(
+        parseSitePackage(
           readFileSync(
-            path.join(siteRoot, HOMEPAGE_DESIGN_DIR, "manifest.json"),
+            path.join(siteRoot, SITE_PACKAGE_DIR, "manifest.json"),
             "utf8",
           ),
         ).revision,
@@ -425,7 +422,11 @@ export async function prepareRenderedReview(
           [string, { version: string; table: VariantModuleTable }]
         > => {
           const version = await resolveRendererVersion({ siteRoot, siteId });
-          return [siteId, { version, table: loadVariantModuleTable(version) }];
+          // A package site resolves no pooled table; its unit emits modules {}.
+          const table = hasSitePackage(siteRoot)
+            ? { header_nav: [], hero: [], hierarchy: [], columns: [], footer: [] }
+            : loadVariantModuleTable(version);
+          return [siteId, { version, table }];
         },
       ),
     ),
@@ -452,12 +453,14 @@ export async function prepareRenderedReview(
       spec_path: `${manifestRel}/${siteId}/08-review/capture/manifest.json`,
       pinned_modules: {
         renderer_version: pinned.version,
-        modules: {
-          header_nav: [...pinned.table.header_nav],
-          hero: [...pinned.table.hero],
-          columns: [...pinned.table.columns],
-          footer: [...pinned.table.footer],
-        },
+        modules: hasSitePackage(siteRoot)
+          ? {}
+          : {
+              header_nav: [...pinned.table.header_nav],
+              hero: [...pinned.table.hero],
+              columns: [...pinned.table.columns],
+              footer: [...pinned.table.footer],
+            },
       },
       ...(existsSync(siteReviewPath(siteRoot)) ? { review_only: true } : {}),
     };

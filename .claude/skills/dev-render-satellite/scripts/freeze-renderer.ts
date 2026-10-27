@@ -26,7 +26,11 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
-import { RENDERER_VERSION } from "./render-sites";
+import {
+	PACKAGE_MIN_RENDERER,
+	RENDERER_VERSION,
+	versionLt,
+} from "./render-sites";
 
 const SKILL_DIR = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -39,14 +43,19 @@ const REPO_ROOT = path.resolve(SKILL_DIR, "..", "..", "..");
 const ASSET_FILES = [
 	".claude/skills/arch-define-entity/data/persona.schema.json",
 	".claude/skills/arch-discover-page-schema/schema.schema.json",
+	".claude/skills/dev-render-satellite/schemas/photos.schema.json",
+	".claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json",
+] as const;
+
+// Pooled/bootstrap-only assets: package renderers (>= PACKAGE_MIN_RENDERER)
+// ship none of these since the bundle never reads them.
+const POOLED_ASSET_FILES = [
 	".claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json",
 	".claude/skills/design-bootstrap-image-slots/data/prompt-components.json",
 	".claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json",
 	".claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json",
-	".claude/skills/dev-render-satellite/schemas/photos.schema.json",
 	".claude/shared/logo-templates/version.json",
 	".claude/shared/background-patterns/version.json",
-	".claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json",
 ] as const;
 
 function walkFiles(root: string, base = ""): string[] {
@@ -62,6 +71,10 @@ function walkFiles(root: string, base = ""): string[] {
 }
 
 async function main(): Promise<number> {
+	const pooled = versionLt(RENDERER_VERSION, PACKAGE_MIN_RENDERER);
+	const assetFiles = pooled
+		? [...ASSET_FILES, ...POOLED_ASSET_FILES]
+		: [...ASSET_FILES];
 	const versionDir = path.join(SKILL_DIR, "renderers", RENDERER_VERSION);
 	const bundlePath = path.join(versionDir, "render.js");
 	const expectationsPath = path.join(
@@ -83,7 +96,11 @@ async function main(): Promise<number> {
 		"git",
 		[
 			"check-ignore",
-			...["render.js", "modules.json", ...ASSET_FILES.map((rel) => path.join("assets", rel))]
+			...[
+				"render.js",
+				...(pooled ? ["modules.json"] : []),
+				...assetFiles.map((rel) => path.join("assets", rel)),
+			]
 				.map((rel) => path.join(versionGitPrefix, rel)),
 		],
 		{ encoding: "utf8", cwd: SKILL_DIR },
@@ -122,33 +139,35 @@ async function main(): Promise<number> {
 		for (const log of build.logs) console.error(String(log));
 		return 1;
 	}
-	copyFileSync(
-		path.join(SKILL_DIR, "modules.json"),
-		path.join(versionDir, "modules.json"),
-	);
-	// Profile closure (design-profiles): the pool, font manifest, woff2 faces
-	// and header measurements freeze with the renderer so a site pinned on
-	// this version resolves identical data forever.
-	const PROFILE_FILES = ["profiles.json", "fonts.json", "header-measurements.json"];
-	for (const rel of PROFILE_FILES) {
-		const src = path.join(SKILL_DIR, rel);
-		if (!existsSync(src)) {
-			rmSync(versionDir, { recursive: true, force: true });
-			console.error(`HALT: FREEZE_ASSET_MISSING: ${src}`);
-			return 1;
+	if (pooled) {
+		copyFileSync(
+			path.join(SKILL_DIR, "modules.json"),
+			path.join(versionDir, "modules.json"),
+		);
+		// Profile closure (design-profiles): the pool, font manifest, woff2 faces
+		// and header measurements freeze with the renderer so a site pinned on
+		// this version resolves identical data forever.
+		const PROFILE_FILES = ["profiles.json", "fonts.json", "header-measurements.json"];
+		for (const rel of PROFILE_FILES) {
+			const src = path.join(SKILL_DIR, rel);
+			if (!existsSync(src)) {
+				rmSync(versionDir, { recursive: true, force: true });
+				console.error(`HALT: FREEZE_ASSET_MISSING: ${src}`);
+				return 1;
+			}
+			copyFileSync(src, path.join(versionDir, rel));
 		}
-		copyFileSync(src, path.join(versionDir, rel));
-	}
-	const fontsSrc = path.join(SKILL_DIR, "fonts");
-	if (existsSync(fontsSrc)) {
-		for (const rel of walkFiles(fontsSrc)) {
-			const dest = path.join(versionDir, "fonts", rel);
-			mkdirSync(path.dirname(dest), { recursive: true });
-			copyFileSync(path.join(fontsSrc, rel), dest);
+		const fontsSrc = path.join(SKILL_DIR, "fonts");
+		if (existsSync(fontsSrc)) {
+			for (const rel of walkFiles(fontsSrc)) {
+				const dest = path.join(versionDir, "fonts", rel);
+				mkdirSync(path.dirname(dest), { recursive: true });
+				copyFileSync(path.join(fontsSrc, rel), dest);
+			}
 		}
 	}
 	const assetsRoot = path.join(versionDir, "assets");
-	for (const rel of ASSET_FILES) {
+	for (const rel of assetFiles) {
 		const src = path.join(REPO_ROOT, rel);
 		if (!existsSync(src)) {
 			rmSync(versionDir, { recursive: true, force: true });

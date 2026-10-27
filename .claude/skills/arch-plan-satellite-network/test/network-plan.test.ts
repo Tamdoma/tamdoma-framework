@@ -446,7 +446,6 @@ test('two-city network: every affected site gets all eight files and the ledger 
     '01-persona/persona.json',
     '01-persona/persona-log.json',
     '03-ia/sitemap.json',
-    '03-ia/chrome-plan.json',
     '02-schema/schema.json',
     '04-content/link-plan.json',
     '04-content/dilutors.json',
@@ -460,7 +459,7 @@ test('two-city network: every affected site gets all eight files and the ledger 
   const entry = lastPlanEntry();
   expect(entry.phase === 'network-plan' && entry.status === 'completed' && entry.site_id === null, 'the run appends one completed network-plan entry').toBe(true);
   expect(entry.input_hash.length === 64 && entry.output_hash.length === 64, 'the entry should carry input and output hashes').toBe(true);
-  expect(entry.deliverables.length === 16, 'deliverables should list every written file, got ' + String(entry.deliverables.length)).toBe(true);
+  expect(entry.deliverables.length === 14, 'deliverables should list every written file, got ' + String(entry.deliverables.length)).toBe(true);
   const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { site_id: string; pages: Array<{ url_path: string }> };
   const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ url_path: string }> };
   expect(sitemap1.pages.length >= 10, 'site-1 sitemap should respect the page mix minimum').toBe(true);

@@ -823,25 +823,60 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
 const chainRunBuild = async (ctx: RunCtx): Promise<void> => {
   const { ensureDilutorLivenessStub } = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'dilutor-liveness-stub.ts'));
   ensureDilutorLivenessStub();
+  // The audited pass runs real lighthouse + blepsis (review-B F2): no
+  // recorded outputs are staged, so the audit falls back to the live tools.
+  // Only the exiftool version stays pinned — the binary is not installed and
+  // no chain site carries photo evidence it would read. PATH gains
+  // node_modules/.bin so the project's own lighthouse entry resolves.
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
+  // renderSites resolves the network through the repo-root cache keyed to
+  // CLAUDE_PROJECT_DIR: callers that run steps bare (bun test ctxFor,
+  // direct executors) leave the cache on a stale root, so seat the run-root
+  // env + cwd + reset here, the same binding runOnce/insideRun give their
+  // callers.
+  const { resetRepoRootCache } = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'));
+  const savedEnv = new Map<string, string | undefined>(['CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'PATH', 'AUDIT_SATELLITE_LIGHTHOUSE_VERSION', 'AUDIT_SATELLITE_EXIFTOOL_VERSION'].map((key) => [key, process.env[key]]));
+  process.env.PATH = join(REPO, 'node_modules', '.bin') + ':' + (process.env.PATH ?? '');
+  // Cleared only after savedEnv captured the caller's pin: the finally
+  // restores it for the verify legs while the audited render runs the live
+  // tool.
+  delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+  const savedCwd = process.cwd();
+  process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
+  resetRepoRootCache();
   const renderSites = await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'));
-  await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
-  const config = readJson<Record<string, unknown>>(join(chainControl(ctx), 'satellite-network-config.json'));
-  const evidenceRoot = join(ctx.runRoot, '.fixture-evidence', CHAIN_NETWORK_ID);
-  for (const siteId of chainConfigSites(ctx)) {
-    await writeToolEvidence(join(chainRoot(ctx), siteId), join(evidenceRoot, siteId), config);
-  }
-  const upgradePath = join(chainRoot(ctx), '00-network', 'renderer-upgrade.json');
-  if (!existsSync(upgradePath)) {
-    writeJson(upgradePath, { to_version: renderSites.RENDERER_VERSION, site_ids: chainConfigSites(ctx) });
-  }
-  const upgrade = readJson<{ to_version: string; site_ids: string[] }>(upgradePath);
-  const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
-    renderer_upgrade: upgrade,
-    audit_evidence_dir: evidenceRoot,
-    frozen_time_iso: FROZEN
-  });
-  if (summary.comparisonStatus !== 'pass') {
-    throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
+  try {
+    // The renderer reads cwd-relative repo assets (photos schema); seedRun
+    // lays this symlink for its own callers, bare ctxFor roots need it here.
+    const claudeLink = join(ctx.runRoot, '.claude');
+    if (!existsSync(claudeLink)) symlinkSync(join(REPO, '.claude'), claudeLink, 'dir');
+    const modulesLink = join(ctx.runRoot, 'node_modules');
+    if (!existsSync(modulesLink)) symlinkSync(join(REPO, 'node_modules'), modulesLink, 'dir');
+    process.chdir(ctx.runRoot);
+    await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, { dev_source: true });
+    // The recorded upgrade pin predates package renders (D13): left at its
+    // recorded version every package site refuses
+    // SITE_PACKAGE_VERSION_UNSUPPORTED, so the audited pass re-pins
+    // to_version to RENDERER_VERSION while keeping the recorded site list.
+    const upgradePath = join(chainRoot(ctx), '00-network', 'renderer-upgrade.json');
+    const recorded = existsSync(upgradePath) ? readJson<{ site_ids?: string[] }>(upgradePath) : {};
+    const upgrade = { to_version: renderSites.RENDERER_VERSION, site_ids: recorded.site_ids ?? chainConfigSites(ctx) };
+    writeJson(upgradePath, upgrade);
+    const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
+      renderer_upgrade: upgrade,
+      frozen_time_iso: FROZEN
+    });
+    if (summary.comparisonStatus !== 'pass') {
+      throw new Error('CHAIN_BUILD_FAILED: network comparison ' + summary.comparisonStatus);
+    }
+  } finally {
+    process.chdir(savedCwd);
+    for (const [key, saved] of savedEnv) {
+      if (saved === undefined) delete process.env[key];
+      else process.env[key] = saved;
+    }
+    resetRepoRootCache();
   }
 };
 
@@ -924,15 +959,32 @@ export const replayChainReviewLeg = async (
   await verifyMod.verifyRenderedReview(CHAIN_NETWORK_ID, chainGateHandoff(ctx, legName + '.json'));
 };
 
+// Site-render stage (renderer-package-cutover D13): the real build on both
+// seeded sites — a dev-source pass feeds the recorded audit evidence, then
+// the audited pass renders each package under the re-pinned renderer-upgrade
+// and runs the network comparison. Acceptance stays unwritten; the recorded
+// variety-review owns it.
+export const execChainSiteRender = async (ctx: RunCtx): Promise<string> => {
+  seedChain(ctx);
+  const siteIds = chainConfigSites(ctx);
+  for (const siteId of siteIds) {
+    if (!existsSync(join(chainRoot(ctx), siteId, '05-design-system', 'site-design', 'manifest.json'))) {
+      return 'skipped: ' + siteId + ' has no site design package (site-design step did not run)';
+    }
+  }
+  await chainRunBuild(ctx);
+  return 'rendered ' + siteIds.length + ' package sites';
+};
+
 export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
   seedChain(ctx);
   const skip = chainRecordingsAbsent();
   if (skip !== null) return skip;
-  const designRel = join('05-design-system', 'homepage-design');
+  const designRel = join('05-design-system', 'site-design');
   const siteIds = chainConfigSites(ctx);
   for (const siteId of siteIds) {
     if (!existsSync(join(chainRoot(ctx), siteId, designRel, 'manifest.json'))) {
-      return 'skipped: ' + siteId + ' has no homepage design (chain-design step did not run)';
+      return 'skipped: ' + siteId + ' has no site design package (site-design step did not run)';
     }
     if (!existsSync(join(chainRoot(ctx), siteId, '07-build', 'build-record.json'))) {
       return 'skipped: ' + siteId + ' has no build record (chain-render step did not run)';
@@ -959,12 +1011,16 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
       throw new Error('CHAIN_ACCEPTANCE_PRELOADED: ' + siteId + ' carries acceptance before the accept leg');
     }
   }
-  // Accept leg: both sites rebuild and recapture over the package sites as
-  // they stand, and the recorded accept reviews let verify write acceptance
-  // into both manifests.
+  // Accept leg: the committed repaired site-2 package lands (D13: the r4
+  // recording's homepage-design output is obsolete under the package
+  // contract), both sites rebuild and recapture, and the recorded accept
+  // reviews let verify write acceptance into both manifests.
+  const repairPackage = join(CHAIN_SITE_PACKAGES, 'site-2-repair');
+  if (!existsSync(join(repairPackage, 'manifest.json'))) throw new Error('CHAIN_RECORDING_MISSING: ' + repairPackage);
+  copyTree(repairPackage, join(chainRoot(ctx), 'site-2', designRel));
   await chainRunBuild(ctx);
   await replayChainReviewLeg(ctx, 's5-review-accept', 's5-accept');
-  const designHash = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'homepage-design.ts'));
+  const siteDesign = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'site-design.ts'));
   const reviewRecords2 = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
   for (const siteId of siteIds) {
     const siteRoot = join(chainRoot(ctx), siteId);
@@ -975,7 +1031,7 @@ export const execChainVarietyReview = async (ctx: RunCtx): Promise<string> => {
     if (manifest.acceptance === null || manifest.acceptance === undefined) {
       throw new Error('CHAIN_ACCEPTANCE_MISSING: ' + siteId + ' manifest carries no acceptance');
     }
-    const expectedDesignHash = await designHash.homepageDesignHash(siteRoot);
+    const expectedDesignHash = await siteDesign.sitePackageHash(siteRoot);
     if (manifest.acceptance.design_hash !== expectedDesignHash) {
       throw new Error('CHAIN_ACCEPTANCE_STALE: ' + siteId + ' acceptance.design_hash does not match the replayed design');
     }
@@ -1111,9 +1167,15 @@ const steps: StepSpec[] = [
     writes: []
   },
   {
-    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept'] }, exec: execChainVarietyReview,
+    name: 'chain-per-site-site-render', kind: 'script', run: { mode: 'real' }, exec: execChainSiteRender,
     group: 'design', network: CHAIN_NETWORK_ID,
-    reads: [FIXTURE + '/homepage-chain/recordings/s5-review-negative/', FIXTURE + '/homepage-chain/recordings/s5-review-accept/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
+    reads: [CHAIN_NET + '/00-network/renderer-upgrade.json', ...chainSiteDirs('')],
+    writes: [...chainSiteDirs('07-build/'), ...chainSiteDirs('05-design-system/tokens.yaml'), CHAIN_NET + '/09-network/']
+  },
+  {
+    name: 'chain-network-variety-review', kind: 'model', run: { mode: 'recorded', paths: [FIXTURE + '/homepage-chain/recordings/s5-review-negative', FIXTURE + '/homepage-chain/recordings/s5-review-accept', FIXTURE + '/homepage-chain/site-packages/site-2-repair'] }, exec: execChainVarietyReview,
+    group: 'design', network: CHAIN_NETWORK_ID,
+    reads: [FIXTURE + '/homepage-chain/recordings/s5-review-negative/', FIXTURE + '/homepage-chain/site-packages/site-2-repair/', FIXTURE + '/homepage-chain/recordings/s5-review-accept/', ...chainSiteDirs('07-build/build-record.json'), ...chainSiteDirs('08-review/capture/manifest.json')],
     writes: [...chainSiteDirs('08-review/'), CHAIN_NET + '/08-review/', CHAIN_NET + '/09-network/']
   },
   {

@@ -1,21 +1,27 @@
 /**
- * Dist-level checks for the planned client link: renderSiteDist emits the
- * footer anchor only when the 0.2.0 link plan's site_placement is "footer",
- * using the planned url and anchor_text verbatim. rank/home placements inject
- * nothing (the writer owns body links there). Uses hand-built minimal site
- * roots: 06-images is pre-seeded so image bootstrap never runs.
+ * Dist-level checks for the planned client link: the package render emits the
+ * footer anchor through chrome's {{{client_link}}} binding only when the
+ * 0.2.0 link plan's site_placement is "footer", using the planned url and
+ * anchor_text verbatim. rank/home placements inject nothing (the writer owns
+ * body links there). Uses hand-built minimal site roots plus the committed
+ * homepage-chain site-1 package with a client_link-bearing chrome
+ * (renderer-package-cutover: pooled chrome-plan/chrome.json reads are gone).
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
-import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
-import { bootstrapStamp, renderSiteDist, SiteRenderHalt } from "../scripts/site-dist";
+import { renderSiteDist } from "../scripts/site-dist";
+import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "..", "..", "..", "..");
+const PACKAGE_SRC = join(
+	REPO,
+	".claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1",
+);
 
 const CLIENT_URL = "https://planned-client.example/";
 const CLIENT_TEXT = "Planned Client Anchor";
@@ -72,32 +78,9 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 		}),
 	);
 	put(
-		"04-content/chrome.json",
-		JSON.stringify({
-			_schema_version: "1.0.0",
-			site_id: siteId,
-			nav_labels: {},
-			menu_label: "Menu " + siteId,
-			not_found: {
-				heading: "Not found " + siteId,
-				body: "Missing page copy for " + siteId + ".",
-				return_link: "Return " + siteId,
-			},
-			footer_line: "Footer line for " + siteId + ".",
-		}),
-	);
-	put(
 		"02-schema/schema.json",
 		JSON.stringify({
 			pages: { home: { payload: [] }, contact: { payload: [] }, "thank-you": { payload: [] } },
-		}),
-	);
-	put(
-		"04-content/briefs/contact.json",
-		JSON.stringify({
-			slug: "contact",
-			page_kind: "contact",
-			contact_pair: { field_profile: "minimal", layout: "stacked" },
 		}),
 	);
 	put(
@@ -129,30 +112,6 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 			"Thanks for reaching out.",
 			"",
 		].join("\n"),
-	);
-	put(
-		"03-ia/chrome-plan.json",
-		JSON.stringify({
-			_schema_version: "1.0.0",
-			site_id: siteId,
-			header_behaviour: "static",
-			mobile_menu: "drawer",
-		}),
-	);
-	put(
-		"04-content/chrome.json",
-		JSON.stringify({
-			_schema_version: "1.0.0",
-			site_id: siteId,
-			nav_labels: {},
-			menu_label: "Menu",
-			not_found: {
-				heading: "Not found",
-				body: "Missing page.",
-				return_link: "Home",
-			},
-			footer_line: "Probe footer line.",
-		}),
 	);
 	put(
 		"04-content/pages/home.md",
@@ -196,28 +155,13 @@ function makeSiteRoot(siteId: string, spec: PlacementSpec): string {
 			],
 		}),
 	);
-	for (const svg of ["logo.svg", "background.svg", "og-card-template.svg"]) {
-		put(
-			"06-images/" + svg,
-			'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
-		);
-	}
-	// v2 bootstrap is stamp-gated on the stamped tokens the pipeline will
-	// generate; pre-seed it so bootstrap never runs against the stub persona.
-	const tokensPath = join(root, "05-design-system", "tokens.yaml");
-	mkdirSync(dirname(tokensPath), { recursive: true });
-	writeFileSync(
-		tokensPath,
-		generateSatelliteTokens({ persona_id: siteId + "-persona", business_name: "Probe Co" } as never),
-	);
-	stampTokensFile(tokensPath);
+	// The committed package gives renderSiteDist a valid site-design
+	// package; the chrome override carries the {{{client_link}}} binding the
+	// link-plan footer placement expands into.
+	cpSync(PACKAGE_SRC, join(root, "05-design-system", "site-design"), { recursive: true });
 	put(
-		"06-images/.bootstrap-stamp.json",
-		JSON.stringify(
-			bootstrapStamp(root, tokensPath, join(root, "06-images", "photos.json")),
-			null,
-			2,
-		) + "\n",
+		"05-design-system/site-design/chrome.html",
+		'<html><body class="bg-surface-base text-role-body"><header>{{{logo}}}{{{nav}}}</header>{{{body}}}<footer>{{{client_link}}}</footer></body></html>',
 	);
 	return root;
 }
@@ -228,6 +172,7 @@ const render = (siteId: string, spec: PlacementSpec) =>
 		siteRoot: makeSiteRoot(siteId, spec),
 		siteUrl: "https://" + siteId + ".test",
 		seed: siteId + "-seed",
+		rendererVersion: RENDERER_VERSION,
 	});
 
 const footerBlock = (html: string): string =>
@@ -263,58 +208,3 @@ describe("planned client link in dist", () => {
 	});
 });
 
-describe("chrome-plan.json input", () => {
-	const renderWithPlan = async (
-		siteId: string,
-		mutate: (planPath: string) => void,
-	): Promise<{ code: string | null; message: string }> => {
-		const siteRoot = makeSiteRoot(siteId, {
-			sitePlacement: "footer",
-			linkPosition: "footer",
-		});
-		mutate(join(siteRoot, "03-ia", "chrome-plan.json"));
-		try {
-			await renderSiteDist({
-				siteId,
-				siteRoot,
-				siteUrl: "https://" + siteId + ".test",
-				seed: siteId + "-seed",
-			});
-			return { code: null, message: "" };
-		} catch (error) {
-			expect(error).toBeInstanceOf(SiteRenderHalt);
-			return {
-				code: (error as SiteRenderHalt).code,
-				message: (error as Error).message,
-			};
-		}
-	};
-
-	test("absent chrome-plan halts CHROME_PLAN_MISSING naming the site", async () => {
-		const { code, message } = await renderWithPlan("site-noplan", (planPath) => {
-			rmSync(planPath, { force: true });
-		});
-		expect(code).toBe("CHROME_PLAN_MISSING");
-		expect(message).toContain("site-noplan");
-	});
-
-	test("unparseable chrome-plan halts CHROME_PLAN_INVALID", async () => {
-		const { code } = await renderWithPlan("site-badplan", (planPath) => {
-			writeFileSync(planPath, "{not json");
-		});
-		expect(code).toBe("CHROME_PLAN_INVALID");
-	});
-
-	test("shape-wrong and site_id mismatch halt CHROME_PLAN_INVALID naming the site", async () => {
-		for (const [siteId, plan] of [
-			["site-shape", { _schema_version: "1.0.0", site_id: "site-shape", header_behaviour: "floating", mobile_menu: "drawer" }],
-			["site-mismatch", { _schema_version: "1.0.0", site_id: "other-site", header_behaviour: "pinned", mobile_menu: "drawer" }],
-		] as const) {
-			const { code, message } = await renderWithPlan(siteId, (planPath) => {
-				writeFileSync(planPath, JSON.stringify(plan));
-			});
-			expect(code).toBe("CHROME_PLAN_INVALID");
-			expect(message).toContain(siteId);
-		}
-	});
-});

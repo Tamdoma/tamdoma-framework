@@ -16,6 +16,10 @@
  * --scenario old-pin | removed-module  sandboxed regressions; standalone
  *              builds the network on runRoot directly (no seed exists).
  *
+ * Package mode (versions >= PACKAGE_MIN_RENDERER): seeds the homepage-chain
+ * sites, copies the committed site packages, and records/verifies site-1 and
+ * site-2 — persona/contact-pair staging is a pooled-path concern.
+ *
  * Usage: bun record-expectations.ts [runRoot] [--record v | --scenario name]
  * [runRoot] defaults to a fresh dir under os.tmpdir(), removed at exit. A
  * positional runRoot is recreated before the run and kept for the caller.
@@ -49,11 +53,123 @@ import {
 	walk,
 	writeJson,
 } from "./fixture-ctx";
+import {
+	PACKAGE_MIN_RENDERER,
+	RENDERER_VERSION,
+	versionLt,
+} from "../scripts/render-sites";
+import { SITE_PACKAGE_DIR } from "../../_shared/libraries/site-design";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(HERE, "..");
 const REPO = resolve(SKILL_DIR, "..", "..", "..");
 const SITE_IDS = ["site-1", "site-2", "site-3", "site-4"];
+const PACKAGE_SITE_IDS = ["site-1", "site-2"];
+// run-fixture-network's chain constants, spelled out here: that file fails
+// strict typecheck on its own, so importing it is not an option.
+const CHAIN_NETWORK_ID = "homepage-chain-2026-q4";
+const CHAIN_HOME = join(
+	REPO,
+	".claude",
+	"workspaces",
+	"seo",
+	"satellite-network",
+	"test",
+	"fixture-network",
+	"homepage-chain",
+);
+const CHAIN_SEED = join(CHAIN_HOME, "seed");
+const CHAIN_SITE_PACKAGES = join(CHAIN_HOME, "site-packages");
+
+/** One site under a mode root: where it lives and the URL it renders for. */
+interface SiteRef {
+	siteId: string;
+	siteRoot: string;
+	siteUrl: string;
+}
+
+const packageModeFor = (version: string): boolean =>
+	!versionLt(version, PACKAGE_MIN_RENDERER);
+
+const chainRoot = (ctx: RunRoot): string =>
+	join(ctx.runRoot, "seo", "satellite-network", CHAIN_NETWORK_ID);
+
+const pooledSiteRefs = (ctx: RunRoot): SiteRef[] =>
+	SITE_IDS.map((siteId) => ({
+		siteId,
+		siteRoot: siteRootOf(ctx, siteId),
+		siteUrl: fixtureSiteUrl(siteId),
+	}));
+
+/** Chain sites with their configured domains; the config ships with the seed. */
+const packageSiteRefs = (ctx: RunRoot): SiteRef[] => {
+	const root = chainRoot(ctx);
+	const config = readJson<{
+		sites?: Array<{
+			site_id?: string;
+			domain?: { preferred_name?: string };
+		}>;
+	}>(
+		join(
+			ctx.runRoot,
+			".spec",
+			"workspaces",
+			"seo",
+			"satellite-network",
+			CHAIN_NETWORK_ID,
+			"satellite-network-config.json",
+		),
+	);
+	return PACKAGE_SITE_IDS.map((siteId) => {
+		const entry = (config.sites ?? []).find(
+			(site) => site.site_id === siteId,
+		);
+		return {
+			siteId,
+			siteRoot: join(root, siteId),
+			siteUrl: `https://${entry?.domain?.preferred_name ?? `${siteId}.fixture.test`}`,
+		};
+	});
+};
+
+const siteRefsFor = (ctx: RunRoot, packageMode: boolean): SiteRef[] =>
+	packageMode ? packageSiteRefs(ctx) : pooledSiteRefs(ctx);
+
+/** Seed chain control+sites (same shape as run-fixture-network's
+ * seedChain), copy committed packages, drop pooled chrome inputs. */
+function seedPackageSites(ctx: RunRoot): void {
+	const controlDir = join(
+		ctx.runRoot,
+		".spec",
+		"workspaces",
+		"seo",
+		"satellite-network",
+		CHAIN_NETWORK_ID,
+	);
+	mkdirSync(controlDir, { recursive: true });
+	copyTree(join(CHAIN_SEED, "control"), controlDir);
+	const root = chainRoot(ctx);
+	copyTree(join(CHAIN_SEED, "00-network"), join(root, "00-network"));
+	copyTree(join(CHAIN_SEED, "sites"), root);
+	for (const siteId of PACKAGE_SITE_IDS) {
+		copyTree(
+			join(CHAIN_SITE_PACKAGES, siteId),
+			join(root, siteId, SITE_PACKAGE_DIR),
+		);
+		rmSync(join(root, siteId, "03-ia", "chrome-plan.json"), { force: true });
+		rmSync(join(root, siteId, "04-content", "chrome.json"), { force: true });
+	}
+	activateRunRoot(ctx);
+}
+
+/** Chain-network mode root: homepage-chain seed + committed site packages. */
+function preparePackageRoot(runRoot: string): RunRoot {
+	const ctx = makeRunRoot(join(runRoot, "package"));
+	mkdirSync(ctx.runRoot, { recursive: true });
+	linkOrSandboxClaude(ctx, REPO, null);
+	seedPackageSites(ctx);
+	return ctx;
+}
 
 interface SiteExpectation {
 	dist_tree_hash: string;
@@ -101,18 +217,17 @@ const siteSeed = (siteRoot: string, siteId: string): string =>
 
 async function renderWithVersion(
 	versionDir: string,
-	siteRoot: string,
-	siteId: string,
+	site: SiteRef,
 ): Promise<string> {
-	const requestPath = join(siteRoot, "07-build", ".render-request.json");
+	const requestPath = join(site.siteRoot, "07-build", ".render-request.json");
 	mkdirSync(dirname(requestPath), { recursive: true });
 	writeFileSync(
 		requestPath,
 		JSON.stringify({
-			site_root: siteRoot,
-			site_id: siteId,
-			site_url: fixtureSiteUrl(siteId),
-			seed: siteSeed(siteRoot, siteId),
+			site_root: site.siteRoot,
+			site_id: site.siteId,
+			site_url: site.siteUrl,
+			seed: siteSeed(site.siteRoot, site.siteId),
 		}),
 	);
 	const proc = spawnSync("bun", [join(versionDir, "render.js"), requestPath], {
@@ -121,7 +236,7 @@ async function renderWithVersion(
 	rmSync(requestPath, { force: true });
 	if (proc.status !== 0)
 		throw new Error(
-			`render.js failed for ${siteId}: ${proc.stderr.slice(-800)}`,
+			`render.js failed for ${site.siteId}: ${proc.stderr.slice(-800)}`,
 		);
 	const out = JSON.parse(proc.stdout.trim().split("\n").pop() ?? "") as {
 		renderer_version?: string;
@@ -129,13 +244,32 @@ async function renderWithVersion(
 	return out.renderer_version ?? "";
 }
 
-/** Remove outputs the renderer writes; slot-plan.json is an input and stays. */
-function cleanRenderOutputs(siteRoot: string, keepAssignment: boolean): void {
-	rmSync(join(siteRoot, "05-design-system"), { recursive: true, force: true });
+/** Remove outputs the renderer writes; inputs stay: slot-plan.json, and in
+ * package mode the committed site-design package plus every 06-images input
+ * the package renderer does not regenerate (image-manifest is a bootstrap
+ * output it never writes, so it still goes). */
+function cleanRenderOutputs(
+	siteRoot: string,
+	keepAssignment: boolean,
+	packageMode: boolean,
+): void {
+	const designDir = join(siteRoot, "05-design-system");
+	if (existsSync(designDir)) {
+		for (const entry of readdirSync(designDir)) {
+			if (packageMode && entry === "site-design") continue;
+			rmSync(join(designDir, entry), { recursive: true, force: true });
+		}
+	}
 	const imagesDir = join(siteRoot, "06-images");
 	if (existsSync(imagesDir)) {
 		for (const entry of readdirSync(imagesDir)) {
 			if (entry === "slot-plan.json") continue;
+			if (
+				packageMode &&
+				entry !== "image-manifest.json" &&
+				entry !== "preview"
+			)
+				continue;
 			rmSync(join(imagesDir, entry), { recursive: true, force: true });
 		}
 	}
@@ -213,17 +347,19 @@ function importCheck(versionDir: string): void {
 
 async function renderAllAndHash(
 	versionDir: string,
-	ctx: RunRoot,
+	sites: SiteRef[],
+	packageMode: boolean,
 ): Promise<Record<string, SiteExpectation>> {
 	const out: Record<string, SiteExpectation> = {};
-	for (const siteId of SITE_IDS) {
-		const siteRoot = siteRootOf(ctx, siteId);
-		cleanRenderOutputs(siteRoot, false);
-		await renderWithVersion(versionDir, siteRoot, siteId);
-		out[siteId] = {
-			dist_tree_hash: await distHash(siteRoot),
-			tokens_sha256: fileSha(join(siteRoot, "05-design-system", "tokens.yaml")),
-			manifest_sha256: manifestSha(siteRoot),
+	for (const site of sites) {
+		cleanRenderOutputs(site.siteRoot, false, packageMode);
+		await renderWithVersion(versionDir, site);
+		out[site.siteId] = {
+			dist_tree_hash: await distHash(site.siteRoot),
+			tokens_sha256: fileSha(
+				join(site.siteRoot, "05-design-system", "tokens.yaml"),
+			),
+			manifest_sha256: manifestSha(site.siteRoot),
 		};
 	}
 	return out;
@@ -318,7 +454,10 @@ function extendSite(siteRoot: string): void {
  * live generator emits newer persona versions. Stage a schema-shaped copy for
  * the render and restore the original bytes after: every field the bundle
  * reads (persona_id, business_name, brand_archetype) survives unchanged. */
-function stagePersonasFor(versionDir: string, ctx: RunRoot): Map<string, string> {
+function stagePersonasFor(
+	versionDir: string,
+	siteRoots: string[],
+): Map<string, string> {
 	const schema = readJson<{ properties: Record<string, unknown> }>(
 		join(
 			versionDir,
@@ -327,12 +466,8 @@ function stagePersonasFor(versionDir: string, ctx: RunRoot): Map<string, string>
 		),
 	);
 	const originals = new Map<string, string>();
-	for (const siteId of SITE_IDS) {
-		const personaPath = join(
-			siteRootOf(ctx, siteId),
-			"01-persona",
-			"persona.json",
-		);
+	for (const siteRoot of siteRoots) {
+		const personaPath = join(siteRoot, "01-persona", "persona.json");
 		originals.set(personaPath, readFileSync(personaPath, "utf8"));
 		const persona = readJson<Record<string, unknown>>(personaPath);
 		const shaped = Object.fromEntries(
@@ -405,13 +540,13 @@ function contactVocabulary(rendererPath: string): ContactVocabulary | null {
  * after: slug, page_kind and every other brief field survive unchanged. */
 function stageContactPairsFor(
 	versionDir: string,
-	ctx: RunRoot,
+	sites: SiteRef[],
 ): Map<string, string> {
 	const originals = new Map<string, string>();
 	const vocabulary = contactVocabulary(join(versionDir, "render.js"));
 	if (vocabulary === null) return originals;
-	for (const siteId of SITE_IDS) {
-		const siteRoot = siteRootOf(ctx, siteId);
+	for (const site of sites) {
+		const siteRoot = site.siteRoot;
 		const sitemap = readJson<{
 			pages: Array<{ slug: string; page_kind: string }>;
 		}>(join(siteRoot, "03-ia", "sitemap.json"));
@@ -461,11 +596,22 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 			`${version}.json`,
 		),
 	);
-	const personaOriginals = stagePersonasFor(versionDir, ctx);
-	const contactPairOriginals = stageContactPairsFor(versionDir, ctx);
+	const packageMode = packageModeFor(version);
+	const sites = siteRefsFor(ctx, packageMode);
+	// Persona/contact-pair staging exists so old pooled bundles can validate
+	// the live generator's newer shapes; package bundles read them raw.
+	const personaOriginals = packageMode
+		? new Map<string, string>()
+		: stagePersonasFor(
+				versionDir,
+				sites.map((site) => site.siteRoot),
+			);
+	const contactPairOriginals = packageMode
+		? new Map<string, string>()
+		: stageContactPairsFor(versionDir, sites);
 	let produced: Record<string, SiteExpectation>;
 	try {
-		produced = await renderAllAndHash(versionDir, ctx);
+		produced = await renderAllAndHash(versionDir, sites, packageMode);
 	} finally {
 		for (const [personaPath, raw] of personaOriginals) {
 			writeFileSync(personaPath, raw);
@@ -474,13 +620,15 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 			writeFileSync(briefPath, raw);
 		}
 	}
-	for (const siteId of SITE_IDS) {
-		const expected = expectations.sites[siteId];
+	for (const site of sites) {
+		const expected = expectations.sites[site.siteId];
 		if (expected === undefined)
-			throw new Error(`expectations ${version} lacks ${siteId}`);
-		if (JSON.stringify(expected) !== JSON.stringify(produced[siteId])) {
+			throw new Error(`expectations ${version} lacks ${site.siteId}`);
+		if (
+			JSON.stringify(expected) !== JSON.stringify(produced[site.siteId])
+		) {
 			throw new Error(
-				`expectation mismatch ${version} ${siteId}: got ${JSON.stringify(produced[siteId])}`,
+				`expectation mismatch ${version} ${site.siteId}: got ${JSON.stringify(produced[site.siteId])}`,
 			);
 		}
 	}
@@ -506,26 +654,32 @@ async function verifySourceDrift(ctx: RunRoot, version: string): Promise<void> {
 			`${version}.json`,
 		),
 	);
-	for (const siteId of SITE_IDS) {
-		const siteRoot = siteRootOf(ctx, siteId);
-		cleanRenderOutputs(siteRoot, false);
+	const packageMode = packageModeFor(version);
+	const sites = siteRefsFor(ctx, packageMode);
+	for (const site of sites) {
+		cleanRenderOutputs(site.siteRoot, false, packageMode);
 		await renderSiteDist({
-			siteId,
-			siteRoot,
-			siteUrl: fixtureSiteUrl(siteId),
-			seed: siteSeed(siteRoot, siteId),
+			siteId: site.siteId,
+			siteRoot: site.siteRoot,
+			siteUrl: site.siteUrl,
+			seed: siteSeed(site.siteRoot, site.siteId),
+			// The adjacent modules.json still names the previous pooled version;
+			// the running source IS `version`, so resolve it explicitly.
+			rendererVersion: version,
 		});
 		const got: SiteExpectation = {
-			dist_tree_hash: await distHash(siteRoot),
-			tokens_sha256: fileSha(join(siteRoot, "05-design-system", "tokens.yaml")),
-			manifest_sha256: manifestSha(siteRoot),
+			dist_tree_hash: await distHash(site.siteRoot),
+			tokens_sha256: fileSha(
+				join(site.siteRoot, "05-design-system", "tokens.yaml"),
+			),
+			manifest_sha256: manifestSha(site.siteRoot),
 		};
-		const expected = expectations.sites[siteId];
+		const expected = expectations.sites[site.siteId];
 		if (expected === undefined)
-			throw new Error(`expectations ${version} lacks ${siteId}`);
+			throw new Error(`expectations ${version} lacks ${site.siteId}`);
 		if (JSON.stringify(expected) !== JSON.stringify(got)) {
 			throw new Error(
-				`source output drifted from frozen ${version} for ${siteId} (bump RENDERER_VERSION): ${JSON.stringify(got)}`,
+				`source output drifted from frozen ${version} for ${site.siteId} (bump RENDERER_VERSION): ${JSON.stringify(got)}`,
 			);
 		}
 	}
@@ -536,36 +690,32 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 	const oldDir = injectVersion(runRoot, "1.2.0", "0.9.0");
 	const site1 = siteRootOf(ctx, "site-1");
 	const site2 = siteRootOf(ctx, "site-2");
+	const ref1 = {
+		siteId: "site-1",
+		siteRoot: site1,
+		siteUrl: fixtureSiteUrl("site-1"),
+	};
+	const ref2 = {
+		siteId: "site-2",
+		siteRoot: site2,
+		siteUrl: fixtureSiteUrl("site-2"),
+	};
 	// baseline renders under the pinned old version
-	cleanRenderOutputs(site1, false);
-	cleanRenderOutputs(site2, false);
-	await renderWithVersion(oldDir, site1, "site-1");
-	await renderWithVersion(oldDir, site2, "site-2");
+	cleanRenderOutputs(site1, false, false);
+	cleanRenderOutputs(site2, false, false);
+	await renderWithVersion(oldDir, ref1);
+	await renderWithVersion(oldDir, ref2);
 	const h2baseline = await distHash(site2);
 	// extend site-1 (page + image slot) and record the pinned baseline
 	extendSite(site1);
-	await renderWithVersion(oldDir, site1, "site-1");
+	await renderWithVersion(oldDir, ref1);
 	const h1extended = await distHash(site1);
 	const tokensExtended = fileSha(
 		join(site1, "05-design-system", "tokens.yaml"),
 	);
-	// mutate sandboxed current source (templates + token gen) without a version bump
-	const stylesPath = join(
-		runRoot,
-		".claude",
-		"skills",
-		"dev-render-satellite",
-		"templates",
-		"styles.ts",
-	);
-	const stylesSrc = readFileSync(stylesPath, "utf8");
-	const stylesMutated = stylesSrc.replace(
-		".hero-plain { padding: var(--profile-hero-pad, 3.5rem) 0 var(--profile-hero-pad, 3rem); }",
-		".hero-plain { padding: 9rem 0; }",
-	);
-	if (stylesMutated === stylesSrc)
-		throw new Error("old-pin: styles mutation did not apply");
-	writeFileSync(stylesPath, stylesMutated);
+	// mutate sandboxed live source without a version bump. Post-cutover the
+	// pooled templates are frozen-only, so the mutation lands on the surviving
+	// token generator (render-page is package-path only).
 	const tokenPath = join(
 		runRoot,
 		".claude",
@@ -584,8 +734,8 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 		throw new Error("old-pin: token mutation did not apply");
 	writeFileSync(tokenPath, tokenMutated);
 	// re-render pinned site under the old bundle: bytes equal the extended baseline
-	cleanRenderOutputs(site1, false);
-	await renderWithVersion(oldDir, site1, "site-1");
+	cleanRenderOutputs(site1, false, false);
+	await renderWithVersion(oldDir, ref1);
 	const h1after = await distHash(site1);
 	if (h1after !== h1extended)
 		throw new Error(
@@ -596,53 +746,35 @@ async function scenarioOldPin(ctx: RunRoot): Promise<void> {
 	)
 		throw new Error("old-pin: pinned site-1 tokens drifted after mutation");
 	// untouched site-2 stays byte-identical to its original baseline
-	cleanRenderOutputs(site2, false);
-	await renderWithVersion(oldDir, site2, "site-2");
+	cleanRenderOutputs(site2, false, false);
+	await renderWithVersion(oldDir, ref2);
 	const h2after = await distHash(site2);
 	if (h2after !== h2baseline)
 		throw new Error("old-pin: untouched site-2 dist drifted");
-	// prove the mutation was live: dev-source render of site-1 must differ
-	const { renderSiteDist } = await import(
-		join(
-			runRoot,
-			".claude",
-			"skills",
-			"dev-render-satellite",
-			"scripts",
-			"site-dist.ts",
-		)
-	);
-	cleanRenderOutputs(site1, false);
-	await renderSiteDist({
-		siteId: "site-1",
-		siteRoot: site1,
-		siteUrl: fixtureSiteUrl("site-1"),
-		seed: siteSeed(site1, "site-1"),
-	});
-	const h1dev = await distHash(site1);
-	const t1dev = fileSha(join(site1, "05-design-system", "tokens.yaml"));
-	if (h1dev === h1after && t1dev === tokensExtended)
-		throw new Error(
-			"old-pin: dev-source render ignored the mutation (all hashes unchanged)",
-		);
-	if (h1dev === h1after)
-		throw new Error("old-pin: dev-source styles mutation had no dist effect");
+	// Post-cutover there is no live pooled source path to prove the mutation
+	// through; the pinned-stability assertions above carry the claim.
 	console.log(
-		"[PASS] old-pin: pinned bytes stable across source mutation; mutation proven live via dev-source",
+		"[PASS] old-pin: pinned bytes stable across source mutation",
 	);
 }
 
 async function scenarioRemovedModule(ctx: RunRoot): Promise<void> {
 	const runRoot = ctx.runRoot;
 	const oldDir = injectVersion(runRoot, "1.2.0", "0.9.0");
-	// remove 'hero-split' from the sandboxed current modules.json
-	const currentModules = join(
+	// remove 'hero-split' from the newest frozen pooled module table (the
+	// sandbox has no skill-root modules.json post-cutover)
+	const renderersRoot = join(
 		runRoot,
 		".claude",
 		"skills",
 		"dev-render-satellite",
-		"modules.json",
+		"renderers",
 	);
+	const pooled = readdirSync(renderersRoot)
+		.filter((name) => existsSync(join(renderersRoot, name, "modules.json")))
+		.sort()
+		.pop() as string;
+	const currentModules = join(renderersRoot, pooled, "modules.json");
 	const table = readJson<{ variant_modules: Record<string, string[]> }>(
 		currentModules,
 	);
@@ -665,8 +797,12 @@ async function scenarioRemovedModule(ctx: RunRoot): Promise<void> {
 			footer: "single-line",
 		},
 	});
-	cleanRenderOutputs(site3, true);
-	const version = await renderWithVersion(oldDir, site3, "site-3");
+	cleanRenderOutputs(site3, true, false);
+	const version = await renderWithVersion(oldDir, {
+		siteId: "site-3",
+		siteRoot: site3,
+		siteUrl: fixtureSiteUrl("site-3"),
+	});
 	if (version !== "0.9.0")
 		throw new Error(`removed-module: renderer_version ${version} != 0.9.0`);
 	const html = readFileSync(
@@ -732,14 +868,24 @@ async function recordExpectations(
 	const versionDir = join(SKILL_DIR, "renderers", version);
 	const ctx = makeRunRoot(runRoot);
 	linkOrSandboxClaude(ctx, REPO, null);
-	await buildFixtureSites(ctx, REPO, SITE_IDS, bundleHaltsBodyH1(versionDir));
+	const packageMode = packageModeFor(version);
+	if (packageMode) seedPackageSites(ctx);
+	else await buildFixtureSites(ctx, REPO, SITE_IDS, bundleHaltsBodyH1(versionDir));
+	const sites = siteRefsFor(ctx, packageMode);
 	// Same persona staging as verifyVersion: old frozen bundles validate
 	// against their own schema while the live generator emits newer versions.
-	const personaOriginals = stagePersonasFor(versionDir, ctx);
-	const contactPairOriginals = stageContactPairsFor(versionDir, ctx);
+	const personaOriginals = packageMode
+		? new Map<string, string>()
+		: stagePersonasFor(
+				versionDir,
+				sites.map((site) => site.siteRoot),
+			);
+	const contactPairOriginals = packageMode
+		? new Map<string, string>()
+		: stageContactPairsFor(versionDir, sites);
 	let produced: Record<string, SiteExpectation>;
 	try {
-		produced = await renderAllAndHash(versionDir, ctx);
+		produced = await renderAllAndHash(versionDir, sites, packageMode);
 	} finally {
 		for (const [personaPath, raw] of personaOriginals) {
 			writeFileSync(personaPath, raw);
@@ -847,6 +993,7 @@ async function main(): Promise<number> {
 		await buildFixtureSites(origSeedCtx, REPO, SITE_IDS, false);
 		const defaultCtx = prepareModeRoot(runRoot, seedDir, "default", null);
 		const origCtx = prepareModeRoot(runRoot, origSeedDir, "orig", null);
+		const packageCtx = preparePackageRoot(runRoot);
 		const renderersDir = join(SKILL_DIR, "renderers");
 		const versions = readdirSync(renderersDir)
 			.filter((name) => existsSync(join(renderersDir, name, "render.js")))
@@ -860,16 +1007,21 @@ async function main(): Promise<number> {
 				run: () =>
 					verifyVersion(
 						versionDir,
-						bundleHaltsBodyH1(versionDir) ? defaultCtx : origCtx,
+						packageModeFor(version)
+							? packageCtx
+							: bundleHaltsBodyH1(versionDir)
+								? defaultCtx
+								: origCtx,
 					),
 			};
 		});
-		const currentVersion = readJson<{ renderer_version: string }>(
-			join(SKILL_DIR, "modules.json"),
-		).renderer_version;
 		checks.push({
-			name: `current source reproduces frozen ${currentVersion}`,
-			run: () => verifySourceDrift(defaultCtx, currentVersion),
+			name: `current source reproduces frozen ${RENDERER_VERSION}`,
+			run: () =>
+				verifySourceDrift(
+					packageModeFor(RENDERER_VERSION) ? packageCtx : defaultCtx,
+					RENDERER_VERSION,
+				),
 		});
 		for (const name of Object.keys(SCENARIOS) as ScenarioName[]) {
 			checks.push({

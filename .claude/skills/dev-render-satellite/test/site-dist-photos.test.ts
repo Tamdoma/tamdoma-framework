@@ -1,23 +1,32 @@
 /**
  * Criterion tests for site-dist photo wiring (brief-2): photos.json consumed
  * through ajv + U1 validators, content-hashed photo assets with intrinsic
- * dimensions and eager/lazy loading, the 06-images/.bootstrap-stamp.json
- * staleness check feeding svg_only bootstrap, verbatim variant-assignment
- * reuse, and deterministic tokens across runs.
+ * dimensions and eager/lazy loading, and the frozen bundle prepare mode.
  *
  * Fixtures are real network-plan sites (persona, sitemap, schema, link plan,
  * pages) copied per test; photo bytes are minimal valid JPEG/WebP headers.
+ *
+ * Post-cutover (renderer-package-cutover): renderSiteDist only serves package
+ * sites, so rendered assertions run against the committed homepage-chain
+ * site-1 package copied into each temp root (plus generic {{{items}}}
+ * templates for any sitemap kind it does not declare). Hero placements are
+ * leading photo-hero figures now, so the section-background hero slot and
+ * its srcset derivative coverage stay dropped. The pooled bootstrap stamp,
+ * variant-assignment reuse and chrome output the old file covered are gone
+ * with the pooled render; the prepare-mode criterion pins to the newest
+ * frozen pooled bundle.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
+	cpSync,
+	existsSync,
 	mkdtempSync,
 	mkdirSync,
 	readFileSync,
 	readdirSync,
 	rmSync,
-	statSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,11 +49,29 @@ import type { PhotoEntry } from "../scripts/photo-image";
 import { listPhotoTargets } from "../scripts/photo-targets";
 import { renderSiteDist } from "../scripts/site-dist";
 import { RENDERER_VERSION } from "../scripts/render-sites";
-import { loadProfilePool } from "../scripts/profiles";
-import { profileSupportsMode, siteThemeMode } from "../scripts/variant-assignment";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
+const PACKAGE_SRC = join(REPO, ".claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1");
+
+/** Newest frozen pooled bundle (its dir carries modules.json): prepare mode lives there. */
+const FROZEN_PIN = readdirSync(
+	join(REPO, ".claude", "skills", "dev-render-satellite", "renderers"),
+)
+	.filter((name) =>
+		/^\d+\.\d+\.\d+$/.test(name) &&
+		existsSync(join(REPO, ".claude", "skills", "dev-render-satellite", "renderers", name, "modules.json")),
+	)
+	.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
 
 let baseCtx: RunRoot;
 let baseSiteRoot: string;
@@ -94,6 +121,7 @@ function webpVp8Bytes(width: number, height: number): Uint8Array {
 interface FixturePage {
 	slug: string;
 	url_path: string;
+	page_kind: string;
 }
 
 const sitemapPages = (siteRoot: string): FixturePage[] =>
@@ -105,6 +133,21 @@ function makeSite(): string {
 	const siteRoot = join(root, "site-1");
 	copyTree(baseSiteRoot, siteRoot);
 	rmSync(join(siteRoot, "07-build"), { recursive: true, force: true });
+	// Package lane: the committed site-1 package plus a generic template for
+	// any sitemap kind it does not declare (manifest templates must cover
+	// every kind or validateSitePackage halts).
+	const pkgDir = join(siteRoot, "05-design-system", "site-design");
+	cpSync(PACKAGE_SRC, pkgDir, { recursive: true });
+	const manifestPath = join(pkgDir, "manifest.json");
+	const manifest = readJson<{ templates: Record<string, string> }>(manifestPath);
+	for (const page of sitemapPages(siteRoot)) {
+		if (page.page_kind !== undefined && !(page.page_kind in manifest.templates)) {
+			const rel = "templates/" + page.page_kind + ".html";
+			writeFileSync(join(pkgDir, rel), "<div>{{{items}}}</div>");
+			manifest.templates[page.page_kind] = rel;
+		}
+	}
+	writeJson(manifestPath, manifest);
 	return siteRoot;
 }
 
@@ -166,6 +209,7 @@ const render = (siteRoot: string) =>
 		siteRoot,
 		siteUrl: fixtureSiteUrl("site-1"),
 		seed: "site-1",
+		rendererVersion: RENDERER_VERSION,
 	});
 
 interface HaltInfo {
@@ -214,6 +258,7 @@ describe("renderSiteDist photos", () => {
 			expect(homeHtml).toContain('height="480"');
 			expect(homeHtml).toContain('loading="eager"');
 			expect(homeHtml).toContain('alt="Technician at work."');
+			expect(homeHtml).toContain('<figure class="photo-hero">');
 			const otherHtml = readFileSync(
 				join(siteRoot, "07-build", "dist", `${other.url_path.slice(1)}/index.html`),
 				"utf8",
@@ -238,7 +283,7 @@ describe("renderSiteDist photos", () => {
 			await render(siteRoot);
 			const html = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
 			expect(html).not.toContain("photo-inline");
-			expect(html).not.toContain("hero-photo");
+			expect(html).not.toContain("photo-hero");
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}
@@ -314,111 +359,21 @@ describe("renderSiteDist photos", () => {
 	});
 });
 
-// ---------- criterion 2: bootstrap stamp ----------
-
-describe("bootstrap stamp", () => {
-	test("svg_only writes SVGs plus the stamp; an unchanged rerun does not rewrite SVGs", async () => {
-		const siteRoot = makeSite();
-		try {
-			await render(siteRoot);
-			const imagesDir = join(siteRoot, "06-images");
-			expect(readJson<{ svg_only: boolean }>(join(imagesDir, ".bootstrap-stamp.json")).svg_only).toBe(true);
-			for (const svg of ["logo.svg", "background.svg", "og-card-template.svg"]) {
-				expect(readFileSync(join(imagesDir, svg), "utf8")).toContain("<svg");
-			}
-			const before = Object.fromEntries(
-				["logo.svg", "background.svg", "og-card-template.svg"].map((name) => [
-					name,
-					{ sha: sha256(readFileSync(join(imagesDir, name))), mtime: statSync(join(imagesDir, name)).mtimeMs },
-				]),
-			);
-			await new Promise((resolvePromise) => setTimeout(resolvePromise, 20));
-			await render(siteRoot);
-			for (const name of Object.keys(before)) {
-				expect(sha256(readFileSync(join(imagesDir, name)))).toBe(before[name]!.sha);
-				expect(statSync(join(imagesDir, name)).mtimeMs).toBe(before[name]!.mtime);
-			}
-		} finally {
-			rmSync(dirname(siteRoot), { recursive: true, force: true });
-		}
-	});
-
-	test("a changed input (persona) rewrites the stamp and the SVGs", async () => {
-		const siteRoot = makeSite();
-		try {
-			await render(siteRoot);
-			const imagesDir = join(siteRoot, "06-images");
-			const stampBefore = readFileSync(join(imagesDir, ".bootstrap-stamp.json"), "utf8");
-			const logoBefore = statSync(join(imagesDir, "logo.svg")).mtimeMs;
-			await new Promise((resolvePromise) => setTimeout(resolvePromise, 20));
-			const personaPath = join(siteRoot, "01-persona", "persona.json");
-			const persona = readJson<Record<string, unknown>>(personaPath);
-			persona.tone_of_voice = String(persona.tone_of_voice) + " Warmer.";
-			writeJson(personaPath, persona);
-			await render(siteRoot);
-			expect(readFileSync(join(imagesDir, ".bootstrap-stamp.json"), "utf8")).not.toBe(stampBefore);
-			expect(statSync(join(imagesDir, "logo.svg")).mtimeMs).toBeGreaterThan(logoBefore);
-		} finally {
-			rmSync(dirname(siteRoot), { recursive: true, force: true });
-		}
-	});
-});
-
-// ---------- criterion 3: design-input reuse ----------
-
-describe("design-input reuse", () => {
-	test("an existing variant-assignment is honored verbatim and tokens regenerate identically", async () => {
-		const siteRoot = makeSite();
-		try {
-			const assignmentPath = join(siteRoot, "07-build", "variant-assignment.json");
-			mkdirSync(dirname(assignmentPath), { recursive: true });
-			const mode = siteThemeMode(siteRoot);
-			const profile = loadProfilePool().find((p) => profileSupportsMode(p, mode));
-			if (profile === undefined) throw new Error("fixture: no pool profile supports this site's theme mode");
-			const assignment = {
-				_schema_version: "1.1.0",
-				site_id: "site-1",
-				renderer_version: RENDERER_VERSION,
-				source: "fixture",
-				profile: profile.id,
-				slots: {
-					header_nav: "brand-center",
-					hero: "hero-plain",
-					hierarchy: "deep-nav",
-					columns: "two-col",
-					footer: "grid",
-				},
-			};
-			writeJson(assignmentPath, assignment);
-			const before = readFileSync(assignmentPath, "utf8");
-			await render(siteRoot);
-			const tokensFirst = readFileSync(join(siteRoot, "05-design-system", "tokens.yaml"), "utf8");
-			expect(readFileSync(assignmentPath, "utf8")).toBe(before);
-			const html = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
-			expect(html).toContain("site-header brand-center");
-			expect(html).toContain("layout-two-col");
-			await render(siteRoot);
-			expect(readFileSync(join(siteRoot, "05-design-system", "tokens.yaml"), "utf8")).toBe(tokensFirst);
-			expect(readFileSync(assignmentPath, "utf8")).toBe(before);
-		} finally {
-			rmSync(dirname(siteRoot), { recursive: true, force: true });
-		}
-	});
-});
-
-// ---------- criterion 4: bundle prepare mode ----------
+// ---------- bundle prepare mode (frozen pooled renderer) ----------
 
 describe("render.js prepare mode", () => {
 	test("writes tokens, assignment and a no-photo preview per slug", async () => {
 		const siteRoot = makeSite();
 		try {
+			// Prepare mode lives in the frozen pooled bundle: the newest pooled
+			// renderer ships render.js with the mode dispatch.
 			const bundlePath = join(
 				REPO,
 				".claude",
 				"skills",
 				"dev-render-satellite",
 				"renderers",
-				RENDERER_VERSION,
+				FROZEN_PIN,
 				"render.js",
 			);
 			const requestPath = join(siteRoot, ".prepare-request.json");
@@ -430,13 +385,13 @@ describe("render.js prepare mode", () => {
 			rmSync(requestPath, { force: true });
 			expect(proc.status).toBe(0);
 			expect(JSON.parse(proc.stdout.trim().split("\n").pop() ?? "{}")).toMatchObject({
-				renderer_version: RENDERER_VERSION,
+				renderer_version: FROZEN_PIN,
 			});
 			expect(readFileSync(join(siteRoot, "05-design-system", "tokens.yaml"), "utf8")).toContain("satellite-");
 			const assignment = readJson<{ renderer_version: string }>(
 				join(siteRoot, "07-build", "variant-assignment.json"),
 			);
-			expect(assignment.renderer_version).toBe(RENDERER_VERSION);
+			expect(assignment.renderer_version).toBe(FROZEN_PIN);
 			const previewDir = join(siteRoot, "06-images", "preview");
 			for (const page of sitemapPages(siteRoot)) {
 				const preview = join(previewDir, `${page.slug}.html`);

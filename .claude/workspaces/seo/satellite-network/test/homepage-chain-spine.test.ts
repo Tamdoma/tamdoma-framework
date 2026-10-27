@@ -20,15 +20,16 @@ import { rebuildSessionBodies } from '../lib/session-bodies';
 import { buildSteps, REPO as REPO_ROOT } from './run-fixture-network';
 
 // Spine stage registration (design chain-spine table): the chain lane after
-// site-design-contract — display copy and design plan unchanged, the
-// homepage-only pair replaced by the shared package site-design + real
-// design-check stages; variety-review stays recorded until its owner lands.
+// renderer-package-cutover — display copy and design plan unchanged, the
+// package site-design + real design-check stages, then the new
+// chain-per-site-site-render stage (script, real) before variety-review.
 describe('homepage chain spine steps', () => {
   const expected: Array<{ name: string; kind: string; mode: string }> = [
     { name: 'chain-per-site-display-copy', kind: 'model', mode: 'recorded' },
     { name: 'chain-network-design-plan', kind: 'model', mode: 'fixture' },
     { name: 'chain-per-site-site-design', kind: 'model', mode: 'fixture' },
     { name: 'chain-per-site-design-check', kind: 'script', mode: 'real' },
+    { name: 'chain-per-site-site-render', kind: 'script', mode: 'real' },
     { name: 'chain-network-variety-review', kind: 'model', mode: 'recorded' },
   ];
 

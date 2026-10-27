@@ -5,10 +5,14 @@
  * holders keep their profile and reserve it against new draws. The loud halts
  * are VARIANT_PROFILE_SPREAD_EXHAUSTED, VARIANT_PROFILE_UNKNOWN and
  * VARIANT_PROFILE_MODE_UNSUPPORTED.
+ *
+ * Post-cutover (renderer-package-cutover): the profile pool only exists on
+ * frozen pooled renderer dirs, so the "current" lane is the newest frozen
+ * bundle carrying profiles.json instead of the skill-root modules.json.
  */
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,8 +21,6 @@ import type { ThemeMode } from "../../test-audit-satellite-network/scripts/contr
 import {
 	assignProfiles,
 	ensureNetworkAssignments,
-	loadVariantModuleFile,
-	ownModulesPath,
 	parseVariantAssignment,
 	siteThemeModeForId,
 	VariantAssignmentHalt,
@@ -31,7 +33,24 @@ import {
 } from "../scripts/profiles";
 
 const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const CURRENT_VERSION = loadVariantModuleFile(ownModulesPath()).rendererVersion;
+const RENDERERS_DIR = join(SKILL_DIR, "renderers");
+// The newest frozen pooled bundle carrying a profile pool.
+const CURRENT_VERSION = readdirSync(RENDERERS_DIR)
+	.filter((name) =>
+		/^\d+\.\d+\.\d+$/.test(name) &&
+		existsSync(join(RENDERERS_DIR, name, "modules.json")) &&
+		existsSync(join(RENDERERS_DIR, name, "profiles.json")),
+	)
+	.sort((a, b) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
 
 const networkConfigSchema = JSON.parse(
 	readFileSync(

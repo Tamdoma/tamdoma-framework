@@ -90,6 +90,20 @@ export function ownRendererVersion(): string {
 }
 
 /**
+ * The running version when a modules.json names it, else null: the
+ * package-line surface ships no module table in source or bundle, so "the
+ * running version's data files live at the skill root" has no referent there.
+ */
+function ownVersionOrNull(): string | null {
+	try {
+		return loadVariantModuleFile(ownModulesPath()).rendererVersion;
+	} catch (error) {
+		if (error instanceof VariantAssignmentHalt) return null;
+		throw error;
+	}
+}
+
+/**
  * Data file for a version: the frozen copy under renderers/<version>/, or the
  * skill-root copy when <version> is the renderer actually running (unfrozen
  * or source layout). null otherwise — a version that never carried the file
@@ -98,7 +112,7 @@ export function ownRendererVersion(): string {
 export function versionedFileFor(version: string, rel: string): string | null {
 	const frozen = rendererFileFor(version, rel);
 	if (frozen !== null) return frozen;
-	if (version === ownRendererVersion()) {
+	if (version === ownVersionOrNull()) {
 		const sourceFile = path.join(SELF_DIR, "..", rel);
 		if (existsSync(sourceFile)) return sourceFile;
 	}
@@ -182,8 +196,9 @@ function parseProfile(value: unknown, label: string): DesignProfile {
  */
 export function loadProfilePool(version?: string): DesignProfile[] {
 	const rel = "profiles.json";
+	const ownVersion = ownVersionOrNull();
 	const filePath =
-		version === undefined ? versionedFileFor(ownRendererVersion(), rel) : versionedFileFor(version, rel);
+		version === undefined ? (ownVersion === null ? null : versionedFileFor(ownVersion, rel)) : versionedFileFor(version, rel);
 	if (filePath === null) return [];
 	let parsed: unknown;
 	try {
@@ -206,7 +221,7 @@ export function loadProfilePool(version?: string): DesignProfile[] {
 	// Hydrate the manifest faces each profile's fonts resolve to so callers
 	// never re-derive the mapping (loaded pools are self-describing).
 	for (const profile of pool) {
-		profile.fontFaces = fontFacesFor(profile, version ?? ownRendererVersion());
+		profile.fontFaces = fontFacesFor(profile, version ?? ownVersion ?? undefined);
 	}
 	return pool;
 }
@@ -226,8 +241,9 @@ export function profileById(version: string, id: string): DesignProfile {
 /** fonts.json for a version; empty manifest when the version carries none. */
 export function loadFontsManifest(version?: string): FontsManifest {
 	const rel = "fonts.json";
+	const ownVersion = ownVersionOrNull();
 	const filePath =
-		version === undefined ? versionedFileFor(ownRendererVersion(), rel) : versionedFileFor(version, rel);
+		version === undefined ? (ownVersion === null ? null : versionedFileFor(ownVersion, rel)) : versionedFileFor(version, rel);
 	if (filePath === null) return { _schema_version: "1.0.0", faces: [] };
 	let parsed: unknown;
 	try {
@@ -243,8 +259,8 @@ export function loadFontsManifest(version?: string): FontsManifest {
 
 /** The woff2 faces a profile uses (regular + bold per family). */
 export function fontFacesFor(profile: DesignProfile, version?: string): FontFace[] {
-	const v = version ?? ownRendererVersion();
-	const manifest = loadFontsManifest(v);
+	const v = version ?? ownVersionOrNull();
+	const manifest = v === null ? { _schema_version: "1.0.0", faces: [] } : loadFontsManifest(v);
 	const families = new Set([profile.fonts.heading.family, profile.fonts.body.family]);
 	const faces = manifest.faces.filter((face) => families.has(face.family));
 	if (faces.length === 0 && manifest.faces.length > 0) {
@@ -258,7 +274,8 @@ export function fontFacesFor(profile: DesignProfile, version?: string): FontFace
 
 /** Directory holding a version's woff2 files: renderers/<v>/fonts/ or fonts/. */
 export function fontsDirFor(version?: string): string | null {
-	const v = version ?? ownRendererVersion();
+	const v = version ?? ownVersionOrNull();
+	if (v === null) return null;
 	const frozen = rendererFileFor(v, "fonts");
 	if (frozen !== null) return frozen;
 	const sourceDir = path.join(SELF_DIR, "..", "fonts");
@@ -274,8 +291,9 @@ export interface HeaderMeasurements {
 /** header-measurements.json for a version; empty when the file is absent. */
 export function loadHeaderMeasurements(version?: string): HeaderMeasurements {
 	const rel = "header-measurements.json";
+	const ownVersion = ownVersionOrNull();
 	const filePath =
-		version === undefined ? versionedFileFor(ownRendererVersion(), rel) : versionedFileFor(version, rel);
+		version === undefined ? (ownVersion === null ? null : versionedFileFor(ownVersion, rel)) : versionedFileFor(version, rel);
 	if (filePath === null) return { _schema_version: "1.0.0", profiles: {} };
 	try {
 		return JSON.parse(readFileSync(filePath, "utf8")) as HeaderMeasurements;

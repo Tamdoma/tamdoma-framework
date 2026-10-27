@@ -17,20 +17,25 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cpSync } from "node:fs";
 import { serializeMarkdownDocument } from "../../write-satellite-content/scripts/content-weaver-contract";
-import { generateSatelliteTokens } from "../../design-create-design-system/scripts/generate-satellite-tokens";
-import { stampTokensFile } from "../../design-create-design-system/scripts/verify-token-contrast";
-import { bootstrapStamp, renderSiteDist, SiteRenderHalt } from "../scripts/site-dist";
+import { collectSources, loadSiteInputs, renderSiteDist, SiteRenderHalt } from "../scripts/site-dist";
 import { RENDERER_VERSION } from "../scripts/render-sites";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKILL_DIR = resolve(HERE, "..");
+const REPO = resolve(HERE, "..", "..", "..", "..");
+
+// The committed homepage-chain site-1 package renders the home, contact and
+// thank_you kinds this fixture's sitemap needs.
+const PACKAGE_SRC = join(
+	REPO,
+	".claude/workspaces/seo/satellite-network/test/fixture-network/homepage-chain/site-packages/site-1",
+);
 
 const sha256 = (input: string | Uint8Array): string =>
 	createHash("sha256").update(input).digest("hex");
@@ -38,14 +43,12 @@ const sha256 = (input: string | Uint8Array): string =>
 const bodyOf = (doc: string): string =>
 	(doc.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n([\s\S]*)$/) as RegExpMatchArray)[1];
 
-// The fixture persona must derive theme_mode 'both': the frozen renderers'
-// bundled generateSatelliteTokens always emits light+dark while the live one
-// emits the derived set, and the bootstrap stamp only matches when both
-// pipelines write identical tokens. '0123456789abcdef' derives 'both'.
+// Any persona id works: the package palette, not persona-derived tokens,
+// feeds tokens.yaml under the package path.
 const PERSONA_ID = "0123456789abcdef";
 
 /** Minimal renderable site root; `pages` is [filename, file contents]. */
-function makeSite(siteId: string, pages: Array<[string, string]>, rendererVersion = RENDERER_VERSION): string {
+function makeSite(siteId: string, pages: Array<[string, string]>): string {
 	const root = join(mkdtempSync(join(tmpdir(), "fm-")), siteId);
 	const put = (rel: string, content: string): void => {
 		const p = join(root, rel);
@@ -72,53 +75,15 @@ function makeSite(siteId: string, pages: Array<[string, string]>, rendererVersio
 		"02-schema/schema.json",
 		JSON.stringify({ pages: { home: { payload: [] }, contact: { payload: [] }, "thank-you": { payload: [] } } }),
 	);
-	put(
-		"03-ia/chrome-plan.json",
-		JSON.stringify({ _schema_version: "1.0.0", site_id: siteId, header_behaviour: "static", mobile_menu: "drawer" }),
-	);
-	put(
-		"04-content/chrome.json",
-		JSON.stringify({
-			_schema_version: "1.0.0",
-			site_id: siteId,
-			nav_labels: {},
-			menu_label: "Menu",
-			not_found: { heading: "Not found", body: "Missing page.", return_link: "Home" },
-			footer_line: "Probe footer line.",
-		}),
-	);
-	put(
-		"04-content/briefs/contact.json",
-		JSON.stringify({ slug: "contact", page_kind: "contact", contact_pair: { field_profile: "minimal", layout: "stacked" } }),
-	);
-	put(
-		"07-build/variant-assignment.json",
-		JSON.stringify({
-			_schema_version: "1.1.0",
-			site_id: siteId,
-			renderer_version: rendererVersion,
-			source: "fixture",
-			profile: "prof-editorial",
-			slots: { header_nav: "brand-left", hero: "hero-lede", hierarchy: "standard", columns: "single", footer: "single-line" },
-		}),
-	);
+	// The package render reads no pooled design inputs (chrome-plan,
+	// chrome.json, variant-assignment are gone); the committed package gives
+	// renderSiteDist a valid site-design package and the pipeline writes
+	// tokens.yaml from its palette.
+	cpSync(PACKAGE_SRC, join(root, "05-design-system", "site-design"), { recursive: true });
 	for (const [name, content] of pages) put("04-content/pages/" + name, content);
-	for (const svg of ["logo.svg", "background.svg", "og-card-template.svg"]) {
-		put("06-images/" + svg, '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>');
-	}
-	const tokensPath = join(root, "05-design-system", "tokens.yaml");
-	mkdirSync(dirname(tokensPath), { recursive: true });
-	writeFileSync(
-		tokensPath,
-		generateSatelliteTokens({ persona_id: PERSONA_ID, business_name: "Frontmatter Probe Co" } as never),
-	);
-	stampTokensFile(tokensPath);
-	put(
-		"06-images/.bootstrap-stamp.json",
-		JSON.stringify(bootstrapStamp(root, tokensPath, join(root, "06-images", "photos.json")), null, 2) + "\n",
-	);
 	return root;
 }
+
 
 const PLAIN_CONTACT =
 	"---\nslug: contact\nkind: contact\nurl_path: /contact\ntitle: Contact\nmeta_description: Contact page.\n---\n\nReach the team.\n";
@@ -139,7 +104,7 @@ const pageDoc = (over: Record<string, string>): string =>
 	);
 
 const render = (siteId: string, pages: Array<[string, string]>) =>
-	renderSiteDist({ siteId, siteRoot: makeSite(siteId, pages), siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
+	renderSiteDist({ siteId, siteRoot: makeSite(siteId, pages), siteUrl: `https://${siteId}.test`, seed: siteId + "-seed", rendererVersion: RENDERER_VERSION });
 
 const renderOrHalt = async (
 	siteId: string,
@@ -155,7 +120,7 @@ const renderOrHalt = async (
 };
 
 describe("criterion 3: meta_description decodes once through serializeMarkdownDocument", () => {
-		test("apostrophe and ': ' render as one apostrophe in the meta tag and hero lede", async () => {
+	test("apostrophe and ': ' render as one apostrophe in the description tags", async () => {
 		const meta = "A reader's checklist: license.";
 		const out = await render("fm-apostrophe", [
 			["home.md", pageDoc({ meta_description: meta })],
@@ -163,12 +128,13 @@ describe("criterion 3: meta_description decodes once through serializeMarkdownDo
 			["thank-you.md", PLAIN_THANK_YOU],
 		]);
 		const html = readFileSync(join(out.distDir, "index.html"), "utf8");
-		// escAttr escapes ' inside the attribute; the lede prints the decoded text verbatim.
+		// escAttr escapes ' inside both description attributes; the package
+		// template prints the decoded title text with plain esc().
 		expect(html).toContain(`<meta name="description" content="A reader&#39;s checklist: license.">`);
+		expect(html).toContain(`<meta property="og:description" content="A reader&#39;s checklist: license.">`);
 		expect(html).not.toContain("reader&#39;&#39;s");
 		expect(html).not.toContain("reader''s");
-		const lede = html.match(/<p class="lede[^"]*">([\s\S]*?)<\/p>/)?.[1] ?? "";
-		expect(lede).toBe(meta);
+		expect(html).toContain(`<title>Frontmatter Home | Frontmatter Probe Co</title>`);
 	});
 
 	test("double-quoted escapes, quoted scalars and doubled apostrophes decode", async () => {
@@ -332,18 +298,12 @@ describe("criterion 4: typed, blank, non-mapping and malformed front matter halt
 					_content_hashes: { home: hash },
 				}),
 			);
-			// photos.json is part of the bootstrap stamp: re-stamp so the
-			// pre-seeded svg_only bootstrap still counts as fresh.
-			const tokensPath = join(siteRoot, "05-design-system", "tokens.yaml");
-			writeFileSync(
-				join(siteRoot, "06-images", ".bootstrap-stamp.json"),
-				JSON.stringify(bootstrapStamp(siteRoot, tokensPath, join(siteRoot, "06-images", "photos.json")), null, 2) + "\n",
-			);
 			const out = await renderSiteDist({
 				siteId,
 				siteRoot,
 				siteUrl: `https://${siteId}.test`,
 				seed: siteId + "-seed",
+				rendererVersion: RENDERER_VERSION,
 			});
 			expect(readFileSync(join(out.distDir, "index.html"), "utf8")).toContain("probe");
 		} finally {
@@ -351,8 +311,8 @@ describe("criterion 4: typed, blank, non-mapping and malformed front matter halt
 		}
 	});
 
-	test("a decode-free page's rendered body matches the 1.11.1 bundle", async () => {
-		const siteId = "fm-body-111";
+	test("a decode-free page's body bytes pass through collectSources verbatim", async () => {
+		const siteId = "fm-body-verbatim";
 		const plain =
 			"---\nslug: home\nkind: home\nurl_path: /\ntitle: Plain Home\nmeta_description: Plain home page.\n---\n\nPlain body stays identical.\n";
 		const siteRoot = makeSite(siteId, [
@@ -361,24 +321,13 @@ describe("criterion 4: typed, blank, non-mapping and malformed front matter halt
 			["thank-you.md", PLAIN_THANK_YOU],
 		]);
 		try {
-			const src = await renderSiteDist({ siteId, siteRoot, siteUrl: `https://${siteId}.test`, seed: siteId + "-seed" });
-			const srcHtml = readFileSync(join(src.distDir, "index.html"), "utf8");
-			// The frozen 1.11.1 bundle validates the assignment pin; flip the
-			// fixture pin to 1.11.1 after the source render.
-			const assignmentPath = join(siteRoot, "07-build", "variant-assignment.json");
-			const assignment = JSON.parse(readFileSync(assignmentPath, "utf8")) as { renderer_version: string };
-			assignment.renderer_version = "1.11.1";
-			writeFileSync(assignmentPath, JSON.stringify(assignment));
-			const requestPath = join(siteRoot, "07-build", ".render-request.json");
-			writeFileSync(requestPath, JSON.stringify({ site_root: siteRoot, site_id: siteId, site_url: `https://${siteId}.test`, seed: siteId + "-seed" }));
-			const proc = spawnSync("bun", [join(SKILL_DIR, "renderers", "1.11.1", "render.js"), requestPath], { encoding: "utf8" });
-			rmSync(requestPath, { force: true });
-			expect(proc.status, proc.stderr.slice(-400)).toBe(0);
-			const frozenHtml = readFileSync(join(siteRoot, "07-build", "dist", "index.html"), "utf8");
-			// The stylesheet asset hash intentionally differs across versions
-			// (this leaf adds menu rules); body bytes are what must match.
-			const normalize = (html: string): string => html.replace(/site\.[0-9a-f]+\.css/, "site.HASH.css");
-			expect(normalize(srcHtml)).toBe(normalize(frozenHtml));
+			// The pooled 1.11.1 byte-comparison died with pooled output; the
+			// surviving contract is unchanged body bytes out of parseFrontmatter.
+			const inputs = loadSiteInputs(siteRoot, siteId, "https://" + siteId + ".test", siteId + "-seed");
+			const source = collectSources(inputs, siteId).find((entry) => entry.urlPath === "/");
+			expect(source?.bodyMarkdown).toBe("\nPlain body stays identical.\n");
+			const out = await renderSiteDist({ siteId, siteRoot, siteUrl: "https://" + siteId + ".test", seed: siteId + "-seed", rendererVersion: RENDERER_VERSION });
+			expect(readFileSync(join(out.distDir, "index.html"), "utf8")).toContain("Plain body stays identical.");
 		} finally {
 			rmSync(dirname(siteRoot), { recursive: true, force: true });
 		}

@@ -1,31 +1,16 @@
 /**
- * Single-page rendering: markdown body -> semantic-carrier HTML, variant module
- * application, and document assembly. No raw HTML is allowed in page markdown:
- * the client footer link arrives via ctx.clientLink from the link plan, never
- * authored markup.
+ * Shared page-rendering helpers: markdown body -> semantic-carrier HTML plus
+ * the photo/safety helpers the package renderer and the photo target catalog
+ * consume. The pooled module renderers (header, hero, hierarchy, columns,
+ * footer) and the document assemblers are retired — every live render path
+ * expands site-design package templates instead (renderer-package-cutover).
+ * No raw HTML is allowed in page markdown.
  */
 
 import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type Token } from 'markdown-it';
-import type { PageContext, PlacedPhoto, RenderedPage } from '../templates/context';
+import type { PlacedPhoto } from '../templates/context';
 import { esc, escAttr } from '../templates/context';
-import type { VariantSlot } from './variant-assignment';
-import { FAVICON_SIZE } from '../../../shared/favicon-marks/catalog';
 import { SATELLITE_MARKDOWN_OPTIONS } from '../../../shared/satellite-markdown/body-h1';
-
-/**
- * The slot module ids this renderer implements. Variants like brand-center or
- * two-col emit their own markup; the base look for each slot is a deliberate
- * default branch (brand-left header, hero-lede's section, standard hierarchy,
- * single columns, single-line footer). The drawable pool in modules.json must
- * be a subset of this table; assignment tests enforce it.
- */
-export const RENDERED_MODULES: Record<VariantSlot, readonly string[]> = {
-  header_nav: ['brand-left', 'brand-center', 'nav-minimal', 'brand-right'],
-  hero: ['hero-lede', 'hero-split', 'hero-plain', 'hero-band'],
-  hierarchy: ['standard', 'deep-nav'],
-  columns: ['single', 'two-col', 'two-col-left', 'cards'],
-  footer: ['single-line', 'grid', 'centered', 'cta'],
-};
 
 export class RenderPageHalt extends Error {
   constructor(
@@ -184,80 +169,7 @@ export function parseBodyBlocks(body: string): BodyBlock[] {
   });
 }
 
-function navList(ctx: PageContext): string {
-  const items = ctx.nav
-    .map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>')
-    .join('');
-  return '<nav class="bg-surface-card" aria-label="Site"><ul>' + items + '</ul></nav>';
-}
-
-/**
- * The one labelled site menu: a native <details> so opening needs no JS, with
- * the single sanctioned inline script: Escape closes the open menu and
- * refocuses its summary, and focus leaving the open menu closes it without
- * moving focus. The glyph span swaps to a close affordance through CSS while
- * open so a JS-off page shows it too. No scroll listener and no menu role.
- */
-function siteMenu(ctx: PageContext): string {
-  return (
-    '<details class="site-menu menu-' +
-    escAttr(ctx.chromePlan.mobileMenu) +
-    '"><summary class="text-role-link"><span class="menu-icon" aria-hidden="true"></span><span class="menu-label">' +
-    esc(ctx.chrome.menuLabel) +
-    '</span></summary>' +
-    navList(ctx) +
-    '</details><script>(function () {' +
-    'var menu = document.querySelector("details.site-menu");' +
-    'if (!menu) return;' +
-    'document.addEventListener("keydown", function (event) {' +
-    'if (event.key !== "Escape" || !menu.open) return;' +
-    'menu.open = false;' +
-    'var button = menu.querySelector("summary");' +
-    'if (button) button.focus();' +
-    '});' +
-    'menu.addEventListener("focusout", function (event) {' +
-    'if (!menu.open) return;' +
-    'var next = event.relatedTarget;' +
-    'if (next === null || !menu.contains(next)) menu.open = false;' +
-    '});' +
-    '})();</script>'
-  );
-}
-
-function headerModule(ctx: PageContext): string {
-  const brand =
-    '<a class="text-role-heading" href="/"><img class="site-mark" src="' +
-    escAttr(ctx.assets.favicon) + '" alt=""><span class="brand-text">' +
-    esc(ctx.businessName) + '</span></a>';
-  const strapline = ctx.chrome.strapline === null
-    ? ''
-    : '<p class="brand-strapline text-role-muted">' + esc(ctx.chrome.strapline) + '</p>';
-  const variant = ctx.assignment.header_nav;
-  const headerClass =
-    'site-header' +
-    (variant === 'brand-left' ? '' : ' ' + variant) +
-    ' bg-surface-card';
-  // pinned-bar: the sticky element must sit under <body> (a sticky child in a
-  // short static header cannot stay pinned), so brand, strapline and the menu
-  // details live in the topbar while the static header repeats the nav list
-  // for the desktop row. CSS shows exactly one nav per viewport mode.
-  if (ctx.chromePlan.headerBehaviour === 'pinned-bar') {
-    return (
-      '<div class="site-topbar' +
-      (variant === 'brand-left' ? '' : ' ' + variant) +
-      ' bg-surface-card"><div class="container">' + brand + strapline + siteMenu(ctx) + '</div></div>' +
-      '<header class="' + headerClass + '"><div class="container">' + navList(ctx) + '</div></header>'
-    );
-  }
-  const behaviour =
-    ctx.chromePlan.headerBehaviour === 'pinned' ? ' data-behaviour="pinned"' : '';
-  return (
-    '<header class="' + headerClass + '"' + behaviour + '><div class="container">' +
-    brand + strapline + siteMenu(ctx) + '</div></header>'
-  );
-}
-
-function photoImg(photo: PlacedPhoto, extraClass: string): string {
+export function photoImg(photo: PlacedPhoto, extraClass: string): string {
   const cls = extraClass === '' ? '' : ' class="' + extraClass + '"';
   return (
     '<img' +
@@ -277,91 +189,6 @@ function photoImg(photo: PlacedPhoto, extraClass: string): string {
   );
 }
 
-function heroBgImg(photo: PlacedPhoto): string {
-  const srcset = (photo.srcset ?? [])
-    .map((candidate) => escAttr(candidate.href) + ' ' + String(candidate.width) + 'w')
-    .join(', ');
-  return (
-    '<img class="hero-bg" src="' +
-    escAttr(photo.href) +
-    '" width="' +
-    String(photo.width) +
-    '" height="' +
-    String(photo.height) +
-    '"' +
-    (srcset === '' ? '' : ' srcset="' + srcset + '"') +
-    ' loading="eager" fetchpriority="high" alt="' +
-    escAttr(photo.decorative ? '' : photo.alt) +
-    '">'
-  );
-}
-
-function heroModule(ctx: PageContext, source: PageSource, photos: PlacedPhoto[]): string {
-  const title = '<h1 class="text-role-heading">' + esc(source.title) + '</h1>';
-  const lede =
-    source.pageKind === 'not_found'
-      ? ''
-      : '<p class="lede text-role-muted">' + esc(source.metaDescription) + '</p>';
-  const variant = ctx.assignment.hero;
-  const background = photos.find((photo) => photo.placement === 'hero-background');
-  const images = photos.filter((photo) => photo.placement === 'hero-image');
-  const imageHtml = images.map((photo) => photoImg(photo, 'hero-photo')).join('');
-  const backgroundImg = background ? heroBgImg(background) : '';
-  const photoClass = background ? ' hero-has-photo' : '';
-  const text = (inner: string): string =>
-    background ? '<div class="hero-scrim">' + inner + '</div>' : inner;
-  if (variant === 'hero-split') {
-    const sideLinks = ctx.nav
-      .slice(0, 3)
-      .map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>')
-      .join('');
-    const side = '<aside class="hero-side bg-surface-card"><h2 class="text-role-heading">Explore</h2><ul>' + sideLinks + '</ul></aside>';
-    return (
-      '<section class="hero hero-split bg-surface-elevated' +
-      photoClass +
-      '">' +
-      backgroundImg +
-      '<div class="container hero-split-grid">' +
-      '<div class="hero-text">' + text(title + lede) + imageHtml + '</div>' +
-      side +
-      '</div></section>'
-    );
-  }
-  if (variant === 'hero-plain') {
-    return '<section class="hero hero-plain' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title) + imageHtml + '</div></section>';
-  }
-  if (variant === 'hero-band') {
-    // Full-bleed elevated band: the h1 starts at the card's left padding (not
-    // the container's centred column), which separates it from every sibling
-    // even when the lede is empty.
-    return (
-      '<section class="hero hero-band bg-surface-elevated' + photoClass + '">' + backgroundImg + '<div class="container">' +
-      '<div class="' + (background ? 'hero-band-card hero-scrim' : 'hero-band-card bg-surface-card') + '">' + title + lede + '</div>' + imageHtml +
-      '</div></section>'
-    );
-  }
-  if (variant === 'hero-lede') {
-    return '<section class="hero' + photoClass + '">' + backgroundImg + '<div class="container">' + text(title + lede) + imageHtml + '</div></section>';
-  }
-  halt('VARIANT_MODULE_UNRENDERED', 'hero module ' + variant + ' has no render case');
-}
-
-function breadcrumbs(ctx: PageContext, source: PageSource, titleByPath: Map<string, string>): string {
-  if (ctx.assignment.hierarchy !== 'deep-nav' || source.depth === 0) return '';
-  const crumbs: { href: string; label: string }[] = [{ href: '/', label: 'Home' }];
-  const segments = source.urlPath.split('/').filter((segment) => segment.length > 0);
-  for (let index = 1; index <= segments.length; index++) {
-    const path = '/' + segments.slice(0, index).join('/');
-    const isLast = index === segments.length;
-    const label = titleByPath.get(path) ?? (segments[index - 1] as string);
-    crumbs.push({ href: isLast ? '' : path, label });
-  }
-  const items = crumbs
-    .map((crumb) => (crumb.href === '' ? '<li class="text-role-muted">' + esc(crumb.label) + '</li>' : '<li><a class="text-role-link" href="' + escAttr(crumb.href) + '">' + esc(crumb.label) + '</a></li>'))
-    .join('');
-  return '<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>' + items + '</ol></nav>';
-}
-
 const INLINE_TARGET_RE = /^(\d+):(before|after)$/;
 
 interface InlinePhoto {
@@ -375,7 +202,7 @@ interface InlinePhoto {
  * photos. Only blocks hit by a photo change shape; a page with no entries goes
  * through markdownBodyToHtml instead and stays byte-identical.
  */
-function bodyWithPhotos(
+export function bodyWithPhotos(
   bodyMarkdown: string,
   photos: PlacedPhoto[],
   urlPath: string,
@@ -446,74 +273,7 @@ function bodyWithPhotos(
   return out.join('');
 }
 
-/**
- * The 'cards' columns module: every contiguous run of blocks under one h2-led
- * section becomes one card so the body reads as a stack of bounded panels
- * instead of one column. Reuses the same block split as bodyWithPhotos, then
- * adds inline figures inside their block's card.
- */
-function bodyAsCards(bodyMarkdown: string, photos: PlacedPhoto[], urlPath: string): string {
-  return bodyWithPhotos(bodyMarkdown, photos, urlPath, (html, sectionId) => {
-    const sectionAttr = sectionId === null ? '' : ' data-section="' + escAttr(sectionId) + '"';
-    return '<section class="body-card bg-surface-card"' + sectionAttr + '>' + html + '</section>';
-  });
-}
-
-function contentModule(ctx: PageContext, _source: PageSource, bodyHtml: string): string {
-  if (ctx.assignment.columns === 'two-col' || ctx.assignment.columns === 'two-col-left') {
-    const aside =
-      '<aside class="bg-surface-card"><nav aria-label="Section"><ul>' +
-      ctx.nav.map((entry) => '<li><a class="text-role-link" href="' + escAttr(entry.urlPath) + '">' + esc(entry.title) + '</a></li>').join('') +
-      '</ul></nav></aside>';
-    if (ctx.assignment.columns === 'two-col-left') {
-      return '<div class="layout-two-col-left">' + aside + '<div>' + bodyHtml + '</div></div>';
-    }
-    return '<div class="layout-two-col"><div>' + bodyHtml + '</div>' + aside + '</div>';
-  }
-  if (ctx.assignment.columns === 'cards') {
-    return '<div class="layout-cards">' + bodyHtml + '</div>';
-  }
-  return '<div class="layout-single">' + bodyHtml + '</div>';
-}
-
-function footerModule(ctx: PageContext): string {
-  const link = ctx.clientLink;
-  const linkHtml = link
-    ? '<p><a class="text-role-link" href="' + escAttr(link.url) + '">' + esc(link.text.length > 0 ? link.text : link.url) + '</a></p>'
-    : '';
-  const contactLink = '<p><a class="text-role-link" href="' + escAttr(ctx.contactUrlPath) + '">Contact</a></p>';
-  const copyright = '<p class="text-role-muted">&copy; ' + esc(ctx.businessName) + '</p>';
-  const footerLine = '<p class="text-role-muted">' + esc(ctx.chrome.footerLine) + '</p>';
-  if (ctx.assignment.footer === 'grid') {
-    return (
-      '<footer class="site-footer grid bg-surface-card"><div class="container"><div class="footer-cols"><div>' +
-      copyright +
-      footerLine +
-      contactLink +
-      '</div><div>' +
-      linkHtml +
-      '</div></div></div></footer>'
-    );
-  }
-  if (ctx.assignment.footer === 'centered') {
-    return (
-      '<footer class="site-footer centered bg-surface-card"><div class="container">' +
-      copyright + footerLine + contactLink + linkHtml +
-      '</div></footer>'
-    );
-  }
-  if (ctx.assignment.footer === 'cta') {
-    return (
-      '<footer class="site-footer cta bg-surface-card"><div class="container">' +
-      '<div class="footer-cta">' + contactLink + linkHtml + '</div>' +
-      copyright + footerLine +
-      '</div></footer>'
-    );
-  }
-  return '<footer class="site-footer bg-surface-card"><div class="container">' + copyright + footerLine + contactLink + linkHtml + '</div></footer>';
-}
-
-function jsonLdBlock(graph: unknown[]): string {
+export function jsonLdBlock(graph: unknown[]): string {
   if (graph.length === 0) return '';
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
   return '<script type="application/ld+json">' + json + '</scr' + 'ipt>';
@@ -521,82 +281,4 @@ function jsonLdBlock(graph: unknown[]): string {
 
 export function canonicalUrl(siteUrl: string, urlPath: string): string {
   return siteUrl + urlPath;
-}
-
-export function renderPage(
-  ctx: PageContext,
-  source: PageSource,
-  titleByPath: Map<string, string>
-): { page: RenderedPage } {
-  assertNoRawHtml(source.bodyMarkdown, source.urlPath);
-  const photos = (ctx.photos ?? []).filter((photo) => photo.page === source.urlPath);
-  // A designed homepage renders its bound fragment inside <main>; the
-  // renderer still owns head, chrome and the skip link (plan D12).
-  const designed = source.urlPath === '/' && ctx.design !== undefined;
-  const bodyHtml = designed
-    ? ''
-    : ctx.assignment.columns === 'cards'
-      ? bodyAsCards(source.bodyMarkdown, photos, source.urlPath)
-      : photos.length === 0
-        ? markdownBodyToHtml(source.bodyMarkdown)
-        : bodyWithPhotos(source.bodyMarkdown, photos, source.urlPath);
-  const isNotFound = source.pageKind === 'not_found';
-  const head =
-    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-    (source.title === ctx.businessName ? '<title>' + esc(source.title) + '</title>' : '<title>' + esc(source.title) + ' | ' + esc(ctx.businessName) + '</title>') +
-    '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
-    (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
-    '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
-    (designed ? '<link rel="stylesheet" href="' + escAttr((ctx.design as { stylesheet: string }).stylesheet) + '">' : '') +
-    (designed ? (ctx.design as { fontPreloads: string[] }).fontPreloads : []).map(
-      (href) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + escAttr(href) + '">'
-    ).join('') +
-    (ctx.assets.fontPreload ?? []).map(
-      (href) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + escAttr(href) + '">'
-    ).join('') +
-    '<link rel="icon" type="image/png" sizes="' + FAVICON_SIZE + 'x' + FAVICON_SIZE + '" href="' + escAttr(ctx.assets.favicon) + '">' +
-    (isNotFound ? '' : '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">') +
-    '<meta property="og:title" content="' + escAttr(source.title) + '">' +
-    '<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' +
-    '<meta property="og:url" content="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' +
-    '<meta property="og:image" content="' + escAttr(ctx.siteUrl + ctx.assets.ogCard) + '">' +
-    // JSON-LD is embedded exactly as read from 02-schema (plan D4: renderer readers never rewrite payloads).
-    jsonLdBlock(source.schemaGraph);
-  const html =
-    '<!doctype html><html lang="en"><head>' + head + '</head>' +
-    '<body class="bg-surface-base" data-behaviour="' + escAttr(ctx.chromePlan.headerBehaviour) + '" data-header-variant="' + escAttr(ctx.assignment.header_nav) + '">' +
-    '<a class="skip-link text-role-link" href="#main">Skip to content</a>' +
-    headerModule(ctx) +
-    (designed ? '' : heroModule(ctx, source, photos)) +
-    (designed
-      ? '<main id="main">' + (ctx.design as { bodyHtml: string }).bodyHtml + '</main>'
-      : '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + '</main>') +
-    footerModule(ctx) +
-    '</body></html>';
-  return {
-    page: {
-      urlPath: source.urlPath,
-      title: source.title,
-      metaDescription: source.metaDescription,
-      pageKind: source.pageKind,
-      html
-    }
-  };
-}
-
-/** 404 reuses the site chrome so personas differ; copy comes from chrome.json not_found. */
-export function render404(ctx: PageContext): RenderedPage {
-  const notFound = ctx.chrome.notFound;
-  const source: PageSource = {
-    urlPath: '/404',
-    title: notFound.heading,
-    metaDescription: notFound.body,
-    pageKind: 'not_found',
-    depth: 0,
-    parentUrlPath: null,
-    noindex: true,
-    bodyMarkdown: notFound.body + '\n\n[' + notFound.returnLink + '](/)',
-    schemaGraph: []
-  };
-  return renderPage(ctx, source, new Map()).page;
 }

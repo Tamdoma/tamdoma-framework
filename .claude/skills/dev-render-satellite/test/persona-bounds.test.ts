@@ -13,6 +13,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	readdirSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
@@ -21,7 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generatePersona } from "../../arch-define-entity/scripts/generate-persona";
 import { skillPoolPaths } from "../../../workspaces/seo/satellite-network/lib/pool-paths";
-import { RENDERER_VERSION } from "../scripts/render-sites";
+
 import {
 	buildFixtureSites,
 	copyTree,
@@ -37,7 +38,22 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = resolve(HERE, "..");
 const REPO = resolve(SKILL_DIR, "..", "..", "..");
 const RUN_ROOT = mkdtempSync(join(tmpdir(), "persona-bounds-"));
-const VERSION_DIR = join(SKILL_DIR, "renderers", RENDERER_VERSION);
+// The persona-bound contract lives on the frozen pooled bundle: RENDERER_VERSION
+// is 1.12.0 (the package line) and its bundle renders no pooled-era fixture, so
+// the target is the newest renderers/ dir that still carries modules.json.
+const POOLED_RENDERER = readdirSync(join(SKILL_DIR, "renderers"))
+	.filter((name: string) => /^\d+\.\d+\.\d+$/.test(name) && existsSync(join(SKILL_DIR, "renderers", name, "modules.json")))
+	.sort((a: string, b: string) => {
+		const pa = a.split(".").map(Number);
+		const pb = b.split(".").map(Number);
+		for (let index = 0; index < 3; index += 1) {
+			const diff = (pa[index] ?? 0) - (pb[index] ?? 0);
+			if (diff !== 0) return diff;
+		}
+		return 0;
+	})
+	.pop() as string;
+const VERSION_DIR = join(SKILL_DIR, "renderers", POOLED_RENDERER);
 const SITE_ID = "site-1";
 
 // Long inputs fill {niche}/{geography} into both templates: tone_of_voice
@@ -178,7 +194,7 @@ describe("frozen renderer persona bounds", () => {
 		stagePersona(siteRoot, persona);
 		const breakDir = join(
 			mkdtempSync(join(tmpdir(), "persona-bounds-break-")),
-			RENDERER_VERSION,
+			POOLED_RENDERER,
 		);
 		copyTree(VERSION_DIR, breakDir);
 		// Force the copied bundle through loadModel: a matched bootstrap stamp

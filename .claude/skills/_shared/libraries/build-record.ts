@@ -10,6 +10,7 @@ import type { LedgerSchemaVersion } from "../../../workspaces/seo/satellite-netw
 import { writeJsonAtomic } from "./atomic-write";
 import buildRecordSchema from "./build-record.schema.json";
 import { homepageDesignHash } from "./homepage-design";
+import { hasSitePackage, sitePackageHash } from "./site-design";
 import { treeHash } from "./tree-hash";
 
 export const BUILD_RECORD_SCHEMA_VERSION = "1.0.0";
@@ -92,7 +93,11 @@ export async function currentBuildInputHashes(siteRoot: string): Promise<BuildIn
     variant_assignment: await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
     chrome: await hashFileBytes(path.join(siteRoot, "04-content", "chrome.json")),
     chrome_plan: await hashFileBytes(path.join(siteRoot, "03-ia", "chrome-plan.json")),
-    design: await homepageDesignHash(siteRoot),
+    // One `design` key covers both design formats (plan D8): the package
+    // hash when a site-design package exists, else the homepage-design hash.
+    design: hasSitePackage(siteRoot)
+      ? await sitePackageHash(siteRoot)
+      : await homepageDesignHash(siteRoot),
   };
 }
 

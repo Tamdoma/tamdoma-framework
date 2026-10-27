@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { resetRepoRootCache, setRepoRootOverride } from "../../_shared/libraries/repo-paths";
-import { loadProfilePool, ownRendererVersion } from "../scripts/profiles";
+import { loadProfilePool } from "../scripts/profiles";
 import { applyReviewRepair } from "../scripts/apply-review-repair";
 import { loadVariantModuleTable, parseVariantAssignment, pickProfileForSite, resolveVariantAssignment, type VariantSlot } from "../scripts/variant-assignment";
 
@@ -23,7 +24,7 @@ function stageRepair(root: string, version: string): string {
 	writeJson(join(siteRoot, "07-build/build-record.json"), {
 		_schema_version: "1.0.0", site_id: "site-1", renderer_version: version,
 		site_url: "https://site-1.test", dist_tree_hash: "a".repeat(64), built_at: "2026-10-22T00:00:00Z",
-		input_hashes: Object.fromEntries(["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan"].map((key) => [key, ""])),
+		input_hashes: Object.fromEntries(["persona", "sitemap", "page_schema", "link_plan", "dilutors", "content", "weave_manifest", "tokens", "images", "variant_assignment", "chrome", "chrome_plan", "design"].map((key) => [key, ""])),
 	});
 	writeJson(join(networkRoot, "08-review/repairs.json"), {
 		review_results: [], p2_coverage: [], repairs: [{
@@ -36,6 +37,10 @@ function stageRepair(root: string, version: string): string {
 
 test("regression F3: an old-pin assignment repair remains parseable by its renderer", async () => {
 	const root: string = mkdtempSync(join(tmpdir(), "old-pin-repair-"));
+	// setRepoRootOverride does not clear the cached root (detectRepoRoot
+	// checks the cache first); a sibling file's beforeAll may already have
+	// cached a fixture root, so reset before binding the override.
+	resetRepoRootCache();
 	setRepoRootOverride(root);
 	try {
 		const siteRoot: string = stageRepair(root, "1.10.1");
@@ -51,9 +56,18 @@ test("regression F3: an old-pin assignment repair remains parseable by its rende
 });
 
 test("regression A-F2: resolve and repair draws reserve offline peer profiles", async () => {
-	const version: string = ownRendererVersion();
+	// The pool only lives on frozen pooled renderer dirs post-cutover; pin to
+	// the newest one carrying profiles.json.
+	const renderersDir: string = join(dirname(fileURLToPath(import.meta.url)), "../renderers");
+	const version: string = readdirSync(renderersDir)
+		.filter((name) => /\d+\.\d+\.\d+/.test(name)
+			&& existsSync(join(renderersDir, name, "modules.json"))
+			&& existsSync(join(renderersDir, name, "profiles.json")))
+		.sort()
+		.pop() as string;
 	for (const action of ["fresh", "legacy", "repair"] as const) {
 		const root: string = mkdtempSync(join(tmpdir(), "profile-occupancy-"));
+		resetRepoRootCache();
 		setRepoRootOverride(root);
 		try {
 			const siteRoot: string = stageRepair(root, version);
@@ -66,7 +80,7 @@ test("regression A-F2: resolve and repair draws reserve offline peer profiles", 
 			if (action === "repair") {
 				await expect(applyReviewRepair("profile-repair", "site-1")).rejects.toThrow("satellite-network-config.json");
 			} else {
-				await resolveVariantAssignment({ siteId: "site-1", siteRoot, seed: "occupancy-seed" });
+				await resolveVariantAssignment({ siteId: "site-1", siteRoot, seed: "occupancy-seed", rendererVersion: version });
 			}
 			const assignment = await parseVariantAssignment(siteRoot);
 			expect(assignment.profile, action + " must preserve the offline holder's seat").not.toBe(held);

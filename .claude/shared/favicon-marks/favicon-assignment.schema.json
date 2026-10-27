@@ -7,19 +7,42 @@
   "required": [
     "schema_version",
     "site_id",
-    "shape",
-    "accent",
-    "letter",
     "mark_id",
-    "recipe",
     "svg_sha256",
     "png_href",
     "png_sha256",
     "png_size"
   ],
+  "allOf": [
+    {
+      "if": {
+        "properties": { "source": { "const": "package" } },
+        "required": ["source"]
+      },
+      "then": {
+        "properties": {
+          "source": { "$ref": "#/properties/source" },
+          "mark_svg_path": { "$ref": "#/properties/mark_svg_path" }
+        },
+        "required": ["source", "mark_svg_path"]
+      },
+      "else": {
+        "properties": {
+          "shape": { "$ref": "#/properties/shape" },
+          "accent": { "$ref": "#/properties/accent" },
+          "letter": { "$ref": "#/properties/letter" },
+          "recipe": { "$ref": "#/properties/recipe" },
+          "png_size": { "type": "integer", "const": 96 }
+        },
+        "required": ["shape", "accent", "letter", "recipe"]
+      }
+    }
+  ],
   "properties": {
     "schema_version": { "type": "string", "const": "1.0.0" },
     "site_id": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "enum": ["catalog", "package"] },
+    "mark_svg_path": { "type": "string", "minLength": 1 },
     "shape": {
       "type": "string",
       "enum": ["roundel", "rounded-square", "hexagon", "shield", "diamond", "chamfer"]
@@ -63,6 +86,6 @@
     "svg_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "png_href": { "type": "string", "const": "/favicon.png" },
     "png_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "png_size": { "type": "integer", "const": 96 }
+    "png_size": { "type": "integer" }
   }
 }

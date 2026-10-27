@@ -129,7 +129,26 @@ export function loadVariantModuleTable(version: string): VariantModuleTable {
   return moduleTable;
 }
 
-export const VARIANT_MODULES: VariantModuleTable = loadVariantModuleFile(ownModulesPath()).moduleTable;
+/**
+ * The running renderer's module table. The package-line surface ships no
+ * modules.json in source or bundle, so the table degrades to empty — every
+ * pooled caller (resolveVariantAssignment, ensureNetworkAssignments) runs
+ * only on sites resolved below PACKAGE_MIN_RENDERER, whose frozen copies of
+ * this file always carry a table.
+ */
+export const VARIANT_MODULES: VariantModuleTable = ((): VariantModuleTable => {
+	try {
+		return loadVariantModuleFile(ownModulesPath()).moduleTable;
+	} catch {
+		return {
+			header_nav: [],
+			hero: [],
+			hierarchy: [],
+			columns: [],
+			footer: [],
+		};
+	}
+})();
 
 export function variantAssignmentPath(siteRoot: string): string {
   return path.join(siteRoot, '07-build', 'variant-assignment.json');
@@ -573,6 +592,21 @@ interface SitePlan {
  *
  * Returns the site ids written.
  */
+// First renderer whose path needs no pooled assignments; sites resolved at
+// or above it are package sites and carry no variant-assignment.json.
+const PACKAGE_MIN_RENDERER = '1.12.0';
+
+/** a < b by numeric dotted-segment comparison, missing segments zero. */
+const packageVersionLt = (a: string, b: string): boolean => {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const diff = (left[index] ?? 0) - (right[index] ?? 0);
+    if (diff !== 0) return diff < 0;
+  }
+  return false;
+};
+
 export async function ensureNetworkAssignments(input: {
   networkId: string;
   configSiteIds: string[];
@@ -581,7 +615,13 @@ export async function ensureNetworkAssignments(input: {
   upgrade?: { to_version: string; site_ids: string[] };
   currentVersion?: string;
 }): Promise<string[]> {
-  const targetBySiteId = new Map(input.targets.map((target) => [target.siteId, target]));
+  // Only sub-package-floor targets take pooled assignments; package sites
+  // pass through untouched (renderer-package-cutover).
+  const targetBySiteId = new Map(
+    input.targets
+      .filter((target) => packageVersionLt(target.rendererVersion, PACKAGE_MIN_RENDERER))
+      .map((target) => [target.siteId, target])
+  );
   const scannedSiteIds = [
     ...new Set([...input.configSiteIds, ...input.targets.map((target) => target.siteId)])
   ];

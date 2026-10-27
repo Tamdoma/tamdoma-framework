@@ -128,7 +128,13 @@ describe("check-design-instructions", () => {
 		const root: string = mkdtempSync(join(tmpdir(), "published-bindings-"));
 		try {
 			for (const kind of ["home", "comparison", "chrome"]) {
+				// The save check renders real page inputs through the build's
+				// loader (B's F1), so stage the whole seeded site root — persona,
+				// schema, sitemap, content and link plan — not a synthetic
+				// sitemap.
 				const siteRoot: string = join(root, kind);
+				const seedSite: string = join(import.meta.dir, "../../../workspaces/seo/satellite-network/test/fixture-network/homepage-chain/seed/sites/site-1");
+				cpSync(seedSite, siteRoot, { recursive: true });
 				const packageDir: string = join(siteRoot, "05-design-system/site-design");
 				cpSync(fixture, packageDir, { recursive: true });
 				const manifestPath: string = join(packageDir, "manifest.json");
@@ -143,12 +149,18 @@ describe("check-design-instructions", () => {
 					...PAGE_KIND_BINDINGS[kind].text, ...PAGE_KIND_BINDINGS[kind].html,
 				].sort());
 				const target: string = kind === "chrome" ? manifest.chrome : templates[kind];
-				writeFileSync(join(packageDir, target), bindings.map(({ binding }): string => binding).join(""));
+				// Render rules require a <main> on every template and each counted
+				// binding exactly once; the rule line repeats shared ids across
+				// sets, so write each published binding a single time inside it.
+				const unique: string[] = [...new Set(bindings.map(({ binding }): string => binding))];
+				const content: string = kind === "chrome"
+					// The real render pass parses <body> out of chrome.html (B's F1)
+					// and the audit's carrier check requires one surface+role class
+					// covering every text element (review-A).
+					? "<html><body class=\"bg-surface-base text-role-body\">" + unique.join("") + "</body></html>"
+					: "<main id=\"main\">" + unique.join("") + "</main>";
+				writeFileSync(join(packageDir, target), content);
 				writeFileSync(manifestPath, JSON.stringify({ ...manifest, templates }));
-				mkdirSync(join(siteRoot, "03-ia"));
-				writeFileSync(join(siteRoot, "03-ia/sitemap.json"), JSON.stringify({
-					pages: Object.keys(templates).map((page_kind: string): { page_kind: string } => ({ page_kind })),
-				}));
 				const result: ReturnType<typeof spawnSync> = spawnSync("bun", [saveCheck, siteRoot], { encoding: "utf8" });
 				expect(result.status, String(result.stdout) + String(result.stderr)).toBe(0);
 			}
