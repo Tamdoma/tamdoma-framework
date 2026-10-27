@@ -366,9 +366,11 @@ const requireMeasuredJudged = (
 
 // Merge (D13, all-kind-design-review D5): page_content and photo findings
 // halt the gate on the page; chrome findings accumulate into one undispatched
-// chrome.json repair entry; design findings never produce a dispatch entry —
-// they feed mergeVarietyFindings' design-request merge instead. A failed
-// review with no chrome or design findings carries nothing the gate can route.
+// chrome.json repair entry (producer operator — check.review A-F2, no review
+// worker may write the design lane's file); design findings never produce a
+// dispatch entry — they feed mergeVarietyFindings' design-request merge
+// instead. A failed review with no chrome or design findings carries nothing
+// the gate can route.
 export function mergeReviewFindings(
   networkId: string,
   siteIds: string[],
@@ -413,11 +415,16 @@ export function mergeReviewFindings(
     if (chrome.length > 0) {
       // Distinct unit id: a failed site can carry both a chrome entry and a
       // design request, and batch-lane rejects one unit_id in two batches.
+      // (check.review A-F2) chrome entries are undispatched operator
+      // dispositions: the review batch repairs only entries whose units it
+      // may edit, and 04-content/chrome.json is written by the design lane.
       repairs.push({
         unit_id: siteId + "/chrome",
         path: `${siteId}/04-content/chrome.json`,
         kind: "chrome",
         items: chrome,
+        producer: "operator",
+        judgment: "chrome-repair",
         spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/site-review.json`,
       });
     }

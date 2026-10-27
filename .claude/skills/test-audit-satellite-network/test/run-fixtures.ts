@@ -4917,7 +4917,7 @@ async function run(): Promise<CaseResult[]> {
         // surfaces through OPERATOR_DISPOSITION, never a worker handoff.
         const chromeEntry = envelope.repairs[0] as { producer?: string; judgment?: string; path?: string };
         if (chromeEntry.producer !== 'operator' || chromeEntry.judgment !== 'chrome-repair') fail('chrome entry is not an operator disposition: ' + JSON.stringify(chromeEntry));
-        if (!String(chromeEntry.path).endsWith('/site-1/04-content/chrome.json')) fail('chrome entry path names the chrome.json: ' + JSON.stringify(chromeEntry));
+        if (chromeEntry.path !== 'site-1/04-content/chrome.json') fail('chrome entry path names the chrome.json: ' + JSON.stringify(chromeEntry));
 
         const repair = spawnSync(process.execPath, [
           resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair',
