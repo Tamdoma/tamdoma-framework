@@ -26,7 +26,6 @@ done: []
 fix_rounds: 3
 verdict: {}
 tab: wA:tTC
-worktree: /home/ivan/.akrogon/worktrees/framework/all-kind-design-review
 env_names: []
 env_generation: 0
 pane:

@@ -1,0 +1,6 @@
+# Rebuttal, slot C: fresh-clone SITE source
+
+Remaining disagreements only. My pick and its cost are stated correctly in the merged notes.
+
+- R1 I still reject the committed `.env.production`, including the A/B form where setup stops writing SITE to `.env`. Making it the only file does not settle who owns a domain change: setup today treats the handoff `site_url` as the authority (`.claude/skills/dev-build-astro/subroutines/phases/setup.md:82`), and B's own probe in the merged notes shows a committed `.env.production` outranks a generic `.env` SITE value. Until Q2 (approved canonical source for existing sites) and Q4 (the workflow that updates the file at domain change) are answered, the committed file can silently override the current domain on every clone. The halt has no such stale-value mode.
+- R2 Preview SITE is not settled by the committed file. A/B accept the production URL in previews as normal, but the merged notes also record that whether static previews send `X-Robots-Tag: noindex` was not verified. The preview trigger still gets no SITE of its own (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:3246`), so the committed file changes preview behavior by side effect, with production canonicals in preview sitemaps. My position stands: decide preview SITE as its own deploy question (Q-a) before any committed production file lands.

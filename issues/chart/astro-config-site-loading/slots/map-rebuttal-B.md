@@ -1,0 +1,5 @@
+# Slot B rebuttal
+
+1. **The negative proof needs complete environment isolation.** Removing only `.env`, SITE, and CF_PAGES_URL can still leave a green build supplied by `.env.local`, `.env.production`, or `.env.production.local`. Pin NODE_ENV to production and exclude every env file loaded for that mode. Evidence: `/home/ivan/Work/personal/Stopsol/website/node_modules/vite/dist/node/chunks/node.js:6053` enumerates those four files. `.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs:45` and `kit/emdash/pattern-emdash-astro-config.mjs:32` (same skill root) select file mode from NODE_ENV.
+
+2. **I still disagree with C's one-chart recommendation.** Shared files justify coordinating edits, not combining outcomes. #421 must preserve the missing-origin failure, while #422 decides whether a clone should supply an origin automatically. Those are independently acceptable results. Evidence: `.claude/skills/dev-build-astro/kit/pattern-site-url.cjs:2` selects the origin and `:4` deliberately throws when absent. My isolated loader probe preserved that error after changing only helper loading. Keep two linked charts, with #421 first where edits overlap.

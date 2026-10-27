@@ -1,0 +1,5 @@
+# Slot B rebuttal
+
+1. **Preview policy remains open in my position.** I identified production canonicals as the default consequence of committing the file, then explicitly asked whether previews should use that origin. I did not call it accepted or “normal for previews.” Source: `fresh-clone-site-source-B.md`, section **Questions the fork does not ask**, Q3. Mechanism: `.claude/skills/dev-build-astro/kit/pattern-site-url.cjs:2` uses the loaded file without distinguishing previews; `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:3246` provisions a separate preview trigger. Keep this as an operator decision.
+
+2. **Go-live is a candidate owner, not my selected owner.** My Q4 asks which workflow updates committed SITE, including EmDash go-live. Today's go-live updates trigger SITE, not the committed file. Evidence: `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:3640` calls the trigger-variable updater at `:2943`. Source: `fresh-clone-site-source-B.md`, section **Questions the fork does not ask**, Q4. Remove the attribution that B has assigned this responsibility to go-live.
