@@ -24,10 +24,13 @@ interface ChromeSetFailure {
   file: string;
   field: string;
   code: string;
+  renderer?: string;
+  source?: 'upgrade_intent' | 'build_record' | 'current';
 }
 
 function formatFailure(failure: ChromeSetFailure): string {
-  return 'CHROME_SET_INVALID: site=' + failure.site + ' file=' + failure.file + ' field=' + failure.field + ' code=' + failure.code;
+  const base = 'CHROME_SET_INVALID: site=' + failure.site + ' file=' + failure.file + ' field=' + failure.field + ' code=' + failure.code;
+  return failure.renderer === undefined ? base : base + ' renderer=' + failure.renderer + ' source=' + failure.source;
 }
 
 async function checkSite(
@@ -38,9 +41,16 @@ async function checkSite(
   const siteRoot = join(networkRoot, siteId);
   const chromeRel = siteId + '/04-content/chrome.json';
   let navRule: ChromeNavRule;
+  let version: string;
+  let source: 'upgrade_intent' | 'build_record' | 'current';
   try {
     const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
-    const version = await resolveRendererVersion({ siteRoot, siteId, upgrade });
+    version = await resolveRendererVersion({ siteRoot, siteId, upgrade });
+    source = upgrade?.site_ids.includes(siteId) === true
+      ? 'upgrade_intent'
+      : existsSync(join(siteRoot, '07-build', 'build-record.json'))
+        ? 'build_record'
+        : 'current';
     navRule = siteUsesNavRoutes(version)
       ? { kind: 'routes', sitemap: sitemap.pages }
       : { kind: 'roots', routes: sectionRoots(sitemap.pages, sitemap.site_type).map((root) => root.route) };
@@ -68,7 +78,7 @@ async function checkSite(
     parseChromeJson(value, siteId, navRule);
   } catch (error) {
     if (!(error instanceof ChromeCopyHalt)) throw error;
-    return { site: siteId, file: chromeRel, field: error.field, code: error.code };
+    return { site: siteId, file: chromeRel, field: error.field, code: error.code, renderer: version, source };
   }
   return null;
 }
