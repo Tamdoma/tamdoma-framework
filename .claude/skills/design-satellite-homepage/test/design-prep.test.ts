@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -441,6 +441,29 @@ describe("design-prep renderer upgrade intent", () => {
 });
 
 describe("design-prep directions revalidation", () => {
+	test("a non-string direction produces collected violations and a repair handoff", () => {
+		const root: string = fixtureNetwork({ "site-1": {} }, {
+			directions: [{ site_id: "site-1", direction: 42, kinds: { home: "schematic editorial" } }],
+		});
+		try {
+			expect(run("test-network", root).status).toBe(0);
+			expect(handoffs(root)).toEqual(["network-plan.json"]);
+			const plan: Record<string, unknown> = readHandoff(root, "network-plan.json");
+			const carried: string[] = (plan.inputs as { directions_violations: string[] }).directions_violations;
+			expect(carried).toHaveLength(2);
+			const directionsPath: string = join(root, "00-network", "homepage-directions.json");
+			const gate: ReturnType<typeof spawnSync> = spawnSync(
+				"bun", [GATE, directionsPath, join(root, "network.json"), root], { encoding: "utf8" }
+			);
+			expect(gate.status).toBe(1);
+			const reported: string[] = String(gate.stderr).trim().split("\n")
+				.map((line: string): string => line.slice(directionsPath.length + 2));
+			expect(reported).toEqual(carried);
+		} finally {
+			rmSync(root, { recursive: true });
+		}
+	});
+
 	test("an existing directions file that fails the gate goes back to one network-plan unit carrying the violations", () => {
 		// C1/C4: prep validated existence only, so an old-contract file missing
 		// a per-kind idea flowed into every site spec as kinds: {}.
