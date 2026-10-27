@@ -43,7 +43,7 @@
   "post_capture": {
     "adapted_in": "leaf editorial-direction (2026-10-26)",
     "adapted_at_revision": "8899ebeab2f7785138807adf7cb79591fb9edd2a",
-    "note": "Session-end artifacts below were adapted after capture, not re-recorded: part-label-colliding body and page headings renamed to reader-facing text, hash-bound fields (body_sha256, anchor_judgments_body_sha256) and rationale mentions of renamed paragraphs rebound, and briefs gained the direction/voice fields prepare-briefs emits under the tightened schema. Transcript, handoffs, dispatch-1, manifest and verify artifacts are untouched capture output.",
+    "note": "Session-end artifacts below were adapted after capture, not re-recorded: part-label-colliding body and page headings renamed to reader-facing text, hash-bound fields (body_sha256, anchor_judgments_body_sha256) and rationale mentions of renamed paragraphs rebound, and briefs gained the direction/voice fields prepare-briefs emits under the tightened schema. Transcript, handoffs, dispatch-1, manifest and verify artifacts are untouched capture output. A second adaptation (contact-form-fact, 2026-10-27) added the emitted contact_form_fact key to the adapted contact brief only.",
     "original_dir": "original/",
     "transforms": ".claude/hooks/tests/client-voice-spine-adaptations.test.ts",
     "brief_fields_added": [

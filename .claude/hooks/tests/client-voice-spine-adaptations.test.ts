@@ -528,6 +528,7 @@ const TRANSFORMS: Record<string, Transform> = {
   "satellite-write/recording/briefs/contact.json": {
     "kind": "json_add",
     "keys": [
+      "contact_form_fact",
       "direction",
       "temperament",
       "tone_of_voice",
