@@ -18,8 +18,10 @@ import { defineConfig } from 'astro/config';
 import emdash from 'emdash/astro';
 import { github } from 'emdash/auth/providers/github';
 import { loadEnv } from 'vite';
-import buildOrigin from './build-origin.cjs';
-import resolveSiteUrl from './site-url.cjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const buildOrigin = require('./build-origin.cjs');
+const resolveSiteUrl = require('./site-url.cjs');
 
 export default defineConfig({
   output: 'server',

@@ -154,7 +154,50 @@ async function main() {
   const gateOutputs = [];
   console.log('mpa-navigation: fixture ' + here);
 
-  // Stale generated types from a previous astro version poison config load under astro check.
+  // red build: unset-SITE halt must surface SITE_URL_MISSING, never
+  // `require is not defined`.
+  const envFiles = (dir) => {
+    const found = [];
+    const walk = (d) => {
+      for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+        const full = path.join(d, ent.name);
+        if (ent.isDirectory()) walk(full);
+        else if (ent.isFile() && (ent.name === '.env' || ent.name.startsWith('.env.'))) found.push(full);
+      }
+    };
+    walk(dir);
+    return found;
+  };
+  const redFx = createFixtureRoot(sourceDir, { installs: ['.'] });
+  try {
+    const redDir = redFx.fixtureDir;
+    const envFilesFound = envFiles(redDir);
+    if (envFilesFound.length > 0) { console.error('ENV_FILE_PRESENT: ' + envFilesFound.join(',')); failed = true; }
+    console.log('mpa-navigation: unset-SITE astro build...');
+    const redBuild = await run('bunx', ['astro', 'build'], { cwd: redDir, env: { ...process.env, SITE: undefined, CF_PAGES_URL: undefined } });
+    const redOut = redBuild.stdout + redBuild.stderr;
+    if (redBuild.code === 0) { console.error('RED_BUILD_UNEXPECTED_PASS: unset-SITE build succeeded'); failed = true; }
+    else {
+      if (!redOut.includes('SITE_URL_MISSING')) { console.error('RED_BUILD_MISSING_SITE_URL_MISSING: ' + redOut.slice(-2000)); failed = true; }
+      if (redOut.includes('require is not defined')) { console.error('RED_BUILD_MASKED_ERROR: ' + redOut.slice(-2000)); failed = true; }
+    }
+    if (!failed) console.log('mpa-navigation: unset-SITE halt carries SITE_URL_MISSING');
+    console.log('mpa-navigation: sentinel astro build...');
+    fs.writeFileSync(path.join(redDir, 'build-origin.cjs'), "require('node:fs');\nthrow new Error('SENTINEL_CONFIG_HELPER_THROW');\n");
+    const sentinelBuild = await run('bunx', ['astro', 'build'], { cwd: redDir, env: { ...process.env, SITE: 'http://localhost' } });
+    const sentinelOut = sentinelBuild.stdout + sentinelBuild.stderr;
+    if (sentinelBuild.code === 0) { console.error('SENTINEL_BUILD_UNEXPECTED_PASS'); failed = true; }
+    else {
+      if (!sentinelOut.includes('SENTINEL_CONFIG_HELPER_THROW')) { console.error('SENTINEL_MISSING: ' + sentinelOut.slice(-2000)); failed = true; }
+      if (sentinelOut.includes('require is not defined')) { console.error('SENTINEL_MASKED: ' + sentinelOut.slice(-2000)); failed = true; }
+    }
+    if (!failed) console.log('mpa-navigation: sentinel throw surfaces with its own message');
+  } finally {
+    redFx.dispose();
+  }
+  if (failed) process.exit(1);
+
+    // Stale generated types from a previous astro version poison config load under astro check.
   fs.rmSync(path.join(here, '.astro'), { recursive: true, force: true });
 
   console.log('mpa-navigation: astro build...');

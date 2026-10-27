@@ -24,10 +24,12 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
-import buildOrigin from './build-origin.cjs';
-import finalizeSitemapOutput from './sitemap-finalizer.cjs';
-import writePageMap from './page-map-writer.cjs';
-import resolveSiteUrl from './site-url.cjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const buildOrigin = require('./build-origin.cjs');
+const finalizeSitemapOutput = require('./sitemap-finalizer.cjs');
+const writePageMap = require('./page-map-writer.cjs');
+const resolveSiteUrl = require('./site-url.cjs');
 
 // Deployment adapters (uncomment ONE as needed)
 // import vercel from '@astrojs/vercel';

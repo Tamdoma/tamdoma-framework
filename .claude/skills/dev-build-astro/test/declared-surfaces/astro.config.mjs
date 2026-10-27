@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
-import buildOrigin from './build-origin.cjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const buildOrigin = require('./build-origin.cjs');
 import { emitSurfacesCss } from './src/lib/surfaces-css.mjs';
 
 // Emit src/styles/surfaces.css from the seeded tokens at config load so every

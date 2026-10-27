@@ -1,5 +1,7 @@
 import { defineConfig } from 'astro/config';
-import buildOrigin from './build-origin.cjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const buildOrigin = require('./build-origin.cjs');
 
 export default defineConfig({
   site: 'http://localhost/',

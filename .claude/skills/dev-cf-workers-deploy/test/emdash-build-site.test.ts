@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createRequire } from "node:module";
-import { readdir } from "node:fs/promises";
+import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { buildEmdashProject } from "../scripts/deploy-core";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
@@ -37,19 +37,26 @@ test("kit site builds through buildEmdashProject's real spawn and fails without 
     );
     expect(redError).toBeInstanceOf(DeployHalt);
     expect(redError.code).toBe("EMDASH_BUILD_FAILED");
-    // Vite's config fallback inlines relative .cjs as ESM, so build-origin.cjs's
-    // `require` crashes before site-url.cjs can throw: the missing-SITE failure
-    // surfaces as `require is not defined`, never as SITE_URL_MISSING.
-    expect(redError.message).toContain("require is not defined");
-    expect(redError.context.require_is_not_defined).toBe(true);
+    // The kit loads its .cjs helpers through createRequire(import.meta.url), so
+    // they run under real CJS in both config-load paths: the missing-SITE halt
+    // surfaces its own message, never `require is not defined`.
+    expect(redError.message).toContain("SITE_URL_MISSING");
+    expect(redError.message).not.toContain("require is not defined");
+    expect(redError.context.require_is_not_defined).toBe(false);
 
-    // The kit's own SITE_URL_MISSING contract still fires when the resolver
-    // runs under real CJS, proving the red run's cause is the missing SITE
-    // rather than a broken fixture.
-    const requireCjs = createRequire(path.join(red.fixtureDir, "astro.config.mjs"));
-    const resolveSiteUrl = requireCjs("./site-url.cjs") as (env: Record<string, string | undefined>, fileEnv: Record<string, string>) => string;
-    expect(() => resolveSiteUrl(scrubbed, {})).toThrow("SITE_URL_MISSING");
-    expect(resolveSiteUrl({ SITE: SITE_URL }, {})).toBe(SITE_URL);
+    // An error thrown by another config-loaded helper surfaces with its own
+    // message (sentinel: a require call precedes the throw, so the buggy path
+    // would mask it).
+    const buildOriginPath = path.join(red.fixtureDir, "build-origin.cjs");
+    await writeFile(buildOriginPath, "require('node:fs');\nthrow new Error('SENTINEL_CONFIG_HELPER_THROW');\n");
+    const sentinelError = await buildEmdashProject(red.fixtureDir, "bun run build", { SITE: SITE_URL }).then(
+      () => { throw new Error("expected build halt from sentinel helper throw"); },
+      (reason) => reason as DeployHalt,
+    );
+    expect(sentinelError).toBeInstanceOf(DeployHalt);
+    expect(sentinelError.code).toBe("EMDASH_BUILD_FAILED");
+    expect(sentinelError.message).toContain("SENTINEL_CONFIG_HELPER_THROW");
+    expect(sentinelError.message).not.toContain("require is not defined");
   } finally {
     green.dispose();
     red.dispose();
