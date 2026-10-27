@@ -37,14 +37,64 @@ const scratch = createScratchRepo('gate-repairs-adapter-');
 const fixtureRoot = path.join(scratch.root, '.temp/gate-repairs-adapter-test');
 const OBJECTIVE = 'Repair the failed units.\n';
 const SKILL = 'write-batch';
+
+// run-dir's criterion-1 route-table case needs a blueprint that declares
+// development-render-verify without repairs_with (the _template shape).
+// The scratch repo's .claude is a symlink to the real tree, so the fixture
+// file lands inside it and is removed in afterAll.
+const VFB_BLUEPRINT_ABS = path.join(repoRoot, '.claude/workspaces/global/blueprints/test-vfb-gate.md');
+function seedVfbBlueprint(): void {
+  fs.mkdirSync(path.dirname(VFB_BLUEPRINT_ABS), { recursive: true });
+  fs.writeFileSync(VFB_BLUEPRINT_ABS, '---\n' + [
+    'blueprint: test-vfb-gate',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: development-render-verify',
+    '    skill: test-verify',
+    '    route: render',
+    '  - name: done',
+    '    skill: test-verify',
+    ''
+  ].join('\n') + '---\n# body\n');
+}
+seedVfbBlueprint();
 const PHASE = 'test-phase';
 const LOG_DIR = '.spec/testing/logs/write-batch';
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, CLAUDE_PROJECT_DIR: scratch.root } });
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: scratch.root, TAMDOMA_TEST_SPEC_ROOT: path.join(scratch.root, '.spec') };
+  const proc = Bun.spawnSync(cmd, { cwd: scratch.root, stdout: 'pipe', stderr: 'pipe', env });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+// run-dir resolves the handoff's effective phase against live orchestrator
+// state, so every run-dir test walks in blueprint mode on this blueprint.
+// The state.phase value is irrelevant to resolution (name-membership only).
+const GATE_BP = 'website/local-business-website';
+function blueprintState(phase: string, blueprint: string = GATE_BP): void {
+  const dir = path.join(scratch.root, '.spec', 'orchestrator');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'state.md'),
+    '---\nmode: blueprint\nblueprint: ' + blueprint + '\nphase: ' + phase + '\ncurrent_phase_index: 0\nphase_entered_at: ' + Date.now() + '\n---\n# state\n');
+}
+
+// Blueprint-mode gate handoff shape run-dir resolves: id, mode, blueprint,
+// skill, phase plus the declared outputs. skill: test-verify matches the
+// blueprint phases' own skill; a phase whose repairs_with named the worker
+// skill would still resolve, since phaseAdmitsSkill covers both.
+function gateHandoffDoc(id: string, phase: string, outputs: Record<string, unknown>, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1', id, mode: 'blueprint', skill: 'test-verify',
+    blueprint: GATE_BP, phase,
+    objective: 'verify ' + phase,
+    inputs: {}, outputs,
+    ...extra,
+  };
 }
 
 function writeFixture(rel: string, content: string): string {
@@ -83,8 +133,8 @@ function runEmit(doc: Record<string, unknown>, tag: string): { r: RunResult; out
   return { r, outAbs };
 }
 
-function gateHandoff(id: string, logPath: string): string {
-  return writeJson('gate-handoff', { id, outputs: { log_path: logPath } });
+function gateHandoff(id: string, logPath: string, phase = 'content-writing-verify'): string {
+  return writeJson('gate-handoff', gateHandoffDoc(id, phase, { log_path: logPath }));
 }
 
 function runRepair(envFile: string, handoffFile: string, dir: string): RunResult {
@@ -485,52 +535,53 @@ for (const [format, content] of [
   });
 }
 test('run-dir resolves each declared-output branch and falls back to <log_dir>/<id>', () => {
+  blueprintState('content-writing-verify');
   // run_dir wins over every other declared dir.
-  const runDirHandoff = writeJson('run-dir', {
-    id: 'gate-run-dir',
-    outputs: { run_dir: rootRef('runs/a'), report_dir: rootRef('reports/a'), log_path: rootRef('logs/run-dir.md') },
-  });
+  const runDirHandoff = writeJson('run-dir', gateHandoffDoc('gate-run-dir', 'content-writing-verify', {
+    run_dir: rootRef('runs/a'), report_dir: rootRef('reports/a'), log_path: rootRef('logs/run-dir.md'),
+  }));
   const runDir = run(['bun', gateRepairs, 'run-dir', rel(runDirHandoff)]);
   expect(runDir.code === 0, 'run_dir branch exited ' + runDir.code + ': ' + runDir.stderr).toBe(true);
   expect(runDir.stdout === path.join(fixtureRoot, 'runs/a') + '\n', 'run_dir stdout: ' + runDir.stdout).toBe(true);
 
   // report_dir is next when run_dir is absent.
-  const reportHandoff = writeJson('run-dir', {
-    id: 'gate-report',
-    outputs: { report_dir: rootRef('reports/b'), log_path: rootRef('logs/report.md') },
-  });
+  const reportHandoff = writeJson('run-dir', gateHandoffDoc('gate-report', 'content-writing-verify', {
+    report_dir: rootRef('reports/b'), log_path: rootRef('logs/report.md'),
+  }));
   const reportDir = run(['bun', gateRepairs, 'run-dir', rel(reportHandoff)]);
   expect(reportDir.code === 0, 'report_dir branch exited ' + reportDir.code + ': ' + reportDir.stderr).toBe(true);
   expect(reportDir.stdout === path.join(fixtureRoot, 'reports/b') + '\n', 'report_dir stdout: ' + reportDir.stdout).toBe(true);
 
   // deliverable_dir yields <deliverable_dir>/_variant-review.
-  const deliverableHandoff = writeJson('run-dir', {
-    id: 'gate-deliv',
-    outputs: { deliverable_dir: rootRef('deliv/c'), log_path: rootRef('logs/deliv.md') },
-  });
+  const deliverableHandoff = writeJson('run-dir', gateHandoffDoc('gate-deliv', 'content-writing-verify', {
+    deliverable_dir: rootRef('deliv/c'), log_path: rootRef('logs/deliv.md'),
+  }));
   const delivDir = run(['bun', gateRepairs, 'run-dir', rel(deliverableHandoff)]);
   expect(delivDir.code === 0, 'deliverable_dir branch exited ' + delivDir.code + ': ' + delivDir.stderr).toBe(true);
   expect(delivDir.stdout === path.join(fixtureRoot, 'deliv/c/_variant-review') + '\n', 'deliverable stdout: ' + delivDir.stdout).toBe(true);
 
   // log_path alone falls back to dirname(log_path)/<id>.
-  const logHandoff = writeJson('run-dir', { id: 'gate-log-1', outputs: { log_path: rootRef('logs/shared/run-1.md') } });
+  const logHandoff = writeJson('run-dir', gateHandoffDoc('gate-log-1', 'content-writing-verify', { log_path: rootRef('logs/shared/run-1.md') }));
   const logDir = run(['bun', gateRepairs, 'run-dir', rel(logHandoff)]);
   expect(logDir.code === 0, 'log_path branch exited ' + logDir.code + ': ' + logDir.stderr).toBe(true);
   expect(logDir.stdout === path.join(fixtureRoot, 'logs/shared/gate-log-1') + '\n', 'log_path stdout: ' + logDir.stdout).toBe(true);
 });
 
 test('run-dir exits 1 on an invalid or missing handoff id and with no usable output, 2 on usage', () => {
-  const badId = writeJson('run-dir-bad', { id: 'bad:id', outputs: { log_path: rootRef('logs/x.md') } });
+  blueprintState('content-writing-verify');
+  const badId = writeJson('run-dir-bad', gateHandoffDoc('bad:id', 'content-writing-verify', { log_path: rootRef('logs/x.md') }));
   const bad = run(['bun', gateRepairs, 'run-dir', rel(badId)]);
   expect(bad.code === 1, 'bad id must exit 1, got ' + bad.code).toBe(true);
   expect(bad.stderr.includes('gate-repairs: invalid gate handoff id'), 'stderr must name invalid id: ' + bad.stderr).toBe(true);
 
-  const noId = writeJson('run-dir-bad', { outputs: { log_path: rootRef('logs/x.md') } });
+  const noIdDoc: Record<string, unknown> = gateHandoffDoc('gate-noid', 'content-writing-verify', { log_path: rootRef('logs/x.md') });
+  delete noIdDoc.id;
+  const noId = writeJson('run-dir-bad', noIdDoc);
   const missing = run(['bun', gateRepairs, 'run-dir', rel(noId)]);
   expect(missing.code === 1, 'missing id must exit 1, got ' + missing.code).toBe(true);
   expect(missing.stderr.includes('gate-repairs: invalid gate handoff id'), 'stderr must name invalid id: ' + missing.stderr).toBe(true);
 
-  const bare = writeJson('run-dir-bad', { id: 'gate-bare' });
+  const bare = writeJson('run-dir-bad', gateHandoffDoc('gate-bare', 'content-writing-verify', {}));
   const noOutput = run(['bun', gateRepairs, 'run-dir', rel(bare)]);
   expect(noOutput.code === 1, 'no declared dir and no log_path must exit 1, got ' + noOutput.code + ': ' + noOutput.stdout).toBe(true);
 
@@ -615,9 +666,10 @@ test('emit refuses a phase that differs from route and a non-string scope', () =
 });
 
 test('two gate runs sharing one logs dir keep both findings.json and repairs.json', () => {
+  blueprintState('content-writing-verify');
   const shared = 'two-run/shared';
-  const handoffA = writeJson('run-dir', { id: 'gate-run-a', outputs: { log_path: rootRef(shared + '/a.md') } });
-  const handoffB = writeJson('run-dir', { id: 'gate-run-b', outputs: { log_path: rootRef(shared + '/b.md') } });
+  const handoffA = writeJson('run-dir', gateHandoffDoc('gate-run-a', 'content-writing-verify', { log_path: rootRef(shared + '/a.md') }));
+  const handoffB = writeJson('run-dir', gateHandoffDoc('gate-run-b', 'content-writing-verify', { log_path: rootRef(shared + '/b.md') }));
   const dirA = run(['bun', gateRepairs, 'run-dir', rel(handoffA)]);
   const dirB = run(['bun', gateRepairs, 'run-dir', rel(handoffB)]);
   expect(dirA.code === 0 && dirB.code === 0, 'run-dir must resolve both: ' + dirA.stderr + ' ' + dirB.stderr).toBe(true);
@@ -646,4 +698,62 @@ test('two gate runs sharing one logs dir keep both findings.json and repairs.jso
     expect(env.repairs.length === 1, 'one repair for ' + id).toBe(true);
   }
 });
-afterAll(() => scratch.cleanup());
+test('run-dir prints NOT_REPAIRS_GATE for a non-repairs phase, and the run dir for a repairs_with gate (verify-fail-blocks criterion 1)', () => {
+  // The route-table decoy: development-render-verify is a ROUTE_KINDS key,
+  // and a blueprint that declares it without repairs_with (the _template
+  // shape) must still print the sentinel. The fixture blueprint mirrors
+  // _template's declaration.
+  blueprintState('development-render-verify', 'test-vfb-gate');
+  const templateHandoff = writeJson('run-dir', {
+    $schema: 'handoff-v1', id: 'gate-tpl-render', mode: 'blueprint',
+    skill: 'test-verify', blueprint: 'test-vfb-gate', phase: 'development-render-verify',
+    objective: 'verify render', inputs: {}, outputs: { log_path: rootRef('logs/tpl.md') },
+  });
+  const tpl = run(['bun', gateRepairs, 'run-dir', rel(templateHandoff)]);
+  expect(tpl.code === 0, 'template run-dir exited ' + tpl.code + ': ' + tpl.stderr).toBe(true);
+  expect(tpl.stdout === 'NOT_REPAIRS_GATE\n', 'route-table phase without repairs_with must print NOT_REPAIRS_GATE: ' + tpl.stdout).toBe(true);
+
+  // A real blueprint verify phase that never declared repairs_with.
+  blueprintState('mockups-content-verify');
+  const mockupHandoff = writeJson('run-dir', gateHandoffDoc('gate-mockup', 'mockups-content-verify', { log_path: rootRef('logs/mcv.md') }));
+  const mcv = run(['bun', gateRepairs, 'run-dir', rel(mockupHandoff)]);
+  expect(mcv.code === 0, 'mockup run-dir exited ' + mcv.code + ': ' + mcv.stderr).toBe(true);
+  expect(mcv.stdout === 'NOT_REPAIRS_GATE\n', 'mockups-content-verify must print NOT_REPAIRS_GATE: ' + mcv.stdout).toBe(true);
+
+  // Repairs gates still print the resolved run dir: content-writing-verify
+  // (repairs_with: write-batch) and development-render-verify
+  // (repairs_with: dev-assemble-batch) under the same blueprint.
+  blueprintState('content-writing-verify');
+  const cwHandoff = writeJson('run-dir', gateHandoffDoc('gate-cw', 'content-writing-verify', { log_path: rootRef('logs/cw.md') }));
+  const cw = run(['bun', gateRepairs, 'run-dir', rel(cwHandoff)]);
+  expect(cw.code === 0, 'content-writing run-dir exited ' + cw.code + ': ' + cw.stderr).toBe(true);
+  expect(cw.stdout === path.join(fixtureRoot, 'logs', 'gate-cw') + '\n', 'content-writing-verify must print the bound dir: ' + cw.stdout).toBe(true);
+
+  const drvHandoff = writeJson('run-dir', gateHandoffDoc('gate-drv', 'development-render-verify', { log_path: rootRef('logs/drv.md') }));
+  const drv = run(['bun', gateRepairs, 'run-dir', rel(drvHandoff)]);
+  expect(drv.code === 0, 'render run-dir exited ' + drv.code + ': ' + drv.stderr).toBe(true);
+  expect(drv.stdout === path.join(fixtureRoot, 'logs', 'gate-drv') + '\n', 'development-render-verify with repairs_with must print the bound dir: ' + drv.stdout).toBe(true);
+});
+
+test('run-dir refuses loudly when the phase cannot be resolved, never NOT_REPAIRS_GATE (verify-fail-blocks criterion 1)', () => {
+  blueprintState('content-writing-verify');
+  const foreignPhase = writeJson('run-dir', gateHandoffDoc('gate-foreign', 'not-a-phase', { log_path: rootRef('logs/f.md') }));
+  const notFound = run(['bun', gateRepairs, 'run-dir', rel(foreignPhase)]);
+  expect(notFound.code === 1, 'unknown phase must exit 1, got ' + notFound.code + ': ' + notFound.stdout).toBe(true);
+  expect(notFound.stderr.includes('gate-repairs:'), 'stderr must carry the gate-repairs error: ' + notFound.stderr).toBe(true);
+  expect(notFound.stdout === '', 'no NOT_REPAIRS_GATE on refusal: ' + notFound.stdout).toBe(true);
+
+  const noBp = writeJson('run-dir', {
+    $schema: 'handoff-v1', id: 'gate-nobp', mode: 'blueprint', skill: 'test-verify',
+    phase: 'content-writing-verify', inputs: {}, outputs: { log_path: rootRef('logs/nobp.md') },
+  });
+  const missing = run(['bun', gateRepairs, 'run-dir', rel(noBp)]);
+  expect(missing.code === 1, 'missing blueprint must exit 1, got ' + missing.code + ': ' + missing.stdout).toBe(true);
+  expect(missing.stderr.includes('gate-repairs:'), 'stderr must carry the gate-repairs error: ' + missing.stderr).toBe(true);
+  expect(missing.stdout === '', 'no NOT_REPAIRS_GATE on refusal: ' + missing.stdout).toBe(true);
+});
+
+afterAll(() => {
+  scratch.cleanup();
+  fs.rmSync(VFB_BLUEPRINT_ABS, { force: true });
+});
