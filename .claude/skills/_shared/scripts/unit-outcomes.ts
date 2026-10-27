@@ -336,7 +336,7 @@ const kindFor = (skill: string, unit: Record<string, unknown> | undefined): Unit
   if (skill === 'dev-extract-batch' && unit?.review_only === true) return 'extraction-review';
   if (skill === 'write-satellite-batch' && unit?.review_only === true) return 'satellite-update';
   if (skill === 'test-rendered-satellite-batch') {
-    return unit?.unit_type === 'homepage-variety' ? 'rendered-variety' : 'rendered-review';
+    return unit?.unit_type === 'network-variety' ? 'rendered-variety' : 'rendered-review';
   }
   return 'ordinary';
 };
