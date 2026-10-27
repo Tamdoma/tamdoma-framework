@@ -358,9 +358,11 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     return lines;
   }
   if (variant === 'last-tool-use') {
+    // A final reply that also carries a tool_use block: every other
+    // terminal condition holds, so only the no-tool_use guard refuses it.
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
-      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_pending_bash', name: 'Bash', input: { command: 'echo still working' } }] }
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'CHILD-DONE reply' }, { type: 'tool_use', id: 'toolu_pending_bash', name: 'Bash', input: { command: 'echo still working' } }] }
     }));
     return lines;
   }
