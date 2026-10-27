@@ -148,6 +148,7 @@ export {
   setCheckpointGate,
   armManualCheckpointGate,
   getCheckpointGate,
+  unrunCheckpointSkipTarget,
   resolveCheckpointGate,
   clearCheckpointGate,
   resumeCheckpoint,
