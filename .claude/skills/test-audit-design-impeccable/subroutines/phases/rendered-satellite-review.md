@@ -63,7 +63,7 @@ Every manifest `pages[]` entry is judged — each captured `page_kind` (home plu
 - `js_off_visibility.text_chars_delta` showing content lost with JS off.
 - `reduced_motion_visibility.newly_hidden` showing content hidden under reduced motion.
 - `root_absolute_refs` is ignored: satellites serve at their own domain root (the build record `site_url`), where root-absolute refs are the correct form. The Lens-prefix rule from rendered-variant-review does not apply here.
-- A rendered heading printing a package-declared template part name instead of real content (a package-declared partial leaking into the render, e.g. the heading element rendered mismatched to its design role): this is a `kind: 'design'` finding routing to the design repair lane, never a content halt. Fail the P1 entry and emit the `design` finding per Step 3.
+- A P1 failure whose evidence names the package file or selector that causes it — a template partial such as `chrome.html` leaking into the render, or `site.css` styling the element wrong: this is a `kind: 'design'` finding routing to the design repair lane, never a content halt. Wrong words stay `page_content` or `chrome`; a defective photo entry stays `photo`; a defect owned by anything else (the renderer menu script, a measurement) or with no identified owner stays `page_content`, the operator stop. Fail the P1 entry and emit the `design` finding per Step 3.
 - Rules from the already-loaded impeccable-design-contract INDEX where `binds_to_pass == 1`, applied to the rendered page: an unwaived `hard-fail` match fails the page; `density-capped` and `advisory` findings are reported in the note only, never a fail.
 
 State captures carry their own measured fields and fail their P1 entry on:
@@ -85,7 +85,7 @@ Findings map:
 
 | verdict | finding kind | fields |
 |---|---|---|
-| P1 fail: a rendered heading printing a package-declared template part name or element name | `design` | `url_path`, `heading` (the rendered heading text), `failure` names the page kind, state, and capture evidence |
+| P1 fail: the evidence names the package file or selector that causes it | `design` | `url_path`, `failure` (failure names the package file or selector plus the page kind, state, and capture evidence) |
 | P1 fail: concrete defect in one photo entry | `photo` | `photos_path` (repo-rooted `06-images/photos.json`), `entry_index` (index into `entries[]` of the defective entry), `failure` names the page kind, state, and capture or photos.json evidence |
 | P1 fail whose defect lands in a `04-content/chrome.json` field | `chrome` | `field`: the field in `04-content/chrome.json` (`nav_labels:<route>`, `menu_label`, `not_found.heading`, `not_found.body`, `not_found.return_link`, `footer_line`, `strapline`); `failure` names the page kind, state, and capture evidence |
 | any other P1 fail | `page_content` | `url_path`, `failure` (names the page kind, state, and capture evidence) |
