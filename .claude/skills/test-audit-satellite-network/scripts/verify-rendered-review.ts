@@ -427,8 +427,8 @@ export function mergeReviewFindings(
 
 // ---------------------------------------------------------------------------
 // all-kind-design-review (plan D5): same_design pairs route to one
-// design-review request per picked site; a pair whose members both spent the
-// repair allowance blocks them in 00-network/homepage-design-blocked.json
+// design-review request per picked site; a repeated verdict blocks the
+// repaired members in 00-network/homepage-design-blocked.json
 // instead. designFindings carries each failed review's kind:'design' failures
 // into the same route: a designed site under the allowance gets a request,
 // every other site a blocked row. Merge rows dedup on site so a re-block
@@ -469,8 +469,8 @@ export const BLOCKED_VARIETY_ROWS_SCHEMA = {
 // A site holds the design allowance only while it carries a package and is
 // under the repair cap — a pooled site is absent from `sites` and can never
 // hold a request, so its same-look verdicts block instead of repairing. A
-// same_design pair's request goes to the first pair member still holding the
-// allowance; a later pair naming a site that already holds a request folds
+// same_design pair with no repaired member goes to the first member holding
+// the allowance; a later pair naming a site that already holds a request folds
 // into it. Design findings write reasons only, never profile or slot names.
 export function mergeVarietyFindings(
   findings: VarietyFindings,
@@ -517,6 +517,13 @@ export function mergeVarietyFindings(
     const reasons = Object.entries(pair.reasons).map(
       ([aspect, text]) => `${aspect}: ${text}`,
     );
+    const repaired = pair.sites.filter(
+      (siteId) => sites.has(siteId) && !holdsAllowance(siteId),
+    );
+    if (repaired.length > 0) {
+      for (const siteId of repaired) blockSite(siteId, reasons);
+      continue;
+    }
     const holder = pair.sites.find((siteId) => requests.has(siteId));
     if (holder !== undefined) {
       const request = requests.get(holder)!;
