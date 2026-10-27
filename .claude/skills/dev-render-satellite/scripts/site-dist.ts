@@ -22,7 +22,12 @@ import type {
 	ContactPair,
 	SiteType,
 } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
-import { SECTION_KINDS } from "../../_shared/libraries/chrome-copy";
+import {
+	ChromeCopyHalt,
+	SECTION_KINDS,
+	parseChromeJson,
+	type ChromeJson,
+} from "../../_shared/libraries/chrome-copy";
 import type {
 	PlacedPhoto,
 	RenderedPage,
@@ -111,6 +116,7 @@ export interface SiteInputs {
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
 	contactUrlPath: string;
+	chrome?: ChromeJson;
 }
 
 function halt(siteId: string, code: string, message: string): never {
@@ -257,6 +263,24 @@ export function loadSiteInputs(
 		}
 		return page as unknown as SitemapPage;
 	});
+	// chrome.json carries the ordered nav_routes selection the package
+	// renderer consumes. Pooled renders (<1.12.0) read chrome.json only for
+	// nav labels; absent file -> callers fall back to the derived nav.
+	const chromePath = path.join(siteRoot, "04-content", "chrome.json");
+	let chrome: ChromeJson | undefined;
+	if (existsSync(chromePath)) {
+		try {
+			chrome = parseChromeJson(
+				readJsonFile(chromePath, siteId, "CHROME_COPY_INVALID"),
+				siteId,
+				{ kind: "routes", sitemap: sitemapPages },
+			);
+		} catch (error) {
+			if (error instanceof ChromeCopyHalt)
+				throw new SiteRenderHalt(error.code, siteId, error.message);
+			throw error;
+		}
+	}
 	const contactEntry = sitemapPages.find(
 		(page) => page.page_kind === "contact",
 	);
@@ -289,6 +313,7 @@ export function loadSiteInputs(
 		linkPlanClientLink: clientLink,
 		siteType: siteType as SiteType,
 		contactUrlPath: contactEntry.url_path,
+		chrome,
 	};
 }
 

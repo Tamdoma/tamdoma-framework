@@ -394,11 +394,19 @@ function renderPackagePage(
 
 // ---------- Nav ----------
 
-/** depth-0 pages plus section roots, deduped; labels come from display_title. */
-function packageNav(
-	sitemapPages: SiteInputs["sitemapPages"],
-	siteType: SiteType,
-): NavEntry[] {
+/**
+ * chrome.json nav_routes when the writer supplied a selection (ordered,
+ * labeled by nav_labels); otherwise depth-0 pages plus section roots,
+ * deduped, labeled by display_title.
+ */
+function packageNav(loaded: SiteInputs): NavEntry[] {
+	if (loaded.chrome?.nav_routes !== undefined) {
+		return loaded.chrome.nav_routes.map((route) => ({
+			urlPath: route,
+			title: loaded.chrome?.nav_labels[route] ?? route,
+			depth: 0,
+		}));
+	}
 	const entries: NavEntry[] = [];
 	const seen = new Set<string>();
 	const push = (urlPath: string, title: string): void => {
@@ -406,11 +414,11 @@ function packageNav(
 		seen.add(urlPath);
 		entries.push({ urlPath, title, depth: 0 });
 	};
-	for (const page of sitemapPages.filter((entry) => entry.depth === 0)) {
+	for (const page of loaded.sitemapPages.filter((entry) => entry.depth === 0)) {
 		push(page.url_path, page.display_title);
 	}
-	for (const root of sectionRoots(sitemapPages, siteType)) {
-		const title = sitemapPages.find((page) => page.url_path === root.route)?.display_title;
+	for (const root of sectionRoots(loaded.sitemapPages, loaded.siteType)) {
+		const title = loaded.sitemapPages.find((page) => page.url_path === root.route)?.display_title;
 		push(root.route, title ?? root.route);
 	}
 	return entries;
@@ -550,7 +558,7 @@ export async function renderSitePackage(input: {
 		sources.map((source) => [source.urlPath, packageItemsHtml(loaded, source.urlPath)]),
 	);
 	const clientLinkHtml = packageClientLinkHtml(loaded);
-	const menuHtml = packageMenuHtml(packageNav(loaded.sitemapPages, loaded.siteType));
+	const menuHtml = packageMenuHtml(packageNav(loaded));
 	const chromeSource = readFileSync(path.join(packageDir, pkg.chrome), "utf8");
 
 	const photos = input.prepare ? [] : loadPhotos(loaded, siteId);
@@ -782,7 +790,7 @@ export function checkPackagePagesRender(input: {
 			loaded.sitemapPages.map((page) => [page.url_path, page.display_title]),
 		),
 		chrome,
-		menuHtml: packageMenuHtml(packageNav(loaded.sitemapPages, loaded.siteType)),
+		menuHtml: packageMenuHtml(packageNav(loaded)),
 		itemsHtmlByPath: new Map(
 			loaded.sitemapPages.map((page) => [page.url_path, packageItemsHtml(loaded, page.url_path)]),
 		),
