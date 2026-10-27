@@ -4,8 +4,7 @@
 // 08-review/request.json carries the requirements fingerprint; a
 // matching rerun skips captureSite entirely and emits the unfinished units'
 // handoffs under the next free round, while a mismatch recaptures every site
-// through captureSite (the shared helper apply-review-repair reuses for
-// recapture). Either way the review manifest holds every affected unit and
+// through captureSite. Either way the review manifest holds every affected unit and
 // batch-lane.ts create runs with phase network-rendered-review and worker
 // test-rendered-satellite-batch.
 //

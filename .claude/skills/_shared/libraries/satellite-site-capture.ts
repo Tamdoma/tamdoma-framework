@@ -1,7 +1,6 @@
 // Per-site rendered capture for the satellite review (satellite-review plan D2/D3/D4).
-// One helper shared by prepare-rendered-review (initial capture, caller holds the
-// single browser launch per run) and apply-review-repair (recapture after a
-// re-render). The caller decides the browser: a live IsolatedBrowser from
+// One helper shared by prepare-rendered-review (initial capture and recapture
+// after a re-render; the caller holds the single browser launch per run). The caller decides the browser: a live IsolatedBrowser from
 // page-measure, or null under SATELLITE_REVIEW_CAPTURE_STUB for deterministic
 // test captures. Writes <siteRoot>/08-review/capture/manifest.json plus
 // <slug>-<width>.png/.json per captured page.
