@@ -214,6 +214,9 @@ const stubLaunchFetch = (baseUrl: string): typeof globalThis.fetch => {
     if (urlStr === base + "/_emdash/admin" && method === "GET") {
       return new Response("", { status: 302, headers: { Location: "https://login.test/_emdash/admin/login" } });
     }
+    if (urlStr === base + "/" && method === "GET") {
+      return new Response("<html><body>ok</body></html>", { status: 200, headers: { "Content-Type": "text/html" } });
+    }
     return new Response("not found", { status: 404 });
   };
   return impl as unknown as typeof globalThis.fetch;
@@ -358,6 +361,12 @@ test("route-cli launch writes launch.json on stubbed success", async () => {
   expect(existsSync(launchPath)).toBe(true);
   const launch = JSON.parse(await readFile(launchPath, "utf8")) as Record<string, unknown>;
   expect(launch["gateClose"]).toBeDefined();
+});
+
+test("route-cli launch fetch stub returns 404 for unstubbed paths", async () => {
+  const impl = stubLaunchFetch("https://stubbed.invalid/");
+  const res = await impl("https://stubbed.invalid/unstubbed-path");
+  expect(res.status).toBe(404);
 });
 
 test("route-cli recover-gate-close closes an open gate with stubbed client", async () => {
