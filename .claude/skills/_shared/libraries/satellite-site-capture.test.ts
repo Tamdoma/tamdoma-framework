@@ -7,6 +7,7 @@ import { join } from "node:path";
 import * as pageMeasure from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
 import { captureSite } from "./satellite-site-capture";
+import { sitePackageHash } from "./site-design";
 
 const sha256 = (bytes: Buffer | string): string =>
   createHash("sha256").update(bytes).digest("hex");
@@ -62,13 +63,20 @@ interface ManifestPageEntry {
 
 const readManifest = async (
   siteRoot: string,
-): Promise<{ bytes: Buffer; pages: ManifestPageEntry[] }> => {
+): Promise<{
+  bytes: Buffer;
+  pages: ManifestPageEntry[];
+  site_package_hash?: string;
+}> => {
   const bytes = await readFile(
     join(siteRoot, "08-review", "capture", "manifest.json"),
   );
   return {
     bytes,
-    pages: (JSON.parse(bytes.toString("utf8")) as { pages: ManifestPageEntry[] }).pages,
+    ...(JSON.parse(bytes.toString("utf8")) as {
+      pages: ManifestPageEntry[];
+      site_package_hash?: string;
+    }),
   };
 };
 
@@ -188,73 +196,41 @@ test("stub capture adds state entries: filenames, heights, page placement", asyn
   }
 });
 
-// homepage-chain-recording G9 twin: a designed homepage's stub
-// design_profile must carry the design stack verify expects on "/" (the
-// manifest's own font roles), while non-designed pages keep the profile
-// stack. Before the fix the stub emitted the profile stack for "/" too, so
-// a spine verify leg under SATELLITE_REVIEW_CAPTURE_STUB would halt
-// RENDERED_PROFILE_DEFECT on any designed homepage.
-test("stub design_profile carries the homepage design stack on /", async () => {
-  const siteRoot = mkdtempSync(join(tmpdir(), "site-capture-design-"));
+// site-design-contract D1: the capture manifest binds the package hash so
+// a declared package-file change invalidates captures and peer pairs. A
+// packaged site emits site_package_hash; a pooled site omits the key.
+test("manifest carries site_package_hash for a packaged site only", async () => {
+  const packaged = mkdtempSync(join(tmpdir(), "site-capture-package-"));
   try {
-    await writeFixtureSite(siteRoot);
+    await writeFixtureSite(packaged);
+    const packageDir = join(packaged, "05-design-system", "site-design");
+    await mkdir(join(packageDir, "templates"), { recursive: true });
     await writeFile(
-      join(siteRoot, "07-build", "variant-assignment.json"),
-      JSON.stringify({ renderer_version: "1.11.0", profile: "prof-serif-led" }),
-    );
-    await mkdir(join(siteRoot, "05-design-system", "homepage-design"), {
-      recursive: true,
-    });
-    await writeFile(
-      join(siteRoot, "05-design-system", "homepage-design", "manifest.json"),
+      join(packageDir, "manifest.json"),
       JSON.stringify({
-        manifest_version: 1,
-        direction: "test",
-        palette: {},
-        fonts: [
-          {
-            family: "Fraunces",
-            role: "heading",
-            fallback: "serif",
-            source: "fontsource",
-            version: "1",
-            licence: "OFL-1.1",
-            licence_path: "licence-fraunces.txt",
-            files: [{ path: "fonts/fraunces.woff2", sha256: "0".repeat(64) }],
-          },
-          {
-            family: "Lora",
-            role: "body",
-            fallback: "serif",
-            source: "fontsource",
-            version: "1",
-            licence: "OFL-1.1",
-            licence_path: "licence-lora.txt",
-            files: [{ path: "fonts/lora.woff2", sha256: "0".repeat(64) }],
-          },
-        ],
-        revision: 1,
-        repairs_used: 0,
-        acceptance: null,
+        manifest_version: 2,
+        templates: { home: "templates/home.html" },
       }),
     );
-    await captureSite(siteRoot, null);
-    const captureDir = join(siteRoot, "08-review", "capture");
-    const measured = async (name: string): Promise<Record<string, unknown>> =>
-      JSON.parse(
-        (await readFile(join(captureDir, name))).toString("utf8"),
-      ) as Record<string, unknown>;
-    const homeProfile = (await measured("home-1440.json"))
-      .design_profile as Record<string, unknown>;
-    expect(homeProfile.heading_family).toBe("'Fraunces', serif");
-    expect(homeProfile.body_family).toBe("'Lora', serif");
-    // Non-designed pages keep the variant-assignment profile stack.
-    const pageProfile = (await measured("a-1440.json"))
-      .design_profile as Record<string, unknown>;
-    expect(String(pageProfile.body_family)).toContain("Inter");
-    expect(String(pageProfile.heading_family)).toContain("Playfair Display");
+    await writeFile(
+      join(packageDir, "templates", "home.html"),
+      "<html><body>{{{body}}}</body></html>",
+    );
+    await captureSite(packaged, null);
+    const manifest = await readManifest(packaged);
+    expect(manifest.site_package_hash).toBe(await sitePackageHash(packaged));
   } finally {
-    rmSync(siteRoot, { recursive: true, force: true });
+    rmSync(packaged, { recursive: true, force: true });
+  }
+
+  const pooled = mkdtempSync(join(tmpdir(), "site-capture-pooled-"));
+  try {
+    await writeFixtureSite(pooled);
+    await captureSite(pooled, null);
+    const manifest = await readManifest(pooled);
+    expect("site_package_hash" in manifest).toBe(false);
+  } finally {
+    rmSync(pooled, { recursive: true, force: true });
   }
 });
 
