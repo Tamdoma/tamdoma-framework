@@ -109,6 +109,7 @@ beforeAll(async () => {
     "--project", projectDir,
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
   ]);
   expect(profile.exitCode).toBe(0);
@@ -194,6 +195,7 @@ test("media-less package skips mapping with principals [] recorded", async () =>
       "--project", variantDir,
       "--deploy-config", path.join(variantDir, "inputs", "deploy.yaml"),
       "--analytics-config", path.join(variantDir, "inputs", "analytics-config.yaml"),
+      "--composition-maps", path.join(variantDir, "inputs", "composition-maps"),
       "--registry", path.join(variantDir, "inputs", "deploy-registry.json"),
     ]);
     expect(profile.exitCode).toBe(0);
