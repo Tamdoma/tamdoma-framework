@@ -263,22 +263,28 @@ function doubledChildTranscriptPath(workerTranscriptPath: string, childId: strin
 
 interface ChildVariant {
   kind: 'ok' | 'missing' | 'doubled-only' | 'unparseable' | 'unparseable-ts' | 'at-stop' | 'late-stop'
-    | 'entry-after' | 'launch-agent' | 'launch-bash' | 'no-handback' | 'offer-unknown';
+    | 'entry-after' | 'launch-agent' | 'launch-bash' | 'no-handback' | 'offer-unknown'
+    | 'final-reply' | 'early-handback' | 'last-tool-use' | 'pending-result' | 'no-end-turn'
+    | 'offered-no-handback' | 'launch-bash-final' | 'bash-notice-noncomplete';
   childId?: string;
 }
 
-// The recovered child's own transcript. `ok` is the only pass shape: its
-// final attributed entry is the stamped successful handback result, with
-// untimed api-request-blob metadata mid-file like the committed probes.
+// The recovered child's own transcript. `ok`, `final-reply` and
+// `early-handback` are the pass shapes: the final attributed entry is the
+// stamped successful handback result or an `end_turn` assistant reply with
+// text, with untimed api-request-blob metadata mid-file like the committed
+// probes. `final-reply` carries no offer signal (resolves not-offered);
+// `early-handback` keeps the offer and its success result mid-transcript.
 function childTranscriptLines(childId: string, variant: ChildVariant['kind']): string[] {
   const HB = 'toolu_pcr_child_hb';
   const ts = variant === 'at-stop' ? CHILD_EQ_TS
     : variant === 'late-stop' ? CHILD_LATE_TS
     : variant === 'unparseable-ts' ? 'not-a-date'
     : CHILD_OK_TS;
+  const offered = variant !== 'final-reply';
   const base: Array<Record<string, unknown>> = [
     { type: 'user', isSidechain: true, agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:00.000Z', message: { role: 'user', content: 'Do the work.' } },
-    { type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:01.000Z', attachment: { type: 'deferred_tools_delta', addedNames: ['SubagentHandback'], removedNames: [] } },
+    ...(offered ? [{ type: 'attachment', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:01.000Z', attachment: { type: 'deferred_tools_delta', addedNames: ['SubagentHandback'], removedNames: [] } }] : []),
     { type: 'api-request-blob', agentId: childId, sessionId: SESSION, requestId: 'req_1' },
     { type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: '2026-10-20T09:59:30.000Z', message: { role: 'assistant', model: 'claude-haiku-5-5', content: [{ type: 'text', text: 'working' }] } }
   ];
@@ -292,10 +298,18 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
       message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_launch_agent', name: 'Agent', input: { run_in_background: true, prompt: 'side work' } }] }
     }));
   }
-  if (variant === 'launch-bash') {
+  if (variant === 'launch-bash' || variant === 'launch-bash-final' || variant === 'bash-notice-noncomplete') {
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:40.000Z',
       message: { role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_launch_bash', name: 'Bash', input: { run_in_background: true, command: 'sleep 60' } }] }
+    }));
+  }
+  if (variant === 'bash-notice-noncomplete') {
+    // A notice that reports the task still running never closes the launch.
+    lines.push(JSON.stringify({
+      type: 'user', isMeta: true, agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T09:59:45.000Z',
+      origin: { kind: 'task-notification', producer: 'session-task' },
+      message: { role: 'user', content: '<task-notification><tool-use-id>toolu_launch_bash</tool-use-id><task-id>btask1</task-id><status>running</status></task-notification>' }
     }));
   }
   if (variant === 'offer-unknown') {
@@ -318,6 +332,62 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     }));
     return lines;
   }
+  if (variant === 'final-reply') {
+    // Never offered: the child ends on a plain end_turn reply.
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', effort: 'medium', timestamp: ts,
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'CHILD-DONE reply' }] }
+    }));
+    return lines;
+  }
+  if (variant === 'early-handback') {
+    // Offered, handed back mid-run, kept working and ended on a final reply.
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', effort: 'medium', timestamp: '2026-10-20T09:59:50.000Z',
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null, content: [{ type: 'tool_use', id: HB, name: 'SubagentHandback', input: { message: 'CHILD-EARLY report' } }] }
+    }));
+    lines.push(JSON.stringify({
+      type: 'user', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: '2026-10-20T09:59:51.000Z',
+      toolUseResult: { success: true, message: 'Report delivered to your caller.' }, toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: HB, content: [{ type: 'text', text: '{"success":true}' }] }] }
+    }));
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', effort: 'medium', timestamp: ts,
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'kept working after the handback, now CHILD-DONE' }] }
+    }));
+    return lines;
+  }
+  if (variant === 'last-tool-use') {
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_pending_bash', name: 'Bash', input: { command: 'echo still working' } }] }
+    }));
+    return lines;
+  }
+  if (variant === 'pending-result') {
+    lines.push(JSON.stringify({
+      type: 'user', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
+      toolUseResult: { success: false, message: 'command failed' },
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_pending_bash', content: [{ type: 'text', text: 'exit 1' }] }] }
+    }));
+    return lines;
+  }
+  if (variant === 'no-end-turn' || variant === 'offered-no-handback') {
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
+      message: variant === 'no-end-turn'
+        ? { role: 'assistant', model: 'claude-haiku-5-5', content: [{ type: 'text', text: 'CHILD-DONE reply without a stop reason' }] }
+        : { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'CHILD-DONE reply' }] }
+    }));
+    return lines;
+  }
+  if (variant === 'launch-bash-final' || variant === 'bash-notice-noncomplete') {
+    lines.push(JSON.stringify({
+      type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', timestamp: ts,
+      message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'CHILD-DONE reply' }] }
+    }));
+    return lines;
+  }
   lines.push(JSON.stringify({
     type: 'assistant', agentId: childId, sessionId: SESSION, version: '2.1.302', effort: 'medium', timestamp: '2026-10-20T09:59:55.000Z',
     message: { role: 'assistant', model: 'claude-haiku-5-5', stop_reason: null, content: [{ type: 'tool_use', id: HB, name: 'SubagentHandback', input: { message: 'CHILD-DONE report' } }] }
@@ -328,9 +398,11 @@ function childTranscriptLines(childId: string, variant: ChildVariant['kind']): s
     message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: HB, content: [{ type: 'text', text: '{"success":true}' }] }] }
   }));
   if (variant === 'entry-after') {
+    // An offered child that handed back then ended on a final end_turn
+    // reply: the reply is the accepted terminal entry.
     lines.push(JSON.stringify({
       type: 'assistant', agentId: childId, sessionId: SESSION, timestamp: '2026-10-20T10:00:01.000Z',
-      message: { role: 'assistant', content: [{ type: 'text', text: 'trailing text after the handback' }] }
+      message: { role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: 'trailing text after the handback' }] }
     }));
   }
   return lines;
@@ -452,11 +524,16 @@ test('criterion 2: every child-proof failure leaves the attempt unresolved namin
     { label: 'unknown offer', variant: 'offer-unknown', expect: 'unknown' },
     { label: 'unresolved Agent launch', variant: 'launch-agent', expect: 'launch' },
     { label: 'unresolved Bash launch', variant: 'launch-bash', expect: 'launch' },
-    { label: 'no successful handback', variant: 'no-handback', expect: 'handback' },
+    { label: 'no successful handback', variant: 'no-handback', expect: 'does not end on a successful handback or an end_turn reply' },
+    { label: 'last attributed entry is a tool_use', variant: 'last-tool-use', expect: 'does not end on a successful handback or an end_turn reply' },
+    { label: 'last attributed entry is a pending tool result', variant: 'pending-result', expect: 'does not end on a successful handback or an end_turn reply' },
+    { label: 'last assistant reply without end_turn', variant: 'no-end-turn', expect: 'does not end on a successful handback or an end_turn reply' },
+    { label: 'offered child never handed back', variant: 'offered-no-handback', expect: 'offered and has no successful handback' },
+    { label: 'unresolved Bash launch before a final reply', variant: 'launch-bash-final', expect: 'open launches' },
+    { label: 'Bash launch whose notice never completed', variant: 'bash-notice-noncomplete', expect: 'open launches' },
     { label: 'unparseable timestamp', variant: 'unparseable-ts', expect: 'timestamp' },
     { label: 'stamped at the worker stop', variant: 'at-stop', expect: 'at or after' },
     { label: 'stamped after the worker stop', variant: 'late-stop', expect: 'at or after' },
-    { label: 'attributed entry after handback', variant: 'entry-after', expect: 'handback' },
     // The suspended stop carries no worker transcript path, so the child's
     // sibling path cannot be derived even though the file exists.
     { label: 'no worker transcript on record', variant: 'ok', expect: 'cannot be derived', opts: { suspendedFields: { agent_transcript_path: undefined } } }
@@ -491,6 +568,43 @@ test('criterion 2: every child-proof failure leaves the attempt unresolved namin
     });
   }
 }, { timeout: 180000 });
+
+test('criterion 6: a not-offered child ending on an end_turn reply recovers as final-reply', async () => {
+  await inTempRoot(async () => {
+    const seeded = await seedScenario('c6', 'deferred', { children: [{ kind: 'final-reply' }] });
+    const result = runRecheck(seeded);
+    expect(result.status, String(result.stdout) + ' ' + String(result.stderr)).toBe(0);
+    expect(String(result.stdout), 'recheck completes').toContain('completed');
+    const dispatch = getDispatches()[seeded.dispatch.window_key];
+    expect(dispatch?.completed_at, 'deferred progression closed').not.toBeUndefined();
+    expect(dispatch?.completion_outcome, 'completion passed').toBe('passed');
+    const records = readEvidenceRecords();
+    const proofs = records.flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
+    expect(proofs.length, 'one recovered-child proof').toBe(1);
+    expect(proofs[0].agent_id).toBe(CHILD);
+    expect(proofs[0].terminal, 'the reply shape is recorded').toBe('final-reply');
+    expect(proofs[0].handback_timestamp, 'the accepted terminal entry stamp').toBe(CHILD_OK_TS);
+  });
+}, { timeout: 120000 });
+
+test('criterion 7: offered children with an earlier successful handback recover on their end_turn reply', async () => {
+  await inTempRoot(async () => {
+    const seeded = await seedScenario('c7', 'suspended', {
+      children: [{ kind: 'early-handback', childId: CHILD }, { kind: 'entry-after', childId: CHILD2 }]
+    });
+    const result = runRecheck(seeded);
+    expect(result.status, String(result.stdout) + ' ' + String(result.stderr)).toBe(0);
+    expect(String(result.stdout), 'recheck completes').toContain('completed');
+    const records = readEvidenceRecords();
+    const proofs = records.flatMap((r) => (Array.isArray(r.recovered_children) ? r.recovered_children : []));
+    expect(proofs.map((p) => p.agent_id).sort(), 'both children recovered').toEqual([CHILD, CHILD2].sort());
+    for (const proof of proofs) {
+      expect(proof.terminal, proof.agent_id + ': the reply shape is recorded').toBe('final-reply');
+    }
+    expect(proofs.find((p) => p.agent_id === CHILD)?.handback_timestamp, 'the reply stamp, not the handback stamp').toBe(CHILD_OK_TS);
+    expect(proofs.find((p) => p.agent_id === CHILD2)?.handback_timestamp, 'the reply stamp, not the handback stamp').toBe('2026-10-20T10:00:01.000Z');
+  });
+}, { timeout: 120000 });
 
 test('criterion 3: a retained child is judged only by its ledger entry', async () => {
   await inTempRoot(async () => {
@@ -600,6 +714,7 @@ test('criterion 5: recovery writes no ledger entry or event and the evidence rec
     expect(Array.isArray(proof), 'the replay record names its recovered children').toBe(true);
     expect(proof.length).toBe(1);
     expect(proof[0].agent_id).toBe(CHILD);
+    expect(proof[0].terminal, 'the handback shape is recorded').toBe('handback');
     expect(proof[0].transcript_path).toBe(seeded.childTranscriptPath);
     const sha = crypto.createHash('sha256').update(fs.readFileSync(seeded.childTranscriptPath)).digest('hex');
     expect(proof[0].transcript_sha256, 'sha256 of the transcript content').toBe(sha);
