@@ -1289,13 +1289,10 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
       js_off: { opens: false, closes: false },
     });
     const summaryPoint = await evalOnPage(browser, target, EXPR_SUMMARY_CENTER);
-    if (summaryPoint === null) {
-      const state = await evalOnPage(browser, target, EXPR_MENU_STATE);
-      return failure({ open: false, controls: state.controls });
-    }
-    await bcOk(browser.runtimeDir, ['click', target, 'details.site-menu > summary']);
+    if (summaryPoint !== null) await bcOk(browser.runtimeDir, ['click', target, 'details.site-menu > summary']);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     const menuOpen = await evalOnPage(browser, target, EXPR_MENU_STATE);
+    if (summaryPoint === null) return failure({ open: false, controls: menuOpen.controls });
     if (menuOpen.open !== true || menuOpen.controls === 0) return failure(menuOpen);
     await evalVoid(browser, target, "document.querySelector('details.site-menu > summary').focus()");
     let reached = false;
