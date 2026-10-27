@@ -295,6 +295,14 @@ describe("design-prep attempt identities", () => {
 			join(root, ".claude", "workspaces", "seo", "manifest.yaml"),
 			"name: seo\nscope: named\ndefault_artifact_root: seo/\ndefault_planning_root: .spec/workspaces/seo/\n"
 		);
+		// The admission rules load their schemas from the fixture checkout.
+		mkdirSync(join(root, ".claude", "schemas"), { recursive: true });
+		for (const schema of ["resume-state.schema.yaml", "state-workspace.schema.yaml", "operator-invariant.schema.yaml"]) {
+			copyFileSync(
+				join(REPO_ROOT, ".claude", "schemas", schema),
+				join(root, ".claude", "schemas", schema)
+			);
+		}
 		mkdirSync(join(root, ".claude", "skills", "design-satellite-homepage"), { recursive: true });
 		writeFileSync(
 			join(root, ".claude", "skills", "design-satellite-homepage", "SKILL.md"),
@@ -395,7 +403,8 @@ describe("design-prep attempt identities", () => {
 		expect(run(NETWORK, root, specEnv).status).toBe(0);
 		expect(readFileSync(join(root, "00-network", "homepage-design-handoffs", "network-plan.json"), "utf8")).toBe(firstPlan);
 
-		expect(admitPretool(root, specRoot, join(root, "00-network", "homepage-design-handoffs", "network-plan.json")).status).toBe(0);
+		const planAdmission = admitPretool(root, specRoot, join(root, "00-network", "homepage-design-handoffs", "network-plan.json"));
+		expect(planAdmission.status, planAdmission.out).toBe(0);
 
 		// Site admission: legacy DONE logs at revision 1 never meet the new
 		// cycle+revision ids, and a rerun is byte-identical while outstanding.
