@@ -45,7 +45,6 @@ const INERT_MAIN: string = "src/inert.ts";
 // One project per pass: bump this after a failed run, before the single rerun.
 const PROBE_INDEX: number = 1;
 const LOCAL_ID: string = "emdash-src";
-const LOCAL_POLL_MS: number = 180_000;
 const BUILD_POLL_INTERVAL_MS: number = 15_000;
 const BUILD_POLL_BOUND_MS: number = 600_000;
 const TERMINAL_BUILD_OUTCOMES: ReadonlySet<string> = new Set(["success", "fail", "skipped", "cancelled", "terminated"]);
@@ -443,19 +442,6 @@ const fillLocal = async (ctx: Context): Promise<void> => {
   // export.ts uses, then persist what the API reports.
   const server = await startLocalEmDash({ projectPath: ctx.projectDir, port: await freePort(), localId: LOCAL_ID });
   try {
-    const deadline: number = Date.now() + LOCAL_POLL_MS;
-    let up: boolean = false;
-    while (Date.now() < deadline) {
-      try {
-        const res = await fetch(server.origin + "/");
-        await res.text();
-        up = true;
-        break;
-      } catch {
-        await Bun.sleep(2000);
-      }
-    }
-    if (!up) throw new Error("local EmDash server never answered at " + server.origin);
     const bypass = await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1");
     const bypassBody = asRecord(asRecord(parseJson(await bypass.text()))?.["data"]);
     const token = asString(bypassBody?.["token"]);

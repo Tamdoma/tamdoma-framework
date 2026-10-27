@@ -71,18 +71,6 @@ const fetchSearch = async (origin: string, word: string): Promise<Array<{ collec
   return body.data?.items ?? [];
 };
 
-const waitReady = async (origin: string): Promise<void> => {
-  for (let i = 0; i < 60; i++) {
-    const ready = await fetch(origin, { signal: AbortSignal.timeout(5000) }).then(
-      (r) => r.status > 0,
-      () => false,
-    );
-    if (ready) return;
-    await Bun.sleep(2000);
-  }
-  throw new Error(`${origin} never answered`);
-};
-
 const main = async (): Promise<void> => {
   const account: ResolvedCloudflareAccount = {
     label: "tamdoma-primary",
@@ -132,7 +120,6 @@ const main = async (): Promise<void> => {
     );
 
     local = await startLocalEmDash({ projectPath: fixture.fixtureDir, port: 46301, localId: LOCAL_ID });
-    await waitReady(local.origin);
     const insert = path.join(scratch, "insert.sql");
     writeFileSync(
       insert,
@@ -218,7 +205,6 @@ const main = async (): Promise<void> => {
     await exportTool(["reorder", backupDump, restoreLoad]);
     localWrangler(fixture.fixtureDir, ["d1", "execute", LOCAL_RESTORE_ID, "--local", "--config", "wrangler.restore-cli.jsonc", "--file", restoreLoad]);
     local = await startLocalEmDash({ projectPath: fixture.fixtureDir, port: 46302, localId: LOCAL_RESTORE_ID });
-    await waitReady(local.origin);
     items = await fetchSearch(local.origin, SEARCH_WORD);
     if (!items.some((item) => item.id === ENTRY_ID)) throw new Error("restored site did not find the entry (criterion 8)");
     await local.stop();
@@ -227,7 +213,6 @@ const main = async (): Promise<void> => {
     writeFileSync(edit, `UPDATE "ec_blog" SET "title" = '${EDIT_WORD} live probe post' WHERE "id" = '${ENTRY_ID}';\n`);
     localWrangler(fixture.fixtureDir, ["d1", "execute", LOCAL_RESTORE_ID, "--local", "--config", "wrangler.restore-cli.jsonc", "--file", edit]);
     local = await startLocalEmDash({ projectPath: fixture.fixtureDir, port: 46302, localId: LOCAL_RESTORE_ID });
-    await waitReady(local.origin);
     const after = await fetchSearch(local.origin, EDIT_WORD);
     const before = await fetchSearch(local.origin, SEARCH_WORD);
     if (!after.some((item) => item.id === ENTRY_ID)) throw new Error("edited entry not found by new word (criterion 8)");
