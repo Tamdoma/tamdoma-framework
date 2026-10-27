@@ -150,6 +150,17 @@ test("staleBuildInputs reports chrome after a chrome.json-only change", async ()
   expect(stale).toEqual(["chrome"]);
 });
 
+test("staleBuildInputs reports chrome after a nav_routes-order-only change", async () => {
+  const siteRoot = makeSite();
+  mkdirSync(join(siteRoot, "04-content"), { recursive: true });
+  const file = join(siteRoot, "04-content", "chrome.json");
+  writeFileSync(file, '{"nav_routes":["/a","/b"]}' + "\n");
+  const current = await currentBuildInputHashes(siteRoot);
+  writeFileSync(file, '{"nav_routes":["/b","/a"]}' + "\n");
+  const stale = await staleBuildInputs(siteRoot, { ...record, input_hashes: current }, record.site_url);
+  expect(stale).toEqual(["chrome"]);
+});
+
 test("staleBuildInputs names changed keys plus site_url", async () => {
   const siteRoot = makeSite();
   const current = await currentBuildInputHashes(siteRoot);

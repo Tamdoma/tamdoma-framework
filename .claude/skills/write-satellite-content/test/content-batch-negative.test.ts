@@ -142,6 +142,7 @@ function chromeJsonFor(siteId: string): Record<string, unknown> {
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
+    nav_routes: [],
     nav_labels: {},
     menu_label: 'Menu ' + siteId,
     not_found: { heading: 'Not found ' + siteId, body: 'Missing page copy for ' + siteId + '.', return_link: 'Return ' + siteId },

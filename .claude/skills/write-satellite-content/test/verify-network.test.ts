@@ -361,7 +361,7 @@ function writeSitemap(repo: RepoFixture, siteId: string, siteType: string, roots
 }
 
 function writeChrome(repo: RepoFixture, siteId: string, overrides: Record<string, unknown> = {}): void {
-  writeJson(path.join(contentDir(repo, siteId), 'chrome.json'), {
+  const doc: Record<string, unknown> = {
     _schema_version: '1.0.0',
     site_id: siteId,
     nav_labels: { '/topics': 'Topics', '/about': 'About' },
@@ -371,7 +371,16 @@ function writeChrome(repo: RepoFixture, siteId: string, overrides: Record<string
     not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start ' + siteId },
     footer_line: 'Written locally.',
     ...overrides
-  });
+  };
+  // nav_routes tracks the (possibly overridden) label keys so every fixture
+  // stays a valid selection; tests override nav_routes to diverge, or pass
+  // nav_routes: null to emit the pre-selection shape.
+  if (doc.nav_routes === undefined) {
+    doc.nav_routes = Object.keys(doc.nav_labels as Record<string, string>);
+  } else if (doc.nav_routes === null) {
+    delete doc.nav_routes;
+  }
+  writeJson(path.join(contentDir(repo, siteId), 'chrome.json'), doc);
 }
 
 function writeChromeRaw(repo: RepoFixture, siteId: string, content: string): void {
@@ -2349,7 +2358,10 @@ describe('verify-network', () => {
     variants.push(
       { name: 'unparseable', write: () => writeChromeRaw(repo, 'site-1', '{ not json'), match: /site-1/ },
       { name: 'shape', write: () => mutate((d) => { delete d.nav_labels; }), match: /site-1 - nav_labels/ },
-      { name: 'root without label', write: () => mutate((d) => { d.nav_labels = { '/about': 'About' }; }), match: /site-1 \/topics nav_labels:\/topics/ },
+      { name: 'root without label', write: () => mutate((d) => { d.nav_labels = { '/about': 'About' }; d.nav_routes = ['/topics', '/about']; }), match: /site-1 \/topics nav_labels:\/topics/ },
+      { name: 'nav_routes route outside sitemap', write: () => mutate((d) => { d.nav_routes = ['/topics', '/about', '/ghost']; (d.nav_labels as Record<string, string>)['/ghost'] = 'Ghost'; }), match: /site-1 \/ghost nav_routes:\/ghost/ },
+      { name: 'nav_routes duplicate', write: () => mutate((d) => { d.nav_routes = ['/topics', '/about', '/about']; }), match: /site-1 \/about nav_routes:\/about/ },
+      { name: 'nav_routes missing', write: () => mutate((d) => { delete d.nav_routes; }), match: /nav_routes/ },
       { name: 'label for non-root', write: () => mutate((d) => { (d.nav_labels as Record<string, string>)['/missing'] = 'Ghost'; }), match: /site-1 \/missing nav_labels:\/missing/ },
       { name: 'label over 22 chars', write: () => mutate((d) => { (d.nav_labels as Record<string, string>)['/topics'] = 'x'.repeat(23); }), match: /site-1 \/topics nav_labels:\/topics: label over 22 chars/ },
       { name: 'blank required field', write: () => mutate((d) => { d.footer_line = '   '; }), match: /site-1 - footer_line: blank/ }
@@ -2383,6 +2395,47 @@ describe('verify-network', () => {
       { route: '/about', kind: 'about', display_title: 'About' }
     ]);
     expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
+  });
+
+  test('chrome gate: a nav_routes omission unreachable from the home page flags the root; a linked omission passes', async () => {
+    const stageSite = (repo: RepoFixture, homeBody: string): void => {
+      writeConfig(repo, ['site-1']);
+      writeLedger(repo, ['site-1'], null);
+      writeProviders(repo);
+      writePersona(repo, 'site-1');
+      // nav_routes omits the /about section root; whether verify flags it
+      // turns on whether the home body links /about.
+      writePage(repo, 'site-1', 'home', 'home', homeBody);
+      writePage(repo, 'site-1', 'topics', 'topic_hub', BODY);
+      writePage(repo, 'site-1', 'about', 'about', BODY);
+      writeEvidence(repo, 'site-1', 'home');
+      writeEvidence(repo, 'site-1', 'topics');
+      writeEvidence(repo, 'site-1', 'about');
+      writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'home' }, { slug: 'topics' }, { slug: 'about' }]);
+      writeChrome(repo, 'site-1', { nav_labels: { '/topics': 'Topics' }, nav_routes: ['/topics'] });
+      writeWeaveManifest(repo, 'site-1', [
+        { slug: 'home', kind: 'home' },
+        { slug: 'topics', kind: 'topic_hub' },
+        { slug: 'about', kind: 'about' }
+      ]);
+    };
+
+    const unlinked = makeRepo();
+    stageSite(unlinked, 'A plain landing page that does not point at the about page.');
+    const handoff = writeGateHandoff(unlinked);
+    const refused = await runVerify(unlinked, handoff);
+    expect(refused.code, 'exit ' + refused.code + ': ' + refused.stderr).toBe(0);
+    const refusedItems = readRepairs(unlinked).repairs.find((entry) => entry.unit_id === 'site-1/chrome');
+    expect(refusedItems, 'chrome repair emitted').toBeDefined();
+    expect((refusedItems!.items as string[]).join('\n')).toContain('nav_routes:/about');
+
+    const linked = makeRepo();
+    stageSite(linked, 'Every page here links back to the [about page](/about) when readers ask who writes this.');
+    const linkedHandoff = writeGateHandoff(linked);
+    const r = await runVerify(linked, linkedHandoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr).toBe(0);
+    const chromeRepairs = readRepairs(linked).repairs.filter((entry) => entry.unit_id === 'site-1/chrome');
+    expect(chromeRepairs, JSON.stringify(chromeRepairs)).toHaveLength(0);
   });
 
   test('chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field', async () => {

@@ -612,15 +612,16 @@ export function canChrome(
 				noindex?: boolean;
 			}[];
 		}>(join(siteRoot, "03-ia", "sitemap.json"));
+		const nav_routes = sectionRoots(sitemap.pages, sitemap.site_type).map(
+			(root) => root.route,
+		);
 		const nav_labels = Object.fromEntries(
-			sectionRoots(sitemap.pages, sitemap.site_type).map((root) => [
-				root.route,
-				labelOf(root.route, siteId),
-			]),
+			nav_routes.map((route) => [route, labelOf(route, siteId)]),
 		);
 		writeJson(join(siteRoot, "04-content", "chrome.json"), {
 			_schema_version: "1.0.0",
 			site_id: siteId,
+			nav_routes,
 			nav_labels,
 			menu_label: "Menu " + siteId,
 			not_found: {
