@@ -232,7 +232,7 @@ Write `handoff.outputs.log_path` with frontmatter carrying the log-facts contrac
 - Final Verdict
 - Coverage Basis
 
-A completed verification run is `result: DONE` in the frontmatter whatever the verdict; the PASS/FAIL verdict lives in the Final Verdict section.
+A completed verification run records `result: DONE` in the frontmatter on PASS. On FAIL the result depends on the phase: a repairs gate (the Repairs epilogue below applies) still writes `result: DONE` because the repairs envelope carries the failure; a non-repairs phase writes `result: FAILED` with `coverage: complete`, which the completion hook records as a failed run so the walk does not advance. The PASS/FAIL verdict lives in the Final Verdict section either way.
 
 The final verdict line in the log must be `PASS` or `FAIL` followed by the supporting citations. `FAIL` requires at least one unsanctioned finding; sanctioned findings alone do not fail.
 
@@ -246,15 +246,17 @@ A verdict without `coverage_basis` is invalid.
 
 #### Repairs epilogue (every route)
 
-Applies only when `handoff.phase` names a repairs gate — a key in the adapter route table (`ROUTE_KINDS` in `.claude/skills/_shared/scripts/gate-repairs.ts`). Other phases write only the verification log.
-
-Resolve this gate run's directory from the gate handoff itself (`$ARGUMENTS` is the handoff JSON path); the adapter applies its declared-outputs chain:
+Every route runs `run-dir` first, before writing `findings.json` or calling `emit`. Resolve this gate run's directory from the gate handoff itself (`$ARGUMENTS` is the handoff JSON path); the adapter resolves the handoff's effective blueprint phase:
 
 ```bash
 bun .claude/skills/_shared/scripts/gate-repairs.ts run-dir "$ARGUMENTS"
 ```
 
-The command prints the run directory (`<run_dir>`). The findings record writes to `<run_dir>/findings.json` and the repairs envelope to `<run_dir>/repairs.json`.
+The command prints `NOT_REPAIRS_GATE` when the phase's effective declaration names no `repairs_with`, or the run directory (`<run_dir>`) when it does.
+
+`NOT_REPAIRS_GATE` ends the epilogue: write neither `findings.json` nor `repairs.json` and skip emit. On a FAIL verdict the log's `result: FAILED` with `coverage: complete` (Step 4 above) is the record that blocks the phase from advancing; on PASS the log's `result: DONE` lets the walk continue.
+
+A printed `<run_dir>` continues the epilogue: the findings record writes to `<run_dir>/findings.json` and the repairs envelope to `<run_dir>/repairs.json`.
 
 When the verdict is final, write `<run_dir>/findings.json` through the trusted adapter. Pass the filled JSON on stdin, so the same command works under guarded `logs/` paths:
 

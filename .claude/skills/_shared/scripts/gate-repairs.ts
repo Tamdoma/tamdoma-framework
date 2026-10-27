@@ -10,12 +10,17 @@
 //   gate-repairs.ts emit <findings.json> <repairs.json>
 //   gate-repairs.ts run-dir <gate-handoff.json>
 //   gate-repairs.ts write-findings <gate-handoff.json> < findings.json
-// Exit 0 prints WRITTEN <path> <unit-count>, HALT_NOOP with no write, or the
-// resolved run directory; exit 1 prints UNMAPPABLE_FINDING:<route>:<code>:<unit>
-// or a gate-repairs: error on stderr; exit 2 is usage.
+// run-dir resolves the handoff's effective blueprint phase and prints the
+// resolved run directory only when the phase declares repairs_with; a
+// non-repairs phase prints NOT_REPAIRS_GATE, still exit 0.
+// Exit 0 prints WRITTEN <path> <unit-count>, HALT_NOOP with no write,
+// NOT_REPAIRS_GATE, or the resolved run directory; exit 1 prints
+// UNMAPPABLE_FINDING:<route>:<code>:<unit> or a gate-repairs: error on
+// stderr (including any unresolved phase); exit 2 is usage.
 import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { repoRoot, resolveRepoPathField } from '../libraries/repo-paths/index';
+import { resolveHandoffPhaseDetailed } from '../../../hooks/infrastructure/handoff-route';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
@@ -57,7 +62,11 @@ interface Envelope {
 
 export interface GateHandoffLike {
   id: string;
+  mode?: string;
+  blueprint?: string;
+  skill?: string;
   phase?: string;
+  scope?: string;
   outputs?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
 }
@@ -303,7 +312,17 @@ const runDir = (args: string[]): number => {
     process.stderr.write('usage: gate-repairs.ts run-dir <gate-handoff.json>\n');
     return 2;
   }
-  process.stdout.write(gateRunDir(readGateHandoff(args[0])) + '\n');
+  const handoff = readGateHandoff(args[0]);
+  gateHandoffIdOf(handoff);
+  const resolution = resolveHandoffPhaseDetailed(handoff, handoff.skill);
+  const repairsGate = resolution.status === 'resolved'
+    ? resolution.phase.repairs_with !== undefined
+    : fail(resolution.reason);
+  if (!repairsGate) {
+    process.stdout.write('NOT_REPAIRS_GATE\n');
+    return 0;
+  }
+  process.stdout.write(gateRunDir(handoff) + '\n');
   return 0;
 };
 

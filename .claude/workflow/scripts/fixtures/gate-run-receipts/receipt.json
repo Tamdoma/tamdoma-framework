@@ -120,6 +120,6 @@
     }
   ],
   "transcript_path": "session.jsonl",
-  "epilogue_sha256": "d1c34cc459ca0034f53b3d59ead647dca1c2d79a79dd8154163f9d292fd873a5",
+  "epilogue_sha256": "958d5c5c2d4547b9abd8920d5db25f165e2969534acbde81eb1955225fe6be4d",
   "repair_worker": "write-batch"
 }
