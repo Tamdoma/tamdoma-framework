@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { renderLocalWranglerConfig, startLocalEmDash } from "../../kit/emdash/local-dev";
+import { renderLocalWranglerConfig, startLocalEmDash, type LocalEmDash } from "../../kit/emdash/local-dev";
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from "../../../_shared/libraries/fixture-install/index.mjs";
 
@@ -122,4 +122,26 @@ test("startLocalEmDash rejects a start that dies before listen", async () => {
   expect(message).toContain("1");
   expect(message).toContain(path.join(".astro", "dev.log"));
   expect(existsSync(path.join(root.fixtureDir, ".emdash", "wrangler.local.jsonc"))).toBe(false);
+}, 300000);
+
+test("startLocalEmDash listens on the requested origin when the project already has a server", async () => {
+  const root: { fixtureDir: string; dispose(): void } = fixture();
+  let server: LocalEmDash = await startLocalEmDash({
+    projectPath: root.fixtureDir,
+    port: await freePort(),
+    localId: "kit-existing-1",
+  });
+  try {
+    const firstOrigin: string = server.origin;
+    server = await startLocalEmDash({
+      projectPath: root.fixtureDir,
+      port: await freePort(),
+      localId: "kit-existing-1",
+    });
+    expect(server.origin).not.toBe(firstOrigin);
+    const response: Response = await fetch(server.origin + "/");
+    expect(typeof response.status).toBe("number");
+  } finally {
+    await server.stop();
+  }
 }, 300000);
