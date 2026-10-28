@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { dump } from "js-yaml";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
-import { copyFixture } from "./helpers/index";
+import { copyFixture, stampJsonLd } from "./helpers/index";
 import { computeWrittenPaths } from "../scripts/export";
 import { scanRouteFamilies } from "../scripts/lib/route-families";
 
@@ -871,6 +871,64 @@ test("route-families repair B-F1 reruns its own offer routes and still rejects c
   expect(changed.out).toContain("GENERATED_FILE_CHANGED");
 }, 120000);
 
+
+// convert-fit-parity criteria 2 and 5: every static route's ld+json blocks
+// are captured into the layout's route map verbatim and the shared
+// common-markup extraction carries no ld+json element, so a block present
+// on every page is still emitted exactly once per route. Under the
+// SITE_GRAPH paste the shared block was captured once for the whole site
+// (and would also land in ANALYTICS_HEAD).
+test("a JSON-LD block on every static page lands once per route in the layout map", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const shared = JSON.stringify({ "@type": "Organization", "name": "Fixture Site", "@id": "https://fixture-static.test/#org" });
+  stampJsonLd(projectDir, {
+    "index.html": [shared],
+    "404.html": [shared],
+    "about.html": [shared],
+    "categories/widgets.html": [shared],
+    "locations/north-town.html": [shared],
+    "locations/south-ville.html": [shared],
+    "products/widget-a.html": [shared],
+  });
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode, out).toBe(0);
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).not.toContain("SITE_GRAPH");
+  expect(layout).not.toContain("[JSON_LD_GRAPH]");
+  expect((layout.split("Fixture Site").length - 1)).toBe(7);
+  // The only ld+json in the layout is the per-route emission element; the
+  // shared block never entered the common ANALYTICS_* captures.
+  expect((layout.split("application/ld+json").length - 1)).toBe(1);
+}, 120000);
+
+// convert-fit-parity criterion 5 (first-found selection deleted) and the
+// layout side of criterion 3: with no ld+json in the static output the map
+// is empty, and a block living only under src/ (which the deleted
+// findJsonLdGraph used to pick) never reaches the layout.
+test("no static JSON-LD emits no blocks and src-only JSON-LD is not picked", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const srcOnly = JSON.stringify({ "@type": "FAQPage", "name": "SRC-ONLY-MARKER-should-not-appear" });
+  const pagePath = path.join(projectDir, "src", "pages", "index.astro");
+  await writeFile(pagePath, readFileSync(pagePath, "utf8")
+    + '\n<script type="application/ld+json">' + srcOnly + "</script>\n");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode, out).toBe(0);
+  const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
+  expect(layout).not.toContain("SITE_GRAPH");
+  expect(layout).not.toContain("[JSON_LD_GRAPH]");
+  expect(layout).not.toContain("SRC-ONLY-MARKER-should-not-appear");
+  expect(layout).not.toContain('"/":');
+}, 120000);
+
+// convert-fit-parity criterion 8: the kit contract text describes the route
+// map, not a pasted site graph.
+test("the kit layout contract text describes the route map", () => {
+  const pattern = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "emdash", "pattern-emdash-layout.astro"), "utf8");
+  const quickref = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "quickref.md"), "utf8");
+  expect(pattern).not.toContain("SITE_GRAPH");
+  expect(pattern).not.toContain("[JSON_LD_GRAPH]");
+  expect(quickref).not.toContain("SITE_GRAPH");
+});
 
 test("route-families repair A-F2 reruns an adapted kept static route", async () => {
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));

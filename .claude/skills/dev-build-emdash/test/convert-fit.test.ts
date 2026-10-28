@@ -112,6 +112,47 @@ test("two different hero components are the same finding under the hero key", as
   expect(fork?.detail).toContain("comp-hero-alt");
 });
 
+// convert-fit-parity criterion 6: an astro:transitions import the kit
+// replacement drops is pointed at dev-build-astro's version-migration
+// router removal, and no REPLACED_FILE_EXTRA fix text advises deleting the
+// import.
+test("replaced-file findings name version-migration for astro:transitions and never advise deletion", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  const layoutPath = path.join(projectDir, "src", "layouts", "BaseLayout.astro");
+  const layout = await Bun.file(layoutPath).text();
+  await Bun.write(layoutPath, layout
+    .replace("import Header", "import { ClientRouter } from 'astro:transitions';\nimport CartDrawer from '../components/CartDrawer.astro';\nimport Header"));
+  await Bun.write(path.join(projectDir, "src", "components", "CartDrawer.astro"), '<aside id="cart">Cart</aside>');
+  const extras = collect(projectDir).filter((finding) => finding.code === "REPLACED_FILE_EXTRA");
+  const router = extras.find((finding) => finding.detail.includes("astro:transitions"));
+  expect(router).toBeDefined();
+  expect(router?.path).toBe("src/layouts/BaseLayout.astro");
+  expect(router?.fix).toContain("version-migration");
+  const cart = extras.find((finding) => finding.detail.includes("CartDrawer"));
+  expect(cart).toBeDefined();
+  for (const finding of extras) {
+    expect(finding.fix).not.toContain("delete");
+  }
+});
+
+// convert-fit-parity criterion 7: the replaced-file src/data exemption
+// covers .json files only; a code module moved under src/data is a finding.
+test("a .ts module under src/data is a replaced-file finding while a .json import stays exempt", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  await Bun.write(path.join(projectDir, "src", "data", "schema-builders.ts"), "export const graph = {};\n");
+  const pagePath = path.join(projectDir, "src", "pages", "index.astro");
+  const page = await Bun.file(pagePath).text();
+  await Bun.write(pagePath, page
+    .replace("import data from '../data/pages/home.json';", "import data from '../data/pages/home.json';\nimport { graph } from '../data/schema-builders';"));
+  const extras = collect(projectDir).filter((finding) => finding.code === "REPLACED_FILE_EXTRA");
+  const builders = extras.find((finding) => finding.detail.includes("schema-builders"));
+  expect(builders).toBeDefined();
+  expect(builders?.path).toBe("src/pages/index.astro");
+  expect(extras.some((finding) => finding.detail.includes("home.json"))).toBe(false);
+});
+
 test("a role shared between a page component and the grouped offer is not a fork", async () => {
   const projectDir = await copyFixture("fixture", os.tmpdir());
   scratchParents.push(path.dirname(projectDir));

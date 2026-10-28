@@ -3,7 +3,7 @@ import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { copyFixture, freePort } from "./helpers/index";
+import { copyFixture, freePort, stampJsonLd } from "./helpers/index";
 import { treeHashSync } from "../../_shared/libraries/tree-hash";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
 
@@ -44,8 +44,9 @@ function run(script: string, args: string[]): RunResult {
   return { exitCode: proc.exitCode, out: proc.stdout.toString() + "\n" + proc.stderr.toString() };
 }
 
-async function setupFilledProject(): Promise<string> {
+async function setupFilledProject(opts?: { beforeConvert?: (projectDir: string) => void }): Promise<string> {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  opts?.beforeConvert?.(projectDir);
   const profile = run(WRITE_PROFILE, [
     "--project", projectDir,
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
@@ -236,6 +237,50 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   } finally {
     await server.stop();
   }
+}, 300000);
+
+// convert-fit-parity criteria 1 and 3: a converted site whose static routes
+// carry their own application/ld+json blocks serves each route's own blocks
+// and no other JSON-LD, while a static route with no blocks emits none.
+// Under the first-found SITE_GRAPH paste the 404 block landed on every page
+// and crawl-compare reported json-ld mismatches.
+test("each served route carries its own static JSON-LD and no other", async () => {
+  const homeGraph = JSON.stringify({ "@type": "Organization", "name": "Fixture Site", "@id": "https://fixture-static.test/#org" });
+  const homeFaq = JSON.stringify({ "@type": "FAQPage", "mainEntity": [{ "@type": "Question", "name": "Home question" }] });
+  const aboutGraph = JSON.stringify({ "@type": "AboutPage", "name": "About Fixture", "@id": "https://fixture-static.test/about#page" });
+  const notFoundBreadcrumb = JSON.stringify({ "@type": "BreadcrumbList", "itemListElement": [{ "position": 1, "name": "Missing" }] });
+  const projectDir = await setupFilledProject({
+    beforeConvert: (dir) => stampJsonLd(dir, {
+      "index.html": [homeGraph, homeFaq],
+      "about.html": [aboutGraph],
+      "404.html": [notFoundBreadcrumb],
+      "locations/north-town.html": [JSON.stringify({ "@type": "MedicalProcedure", "name": "North town" })],
+    }),
+  });
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.out).not.toContain("FAILED");
+  expect(result.exitCode).toBe(0);
+  const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ route: string; aspect: string; code: string }> };
+  expect(report.issues.filter((issue) => issue.aspect === "json-ld")).toEqual([]);
+
+  const outDir = path.join(projectDir, "dist-emdash");
+  const home = readFileSync(path.join(outDir, "index.html"), "utf8");
+  expect(home).toContain(homeGraph);
+  expect(home).toContain(homeFaq);
+  expect(home).not.toContain(aboutGraph);
+  expect(home).not.toContain(notFoundBreadcrumb);
+  const about = readFileSync(path.join(outDir, "about.html"), "utf8");
+  expect(about).toContain(aboutGraph);
+  expect(about).not.toContain(homeGraph);
+  expect(about).not.toContain("MedicalProcedure");
+  // criterion 3: south-ville had no blocks; the page emits none.
+  expect(readFileSync(path.join(outDir, "locations", "south-ville.html"), "utf8")).not.toContain("application/ld+json");
+  const north = readFileSync(path.join(outDir, "locations", "north-town.html"), "utf8");
+  expect(north).toContain("MedicalProcedure");
+  expect(north).not.toContain(homeGraph);
+  // dist-emdash/404.html is captured through the unknown-route probe: a route
+  // absent from the captured map emits nothing.
+  expect(readFileSync(path.join(outDir, "404.html"), "utf8")).not.toContain("application/ld+json");
 }, 300000);
 
 test("two same-sized images swapped fails image-digest", async () => {
