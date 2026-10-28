@@ -15,15 +15,18 @@
 // empty_plural, empty_pool and shared_identity gaps.
 //
 // Usage:
-//   image-slot-assignment.ts assign --compositions <dir> --writer-manifest <file> --secondary <file> --pool-map <file>
+//   image-slot-assignment.ts assign --compositions <dir> [--writer-manifest <file>] [--secondary <file>] --pool-map <file>
 //   image-slot-assignment.ts check  --compositions <dir> [--data <dir>] [--pool-map <file>]
 //
 // assign prints {manifest_path, assigned, gaps} and exits 0 on success (gaps
-// are data). Missing reviewed CUSTOM fill bytes exit 1 with
+// are data). When any template composition exists, --writer-manifest and
+// --secondary are required: a missing or unreadable one, or any membership
+// resolver error, exits 1 before any composition file or the manifest is
+// written — resolver errors print the {error, unit, producer, detail}[] list
+// on stderr. Missing reviewed CUSTOM fill bytes exit 1 with
 // SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path> on stderr.
 // check prints the SlotGap[] JSON; exit 0 on empty, 1 on non-empty.
-// Missing required flag -> usage exit 2. Unreadable input -> exit 1 with the
-// path on stderr.
+// Missing required flag -> usage exit 2.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -261,25 +264,35 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
   const compositionsDir = resolve(input.compositions_dir);
   const poolMap = readPoolMap(resolve(input.pool_map_path));
 
-  // Templates expand through resolveFamilies only. When the writer manifest
-  // is absent or resolution fails, template sections stay unexpanded (their
-  // declared slots surface as gaps through check); custom pages still assign.
-  const membershipInput = loadCompositions(compositionsDir);
-  let templateEntities = new Map<string, string[]>();
-  if (input.writer_manifest_path !== undefined) {
-    try {
-      const resolved = resolveFamilies({
-        compositions: membershipInput,
-        writerManifest: loadWriterManifest(input.writer_manifest_path),
-        secondaryUnitIds: input.secondary_path !== undefined ? loadSecondary(input.secondary_path) : [],
-      });
-      if (resolved.ok) templateEntities = new Map(Object.entries(resolved.families));
-    } catch {
-      // Unresolvable membership -> leave templates unexpanded, never fabricate.
-    }
-  }
-
   const { custom, templates } = loadDocs(compositionsDir);
+
+  // Templates expand through resolveFamilies only, and a template in the tree
+  // makes membership binding: the writer manifest and SECONDARY list are
+  // required inputs, and any resolver error aborts the run before a single
+  // composition file or the manifest is written. Custom-only trees never
+  // read census inputs.
+  let templateEntities = new Map<string, string[]>();
+  if (templates.length > 0) {
+    if (input.writer_manifest_path === undefined) {
+      throw new Error('assign: template compositions exist; --writer-manifest is required');
+    }
+    if (input.secondary_path === undefined) {
+      throw new Error('assign: template compositions exist; --secondary is required');
+    }
+    if (!existsSync(input.writer_manifest_path)) {
+      throw new Error('assign: writer manifest not found: ' + input.writer_manifest_path);
+    }
+    if (!existsSync(input.secondary_path)) {
+      throw new Error('assign: secondary list not found: ' + input.secondary_path);
+    }
+    const resolved = resolveFamilies({
+      compositions: loadCompositions(compositionsDir),
+      writerManifest: loadWriterManifest(input.writer_manifest_path),
+      secondaryUnitIds: loadSecondary(input.secondary_path),
+    });
+    if (!resolved.ok) throw new Error(JSON.stringify(resolved.errors));
+    templateEntities = new Map(Object.entries(resolved.families));
+  }
   const docs = [
     ...custom.map((c) => c.doc),
     ...templates.map((t) => {
@@ -547,6 +560,7 @@ export const checkImageSlots = (input: CheckInput): SlotGap[] => {
 const usage = (): void => {
   process.stderr.write(
     'usage: image-slot-assignment.ts assign --compositions <dir> [--writer-manifest <file>] [--secondary <file>] --pool-map <file>\n' +
+    '         (--writer-manifest and --secondary are required when templates/ holds compositions)\n' +
     '       image-slot-assignment.ts check --compositions <dir> [--data <dir>] [--pool-map <file>]\n',
   );
   process.exit(2);

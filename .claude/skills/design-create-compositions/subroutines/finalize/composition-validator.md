@@ -95,7 +95,7 @@ bun .claude/skills/_shared/scripts/family-membership.ts check --compositions <ou
 
 - `--compositions` is `output_path` (the dir carrying `custom/` and `templates/`)
 - `--writer-manifest` is `manifest.yaml` under `content_path`
-- `--secondary` is a file of one writer `unit_id` per line, built from `ia_path`'s page rows with `pageType: SECONDARY` (stage it under `output_path` if it does not already exist)
+- `--secondary` is `<output_path>/_secondary-units.txt`, a file of one writer `unit_id` per line built from `ia_path`'s page rows with `pageType: SECONDARY`. Write it every run at that fixed name, even when no SECONDARY row exists (empty or comment-only file)
 
 On `blueprint: advertising-landing-page` the census and the SECONDARY list both come from the landing copy census, so the command takes no writer manifest and no secondary file:
 

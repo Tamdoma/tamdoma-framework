@@ -17,3 +17,9 @@ units:
     route: /plumbing/
     status: complete
     page_type: service
+  - unit_id: privacy
+    unit_type: legal-page
+    path: pages/privacy.md
+    route: /privacy/
+    status: complete
+    page_type: secondary

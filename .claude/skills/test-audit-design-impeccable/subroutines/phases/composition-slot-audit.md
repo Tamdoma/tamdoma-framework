@@ -52,7 +52,7 @@ The phase handoff is the `composition-maps-finalize` handoff, which carries the 
 | `batch_assignments_path` | `<compositions_dir>/_batch-assignments.yaml`. |
 | `assignment_manifest_path` | `<compositions_dir>/assignment-manifest.json`, written by the assign step (Step 0) and attached to every mapped `missing_slots` unit. |
 | `writer_manifest_path` | `<content_path>/manifest.yaml` where `content_path` is the phase handoff's `inputs.content_path`; resolves only when `content_path` is declared and the file exists. |
-| `secondary_path` | The phase handoff's `inputs.secondary_path` when declared and the file exists. |
+| `secondary_path` | `<compositions_dir>/_secondary-units.txt` when the file exists. |
 | `pool_map_path` | `<repo root>/.spec/shared/business/media/web/photo-map.json`; `compositions_dir` sits under `.spec/`, so the repo root is the `.spec` parent reached by walking up from `compositions_dir`. |
 | `component_map_path` | The phase handoff's `inputs.component_map` when declared, else `<inputs.component_library_path>/_component-map.json`. |
 | `unit_specs_path` | The phase handoff's optional `inputs.unit_specs_path`: writer unit specs at `<unit_specs_path>/<unit_id>.yaml`. |
@@ -103,7 +103,7 @@ Run the startup contract, mint the run directory, and resolve the inputs table. 
 bun .claude/skills/_shared/scripts/image-slot-assignment.ts assign --compositions <compositions_dir> --pool-map <pool_map_path>
 ```
 
-Append `--writer-manifest <writer_manifest_path>` and `--secondary <secondary_path>` only when the input resolves; when neither resolves, call `assign` without them — template slots then surface as gaps through `check`, never fabricated. On success, `assign` writes the manifest to `assignment_manifest_path`, prints `{manifest_path, assigned, gaps}`, and exits 0 even when gaps exist. Missing reviewed CUSTOM fill bytes exit 1 with `SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path>` on stderr; HALT with that named failure, preserving page, section, slot and source path. An exit 1 from unreadable input halts `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>`. After a successful assignment, `check` (the checklist's Image slots row) reads the written manifest.
+Append `--writer-manifest <writer_manifest_path>` and `--secondary <secondary_path>` only when the input resolves. On success, `assign` writes the manifest to `assignment_manifest_path`, prints `{manifest_path, assigned, gaps}`, and exits 0 even when gaps exist. Any other `assign` exit 1 halts `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>` with that error output: it covers a membership failure (`UNASSIGNED_PAGE` and the other resolver errors), a missing `--writer-manifest`/`--secondary` input while a template composition exists, and unreadable input. Missing reviewed CUSTOM fill bytes exit 1 with `SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path>` on stderr; HALT with that named failure, preserving page, section, slot and source path. After a successful assignment, `check` (the checklist's Image slots row) reads the written manifest.
 
 ### Step 1: Run the Checklist
 
