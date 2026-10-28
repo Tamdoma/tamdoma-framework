@@ -1,9 +1,9 @@
 {
   "capture_command": "bun run chain-evidence:capture",
-  "captured_at": "2026-10-28T17:08:55.697Z",
+  "captured_at": "2026-10-28T17:45:25.803Z",
   "states": {
     "site-1": {
-      "captured_at": "2026-10-28T17:08:55.697Z",
+      "captured_at": "2026-10-28T17:45:25.803Z",
       "evidence_key": "b7a6064cbbbe678c4960d226cd4fcc15fffe57928c72bed309e5e2ebd94f6351",
       "inputs": {
         "build_input_hashes.chrome": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
