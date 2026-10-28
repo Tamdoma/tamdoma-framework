@@ -23,8 +23,6 @@
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
-import { create as createFont, type Font } from 'fontkitten';
 import { createTempProjectRoot } from '../../hooks/tests/harness/temp-project-root';
 import {
   CHAIN_NETWORK_ID,
@@ -74,9 +72,10 @@ export interface FontFaceEvidence {
 }
 
 // The capture-time gate: every @font-face the browser registered must have
-// finished loading, and every family the package declares must draw visible
-// text according to Chrome's platform-font glyph counts. Violations are strings so
-// the caller can refuse with site + page context.
+// finished loading, and every family the package declares must be the family
+// the browser actually selects for at least one text-bearing visible
+// element — membership in a computed fallback stack does not count (F2/M1).
+// Violations are strings so the caller can refuse with site + page context.
 const fontFaceViolations = (faces: FontFaceEvidence[]): string[] => faces
   .filter((face) => face.status !== 'loaded')
   .map((face) => `font face ${face.family} ${face.weight} ${face.style} status ${face.status}`);
@@ -93,81 +92,79 @@ export const assessFontEvidence = (
 
 const blepsis = (args: string[]) => commandResultAsync(['blepsis', ...args], 'CHAIN_FONT_REFUSED');
 
-interface FontDomNode {
-  nodeId: number;
-  nodeType: number;
-  nodeValue: string;
-  children?: FontDomNode[];
-}
-
-interface LoadedFont {
-  fontFamily: string;
-  platformFontFamily: string;
-}
-
-const textNodes = (node: FontDomNode): FontDomNode[] => [
-  ...(node.nodeType === 3 && node.nodeValue.trim() !== '' ? [node] : []),
-  ...(node.children ?? []).flatMap(textNodes)
-];
-
-const renderedFontEvidence = async (
-  page: Page,
-  session: CDPSession,
-  packageDir: string,
-  fonts: SitePackageFont[]
-): Promise<{ faces: FontFaceEvidence[]; used: string[] }> => {
-  const faces: FontFaceEvidence[] = await page.evaluate(`(async () => {
-    await document.fonts.ready;
-    return [...document.fonts].map((face) => ({
-      family: face.family, weight: Number(face.weight), style: face.style, status: face.status
-    }));
-  })()`);
-  const violations: string[] = fontFaceViolations(faces);
-  if (violations.length > 0) {
-    throw new Error(`CHAIN_FONT_REFUSED ${page.url()}: ${violations.join('; ')}`);
+// The tab line's last column is the URL; open_tab's "Opened new tab:" line is
+// absent when the navigation errors, so the target id always comes back
+// through list_tabs.
+const tabTargetForUrl = async (siteId: string, pageUrl: string): Promise<string> => {
+  const list = await blepsis(['list_tabs']);
+  const targets = list.stdout
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .filter((cols) => cols.length >= 2 && cols[cols.length - 1] === pageUrl)
+    .map((cols) => cols[0]);
+  if (targets.length !== 1) {
+    throw new Error(`CHAIN_FONT_REFUSED ${siteId} ${pageUrl}: blepsis list_tabs found ${targets.length} matching tabs`);
   }
-  const loadedFonts: LoadedFont[] = fonts.flatMap((font: SitePackageFont): LoadedFont[] => font.files
-    .filter((file): boolean => faces.some((face: FontFaceEvidence): boolean =>
-      face.family === font.family && face.weight === file.weight && face.style === file.style && face.status === 'loaded'))
-    .map((file): LoadedFont => ({
-      fontFamily: font.family,
-      platformFontFamily: (createFont(readFileSync(join(packageDir, file.path))) as Font).familyName
-    })));
-  const document: { root: FontDomNode } = await session.send('DOM.getDocument', { depth: -1 });
-  const used: Set<string> = new Set();
-  for (const node of textNodes(document.root)) {
-    const resolved = await session.send('DOM.resolveNode', { nodeId: node.nodeId });
-    if (resolved.object.objectId === undefined) {
-      throw new Error('CHAIN_FONT_REFUSED: text node has no browser object: ' + node.nodeId);
-    }
-    const visible = await session.send('Runtime.callFunctionOn', {
-      objectId: resolved.object.objectId,
-      functionDeclaration: `function() {
-        const element = this.parentElement;
-        const range = document.createRange();
-        range.selectNode(this);
-        if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-          || ![...range.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0)) return [];
-        return getComputedStyle(element).fontFamily.split(',')
-          .map((name) => name.trim().replace(/^['"]|['"]$/g, ''));
-      }`,
-      returnByValue: true
-    });
-    if (visible.exceptionDetails !== undefined) {
-      throw new Error('CHAIN_FONT_REFUSED: text visibility read failed: ' + JSON.stringify(visible.exceptionDetails));
-    }
-    const families: string[] = visible.result.value as string[];
-    if (families.length === 0) continue;
-    const rendered = await session.send('CSS.getPlatformFontsForNode', { nodeId: node.nodeId });
-    for (const font of rendered.fonts) {
-      if (!font.isCustomFont || font.glyphCount === 0) continue;
-      const family: string | undefined = families.find((name: string): boolean => loadedFonts.some(
-        (loaded: LoadedFont): boolean => loaded.fontFamily === name && loaded.platformFontFamily === font.familyName
-      ));
-      if (family !== undefined) used.add(family);
+  return targets[0];
+};
+
+// faces: document.fonts as the browser registered them. used: for every
+// element carrying visible non-whitespace text, the FIRST family in its
+// computed stack that document.fonts.check can actually serve at the
+// element's computed weight and style — the family the browser selects, not
+// merely a name present in the stack. An unused loaded fallback stays out.
+const FONT_EVIDENCE_EXPR = `(async () => {
+  await document.fonts.ready;
+  const faces = [...document.fonts].map((f) => ({ family: f.family, weight: Number(f.weight), style: f.style, status: f.status }));
+  const used = new Set();
+  for (const el of document.querySelectorAll('body *')) {
+    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() !== '');
+    if (!hasText) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const style = getComputedStyle(el);
+    const fontSpec = String(style.fontWeight) + ' 1em ';
+    for (const name of style.fontFamily.split(',')) {
+      const family = name.trim().replace(/^[\'"']|[\'"']$/g, '');
+      if (family === '') continue;
+      if (document.fonts.check(fontSpec + JSON.stringify(family))) { used.add(family); break; }
+      if (document.fonts.check(fontSpec + family)) { used.add(family); break; }
     }
   }
   return { faces, used: [...used] };
+})()`;
+
+const evalFonts = async (target: string): Promise<{ exitCode: number; text: string }> => {
+  const result = await blepsis(['eval', target, FONT_EVIDENCE_EXPR]);
+  return { exitCode: result.exitCode, text: result.stdout + result.stderr };
+};
+
+const evalFontEvidence = async (
+  siteId: string,
+  pageUrl: string,
+  target: string
+): Promise<{ faces: FontFaceEvidence[]; used: string[] }> => {
+  let result = await evalFonts(target);
+  if (result.exitCode !== 0 && result.text.includes('cdp_timeout')) {
+    const nav = await blepsis(['navigate', target, pageUrl]);
+    if (nav.exitCode !== 0) {
+      throw new Error(`CHAIN_FONT_REFUSED ${siteId} ${pageUrl}: blepsis navigate failed: ${nav.stderr || nav.stdout}`);
+    }
+    result = await evalFonts(target);
+  }
+  if (result.exitCode !== 0) {
+    throw new Error(`CHAIN_FONT_REFUSED ${siteId} ${pageUrl}: blepsis eval failed: ${result.text}`);
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(result.text);
+  } catch {
+    throw new Error(`CHAIN_FONT_REFUSED ${siteId} ${pageUrl}: blepsis eval returned unparseable output: ${result.text}`);
+  }
+  const record = payload as { faces?: unknown; used?: unknown };
+  if (!Array.isArray(record.faces) || !Array.isArray(record.used)) {
+    throw new Error(`CHAIN_FONT_REFUSED ${siteId} ${pageUrl}: blepsis eval returned an unexpected shape: ${result.text}`);
+  }
+  return payload as { faces: FontFaceEvidence[]; used: string[] };
 };
 
 export const assertSiteFonts = async (input: {
@@ -178,33 +175,19 @@ export const assertSiteFonts = async (input: {
   const pkg = parseSitePackage(readFileSync(join(input.packageDir, 'manifest.json'), 'utf8'));
   await blepsis(['quit']);
   try {
-    const launch = await blepsis(['launch']);
-    const port: RegExpExecArray | null = /DevTools port: (\d+)/.exec(launch.stdout);
-    if (launch.exitCode !== 0 || port === null) {
-      throw new Error(`CHAIN_FONT_REFUSED ${input.siteId}: browser launch failed: ${launch.stdout} ${launch.stderr}`);
-    }
-    const browser: Browser = await chromium.connectOverCDP('http://127.0.0.1:' + port[1]);
-    try {
-      const page: Page = await browser.contexts()[0].newPage();
-      const session: CDPSession = await page.context().newCDPSession(page);
-      await session.send('DOM.enable');
-      await session.send('CSS.enable');
-      for (const pageUrl of input.pageUrls) {
-        await page.goto(pageUrl);
-        const evidence = await renderedFontEvidence(page, session, input.packageDir, pkg.fonts);
-        const violations: string[] = assessFontEvidence(pkg.fonts, evidence);
-        if (violations.length > 0) {
-          throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: ${violations.join('; ')}`);
-        }
+    for (const pageUrl of input.pageUrls) {
+      await blepsis(['open_tab', pageUrl]);
+      const target = await tabTargetForUrl(input.siteId, pageUrl);
+      const evidence = await evalFontEvidence(input.siteId, pageUrl, target);
+      const violations = assessFontEvidence(pkg.fonts, evidence);
+      if (violations.length > 0) {
+        throw new Error(`CHAIN_FONT_REFUSED ${input.siteId} ${pageUrl}: ${violations.join('; ')}`);
       }
-    } finally {
-      await browser.close();
     }
   } finally {
     await blepsis(['quit']);
   }
 };
-
 export const collectSiteEvidence = async (
   ctx: Ctx,
   config: AuditConfig,
