@@ -88,9 +88,12 @@ const synthCtx = async (
     stampTokensFile(tokensPath);
   }
   mkdirSync(join(artifactRoot, '00-network'), { recursive: true });
+  // chainRunBuild writes site_ids in seed-config order ([site-2, site-1]);
+  // read it rather than SITE_IDS so the hashed file matches the real build.
+  const seedConfig = readJson<{ sites: Array<{ site_id: string }> }>(join(CHAIN_SEED, 'control', 'satellite-network-config.json'));
   writeJson(join(artifactRoot, '00-network', 'renderer-upgrade.json'), {
     to_version: (await import('../../../../skills/dev-render-satellite/scripts/render-sites')).RENDERER_VERSION,
-    site_ids: SITE_IDS
+    site_ids: seedConfig.sites.map((site) => site.site_id)
   });
   return {
     chainRoot: artifactRoot,
