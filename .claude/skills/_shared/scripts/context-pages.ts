@@ -34,10 +34,14 @@ export type PageCut =
   | { status: 'ok'; bodies: string[] }
   | { status: 'fail'; reason: 'line-over-page'; lineIndex: number; lineLength: number };
 
-// Splits text at the last line break at or under PAGE_USABLE from the page start. The body
-// slice owns its terminating line break, so consecutive slices concatenate back to the
-// input with no gap, overlap or reorder. A line that cannot start a page (no break at or
-// under the budget) reports line-over-page at that line instead of being hard-cut.
+// Splits text at the last line break at or under PAGE_USABLE from the page start. A cut
+// newline must end its run (the next character is not a line break), so no body after the
+// first starts with a newline the host would strip (#457); a candidate inside a run is
+// skipped for the last earlier newline that does end its run. The body slice owns its
+// terminating line break, so consecutive slices concatenate back to the input with no gap,
+// overlap or reorder. A line that cannot start a page (no eligible break at or under the
+// budget) reports line-over-page at that line, its length measured through the end of the
+// following newline run, instead of being hard-cut.
 export const pageBodies = (text: string): PageCut => {
   const bodies: string[] = [];
   let start = 0;
@@ -47,10 +51,15 @@ export const pageBodies = (text: string): PageCut => {
       bodies.push(text.slice(start));
       break;
     }
-    const nl = text.lastIndexOf('\n', end - 1);
+    let nl = text.lastIndexOf('\n', end - 1);
+    while (nl >= start && text[nl + 1] === '\n') nl = text.lastIndexOf('\n', nl - 1);
     if (nl < start) {
       const next = text.indexOf('\n', start);
-      const lineEnd = next < 0 ? text.length : next + 1;
+      let lineEnd = text.length;
+      if (next >= 0) {
+        lineEnd = next + 1;
+        while (text[lineEnd] === '\n') lineEnd++;
+      }
       return { status: 'fail', reason: 'line-over-page', lineIndex: bodies.length, lineLength: lineEnd - start };
     }
     bodies.push(text.slice(start, nl + 1));
