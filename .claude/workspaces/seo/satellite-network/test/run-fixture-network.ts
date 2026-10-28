@@ -813,8 +813,6 @@ export const execChainDesignCheck = (ctx: RunCtx): string => {
   return 'design check x' + checked.length;
 };
 
-// The env/cwd/reset seating a chain render wave needs: the audited pass runs
-// real lighthouse + blepsis (review-B F2), so no recorded outputs are staged
 // The env/cwd/reset seating a chain render wave needs. audit 'recorded'
 // (default) replays the committed audit-evidence set: the lighthouse pin is
 // left for chainRunBuild to seat from the manifest and node_modules/.bin
@@ -1088,8 +1086,8 @@ export const replayChainReviewLeg = async (
 };
 
 // Site-render stage (renderer-package-cutover D13): the real build on both
-// seeded sites — a dev-source pass feeds the recorded audit evidence, then
-// the audited pass renders each package under the re-pinned renderer-upgrade
+// seeded sites — a dev-source pass builds the current dist, then the audited
+// pass replays the tool recordings under the re-pinned renderer-upgrade
 // and runs the network comparison. Acceptance stays unwritten; the recorded
 // variety-review owns it.
 export const execChainSiteRender = async (ctx: RunCtx): Promise<string> => {
