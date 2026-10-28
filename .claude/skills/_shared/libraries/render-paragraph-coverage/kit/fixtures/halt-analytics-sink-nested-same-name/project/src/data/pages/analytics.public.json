@@ -1,0 +1,10 @@
+{
+  "sections": {
+    "nested": {
+      "sectionId": "nested",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [{ "heading": "Nested", "content": "A same-named nested file still needs a page-map entry.", "shape": "body-prose" }]
+    }
+  }
+}
