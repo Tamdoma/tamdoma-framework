@@ -2,6 +2,7 @@
 import { md } from '../../utils/markdown';
 
 const { body, wide } = Astro.props;
+const conditionalClasses = `${false && 'prose prose-sky antialiased'}`;
 ---
 
-<div class:list={[wide && 'prose prose-sky antialiased']} set:html={md(body)} />
+<div class:list={[wide && 'prose prose-sky antialiased', `${false && 'prose prose-sky antialiased'}`, conditionalClasses]} set:html={md(body)} />
