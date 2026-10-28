@@ -709,6 +709,7 @@ const captureRoute = async (
   // and the commit).
   const onFramenav = (frame: ReturnType<Page["mainFrame"]>): void => {
     if (frame !== page.mainFrame() || docNavSinceFramenav === null) return;
+    loaded = false;
     const navReq = docNavSinceFramenav;
     docNavSinceFramenav = null;
     for (const [abandoned] of pending) {
@@ -748,7 +749,6 @@ const captureRoute = async (
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
         try {
-          loaded = false;
           const nav = await page.goto(url, { waitUntil: "commit", timeout: 30_000 });
           let timer!: ReturnType<typeof setTimeout>;
           const timedOut: Promise<never> = new Promise((_resolve, reject) => {
