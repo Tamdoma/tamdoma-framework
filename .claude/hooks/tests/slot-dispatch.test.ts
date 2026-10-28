@@ -801,6 +801,21 @@ test('a claim whose call already has a tool_result is replaced by the next admis
   expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'live claim is the second call').toBe('tu-live-2');
 }, { timeout: 60000 });
 
+test('an ended claim is reclaimed when the session is at the claim cap', () => {
+  clearStateArtifacts();
+  const sessionId: string = 'sess-live-at-cap';
+  const transcript: string = writeTranscript(sessionId, ['tu-full-1', 'tu-live-2']);
+  for (let i: number = 1; i <= 5; i++) {
+    claimSlotDispatch({ session_id: sessionId, slot: 'meta-batch-slot-' + i, handoff_path: '/.spec/full-' + i + '.json', tool_use_id: 'tu-full-' + i });
+  }
+  appendToolResult(transcript, 'tu-full-1', sessionId);
+
+  const second: ReturnType<typeof spawnSync> = spawnSecondDispatch(sessionId, transcript);
+  expect(second.status, 'ended claim is replaced at capacity: ' + second.stderr).toBe(0);
+  expect(getSlotDispatches()[sessionId + ':' + SLOT].tool_use_id, 'the replacement owns the slot').toBe('tu-live-2');
+  expect(Object.keys(getSlotDispatches()).length, 'replacement keeps exactly five claims').toBe(5);
+}, { timeout: 60000 });
+
 test('a pretool-blocked call whose error tool_result is stamped frees its claim-only orphan', () => {
   clearStateArtifacts();
   const sessionId = 'sess-live-orphan';
