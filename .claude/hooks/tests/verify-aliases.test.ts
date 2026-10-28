@@ -9,13 +9,16 @@ const sourceRoot = path.resolve(__dirname, '../../..');
 const akrogonBase = process.env.AKROGON_BASE ?? 'HEAD';
 const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- --';
 const stageRunner = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-verify-stages.ts');
+const spacedHolder = fs.mkdtempSync(path.join(os.tmpdir(), 'spaced checkout '));
+fs.symlinkSync(sourceRoot, path.join(spacedHolder, 'checkout'));
+const spacedRunner = path.join(spacedHolder, 'checkout', path.relative(sourceRoot, stageRunner));
 const stagedVerifyBody = `${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:cheap -- bun run framework:verify:core`;
 
 interface PackageManifest {
   scripts: Record<string, string>;
 }
 
-const cleanupPaths: string[] = [];
+const cleanupPaths: string[] = [spacedHolder];
 
 afterAll(() => {
   for (const cleanupPath of cleanupPaths) {
@@ -587,7 +590,6 @@ test('framework:verify stays wrapped by the root-state guard over the staged run
 
 test('a red cheap stage stops the staged verify run before core starts', () => {
   const root = fixtureRoot('verify-stages-cheap-red-', {
-    'verify': `bun ${stageRunner} -- bun run cheap -- bun run core`,
     'cheap': 'bun run --sequential --no-exit-on-error cheap-ok cheap-bad-a cheap-bad-b',
     'core': 'bun run --sequential --no-exit-on-error core-ran',
     'cheap-ok': 'exit 0',
@@ -596,7 +598,8 @@ test('a red cheap stage stops the staged verify run before core starts', () => {
     'core-ran': 'bun -e "require(\'fs\').writeFileSync(\'core-ran.txt\',\'x\')"'
   });
 
-  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
+  const result: SpawnSyncReturns<string> = spawnSync('bun', [spacedRunner, '--', 'bun', 'run', 'cheap', '--', 'bun', 'run', 'core'], { cwd: root, encoding: 'utf8' });
+  expect(spacedRunner, 'runner is reached through a directory path containing a space').toContain(' ');
   const output = result.stdout + result.stderr;
 
   expect(result.status, 'verify with a red cheap stage should exit non-zero').not.toBe(0);
@@ -610,7 +613,6 @@ test('a red cheap stage stops the staged verify run before core starts', () => {
 
 test('a green cheap stage plus one red core lane runs every core lane and exits non-zero', () => {
   const root = fixtureRoot('verify-stages-core-red-', {
-    'verify': `bun ${stageRunner} -- bun run cheap -- bun run core`,
     'cheap': 'bun run --sequential --no-exit-on-error cheap-ok',
     'core': 'bun run --sequential --no-exit-on-error core-a core-bad core-b',
     'cheap-ok': 'exit 0',
@@ -619,7 +621,8 @@ test('a green cheap stage plus one red core lane runs every core lane and exits 
     'core-b': 'bun -e "require(\'fs\').writeFileSync(\'core-b.txt\',\'x\')"'
   });
 
-  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
+  const result: SpawnSyncReturns<string> = spawnSync('bun', [spacedRunner, '--', 'bun', 'run', 'cheap', '--', 'bun', 'run', 'core'], { cwd: root, encoding: 'utf8' });
+  expect(spacedRunner, 'runner is reached through a directory path containing a space').toContain(' ');
   const output = result.stdout + result.stderr;
 
   expect(result.status, 'verify with a red core lane should exit non-zero').toBe(7);
@@ -632,14 +635,14 @@ test('a green cheap stage plus one red core lane runs every core lane and exits 
 
 test('a green staged verify run prints a wall time and exit code line per stage', () => {
   const root = fixtureRoot('verify-stages-green-', {
-    'verify': `bun ${stageRunner} -- bun run cheap -- bun run core`,
     'cheap': 'bun run --sequential --no-exit-on-error cheap-ok',
     'core': 'bun run --sequential --no-exit-on-error core-ok',
     'cheap-ok': 'exit 0',
     'core-ok': 'exit 0'
   });
 
-  const result: SpawnSyncReturns<string> = spawnSync('bun', ['run', 'verify'], { cwd: root, encoding: 'utf8' });
+  const result: SpawnSyncReturns<string> = spawnSync('bun', [spacedRunner, '--', 'bun', 'run', 'cheap', '--', 'bun', 'run', 'core'], { cwd: root, encoding: 'utf8' });
+  expect(spacedRunner, 'runner is reached through a directory path containing a space').toContain(' ');
   const output = result.stdout + result.stderr;
 
   expect(result.status, 'green staged verify run status').toBe(0);
