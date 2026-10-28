@@ -1164,6 +1164,13 @@ export function draft(input: ResolverInput): ResolverReport {
   }
   applyOperatorInvariantRefs(draftInput, draftHandoff, blueprintContext);
   const context = createDraftContext(draftInput, draftHandoff, blueprintContext);
+  if (draftInput.workspace !== undefined && !context.manifestEntriesByKey.has('workspace')) {
+    // A supplied --workspace is cli-arg provenance: it lands in inputs before
+    // resolution, so record it for handoff consumers. Manifest-declared
+    // workspace keys resolve through the manifest pass; reporting cli_arg for
+    // one would list a declared key outside the required census.
+    context.resolvedFields.push(makeField('workspace', 'RESOLVED', 'cli_arg', false, { value: draftInput.workspace }));
+  }
   const manifest = draftInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
