@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -2066,7 +2066,7 @@ function withCaptureStub<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 interface ReviewManifest { blueprint: string; output_dir: string; units_per_batch: number; units: Array<Record<string, unknown>> }
-interface CaptureManifest { _schema_version: string; site_id: string; build_record_hash: string; dist_tree_hash: string; pages: Array<{ url_path: string; page_kind: string; captures: Array<{ width: number; state: CaptureState; png: string; measured_json: string; png_sha256: string }> }> }
+interface CaptureManifest { _schema_version: string; site_id: string; build_record_hash: string; dist_tree_hash: string; measurement_hash?: string; pages: Array<{ url_path: string; page_kind: string; captures: Array<{ width: number; state: CaptureState; png: string; measured_json: string; png_sha256: string }> }> }
 
 const reviewManifest = (networkRoot: string): ReviewManifest =>
   loadYaml(readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'), 'utf8')) as ReviewManifest;
@@ -5509,6 +5509,95 @@ async function run(): Promise<CaseResult[]> {
       if (readFileSync(requestPath, 'utf8') !== before) fail('unchanged capture inputs replaced the request fingerprint');
       return 'pass' as const;
     } finally {
+      cleanupReviewNets();
+    }
+  }));
+
+  // package-chrome-measure criterion 5: appending bytes to a measurement
+  // source (build, dist and package untouched) invalidates the request
+  // fingerprint and every peer manifest's measurement_hash, so the next
+  // prep recaptures planned and peer sites alike; a rerun with nothing
+  // changed resumes. The mutation lands on a copy of the three measurement
+  // sources under os.tmpdir(); SATELLITE_MEASUREMENT_SOURCE_DIR points the
+  // real prep/capture code at that copy so the checkout is never written.
+  results.push(await captureCase('prep recaptures planned and peer captures when only the measurement source changes, then resumes unchanged', async () => {
+    const { networkId, networkRoot, controlRoot } = reviewNet('measure-src-2026-q2');
+    const libDir = join(checkoutRoot, '.claude', 'skills', '_shared', 'libraries');
+    const srcDir = mkdtempSync(join(tmpdir(), 'measure-src-'));
+    const copiedLib = join(srcDir, '_shared', 'libraries');
+    const copiedPrepDir = join(srcDir, 'test-audit-satellite-network', 'scripts');
+    mkdirSync(copiedLib, { recursive: true });
+    mkdirSync(copiedPrepDir, { recursive: true });
+    copyFileSync(join(libDir, 'page-measure.mjs'), join(copiedLib, 'page-measure.mjs'));
+    copyFileSync(join(libDir, 'satellite-site-capture.ts'), join(copiedLib, 'satellite-site-capture.ts'));
+    copyFileSync(
+      join(checkoutRoot, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'prepare-rendered-review.ts'),
+      join(copiedPrepDir, 'prepare-rendered-review.ts'),
+    );
+    const measureFile = join(copiedLib, 'page-measure.mjs');
+    const priorEnv = process.env.SATELLITE_MEASUREMENT_SOURCE_DIR;
+    process.env.SATELLITE_MEASUREMENT_SOURCE_DIR = copiedLib;
+    try {
+      await writeReviewNetwork(networkId, controlRoot, [
+        varietyReviewSite('site-1', true),
+        varietyReviewSite('site-2', false),
+        varietyReviewSite('site-3', false),
+        varietyReviewSite('site-4', false)
+      ], { updateCycles: [varietyCycle('site-1', 'site-2')] });
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      const manifestPath = (siteId: string): string =>
+        join(networkRoot, siteId, '08-review', 'capture', 'manifest.json');
+      const ids = ['site-1', 'site-2', 'site-3', 'site-4'];
+      const manifestsBefore = new Map(ids.map((siteId) => [siteId, readFileSync(manifestPath(siteId))]));
+      const requestPath = join(networkRoot, '08-review', 'request.json');
+      const requestBefore = readFileSync(requestPath);
+
+      writeFileSync(measureFile, readFileSync(measureFile) + '\n// measurement-source mutation\n');
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+
+      // The mutation alone must force every site — planned and peer — to
+      // recapture: each manifest differs byte-wise from the first prep.
+      for (const siteId of ids) {
+        const after = readFileSync(manifestPath(siteId));
+        if (after.equals(manifestsBefore.get(siteId) as Buffer)) {
+          fail(siteId + ' capture not recaptured after the measurement-source change');
+        }
+      }
+      const captureMod = await import('../../_shared/libraries/satellite-site-capture') as {
+        measurementIdentity?: () => Promise<string>;
+      };
+      if (typeof captureMod.measurementIdentity !== 'function') {
+        fail('measurementIdentity is not exported by satellite-site-capture');
+      }
+      const measurementIdentity = captureMod.measurementIdentity as () => Promise<string>;
+      for (const siteId of ids) {
+        const manifest = captureManifest(networkRoot, siteId);
+        if (manifest.measurement_hash !== await measurementIdentity()) {
+          fail(siteId + ' manifest hash did not update to the mutated measurement source');
+        }
+      }
+      if (readFileSync(requestPath).equals(requestBefore)) {
+        fail('request fingerprint did not change when the measurement source did');
+      }
+
+      // Nothing changed since the recapture — the mutation is still in
+      // place, so the third run must resume, not recapture.
+      const manifestsRecaptured = new Map(ids.map((siteId) => [siteId, readFileSync(manifestPath(siteId))]));
+      const requestAfter = readFileSync(requestPath);
+      await withCaptureStub(() => prepareRenderedReview(networkId));
+      for (const siteId of ids) {
+        if (!readFileSync(manifestPath(siteId)).equals(manifestsRecaptured.get(siteId) as Buffer)) {
+          fail(siteId + ' recaptured on an unchanged rerun');
+        }
+      }
+      if (!readFileSync(requestPath).equals(requestAfter)) {
+        fail('request fingerprint changed on an unchanged rerun');
+      }
+      return 'pass' as const;
+    } finally {
+      if (priorEnv === undefined) delete process.env.SATELLITE_MEASUREMENT_SOURCE_DIR;
+      else process.env.SATELLITE_MEASUREMENT_SOURCE_DIR = priorEnv;
+      rmSync(srcDir, { recursive: true, force: true });
       cleanupReviewNets();
     }
   }));

@@ -221,12 +221,19 @@ const EXPR_ROOT_ABS = `JSON.stringify((() => {
   return out;
 })())`;
 
+// Chrome root lookup shared by the phone-header, pinned-cover and
+// header-fit evals (package-chrome-measure D1): the shipped topbar or header
+// first, then the header element owning the site menu. No match means
+// unidentified chrome, which reports failure fields, never a guessed root.
+const JS_CHROME_ROOT = `document.querySelector('.site-topbar') ?? document.querySelector('.site-header') ?? document.querySelector('details.site-menu')?.closest('header') ?? null`;
+
 // Pinned-surface cover check shared by the scrolled and anchor evals (the
 // scrolled eval uses only the pinned lookup): an
 // element counts as covered when its in-viewport centre is hit-tested to the
 // pinned surface itself (rect intersection alone flags transit under a sticky
 // header, which the no-cover rule does not forbid).
-const JS_PINNED_COVER = `const pinned = document.querySelector('header[data-behaviour="pinned"], .site-topbar');
+const JS_PINNED_COVER = `const chromeRoot = ${JS_CHROME_ROOT};
+  const pinned = chromeRoot !== null && /^(sticky|fixed)$/.test(getComputedStyle(chromeRoot).position) ? chromeRoot : null;
   const covered = (el) => {
     if (!pinned) return false;
     const r = el.getBoundingClientRect();
@@ -249,13 +256,13 @@ const EXPR_MENU_STATE = `JSON.stringify((() => {
 })())`;
 
 const EXPR_LAST_LINK_FOCUSED = `JSON.stringify((() => {
-  const links = document.querySelectorAll('details.site-menu nav a[href]');
+  const links = document.querySelectorAll('details.site-menu a[href]');
   const last = links[links.length - 1];
   return !!last && document.activeElement === last;
 })())`;
 
 const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
-  const links = document.querySelectorAll('details.site-menu nav a[href]');
+  const links = document.querySelectorAll('details.site-menu a[href]');
   const last = links[links.length - 1];
   if (!last) return false;
   const r = last.getBoundingClientRect();
@@ -263,39 +270,81 @@ const EXPR_LAST_LINK_VISIBLE = `JSON.stringify((() => {
     && r.bottom > 0 && r.top < window.innerHeight;
 })())`;
 
-// Phone header fit on the visible chrome (topbar on pinned-bar else the
-// header): the brand text's line rects against every clipping ancestor up to
-// the chrome root, page-level horizontal overflow, and whether the menu
-// toggle is the topmost paint at its own centre (phone-chrome-fit D4).
+// Phone header fit on the chrome root (shipped topbar/header, else the
+// header element owning the site menu): the brand's rects against every
+// clipping ancestor up to the chrome root, page-level horizontal overflow,
+// and whether the menu toggle is the topmost paint at its own centre
+// (phone-chrome-fit D4, package-chrome-measure D1/D5).
 const EXPR_PHONE_HEADER = `JSON.stringify((() => {
-  const chrome = document.querySelector('.site-topbar') ?? document.querySelector('.site-header');
-  if (!chrome) return { brand_clipped: false, brand_text: '', clip_ancestors: [], overflow_x_px: 0, toggle_visible: false };
-  const anchor = chrome.querySelector('a');
-  const textNodes = anchor ? [...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))) : [];
-  const range = document.createRange();
-  const rects = [];
-  for (const node of textNodes) {
-    range.selectNodeContents(node);
-    rects.push(...[...range.getClientRects()]);
-  }
-  const union = rects.length === 0 ? null : {
+  const chrome = ${JS_CHROME_ROOT};
+  const overflowX = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (chrome === null) return { brand_clipped: false, brand_text: '', clip_ancestors: [], overflow_x_px: overflowX, toggle_visible: false };
+  const clip_ancestors = [];
+  let clipped = false;
+  const clipName = (node) => node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).replace(/\\s+/g, '.') : '');
+  const unionOf = (rects) => ({
     top: Math.min(...rects.map((r) => r.top)),
     bottom: Math.max(...rects.map((r) => r.bottom)),
     left: Math.min(...rects.map((r) => r.left)),
     right: Math.max(...rects.map((r) => r.right))
-  };
-  const clip_ancestors = [];
-  let clipped = false;
-  if (anchor && union) {
-    for (let node = anchor; node && node !== chrome.parentElement; node = node.parentElement) {
-      const cs = getComputedStyle(node);
-      if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
-      const r = node.getBoundingClientRect();
-      if (union.bottom > r.bottom + 1 || union.right > r.right + 1 || union.left < r.left - 1) {
-        clipped = true;
-        clip_ancestors.push(node.tagName.toLowerCase() + (node.className ? '.' + String(node.className).replace(/\\s+/g, '.') : ''));
+  });
+  // Clipping walks each measured node's ancestor chain up to the chrome
+  // root's parent; the brand union crossing a non-visible-overflow ancestor
+  // box by more than a pixel counts as clipped.
+  const clipWalk = (nodes, union) => {
+    for (const start of nodes) {
+      for (let node = start; node && node !== chrome.parentElement; node = node.parentElement) {
+        const cs = getComputedStyle(node);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const r = node.getBoundingClientRect();
+        if (union.bottom > r.bottom + 1 || union.right > r.right + 1 || union.left < r.left - 1) {
+          clipped = true;
+          const name = clipName(node);
+          if (!clip_ancestors.includes(name)) clip_ancestors.push(name);
+        }
       }
     }
+  };
+  let brand_text = '';
+  if (chrome.matches('.site-topbar, .site-header')) {
+    // Pooled brand rule: the first anchor's own content is the brand.
+    const anchor = chrome.querySelector('a');
+    const textNodes = anchor ? [...anchor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE || (n.nodeType === Node.ELEMENT_NODE && !n.matches('img'))) : [];
+    const range = document.createRange();
+    const rects = [];
+    for (const node of textNodes) {
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()]);
+    }
+    if (anchor && rects.length > 0) clipWalk([anchor], unionOf(rects));
+    brand_text = anchor ? anchor.textContent.trim() : '';
+  } else {
+    // Package brand rule (renderer-owned chrome): the site logo plus every
+    // rendered text node in the header outside the site menu; script, style,
+    // template and noscript text never counts as brand.
+    const menu = chrome.querySelector('details.site-menu');
+    const hiddenText = (n) => {
+      const holder = n.parentElement.closest('script, style, template, noscript');
+      return holder !== null && chrome.contains(holder);
+    };
+    const logo = chrome.querySelector('img.site-logo');
+    const rects = logo && logo.checkVisibility({ checkVisibilityCSS: true }) ? [logo.getBoundingClientRect()] : [];
+    const measured = logo !== null && logo.parentElement !== null ? [logo.parentElement] : [];
+    const texts = [];
+    const range = document.createRange();
+    const walker = document.createTreeWalker(chrome, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (menu !== null && menu.contains(n)) continue;
+      if (!n.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
+      if (hiddenText(n)) continue;
+      if (n.textContent.trim() === '') continue;
+      texts.push(n.textContent.trim());
+      range.selectNodeContents(n);
+      rects.push(...[...range.getClientRects()]);
+      measured.push(n.parentElement);
+    }
+    if (rects.length > 0) clipWalk(measured, unionOf(rects));
+    brand_text = texts.join(' ');
   }
   const summary = document.querySelector('details.site-menu > summary');
   let toggle_visible = false;
@@ -308,9 +357,9 @@ const EXPR_PHONE_HEADER = `JSON.stringify((() => {
   }
   return {
     brand_clipped: clipped,
-    brand_text: anchor ? anchor.textContent.trim() : '',
+    brand_text,
     clip_ancestors,
-    overflow_x_px: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    overflow_x_px: overflowX,
     toggle_visible
   };
 })())`;
@@ -351,18 +400,32 @@ const EXPR_ANCHOR_STATE = `JSON.stringify((() => {
 
 // Rows and horizontal overflow of the rendered desktop nav row: distinct
 // offsetTop values over rendered items (menu mode renders none -> rows 0).
-// Overflow compares link content rects against the header container rect:
-// the flex row keeps overflow:visible, where scrollWidth never exceeds
-// clientWidth, the row itself grows freely with its content, and inline
-// link rects span the full text even when a flex item shrinks.
+// The pooled row set spans both chrome bars (package-chrome-measure D1):
+// .site-header/.site-topbar nav ul first then the site's menu ul; on
+// renderer-owned chrome, the site menu's ul only. No root means
+// unidentified chrome -> null fields. Overflow compares link content rects
+// against the header container rect: the flex row keeps overflow:visible,
+// where scrollWidth never exceeds clientWidth, the row itself grows freely
+// with its content, and inline link rects span the full text even when a
+// flex item shrinks.
 const EXPR_HEADER_FIT = `JSON.stringify((() => {
-  const uls = [...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul')];
+  const headerRoot = ${JS_CHROME_ROOT};
+  if (headerRoot === null) return { rows: null, overflow_px: null };
   const rendered = (li) => li.checkVisibility({ checkVisibilityCSS: true });
-  const ul = uls.find((u) => [...u.querySelectorAll('li')].some(rendered));
-  if (!ul) return { rows: 0, overflow_px: 0 };
+  const renderedUl = (scope) => [...scope.querySelectorAll('ul')].find((u) => [...u.querySelectorAll('li')].some(rendered));
+  const pooled = headerRoot.matches('.site-topbar, .site-header');
+  let ul = null;
+  if (pooled) {
+    ul = [...document.querySelectorAll('.site-header nav ul, .site-topbar nav ul')].find((u) => [...u.querySelectorAll('li')].some(rendered)) ?? null;
+  }
+  if (ul === null) {
+    const menu = headerRoot.querySelector('details.site-menu');
+    ul = menu !== null ? renderedUl(menu) : null;
+  }
+  if (ul === null || ul === undefined) return { rows: 0, overflow_px: 0 };
   const items = [...ul.querySelectorAll('li')].filter(rendered);
   const tops = new Set(items.map((li) => li.offsetTop));
-  const bound = ul.closest('.container') || ul;
+  const bound = ul.closest('.container') || (pooled ? ul : headerRoot);
   const br = bound.getBoundingClientRect();
   let overflow = 0;
   for (const li of items) {
@@ -1214,9 +1277,23 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
   const target = await openPage(browser, url);
   try {
     await setViewport(browser, target, width, height);
-    await bcOk(browser.runtimeDir, ['click', target, 'details.site-menu > summary']);
+    // Unidentified or inert chrome is a measured failure, never a thrown
+    // error (package-chrome-measure D6): no summary, a menu that stays
+    // closed after the toggle click, or one rendering no controls returns
+    // the all-false shape with the measured open/controls fields.
+    const failure = (state) => ({
+      open: state.open,
+      controls: state.controls,
+      last_link_visible: false,
+      closes: { tap: { closed: false, focus_on_toggle: false } },
+      js_off: { opens: false, closes: false },
+    });
+    const summaryPoint = await evalOnPage(browser, target, EXPR_SUMMARY_CENTER);
+    if (summaryPoint !== null) await bcOk(browser.runtimeDir, ['click', target, 'details.site-menu > summary']);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     const menuOpen = await evalOnPage(browser, target, EXPR_MENU_STATE);
+    if (summaryPoint === null) return failure({ open: false, controls: menuOpen.controls });
+    if (menuOpen.open !== true || menuOpen.controls === 0) return failure(menuOpen);
     await evalVoid(browser, target, "document.querySelector('details.site-menu > summary').focus()");
     let reached = false;
     for (let i = 0; i < 40 && !reached; i += 1) {
@@ -1227,7 +1304,7 @@ export async function captureMenuOpen(browser, url, width, height, pngPath) {
     const tapPoint = await evalOnPage(browser, target, EXPR_SUMMARY_CENTER);
     await bcOk(browser.runtimeDir, ['click_xy', target, String(tapPoint.x), String(tapPoint.y)]);
     const afterTap = await evalOnPage(browser, target, EXPR_MENU_CLOSED_FOCUS);
-    const closes = { tap: { closed: !afterTap.open, focus_on_toggle: afterTap.focus_on_toggle } };
+    const closes = { tap: { closed: menuOpen.open === true && !afterTap.open, focus_on_toggle: afterTap.focus_on_toggle } };
 
     let js_off = { opens: false, closes: false };
     const offTab = await openPage(browser, url);

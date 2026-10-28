@@ -88,7 +88,7 @@ export interface MenuOpenMeasure {
 }
 export interface ScrolledMeasure { scroll_y: number; pinned_visible: boolean; anchor_covered: boolean }
 export interface AnchorMeasure { target_visible: boolean; covered_by_pinned: boolean }
-export interface HeaderFitMeasure { rows: number; overflow_px: number }
+export interface HeaderFitMeasure { rows: number | null; overflow_px: number | null }
 // header_fit is width-polymorphic (phone-chrome-fit D7): this shape at
 // widths under 70rem, HeaderFitMeasure at 1024 and 1440.
 export interface PhoneHeaderMeasure {

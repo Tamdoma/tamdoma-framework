@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { writeJsonAtomic } from "./atomic-write";
 import { buildRecordPath } from "./build-record";
 import { hasSitePackage, sitePackageHash } from "./site-design";
@@ -83,6 +84,34 @@ const sha256File = async (filePath: string): Promise<string> =>
   sha256Bytes(
     existsSync(filePath) ? await readFile(filePath) : Buffer.from(""),
   );
+
+// Measurement identity (package-chrome-measure D2/D3): one sha256 over the
+// LF-normalized bytes of the three measurement sources, so a source-only
+// change invalidates every stored capture. Content only — no path strings
+// enter the hash, so identical sources hash identically across checkouts.
+const MEASUREMENT_SOURCE_FILES = [
+  "page-measure.mjs",
+  "satellite-site-capture.ts",
+  "../../test-audit-satellite-network/scripts/prepare-rendered-review.ts",
+] as const;
+
+export const measurementIdentity = async (): Promise<string> => {
+  // SATELLITE_MEASUREMENT_SOURCE_DIR redirects the libraries dir the
+  // relative source paths resolve from; test fixtures point it at a copy so
+  // the real sources in the checkout are never written.
+  const libDir =
+    process.env.SATELLITE_MEASUREMENT_SOURCE_DIR ??
+    path.dirname(fileURLToPath(import.meta.url));
+  const normalized = await Promise.all(
+    MEASUREMENT_SOURCE_FILES.map(async (rel) =>
+      (await readFile(path.resolve(libDir, rel), "utf8")).replace(
+        /\r\n?/g,
+        "\n",
+      ),
+    ),
+  );
+  return sha256Bytes(normalized.join(""));
+};
 
 // /404 ships as dist/404.html; every other route is <path>/index.html.
 const pageDistFile = (urlPath: string): string =>
@@ -550,6 +579,7 @@ export const captureSite = async (
     site_id: siteId,
     build_record_hash: await sha256File(buildRecordPath(siteRoot)),
     dist_tree_hash: await treeHash(path.join(siteRoot, "07-build", "dist"), []),
+    measurement_hash: await measurementIdentity(),
     ...(hasSitePackage(siteRoot)
       ? { site_package_hash: await sitePackageHash(siteRoot) }
       : {}),
@@ -568,6 +598,7 @@ export const captureSite = async (
       "site_id",
       "build_record_hash",
       "dist_tree_hash",
+      "measurement_hash",
       "pages",
     ],
     properties: {
@@ -575,6 +606,7 @@ export const captureSite = async (
       site_id: { type: "string", minLength: 1 },
       build_record_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
       dist_tree_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
+      measurement_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
       site_package_hash: { type: "string", pattern: "^[0-9a-f]{64}$" },
       pages: { type: "array", minItems: 1 },
     },
