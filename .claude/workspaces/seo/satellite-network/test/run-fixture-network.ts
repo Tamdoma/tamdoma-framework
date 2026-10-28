@@ -925,7 +925,9 @@ export const chainRunBuild = async (
         await assertChainEvidence(ctx, boundSites, pass);
       }
       auditEvidenceDir = join(CHAIN_AUDIT_EVIDENCE, pass);
-      process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
+      process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = mixed
+        ? await installedLighthouseVersion()
+        : readJson<ChainEvidenceManifest>(CHAIN_AUDIT_MANIFEST).versions.lighthouse;
     }
     const summary = await renderSites.renderSites(CHAIN_NETWORK_ID, undefined, {
       renderer_upgrade: upgrade,

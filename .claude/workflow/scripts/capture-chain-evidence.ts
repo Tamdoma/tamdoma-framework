@@ -339,7 +339,13 @@ const main = async (): Promise<void> => {
     }
     const manifestPath = join(EVIDENCE_DIR, 'manifest.json');
     const manifest = existsSync(manifestPath) ? readJson<ChainEvidenceManifest>(manifestPath) : null;
-    const plan = planChainCapture(manifest, keyByState);
+    const completeManifest: ChainEvidenceManifest | null = manifest === null ? null : {
+      ...manifest,
+      states: Object.fromEntries(Object.entries(manifest.states).filter(([, state]) =>
+        state.passes.every((pass) => EVIDENCE_FILES.every((file) =>
+          existsSync(join(EVIDENCE_DIR, pass, state.site_id, file))))))
+    };
+    const plan = planChainCapture(completeManifest, keyByState);
     console.log('capture plan: live=[' + plan.live.join(',') + '] replay=[' + plan.replay.join(',') + ']');
     const now = new Date().toISOString();
     if (plan.live.length === 0 && manifest !== null) {
@@ -382,13 +388,12 @@ const main = async (): Promise<void> => {
           console.log('captured ' + state + ' in ' + pass + '/' + siteId);
         }
       }, 'live');
-    }
-    // site-1's v2 dir is a copy of its v1 dir whenever site-1 was captured
-    // or replayed this run (reused_from provenance like the old manifest).
-    const site1 = 'site-1';
-    mkdirSync(join(EVIDENCE_DIR, 'v2', site1), { recursive: true });
-    for (const file of EVIDENCE_FILES) {
-      copyFileSync(join(EVIDENCE_DIR, 'v1', site1, file), join(EVIDENCE_DIR, 'v2', site1, file));
+      if (liveSites.includes('site-1')) {
+        mkdirSync(join(EVIDENCE_DIR, 'v2', 'site-1'), { recursive: true });
+        for (const file of EVIDENCE_FILES) {
+          copyFileSync(join(EVIDENCE_DIR, 'v1', 'site-1', file), join(EVIDENCE_DIR, 'v2', 'site-1', file));
+        }
+      }
     }
 
     const passes: Record<(typeof CHAIN_STATES)[number], string[]> = {
