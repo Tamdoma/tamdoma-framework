@@ -6,10 +6,11 @@ blocked-by:
   - chain-recorded-audit
 sources:
   - "Tamdoma/tamdoma-framework#456"
-busy_since: {}
+busy_since:
+  A: 2026-10-28T14:10:29.546Z
 busy_notified: {}
 attempts:
-  A: 1
+  A: 0
   B: 0
 done: []
 fix_rounds: 0
@@ -21,25 +22,8 @@ env_generation: 0
 pane:
   A: wA:p1PS
   B: wA:p1PT
-prompted: {}
-prompted_at: {}
-delivery_error:
-  A:
-    command:
-      - herdr
-      - "--session"
-      - infra
-      - agent
-      - prompt
-      - wA:p1PS
-      - plan-issue verify-lane-balance slot=A phase=plan.synthesis leaf=/home/ivan/Work/infra/tamdoma/framework/issues/open/merge-verify-time/verify-lane-balance
-      - "--wait"
-      - "--until"
-      - working
-      - "--timeout"
-      - "5000"
-    code: agent_not_ready
-    message: agent wA:p1PS is not an active named agent
-    pane: wA:p1PS
-    session: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-verify-lane-balance--/2026-10-28T14-10-26-116Z_01a182d9-10c4-75b7-927d-affc84ef3521.jsonl
-    at: 2026-10-28T14:10:28.163Z
+prompted:
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-verify-lane-balance--/2026-10-28T14-10-26-116Z_01a182d9-10c4-75b7-927d-affc84ef3521.jsonl
+prompted_at:
+  A: 2026-10-28T14:10:29.547Z
+delivery_error: {}
