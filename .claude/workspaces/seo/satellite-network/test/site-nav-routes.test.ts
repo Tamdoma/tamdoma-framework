@@ -97,5 +97,5 @@ describe('site nav routes', () => {
     } finally {
       project.cleanup();
     }
-  }, 900_000);
+  }, 3_000);
 });

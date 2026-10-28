@@ -94,7 +94,7 @@ describe('chain recorded audit', () => {
       process.env.PATH = savedPath;
       project.cleanup();
     }
-  }, 900_000);
+  }, 6_000);
 
   test('a one-byte chrome.json change refuses before the audited render', async () => {
     const project = createTempProjectRoot('chain-recorded-drift-');
@@ -122,7 +122,7 @@ describe('chain recorded audit', () => {
     } finally {
       project.cleanup();
     }
-  }, 900_000);
+  }, 3_000);
 
   test('a missing recording set refuses with the capture command', async () => {
     const project = createTempProjectRoot('chain-recorded-missing-');
@@ -144,7 +144,7 @@ describe('chain recorded audit', () => {
       if (existsSync(hidden)) renameSync(hidden, MANIFEST_PATH);
       project.cleanup();
     }
-  }, 900_000);
+  }, 3_000);
 
   test('toolChecksSummary reports the recorded set and capture date', async () => {
     const runner = await import('./run-fixture-network');
@@ -191,7 +191,15 @@ describe('chain recorded audit', () => {
       });
       expect(proc.exitCode, new TextDecoder().decode(proc.stderr).slice(-2000)).toBe(0);
       for (const marker of markers) expect(existsSync(marker), marker).toBe(false);
-      const summary = JSON.parse(new TextDecoder().decode(proc.stdout)) as {
+      const stdout = new TextDecoder().decode(proc.stdout);
+      const start = stdout.indexOf('{\n  "network_id"');
+      expect(start, stdout.slice(0, 2000)).toBeGreaterThanOrEqual(0);
+      let depth = 0, end = -1;
+      for (let i = start; i < stdout.length; i++) {
+        if (stdout[i] === '{') depth++;
+        else if (stdout[i] === '}') { depth--; if (depth === 0) { end = i + 1; break; } }
+      }
+      const summary = JSON.parse(stdout.slice(start, end)) as {
         tool_checks: Record<string, { status: string; set: string; captured_at: string; command: string }>;
       };
       for (const tool of ['lighthouse', 'blepsis', 'exiftool'] as const) {
@@ -202,5 +210,5 @@ describe('chain recorded audit', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 900_000);
+  }, 35_000);
 });

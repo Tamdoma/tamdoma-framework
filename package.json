@@ -204,7 +204,7 @@
     "test:committed-site-env": "bun test --isolate ./.claude/skills/dev-build-astro/test/committed-site-env.test.mjs ./.claude/skills/dev-build-astro/test/committed-site-env-migration.test.mjs ./.claude/skills/dev-build-astro/test/site-url-env.test.mjs",
     "test:font-delivery": "node .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js --self-test-font-delivery",
     "test:font-inputs": "bun .claude/skills/_shared/scripts/check-font-delivery.ts --self-test",
-    "test:satellite-fixture-network": "bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts",
+    "test:satellite-fixture-network": "timeout --signal=KILL 35s bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts",
     "test:data-led-pr-campaign": "bun test --isolate ./.claude/workspaces/seo/data-led-pr-campaign/tests/",
     "test:satellite-tokens": "bun .claude/skills/design-create-design-system/scripts/generate-satellite-tokens.ts --self-test",
     "test:satellite-ledger-write-paths": "bun test --isolate ./.claude/workspaces/seo/satellite-network/test/satellite-ledger-write-paths.test.ts",

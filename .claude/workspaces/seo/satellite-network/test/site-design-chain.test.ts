@@ -126,7 +126,7 @@ describe('site-design chain stages', () => {
     } finally {
       project.cleanup();
     }
-  // Real lighthouse + contrast runs per audited site need minutes, not the
-  // bun default.
-  }, 900_000);
+  // Real lighthouse + contrast runs per audited site needed minutes before
+  // the recorded replay; measured post-change ~0.75 s, limit 3x.
+  }, 3_000);
 });
