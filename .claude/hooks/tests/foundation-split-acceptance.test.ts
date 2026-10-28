@@ -78,18 +78,34 @@ const compRel = (p: string): string => path.relative(compScratch.root, p);
 const compRef = (relPath: string): string => '/' + path.relative(compScratch.root, path.join(compRoot, relPath));
 const COMPLETE_LOG = '---\nskill: test-verify\nstatus: success\n---\n\n# gate run\n\n## Summary\n\nAll units checked.\n\nCoverage: complete\n';
 
+// run-dir resolves the handoff's effective phase against live orchestrator
+// state, so the comp lane walks in blueprint mode on the real
+// local-business-website blueprint that declares the split verify phases.
+const COMP_BP = 'website/local-business-website';
+function compBlueprintState(phase: string): void {
+  const dir = path.join(compScratch.root, '.spec', 'orchestrator');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'state.md'),
+    '---\nmode: blueprint\nblueprint: ' + COMP_BP + '\nphase: ' + phase + '\ncurrent_phase_index: 0\nphase_entered_at: ' + Date.now() + '\n---\n# state\n');
+}
+function compGateHandoff(id: string, phase: string, logRef: string): string {
+  return compWrite('handoff-' + id + '.json', JSON.stringify({
+    $schema: 'handoff-v1', id, mode: 'blueprint', skill: 'test-verify',
+    blueprint: COMP_BP, phase,
+    objective: 'verify ' + phase,
+    inputs: {}, outputs: { log_path: logRef },
+  }));
+}
+
 fs.rmSync(compRoot, { recursive: true, force: true });
 fs.mkdirSync(compRoot, { recursive: true });
+compBlueprintState(DATA);
 
 test('split checks share one logs folder with distinct run dirs', () => {
   compWrite('logs/data.md', COMPLETE_LOG);
   compWrite('logs/comp.md', COMPLETE_LOG);
-  const dataHandoff = compWrite('handoff-data.json', JSON.stringify({
-    id: 'gate-data-1', phase: DATA, outputs: { log_path: compRef('logs/data.md') },
-  }));
-  const compHandoff = compWrite('handoff-comp.json', JSON.stringify({
-    id: 'gate-comp-1', phase: COMPONENT, outputs: { log_path: compRef('logs/comp.md') },
-  }));
+  const dataHandoff = compGateHandoff('gate-data-1', DATA, compRef('logs/data.md'));
+  const compHandoff = compGateHandoff('gate-comp-1', COMPONENT, compRef('logs/comp.md'));
   const dataDir = compRun(['bun', gateRepairs, 'run-dir', compRel(dataHandoff)]);
   const compDir = compRun(['bun', gateRepairs, 'run-dir', compRel(compHandoff)]);
   expect(dataDir.code === 0, 'data run-dir: ' + dataDir.stderr).toBe(true);
@@ -102,12 +118,8 @@ test('split checks share one logs folder with distinct run dirs', () => {
 });
 
 test('mixed failure dispatches the data finding to the batch lane and the component finding to apply-change', () => {
-  const dataHandoff = compWrite('mix-handoff-data.json', JSON.stringify({
-    id: 'gate-data-mix', phase: DATA, outputs: { log_path: compRef('logs/data.md') },
-  }));
-  const compHandoff = compWrite('mix-handoff-comp.json', JSON.stringify({
-    id: 'gate-comp-mix', phase: COMPONENT, outputs: { log_path: compRef('logs/comp.md') },
-  }));
+  const dataHandoff = compGateHandoff('gate-data-mix', DATA, compRef('logs/data.md'));
+  const compHandoff = compGateHandoff('gate-comp-mix', COMPONENT, compRef('logs/comp.md'));
   compWrite('data/out/services.json', '{"title":"x"}\n');
   compWrite('data/spec.yaml', 'fields: [services.hero.title]\n');
 
@@ -202,12 +214,8 @@ test('mixed failure dispatches the data finding to the batch lane and the compon
 });
 
 test('a repair reading the other check receipt is refused', () => {
-  const dataHandoff = compWrite('x-handoff-data.json', JSON.stringify({
-    id: 'gate-data-x', phase: DATA, outputs: { log_path: compRef('logs/data.md') },
-  }));
-  const compHandoff = compWrite('x-handoff-comp.json', JSON.stringify({
-    id: 'gate-comp-x', phase: COMPONENT, outputs: { log_path: compRef('logs/comp.md') },
-  }));
+  const dataHandoff = compGateHandoff('gate-data-x', DATA, compRef('logs/data.md'));
+  const compHandoff = compGateHandoff('gate-comp-x', COMPONENT, compRef('logs/comp.md'));
   const dataRunDir = compRun(['bun', gateRepairs, 'run-dir', compRel(dataHandoff)]).stdout.trim();
   fs.mkdirSync(dataRunDir, { recursive: true });
   const envFile = path.join(dataRunDir, 'repairs.json');

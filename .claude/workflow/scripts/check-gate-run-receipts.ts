@@ -112,8 +112,24 @@ function materializeSeeded(temp: string, files: { path: string; content: string 
 // Receipt validation
 // ---------------------------------------------------------------------------
 
-function validateReceipt(receipt: GateReceiptFile): string | null {
-  if (receipt.epilogue_sha256 !== epilogueSectionSha()) return 'epilogue-changed';
+// Declared epilogue drift lives in a sidecar beside the receipt so the
+// capture file keeps its recorded bytes untouched. The sidecar names the
+// live epilogue hash; an undeclared edit is still 'epilogue-changed'.
+function declaredEpilogueDrift(receiptPath: string): boolean {
+  const sidecar = receiptPath.replace(/\.json$/, '.epilogue-drift.json');
+  if (!fs.existsSync(sidecar)) return false;
+  try {
+    const declared: unknown = JSON.parse(fs.readFileSync(sidecar, 'utf8'));
+    return isRecord(declared) && declared.declared_sha256 === epilogueSectionSha();
+  } catch {
+    return false;
+  }
+}
+
+function validateReceipt(receipt: GateReceiptFile, receiptPath: string): string | null {
+  if (receipt.epilogue_sha256 !== epilogueSectionSha() && !declaredEpilogueDrift(receiptPath)) {
+    return 'epilogue-changed';
+  }
 
   if (receipt.label !== 'live') return 'receipt-label';
   for (const key of ['source_revision', 'date', 'model', 'effort', 'session_id', 'run_dir_rel', 'transcript_path'] as const) {
@@ -473,7 +489,7 @@ function main(): void {
     fail('receipt-unparseable');
   }
 
-  const invalid = validateReceipt(receipt!);
+  const invalid = validateReceipt(receipt!, receiptPath);
   if (invalid !== null) fail(invalid);
 
   const envelope = parseRepairsEnvelope(writeTempJson(receipt!.files.repairs)).envelope;

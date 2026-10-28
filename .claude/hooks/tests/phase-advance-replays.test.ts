@@ -194,6 +194,20 @@ beforeAll(() => {
     ''
   ].join('\n'));
 
+  writeBlueprint('test-adv-vfb.md', [
+    'blueprint: test-adv-vfb',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: prod',
+    '    skill: test-pa-worker',
+    '  - name: done',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
   writeBlueprint('test-adv-acc-gate.md', [
     'blueprint: test-adv-acc-gate',
     'workspace_package: global',
@@ -2097,3 +2111,95 @@ test('replay: lifecycle-prune keeps referenced children so a deferred record rep
     .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
   expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
 }, 90000);
+
+// ============================================================================
+// verify-fail-blocks: FAILED blocks a non-repairs phase, DONE rerun advances
+// (done-criterion 2); a repairs_with FAIL refuses with the unit count, a PASS
+// rerun closes (done-criterion 3).
+// ============================================================================
+
+// The FAILED facts log the new test-verify Step 4 prescribes for a completed
+// run on a phase without repairs_with: result: FAILED, coverage: complete.
+function writeFailedFactsLog(handoff: Record<string, any>): void {
+  const abs = specRel(handoff.outputs.log_path);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '---\nskill: ' + handoff.skill + '\nresult: FAILED\ncoverage: complete\n---\n\n# log\n\n## Summary\n\nFAIL verdict.\n');
+}
+
+test('vfb c2: FAILED+complete log on a non-repairs_with phase ends blocked and holds the phase; a DONE rerun advances', () => {
+  resetAll();
+  blueprintState('test-adv-vfb', 'prod', 0);
+
+  const fail = phaseHandoff('test-pa-worker', 'prod', 'test-adv-vfb');
+  writeHandoff(fail.abs, fail.handoff);
+  const failTu = nextId('tu');
+  const failAgent = nextId('agent');
+  admit('test-pa-worker', fail.abs, failTu);
+  writeFailedFactsLog(fail.handoff);
+  expect(forkedReceipt(failAgent, 'test-pa-worker', fail.abs, failTu).status).toBe(0);
+  expect(stopAgent(failAgent).status).toBe(0);
+
+  const failRec = dispatches()[dispatchKey(fail.abs)];
+  expect(failRec.completion_outcome).toBe('blocked');
+  expect(String(failRec.notice_line ?? '')).toContain('LOG_RESULT_FAILED');
+  expect(String(failRec.failure_evidence ?? '')).toContain('FAILED result in log');
+  expect(readState().phase).toBe('prod');
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  const pass = phaseHandoff('test-pa-worker', 'prod', 'test-adv-vfb');
+  writeHandoff(pass.abs, pass.handoff);
+  const passTu = nextId('tu');
+  const passAgent = nextId('agent');
+  admit('test-pa-worker', pass.abs, passTu);
+  writeLogFor(pass.handoff);
+  expect(forkedReceipt(passAgent, 'test-pa-worker', pass.abs, passTu).status).toBe(0);
+  expect(stopAgent(passAgent).status).toBe(0);
+  expect(readState().phase).toBe('done');
+  expect(readState().currentPhaseIndex).toBe(1);
+  // The advance retires both prod records into attempt_records.
+  const passKey = dispatchKey(pass.abs);
+  expect(dispatches()[passKey], 'the pass record left with the phase').toBeUndefined();
+  const attempts = Object.values(hookState().attempt_records ?? {}) as Array<Record<string, any>>;
+  expect(attempts.some((attempt) => attempt.dispatch_id === passKey), 'the pass run survives as an attempt record').toBe(true);
+});
+
+test('vfb c3: a repairs_with FAIL run (DONE log, non-empty repairs) refuses with the unit count; a PASS rerun closes the phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+
+  const gFail = phaseHandoff('test-pa-worker', 'review', 'test-adv-par');
+  writeHandoff(gFail.abs, gFail.handoff);
+  const failTu = nextId('tu');
+  const failAgent = nextId('agent');
+  admit('test-pa-worker', gFail.abs, failTu);
+  writeLogFor(gFail.handoff);
+  expect(forkedReceipt(failAgent, 'test-pa-worker', gFail.abs, failTu).status).toBe(0);
+  expect(stopAgent(failAgent).status).toBe(0);
+  expect(dispatches()[dispatchKey(gFail.abs)].completion_outcome).toBe('passed');
+
+  const failDir = path.join(path.dirname(specRel(gFail.handoff.outputs.log_path)), gFail.handoff.id);
+  writeRepairs(failDir, gFail.handoff.id, [
+    { unit_id: 'page-1', path: 'page-1.md', kind: 'missing_sections', items: ['faq'] }
+  ], 'test-adv-par');
+  const refused = advance(['--from', 'review', '--gate-handoff', specRef(gFail.abs)]);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('did not accept');
+  expect(refused.stderr).toContain('1 repair unit');
+
+  const gPass = phaseHandoff('test-pa-worker', 'review', 'test-adv-par');
+  writeHandoff(gPass.abs, gPass.handoff);
+  const passTu = nextId('tu');
+  const passAgent = nextId('agent');
+  admit('test-pa-worker', gPass.abs, passTu);
+  writeLogFor(gPass.handoff);
+  expect(forkedReceipt(passAgent, 'test-pa-worker', gPass.abs, passTu).status).toBe(0);
+  expect(stopAgent(passAgent).status).toBe(0);
+  expect(dispatches()[dispatchKey(gPass.abs)].completion_outcome).toBe('passed');
+
+  const passDir = path.join(path.dirname(specRel(gPass.handoff.outputs.log_path)), gPass.handoff.id);
+  writeRepairs(passDir, gPass.handoff.id, [], 'test-adv-par');
+  const closed = advance(['--from', 'review', '--gate-handoff', specRef(gPass.abs)]);
+  expect(closed.status).toBe(0);
+  expect(closed.stdout).toContain('review -> done');
+  expect(readState().phase).toBe('done');
+});
